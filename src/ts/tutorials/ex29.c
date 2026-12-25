@@ -35,7 +35,7 @@ static PetscErrorCode CoefficientCoarsenHook(DM dm, DM dmc, PetscCtx ctx)
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)dm, "coefficientdm", (PetscObject *)&cdm));
 
-  PetscCheck(cdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The coefficient DM needs to be set up!");
+  PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The coefficient DM needs to be set up!");
 
   PetscCall(DMDACreateCompatibleDMDA(dmc, 2, &cdmc));
   PetscCall(PetscObjectCompose((PetscObject)dmc, "coefficientdm", (PetscObject)cdmc));
@@ -74,7 +74,7 @@ static PetscErrorCode CoefficientSubDomainRestrictHook(DM dm, DM subdm, PetscCtx
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)dm, "coefficientdm", (PetscObject *)&cdm));
 
-  PetscCheck(cdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The coefficient DM needs to be set up!");
+  PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The coefficient DM needs to be set up!");
 
   PetscCall(DMDACreateCompatibleDMDA(subdm, 2, &csubdm));
   PetscCall(PetscObjectCompose((PetscObject)subdm, "coefficientdm", (PetscObject)csubdm));

@@ -294,7 +294,7 @@ static PetscErrorCode PetscLogHandlerDestroy_Default(PetscLogHandler h)
   PetscCall(PetscLogActionArrayDestroy(&def->petsc_actions));
   PetscCall(PetscLogObjectArrayDestroy(&def->petsc_objects));
   PetscCall(PetscSpinlockDestroy(&def->lock));
-  if (def->eventInfoMap_th) {
+  if (def->eventInfoMap_th != NULL) {
     PetscEventPerfInfo **array;
     PetscInt             n, off = 0;
 
@@ -480,7 +480,7 @@ static PetscErrorCode PetscLogHandlerObjectDestroy_Default(PetscLogHandler h, Pe
     PetscAssert(obj->id >= 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Object ids from PetscObjectNewId_Internal() start at 1");
     PetscCall(PetscIntCast(obj->id - 1, &objid));
     PetscCall(PetscLogObjectArrayGetRef(def->petsc_objects, objid, &obj_entry));
-    if (obj->name) PetscCall(PetscStrncpy(obj_entry->name, obj->name, 64));
+    if (obj->name != NULL) PetscCall(PetscStrncpy(obj_entry->name, obj->name, 64));
     obj_entry->obj = NULL;
   }
   PetscCall(PetscSpinlockUnlock(&def->lock));
@@ -526,7 +526,7 @@ static PetscErrorCode PetscLogGetStageEventPerfInfo_threaded(PetscLogHandler_Def
   key.k = event;
   PetscCall(PetscSpinlockLock(&def->lock));
   PetscCall(PetscHMapEventGet(def->eventInfoMap_th, key, &leventInfo));
-  if (!leventInfo) {
+  if (leventInfo == NULL) {
     PetscCall(PetscNew(&leventInfo));
     leventInfo->id = event;
     PetscCall(PetscHMapEventSet(def->eventInfoMap_th, key, leventInfo));
@@ -549,11 +549,11 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
   PetscCall(PetscLogHandlerGetState(h, &state));
   if (PetscDefined(USE_DEBUG)) {
     PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
-    if (PetscUnlikely(o1)) PetscValidHeader(o1, 3);
-    if (PetscUnlikely(o2)) PetscValidHeader(o2, 4);
-    if (PetscUnlikely(o3)) PetscValidHeader(o3, 5);
-    if (PetscUnlikely(o4)) PetscValidHeader(o4, 6);
-    if (event_info.collective == PETSC_TRUE && o1) {
+    if (PetscUnlikely(o1 != NULL)) PetscValidHeader(o1, 3);
+    if (PetscUnlikely(o2 != NULL)) PetscValidHeader(o2, 4);
+    if (PetscUnlikely(o3 != NULL)) PetscValidHeader(o3, 5);
+    if (PetscUnlikely(o4 != NULL)) PetscValidHeader(o4, 6);
+    if (event_info.collective == PETSC_TRUE && o1 != NULL) {
       PetscInt64 b2[2];
 
       b2[0] = -o1->cidx;
@@ -590,9 +590,9 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
     new_action.action  = PETSC_LOG_ACTION_BEGIN;
     new_action.event   = event;
     new_action.classid = event_info.classid;
-    new_action.id1     = o1 ? o1->id : -1;
-    new_action.id2     = o2 ? o2->id : -1;
-    new_action.id3     = o3 ? o3->id : -1;
+    new_action.id1     = o1 != NULL ? o1->id : -1;
+    new_action.id2     = o2 != NULL ? o2->id : -1;
+    new_action.id3     = o3 != NULL ? o3->id : -1;
     new_action.flops   = petsc_TotalFlops;
     PetscCall(PetscMallocGetCurrentUsage(&new_action.mem));
     PetscCall(PetscMallocGetMaximumUsage(&new_action.maxmem));
@@ -614,11 +614,11 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
   PetscCall(PetscLogHandlerGetState(h, &state));
   if (PetscDefined(USE_DEBUG)) {
     PetscCall(PetscLogStateEventGetInfo(state, event, &event_info));
-    if (PetscUnlikely(o1)) PetscValidHeader(o1, 3);
-    if (PetscUnlikely(o2)) PetscValidHeader(o2, 4);
-    if (PetscUnlikely(o3)) PetscValidHeader(o3, 5);
-    if (PetscUnlikely(o4)) PetscValidHeader(o4, 6);
-    if (event_info.collective == PETSC_TRUE && o1) {
+    if (PetscUnlikely(o1 != NULL)) PetscValidHeader(o1, 3);
+    if (PetscUnlikely(o2 != NULL)) PetscValidHeader(o2, 4);
+    if (PetscUnlikely(o3 != NULL)) PetscValidHeader(o3, 5);
+    if (PetscUnlikely(o4 != NULL)) PetscValidHeader(o4, 6);
+    if (event_info.collective == PETSC_TRUE && o1 != NULL) {
       PetscInt64 b2[2];
 
       b2[0] = -o1->cidx;
@@ -637,9 +637,9 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
     new_action.action  = PETSC_LOG_ACTION_END;
     new_action.event   = event;
     new_action.classid = event_info.classid;
-    new_action.id1     = o1 ? o1->id : -1;
-    new_action.id2     = o2 ? o2->id : -2;
-    new_action.id3     = o3 ? o3->id : -3;
+    new_action.id1     = o1 != NULL ? o1->id : -1;
+    new_action.id2     = o2 != NULL ? o2->id : -2;
+    new_action.id3     = o3 != NULL ? o3->id : -3;
     new_action.flops   = petsc_TotalFlops;
     PetscCall(PetscMallocGetCurrentUsage(&new_action.mem));
     PetscCall(PetscMallocGetMaximumUsage(&new_action.maxmem));
@@ -902,10 +902,10 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   _TotalTime -= petsc_BaseTime;
   /* Open log file */
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)handler), &rank));
-  PetscCall(PetscSNPrintf(file, PETSC_STATIC_ARRAY_LENGTH(file), "%s.%d", sname && sname[0] ? sname : "Log", rank));
+  PetscCall(PetscSNPrintf(file, PETSC_STATIC_ARRAY_LENGTH(file), "%s.%d", sname != NULL && sname[0] ? sname : "Log", rank));
   PetscCall(PetscFixFilename(file, fname));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fd));
-  PetscCheck(!(rank == 0) || !(!fd), PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
+  PetscCheck(!(rank == 0) || (fd != NULL), PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
   /* Output totals */
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Total Flop %14e %16.8e\n", petsc_TotalFlops, _TotalTime));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Clock Resolution %g\n", 0.0));

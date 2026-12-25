@@ -372,7 +372,7 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF(VecTagger tagger, Vec vec, Petsc
     SETERRQ(PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Unknown CDF calculation/estimation method.");
   }
   *boxes = bxs;
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -520,9 +520,9 @@ PetscErrorCode VecTaggerCDFIterativeGetTolerances(VecTagger tagger, PetscInt *ma
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (maxit) *maxit = cuml->maxit;
-  if (rtol) *rtol = cuml->rtol;
-  if (atol) *atol = cuml->atol;
+  if (maxit != NULL) *maxit = cuml->maxit;
+  if (rtol != NULL) *rtol = cuml->rtol;
+  if (atol != NULL) *atol = cuml->atol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

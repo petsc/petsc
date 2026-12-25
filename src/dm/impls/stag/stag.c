@@ -71,9 +71,9 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
   if (dof1 != 0) ++n_fields;
   if (dim >= 2 && dof2 != 0) ++n_fields;
   if (dim >= 3 && dof3 != 0) ++n_fields;
-  if (len) *len = n_fields;
+  if (len != NULL) *len = n_fields;
 
-  if (islist) {
+  if (islist != NULL) {
     PetscCall(PetscMalloc1(n_fields, islist));
 
     if (dim == 1) {
@@ -175,7 +175,7 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
     }
   }
 
-  if (namelist) {
+  if (namelist != NULL) {
     PetscCall(PetscMalloc1(n_fields, namelist));
     cnt = 0;
     if (dim == 1) {
@@ -219,7 +219,7 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
       }
     }
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
-  if (dmlist) {
+  if (dmlist != NULL) {
     PetscCall(PetscMalloc1(n_fields, dmlist));
     cnt = 0;
     if (dof0 != 0) {
@@ -250,7 +250,7 @@ static PetscErrorCode DMClone_Stag(DM dm, DM *newdm)
 {
   PetscFunctionBegin;
   /* Destroy the DM created by generic logic in DMClone() */
-  if (*newdm) PetscCall(DMDestroy(newdm));
+  if (*newdm != NULL) PetscCall(DMDestroy(newdm));
   PetscCall(DMStagDuplicateWithoutSetup(dm, PetscObjectComm((PetscObject)dm), newdm));
   PetscCall(DMSetUp(*newdm));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -279,7 +279,7 @@ static PetscErrorCode DMCoarsen_Stag(DM dm, MPI_Comm comm, DM *dmc)
   for (d = 0; d < dim; ++d) PetscCall(PetscFree(l[d]));
   PetscCall(DMSetUp(*dmc));
 
-  if (dm->coordinates[0].dm) { /* Note that with product coordinates, dm->coordinates = NULL, so we check the DM */
+  if (dm->coordinates[0].dm != NULL) { /* Note that with product coordinates, dm->coordinates = NULL, so we check the DM */
     DM        coordinate_dm, coordinate_dmc;
     PetscBool isstag, isprod;
 
@@ -455,7 +455,7 @@ static PetscErrorCode DMCreateInterpolation_Stag(DM dmc, DM dmf, Mat *A, Vec *ve
   PetscCall(MatAssemblyBegin(*A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*A, MAT_FINAL_ASSEMBLY));
 
-  if (vec) *vec = NULL;
+  if (vec != NULL) *vec = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -670,7 +670,7 @@ static PetscErrorCode DMLocalToGlobalBegin_Stag(DM dm, Vec l, InsertMode mode, V
   if (mode == ADD_VALUES) {
     PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE));
   } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective) {
+    if (stag->ltog_injective != NULL) {
       PetscCall(VecScatterBegin(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
     } else {
       PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
@@ -687,7 +687,7 @@ static PetscErrorCode DMLocalToGlobalEnd_Stag(DM dm, Vec l, InsertMode mode, Vec
   if (mode == ADD_VALUES) {
     PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE));
   } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective) {
+    if (stag->ltog_injective != NULL) {
       PetscCall(VecScatterEnd(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
     } else {
       PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
@@ -719,7 +719,7 @@ static PetscErrorCode DMLocalToLocalBegin_Stag(DM dm, Vec g, InsertMode mode, Ve
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (!stag->ltol) {
+  if (stag->ltol == NULL) {
     PetscInt dim;
     PetscCall(DMGetDimension(dm, &dim));
     switch (dim) {
@@ -760,7 +760,7 @@ static PetscErrorCode DMCreateCoordinateDM_Stag(DM dm, DM *dmc)
   const char    *prefix;
 
   PetscFunctionBegin;
-  PetscCheck(stag->coordinateDMType, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Before creating a coordinate DM, a type must be specified with DMStagSetCoordinateDMType()");
+  PetscCheck(stag->coordinateDMType != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Before creating a coordinate DM, a type must be specified with DMStagSetCoordinateDMType()");
 
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &isstag));
@@ -844,7 +844,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
     if (dim == 3) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per edge (1D)\n", stag->dof[1]));
     if (dim > 1) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per face (%" PetscInt_FMT "D)\n", stag->dof[dim - 1], dim - 1));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per element (%" PetscInt_FMT "D)\n", stag->dof[dim], dim));
-    if (dm->coordinates[0].dm) PetscCall(PetscViewerASCIIPrintf(viewer, "Has coordinate DM\n"));
+    if (dm->coordinates[0].dm != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Has coordinate DM\n"));
     maxRanksToView = 16;
     viewAllRanks   = (PetscBool)(size <= maxRanksToView);
     if (viewAllRanks == PETSC_TRUE) {
@@ -910,7 +910,7 @@ static PetscErrorCode DMSetFromOptions_Stag(DM dm, PetscOptionItems PetscOptions
     for (d = 0; d < dim; ++d) refineFactorTotal[d] *= stag->refineFactor[d];
   for (d = 0; d < dim; ++d) {
     stag->N[d] *= refineFactorTotal[d];
-    if (stag->l[d])
+    if (stag->l[d] != NULL)
       for (i = 0; i < stag->nRanks[d]; ++i) stag->l[d][i] *= refineFactorTotal[d];
   }
   PetscFunctionReturn(PETSC_SUCCESS);

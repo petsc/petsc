@@ -156,9 +156,9 @@ PetscErrorCode PCMGSetResidual(PC pc, PetscInt l, PetscErrorCode (*residual)(Mat
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
-  if (residual) mglevels[l]->residual = residual;
-  if (!mglevels[l]->residual) mglevels[l]->residual = PCMGResidualDefault;
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  if (residual != NULL) mglevels[l]->residual = residual;
+  if (mglevels[l]->residual == NULL) mglevels[l]->residual = PCMGResidualDefault;
   mglevels[l]->matresidual = PCMGMatResidualDefault;
   PetscCall(PetscObjectReference((PetscObject)mat));
   PetscCall(MatDestroy(&mglevels[l]->A));
@@ -190,9 +190,9 @@ PetscErrorCode PCMGSetResidualTranspose(PC pc, PetscInt l, PetscErrorCode (*resi
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
-  if (residualt) mglevels[l]->residualtranspose = residualt;
-  if (!mglevels[l]->residualtranspose) mglevels[l]->residualtranspose = PCMGResidualTransposeDefault;
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  if (residualt != NULL) mglevels[l]->residualtranspose = residualt;
+  if (mglevels[l]->residualtranspose == NULL) mglevels[l]->residualtranspose = PCMGResidualTransposeDefault;
   mglevels[l]->matresidualtranspose = PCMGMatResidualTransposeDefault;
   PetscCall(PetscObjectReference((PetscObject)mat));
   PetscCall(MatDestroy(&mglevels[l]->A));
@@ -229,7 +229,7 @@ PetscErrorCode PCMGSetInterpolation(PC pc, PetscInt l, Mat mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Do not set interpolation routine for coarsest level");
   if (mat != mglevels[l]->interpolate) PetscCall(PCMatWorkClear(pc)); /* the kept block products were set up with the old matrix */
   PetscCall(PetscObjectReference((PetscObject)mat));
@@ -263,7 +263,7 @@ PetscErrorCode PCMGSetOperators(PC pc, PetscInt l, Mat Amat, Mat Pmat)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(Amat, MAT_CLASSID, 3);
   PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 4);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCall(KSPSetOperators(mglevels[l]->smoothd, Amat, Pmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -292,11 +292,11 @@ PetscErrorCode PCMGGetInterpolation(PC pc, PetscInt l, Mat *mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (mat) PetscAssertPointer(mat, 3);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  if (mat != NULL) PetscAssertPointer(mat, 3);
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l > 0 && l < mg->nlevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Level %" PetscInt_FMT " must be in range {1,...,%" PetscInt_FMT "}", l, mg->nlevels - 1);
-  if (!mglevels[l]->interpolate && mglevels[l]->restrct) PetscCall(PCMGSetInterpolation(pc, l, mglevels[l]->restrct));
-  if (mat) *mat = mglevels[l]->interpolate;
+  if (mglevels[l]->interpolate == NULL && mglevels[l]->restrct != NULL) PetscCall(PCMGSetInterpolation(pc, l, mglevels[l]->restrct));
+  if (mat != NULL) *mat = mglevels[l]->interpolate;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -333,7 +333,7 @@ PetscErrorCode PCMGSetRestriction(PC pc, PetscInt l, Mat mat)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Do not set restriction routine for coarsest level");
   if (mat != mglevels[l]->restrct) PetscCall(PCMatWorkClear(pc)); /* the kept block products were set up with the old matrix */
   PetscCall(PetscObjectReference((PetscObject)mat));
@@ -367,11 +367,11 @@ PetscErrorCode PCMGGetRestriction(PC pc, PetscInt l, Mat *mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (mat) PetscAssertPointer(mat, 3);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  if (mat != NULL) PetscAssertPointer(mat, 3);
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l > 0 && l < mg->nlevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Level %" PetscInt_FMT " must be in range {1,...,%" PetscInt_FMT "}", l, mg->nlevels - 1);
-  if (!mglevels[l]->restrct && mglevels[l]->interpolate) PetscCall(PCMGSetRestriction(pc, l, mglevels[l]->interpolate));
-  if (mat) *mat = mglevels[l]->restrct;
+  if (mglevels[l]->restrct == NULL && mglevels[l]->interpolate != NULL) PetscCall(PCMGSetRestriction(pc, l, mglevels[l]->interpolate));
+  if (mat != NULL) *mat = mglevels[l]->restrct;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -400,7 +400,7 @@ PetscErrorCode PCMGSetRScale(PC pc, PetscInt l, Vec rscale)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l > 0 && l < mg->nlevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Level %" PetscInt_FMT " must be in range {1,...,%" PetscInt_FMT "}", l, mg->nlevels - 1);
   PetscCall(PetscObjectReference((PetscObject)rscale));
   PetscCall(VecDestroy(&mglevels[l]->rscale));
@@ -438,9 +438,9 @@ PetscErrorCode PCMGGetRScale(PC pc, PetscInt l, Vec *rscale)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l > 0 && l < mg->nlevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Level %" PetscInt_FMT " must be in range {1,...,%" PetscInt_FMT "}", l, mg->nlevels - 1);
-  if (!mglevels[l]->rscale) {
+  if (mglevels[l]->rscale == NULL) {
     Mat      R;
     Vec      X, Y, coarse, fine;
     PetscInt M, N;
@@ -488,7 +488,7 @@ PetscErrorCode PCMGSetInjection(PC pc, PetscInt l, Mat mat)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Do not set restriction routine for coarsest level");
   PetscCall(PetscObjectReference((PetscObject)mat));
   PetscCall(MatDestroy(&mglevels[l]->inject));
@@ -521,10 +521,10 @@ PetscErrorCode PCMGGetInjection(PC pc, PetscInt l, Mat *mat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (mat) PetscAssertPointer(mat, 3);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  if (mat != NULL) PetscAssertPointer(mat, 3);
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l > 0 && l < mg->nlevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Level %" PetscInt_FMT " must be in range {1,...,%" PetscInt_FMT "}", l, mg->nlevels - 1);
-  if (mat) *mat = mglevels[l]->inject;
+  if (mat != NULL) *mat = mglevels[l]->inject;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -626,7 +626,7 @@ PetscErrorCode PCMGGetSmootherUp(PC pc, PetscInt l, KSP *ksp)
     PetscCall(PCSetType(ipc, pctype));
     PetscCall(PetscObjectComposedDataSetInt((PetscObject)mglevels[l]->smoothu, PetscMGLevelId, mglevels[l]->level));
   }
-  if (ksp) *ksp = mglevels[l]->smoothu;
+  if (ksp != NULL) *ksp = mglevels[l]->smoothu;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -685,7 +685,7 @@ PetscErrorCode PCMGSetCycleTypeOnLevel(PC pc, PetscInt l, PCMGCycleType c)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscValidLogicalCollectiveInt(pc, l, 2);
   PetscValidLogicalCollectiveEnum(pc, c, 3);
   mglevels[l]->cycles = c;
@@ -716,7 +716,7 @@ PetscErrorCode PCMGSetRhs(PC pc, PetscInt l, Vec c)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l != mglevels[0]->levels - 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Do not set rhs for finest level");
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&mglevels[l]->b));
@@ -749,7 +749,7 @@ PetscErrorCode PCMGSetX(PC pc, PetscInt l, Vec c)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l != mglevels[0]->levels - 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Do not set x for finest level");
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&mglevels[l]->x));
@@ -782,7 +782,7 @@ PetscErrorCode PCMGSetR(PC pc, PetscInt l, Vec c)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscCheck(mglevels, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
+  PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels before calling");
   PetscCheck(l, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Need not set residual vector for coarse grid");
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&mglevels[l]->r));

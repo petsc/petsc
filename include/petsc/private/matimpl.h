@@ -328,7 +328,7 @@ extern void MatCheckProduct(Tm, int);
   #if PetscDefined(USE_DEBUG)
     #define MatCheckProduct(A, arg) \
       do { \
-        PetscCheck((A)->product, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Argument %d \"%s\" is not a matrix obtained from MatProductCreate()", arg, #A); \
+        PetscCheck((A)->product != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Argument %d \"%s\" is not a matrix obtained from MatProductCreate()", arg, #A); \
       } while (0)
   #else
     #define MatCheckProduct(A, arg) \
@@ -1862,8 +1862,8 @@ PETSC_EXTERN PetscLogEvent MAT_HIPCopyToGPU;
 \
       PetscFunctionBegin; \
       if (A->factortype != MAT_FACTOR_NONE) { \
-        if (diagDense) *diagDense = PETSC_TRUE; \
-        if (diag) *diag = a->diag; \
+        if (diagDense != NULL) *diagDense = PETSC_TRUE; \
+        if (diag != NULL) *diag = a->diag; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
       PetscCheck(diag != NULL || diagDense != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "At least one of diag or diagDense must be requested"); \
@@ -1907,8 +1907,8 @@ PETSC_EXTERN PetscLogEvent MAT_HIPCopyToGPU;
         } \
         a->diagNonzeroState = A->nonzerostate; \
       } \
-      if (diag) *diag = a->diag; \
-      if (diagDense) *diagDense = a->diagDense; \
+      if (diag != NULL) *diag = a->diag; \
+      if (diagDense != NULL) *diagDense = a->diagDense; \
       PetscFunctionReturn(PETSC_SUCCESS); \
     }
 #endif

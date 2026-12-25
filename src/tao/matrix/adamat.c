@@ -21,9 +21,9 @@ static PetscErrorCode MatMult_ADA(Mat mat, Vec a, Vec y)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(MatMult(ctx->A, a, ctx->W));
-  if (ctx->D1) PetscCall(VecPointwiseMult(ctx->W, ctx->D1, ctx->W));
+  if (ctx->D1 != NULL) PetscCall(VecPointwiseMult(ctx->W, ctx->D1, ctx->W));
   PetscCall(MatMultTranspose(ctx->A, ctx->W, y));
-  if (ctx->D2) {
+  if (ctx->D2 != NULL) {
     PetscCall(VecPointwiseMult(ctx->W2, ctx->D2, a));
     PetscCall(VecAXPY(y, one, ctx->W2));
   }
@@ -45,7 +45,7 @@ static PetscErrorCode MatDiagonalSet_ADA(Mat M, Vec D, InsertMode mode)
   PetscFunctionBegin;
   PetscCheck(mode != INSERT_VALUES, PetscObjectComm((PetscObject)M), PETSC_ERR_SUP, "Cannot insert diagonal entries of this matrix type, can only add");
   PetscCall(MatShellGetContext(M, &ctx));
-  if (!ctx->D2) {
+  if (ctx->D2 == NULL) {
     PetscCall(VecDuplicate(D, &ctx->D2));
     PetscCall(VecSet(ctx->D2, zero));
   }
@@ -88,14 +88,14 @@ static PetscErrorCode MatDuplicate_ADA(Mat mat, MatDuplicateOption op, Mat *M)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(MatDuplicate(ctx->A, op, &A2));
-  if (ctx->D1) {
+  if (ctx->D1 != NULL) {
     PetscCall(VecDuplicate(ctx->D1, &D1b));
     PetscCall(VecCopy(ctx->D1, D1b));
   }
   PetscCall(VecDuplicate(ctx->D2, &D2b));
   PetscCall(VecCopy(ctx->D2, D2b));
   PetscCall(MatCreateADA(A2, D1b, D2b, M));
-  if (ctx->D1) PetscCall(PetscObjectDereference((PetscObject)D1b));
+  if (ctx->D1 != NULL) PetscCall(PetscObjectDereference((PetscObject)D1b));
   PetscCall(PetscObjectDereference((PetscObject)D2b));
   PetscCall(PetscObjectDereference((PetscObject)A2));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -121,7 +121,7 @@ static PetscErrorCode MatScale_ADA(Mat mat, PetscReal a)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(VecScale(ctx->D1, a));
-  if (ctx->D2) PetscCall(VecScale(ctx->D2, a));
+  if (ctx->D2 != NULL) PetscCall(VecScale(ctx->D2, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -175,7 +175,7 @@ static PetscErrorCode MatGetDiagonal_ADA(Mat mat, Vec v)
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(MatADAComputeDiagonal(mat));
   PetscCall(VecCopy(ctx->ADADiag, v));
-  if (ctx->D2) PetscCall(VecAXPY(v, one, ctx->D2));
+  if (ctx->D2 != NULL) PetscCall(VecAXPY(v, one, ctx->D2));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -198,14 +198,14 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
   PetscCall(MatCreateSubMatrix(ctx->A, ISrow, iscol, cll, &Atemp));
   PetscCall(ISDestroy(&ISrow));
 
-  if (ctx->D1) {
+  if (ctx->D1 != NULL) {
     PetscCall(VecDuplicate(ctx->D1, &D1));
     PetscCall(VecCopy(ctx->D1, D1));
   } else {
     D1 = NULL;
   }
 
-  if (ctx->D2) {
+  if (ctx->D2 != NULL) {
     Vec D2sub;
 
     PetscCall(VecGetSubVector(ctx->D2, isrow, &D2sub));
@@ -219,8 +219,8 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
   PetscCall(MatCreateADA(Atemp, D1, D2, newmat));
   PetscCall(MatShellGetContext(*newmat, &ctx));
   PetscCall(PetscObjectDereference((PetscObject)Atemp));
-  if (ctx->D1) PetscCall(PetscObjectDereference((PetscObject)D1));
-  if (ctx->D2) PetscCall(PetscObjectDereference((PetscObject)D2));
+  if (ctx->D1 != NULL) PetscCall(PetscObjectDereference((PetscObject)D1));
+  if (ctx->D2 != NULL) PetscCall(PetscObjectDereference((PetscObject)D2));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -353,13 +353,13 @@ static PetscErrorCode MatCreateADA(Mat mat, Vec d1, Vec d2, Mat *J)
   ctx->A  = mat;
   ctx->D1 = d1;
   ctx->D2 = d2;
-  if (d1) {
+  if (d1 != NULL) {
     PetscCall(VecDuplicate(d1, &ctx->W));
     PetscCall(PetscObjectReference((PetscObject)d1));
   } else {
     ctx->W = NULL;
   }
-  if (d2) {
+  if (d2 != NULL) {
     PetscCall(VecDuplicate(d2, &ctx->W2));
     PetscCall(VecDuplicate(d2, &ctx->ADADiag));
     PetscCall(PetscObjectReference((PetscObject)d2));

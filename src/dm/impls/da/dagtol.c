@@ -89,7 +89,7 @@ static PetscErrorCode DMDAGlobalToNatural_Create(DM da)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, DM_CLASSID, 1);
-  PetscCheck(dd->natural, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Natural layout vector not yet created; cannot scatter into it");
+  PetscCheck(dd->natural != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Natural layout vector not yet created; cannot scatter into it");
 
   /* create the scatter context */
   PetscCall(VecGetLocalSize(dd->natural, &m));
@@ -142,7 +142,7 @@ PetscErrorCode DMDAGlobalToNaturalBegin(DM da, Vec g, InsertMode mode, Vec n)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidHeaderSpecific(g, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(n, VEC_CLASSID, 4);
-  if (!dd->gton) {
+  if (dd->gton == NULL) {
     /* create the scatter context */
     PetscCall(DMDAGlobalToNatural_Create(da));
   }
@@ -221,7 +221,7 @@ PetscErrorCode DMDANaturalToGlobalBegin(DM da, Vec n, InsertMode mode, Vec g)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidHeaderSpecific(n, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(g, VEC_CLASSID, 4);
-  if (!dd->gton) {
+  if (dd->gton == NULL) {
     /* create the scatter context */
     PetscCall(DMDAGlobalToNatural_Create(da));
   }

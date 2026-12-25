@@ -58,7 +58,7 @@ static PetscErrorCode KSPSetUp_IDR(KSP ksp)
   idr->UU    = ksp->work + 3 + idr->s;
   idr->PP    = ksp->work + 3 + 2 * idr->s;
   idr->guess = ksp->work[3 + 3 * idr->s];
-  if (idr->M) PetscCall(PetscFree3(idr->M, idr->f, idr->c));
+  if (idr->M != NULL) PetscCall(PetscFree3(idr->M, idr->f, idr->c));
   PetscCall(PetscMalloc3(idr->s * idr->s, &idr->M, idr->s, &idr->f, idr->s, &idr->c));
   PetscCall(KSPIDRInitShadowSpace_IDR(ksp));
   PetscCall(PetscObjectGetId((PetscObject)ksp->work[0], &idr->workid));
@@ -285,7 +285,7 @@ static PetscErrorCode KSPView_IDR(KSP ksp, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  s (shadow space dimension) = %" PetscInt_FMT "\n", idr->s));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  omega stabilization cosine threshold = %g\n", (double)idr->cth));
-    if (idr->rand) {
+    if (idr->rand != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscRandomView(idr->rand, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -370,7 +370,7 @@ static PetscErrorCode KSPIDRGetRandom_IDR(KSP ksp, PetscRandom *rand)
   KSP_IDR *idr = (KSP_IDR *)ksp->data;
 
   PetscFunctionBegin;
-  if (!idr->rand) {
+  if (idr->rand == NULL) {
     PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)ksp), &idr->rand));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)idr->rand, (PetscObject)ksp, 1));
     PetscCall(PetscRandomSetOptionsPrefix(idr->rand, ((PetscObject)ksp)->prefix));

@@ -68,7 +68,7 @@ static PetscErrorCode MatZeroRowsLocal_HYPREStruct_3d(Mat mat, PetscInt nrow, co
   Mat_HYPREStruct *ex = (Mat_HYPREStruct *)mat->data;
 
   PetscFunctionBegin;
-  PetscCheck(!x || !b, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
+  PetscCheck(x == NULL || b == NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
   PetscCall(PetscArrayzero(values, 7));
   PetscCall(PetscHYPREScalarCast(d, &values[3]));
   for (i = 0; i < nrow; i++) {
@@ -453,7 +453,7 @@ static PetscErrorCode MatZeroRowsLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, c
   PetscInt  row;
 
   PetscFunctionBegin;
-  PetscCheck(!x || !b, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
+  PetscCheck(x == NULL || b == NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support");
   PetscCall(PetscMalloc1(7 * nvars, &entries));
 
   PetscCall(PetscMalloc1(nvars, &values));

@@ -516,7 +516,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleReset(Mat B, SymBroydenRescale ldb,
       ldb->allocated = PETSC_FALSE;
     }
   }
-  if (B && ldb->initialized == PETSC_TRUE && !MatLMVMResetClearsAll(mode)) PetscCall(SymBroydenRescaleInitializeJ0(B, ldb)); // eagerly reset J0 if we are rescaling
+  if (B != NULL && ldb->initialized == PETSC_TRUE && !MatLMVMResetClearsAll(mode)) PetscCall(SymBroydenRescaleInitializeJ0(B, ldb)); // eagerly reset J0 if we are rescaling
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

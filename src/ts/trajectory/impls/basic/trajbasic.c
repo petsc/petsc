@@ -109,7 +109,7 @@ PetscErrorCode TSTrajectorySetUp_Basic(TSTrajectory tj, TS ts)
     char     *dir = tj->dirname;
     PetscBool flg;
 
-    if (!dir) {
+    if (dir == NULL) {
       char dtempname[16] = "TS-data-XXXXXX";
       PetscCall(PetscMkdtemp(dtempname));
       PetscCall(PetscStrallocpy(dtempname, &tj->dirname));

@@ -260,7 +260,7 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
      Determine locally owned region
      xs is the first local node number, x is the number of local nodes
   */
-  if (!lx) {
+  if (lx == NULL) {
     PetscCall(PetscMalloc1(m, &dd->lx));
     lx = dd->lx;
     for (i = 0; i < m; i++) lx[i] = M / m + ((M % m) > i);
@@ -278,7 +278,7 @@ PetscErrorCode DMSetUp_DA_2D(DM da)
      Determine locally owned region
      ys is the first local node number, y is the number of local nodes
   */
-  if (!ly) {
+  if (ly == NULL) {
     PetscCall(PetscMalloc1(n, &dd->ly));
     ly = dd->ly;
     for (i = 0; i < n; i++) ly[i] = N / n + ((N % n) > i);

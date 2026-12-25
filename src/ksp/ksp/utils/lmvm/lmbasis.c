@@ -115,7 +115,7 @@ PETSC_INTERN PetscErrorCode LMBasisDestroy(LMBasis *basis_p)
   {
     VecLink head = basis->work_vecs_available;
 
-    while (head) {
+    while (head != NULL) {
       VecLink next = head->next;
 
       PetscCall(VecDestroy(&head->vec));
@@ -127,7 +127,7 @@ PETSC_INTERN PetscErrorCode LMBasisDestroy(LMBasis *basis_p)
   {
     VecLink head = basis->work_rows_available;
 
-    while (head) {
+    while (head != NULL) {
       VecLink next = head->next;
 
       PetscCall(VecDestroy(&head->vec));
@@ -145,7 +145,7 @@ PETSC_INTERN PetscErrorCode LMBasisGetWorkVec(LMBasis basis, Vec *vec_p)
   VecLink link;
 
   PetscFunctionBegin;
-  if (!basis->work_vecs_available) {
+  if (basis->work_vecs_available == NULL) {
     PetscCall(PetscNew(&basis->work_vecs_available));
     PetscCall(MatCreateVecs(basis->vecs, NULL, &basis->work_vecs_available->vec));
   }
@@ -166,7 +166,7 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreWorkVec(LMBasis basis, Vec *vec_p)
 
   PetscFunctionBegin;
   *vec_p = NULL;
-  PetscCheck(basis->work_vecs_in_use, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a vec that wasn't checked out");
+  PetscCheck(basis->work_vecs_in_use != NULL, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a vec that wasn't checked out");
   link                       = basis->work_vecs_in_use;
   basis->work_vecs_in_use    = link->next;
   link->next                 = basis->work_vecs_available;
@@ -189,7 +189,7 @@ PETSC_INTERN PetscErrorCode LMBasisGetWorkRow(LMBasis basis, Vec *row_p)
   VecLink link;
 
   PetscFunctionBegin;
-  if (!basis->work_rows_available) {
+  if (basis->work_rows_available == NULL) {
     PetscCall(PetscNew(&basis->work_rows_available));
     PetscCall(MatCreateVecs(basis->vecs, &basis->work_rows_available->vec, NULL));
   }
@@ -211,7 +211,7 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreWorkRow(LMBasis basis, Vec *row_p)
 
   PetscFunctionBegin;
   *row_p = NULL;
-  PetscCheck(basis->work_rows_in_use, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a row that wasn't checked out");
+  PetscCheck(basis->work_rows_in_use != NULL, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_WRONGSTATE, "Trying to check in a row that wasn't checked out");
   link                       = basis->work_rows_in_use;
   basis->work_rows_in_use    = link->next;
   link->next                 = basis->work_rows_available;
@@ -229,8 +229,8 @@ PETSC_INTERN PetscErrorCode LMBasisCopy(LMBasis basis_a, LMBasis basis_b)
   basis_b->k = basis_a->k;
   PetscCall(MatCopy(basis_a->vecs, basis_b->vecs, SAME_NONZERO_PATTERN));
   basis_b->cached_vec_state = basis_a->cached_vec_state;
-  if (basis_a->cached_product) {
-    if (!basis_b->cached_product) PetscCall(VecDuplicate(basis_a->cached_product, &basis_b->cached_product));
+  if (basis_a->cached_product != NULL) {
+    if (basis_b->cached_product == NULL) PetscCall(VecDuplicate(basis_a->cached_product, &basis_b->cached_product));
     PetscCall(VecCopy(basis_a->cached_product, basis_b->cached_product));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -300,7 +300,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMVH(LMBasis A, PetscInt oldest, PetscInt ne
   PetscFunctionBegin;
   if (lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(LMBasisMultCheck(A, oldest, next));
-  if (A->cached_product) {
+  if (A->cached_product != NULL) {
     // see if x is the cached input vector
     VecState  x_state;
     PetscBool same;
@@ -470,7 +470,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
 PETSC_INTERN PetscErrorCode LMBasisReset(LMBasis basis)
 {
   PetscFunctionBegin;
-  if (basis) {
+  if (basis != NULL) {
     basis->k = 0;
     PetscCall(VecDestroy(&basis->cached_product));
     PetscCall(VecStateInvalidate(basis->cached_vec_state));

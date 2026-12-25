@@ -28,7 +28,7 @@ static PetscErrorCode DMPlexCreateSectionFields(DM dm, const PetscInt numComp[],
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), section));
   if (Nf > 0) {
     PetscCall(PetscSectionSetNumFields(*section, Nf));
-    if (numComp) {
+    if (numComp != NULL) {
       for (f = 0; f < Nf; ++f) {
         PetscCall(PetscSectionSetFieldComponents(*section, f, numComp[f]));
         if (isFE[f] == PETSC_TRUE) {
@@ -42,7 +42,7 @@ static PetscErrorCode DMPlexCreateSectionFields(DM dm, const PetscInt numComp[],
           PetscCall(PetscFEGetDualSpace(fe, &dspace));
           PetscCall(PetscDualSpaceGetSymmetries(dspace, &perms, &flips));
           PetscCall(PetscDualSpaceGetNumDof(dspace, &numDof));
-          if (perms || flips) {
+          if (perms != NULL || flips != NULL) {
             DM              K;
             PetscInt        spdepth;
             PetscSectionSym sym;
@@ -59,11 +59,11 @@ static PetscErrorCode DMPlexCreateSectionFields(DM dm, const PetscInt numComp[],
 
               PetscCall(PetscDualSpaceGetHeightSubspace(dspace, sph, &hspace));
               PetscCall(DMPlexGetHeightStratum(K, h, &kStart, &kEnd));
-              if (!hspace) continue;
+              if (hspace == NULL) continue;
               PetscCall(PetscDualSpaceGetSymmetries(hspace, &perms, &flips));
-              if (perms) perms0 = perms[0];
-              if (flips) flips0 = flips[0];
-              if (!(perms0 || flips0)) continue;
+              if (perms != NULL) perms0 = perms[0];
+              if (flips != NULL) flips0 = flips[0];
+              if (!(perms0 != NULL || flips0 != NULL)) continue;
               {
                 DMPolytopeType ct;
                 /* The number of arrangements is no longer based on the number of faces */
@@ -128,13 +128,13 @@ static PetscErrorCode DMPlexCreateSectionDof(DM dm, DMLabel label[], const Petsc
 
     PetscCall(DMGetFieldAvoidTensor(dm, f, &avoidTensor));
     avoidTensor = (avoidTensor == PETSC_TRUE || hasCohesive == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
-    if (label && label[f]) {
+    if (label != NULL && label[f] != NULL) {
       IS              pointIS;
       const PetscInt *points;
       PetscInt        n;
 
       PetscCall(DMLabelGetStratumIS(label[f], 1, &pointIS));
-      if (!pointIS) continue;
+      if (pointIS == NULL) continue;
       PetscCall(ISGetLocalSize(pointIS, &n));
       PetscCall(ISGetIndices(pointIS, &points));
       for (p = 0; p < n; ++p) {
@@ -209,9 +209,9 @@ static PetscErrorCode DMPlexCreateSectionBCDof(DM dm, PetscInt numBC, const Pets
       field = bcField[bc];
       PetscCall(PetscSectionGetFieldComponents(section, field, &Nc));
     }
-    if (bcComps && bcComps[bc]) PetscCall(ISGetLocalSize(bcComps[bc], &cNc));
-    if (bcComps && bcComps[bc]) PetscCall(ISGetIndices(bcComps[bc], &comp));
-    if (bcPoints[bc]) {
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISGetLocalSize(bcComps[bc], &cNc));
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISGetIndices(bcComps[bc], &comp));
+    if (bcPoints[bc] != NULL) {
       PetscCall(ISGetLocalSize(bcPoints[bc], &n));
       PetscCall(ISGetIndices(bcPoints[bc], &idx));
       for (i = 0; i < n; ++i) {
@@ -236,10 +236,10 @@ static PetscErrorCode DMPlexCreateSectionBCDof(DM dm, PetscInt numBC, const Pets
       }
       PetscCall(ISRestoreIndices(bcPoints[bc], &idx));
     }
-    if (bcComps && bcComps[bc]) PetscCall(ISRestoreIndices(bcComps[bc], &comp));
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISRestoreIndices(bcComps[bc], &comp));
   }
   PetscCall(DMPlexGetAnchors(dm, &aSec, NULL));
-  if (aSec) {
+  if (aSec != NULL) {
     PetscInt aStart, aEnd, a;
 
     PetscCall(PetscSectionGetChart(aSec, &aStart, &aEnd));
@@ -290,9 +290,9 @@ static PetscErrorCode DMPlexCreateSectionBCIndicesField(DM dm, PetscInt numBC, c
     PetscInt        Nc, cNc = -1, n, i;
 
     PetscCall(PetscSectionGetFieldComponents(section, field, &Nc));
-    if (bcComps && bcComps[bc]) PetscCall(ISGetLocalSize(bcComps[bc], &cNc));
-    if (bcComps && bcComps[bc]) PetscCall(ISGetIndices(bcComps[bc], &comp));
-    if (bcPoints[bc]) {
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISGetLocalSize(bcComps[bc], &cNc));
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISGetIndices(bcComps[bc], &comp));
+    if (bcPoints[bc] != NULL) {
       PetscCall(ISGetLocalSize(bcPoints[bc], &n));
       PetscCall(ISGetIndices(bcPoints[bc], &idx));
       for (i = 0; i < n; ++i) {
@@ -326,11 +326,11 @@ static PetscErrorCode DMPlexCreateSectionBCIndicesField(DM dm, PetscInt numBC, c
       }
       PetscCall(ISRestoreIndices(bcPoints[bc], &idx));
     }
-    if (bcComps && bcComps[bc]) PetscCall(ISRestoreIndices(bcComps[bc], &comp));
+    if (bcComps != NULL && bcComps[bc] != NULL) PetscCall(ISRestoreIndices(bcComps[bc], &comp));
   }
   /* Handle anchors */
   PetscCall(DMPlexGetAnchors(dm, &aSec, NULL));
-  if (aSec) {
+  if (aSec != NULL) {
     PetscInt aStart, aEnd, a;
 
     for (d = 0; d < maxDof; ++d) indices[d] = d;
@@ -429,11 +429,11 @@ PetscErrorCode DMPlexCreateSection(DM dm, DMLabel label[], const PetscInt numCom
   PetscCall(DMPlexCreateSectionFields(dm, numComp, section));
   PetscCall(DMPlexCreateSectionDof(dm, label, numDof, *section));
   PetscCall(DMPlexCreateSectionBCDof(dm, numBC, bcField, bcComps, bcPoints, *section));
-  if (perm) PetscCall(PetscSectionSetPermutation(*section, perm));
+  if (perm != NULL) PetscCall(PetscSectionSetPermutation(*section, perm));
   PetscCall(PetscSectionSetFromOptions(*section));
   PetscCall(PetscSectionSetUp(*section));
   PetscCall(DMPlexGetAnchors(dm, &aSec, NULL));
-  if (numBC || aSec) {
+  if (numBC || aSec != NULL) {
     PetscCall(DMPlexCreateSectionBCIndicesField(dm, numBC, bcField, bcComps, bcPoints, *section));
     PetscCall(DMPlexCreateSectionBCIndices(dm, *section));
   }
@@ -485,7 +485,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
       DMLabel                 label;
 
       PetscCall(PetscDSGetBoundary(dsBC, bd, NULL, &type, NULL, &label, NULL, NULL, &field, NULL, NULL, NULL, NULL, NULL));
-      if (label && isFE[field] == PETSC_TRUE && (type & DM_BC_ESSENTIAL)) ++numBC;
+      if (label != NULL && isFE[field] == PETSC_TRUE && (type & DM_BC_ESSENTIAL)) ++numBC;
     }
   }
   /* Add ghost cell boundaries for FVM */
@@ -522,7 +522,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
       PetscBool               duplicate = PETSC_FALSE;
 
       PetscCall(PetscDSGetBoundary(dsBC, bd, NULL, &type, NULL, &label, &numValues, &values, &field, &numComps, &comps, NULL, NULL, NULL));
-      if (isFE[field] == PETSC_FALSE || !label) continue;
+      if (isFE[field] == PETSC_FALSE || label == NULL) continue;
       /* Only want to modify label once */
       for (bd2 = 0; bd2 < bd; ++bd2) {
         DMLabel l;
@@ -543,7 +543,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
           const PetscInt *idx;
 
           PetscCall(DMLabelGetStratumIS(label, values[v], &tmp));
-          if (!tmp) continue;
+          if (tmp == NULL) continue;
           PetscCall(ISGetLocalSize(tmp, &n));
           PetscCall(ISGetIndices(tmp, &idx));
           if (isFE[field] == PETSC_TRUE) {
@@ -563,7 +563,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
           const PetscInt *idx;
 
           PetscCall(DMLabelGetStratumIS(label, values[v], &tmp));
-          if (!tmp) continue;
+          if (tmp == NULL) continue;
           PetscCall(ISGetLocalSize(tmp, &n));
           PetscCall(ISGetIndices(tmp, &idx));
           if (isFE[field] == PETSC_TRUE) {
@@ -613,7 +613,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
     const char *name;
 
     PetscCall(DMGetField(dm, f, NULL, (PetscObject *)&fe));
-    if (!((PetscObject)fe)->name) continue;
+    if (((PetscObject)fe)->name == NULL) continue;
     PetscCall(PetscObjectGetName((PetscObject)fe, &name));
     PetscCall(PetscSectionSetFieldName(section, f, name));
   }

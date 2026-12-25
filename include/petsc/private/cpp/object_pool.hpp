@@ -154,7 +154,7 @@ inline PetscErrorCode PoolAllocator::for_each(T &&callable) noexcept
 
         PetscCall(unpoison(ptr, &size));
         PetscCall(callable(ptr));
-        if (ptr) {
+        if (ptr != nullptr) {
           PetscCall(repoison(ptr, size));
           ++it;
         } else {
@@ -290,7 +290,7 @@ protected:
   static PetscErrorCode destroy_(value_type *ptr) noexcept
   {
     PetscFunctionBegin;
-    if (ptr) {
+    if (ptr != nullptr) {
       PetscAssertPointer(ptr, 1);
       PetscCallCXX(util::destroy_at(ptr));
     }

@@ -113,7 +113,7 @@ static PetscErrorCode MatGetDiagonalBlock_MPIDense(Mat A, Mat *a)
   PetscCall(MatHasCongruentLayouts(A, &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only square matrices supported.");
   PetscCall(PetscObjectQuery((PetscObject)A, "DiagonalBlock", (PetscObject *)&B));
-  if (!B) { /* This should use MatDenseGetSubMatrix (not create), but we would need a call like MatRestoreDiagonalBlock */
+  if (B == NULL) { /* This should use MatDenseGetSubMatrix (not create), but we would need a call like MatRestoreDiagonalBlock */
 #if PetscDefined(HAVE_CUDA)
     PetscCall(PetscObjectTypeCompare((PetscObject)mdn->A, MATSEQDENSECUDA, &flg));
     PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", MATSEQDENSECUDA);
@@ -206,7 +206,7 @@ static PetscErrorCode MatDenseSetLDA_MPIDense(Mat A, PetscInt lda)
   MatType       mtype = MATSEQDENSE;
 
   PetscFunctionBegin;
-  if (!a->A) {
+  if (a->A == NULL) {
     PetscCheck(!a->matinuse, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
     PetscCall(PetscLayoutSetUp(A->rmap));
     PetscCall(PetscLayoutSetUp(A->cmap));
@@ -454,7 +454,7 @@ static PetscErrorCode MatZeroRows_MPIDense(Mat A, PetscInt n, const PetscInt row
   /* get locally owned rows */
   PetscCall(PetscLayoutMapLocal(A->rmap, n, rows, &len, &lrows, NULL));
   /* fix right-hand side if needed */
-  if (x && b) {
+  if (x != NULL && b != NULL) {
     const PetscScalar *xx;
     PetscScalar       *bb;
 
@@ -490,7 +490,7 @@ static PetscErrorCode MatMultColumnRange_MPIDense(Mat mat, Vec xx, Vec yy, Petsc
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(mat));
+  if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(mat));
   PetscCall(VecGetArrayReadAndMemType(xx, &ax, &axmtype));
   PetscCall(VecGetArrayWriteAndMemType(mdn->lvec, &ay, &aymtype));
   PetscCall(PetscSFBcastWithMemTypeBegin(mdn->Mvctx, MPIU_SCALAR, axmtype, ax, aymtype, ay, MPI_REPLACE));
@@ -509,7 +509,7 @@ static PetscErrorCode MatMult_MPIDense(Mat mat, Vec xx, Vec yy)
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(mat));
+  if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(mat));
   PetscCall(VecGetArrayReadAndMemType(xx, &ax, &axmtype));
   PetscCall(VecGetArrayWriteAndMemType(mdn->lvec, &ay, &aymtype));
   PetscCall(PetscSFBcastWithMemTypeBegin(mdn->Mvctx, MPIU_SCALAR, axmtype, ax, aymtype, ay, MPI_REPLACE));
@@ -537,7 +537,7 @@ static PetscErrorCode MatMultAddColumnRange_MPIDense(Mat mat, Vec xx, Vec yy, Ve
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(mat));
+  if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(mat));
   PetscCall(VecGetArrayReadAndMemType(xx, &ax, &axmtype));
   PetscCall(VecGetArrayAndMemType(mdn->lvec, &ay, &aymtype));
   PetscCall(PetscSFBcastWithMemTypeBegin(mdn->Mvctx, MPIU_SCALAR, axmtype, ax, aymtype, ay, MPI_REPLACE));
@@ -556,7 +556,7 @@ static PetscErrorCode MatMultAdd_MPIDense(Mat mat, Vec xx, Vec yy, Vec zz)
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(mat));
+  if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(mat));
   PetscCall(VecGetArrayReadAndMemType(xx, &ax, &axmtype));
   PetscCall(VecGetArrayAndMemType(mdn->lvec, &ay, &aymtype));
   PetscCall(PetscSFBcastWithMemTypeBegin(mdn->Mvctx, MPIU_SCALAR, axmtype, ax, aymtype, ay, MPI_REPLACE));
@@ -577,7 +577,7 @@ static PetscErrorCode MatMultHermitianTransposeColumnRange_MPIDense(Mat A, Vec x
   PetscInt           c_start_local, c_end_local;
 
   PetscFunctionBegin;
-  if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
+  if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecZeroEntries(a->lvec));
   PetscCall(VecGetOwnershipRange(yy, &r_start, &r_end));
   c_start_local = PetscMax(c_start, r_start);
@@ -611,7 +611,7 @@ static PetscErrorCode MatMultTransposeKernel_MPIDense(Mat A, Vec xx, Vec yy, Pet
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
+  if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecSet(yy, 0.0));
   if (herm == PETSC_TRUE) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
   else PetscUseTypeMethod(a->A, multtranspose, xx, a->lvec);
@@ -632,7 +632,7 @@ static PetscErrorCode MatMultHermitianTransposeAddColumnRange_MPIDense(Mat A, Ve
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
+  if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecCopy(yy, zz));
   PetscCall(VecZeroEntries(a->lvec));
   PetscUseMethod(a->A, "MatMultHermitianTransposeColumnRange_C", (Mat, Vec, Vec, PetscInt, PetscInt), (a->A, xx, a->lvec, c_start, c_end));
@@ -653,7 +653,7 @@ static PetscErrorCode MatMultTransposeAddKernel_MPIDense(Mat A, Vec xx, Vec yy, 
   PetscMemType       axmtype, aymtype;
 
   PetscFunctionBegin;
-  if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
+  if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecCopy(yy, zz));
   if (herm == PETSC_TRUE) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
   else PetscUseTypeMethod(a->A, multtranspose, xx, a->lvec);
@@ -843,7 +843,7 @@ static PetscErrorCode MatView_MPIDense_ASCIIorDraworSocket(Mat mat, PetscViewer 
                                                    (PetscInt)info.memory));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-      if (mdn->Mvctx) PetscCall(PetscSFView(mdn->Mvctx, viewer));
+      if (mdn->Mvctx != NULL) PetscCall(PetscSFView(mdn->Mvctx, viewer));
       PetscFunctionReturn(PETSC_SUCCESS);
     } else if (format == PETSC_VIEWER_ASCII_INFO) {
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -988,7 +988,7 @@ static PetscErrorCode MatSetOption_MPIDense(Mat A, MatOption op, PetscBool flg)
   case MAT_SPD:
   case MAT_SPD_ETERNAL:
     /* if the diagonal matrix is square it inherits some of the properties above */
-    if (a->A && A->rmap->n == A->cmap->n) PetscCall(MatSetOption(a->A, op, flg));
+    if (a->A != NULL && A->rmap->n == A->cmap->n) PetscCall(MatSetOption(a->A, op, flg));
     break;
   default:
     break;
@@ -1003,22 +1003,22 @@ static PetscErrorCode MatDiagonalScale_MPIDense(Mat A, Vec ll, Vec rr)
 
   PetscFunctionBegin;
   PetscCall(MatGetLocalSize(A, &s2, &s3));
-  if (ll) {
+  if (ll != NULL) {
     PetscCall(VecGetLocalSize(ll, &s1));
     PetscCheck(s1 == s2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector non-conforming local size, %" PetscInt_FMT " != %" PetscInt_FMT, s1, s2);
   }
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(VecGetLocalSize(rr, &s1));
     PetscCheck(s1 == s3, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector non-conforming local size, %" PetscInt_FMT " != %" PetscInt_FMT, s1, s3);
     /* gather the right scaling into the local column layout, staying on the device when the Vecs live there */
-    if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
+    if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
     PetscCall(VecScatterBegin(mdn->Mvctx, rr, mdn->lvec, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(mdn->Mvctx, rr, mdn->lvec, INSERT_VALUES, SCATTER_FORWARD));
   }
   /* the local matrix holds exactly the local rows and all the columns, so the local part of ll applies to it directly;
      the operation is called rather than MatDiagonalScale() because ll is the parallel Vec and the interface checks that
      it shares the communicator of the sequential matrix, as in MatDiagonalScale_MPIAIJ() */
-  PetscUseTypeMethod(mdn->A, diagonalscale, ll, rr ? mdn->lvec : NULL);
+  PetscUseTypeMethod(mdn->A, diagonalscale, ll, rr != NULL ? mdn->lvec : NULL);
   PetscCall(PetscObjectStateIncrease((PetscObject)mdn->A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1157,8 +1157,8 @@ static PetscErrorCode MatGetColumnVector_MPIDense(Mat A, Vec v, PetscInt col)
   Mat_MPIDense *a = (Mat_MPIDense *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(a->A, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Missing local matrix");
-  PetscCheck(a->A->ops->getcolumnvector, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Missing get column operation");
+  PetscCheck(a->A != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Missing local matrix");
+  PetscCheck(a->A->ops->getcolumnvector != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Missing get column operation");
   PetscUseTypeMethod(a->A, getcolumnvector, v, col);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1374,7 +1374,7 @@ static PetscErrorCode MatMPIDenseSetPreallocation_MPIDense(Mat mat, PetscScalar 
   PetscCheck(!a->matinuse, PetscObjectComm((PetscObject)mat), PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   PetscCall(PetscLayoutSetUp(mat->rmap));
   PetscCall(PetscLayoutSetUp(mat->cmap));
-  if (!a->A) {
+  if (a->A == NULL) {
     PetscCall(MatCreate(PETSC_COMM_SELF, &a->A));
     PetscCall(MatSetSizes(a->A, mat->rmap->n, mat->cmap->N, mat->rmap->n, mat->cmap->N));
   }
@@ -1407,7 +1407,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIDense(Mat A, MatType newtype, M
   PetscCall(MatConvert_SeqAIJ_SeqDense(C, MATSEQDENSE, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatDestroy(&C));
   if (reuse == MAT_REUSE_MATRIX) C = *newmat;
-  PetscCall(MatCreateMPIMatConcatenateSeqMat(PetscObjectComm((PetscObject)A), B, A->cmap->n, !C ? MAT_INITIAL_MATRIX : MAT_REUSE_MATRIX, &C));
+  PetscCall(MatCreateMPIMatConcatenateSeqMat(PetscObjectComm((PetscObject)A), B, A->cmap->n, C == NULL ? MAT_INITIAL_MATRIX : MAT_REUSE_MATRIX, &C));
   PetscCall(MatDestroy(&B));
   if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &C));
   else if (reuse == MAT_INITIAL_MATRIX) *newmat = C;
@@ -1424,7 +1424,7 @@ static PetscErrorCode MatConvert_MPIDense_MPIAIJ(Mat A, MatType newtype, MatReus
   if (reuse == MAT_REUSE_MATRIX) {
     C = *newmat;
   } else C = NULL;
-  PetscCall(MatCreateMPIMatConcatenateSeqMat(PetscObjectComm((PetscObject)A), B, A->cmap->n, !C ? MAT_INITIAL_MATRIX : MAT_REUSE_MATRIX, &C));
+  PetscCall(MatCreateMPIMatConcatenateSeqMat(PetscObjectComm((PetscObject)A), B, A->cmap->n, C == NULL ? MAT_INITIAL_MATRIX : MAT_REUSE_MATRIX, &C));
   PetscCall(MatDestroy(&B));
   if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &C));
   else if (reuse == MAT_INITIAL_MATRIX) *newmat = C;
@@ -1543,12 +1543,12 @@ PetscErrorCode MatDenseRestoreColumnVec_MPIDense(Mat A, PetscInt col, Vec *v)
 
   PetscFunctionBegin;
   PetscCheck(a->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseGetColumnVec() first");
-  PetscCheck(a->cvec, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing internal column vector");
+  PetscCheck(a->cvec != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing internal column vector");
   VecCheckAssembled(a->cvec);
   a->vecinuse = 0;
   PetscCall(MatDenseRestoreArray(a->A, (PetscScalar **)&a->ptrinuse));
   PetscCall(VecResetArray(a->cvec));
-  if (v) *v = NULL;
+  if (v != NULL) *v = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1576,13 +1576,13 @@ PetscErrorCode MatDenseRestoreColumnVecRead_MPIDense(Mat A, PetscInt col, Vec *v
 
   PetscFunctionBegin;
   PetscCheck(a->vecinuse, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to call MatDenseGetColumnVec() first");
-  PetscCheck(a->cvec, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal column vector");
+  PetscCheck(a->cvec != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal column vector");
   VecCheckAssembled(a->cvec);
   a->vecinuse = 0;
   PetscCall(MatDenseRestoreArrayRead(a->A, &a->ptrinuse));
   PetscCall(VecLockReadPop(a->cvec));
   PetscCall(VecResetArray(a->cvec));
-  if (v) *v = NULL;
+  if (v != NULL) *v = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1609,12 +1609,12 @@ PetscErrorCode MatDenseRestoreColumnVecWrite_MPIDense(Mat A, PetscInt col, Vec *
 
   PetscFunctionBegin;
   PetscCheck(a->vecinuse, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to call MatDenseGetColumnVec() first");
-  PetscCheck(a->cvec, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal column vector");
+  PetscCheck(a->cvec != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal column vector");
   VecCheckAssembled(a->cvec);
   a->vecinuse = 0;
   PetscCall(MatDenseRestoreArrayWrite(a->A, (PetscScalar **)&a->ptrinuse));
   PetscCall(VecResetArray(a->cvec));
-  if (v) *v = NULL;
+  if (v != NULL) *v = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1649,7 +1649,7 @@ static PetscErrorCode MatDenseGetSubMatrix_MPIDense(Mat A, PetscInt rbegin, Pets
   if (A->rmap->range == NULL) PetscCall(PetscLayoutSetUp(A->rmap));
   prbegin = PetscClipInterval(rbegin - A->rmap->rstart, 0, A->rmap->n);
   prend   = PetscClipInterval(rend - A->rmap->rstart, 0, A->rmap->n);
-  if (!a->cmat) {
+  if (a->cmat == NULL) {
     PetscCall(MatCreate(comm, &a->cmat));
     PetscCall(MatSetType(a->cmat, ((PetscObject)A)->type_name));
     PetscCall(MatSetVecType(a->cmat, A->defaultvectype));
@@ -1680,7 +1680,7 @@ static PetscErrorCode MatDenseGetSubMatrix_MPIDense(Mat A, PetscInt rbegin, Pets
     c->sub_cbegin = cbegin;
     c->sub_cend   = cend;
   }
-  PetscCheck(!c->A, comm, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
+  PetscCheck(c->A == NULL, comm, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   PetscCall(MatDenseGetSubMatrix(a->A, prbegin, prend, cbegin, cend, &c->A));
 
   a->cmat->preallocated = PETSC_TRUE;
@@ -1700,7 +1700,7 @@ static PetscErrorCode MatDenseRestoreSubMatrix_MPIDense(Mat A, Mat *v)
 
   PetscFunctionBegin;
   PetscCheck(a->matinuse, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to call MatDenseGetSubMatrix() first");
-  PetscCheck(a->cmat, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal matrix");
+  PetscCheck(a->cmat != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing internal matrix");
   PetscCheck(*v == a->cmat, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not the matrix obtained from MatDenseGetSubMatrix()");
   a->matinuse = 0;
   c           = (Mat_MPIDense *)a->cmat->data;
@@ -2094,7 +2094,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   if (!C->rmap->N || !C->cmap->N) PetscFunctionReturn(PETSC_SUCCESS);
   atb = (MatProductCtx_TransMatMultDense *)C->product->data;
 
@@ -2102,7 +2102,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
   PetscCallMPI(MPI_Comm_size(comm, &size));
 
   /* compute atbarray = aseq^T * bseq */
-  PetscCall(MatTransposeMatMult(a->A, b->A, atb->atb ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &atb->atb));
+  PetscCall(MatTransposeMatMult(a->A, b->A, atb->atb != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &atb->atb));
 
   if (atb->usebackend == PETSC_TRUE) {
     if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
@@ -2209,7 +2209,7 @@ static PetscErrorCode MatTransposeMatMultSymbolic_MPIDense_MPIDense(Mat A, Mat B
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCheck(A->rmap->rstart == B->rmap->rstart && A->rmap->rend == B->rmap->rend, comm, PETSC_ERR_ARG_SIZ, "Matrix local dimensions are incompatible, A (%" PetscInt_FMT ", %" PetscInt_FMT ") != B (%" PetscInt_FMT ",%" PetscInt_FMT ")", A->rmap->rstart,
              A->rmap->rend, B->rmap->rstart, B->rmap->rend);
@@ -2247,7 +2247,7 @@ static PetscErrorCode MatMatTransposeMultSymbolic_MPIDense_MPIDense(Mat A, Mat B
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   /* check local size of A and B */
   PetscCheck(A->cmap->n == B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Matrix local column dimensions are incompatible, A (%" PetscInt_FMT ") != B (%" PetscInt_FMT ")", A->cmap->n, B->cmap->n);
 
@@ -2312,7 +2312,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Cyclic(Mat A,
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   abt = (MatProductCtx_MatTransMultDense *)C->product->data;
   PetscCall(PetscObjectGetComm((PetscObject)C, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -2391,7 +2391,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Allgatherv(Ma
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   abt = (MatProductCtx_MatTransMultDense *)C->product->data;
   if (abt->Bfull != NULL) {
     if (c->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(C));
@@ -2434,7 +2434,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   abt = (MatProductCtx_MatTransMultDense *)C->product->data;
   switch (abt->alg) {
   case 1:
@@ -2467,10 +2467,10 @@ static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing product data");
+  PetscCheck(C->product->data != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing product data");
   if (!C->rmap->N || !C->cmap->N) PetscFunctionReturn(PETSC_SUCCESS);
   ab = (MatProductCtx_MatMultDense *)C->product->data;
-  if (ab->Ae && ab->Ce) {
+  if (ab->Ae != NULL && ab->Ce != NULL) {
 #if PetscDefined(HAVE_ELEMENTAL)
     PetscCall(MatConvert_MPIDense_Elemental(A, MATELEMENTAL, MAT_REUSE_MATRIX, &ab->Ae));
     PetscCall(MatConvert_MPIDense_Elemental(B, MATELEMENTAL, MAT_REUSE_MATRIX, &ab->Be));
@@ -2485,7 +2485,7 @@ static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
     const PetscInt *ranges;
     PetscMPIInt     size;
 
-    if (!mdn->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A)); /* cannot be done during the symbolic phase because of possible calls to MatProductReplaceMats() */
+    if (mdn->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A)); /* cannot be done during the symbolic phase because of possible calls to MatProductReplaceMats() */
     comm = PetscObjectComm((PetscObject)B);
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCall(PetscLayoutGetRanges(B->rmap, &ranges));
@@ -2558,7 +2558,7 @@ static PetscErrorCode MatMatMultSymbolic_MPIDense_MPIDense(Mat A, Mat B, PetscRe
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   /* check local size of A and B */
   PetscCheck(A->cmap->rstart == B->rmap->rstart && A->cmap->rend == B->rmap->rend, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_SIZ, "Matrix local dimensions are incompatible, A (%" PetscInt_FMT ", %" PetscInt_FMT ") != B (%" PetscInt_FMT ", %" PetscInt_FMT ")",
              A->rmap->rstart, A->rmap->rend, B->rmap->rstart, B->rmap->rend);
@@ -2857,7 +2857,7 @@ PetscErrorCode MatDenseScatter_Private(PetscSF sf, Mat X, Mat Y, InsertMode mode
     MatDenseScatterCtx *ctx;
 
     PetscCall(PetscObjectContainerQuery((PetscObject)sf, "_MatDenseScatter_StridedSF", &ctx));
-    if (ctx && ctx->N != N) {
+    if (ctx != NULL && ctx->N != N) {
       PetscCall(PetscObjectCompose((PetscObject)sf, "_MatDenseScatter_StridedSF", NULL));
       ctx = NULL;
     }
@@ -2884,8 +2884,8 @@ PetscErrorCode MatDenseScatter_Private(PetscSF sf, Mat X, Mat Y, InsertMode mode
     // preserve untouched rows and padding; contiguous leaves cover every row only in this case
     writeonly = (PetscBool)(ilocal == NULL && (PetscCount)nl * PetscMax(sf->vscat.bs, 1) == ny && lld == ny);
   }
-  PetscCall(MatDenseScatterWithSF_Private(vsf, Xw ? Xw : X, Yw ? Yw : Y, op, smode, writeonly));
-  if (Yw) {
+  PetscCall(MatDenseScatterWithSF_Private(vsf, Xw != NULL ? Xw : X, Yw != NULL ? Yw : Y, op, smode, writeonly));
+  if (Yw != NULL) {
     Mat Yl;
 
     PetscCall(MatDenseGetLocalMatrix(Y, &Yl));

@@ -441,8 +441,8 @@ static void THIViscosity(THI thi, PetscReal gam, PetscReal *eta, PetscReal *deta
 static void THIErosion(THI thi, const Node *vel, PetscScalar *erate, Node *derate)
 {
   const PetscScalar magref2 = 1.e-10 + (PetscSqr(vel->u) + PetscSqr(vel->v)) / PetscSqr(thi->erosion.refvel), rate = -thi->erosion.rate * PetscPowScalar(magref2, 0.5 * thi->erosion.exponent);
-  if (erate) *erate = rate;
-  if (derate) {
+  if (erate != NULL) *erate = rate;
+  if (derate != NULL) {
     if (thi->erosion.exponent == 1) {
       derate->u = 0;
       derate->v = 0;

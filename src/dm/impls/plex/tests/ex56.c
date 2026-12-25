@@ -106,7 +106,7 @@ static PetscErrorCode LoadMeshLowLevel(AppCtx *options, PetscViewer v, PetscBool
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, 0, &sfBC, &dmdist));
-    if (dmdist) {
+    if (dmdist != NULL) {
       const char *name;
 
       PetscCall(PetscObjectGetName((PetscObject)dm, &name));
@@ -194,7 +194,7 @@ static PetscErrorCode MarkBoundary(DM dm, const char name[], PetscInt value, Pet
     PetscInt        i, n = 0;
 
     PetscCall(DMLabelGetStratumIS(l, value, &points));
-    if (points) {
+    if (points != NULL) {
       PetscCall(ISGetLocalSize(points, &n));
       PetscCall(ISGetIndices(points, &idx));
     }
@@ -205,10 +205,10 @@ static PetscErrorCode MarkBoundary(DM dm, const char name[], PetscInt value, Pet
       PetscCall(DMPlexGetPointDepth(dm, p, &d));
       if (d != 0) PetscCall(DMLabelClearValue(l, p, value));
     }
-    if (points) PetscCall(ISRestoreIndices(points, &idx));
+    if (points != NULL) PetscCall(ISRestoreIndices(points, &idx));
     PetscCall(ISDestroy(&points));
   }
-  if (label) *label = l;
+  if (label != NULL) *label = l;
   else PetscCall(DMLabelDestroy(&l));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -222,7 +222,7 @@ static PetscErrorCode VertexCoordinatesToAll(DM dm, IS vertices, Vec *allCoords)
   PetscFunctionBeginUser;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
-  if (vertices) {
+  if (vertices != NULL) {
     PetscCall(DMGetCoordinatesLocalTuple(dm, vertices, NULL, &coords));
   } else {
     PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, 0, 0, &coords));
@@ -269,7 +269,7 @@ static PetscErrorCode DMLabelCompareWithCoordinateRepresentation(DM dm, DMLabel 
   PetscMPIInt     rank;
 
   PetscFunctionBeginUser;
-  PetscCheck(label, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label not loaded");
+  PetscCheck(label != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Label not loaded");
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(PetscObjectGetName((PetscObject)label, &labelName));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));

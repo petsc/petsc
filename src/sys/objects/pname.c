@@ -65,9 +65,9 @@ PetscErrorCode PetscObjectPrintClassNamePrefixType(PetscObject obj, PetscViewer 
 
   if (format == PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "%%"));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm(obj), &size));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "%s Object:%s%s%s%s%s %d MPI process%s\n", obj->class_name, obj->name ? " " : "", obj->name ? obj->name : "", obj->prefix ? " (" : "", obj->prefix ? obj->prefix : "", obj->prefix ? ")" : "", size, size > 1 ? "es" : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "%s Object:%s%s%s%s%s %d MPI process%s\n", obj->class_name, obj->name != NULL ? " " : "", obj->name != NULL ? obj->name : "", obj->prefix != NULL ? " (" : "", obj->prefix != NULL ? obj->prefix : "", obj->prefix != NULL ? ")" : "", size, size > 1 ? "es" : ""));
   if (format == PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "%%"));
-  if (obj->type_name) {
+  if (obj->type_name != NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", obj->type_name));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  type not yet set\n"));
@@ -104,7 +104,7 @@ PetscErrorCode PetscObjectName(PetscObject obj)
 
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (!obj->name) {
+  if (obj->name == NULL) {
     union
     {
       MPI_Comm comm;

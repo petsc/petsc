@@ -152,11 +152,11 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJHIPSPARSE(Mat B, MatType mty
   PetscCall(PetscStrallocpy(VECHIP, &A->defaultvectype));
 
   a = (Mat_MPIAIJ *)A->data;
-  if (a->A) PetscCall(MatSetType(a->A, MATSEQAIJHIPSPARSE));
-  if (a->B) PetscCall(MatSetType(a->B, MATSEQAIJHIPSPARSE));
-  if (a->lvec) PetscCall(VecSetType(a->lvec, VECSEQHIP));
+  if (a->A != nullptr) PetscCall(MatSetType(a->A, MATSEQAIJHIPSPARSE));
+  if (a->B != nullptr) PetscCall(MatSetType(a->B, MATSEQAIJHIPSPARSE));
+  if (a->lvec != nullptr) PetscCall(VecSetType(a->lvec, VECSEQHIP));
 
-  if (reuse != MAT_REUSE_MATRIX && !a->spptr) PetscCallCXX(a->spptr = new Mat_MPIAIJHIPSPARSE);
+  if (reuse != MAT_REUSE_MATRIX && a->spptr == nullptr) PetscCallCXX(a->spptr = new Mat_MPIAIJHIPSPARSE);
 
   A->ops->assemblyend           = MatAssemblyEnd_MPIAIJHIPSPARSE;
   A->ops->mult                  = MatMult_MPIAIJHIPSPARSE;

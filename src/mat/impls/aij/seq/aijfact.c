@@ -186,7 +186,7 @@ PetscErrorCode MatLUFactorSymbolic_SeqAIJ(Mat B, Mat A, IS isrow, IS iscol, cons
   } else PetscCall(PetscInfo(A, "Empty matrix\n"));
 #endif
   B->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ;
-  if (a->inode.size_csr) B->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
+  if (a->inode.size_csr != NULL) B->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
   PetscCall(MatSeqAIJCheckInode_FactorLU(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -357,7 +357,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
 
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (b->inode.size_csr) {
+  if (b->inode.size_csr != NULL) {
     C->ops->solve = MatSolve_SeqAIJ_Inode;
   } else if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
     C->ops->solve = MatSolve_SeqAIJ_NaturalOrdering;
@@ -1491,7 +1491,7 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ_ilu0(Mat fact, Mat A, IS isrow, IS is
   b->free_a  = PETSC_TRUE;
   b->free_ij = PETSC_TRUE;
 
-  if (!b->diag) PetscCall(PetscMalloc1(n + 1, &b->diag));
+  if (b->diag == NULL) PetscCall(PetscMalloc1(n + 1, &b->diag));
   bdiag = b->diag;
 
   /* set bi and bj with new data structure */
@@ -1563,7 +1563,7 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS isrow, IS iscol, 
   if (!levels && row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
     /* special case: ilu(0) with natural ordering */
     PetscCall(MatILUFactorSymbolic_SeqAIJ_ilu0(fact, A, isrow, iscol, info));
-    if (a->inode.size_csr) fact->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
+    if (a->inode.size_csr != NULL) fact->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -1694,7 +1694,7 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS isrow, IS iscol, 
   fact->info.fill_ratio_given  = f;
   fact->info.fill_ratio_needed = ((PetscReal)(bdiag[0] + 1)) / ((PetscReal)ai[n]);
   fact->ops->lufactornumeric   = MatLUFactorNumeric_SeqAIJ;
-  if (a->inode.size_csr) fact->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
+  if (a->inode.size_csr != NULL) fact->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJ_Inode;
   PetscCall(MatSeqAIJCheckInode_FactorLU(fact));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -26,7 +26,7 @@ static PetscErrorCode PCBJKOKKOSCreateKSP_BJKOKKOS(PC pc)
   PetscCall(KSPSetOptionsPrefix(jac->ksp, prefix));
   PetscCall(KSPAppendOptionsPrefix(jac->ksp, "pc_bjkokkos_"));
   PetscCall(PCGetDM(pc, &dm));
-  if (dm) {
+  if (dm != nullptr) {
     PetscCall(KSPSetDM(jac->ksp, dm));
     PetscCall(KSPSetDMActive(jac->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
   }
@@ -528,7 +528,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
-  if (!A->spptr) Aseq = ((Mat_MPIAIJ *)A->data)->A; // MPI
+  if (A->spptr == nullptr) Aseq = ((Mat_MPIAIJ *)A->data)->A; // MPI
   PetscCall(MatSeqAIJKokkosSyncDevice(Aseq));
   {
     PetscInt           maxit = jac->ksp->max_it;
@@ -558,7 +558,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
     PetscCall(MatGetInfo(A, MAT_LOCAL, &info));
     // get field major is to map plex IO to/from block/field major
     PetscCall(PetscObjectQuery((PetscObject)A, "plex_batch_is", (PetscObject *)&container));
-    if (container) {
+    if (container != nullptr) {
       PetscCall(VecDuplicate(bin, &bvec));
       PetscCall(PetscContainerGetPointer(container, &plex_batch));
       PetscCall(VecScatterBegin(plex_batch, bin, bvec, INSERT_VALUES, SCATTER_FORWARD));
@@ -578,7 +578,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
 #endif
     // get batch size
     PetscCall(PetscObjectQuery((PetscObject)A, "batch size", (PetscObject *)&container));
-    if (container) {
+    if (container != nullptr) {
       PetscInt *pNf = NULL;
       PetscCall(PetscContainerGetPointer(container, &pNf));
       batch_sz = *pNf; // number of times to repeat the DMs
@@ -750,7 +750,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
     PetscCall(VecRestoreArrayReadAndMemType(bvec, &glb_bdata));
     PetscCall(PCSetFailedReason(pc, pcreason));
     // map back to Plex space - not used
-    if (plex_batch) {
+    if (plex_batch != nullptr) {
       PetscCall(VecCopy(xout, bvec));
       PetscCall(VecScatterBegin(plex_batch, bvec, xout, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(plex_batch, bvec, xout, INSERT_VALUES, SCATTER_REVERSE));
@@ -767,17 +767,17 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
   PetscBool      flg;
 
   PetscFunctionBegin;
-  PetscCheck(A, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No matrix - A is used above");
+  PetscCheck(A != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No matrix - A is used above");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, MATAIJKOKKOS, ""));
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "must use '-[dm_]mat_type aijkokkos -[dm_]vec_type kokkos' for -pc_type bjkokkos");
-  if (!A->spptr) Aseq = ((Mat_MPIAIJ *)A->data)->A; // MPI
+  if (A->spptr == nullptr) Aseq = ((Mat_MPIAIJ *)A->data)->A; // MPI
   PetscCall(MatSeqAIJKokkosSyncDevice(Aseq));
   {
     PetscInt    Istart, Iend;
     PetscMPIInt rank;
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-    if (!jac->vec_diag) {
+    if (jac->vec_diag == nullptr) {
       Vec     *subX = NULL;
       DM       pack, *subDM = NULL;
       PetscInt nDMs, n, *block_sizes = NULL;
@@ -813,14 +813,14 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       }
       // get block sizes & allocate vec_diag
       PetscCall(PCGetDM(pc, &pack));
-      if (pack) {
+      if (pack != nullptr) {
         PetscCall(PetscObjectTypeCompare((PetscObject)pack, DMCOMPOSITE, &flg));
         if (flg == PETSC_TRUE) {
           PetscCall(DMCompositeGetNumberDM(pack, &nDMs));
           PetscCall(DMCreateGlobalVector(pack, &jac->vec_diag));
         } else pack = NULL; // flag for no DM
       }
-      if (!jac->vec_diag) { // get 'nDMs' and sizes 'block_sizes' w/o DMComposite. TODO: User could provide ISs
+      if (jac->vec_diag == nullptr) { // get 'nDMs' and sizes 'block_sizes' w/o DMComposite. TODO: User could provide ISs
         PetscInt        bsrt, bend, ncols, ntot = 0;
         const PetscInt *colsA, nloc = Iend - Istart;
         const PetscInt *rowindices, *icolindices;
@@ -909,17 +909,17 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       PetscCheck(jac->batch_target < jac->num_dms, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "-ksp_batch_target (%" PetscInt_FMT ") >= number of DMs (%" PetscInt_FMT ")", jac->batch_target, jac->num_dms);
       PetscOptionsEnd();
       // get blocks - jac->d_bid_eqOffset_k
-      if (pack) {
+      if (pack != nullptr) {
         PetscCall(PetscMalloc(sizeof(*subX) * nDMs, &subX));
         PetscCall(PetscMalloc(sizeof(*subDM) * nDMs, &subDM));
       }
       PetscCall(PetscMalloc(sizeof(*jac->dm_Nf) * nDMs, &jac->dm_Nf));
       PetscCall(PetscInfo(pc, "Have %" PetscInt_FMT " blocks, n=%" PetscInt_FMT " rtol=%g type = %s\n", nDMs, n, (double)jac->ksp->rtol, ((PetscObject)jac->ksp)->type_name));
-      if (pack) PetscCall(DMCompositeGetEntriesArray(pack, subDM));
+      if (pack != nullptr) PetscCall(DMCompositeGetEntriesArray(pack, subDM));
       jac->nBlocks = 0;
       for (PetscInt ii = 0; ii < nDMs; ii++) {
         PetscInt Nf;
-        if (subDM) {
+        if (subDM != nullptr) {
           DM           dm = subDM[ii];
           PetscSection section;
           PetscCall(DMGetLocalSection(dm, &section));
@@ -935,12 +935,12 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       }
       { // d_bid_eqOffset_k
         Kokkos::View<PetscInt *, Kokkos::LayoutRight, Kokkos::HostSpace> h_block_offsets("block_offsets", jac->nBlocks + 1);
-        if (pack) PetscCall(DMCompositeGetAccessArray(pack, jac->vec_diag, nDMs, NULL, subX));
+        if (pack != nullptr) PetscCall(DMCompositeGetAccessArray(pack, jac->vec_diag, nDMs, NULL, subX));
         h_block_offsets[0]    = 0;
         jac->const_block_size = -1;
         for (PetscInt ii = 0, idx = 0; ii < nDMs; ii++) {
           PetscInt nloc, nblk;
-          if (pack) PetscCall(VecGetSize(subX[ii], &nloc));
+          if (pack != nullptr) PetscCall(VecGetSize(subX[ii], &nloc));
           else nloc = block_sizes[ii];
           nblk = nloc / jac->dm_Nf[ii];
           PetscCheck(nloc % jac->dm_Nf[ii] == 0, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "nloc%%jac->dm_Nf[ii] (%" PetscInt_FMT ") != 0 DMs", nloc % jac->dm_Nf[ii]);
@@ -955,7 +955,7 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
             else if (jac->const_block_size > 0 && jac->const_block_size != nblk) jac->const_block_size = 0;
           }
         }
-        if (pack) {
+        if (pack != nullptr) {
           PetscCall(DMCompositeRestoreAccessArray(pack, jac->vec_diag, jac->nBlocks, NULL, subX));
           PetscCall(PetscFree(subX));
           PetscCall(PetscFree(subDM));
@@ -963,7 +963,7 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
         jac->d_bid_eqOffset_k = new Kokkos::View<PetscInt *, Kokkos::LayoutRight>(Kokkos::create_mirror(Kokkos::DefaultExecutionSpace::memory_space(), h_block_offsets));
         Kokkos::deep_copy(*jac->d_bid_eqOffset_k, h_block_offsets);
       }
-      if (!pack) PetscCall(PetscFree(block_sizes));
+      if (pack == nullptr) PetscCall(PetscFree(block_sizes));
     }
     { // get jac->d_idiag_k (PC setup),
       const PetscInt    *d_ai, *d_aj;
@@ -1010,10 +1010,10 @@ static PetscErrorCode PCReset_BJKOKKOS(PC pc)
   PetscFunctionBegin;
   PetscCall(KSPDestroy(&jac->ksp));
   PetscCall(VecDestroy(&jac->vec_diag));
-  if (jac->d_bid_eqOffset_k) delete jac->d_bid_eqOffset_k;
-  if (jac->d_idiag_k) delete jac->d_idiag_k;
-  if (jac->d_isrow_k) delete jac->d_isrow_k;
-  if (jac->d_isicol_k) delete jac->d_isicol_k;
+  if (jac->d_bid_eqOffset_k != nullptr) delete jac->d_bid_eqOffset_k;
+  if (jac->d_idiag_k != nullptr) delete jac->d_idiag_k;
+  if (jac->d_isrow_k != nullptr) delete jac->d_isrow_k;
+  if (jac->d_isicol_k != nullptr) delete jac->d_isicol_k;
   jac->d_bid_eqOffset_k = NULL;
   jac->d_idiag_k        = NULL;
   jac->d_isrow_k        = NULL;
@@ -1021,11 +1021,11 @@ static PetscErrorCode PCReset_BJKOKKOS(PC pc)
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBJKOKKOSGetKSP_C", NULL)); // not published now (causes configure errors)
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCBJKOKKOSSetKSP_C", NULL));
   PetscCall(PetscFree(jac->dm_Nf));
-  if (jac->rowOffsets) delete jac->rowOffsets;
-  if (jac->colIndices) delete jac->colIndices;
-  if (jac->batch_b) delete jac->batch_b;
-  if (jac->batch_x) delete jac->batch_x;
-  if (jac->batch_values) delete jac->batch_values;
+  if (jac->rowOffsets != nullptr) delete jac->rowOffsets;
+  if (jac->colIndices != nullptr) delete jac->colIndices;
+  if (jac->batch_b != nullptr) delete jac->batch_b;
+  if (jac->batch_x != nullptr) delete jac->batch_x;
+  if (jac->batch_values != nullptr) delete jac->batch_values;
   jac->rowOffsets   = NULL;
   jac->colIndices   = NULL;
   jac->batch_b      = NULL;
@@ -1048,7 +1048,7 @@ static PetscErrorCode PCView_BJKOKKOS(PC pc, PetscViewer viewer)
   PetscBool      isascii;
 
   PetscFunctionBegin;
-  if (!jac->ksp) PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
+  if (jac->ksp == nullptr) PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Batched device linear solver: Krylov (KSP) method with Jacobi preconditioning\n"));
@@ -1110,7 +1110,7 @@ static PetscErrorCode PCBJKOKKOSGetKSP_BJKOKKOS(PC pc, KSP *ksp)
   PC_PCBJKOKKOS *jac = (PC_PCBJKOKKOS *)pc->data;
 
   PetscFunctionBegin;
-  if (!jac->ksp) PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
+  if (jac->ksp == nullptr) PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
   *ksp = jac->ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

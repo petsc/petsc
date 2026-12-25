@@ -205,20 +205,20 @@ static PetscErrorCode TSEIMEXGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI
   TS_EIMEX *ext = (TS_EIMEX *)ts->data;
 
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Z", Z));
     else *Z = ext->Z;
   }
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
     else *Ydot = ext->Ydot;
   }
-  if (YdotI) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
+  if (YdotI != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
     else *YdotI = ext->YdotI;
   }
-  if (YdotRHS) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
+  if (YdotRHS != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
     else *YdotRHS = ext->YdotRHS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -227,17 +227,17 @@ static PetscErrorCode TSEIMEXGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI
 static PetscErrorCode TSEIMEXRestoreVecs(TS ts, DM dm, Vec *Z, Vec *Ydot, Vec *YdotI, Vec *YdotRHS)
 {
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Z", Z));
   }
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_Ydot", Ydot));
   }
-  if (YdotI) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
+  if (YdotI != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotI", YdotI));
   }
-  if (YdotRHS) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
+  if (YdotRHS != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSEIMEX_YdotRHS", YdotRHS));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -319,7 +319,7 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   DM        dm;
 
   PetscFunctionBegin;
-  if (!ext->N) { /* ext->max_rows not set */
+  if (ext->N == NULL) { /* ext->max_rows not set */
     PetscCall(TSEIMEXSetMaxRows(ts, TSEIMEXDefault));
   }
   if (-1 == ext->row_ind && -1 == ext->col_ind) {
@@ -345,7 +345,7 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   PetscCall(VecDuplicate(ts->vec_sol, &ext->Y));
   PetscCall(VecDuplicate(ts->vec_sol, &ext->Z));
   PetscCall(TSGetDM(ts, &dm));
-  if (dm) PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSEIMEX, DMRestrictHook_TSEIMEX, ts));
+  if (dm != NULL) PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSEIMEX, DMRestrictHook_TSEIMEX, ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

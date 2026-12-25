@@ -91,12 +91,12 @@ PetscErrorCode MatSetRandom(Mat x, PetscRandom rctx)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, MAT_CLASSID, 1);
-  if (rctx) PetscValidHeaderSpecific(rctx, PETSC_RANDOM_CLASSID, 2);
+  if (rctx != NULL) PetscValidHeaderSpecific(rctx, PETSC_RANDOM_CLASSID, 2);
   PetscValidType(x, 1);
   PetscCheck(x->insertmode == NOT_SET_VALUES, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for matrices where you have set values but not yet assembled");
   MatCheckPreallocated(x, 1);
 
-  if (!rctx) {
+  if (rctx == NULL) {
     MPI_Comm comm;
     PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
     PetscCall(PetscRandomCreate(comm, &randObj));
@@ -318,9 +318,9 @@ PetscErrorCode MatFindNonzeroRows(Mat mat, IS *keptrows)
   PetscAssertPointer(keptrows, 2);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  if (mat->ops->findnonzerorows) PetscUseTypeMethod(mat, findnonzerorows, keptrows);
+  if (mat->ops->findnonzerorows != NULL) PetscUseTypeMethod(mat, findnonzerorows, keptrows);
   else PetscCall(MatFindNonzeroRowsOrCols_Basic(mat, PETSC_FALSE, 0.0, keptrows));
-  if (keptrows && *keptrows) PetscCall(ISSetInfo(*keptrows, IS_SORTED, IS_GLOBAL, PETSC_FALSE, PETSC_TRUE));
+  if (keptrows != NULL && *keptrows != NULL) PetscCall(ISSetInfo(*keptrows, IS_SORTED, IS_GLOBAL, PETSC_FALSE, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -390,7 +390,7 @@ PetscErrorCode MatGetDiagonalBlock(Mat A, Mat *a)
   PetscValidType(A, 1);
   PetscAssertPointer(a, 2);
   PetscCheck(!A->factortype, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  if (A->ops->getdiagonalblock) PetscUseTypeMethod(A, getdiagonalblock, a);
+  if (A->ops->getdiagonalblock != NULL) PetscUseTypeMethod(A, getdiagonalblock, a);
   else {
     PetscMPIInt size;
 
@@ -528,10 +528,10 @@ PetscErrorCode MatGetGhosts(Mat mat, PetscInt *nghosts, const PetscInt *ghosts[]
   PetscValidType(mat, 1);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  if (mat->ops->getghosts) PetscUseTypeMethod(mat, getghosts, nghosts, ghosts);
+  if (mat->ops->getghosts != NULL) PetscUseTypeMethod(mat, getghosts, nghosts, ghosts);
   else {
-    if (nghosts) *nghosts = 0;
-    if (ghosts) *ghosts = NULL;
+    if (nghosts != NULL) *nghosts = 0;
+    if (ghosts != NULL) *ghosts = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -629,7 +629,7 @@ PetscErrorCode MatGetRow(Mat mat, PetscInt row, PetscInt *ncols, const PetscInt 
   PetscCheck(row >= mat->rmap->rstart && row < mat->rmap->rend, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Only for local rows, %" PetscInt_FMT " not in [%" PetscInt_FMT ",%" PetscInt_FMT ")", row, mat->rmap->rstart, mat->rmap->rend);
   PetscCall(PetscLogEventBegin(MAT_GetRow, mat, 0, 0, 0));
   PetscUseTypeMethod(mat, getrow, row, &incols, (PetscInt **)cols, (PetscScalar **)vals);
-  if (ncols) *ncols = incols;
+  if (ncols != NULL) *ncols = incols;
   PetscCall(PetscLogEventEnd(MAT_GetRow, mat, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -691,12 +691,12 @@ PetscErrorCode MatRestoreRow(Mat mat, PetscInt row, PetscInt *ncols, const Petsc
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (ncols) PetscAssertPointer(ncols, 3);
+  if (ncols != NULL) PetscAssertPointer(ncols, 3);
   PetscCheck(mat->assembled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscTryTypeMethod(mat, restorerow, row, ncols, (PetscInt **)cols, (PetscScalar **)vals);
-  if (ncols) *ncols = 0;
-  if (cols) *cols = NULL;
-  if (vals) *vals = NULL;
+  if (ncols != NULL) *ncols = 0;
+  if (cols != NULL) *cols = NULL;
+  if (vals != NULL) *vals = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -811,7 +811,7 @@ PetscErrorCode MatSetOptionsPrefixFactor(Mat A, const char prefix[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (prefix) {
+  if (prefix != NULL) {
     PetscAssertPointer(prefix, 2);
     PetscCheck(prefix[0] != '-', PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Options prefix should not begin with a hyphen");
     if (prefix != A->factorprefix) {
@@ -851,8 +851,8 @@ PetscErrorCode MatAppendOptionsPrefixFactor(Mat A, const char prefix[])
 
   PetscFunctionBegin;
   PetscValidHeader(A, 1);
-  if (!prefix) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!A->factorprefix) {
+  if (prefix == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (A->factorprefix == NULL) {
     PetscCall(MatSetOptionsPrefixFactor(A, prefix));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1089,7 +1089,7 @@ PetscErrorCode MatSetUp(Mat A)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (!((PetscObject)A)->type_name) {
+  if (((PetscObject)A)->type_name == NULL) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
@@ -1221,7 +1221,7 @@ PetscErrorCode MatView(Mat mat, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)mat), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)mat), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -1263,8 +1263,8 @@ PetscErrorCode MatView(Mat mat, PetscViewer viewer)
       PetscCall(MatGetSize(mat, &rows, &cols));
       PetscCall(MatGetBlockSizes(mat, &rbs, &cbs));
       if (rbs != 1 || cbs != 1) {
-        if (rbs != cbs) PetscCall(PetscViewerASCIIPrintf(viewer, "rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT ", rbs=%" PetscInt_FMT ", cbs=%" PetscInt_FMT "%s\n", rows, cols, rbs, cbs, mat->bsizes ? " variable blocks set" : ""));
-        else PetscCall(PetscViewerASCIIPrintf(viewer, "rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT ", bs=%" PetscInt_FMT "%s\n", rows, cols, rbs, mat->bsizes ? " variable blocks set" : ""));
+        if (rbs != cbs) PetscCall(PetscViewerASCIIPrintf(viewer, "rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT ", rbs=%" PetscInt_FMT ", cbs=%" PetscInt_FMT "%s\n", rows, cols, rbs, cbs, mat->bsizes != NULL ? " variable blocks set" : ""));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, "rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT ", bs=%" PetscInt_FMT "%s\n", rows, cols, rbs, mat->bsizes != NULL ? " variable blocks set" : ""));
       } else PetscCall(PetscViewerASCIIPrintf(viewer, "rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT "\n", rows, cols));
       if (mat->factortype) {
         MatSolverType solver;
@@ -1274,7 +1274,7 @@ PetscErrorCode MatView(Mat mat, PetscViewer viewer)
         PetscCall(PetscStrcmpAny(solver, &nz_factor, MATSOLVERUMFPACK, MATSOLVERCHOLMOD, MATSOLVERSUPERLU, MATSOLVERSUPERLU_DIST, MATSOLVERSTRUMPACK, MATSOLVERHTOOL, ""));
         nz_factor = nz_factor == PETSC_FALSE;
       }
-      if (mat->ops->getinfo) {
+      if (mat->ops->getinfo != NULL) {
         PetscBool is_constant_or_diagonal;
 
         // Don't print nonzero information for constant or diagonal matrices, it just adds noise to the output
@@ -1289,14 +1289,14 @@ PetscErrorCode MatView(Mat mat, PetscViewer viewer)
       }
       PetscCall(MatGetNullSpace(mat, &nullsp));
       PetscCall(MatGetTransposeNullSpace(mat, &transnullsp));
-      if (nullsp) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached null space\n"));
-      if (transnullsp && transnullsp != nullsp) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached transposed null space\n"));
+      if (nullsp != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached null space\n"));
+      if (transnullsp != NULL && transnullsp != nullsp) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached transposed null space\n"));
       PetscCall(MatGetNearNullSpace(mat, &nullsp));
-      if (nullsp) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached near null space\n"));
+      if (nullsp != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  has attached near null space\n"));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(MatProductView(mat, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-      if (mat->bsizes && format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
+      if (mat->bsizes != NULL && format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
         IS tmp;
 
         PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)viewer), mat->nblocks, mat->bsizes, PETSC_USE_POINTER, &tmp));
@@ -1321,11 +1321,11 @@ PetscErrorCode MatView(Mat mat, PetscViewer viewer)
     PetscCall(PetscViewerStringSPrintf(viewer, " MatType: %-7.7s", type));
     PetscTryTypeMethod(mat, view, viewer);
   }
-  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && mat->ops->viewnative) {
+  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && mat->ops->viewnative != NULL) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscUseTypeMethod(mat, viewnative, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (mat->ops->view) {
+  } else if (mat->ops->view != NULL) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscUseTypeMethod(mat, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -1483,7 +1483,7 @@ PetscErrorCode MatLoad(Mat mat, PetscViewer viewer)
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
-  if (!((PetscObject)mat)->type_name) PetscCall(MatSetType(mat, MATAIJ));
+  if (((PetscObject)mat)->type_name == NULL) PetscCall(MatSetType(mat, MATAIJ));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(((PetscObject)mat)->options, ((PetscObject)mat)->prefix, "-matload_symmetric", &flg, NULL));
@@ -1506,8 +1506,8 @@ static PetscErrorCode MatDestroy_Redundant(Mat_Redundant **redundant)
   Mat_Redundant *redund = *redundant;
 
   PetscFunctionBegin;
-  if (redund) {
-    if (redund->matseq) { /* via MatCreateSubMatrices()  */
+  if (redund != NULL) {
+    if (redund->matseq != NULL) { /* via MatCreateSubMatrices()  */
       PetscCall(ISDestroy(&redund->isrow));
       PetscCall(ISDestroy(&redund->iscol));
       PetscCall(MatDestroySubMatrices(1, &redund->matseq));
@@ -1547,7 +1547,7 @@ static PetscErrorCode MatDestroy_Redundant(Mat_Redundant **redundant)
 PetscErrorCode MatDestroy(Mat *A)
 {
   PetscFunctionBegin;
-  if (!*A) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*A == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*A, MAT_CLASSID, 1);
   if (--((PetscObject)*A)->refct > 0) {
     *A = NULL;
@@ -1564,7 +1564,7 @@ PetscErrorCode MatDestroy(Mat *A)
   PetscCall(PetscFree((*A)->bsizes));
   PetscCall(PetscFree((*A)->solvertype));
   for (PetscInt i = 0; i < MAT_FACTOR_NUM_TYPES; i++) PetscCall(PetscFree((*A)->preferredordering[i]));
-  if ((*A)->redundant && (*A)->redundant->matseq[0] == *A) (*A)->redundant->matseq[0] = NULL;
+  if ((*A)->redundant != NULL && (*A)->redundant->matseq[0] == *A) (*A)->redundant->matseq[0] = NULL;
   PetscCall(MatDestroy_Redundant(&(*A)->redundant));
   PetscCall(MatProductClear(*A));
   PetscCall(MatNullSpaceDestroy(&(*A)->nullsp));
@@ -1643,7 +1643,7 @@ PetscErrorCode MatSetValues(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt
     PetscInt i, j;
 
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-    if (v) {
+    if (v != NULL) {
       for (i = 0; i < m; i++) {
         for (j = 0; j < n; j++) {
           if (mat->erroriffailure == PETSC_TRUE && PetscIsInfOrNanScalar(v[i * n + j]) == PETSC_TRUE)
@@ -2173,7 +2173,7 @@ PetscErrorCode MatSetValuesBlocked(Mat mat, PetscInt m, const PetscInt idxm[], P
   else PetscCheck(mat->insertmode == addv, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot mix add values and insert values");
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-    PetscCheck(mat->ops->setvaluesblocked || mat->ops->setvalues, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
+    PetscCheck(mat->ops->setvaluesblocked != NULL || mat->ops->setvalues != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   }
   if (PetscDefined(USE_DEBUG)) {
     PetscInt rbs, cbs, M, N, i;
@@ -2188,7 +2188,7 @@ PetscErrorCode MatSetValuesBlocked(Mat mat, PetscInt m, const PetscInt idxm[], P
     mat->assembled     = PETSC_FALSE;
   }
   PetscCall(PetscLogEventBegin(MAT_SetValues, mat, 0, 0, 0));
-  if (mat->ops->setvaluesblocked) PetscUseTypeMethod(mat, setvaluesblocked, m, idxm, n, idxn, v, addv);
+  if (mat->ops->setvaluesblocked != NULL) PetscUseTypeMethod(mat, setvaluesblocked, m, idxm, n, idxn, v, addv);
   else {
     PetscInt buf[8192], *bufr = NULL, *bufc = NULL, *iidxm, *iidxn;
     PetscInt i, j, bs, cbs;
@@ -2317,11 +2317,11 @@ PetscErrorCode MatGetValuesLocal(Mat mat, PetscInt nrow, const PetscInt irow[], 
   PetscAssertPointer(icol, 5);
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-    PetscCheck(mat->ops->getvalueslocal || mat->ops->getvalues, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
+    PetscCheck(mat->ops->getvalueslocal != NULL || mat->ops->getvalues != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   }
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCall(PetscLogEventBegin(MAT_GetValues, mat, 0, 0, 0));
-  if (mat->ops->getvalueslocal) PetscUseTypeMethod(mat, getvalueslocal, nrow, irow, ncol, icol, y);
+  if (mat->ops->getvalueslocal != NULL) PetscUseTypeMethod(mat, getvalueslocal, nrow, irow, ncol, icol, y);
   else {
     PetscInt buf[8192], *bufr = NULL, *bufc = NULL, *irowm, *icolm;
     if ((nrow + ncol) <= (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) {
@@ -2332,8 +2332,8 @@ PetscErrorCode MatGetValuesLocal(Mat mat, PetscInt nrow, const PetscInt irow[], 
       irowm = bufr;
       icolm = bufc;
     }
-    PetscCheck(mat->rmap->mapping, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatGetValuesLocal() cannot proceed without local-to-global row mapping (See MatSetLocalToGlobalMapping()).");
-    PetscCheck(mat->cmap->mapping, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatGetValuesLocal() cannot proceed without local-to-global column mapping (See MatSetLocalToGlobalMapping()).");
+    PetscCheck(mat->rmap->mapping != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatGetValuesLocal() cannot proceed without local-to-global row mapping (See MatSetLocalToGlobalMapping()).");
+    PetscCheck(mat->cmap->mapping != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatGetValuesLocal() cannot proceed without local-to-global column mapping (See MatSetLocalToGlobalMapping()).");
     PetscCall(ISLocalToGlobalMappingApply(mat->rmap->mapping, nrow, irow, irowm));
     PetscCall(ISLocalToGlobalMappingApply(mat->cmap->mapping, ncol, icol, icolm));
     PetscCall(MatGetValues(mat, nrow, irowm, ncol, icolm, y));
@@ -2405,9 +2405,9 @@ PetscErrorCode MatSetLocalToGlobalMapping(Mat x, ISLocalToGlobalMapping rmapping
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, MAT_CLASSID, 1);
   PetscValidType(x, 1);
-  if (rmapping) PetscValidHeaderSpecific(rmapping, IS_LTOGM_CLASSID, 2);
-  if (cmapping) PetscValidHeaderSpecific(cmapping, IS_LTOGM_CLASSID, 3);
-  if (x->ops->setlocaltoglobalmapping) PetscUseTypeMethod(x, setlocaltoglobalmapping, rmapping, cmapping);
+  if (rmapping != NULL) PetscValidHeaderSpecific(rmapping, IS_LTOGM_CLASSID, 2);
+  if (cmapping != NULL) PetscValidHeaderSpecific(cmapping, IS_LTOGM_CLASSID, 3);
+  if (x->ops->setlocaltoglobalmapping != NULL) PetscUseTypeMethod(x, setlocaltoglobalmapping, rmapping, cmapping);
   else {
     PetscCall(PetscLayoutSetISLocalToGlobalMapping(x->rmap, rmapping));
     PetscCall(PetscLayoutSetISLocalToGlobalMapping(x->cmap, cmapping));
@@ -2436,11 +2436,11 @@ PetscErrorCode MatGetLocalToGlobalMapping(Mat A, ISLocalToGlobalMapping *rmappin
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
-  if (rmapping) {
+  if (rmapping != NULL) {
     PetscAssertPointer(rmapping, 2);
     *rmapping = A->rmap->mapping;
   }
-  if (cmapping) {
+  if (cmapping != NULL) {
     PetscAssertPointer(cmapping, 3);
     *cmapping = A->cmap->mapping;
   }
@@ -2494,11 +2494,11 @@ PetscErrorCode MatGetLayouts(Mat A, PetscLayout *rmap, PetscLayout *cmap)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
-  if (rmap) {
+  if (rmap != NULL) {
     PetscAssertPointer(rmap, 2);
     *rmap = A->rmap;
   }
-  if (cmap) {
+  if (cmap != NULL) {
     PetscAssertPointer(cmap, 3);
     *cmap = A->cmap;
   }
@@ -2558,7 +2558,7 @@ PetscErrorCode MatSetValuesLocal(Mat mat, PetscInt nrow, const PetscInt irow[], 
   else PetscCheck(mat->insertmode == addv, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot mix add values and insert values");
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-    PetscCheck(mat->ops->setvalueslocal || mat->ops->setvalues, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
+    PetscCheck(mat->ops->setvalueslocal != NULL || mat->ops->setvalues != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   }
 
   if (mat->assembled == PETSC_TRUE) {
@@ -2566,12 +2566,12 @@ PetscErrorCode MatSetValuesLocal(Mat mat, PetscInt nrow, const PetscInt irow[], 
     mat->assembled     = PETSC_FALSE;
   }
   PetscCall(PetscLogEventBegin(MAT_SetValues, mat, 0, 0, 0));
-  if (mat->ops->setvalueslocal) PetscUseTypeMethod(mat, setvalueslocal, nrow, irow, ncol, icol, v, addv);
+  if (mat->ops->setvalueslocal != NULL) PetscUseTypeMethod(mat, setvalueslocal, nrow, irow, ncol, icol, v, addv);
   else {
     PetscInt        buf[8192], *bufr = NULL, *bufc = NULL;
     const PetscInt *irowm, *icolm;
 
-    if ((!mat->rmap->mapping && !mat->cmap->mapping) || (nrow + ncol) <= (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) {
+    if ((mat->rmap->mapping == NULL && mat->cmap->mapping == NULL) || (nrow + ncol) <= (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) {
       bufr  = buf;
       bufc  = buf + nrow;
       irowm = bufr;
@@ -2581,9 +2581,9 @@ PetscErrorCode MatSetValuesLocal(Mat mat, PetscInt nrow, const PetscInt irow[], 
       irowm = bufr;
       icolm = bufc;
     }
-    if (mat->rmap->mapping) PetscCall(ISLocalToGlobalMappingApply(mat->rmap->mapping, nrow, irow, bufr));
+    if (mat->rmap->mapping != NULL) PetscCall(ISLocalToGlobalMappingApply(mat->rmap->mapping, nrow, irow, bufr));
     else irowm = irow;
-    if (mat->cmap->mapping) {
+    if (mat->cmap->mapping != NULL) {
       if (mat->cmap->mapping != mat->rmap->mapping || ncol != nrow || icol != irow) PetscCall(ISLocalToGlobalMappingApply(mat->cmap->mapping, ncol, icol, bufc));
       else icolm = irowm;
     } else icolm = icol;
@@ -2648,32 +2648,32 @@ PetscErrorCode MatSetValuesBlockedLocal(Mat mat, PetscInt nrow, const PetscInt i
   else PetscCheck(mat->insertmode == addv, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot mix add values and insert values");
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-    PetscCheck(mat->ops->setvaluesblockedlocal || mat->ops->setvaluesblocked || mat->ops->setvalueslocal || mat->ops->setvalues, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
+    PetscCheck(mat->ops->setvaluesblockedlocal != NULL || mat->ops->setvaluesblocked != NULL || mat->ops->setvalueslocal != NULL || mat->ops->setvalues != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   }
 
   if (mat->assembled == PETSC_TRUE) {
     mat->was_assembled = PETSC_TRUE;
     mat->assembled     = PETSC_FALSE;
   }
-  if (PetscUnlikelyDebug(mat->rmap->mapping)) { /* Condition on the mapping existing, because MatSetValuesBlockedLocal_IS does not require it to be set. */
+  if (PetscUnlikelyDebug(mat->rmap->mapping != NULL)) { /* Condition on the mapping existing, because MatSetValuesBlockedLocal_IS does not require it to be set. */
     PetscInt irbs, rbs;
     PetscCall(MatGetBlockSizes(mat, &rbs, NULL));
     PetscCall(ISLocalToGlobalMappingGetBlockSize(mat->rmap->mapping, &irbs));
     PetscCheck(rbs == irbs, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Different row block sizes! mat %" PetscInt_FMT ", row l2g map %" PetscInt_FMT, rbs, irbs);
   }
-  if (PetscUnlikelyDebug(mat->cmap->mapping)) {
+  if (PetscUnlikelyDebug(mat->cmap->mapping != NULL)) {
     PetscInt icbs, cbs;
     PetscCall(MatGetBlockSizes(mat, NULL, &cbs));
     PetscCall(ISLocalToGlobalMappingGetBlockSize(mat->cmap->mapping, &icbs));
     PetscCheck(cbs == icbs, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Different col block sizes! mat %" PetscInt_FMT ", col l2g map %" PetscInt_FMT, cbs, icbs);
   }
   PetscCall(PetscLogEventBegin(MAT_SetValues, mat, 0, 0, 0));
-  if (mat->ops->setvaluesblockedlocal) PetscUseTypeMethod(mat, setvaluesblockedlocal, nrow, irow, ncol, icol, v, addv);
+  if (mat->ops->setvaluesblockedlocal != NULL) PetscUseTypeMethod(mat, setvaluesblockedlocal, nrow, irow, ncol, icol, v, addv);
   else {
     PetscInt        buf[8192], *bufr = NULL, *bufc = NULL;
     const PetscInt *irowm, *icolm;
 
-    if ((!mat->rmap->mapping && !mat->cmap->mapping) || (nrow + ncol) <= ((PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf))) {
+    if ((mat->rmap->mapping == NULL && mat->cmap->mapping == NULL) || (nrow + ncol) <= ((PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf))) {
       bufr  = buf;
       bufc  = buf + nrow;
       irowm = bufr;
@@ -2683,9 +2683,9 @@ PetscErrorCode MatSetValuesBlockedLocal(Mat mat, PetscInt nrow, const PetscInt i
       irowm = bufr;
       icolm = bufc;
     }
-    if (mat->rmap->mapping) PetscCall(ISLocalToGlobalMappingApplyBlock(mat->rmap->mapping, nrow, irow, bufr));
+    if (mat->rmap->mapping != NULL) PetscCall(ISLocalToGlobalMappingApplyBlock(mat->rmap->mapping, nrow, irow, bufr));
     else irowm = irow;
-    if (mat->cmap->mapping) {
+    if (mat->cmap->mapping != NULL) {
       if (mat->cmap->mapping != mat->rmap->mapping || ncol != nrow || icol != irow) PetscCall(ISLocalToGlobalMappingApplyBlock(mat->cmap->mapping, ncol, icol, bufc));
       else icolm = irowm;
     } else icolm = icol;
@@ -2826,9 +2826,9 @@ PetscErrorCode MatMultTranspose(Mat mat, Vec x, Vec y)
   if (mat->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
   MatCheckPreallocated(mat, 1);
 
-  if (!mat->ops->multtranspose) {
-    if (mat->symmetric == PETSC_BOOL3_TRUE && mat->ops->mult) op = mat->ops->mult;
-    PetscCheck(op, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Matrix type %s does not have a multiply transpose defined or is symmetric and does not have a multiply defined", ((PetscObject)mat)->type_name);
+  if (mat->ops->multtranspose == NULL) {
+    if (mat->symmetric == PETSC_BOOL3_TRUE && mat->ops->mult != NULL) op = mat->ops->mult;
+    PetscCheck(op != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Matrix type %s does not have a multiply transpose defined or is symmetric and does not have a multiply defined", ((PetscObject)mat)->type_name);
   } else op = mat->ops->multtranspose;
   PetscCall(PetscLogEventBegin(MAT_MultTranspose, mat, x, y, 0));
   PetscCall(VecLockReadPush(x));
@@ -2883,9 +2883,9 @@ PetscErrorCode MatMultHermitianTranspose(Mat mat, Vec x, Vec y)
 
   PetscCall(PetscLogEventBegin(MAT_MultHermitianTranspose, mat, x, y, 0));
   if (PetscDefined(USE_COMPLEX)) {
-    if (mat->ops->multhermitiantranspose || (mat->hermitian == PETSC_BOOL3_TRUE && mat->ops->mult)) {
+    if (mat->ops->multhermitiantranspose != NULL || (mat->hermitian == PETSC_BOOL3_TRUE && mat->ops->mult != NULL)) {
       PetscCall(VecLockReadPush(x));
-      if (mat->ops->multhermitiantranspose) PetscUseTypeMethod(mat, multhermitiantranspose, x, y);
+      if (mat->ops->multhermitiantranspose != NULL) PetscUseTypeMethod(mat, multhermitiantranspose, x, y);
       else PetscUseTypeMethod(mat, mult, x, y);
       PetscCall(VecLockReadPop(x));
     } else {
@@ -2975,7 +2975,7 @@ PetscErrorCode MatMultAdd(Mat mat, Vec v1, Vec v2, Vec v3)
 @*/
 PetscErrorCode MatMultTransposeAdd(Mat mat, Vec v1, Vec v2, Vec v3)
 {
-  PetscErrorCode (*op)(Mat, Vec, Vec, Vec) = (!mat->ops->multtransposeadd && mat->symmetric) ? mat->ops->multadd : mat->ops->multtransposeadd;
+  PetscErrorCode (*op)(Mat, Vec, Vec, Vec) = (mat->ops->multtransposeadd == NULL && mat->symmetric) ? mat->ops->multadd : mat->ops->multtransposeadd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -2990,7 +2990,7 @@ PetscErrorCode MatMultTransposeAdd(Mat mat, Vec v1, Vec v2, Vec v3)
   PetscCheck(mat->cmap->N == v2->map->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_SIZ, "Mat mat,Vec v2: global dim %" PetscInt_FMT " %" PetscInt_FMT, mat->cmap->N, v2->map->N);
   PetscCheck(mat->cmap->N == v3->map->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_SIZ, "Mat mat,Vec v3: global dim %" PetscInt_FMT " %" PetscInt_FMT, mat->cmap->N, v3->map->N);
   PetscCheck(v1 != v3, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_IDN, "v1 and v3 must be different vectors");
-  PetscCheck(op, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
+  PetscCheck(op != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   MatCheckPreallocated(mat, 1);
 
   PetscCall(PetscLogEventBegin(MAT_MultTransposeAdd, mat, v1, v2, v3));
@@ -3042,7 +3042,7 @@ PetscErrorCode MatMultHermitianTransposeAdd(Mat mat, Vec v1, Vec v2, Vec v3)
 
   PetscCall(PetscLogEventBegin(MAT_MultHermitianTransposeAdd, mat, v1, v2, v3));
   PetscCall(VecLockReadPush(v1));
-  if (mat->ops->multhermitiantransposeadd) PetscUseTypeMethod(mat, multhermitiantransposeadd, v1, v2, v3);
+  if (mat->ops->multhermitiantransposeadd != NULL) PetscUseTypeMethod(mat, multhermitiantransposeadd, v1, v2, v3);
   else {
     Vec w, z;
     PetscCall(VecDuplicate(v1, &w));
@@ -3065,7 +3065,7 @@ PetscErrorCode MatMultHermitianTransposeAdd(Mat mat, Vec v1, Vec v2, Vec v3)
 static PetscErrorCode MatADot_Default(Mat mat, Vec x, Vec y, PetscScalar *val)
 {
   PetscFunctionBegin;
-  if (!mat->dot_vec) PetscCall(MatCreateVecs(mat, NULL, &mat->dot_vec));
+  if (mat->dot_vec == NULL) PetscCall(MatCreateVecs(mat, NULL, &mat->dot_vec));
   PetscCall(MatMult(mat, x, mat->dot_vec));
   PetscCall(VecDot(mat->dot_vec, y, val));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3134,7 +3134,7 @@ PetscErrorCode MatADot(Mat mat, Vec x, Vec y, PetscScalar *val)
   PetscCall(VecLockReadPush(x));
   PetscCall(VecLockReadPush(y));
   PetscCall(PetscLogEventBegin(MAT_ADot, mat, x, y, 0));
-  if (mat->ops->adot) PetscUseTypeMethod(mat, adot, x, y, val);
+  if (mat->ops->adot != NULL) PetscUseTypeMethod(mat, adot, x, y, val);
   else PetscCall(MatADot_Default(mat, x, y, val));
   PetscCall(PetscLogEventEnd(MAT_ADot, mat, x, y, 0));
   PetscCall(VecLockReadPop(y));
@@ -3186,7 +3186,7 @@ PetscErrorCode MatANorm(Mat mat, Vec x, PetscReal *val)
 
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(MAT_ANorm, mat, x, 0, 0));
-  if (mat->ops->anorm) PetscUseTypeMethod(mat, anorm, x, val);
+  if (mat->ops->anorm != NULL) PetscUseTypeMethod(mat, anorm, x, val);
   else PetscCall(MatANorm_Default(mat, x, val));
   PetscCall(PetscLogEventEnd(MAT_ANorm, mat, x, 0, 0));
   PetscCall(VecLockReadPop(x));
@@ -3345,14 +3345,14 @@ PetscErrorCode MatLUFactor(Mat mat, IS row, IS col, const MatFactorInfo *info)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (row) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
-  if (info) PetscAssertPointer(info, 4);
+  if (row != NULL) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
+  if (info != NULL) PetscAssertPointer(info, 4);
   PetscValidType(mat, 1);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3401,8 +3401,8 @@ PetscErrorCode MatILUFactor(Mat mat, IS row, IS col, const MatFactorInfo *info)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (row) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
+  if (row != NULL) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
   PetscAssertPointer(info, 4);
   PetscValidType(mat, 1);
   PetscCheck(mat->rmap->N == mat->cmap->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "matrix must be square");
@@ -3461,15 +3461,15 @@ PetscErrorCode MatLUFactorSymbolic(Mat fact, Mat mat, IS row, IS col, const MatF
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fact, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 2);
-  if (row) PetscValidHeaderSpecific(row, IS_CLASSID, 3);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 4);
-  if (info) PetscAssertPointer(info, 5);
+  if (row != NULL) PetscValidHeaderSpecific(row, IS_CLASSID, 3);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 4);
+  if (info != NULL) PetscAssertPointer(info, 5);
   PetscValidType(fact, 1);
   PetscValidType(mat, 2);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3521,7 +3521,7 @@ PetscErrorCode MatLUFactorNumeric(Mat fact, Mat mat, const MatFactorInfo *info)
              mat->rmap->N, (fact)->rmap->N, mat->cmap->N, (fact)->cmap->N);
 
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3569,14 +3569,14 @@ PetscErrorCode MatCholeskyFactor(Mat mat, IS perm, const MatFactorInfo *info)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (perm) PetscValidHeaderSpecific(perm, IS_CLASSID, 2);
-  if (info) PetscAssertPointer(info, 3);
+  if (perm != NULL) PetscValidHeaderSpecific(perm, IS_CLASSID, 2);
+  if (info != NULL) PetscAssertPointer(info, 3);
   PetscValidType(mat, 1);
   PetscCheck(mat->rmap->N == mat->cmap->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "Matrix must be square");
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3634,15 +3634,15 @@ PetscErrorCode MatCholeskyFactorSymbolic(Mat fact, Mat mat, IS perm, const MatFa
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fact, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 2);
-  if (perm) PetscValidHeaderSpecific(perm, IS_CLASSID, 3);
-  if (info) PetscAssertPointer(info, 4);
+  if (perm != NULL) PetscValidHeaderSpecific(perm, IS_CLASSID, 3);
+  if (info != NULL) PetscAssertPointer(info, 4);
   PetscValidType(fact, 1);
   PetscValidType(mat, 2);
   PetscCheck(mat->rmap->N == mat->cmap->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "Matrix must be square");
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3691,7 +3691,7 @@ PetscErrorCode MatCholeskyFactorNumeric(Mat fact, Mat mat, const MatFactorInfo *
   PetscCheck(mat->rmap->N == (fact)->rmap->N && mat->cmap->N == (fact)->cmap->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_SIZ, "Mat mat,Mat fact: global dim %" PetscInt_FMT " should = %" PetscInt_FMT " %" PetscInt_FMT " should = %" PetscInt_FMT,
              mat->rmap->N, (fact)->rmap->N, mat->cmap->N, (fact)->cmap->N);
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3741,8 +3741,8 @@ PetscErrorCode MatQRFactor(Mat mat, IS col, const MatFactorInfo *info)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 2);
-  if (info) PetscAssertPointer(info, 3);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 2);
+  if (info != NULL) PetscAssertPointer(info, 3);
   PetscValidType(mat, 1);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
@@ -3790,14 +3790,14 @@ PetscErrorCode MatQRFactorSymbolic(Mat fact, Mat mat, IS col, const MatFactorInf
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fact, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 2);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
-  if (info) PetscAssertPointer(info, 4);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 3);
+  if (info != NULL) PetscAssertPointer(info, 4);
   PetscValidType(fact, 1);
   PetscValidType(mat, 2);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3848,7 +3848,7 @@ PetscErrorCode MatQRFactorNumeric(Mat fact, Mat mat, const MatFactorInfo *info)
              mat->rmap->N, (fact)->rmap->N, mat->cmap->N, (fact)->cmap->N);
 
   MatCheckPreallocated(mat, 2);
-  if (!info) {
+  if (info == NULL) {
     PetscCall(MatFactorInfoInitialize(&tinfo));
     info = &tinfo;
   }
@@ -3920,8 +3920,8 @@ static PetscErrorCode MatMatSolve_Basic(Mat A, Mat B, Mat X, PetscBool trans)
   PetscBool Abound, Bneedconv = PETSC_FALSE, Xneedconv = PETSC_FALSE;
 
   PetscFunctionBegin;
-  f = (trans == PETSC_FALSE || (!A->ops->solvetranspose && A->symmetric)) ? A->ops->solve : A->ops->solvetranspose;
-  PetscCheck(f, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Mat type %s", ((PetscObject)A)->type_name);
+  f = (trans == PETSC_FALSE || (A->ops->solvetranspose == NULL && A->symmetric)) ? A->ops->solve : A->ops->solvetranspose;
+  PetscCheck(f != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Mat type %s", ((PetscObject)A)->type_name);
   PetscCall(MatBoundToCPU(A, &Abound));
   if (Abound == PETSC_FALSE) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &Bneedconv, MATSEQDENSE, MATMPIDENSE, ""));
@@ -3996,7 +3996,7 @@ PetscErrorCode MatMatSolve(Mat A, Mat B, Mat X)
   if (A->factorerrortype) {
     PetscCall(PetscInfo(A, "MatFactorError %d\n", A->factorerrortype));
     PetscCall(MatFlag(X, 1));
-  } else if (!A->ops->matsolve) {
+  } else if (A->ops->matsolve == NULL) {
     PetscCall(PetscInfo(A, "Mat type %s using basic MatMatSolve\n", ((PetscObject)A)->type_name));
     PetscCall(MatMatSolve_Basic(A, B, X, PETSC_FALSE));
   } else PetscUseTypeMethod(A, matsolve, B, X);
@@ -4046,7 +4046,7 @@ PetscErrorCode MatMatSolveTranspose(Mat A, Mat B, Mat X)
   if (A->factorerrortype) {
     PetscCall(PetscInfo(A, "MatFactorError %d\n", A->factorerrortype));
     PetscCall(MatFlag(X, 1));
-  } else if (!A->ops->matsolvetranspose) {
+  } else if (A->ops->matsolvetranspose == NULL) {
     PetscCall(PetscInfo(A, "Mat type %s using basic MatMatSolveTranspose\n", ((PetscObject)A)->type_name));
     PetscCall(MatMatSolve_Basic(A, B, X, PETSC_TRUE));
   } else PetscUseTypeMethod(A, matsolvetranspose, B, X);
@@ -4257,7 +4257,7 @@ PetscErrorCode MatSolveAdd(Mat mat, Vec b, Vec y, Vec x)
   PetscCall(VecFlag(x, mat->factorerrortype));
   if (mat->factorerrortype) {
     PetscCall(PetscInfo(mat, "MatFactorError %d\n", mat->factorerrortype));
-  } else if (mat->ops->solveadd) {
+  } else if (mat->ops->solveadd != NULL) {
     PetscUseTypeMethod(mat, solveadd, b, y, x);
   } else {
     /* do the solve then the add manually */
@@ -4303,7 +4303,7 @@ PetscErrorCode MatSolveAdd(Mat mat, Vec b, Vec y, Vec x)
 @*/
 PetscErrorCode MatSolveTranspose(Mat mat, Vec b, Vec x)
 {
-  PetscErrorCode (*f)(Mat, Vec, Vec) = (!mat->ops->solvetranspose && mat->symmetric) ? mat->ops->solve : mat->ops->solvetranspose;
+  PetscErrorCode (*f)(Mat, Vec, Vec) = (mat->ops->solvetranspose == NULL && mat->symmetric) ? mat->ops->solve : mat->ops->solvetranspose;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -4322,7 +4322,7 @@ PetscErrorCode MatSolveTranspose(Mat mat, Vec b, Vec x)
   if (mat->factorerrortype) {
     PetscCall(PetscInfo(mat, "MatFactorError %d\n", mat->factorerrortype));
   } else {
-    PetscCheck(f, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Matrix type %s", ((PetscObject)mat)->type_name);
+    PetscCheck(f != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Matrix type %s", ((PetscObject)mat)->type_name);
     PetscCall((*f)(mat, b, x));
   }
   PetscCall(PetscLogEventEnd(MAT_SolveTranspose, mat, b, x, 0));
@@ -4356,7 +4356,7 @@ PetscErrorCode MatSolveTransposeAdd(Mat mat, Vec b, Vec y, Vec x)
 {
   PetscScalar one = 1.0;
   Vec         tmp;
-  PetscErrorCode (*f)(Mat, Vec, Vec, Vec) = (!mat->ops->solvetransposeadd && mat->symmetric) ? mat->ops->solveadd : mat->ops->solvetransposeadd;
+  PetscErrorCode (*f)(Mat, Vec, Vec, Vec) = (mat->ops->solvetransposeadd == NULL && mat->symmetric) ? mat->ops->solveadd : mat->ops->solvetransposeadd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -4379,7 +4379,7 @@ PetscErrorCode MatSolveTransposeAdd(Mat mat, Vec b, Vec y, Vec x)
   PetscCall(VecFlag(x, mat->factorerrortype));
   if (mat->factorerrortype) {
     PetscCall(PetscInfo(mat, "MatFactorError %d\n", mat->factorerrortype));
-  } else if (f) {
+  } else if (f != NULL) {
     PetscCall((*f)(mat, b, y, x));
   } else {
     /* do the solve then the add manually */
@@ -4546,7 +4546,7 @@ PetscErrorCode MatCopy(Mat A, Mat B, MatStructure str)
   if (A == B) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogEventBegin(MAT_Copy, A, B, 0, 0));
-  if (A->ops->copy) PetscUseTypeMethod(A, copy, B, str);
+  if (A->ops->copy != NULL) PetscUseTypeMethod(A, copy, B, str);
   else PetscCall(MatCopy_Basic(A, B, str));
 
   B->stencil.dim = A->stencil.dim;
@@ -4627,7 +4627,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
   ishermitian = mat->hermitian;
   isspd       = mat->spd;
 
-  if ((sametype == PETSC_TRUE || issame == PETSC_TRUE) && (reuse == MAT_INITIAL_MATRIX) && mat->ops->duplicate) {
+  if ((sametype == PETSC_TRUE || issame == PETSC_TRUE) && (reuse == MAT_INITIAL_MATRIX) && mat->ops->duplicate != NULL) {
     PetscCall(PetscInfo(mat, "Calling MatDuplicate() for initial matrix %s %d %d\n", ((PetscObject)mat)->type_name, sametype, issame));
     PetscUseTypeMethod(mat, duplicate, MAT_COPY_VALUES, M);
     (*M)->nonzerostate = mat->nonzerostate;
@@ -4657,12 +4657,12 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
         if (reuse == MAT_INPLACE_MATRIX) {
           PetscCall(PetscInfo(mat, "Early return\n"));
           PetscFunctionReturn(PETSC_SUCCESS);
-        } else if (reuse == MAT_INITIAL_MATRIX && mat->ops->duplicate) {
+        } else if (reuse == MAT_INITIAL_MATRIX && mat->ops->duplicate != NULL) {
           PetscCall(PetscInfo(mat, "Calling MatDuplicate()\n"));
           PetscUseTypeMethod(mat, duplicate, MAT_COPY_VALUES, M);
           (*M)->nonzerostate = mat->nonzerostate;
           PetscFunctionReturn(PETSC_SUCCESS);
-        } else if (reuse == MAT_REUSE_MATRIX && mat->ops->copy) {
+        } else if (reuse == MAT_REUSE_MATRIX && mat->ops->copy != NULL) {
           PetscCall(PetscInfo(mat, "Calling MatCopy()\n"));
           PetscCall(MatCopy(mat, *M, SAME_NONZERO_PATTERN));
           PetscFunctionReturn(PETSC_SUCCESS);
@@ -4678,8 +4678,8 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
       PetscCall(PetscStrlcat(convname, issame == PETSC_TRUE ? ((PetscObject)mat)->type_name : newtype, sizeof(convname)));
       PetscCall(PetscStrlcat(convname, "_C", sizeof(convname)));
       PetscCall(PetscObjectQueryFunction((PetscObject)mat, convname, &conv));
-      PetscCall(PetscInfo(mat, "Check specialized (1) %s (%s) -> %d\n", convname, ((PetscObject)mat)->type_name, !!conv));
-      if (conv) goto foundconv;
+      PetscCall(PetscInfo(mat, "Check specialized (1) %s (%s) -> %d\n", convname, ((PetscObject)mat)->type_name, conv != NULL));
+      if (conv != NULL) goto foundconv;
     }
 
     /* 2)  See if a specialized converter is known to the desired matrix class. */
@@ -4694,8 +4694,8 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
       PetscCall(PetscStrlcat(convname, newtype, sizeof(convname)));
       PetscCall(PetscStrlcat(convname, "_C", sizeof(convname)));
       PetscCall(PetscObjectQueryFunction((PetscObject)B, convname, &conv));
-      PetscCall(PetscInfo(mat, "Check specialized (2) %s (%s) -> %d\n", convname, ((PetscObject)B)->type_name, !!conv));
-      if (conv) {
+      PetscCall(PetscInfo(mat, "Check specialized (2) %s (%s) -> %d\n", convname, ((PetscObject)B)->type_name, conv != NULL));
+      if (conv != NULL) {
         PetscCall(MatDestroy(&B));
         goto foundconv;
       }
@@ -4703,14 +4703,14 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
 
     /* 3) See if a good general converter is registered for the desired class */
     conv = B->ops->convertfrom;
-    PetscCall(PetscInfo(mat, "Check convertfrom (%s) -> %d\n", ((PetscObject)B)->type_name, !!conv));
+    PetscCall(PetscInfo(mat, "Check convertfrom (%s) -> %d\n", ((PetscObject)B)->type_name, conv != NULL));
     PetscCall(MatDestroy(&B));
-    if (conv) goto foundconv;
+    if (conv != NULL) goto foundconv;
 
     /* 4) See if a good general converter is known for the current matrix */
-    if (mat->ops->convert) conv = mat->ops->convert;
-    PetscCall(PetscInfo(mat, "Check general convert (%s) -> %d\n", ((PetscObject)mat)->type_name, !!conv));
-    if (conv) goto foundconv;
+    if (mat->ops->convert != NULL) conv = mat->ops->convert;
+    PetscCall(PetscInfo(mat, "Check general convert (%s) -> %d\n", ((PetscObject)mat)->type_name, conv != NULL));
+    if (conv != NULL) goto foundconv;
 
     /* 5) Use a really basic converter. */
     PetscCall(PetscInfo(mat, "Using MatConvert_Basic()\n"));
@@ -4719,7 +4719,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
   foundconv:
     PetscCall(PetscLogEventBegin(MAT_Convert, mat, 0, 0, 0));
     PetscCall((*conv)(mat, newtype, reuse, M));
-    if (mat->rmap->mapping && mat->cmap->mapping && !(*M)->rmap->mapping && !(*M)->cmap->mapping) {
+    if (mat->rmap->mapping != NULL && mat->cmap->mapping != NULL && (*M)->rmap->mapping == NULL && (*M)->cmap->mapping == NULL) {
       /* the block sizes must be same if the mappings are copied over */
       (*M)->rmap->bs = mat->rmap->bs;
       (*M)->cmap->bs = mat->cmap->bs;
@@ -4770,7 +4770,7 @@ PetscErrorCode MatFactorGetSolverType(Mat mat, MatSolverType *type)
   PetscAssertPointer(type, 2);
   PetscCheck(mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Only for factored matrix");
   PetscCall(PetscObjectQueryFunction((PetscObject)mat, "MatFactorGetSolverType_C", &conv));
-  if (conv) PetscCall((*conv)(mat, type));
+  if (conv != NULL) PetscCall((*conv)(mat, type));
   else *type = MATSOLVERPETSC;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -4816,7 +4816,7 @@ PetscErrorCode MatSolverTypeRegister(MatSolverType package, MatType mtype, MatFa
 
   PetscFunctionBegin;
   PetscCall(MatInitializePackage());
-  if (!next) {
+  if (next == NULL) {
     PetscCall(PetscNew(&MatSolverTypeHolders));
     PetscCall(PetscStrallocpy(package, &MatSolverTypeHolders->name));
     PetscCall(PetscNew(&MatSolverTypeHolders->handlers));
@@ -4824,12 +4824,12 @@ PetscErrorCode MatSolverTypeRegister(MatSolverType package, MatType mtype, MatFa
     MatSolverTypeHolders->handlers->createfactor[(int)ftype - 1] = createfactor;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscStrcasecmp(package, next->name, &flg));
     if (flg == PETSC_TRUE) {
-      PetscCheck(next->handlers, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolverTypeHolder is missing handlers");
+      PetscCheck(next->handlers != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolverTypeHolder is missing handlers");
       inext = next->handlers;
-      while (inext) {
+      while (inext != NULL) {
         PetscCall(PetscStrcasecmp(mtype, inext->mtype, &flg));
         if (flg == PETSC_TRUE) {
           inext->createfactor[(int)ftype - 1] = createfactor;
@@ -4889,21 +4889,21 @@ PetscErrorCode MatSolverTypeGet(MatSolverType type, MatType mtype, MatFactorType
   MatSolverTypeForSpecifcType inext;
 
   PetscFunctionBegin;
-  if (foundtype) *foundtype = PETSC_FALSE;
-  if (foundmtype) *foundmtype = PETSC_FALSE;
-  if (createfactor) *createfactor = NULL;
+  if (foundtype != NULL) *foundtype = PETSC_FALSE;
+  if (foundmtype != NULL) *foundmtype = PETSC_FALSE;
+  if (createfactor != NULL) *createfactor = NULL;
 
-  if (type) {
-    while (next) {
+  if (type != NULL) {
+    while (next != NULL) {
       PetscCall(PetscStrcasecmp(type, next->name, &flg));
       if (flg == PETSC_TRUE) {
-        if (foundtype) *foundtype = PETSC_TRUE;
+        if (foundtype != NULL) *foundtype = PETSC_TRUE;
         inext = next->handlers;
-        while (inext) {
+        while (inext != NULL) {
           PetscCall(PetscStrbeginswith(mtype, inext->mtype, &flg));
           if (flg == PETSC_TRUE) {
-            if (foundmtype) *foundmtype = PETSC_TRUE;
-            if (createfactor) *createfactor = inext->createfactor[(int)ftype - 1];
+            if (foundmtype != NULL) *foundmtype = PETSC_TRUE;
+            if (createfactor != NULL) *createfactor = inext->createfactor[(int)ftype - 1];
             PetscFunctionReturn(PETSC_SUCCESS);
           }
           inext = inext->next;
@@ -4912,14 +4912,14 @@ PetscErrorCode MatSolverTypeGet(MatSolverType type, MatType mtype, MatFactorType
       next = next->next;
     }
   } else {
-    while (next) {
+    while (next != NULL) {
       inext = next->handlers;
-      while (inext) {
+      while (inext != NULL) {
         PetscCall(PetscStrcmp(mtype, inext->mtype, &flg));
-        if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1]) {
-          if (foundtype) *foundtype = PETSC_TRUE;
-          if (foundmtype) *foundmtype = PETSC_TRUE;
-          if (createfactor) *createfactor = inext->createfactor[(int)ftype - 1];
+        if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1] != NULL) {
+          if (foundtype != NULL) *foundtype = PETSC_TRUE;
+          if (foundmtype != NULL) *foundmtype = PETSC_TRUE;
+          if (createfactor != NULL) *createfactor = inext->createfactor[(int)ftype - 1];
           PetscFunctionReturn(PETSC_SUCCESS);
         }
         inext = inext->next;
@@ -4928,14 +4928,14 @@ PetscErrorCode MatSolverTypeGet(MatSolverType type, MatType mtype, MatFactorType
     }
     /* try with base classes inext->mtype */
     next = MatSolverTypeHolders;
-    while (next) {
+    while (next != NULL) {
       inext = next->handlers;
-      while (inext) {
+      while (inext != NULL) {
         PetscCall(PetscStrbeginswith(mtype, inext->mtype, &flg));
-        if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1]) {
-          if (foundtype) *foundtype = PETSC_TRUE;
-          if (foundmtype) *foundmtype = PETSC_TRUE;
-          if (createfactor) *createfactor = inext->createfactor[(int)ftype - 1];
+        if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1] != NULL) {
+          if (foundtype != NULL) *foundtype = PETSC_TRUE;
+          if (foundmtype != NULL) *foundmtype = PETSC_TRUE;
+          if (createfactor != NULL) *createfactor = inext->createfactor[(int)ftype - 1];
           PetscFunctionReturn(PETSC_SUCCESS);
         }
         inext = inext->next;
@@ -4952,10 +4952,10 @@ PetscErrorCode MatSolverTypeDestroy(void)
   MatSolverTypeForSpecifcType inext, iprev;
 
   PetscFunctionBegin;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscFree(next->name));
     inext = next->handlers;
-    while (inext) {
+    while (inext != NULL) {
       PetscCall(PetscFree(inext->mtype));
       iprev = inext;
       inext = inext->next;
@@ -4981,9 +4981,9 @@ static PetscErrorCode MatGetFactor_Private(Mat mat, MatFactorType ftype, PetscBo
   /* When no solver type is requested, MatGetFactor() must honor registration order, but a registered
      MatSolverType may only be able to reject a particular MatType at runtime by returning NULL in *f.
      Keep walking the registry until a matching backend actually creates a factor. */
-  while (next) {
+  while (next != NULL) {
     inext = next->handlers;
-    while (inext) {
+    while (inext != NULL) {
       PetscCall(PetscStrcmp(((PetscObject)mat)->type_name, inext->mtype, &same));
       if (exact == PETSC_TRUE) flg = same;
       else {
@@ -4992,10 +4992,10 @@ static PetscErrorCode MatGetFactor_Private(Mat mat, MatFactorType ftype, PetscBo
         PetscCall(PetscStrbeginswith(((PetscObject)mat)->type_name, inext->mtype, &flg));
         flg = (PetscBool)(flg == PETSC_TRUE && same == PETSC_FALSE);
       }
-      if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1]) {
+      if (flg == PETSC_TRUE && inext->createfactor[(int)ftype - 1] != NULL) {
         *found = PETSC_TRUE;
         PetscCall((*inext->createfactor[(int)ftype - 1])(mat, ftype, f));
-        if (*f) PetscFunctionReturn(PETSC_SUCCESS);
+        if (*f != NULL) PetscFunctionReturn(PETSC_SUCCESS);
       }
       inext = inext->next;
     }
@@ -5083,7 +5083,7 @@ PetscErrorCode MatFactorGetPreferredOrdering(Mat mat, MatFactorType ftype, MatOr
 {
   PetscFunctionBegin;
   *otype = mat->preferredordering[ftype];
-  PetscCheck(*otype, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactor did not have a preferred ordering");
+  PetscCheck(*otype != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactor did not have a preferred ordering");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5157,29 +5157,29 @@ PetscErrorCode MatGetFactor(Mat mat, MatSolverType type, MatFactorType ftype, Ma
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (!type) {
+  if (type == NULL) {
     PetscBool foundbase;
 
     /* First try exact MatType registrations in solver registration order. If all matching backends
        decline this matrix instance by returning NULL, then try base-type registrations. */
     PetscCall(MatGetFactor_Private(mat, ftype, PETSC_TRUE, &foundtype, f));
-    if (!*f) {
+    if (*f == NULL) {
       PetscCall(MatGetFactor_Private(mat, ftype, PETSC_FALSE, &foundbase, f));
       foundtype = (PetscBool)(foundtype == PETSC_TRUE || foundbase == PETSC_TRUE);
     }
     PetscCheck(foundtype == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "Could not locate a solver type for factorization type %s and matrix type %s.", MatFactorTypes[ftype], ((PetscObject)mat)->type_name);
-    if (mat->factorprefix) PetscCall(MatSetOptionsPrefix(*f, mat->factorprefix));
+    if (mat->factorprefix != NULL) PetscCall(MatSetOptionsPrefix(*f, mat->factorprefix));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(MatSolverTypeGet(type, ((PetscObject)mat)->type_name, ftype, &foundtype, &foundmtype, &conv));
-  PetscCheck(foundtype == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "Could not locate%s solver type%s%s for factorization type %s and matrix type %s.%s%s", !type ? " a" : "", type ? " " : "", type ? type : "", MatFactorTypes[ftype],
-             ((PetscObject)mat)->type_name, type ? " Perhaps you must ./configure with --download-" : "", type ? type : "");
+  PetscCheck(foundtype == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "Could not locate%s solver type%s%s for factorization type %s and matrix type %s.%s%s", type == NULL ? " a" : "", type != NULL ? " " : "", type != NULL ? type : "", MatFactorTypes[ftype],
+             ((PetscObject)mat)->type_name, type != NULL ? " Perhaps you must ./configure with --download-" : "", type != NULL ? type : "");
   PetscCheck(foundmtype == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "MatSolverType %s does not support matrix type %s", type, ((PetscObject)mat)->type_name);
-  PetscCheck(conv, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "MatSolverType %s does not support factorization type %s for matrix type %s", type, MatFactorTypes[ftype], ((PetscObject)mat)->type_name);
+  PetscCheck(conv != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_MISSING_FACTOR, "MatSolverType %s does not support factorization type %s for matrix type %s", type, MatFactorTypes[ftype], ((PetscObject)mat)->type_name);
 
   PetscCall((*conv)(mat, ftype, f));
-  if (mat->factorprefix) PetscCall(MatSetOptionsPrefix(*f, mat->factorprefix));
+  if (mat->factorprefix != NULL) PetscCall(MatSetOptionsPrefix(*f, mat->factorprefix));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5219,13 +5219,13 @@ PetscErrorCode MatGetFactorAvailable(Mat mat, MatSolverType type, MatFactorType 
   PetscAssertPointer(flg, 4);
 
   *flg = PETSC_FALSE;
-  if (!((PetscObject)mat)->type_name) PetscFunctionReturn(PETSC_SUCCESS);
+  if (((PetscObject)mat)->type_name == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
 
   PetscCall(MatSolverTypeGet(type, ((PetscObject)mat)->type_name, ftype, NULL, NULL, &gconv));
-  *flg = gconv ? PETSC_TRUE : PETSC_FALSE;
+  *flg = gconv != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5279,7 +5279,7 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
   B = *M;
 
   PetscCall(MatGetOperation(mat, MATOP_VIEW, &viewf));
-  if (viewf) PetscCall(MatSetOperation(B, MATOP_VIEW, viewf));
+  if (viewf != NULL) PetscCall(MatSetOperation(B, MATOP_VIEW, viewf));
   PetscCall(MatGetVecType(mat, &vtype));
   PetscCall(MatSetVecType(B, vtype));
 
@@ -5295,11 +5295,11 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
   B->nonzerostate      = mat->nonzerostate;
 
   PetscCall(PetscObjectQuery((PetscObject)mat, "__PETSc_dm", &dm));
-  if (dm) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_dm", dm));
+  if (dm != NULL) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_dm", dm));
   PetscCall(PetscObjectQuery((PetscObject)mat, "__PETSc_MatCOOStruct_Host", &container_h));
-  if (container_h) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_MatCOOStruct_Host", container_h));
+  if (container_h != NULL) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_MatCOOStruct_Host", container_h));
   PetscCall(PetscObjectQuery((PetscObject)mat, "__PETSc_MatCOOStruct_Device", &container_d));
-  if (container_d) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_MatCOOStruct_Device", container_d));
+  if (container_d != NULL) PetscCall(PetscObjectCompose((PetscObject)B, "__PETSc_MatCOOStruct_Device", container_d));
   if (op == MAT_COPY_VALUES) PetscCall(MatPropagateSymmetryOptions(mat, B));
   PetscCall(PetscObjectStateIncrease((PetscObject)B));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -5386,7 +5386,7 @@ PetscErrorCode MatGetRowMin(Mat mat, Vec v, PetscInt idx[])
 
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, PETSC_MAX_REAL));
-    if (idx) {
+    if (idx != NULL) {
       PetscInt i, m = mat->rmap->n;
       for (i = 0; i < m; i++) idx[i] = -1;
     }
@@ -5432,13 +5432,13 @@ PetscErrorCode MatGetRowMinAbs(Mat mat, Vec v, PetscInt idx[])
 
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, 0.0));
-    if (idx) {
+    if (idx != NULL) {
       PetscInt i, m = mat->rmap->n;
       for (i = 0; i < m; i++) idx[i] = -1;
     }
   } else {
     MatCheckPreallocated(mat, 1);
-    if (idx) PetscCall(PetscArrayzero(idx, mat->rmap->n));
+    if (idx != NULL) PetscCall(PetscArrayzero(idx, mat->rmap->n));
     PetscUseTypeMethod(mat, getrowminabs, v, idx);
   }
   PetscCall(PetscObjectStateIncrease((PetscObject)v));
@@ -5478,7 +5478,7 @@ PetscErrorCode MatGetRowMax(Mat mat, Vec v, PetscInt idx[])
 
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, PETSC_MIN_REAL));
-    if (idx) {
+    if (idx != NULL) {
       PetscInt i, m = mat->rmap->n;
       for (i = 0; i < m; i++) idx[i] = -1;
     }
@@ -5523,13 +5523,13 @@ PetscErrorCode MatGetRowMaxAbs(Mat mat, Vec v, PetscInt idx[])
 
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, 0.0));
-    if (idx) {
+    if (idx != NULL) {
       PetscInt i, m = mat->rmap->n;
       for (i = 0; i < m; i++) idx[i] = -1;
     }
   } else {
     MatCheckPreallocated(mat, 1);
-    if (idx) PetscCall(PetscArrayzero(idx, mat->rmap->n));
+    if (idx != NULL) PetscCall(PetscArrayzero(idx, mat->rmap->n));
     PetscUseTypeMethod(mat, getrowmaxabs, v, idx);
   }
   PetscCall(PetscObjectStateIncrease((PetscObject)v));
@@ -5654,7 +5654,7 @@ static PetscErrorCode MatTranspose_Private(Mat mat, MatReuse reuse, Mat *B, Pets
   MatCheckPreallocated(mat, 1);
   if (reuse == MAT_REUSE_MATRIX) {
     PetscCall(PetscObjectQuery((PetscObject)*B, "MatTransposeParent", (PetscObject *)&rB));
-    PetscCheck(rB, PetscObjectComm((PetscObject)*B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose(). Suggest MatTransposeSetPrecursor().");
+    PetscCheck(rB != NULL, PetscObjectComm((PetscObject)*B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose(). Suggest MatTransposeSetPrecursor().");
     PetscCall(PetscContainerGetPointer(rB, &rb));
     PetscCheck(rb->id == ((PetscObject)mat)->id, PetscObjectComm((PetscObject)*B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from input matrix");
     if (rb->state == ((PetscObject)mat)->state) PetscFunctionReturn(PETSC_SUCCESS);
@@ -5662,9 +5662,9 @@ static PetscErrorCode MatTranspose_Private(Mat mat, MatReuse reuse, Mat *B, Pets
 
   if (conjugate == PETSC_TRUE) {
     f = mat->ops->hermitiantranspose;
-    if (f) PetscCall((*f)(mat, reuse, B));
+    if (f != NULL) PetscCall((*f)(mat, reuse, B));
   }
-  if (!f && !(reuse == MAT_INPLACE_MATRIX && mat->hermitian == PETSC_BOOL3_TRUE && conjugate == PETSC_TRUE)) {
+  if (f == NULL && !(reuse == MAT_INPLACE_MATRIX && mat->hermitian == PETSC_BOOL3_TRUE && conjugate == PETSC_TRUE)) {
     PetscCall(PetscLogEventBegin(MAT_Transpose, mat, 0, 0, 0));
     if (reuse != MAT_INPLACE_MATRIX || mat->symmetric != PETSC_BOOL3_TRUE) {
       PetscUseTypeMethod(mat, transpose, reuse, B);
@@ -5768,7 +5768,7 @@ PetscErrorCode MatTransposeCheckNonzeroState_Private(Mat A, Mat B)
   PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!A->factortype, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscObjectQuery((PetscObject)B, "MatTransposeParent", (PetscObject *)&rB));
-  PetscCheck(rB, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose()");
+  PetscCheck(rB != NULL, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose()");
   PetscCall(PetscContainerGetPointer(rB, &rb));
   PetscCheck(rb->id == ((PetscObject)A)->id, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from input matrix");
   PetscCheck(rb->nonzerostate == A->nonzerostate, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Reuse matrix has changed nonzero structure");
@@ -5808,13 +5808,13 @@ PetscErrorCode MatIsTranspose(Mat A, Mat B, PetscReal tol, PetscBool *flg)
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatIsTranspose_C", &f));
   PetscCall(PetscObjectQueryFunction((PetscObject)B, "MatIsTranspose_C", &g));
   *flg = PETSC_FALSE;
-  if (f && g) {
+  if (f != NULL && g != NULL) {
     PetscCheck(f == g, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_NOTSAMETYPE, "Matrices do not have the same comparator for symmetry test");
     PetscCall((*f)(A, B, tol, flg));
   } else {
     MatType mattype;
 
-    PetscCall(MatGetType(f ? B : A, &mattype));
+    PetscCall(MatGetType(f != NULL ? B : A, &mattype));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix of type %s does not support checking for transpose", mattype);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -5877,13 +5877,13 @@ PetscErrorCode MatIsHermitianTranspose(Mat A, Mat B, PetscReal tol, PetscBool *f
   PetscAssertPointer(flg, 4);
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatIsHermitianTranspose_C", &f));
   PetscCall(PetscObjectQueryFunction((PetscObject)B, "MatIsHermitianTranspose_C", &g));
-  if (f && g) {
+  if (f != NULL && g != NULL) {
     PetscCheck(f == g, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_NOTSAMETYPE, "Matrices do not have the same comparator for Hermitian test");
     PetscCall((*f)(A, B, tol, flg));
   } else {
     MatType mattype;
 
-    PetscCall(MatGetType(f ? B : A, &mattype));
+    PetscCall(MatGetType(f != NULL ? B : A, &mattype));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix of type %s does not support checking for Hermitian transpose", mattype);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -5929,10 +5929,10 @@ PetscErrorCode MatPermute(Mat mat, IS row, IS col, Mat *B)
   if (row != col) PetscCheckSameComm(row, 2, col, 3);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  PetscCheck(mat->ops->permute || mat->ops->createsubmatrix, PETSC_COMM_SELF, PETSC_ERR_SUP, "MatPermute not available for Mat type %s", ((PetscObject)mat)->type_name);
+  PetscCheck(mat->ops->permute != NULL || mat->ops->createsubmatrix != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "MatPermute not available for Mat type %s", ((PetscObject)mat)->type_name);
   MatCheckPreallocated(mat, 1);
 
-  if (mat->ops->permute) {
+  if (mat->ops->permute != NULL) {
     PetscUseTypeMethod(mat, permute, row, col, B);
     PetscCall(PetscObjectStateIncrease((PetscObject)*B));
   } else {
@@ -5976,7 +5976,7 @@ PetscErrorCode MatEqual(Mat A, Mat B, PetscBool *flg)
   PetscCheck(B->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(A->rmap->N == B->rmap->N && A->cmap->N == B->cmap->N, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_SIZ, "Mat A,Mat B: global dim %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT, A->rmap->N, B->rmap->N, A->cmap->N,
              B->cmap->N);
-  if (A->ops->equal && A->ops->equal == B->ops->equal) PetscUseTypeMethod(A, equal, B, flg);
+  if (A->ops->equal != NULL && A->ops->equal == B->ops->equal) PetscUseTypeMethod(A, equal, B, flg);
   else PetscCall(MatMultEqual(A, B, 10, flg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -6012,18 +6012,18 @@ PetscErrorCode MatDiagonalScale(Mat mat, Vec l, Vec r)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (l) {
+  if (l != NULL) {
     PetscValidHeaderSpecific(l, VEC_CLASSID, 2);
     PetscCheckSameComm(mat, 1, l, 2);
   }
-  if (r) {
+  if (r != NULL) {
     PetscValidHeaderSpecific(r, VEC_CLASSID, 3);
     PetscCheckSameComm(mat, 1, r, 3);
   }
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
-  if (!l && !r) PetscFunctionReturn(PETSC_SUCCESS);
+  if (l == NULL && r == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   symmetric = mat->symmetric;
   hermitian = mat->hermitian;
@@ -6506,7 +6506,7 @@ PetscErrorCode MatAssemblyEnd(Mat mat, MatAssemblyType type)
         PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "Matrix is not symmetric (tolerance %g)\n", (double)mat->checksymmetrytol));
       }
     }
-    if (mat->nullsp && mat->checknullspaceonassembly == PETSC_TRUE) PetscCall(MatNullSpaceTest(mat->nullsp, mat, NULL));
+    if (mat->nullsp != NULL && mat->checknullspaceonassembly == PETSC_TRUE) PetscCall(MatNullSpaceTest(mat->nullsp, mat, NULL));
   }
   inassm--;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -6729,7 +6729,7 @@ PetscErrorCode MatSetOption(Mat mat, MatOption op, PetscBool flg)
   default:
     break;
   }
-  PetscCheck((op != MAT_ROW_ORIENTED) || ((PetscObject)mat)->type_name, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "The matrix type must be set (MatSetType()) before setting this option");
+  PetscCheck((op != MAT_ROW_ORIENTED) || ((PetscObject)mat)->type_name != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "The matrix type must be set (MatSetType()) before setting this option");
   PetscTryTypeMethod(mat, setoption, op, flg);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -6764,7 +6764,7 @@ PetscErrorCode MatGetOption(Mat mat, MatOption op, PetscBool *flg)
   PetscValidType(mat, 1);
 
   PetscCheck(((int)op) > MAT_OPTION_MIN && ((int)op) < MAT_OPTION_MAX, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Options %d is out of range", (int)op);
-  PetscCheck(((PetscObject)mat)->type_name, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_TYPENOTSET, "Cannot get options until type and size have been set, see MatSetType() and MatSetSizes()");
+  PetscCheck(((PetscObject)mat)->type_name != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_TYPENOTSET, "Cannot get options until type and size have been set, see MatSetType() and MatSetSizes()");
 
   switch (op) {
   case MAT_NO_OFF_PROC_ENTRIES:
@@ -7027,13 +7027,13 @@ PetscErrorCode MatZeroRowsIS(Mat mat, IS is, PetscScalar diag, Vec x, Vec b)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (is) {
+  if (is != NULL) {
     PetscValidHeaderSpecific(is, IS_CLASSID, 2);
     PetscCall(ISGetLocalSize(is, &numRows));
     PetscCall(ISGetIndices(is, &rows));
   }
   PetscCall(MatZeroRows(mat, numRows, rows, diag, x, b));
-  if (is) PetscCall(ISRestoreIndices(is, &rows));
+  if (is != NULL) PetscCall(ISRestoreIndices(is, &rows));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7238,13 +7238,13 @@ PetscErrorCode MatZeroRowsLocal(Mat mat, PetscInt numRows, const PetscInt rows[]
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
 
-  if (mat->ops->zerorowslocal) {
+  if (mat->ops->zerorowslocal != NULL) {
     PetscUseTypeMethod(mat, zerorowslocal, numRows, rows, diag, x, b);
   } else {
     IS        is, newis;
     PetscInt *newRows, nl = 0;
 
-    PetscCheck(mat->rmap->mapping, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Need to provide local to global mapping to matrix first");
+    PetscCheck(mat->rmap->mapping != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Need to provide local to global mapping to matrix first");
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numRows, rows, PETSC_USE_POINTER, &is));
     PetscCall(ISLocalToGlobalMappingApplyIS(mat->rmap->mapping, is, &newis));
     PetscCall(ISGetIndices(newis, (const PetscInt **)&newRows));
@@ -7338,13 +7338,13 @@ PetscErrorCode MatZeroRowsColumnsLocal(Mat mat, PetscInt numRows, const PetscInt
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   MatCheckPreallocated(mat, 1);
 
-  if (mat->ops->zerorowscolumnslocal) {
+  if (mat->ops->zerorowscolumnslocal != NULL) {
     PetscUseTypeMethod(mat, zerorowscolumnslocal, numRows, rows, diag, x, b);
   } else {
     IS        is, newis;
     PetscInt *newRows, nl = 0;
 
-    PetscCheck(mat->rmap->mapping, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Need to provide local to global mapping to matrix first");
+    PetscCheck(mat->rmap->mapping != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Need to provide local to global mapping to matrix first");
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numRows, rows, PETSC_USE_POINTER, &is));
     PetscCall(ISLocalToGlobalMappingApplyIS(mat->rmap->mapping, is, &newis));
     PetscCall(ISGetIndices(newis, (const PetscInt **)&newRows));
@@ -7426,8 +7426,8 @@ PetscErrorCode MatGetSize(Mat mat, PetscInt *m, PetscInt *n)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (m) *m = mat->rmap->N;
-  if (n) *n = mat->cmap->N;
+  if (m != NULL) *m = mat->rmap->N;
+  if (n != NULL) *n = mat->cmap->N;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7452,10 +7452,10 @@ PetscErrorCode MatGetLocalSize(Mat mat, PetscInt *m, PetscInt *n)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (m) PetscAssertPointer(m, 2);
-  if (n) PetscAssertPointer(n, 3);
-  if (m) *m = mat->rmap->n;
-  if (n) *n = mat->cmap->n;
+  if (m != NULL) PetscAssertPointer(m, 2);
+  if (n != NULL) PetscAssertPointer(n, 3);
+  if (m != NULL) *m = mat->rmap->n;
+  if (n != NULL) *n = mat->cmap->n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7494,11 +7494,11 @@ PetscErrorCode MatGetOwnershipRangeColumn(Mat mat, PetscInt *m, PetscInt *n)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (m) PetscAssertPointer(m, 2);
-  if (n) PetscAssertPointer(n, 3);
+  if (m != NULL) PetscAssertPointer(m, 2);
+  if (n != NULL) PetscAssertPointer(n, 3);
   MatCheckPreallocated(mat, 1);
-  if (m) *m = mat->cmap->rstart;
-  if (n) *n = mat->cmap->rend;
+  if (m != NULL) *m = mat->cmap->rstart;
+  if (n != NULL) *n = mat->cmap->rend;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7540,11 +7540,11 @@ PetscErrorCode MatGetOwnershipRange(Mat mat, PetscInt *m, PetscInt *n)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (m) PetscAssertPointer(m, 2);
-  if (n) PetscAssertPointer(n, 3);
+  if (m != NULL) PetscAssertPointer(m, 2);
+  if (n != NULL) PetscAssertPointer(n, 3);
   MatCheckPreallocated(mat, 1);
-  if (m) *m = mat->rmap->rstart;
-  if (n) *n = mat->rmap->rend;
+  if (m != NULL) *m = mat->rmap->rstart;
+  if (n != NULL) *n = mat->rmap->rend;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7663,11 +7663,11 @@ PetscErrorCode MatGetOwnershipIS(Mat A, IS *rows, IS *cols)
   PetscValidType(A, 1);
   MatCheckPreallocated(A, 1);
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatGetOwnershipIS_C", &f));
-  if (f) {
+  if (f != NULL) {
     PetscCall((*f)(A, rows, cols));
   } else { /* Create a standard row-based partition, each process is responsible for ALL columns in their row block */
-    if (rows) PetscCall(ISCreateStride(PETSC_COMM_SELF, A->rmap->n, A->rmap->rstart, 1, rows));
-    if (cols) PetscCall(ISCreateStride(PETSC_COMM_SELF, A->cmap->N, 0, 1, cols));
+    if (rows != NULL) PetscCall(ISCreateStride(PETSC_COMM_SELF, A->rmap->n, A->rmap->rstart, 1, rows));
+    if (cols != NULL) PetscCall(ISCreateStride(PETSC_COMM_SELF, A->cmap->N, 0, 1, cols));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7717,8 +7717,8 @@ PetscErrorCode MatILUFactorSymbolic(Mat fact, Mat mat, IS row, IS col, const Mat
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 2);
   PetscValidType(mat, 2);
-  if (row) PetscValidHeaderSpecific(row, IS_CLASSID, 3);
-  if (col) PetscValidHeaderSpecific(col, IS_CLASSID, 4);
+  if (row != NULL) PetscValidHeaderSpecific(row, IS_CLASSID, 3);
+  if (col != NULL) PetscValidHeaderSpecific(col, IS_CLASSID, 4);
   PetscAssertPointer(info, 5);
   PetscAssertPointer(fact, 1);
   PetscCheck(info->levels >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Levels of fill negative %" PetscInt_FMT, (PetscInt)info->levels);
@@ -7772,7 +7772,7 @@ PetscErrorCode MatICCFactorSymbolic(Mat fact, Mat mat, IS perm, const MatFactorI
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 2);
   PetscValidType(mat, 2);
-  if (perm) PetscValidHeaderSpecific(perm, IS_CLASSID, 3);
+  if (perm != NULL) PetscValidHeaderSpecific(perm, IS_CLASSID, 3);
   PetscAssertPointer(info, 4);
   PetscAssertPointer(fact, 1);
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
@@ -7965,7 +7965,7 @@ PetscErrorCode MatDestroyMatrices(PetscInt n, Mat *mat[])
   PetscInt i;
 
   PetscFunctionBegin;
-  if (!*mat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*mat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to destroy negative number of matrices %" PetscInt_FMT, n);
   PetscAssertPointer(mat, 2);
 
@@ -7997,13 +7997,13 @@ PetscErrorCode MatDestroySubMatrices(PetscInt n, Mat *mat[])
   Mat mat0;
 
   PetscFunctionBegin;
-  if (!*mat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*mat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   /* mat[] is an array of length n+1, see MatCreateSubMatrices_xxx() */
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to destroy negative number of matrices %" PetscInt_FMT, n);
   PetscAssertPointer(mat, 2);
 
   mat0 = (*mat)[0];
-  if (mat0 && mat0->ops->destroysubmatrices) {
+  if (mat0 != NULL && mat0->ops->destroysubmatrices != NULL) {
     PetscCall((*mat0->ops->destroysubmatrices)(n, mat));
   } else {
     PetscCall(MatDestroyMatrices(n, mat));
@@ -8217,10 +8217,10 @@ PetscErrorCode MatGetBlockSizes(Mat mat, PetscInt *rbs, PetscInt *cbs)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (rbs) PetscAssertPointer(rbs, 2);
-  if (cbs) PetscAssertPointer(cbs, 3);
-  if (rbs) *rbs = mat->rmap->bs;
-  if (cbs) *cbs = mat->cmap->bs;
+  if (rbs != NULL) PetscAssertPointer(rbs, 2);
+  if (cbs != NULL) PetscAssertPointer(cbs, 3);
+  if (rbs != NULL) *rbs = mat->rmap->bs;
+  if (cbs != NULL) *cbs = mat->cmap->bs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -8451,7 +8451,7 @@ PetscErrorCode MatInvertVariableBlockEnvelope(Mat A, MatReuse reuse, Mat *C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)A, "EnvelopeData", (PetscObject *)&container));
-  if (!container) {
+  if (container == NULL) {
     PetscCall(MatComputeVariableBlockEnvelope(A));
     PetscCall(PetscObjectQuery((PetscObject)A, "EnvelopeData", (PetscObject *)&container));
   }
@@ -8535,8 +8535,8 @@ PetscErrorCode MatGetVariableBlockSizes(Mat mat, PetscInt *nblocks, const PetscI
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (nblocks) *nblocks = mat->nblocks;
-  if (bsizes) *bsizes = mat->bsizes;
+  if (nblocks != NULL) *nblocks = mat->nblocks;
+  if (bsizes != NULL) *bsizes = mat->bsizes;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -8561,7 +8561,7 @@ PetscErrorCode MatSelectVariableBlockSizes(Mat subA, Mat A, IS isrow)
 {
   const PetscInt *rows;
   PetscInt        n, rStart, rEnd, Nb = 0;
-  PetscBool       flg = A->bsizes ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool       flg = A->bsizes != NULL ? PETSC_TRUE : PETSC_FALSE;
 
   PetscFunctionBegin;
   // The code for block size extraction does not support an unsorted IS
@@ -8663,7 +8663,7 @@ PetscErrorCode MatSetBlockSizes(Mat mat, PetscInt rbs, PetscInt cbs)
     PetscLayout            nmap = NULL;
 
     PetscCall(PetscLayoutDuplicate(mat->rmap, &nmap));
-    if (mat->rmap->mapping) PetscCall(ISLocalToGlobalMappingDuplicate(mat->rmap->mapping, &l2g));
+    if (mat->rmap->mapping != NULL) PetscCall(ISLocalToGlobalMappingDuplicate(mat->rmap->mapping, &l2g));
     PetscCall(PetscLayoutDestroy(&mat->rmap));
     mat->rmap          = nmap;
     mat->rmap->mapping = l2g;
@@ -8673,7 +8673,7 @@ PetscErrorCode MatSetBlockSizes(Mat mat, PetscInt rbs, PetscInt cbs)
     PetscLayout            nmap = NULL;
 
     PetscCall(PetscLayoutDuplicate(mat->cmap, &nmap));
-    if (mat->cmap->mapping) PetscCall(ISLocalToGlobalMappingDuplicate(mat->cmap->mapping, &l2g));
+    if (mat->cmap->mapping != NULL) PetscCall(ISLocalToGlobalMappingDuplicate(mat->cmap->mapping, &l2g));
     PetscCall(PetscLayoutDestroy(&mat->cmap));
     mat->cmap          = nmap;
     mat->cmap->mapping = l2g;
@@ -8736,7 +8736,7 @@ PetscErrorCode MatResidual(Mat mat, Vec b, Vec x, Vec r)
   PetscValidType(mat, 1);
   MatCheckPreallocated(mat, 1);
   PetscCall(PetscLogEventBegin(MAT_Residual, mat, 0, 0, 0));
-  if (!mat->ops->residual) {
+  if (mat->ops->residual == NULL) {
     PetscCall(MatMult(mat, x, r));
     PetscCall(VecAYPX(r, -1.0, b));
   } else {
@@ -8788,14 +8788,14 @@ PetscErrorCode MatGetRowIJ(Mat mat, PetscInt shift, PetscBool symmetric, PetscBo
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (n) PetscAssertPointer(n, 5);
-  if (ia) PetscAssertPointer(ia, 6);
-  if (ja) PetscAssertPointer(ja, 7);
-  if (done) PetscAssertPointer(done, 8);
+  if (n != NULL) PetscAssertPointer(n, 5);
+  if (ia != NULL) PetscAssertPointer(ia, 6);
+  if (ja != NULL) PetscAssertPointer(ja, 7);
+  if (done != NULL) PetscAssertPointer(done, 8);
   MatCheckPreallocated(mat, 1);
-  if (!mat->ops->getrowij && done) *done = PETSC_FALSE;
+  if (mat->ops->getrowij == NULL && done != NULL) *done = PETSC_FALSE;
   else {
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscCall(PetscLogEventBegin(MAT_GetRowIJ, mat, 0, 0, 0));
     PetscUseTypeMethod(mat, getrowij, shift, symmetric, inodecompressed, n, ia, ja, done);
     PetscCall(PetscLogEventEnd(MAT_GetRowIJ, mat, 0, 0, 0));
@@ -8833,11 +8833,11 @@ PetscErrorCode MatGetColumnIJ(Mat mat, PetscInt shift, PetscBool symmetric, Pets
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
   PetscAssertPointer(n, 5);
-  if (ia) PetscAssertPointer(ia, 6);
-  if (ja) PetscAssertPointer(ja, 7);
+  if (ia != NULL) PetscAssertPointer(ia, 6);
+  if (ja != NULL) PetscAssertPointer(ja, 7);
   PetscAssertPointer(done, 8);
   MatCheckPreallocated(mat, 1);
-  if (!mat->ops->getcolumnij) *done = PETSC_FALSE;
+  if (mat->ops->getcolumnij == NULL) *done = PETSC_FALSE;
   else {
     *done = PETSC_TRUE;
     PetscUseTypeMethod(mat, getcolumnij, shift, symmetric, inodecompressed, n, ia, ja, done);
@@ -8876,18 +8876,18 @@ PetscErrorCode MatRestoreRowIJ(Mat mat, PetscInt shift, PetscBool symmetric, Pet
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (ia) PetscAssertPointer(ia, 6);
-  if (ja) PetscAssertPointer(ja, 7);
-  if (done) PetscAssertPointer(done, 8);
+  if (ia != NULL) PetscAssertPointer(ia, 6);
+  if (ja != NULL) PetscAssertPointer(ja, 7);
+  if (done != NULL) PetscAssertPointer(done, 8);
   MatCheckPreallocated(mat, 1);
 
-  if (!mat->ops->restorerowij && done) *done = PETSC_FALSE;
+  if (mat->ops->restorerowij == NULL && done != NULL) *done = PETSC_FALSE;
   else {
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscUseTypeMethod(mat, restorerowij, shift, symmetric, inodecompressed, n, ia, ja, done);
-    if (n) *n = 0;
-    if (ia) *ia = NULL;
-    if (ja) *ja = NULL;
+    if (n != NULL) *n = 0;
+    if (ia != NULL) *ia = NULL;
+    if (ja != NULL) *ja = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -8920,18 +8920,18 @@ PetscErrorCode MatRestoreColumnIJ(Mat mat, PetscInt shift, PetscBool symmetric, 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (ia) PetscAssertPointer(ia, 6);
-  if (ja) PetscAssertPointer(ja, 7);
+  if (ia != NULL) PetscAssertPointer(ia, 6);
+  if (ja != NULL) PetscAssertPointer(ja, 7);
   PetscAssertPointer(done, 8);
   MatCheckPreallocated(mat, 1);
 
-  if (!mat->ops->restorecolumnij) *done = PETSC_FALSE;
+  if (mat->ops->restorecolumnij == NULL) *done = PETSC_FALSE;
   else {
     *done = PETSC_TRUE;
     PetscUseTypeMethod(mat, restorecolumnij, shift, symmetric, inodecompressed, n, ia, ja, done);
-    if (n) *n = 0;
-    if (ia) *ia = NULL;
-    if (ja) *ja = NULL;
+    if (n != NULL) *n = 0;
+    if (ia != NULL) *ia = NULL;
+    if (ja != NULL) *ja = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -8964,7 +8964,7 @@ PetscErrorCode MatColoringPatch(Mat mat, PetscInt ncolors, PetscInt n, ISColorin
   PetscAssertPointer(iscoloring, 5);
   MatCheckPreallocated(mat, 1);
 
-  if (!mat->ops->coloringpatch) {
+  if (mat->ops->coloringpatch == NULL) {
     PetscCall(ISColoringCreate(PetscObjectComm((PetscObject)mat), ncolors, n, colorarray, PETSC_OWN_POINTER, iscoloring));
   } else {
     PetscUseTypeMethod(mat, coloringpatch, ncolors, n, colorarray, iscoloring);
@@ -9014,7 +9014,7 @@ PetscErrorCode MatSetUnfactored(Mat mat)
   PetscValidType(mat, 1);
   MatCheckPreallocated(mat, 1);
   mat->factortype = MAT_FACTOR_NONE;
-  if (!mat->ops->setunfactored) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mat->ops->setunfactored == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscUseTypeMethod(mat, setunfactored);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -9102,7 +9102,7 @@ PetscErrorCode MatCreateSubMatrix(Mat mat, IS isrow, IS iscol, MatReuse cll, Mat
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(isrow, IS_CLASSID, 2);
-  if (iscol) PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
+  if (iscol != NULL) PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
   PetscAssertPointer(newmat, 5);
   if (cll == MAT_REUSE_MATRIX) PetscValidHeaderSpecific(*newmat, MAT_CLASSID, 5);
   PetscValidType(mat, 1);
@@ -9113,7 +9113,7 @@ PetscErrorCode MatCreateSubMatrix(Mat mat, IS isrow, IS iscol, MatReuse cll, Mat
   MatCheckPreallocated(mat, 1);
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)mat), &size));
 
-  if (!iscol || isrow == iscol) {
+  if (iscol == NULL || isrow == iscol) {
     PetscBool   stride;
     PetscMPIInt grab = 0;
     PetscCall(PetscObjectTypeCompare((PetscObject)isrow, ISSTRIDE, &stride));
@@ -9139,22 +9139,22 @@ PetscErrorCode MatCreateSubMatrix(Mat mat, IS isrow, IS iscol, MatReuse cll, Mat
     }
   }
 
-  if (!iscol) {
+  if (iscol == NULL) {
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)mat), mat->cmap->n, mat->cmap->rstart, 1, &iscoltmp));
   } else {
     iscoltmp = iscol;
   }
 
   /* if original matrix is on just one process then use submatrix generated */
-  if (mat->ops->createsubmatrices && !mat->ops->createsubmatrix && size == 1 && cll == MAT_REUSE_MATRIX) {
+  if (mat->ops->createsubmatrices != NULL && mat->ops->createsubmatrix == NULL && size == 1 && cll == MAT_REUSE_MATRIX) {
     PetscCall(MatCreateSubMatrices(mat, 1, &isrow, &iscoltmp, MAT_REUSE_MATRIX, &newmat));
     goto setproperties;
-  } else if (mat->ops->createsubmatrices && !mat->ops->createsubmatrix && size == 1) {
+  } else if (mat->ops->createsubmatrices != NULL && mat->ops->createsubmatrix == NULL && size == 1) {
     PetscCall(MatCreateSubMatrices(mat, 1, &isrow, &iscoltmp, MAT_INITIAL_MATRIX, &local));
     *newmat = *local;
     PetscCall(PetscFree(local));
     goto setproperties;
-  } else if (!mat->ops->createsubmatrix) {
+  } else if (mat->ops->createsubmatrix == NULL) {
     /* Create a new matrix type that implements the operation using the full matrix */
     PetscCall(PetscLogEventBegin(MAT_CreateSubMat, mat, 0, 0, 0));
     switch (cll) {
@@ -9180,9 +9180,9 @@ setproperties:
     PetscCall(ISEqualUnsorted(isrow, iscoltmp, &flg));
     if (flg == PETSC_TRUE) PetscCall(MatPropagateSymmetryOptions(mat, *newmat));
   }
-  if (!iscol) PetscCall(ISDestroy(&iscoltmp));
-  if (*newmat && cll == MAT_INITIAL_MATRIX) PetscCall(PetscObjectStateIncrease((PetscObject)*newmat));
-  if (!iscol || isrow == iscol) PetscCall(MatSelectVariableBlockSizes(*newmat, mat, isrow));
+  if (iscol == NULL) PetscCall(ISDestroy(&iscoltmp));
+  if (*newmat != NULL && cll == MAT_INITIAL_MATRIX) PetscCall(PetscObjectStateIncrease((PetscObject)*newmat));
+  if (iscol == NULL || isrow == iscol) PetscCall(MatSelectVariableBlockSizes(*newmat, mat, isrow));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -9398,27 +9398,27 @@ PetscErrorCode MatMatInterpolateAdd(Mat A, Mat x, Mat w, Mat *y)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(x, MAT_CLASSID, 2);
   PetscValidType(x, 2);
-  if (w) PetscValidHeaderSpecific(w, MAT_CLASSID, 3);
-  if (*y) PetscValidHeaderSpecific(*y, MAT_CLASSID, 4);
+  if (w != NULL) PetscValidHeaderSpecific(w, MAT_CLASSID, 3);
+  if (*y != NULL) PetscValidHeaderSpecific(*y, MAT_CLASSID, 4);
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetSize(x, &Mx, &Nx));
   if (N == Mx) trans = PETSC_FALSE;
   else PetscCheck(M == Mx, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Size mismatch: A %" PetscInt_FMT "x%" PetscInt_FMT ", X %" PetscInt_FMT "x%" PetscInt_FMT, M, N, Mx, Nx);
   Mo = trans == PETSC_TRUE ? N : M;
-  if (*y) {
+  if (*y != NULL) {
     PetscCall(MatGetSize(*y, &My, &Ny));
     if (Mo == My && Nx == Ny) reuse = MAT_REUSE_MATRIX;
     else {
-      PetscCheck(w || *y != w, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot reuse y and w, size mismatch: A %" PetscInt_FMT "x%" PetscInt_FMT ", X %" PetscInt_FMT "x%" PetscInt_FMT ", Y %" PetscInt_FMT "x%" PetscInt_FMT, M, N, Mx, Nx, My, Ny);
+      PetscCheck(w != NULL || *y != w, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cannot reuse y and w, size mismatch: A %" PetscInt_FMT "x%" PetscInt_FMT ", X %" PetscInt_FMT "x%" PetscInt_FMT ", Y %" PetscInt_FMT "x%" PetscInt_FMT, M, N, Mx, Nx, My, Ny);
       PetscCall(MatDestroy(y));
     }
   }
 
-  if (w && *y == w) { /* this is to minimize changes in PCMG */
+  if (w != NULL && *y == w) { /* this is to minimize changes in PCMG */
     PetscBool flg;
 
     PetscCall(PetscObjectQuery((PetscObject)*y, "__MatMatIntAdd_w", (PetscObject *)&w));
-    if (w) {
+    if (w != NULL) {
       PetscInt My, Ny, Mw, Nw;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)*y, ((PetscObject)w)->type_name, &flg));
@@ -9426,7 +9426,7 @@ PetscErrorCode MatMatInterpolateAdd(Mat A, Mat x, Mat w, Mat *y)
       PetscCall(MatGetSize(w, &Mw, &Nw));
       if (flg == PETSC_FALSE || My != Mw || Ny != Nw) w = NULL;
     }
-    if (!w) {
+    if (w == NULL) {
       PetscCall(MatDuplicate(*y, MAT_COPY_VALUES, &w));
       PetscCall(PetscObjectCompose((PetscObject)*y, "__MatMatIntAdd_w", (PetscObject)w));
       PetscCall(PetscObjectDereference((PetscObject)w));
@@ -9434,7 +9434,7 @@ PetscErrorCode MatMatInterpolateAdd(Mat A, Mat x, Mat w, Mat *y)
   }
   if (trans == PETSC_FALSE) PetscCall(MatMatMult(A, x, reuse, PETSC_DETERMINE, y));
   else PetscCall(MatTransposeMatMult(A, x, reuse, PETSC_DETERMINE, y));
-  if (w) PetscCall(MatAXPY(*y, 1.0, w, UNKNOWN_NONZERO_PATTERN));
+  if (w != NULL) PetscCall(MatAXPY(*y, 1.0, w, UNKNOWN_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -9512,7 +9512,7 @@ PetscErrorCode MatGetNullSpace(Mat mat, MatNullSpace *nullsp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscAssertPointer(nullsp, 2);
-  *nullsp = (mat->symmetric == PETSC_BOOL3_TRUE && !mat->nullsp) ? mat->transnullsp : mat->nullsp;
+  *nullsp = (mat->symmetric == PETSC_BOOL3_TRUE && mat->nullsp == NULL) ? mat->transnullsp : mat->nullsp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -9642,7 +9642,7 @@ PetscErrorCode MatSetNullSpace(Mat mat, MatNullSpace nullsp)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (nullsp) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
+  if (nullsp != NULL) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)nullsp));
   PetscCall(MatNullSpaceDestroy(&mat->nullsp));
   mat->nullsp = nullsp;
@@ -9675,7 +9675,7 @@ PetscErrorCode MatGetTransposeNullSpace(Mat mat, MatNullSpace *nullsp)
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
   PetscAssertPointer(nullsp, 2);
-  *nullsp = (mat->symmetric == PETSC_BOOL3_TRUE && !mat->transnullsp) ? mat->nullsp : mat->transnullsp;
+  *nullsp = (mat->symmetric == PETSC_BOOL3_TRUE && mat->transnullsp == NULL) ? mat->nullsp : mat->transnullsp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -9701,7 +9701,7 @@ PetscErrorCode MatSetTransposeNullSpace(Mat mat, MatNullSpace nullsp)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
-  if (nullsp) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
+  if (nullsp != NULL) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)nullsp));
   PetscCall(MatNullSpaceDestroy(&mat->transnullsp));
   mat->transnullsp = nullsp;
@@ -9732,7 +9732,7 @@ PetscErrorCode MatSetNearNullSpace(Mat mat, MatNullSpace nullsp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (nullsp) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
+  if (nullsp != NULL) PetscValidHeaderSpecific(nullsp, MAT_NULLSPACE_CLASSID, 2);
   MatCheckPreallocated(mat, 1);
   PetscCall(PetscObjectReference((PetscObject)nullsp));
   PetscCall(MatNullSpaceDestroy(&mat->nearnullsp));
@@ -9796,7 +9796,7 @@ PetscErrorCode MatICCFactor(Mat mat, IS row, const MatFactorInfo *info)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (row) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
+  if (row != NULL) PetscValidHeaderSpecific(row, IS_CLASSID, 2);
   PetscAssertPointer(info, 3);
   PetscCheck(mat->rmap->N == mat->cmap->N, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "matrix must be square");
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
@@ -9953,7 +9953,7 @@ PetscErrorCode MatIsSymmetric(Mat A, PetscReal tol, PetscBool *flg)
   PetscAssertPointer(flg, 3);
   if (A->symmetric != PETSC_BOOL3_UNKNOWN && !tol) *flg = PetscBool3ToBool(A->symmetric);
   else {
-    if (A->ops->issymmetric) PetscUseTypeMethod(A, issymmetric, tol, flg);
+    if (A->ops->issymmetric != NULL) PetscUseTypeMethod(A, issymmetric, tol, flg);
     else PetscCall(MatIsTranspose(A, A, tol, flg));
     if (!tol) PetscCall(MatSetOption(A, MAT_SYMMETRIC, *flg));
   }
@@ -9993,7 +9993,7 @@ PetscErrorCode MatIsHermitian(Mat A, PetscReal tol, PetscBool *flg)
   PetscAssertPointer(flg, 3);
   if (A->hermitian != PETSC_BOOL3_UNKNOWN && !tol) *flg = PetscBool3ToBool(A->hermitian);
   else {
-    if (A->ops->ishermitian) PetscUseTypeMethod(A, ishermitian, tol, flg);
+    if (A->ops->ishermitian != NULL) PetscUseTypeMethod(A, ishermitian, tol, flg);
     else PetscCall(MatIsHermitianTranspose(A, A, tol, flg));
     if (!tol) PetscCall(MatSetOption(A, MAT_HERMITIAN, *flg));
   }
@@ -10331,9 +10331,9 @@ PetscErrorCode MatFactorSetSchurIS(Mat mat, IS is)
   PetscCheckSameComm(mat, 1, is, 2);
   PetscCheck(mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Only for factored matrix");
   PetscCall(PetscObjectQueryFunction((PetscObject)mat, "MatFactorSetSchurIS_C", &f));
-  PetscCheck(f, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "The selected MatSolverType does not support Schur complement computation. You should use MATSOLVERMUMPS or MATSOLVERMKL_PARDISO");
+  PetscCheck(f != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "The selected MatSolverType does not support Schur complement computation. You should use MATSOLVERMUMPS or MATSOLVERMKL_PARDISO");
   PetscCall((*f)(mat, is));
-  PetscCheck(mat->schur, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Schur complement has not been created");
+  PetscCheck(mat->schur != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Schur complement has not been created");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -10372,16 +10372,16 @@ PetscErrorCode MatFactorCreateSchurComplement(Mat F, Mat *S, MatFactorSchurStatu
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(F, MAT_CLASSID, 1);
-  if (S) PetscAssertPointer(S, 2);
-  if (status) PetscAssertPointer(status, 3);
-  if (S) {
+  if (S != NULL) PetscAssertPointer(S, 2);
+  if (status != NULL) PetscAssertPointer(status, 3);
+  if (S != NULL) {
     PetscErrorCode (*f)(Mat, Mat *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)F, "MatFactorCreateSchurComplement_C", &f));
-    if (f) PetscCall((*f)(F, S));
+    if (f != NULL) PetscCall((*f)(F, S));
     else PetscCall(MatDuplicate(F->schur, MAT_COPY_VALUES, S));
   }
-  if (status) *status = F->schur_status;
+  if (status != NULL) *status = F->schur_status;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -10418,11 +10418,11 @@ PetscErrorCode MatFactorGetSchurComplement(Mat F, Mat *S, MatFactorSchurStatus *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(F, MAT_CLASSID, 1);
-  if (S) {
+  if (S != NULL) {
     PetscAssertPointer(S, 2);
     *S = F->schur;
   }
-  if (status) {
+  if (status != NULL) {
     PetscAssertPointer(status, 3);
     *status = F->schur_status;
   }
@@ -10437,7 +10437,7 @@ static PetscErrorCode MatFactorUpdateSchurStatus_Private(Mat F)
   switch (F->schur_status) {
   case MAT_FACTOR_SCHUR_UNFACTORED: // fall-through
   case MAT_FACTOR_SCHUR_INVERTED:
-    if (S) {
+    if (S != NULL) {
       S->ops->solve             = NULL;
       S->ops->matsolve          = NULL;
       S->ops->solvetranspose    = NULL;
@@ -10473,7 +10473,7 @@ PetscErrorCode MatFactorRestoreSchurComplement(Mat F, Mat *S, MatFactorSchurStat
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(F, MAT_CLASSID, 1);
-  if (S) {
+  if (S != NULL) {
     PetscValidHeaderSpecific(*S, MAT_CLASSID, 2);
     *S = NULL;
   }
@@ -10581,7 +10581,7 @@ static PetscErrorCode MatFactorInvertSchurComplement_Private(Mat F)
   Mat S = F->schur;
 
   PetscFunctionBegin;
-  if (S) {
+  if (S != NULL) {
     PetscMPIInt size;
     PetscBool   isdense, isdensecuda;
 
@@ -10712,7 +10712,7 @@ PetscErrorCode MatPtAP(Mat A, Mat P, MatReuse scall, PetscReal fill, Mat *C)
 
     (*C)->product->api_user = PETSC_TRUE;
     PetscCall(MatProductSetFromOptions(*C));
-    PetscCheck((*C)->ops->productsymbolic, PetscObjectComm((PetscObject)*C), PETSC_ERR_SUP, "MatProduct %s not supported for A %s and P %s", MatProductTypes[MATPRODUCT_PtAP], ((PetscObject)A)->type_name, ((PetscObject)P)->type_name);
+    PetscCheck((*C)->ops->productsymbolic != NULL, PetscObjectComm((PetscObject)*C), PETSC_ERR_SUP, "MatProduct %s not supported for A %s and P %s", MatProductTypes[MATPRODUCT_PtAP], ((PetscObject)A)->type_name, ((PetscObject)P)->type_name);
     PetscCall(MatProductSymbolic(*C));
   } else { /* scall == MAT_REUSE_MATRIX */
     PetscCall(MatProductReplaceMats(A, P, NULL, *C));
@@ -10772,7 +10772,7 @@ PetscErrorCode MatRARt(Mat A, Mat R, MatReuse scall, PetscReal fill, Mat *C)
 
     (*C)->product->api_user = PETSC_TRUE;
     PetscCall(MatProductSetFromOptions(*C));
-    PetscCheck((*C)->ops->productsymbolic, PetscObjectComm((PetscObject)*C), PETSC_ERR_SUP, "MatProduct %s not supported for A %s and R %s", MatProductTypes[MATPRODUCT_RARt], ((PetscObject)A)->type_name, ((PetscObject)R)->type_name);
+    PetscCheck((*C)->ops->productsymbolic != NULL, PetscObjectComm((PetscObject)*C), PETSC_ERR_SUP, "MatProduct %s not supported for A %s and R %s", MatProductTypes[MATPRODUCT_RARt], ((PetscObject)A)->type_name, ((PetscObject)R)->type_name);
     PetscCall(MatProductSymbolic(*C));
   } else { /* scall == MAT_REUSE_MATRIX */
     PetscCall(MatProductReplaceMats(A, R, NULL, *C));
@@ -10853,12 +10853,12 @@ static PetscErrorCode MatProduct_Private(Mat A, Mat B, MatReuse scall, PetscReal
     Mat_Product *product = (*C)->product;
 
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)*C, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    if (flg == PETSC_TRUE && product && product->type != ptype) {
+    if (flg == PETSC_TRUE && product != NULL && product->type != ptype) {
       PetscCall(MatProductClear(*C));
       product = NULL;
     }
-    PetscCall(PetscInfo(A, "Calling MatProduct API with MAT_REUSE_MATRIX %s product present and product type %s\n", product ? "with" : "without", MatProductTypes[ptype]));
-    if (!product) { /* user provide the dense matrix *C without calling MatProductCreate() or reusing it from previous calls */
+    PetscCall(PetscInfo(A, "Calling MatProduct API with MAT_REUSE_MATRIX %s product present and product type %s\n", product != NULL ? "with" : "without", MatProductTypes[ptype]));
+    if (product == NULL) { /* user provide the dense matrix *C without calling MatProductCreate() or reusing it from previous calls */
       PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)*C), PETSC_ERR_SUP, "Call MatProductCreate() first");
       PetscCall(MatProductCreate_Private(A, B, NULL, *C));
       product        = (*C)->product;
@@ -11077,7 +11077,7 @@ PetscErrorCode MatMatMatMult(Mat A, Mat B, Mat C, MatReuse scall, PetscReal fill
 
     (*D)->product->api_user = PETSC_TRUE;
     PetscCall(MatProductSetFromOptions(*D));
-    PetscCheck((*D)->ops->productsymbolic, PetscObjectComm((PetscObject)*D), PETSC_ERR_SUP, "MatProduct %s not supported for A %s, B %s and C %s", MatProductTypes[MATPRODUCT_ABC], ((PetscObject)A)->type_name, ((PetscObject)B)->type_name,
+    PetscCheck((*D)->ops->productsymbolic != NULL, PetscObjectComm((PetscObject)*D), PETSC_ERR_SUP, "MatProduct %s not supported for A %s, B %s and C %s", MatProductTypes[MATPRODUCT_ABC], ((PetscObject)A)->type_name, ((PetscObject)B)->type_name,
                ((PetscObject)C)->type_name);
     PetscCall(MatProductSymbolic(*D));
   } else { /* user may change input matrices when REUSE */
@@ -11304,9 +11304,9 @@ PetscErrorCode MatGetLocalSubMatrix(Mat mat, IS isrow, IS iscol, Mat *submat)
   PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
   PetscCheckSameComm(isrow, 2, iscol, 3);
   PetscAssertPointer(submat, 4);
-  PetscCheck(mat->rmap->mapping, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
+  PetscCheck(mat->rmap->mapping != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
 
-  if (mat->ops->getlocalsubmatrix) {
+  if (mat->ops->getlocalsubmatrix != NULL) {
     PetscUseTypeMethod(mat, getlocalsubmatrix, isrow, iscol, submat);
   } else {
     PetscCall(MatCreateLocalRef(mat, isrow, iscol, submat));
@@ -11338,9 +11338,9 @@ PetscErrorCode MatRestoreLocalSubMatrix(Mat mat, IS isrow, IS iscol, Mat *submat
   PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
   PetscCheckSameComm(isrow, 2, iscol, 3);
   PetscAssertPointer(submat, 4);
-  if (*submat) PetscValidHeaderSpecific(*submat, MAT_CLASSID, 4);
+  if (*submat != NULL) PetscValidHeaderSpecific(*submat, MAT_CLASSID, 4);
 
-  if (mat->ops->restorelocalsubmatrix) {
+  if (mat->ops->restorelocalsubmatrix != NULL) {
     PetscUseTypeMethod(mat, restorelocalsubmatrix, isrow, iscol, submat);
   } else {
     PetscCall(MatDestroy(submat));
@@ -11372,7 +11372,7 @@ PetscErrorCode MatFindZeroDiagonals(Mat mat, IS *is)
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
 
-  if (!mat->ops->findzerodiagonals) {
+  if (mat->ops->findzerodiagonals == NULL) {
     Vec                diag;
     const PetscScalar *a;
     PetscInt          *rows;
@@ -11550,7 +11550,7 @@ PetscErrorCode MatTransposeColoringDestroy(MatTransposeColoring *c)
   MatTransposeColoring matcolor = *c;
 
   PetscFunctionBegin;
-  if (!matcolor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (matcolor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--((PetscObject)matcolor)->refct > 0) {
     matcolor = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -11895,7 +11895,7 @@ PetscErrorCode MatSetOperation(Mat mat, MatOperation op, PetscErrorCodeFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveEnum(mat, op, 2);
-  if (op == MATOP_VIEW && !mat->ops->viewnative && f != (PetscErrorCodeFn *)mat->ops->view) mat->ops->viewnative = mat->ops->view;
+  if (op == MATOP_VIEW && mat->ops->viewnative == NULL && f != (PetscErrorCodeFn *)mat->ops->view) mat->ops->viewnative = mat->ops->view;
 #if !PetscDefined(USE_COMPLEX)
   if (op == MATOP_MULT_HERMITIAN_TRANSPOSE) op = MATOP_MULT_TRANSPOSE;
   else if (op == MATOP_MULT_HERMITIAN_TRANS_ADD) op = MATOP_MULT_TRANSPOSE_ADD;
@@ -11981,14 +11981,14 @@ PetscErrorCode MatHasOperation(Mat mat, MatOperation op, PetscBool *has)
 #endif
   if (op == MATOP_ADOT || op == MATOP_ANORM) {
     /* MatADot() and MatANorm() fall back to MatMult() when the type has no method */
-    if (((void **)mat->ops)[op]) *has = PETSC_TRUE;
+    if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
     else PetscCall(MatHasOperation(mat, MATOP_MULT, has));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (mat->ops->hasoperation) {
+  if (mat->ops->hasoperation != NULL) {
     PetscUseTypeMethod(mat, hasoperation, op, has);
   } else {
-    if (((void **)mat->ops)[op]) *has = PETSC_TRUE;
+    if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
     else {
       *has = PETSC_FALSE;
       if (op == MATOP_CREATE_SUBMATRIX) {
@@ -12023,7 +12023,7 @@ PetscErrorCode MatHasCongruentLayouts(Mat mat, PetscBool *cong)
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
   PetscAssertPointer(cong, 2);
-  if (!mat->rmap || !mat->cmap) {
+  if (mat->rmap == NULL || mat->cmap == NULL) {
     *cong = mat->rmap == mat->cmap ? PETSC_TRUE : PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -12060,7 +12060,7 @@ PetscErrorCode MatHasCongruentLayouts(Mat mat, PetscBool *cong)
 PetscErrorCode MatFlag(Mat A, PetscInt flg)
 {
   PetscFunctionBegin;
-  if (!A) PetscFunctionReturn(PETSC_SUCCESS);
+  if (A == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
   MatCheckPreallocated(A, 1);
@@ -12149,7 +12149,7 @@ PetscErrorCode MatGetCurrentMemType(Mat A, PetscMemType *m)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscAssertPointer(m, 2);
-  if (A->ops->getcurrentmemtype) PetscUseTypeMethod(A, getcurrentmemtype, m);
+  if (A->ops->getcurrentmemtype != NULL) PetscUseTypeMethod(A, getcurrentmemtype, m);
   else *m = PETSC_MEMTYPE_HOST;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

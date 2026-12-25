@@ -40,7 +40,7 @@ static PetscErrorCode DMPlexTransformView_Cohesive(DMPlexTransform tr, PetscView
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
@@ -770,7 +770,7 @@ static PetscErrorCode DMPlexTransformSetUp_Cohesive(DMPlexTransform tr)
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  PetscCheck(active, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cohesive extrusion requires an active label");
+  PetscCheck(active != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONG, "Cohesive extrusion requires an active label");
   PetscCall(DMPlexGetCellTypeLabel(dm, &celltype));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
@@ -832,7 +832,7 @@ static PetscErrorCode DMPlexTransformDestroy_Cohesive(DMPlexTransform tr)
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target) {
+  if (ex->target != NULL) {
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES * 2 * 100; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
   }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
@@ -850,7 +850,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Cohesive(DMPlexTransf
   *rnew = r;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, so);
   if (!so) PetscFunctionReturn(PETSC_SUCCESS);
-  if (trType) {
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(tr->trType, sp, &rt));
     if (rt < 100 && !(rt % 2)) PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -912,10 +912,10 @@ static PetscErrorCode DMPlexTransformCellTransform_Cohesive(DMPlexTransform tr, 
   PetscInt                  val      = 0;
 
   PetscFunctionBegin;
-  PetscCheck(trType, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing transform type label");
+  PetscCheck(trType != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing transform type label");
   PetscCall(DMLabelGetValue(trType, p, &val));
   identity = val < 100 && !(val % 2) ? PETSC_TRUE : PETSC_FALSE;
-  if (rt) *rt = val;
+  if (rt != NULL) *rt = val;
   if (identity == PETSC_TRUE) {
     PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
   } else {
@@ -1087,7 +1087,7 @@ static PetscErrorCode DMPlexTransformCheckImpingingStratum_Internal(DMPlexTransf
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetStratumIS(activeNew, val, &pointIS));
-  if (pointIS) {
+  if (pointIS != NULL) {
     PetscCall(ISGetLocalSize(pointIS, &n));
     PetscCall(ISGetIndices(pointIS, &points));
     for (PetscInt i = 0; i < n; ++i) PetscCall(DMPlexTransformCheckImpingingPoint_Internal(tr, dm, activeNew, points[i], val < 0));

@@ -18,7 +18,7 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
   PetscCall(PetscSectionSetChart(adjSec, pStart, pEnd));
 
   PetscCall(DMPlexGetAnchors(dm, &aSec, &aIS));
-  if (aSec) {
+  if (aSec != NULL) {
     const PetscInt *anchors;
     PetscInt        p, q, a, aSize, *offsets, aStart, aEnd, *inverse, iSize, *adj, adjSize;
     PetscInt       *tmpAdjP = NULL, *tmpAdjQ = NULL;
@@ -160,7 +160,7 @@ static PetscErrorCode PetscIntViewPairs(PetscInt N, PetscInt Ncol, const PetscIn
   MPI_Comm    comm;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   if (N) PetscAssertPointer(idx1, 3);
   if (N) PetscAssertPointer(idx2, 4);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 5);
@@ -839,10 +839,10 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(A, MAT_CLASSID, 7);
-  if (dnz) PetscAssertPointer(dnz, 3);
-  if (onz) PetscAssertPointer(onz, 4);
-  if (dnzu) PetscAssertPointer(dnzu, 5);
-  if (onzu) PetscAssertPointer(onzu, 6);
+  if (dnz != NULL) PetscAssertPointer(dnz, 3);
+  if (onz != NULL) PetscAssertPointer(onz, 4);
+  if (dnzu != NULL) PetscAssertPointer(dnzu, 5);
+  if (onzu != NULL) PetscAssertPointer(onzu, 6);
   PetscCall(DMGetIsoperiodicPointSF_Internal(dm, &sf));
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dm_view_preallocation", &debug, NULL));
@@ -887,7 +887,7 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
     for (f = 0; f < Nf; ++f) {
       PetscCall(DMGetAdjacency(dm, f, &useCone, &useClosure));
       idx = (useCone == PETSC_TRUE ? 1 : 0) + (useClosure == PETSC_TRUE ? 2 : 0);
-      if (!sectionAdj[idx]) PetscCall(DMPlexCreateAdjacencySection_Static(dm, bs, sfDof, useCone, useClosure, PETSC_TRUE, &sectionAdj[idx], &cols[idx]));
+      if (sectionAdj[idx] == NULL) PetscCall(DMPlexCreateAdjacencySection_Static(dm, bs, sfDof, useCone, useClosure, PETSC_TRUE, &sectionAdj[idx], &cols[idx]));
       PetscCall(DMPlexUpdateAllocation_Static(dm, rLayout, bs, f, sectionAdj[idx], cols[idx], dnz, onz, dnzu, onzu));
     }
   }

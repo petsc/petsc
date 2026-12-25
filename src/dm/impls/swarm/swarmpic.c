@@ -24,7 +24,7 @@ PetscClassId DMSWARMCELLDM_CLASSID;
 PetscErrorCode DMSwarmCellDMDestroy(DMSwarmCellDM *celldm)
 {
   PetscFunctionBegin;
-  if (!*celldm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*celldm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*celldm, DMSWARMCELLDM_CLASSID, 1);
   if (--((PetscObject)*celldm)->refct > 0) {
     *celldm = NULL;
@@ -61,7 +61,7 @@ PetscErrorCode DMSwarmCellDMView(DMSwarmCellDM celldm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(celldm, DMSWARMCELLDM_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)celldm), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)celldm), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(celldm, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -127,11 +127,11 @@ PetscErrorCode DMSwarmCellDMGetFields(DMSwarmCellDM celldm, PetscInt *Nf, const 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(celldm, DMSWARMCELLDM_CLASSID, 1);
-  if (Nf) {
+  if (Nf != NULL) {
     PetscAssertPointer(Nf, 2);
     *Nf = celldm->Nf;
   }
-  if (names) {
+  if (names != NULL) {
     PetscAssertPointer(names, 3);
     *names = (const char **)celldm->dmFields;
   }
@@ -158,11 +158,11 @@ PetscErrorCode DMSwarmCellDMGetCoordinateFields(DMSwarmCellDM celldm, PetscInt *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(celldm, DMSWARMCELLDM_CLASSID, 1);
-  if (Nfc) {
+  if (Nfc != NULL) {
     PetscAssertPointer(Nfc, 2);
     *Nfc = celldm->Nfc;
   }
-  if (names) {
+  if (names != NULL) {
     PetscAssertPointer(names, 3);
     *names = (const char **)celldm->coordFields;
   }
@@ -237,7 +237,7 @@ PetscErrorCode DMSwarmCellDMSetSort(DMSwarmCellDM celldm, DMSwarmSort sort)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(celldm, DMSWARMCELLDM_CLASSID, 1);
-  if (sort) PetscAssertPointer(sort, 2);
+  if (sort != NULL) PetscAssertPointer(sort, 2);
   PetscCall(PetscObjectReference((PetscObject)sort));
   PetscCall(DMSwarmSortDestroy(&celldm->sort));
   celldm->sort = sort;
@@ -798,7 +798,7 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
       PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
       PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
-      if (method_DMShellGetNumberOfCells) {
+      if (method_DMShellGetNumberOfCells != NULL) {
         PetscCall(method_DMShellGetNumberOfCells(dm, &nel));
       } else
         SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for the DMSHELL object. User must provide a method via PetscObjectComposeFunction( (PetscObject)shelldm, \"DMGetNumberOfCells_C\", your_function_to_compute_number_of_cells);");
@@ -814,7 +814,7 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
     }
     PetscCall(DMSwarmRestoreField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
   }
-  if (ncells) *ncells = nel;
+  if (ncells != NULL) *ncells = nel;
   *count = sum;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1085,7 +1085,7 @@ PetscErrorCode DMSwarmComputeLocalSizeFromOptions(DM sw)
 
     PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
     PetscCall(PetscDLSym(NULL, funcname, (void **)&coordFunc));
-    PetscCheck(coordFunc, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
+    PetscCheck(coordFunc != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
     PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
     PetscCall(DMSwarmSetLocalSizes(sw, N[rank] * Ns, 0));
     PetscCall(DMSwarmSetCoordinateFunction(sw, coordFunc));
@@ -1142,7 +1142,7 @@ PetscErrorCode DMSwarmInitializeCoordinates(DM sw)
   PetscCall(DMSwarmGetField(sw, coordFields[0], &bs, NULL, (void **)&x));
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, &weight));
   PetscCall(DMSwarmGetField(sw, "species", NULL, NULL, (void **)&species));
-  if (coordFunc) {
+  if (coordFunc != NULL) {
     PetscCall(DMGetApplicationContext(sw, &ctx));
     for (p = 0; p < Np; ++p) {
       PetscScalar X[3];
@@ -1234,7 +1234,7 @@ PetscErrorCode DMSwarmInitializeVelocities(DM sw, PetscProbFn *sampler, const Pe
   PetscCall(DMSwarmGetField(sw, "species", NULL, NULL, (void **)&species));
   if (v0[0] == 0.) {
     PetscCall(PetscArrayzero(v, Np * dim));
-  } else if (velFunc) {
+  } else if (velFunc != NULL) {
     PetscCall(DMGetApplicationContext(sw, &ctx));
     for (p = 0; p < Np; ++p) {
       PetscInt    s = species[p], d;
@@ -1294,7 +1294,7 @@ PetscErrorCode DMSwarmInitializeVelocitiesFromOptions(DM sw, const PetscReal v0[
     PetscSimplePointFn *velFunc;
 
     PetscCall(PetscDLSym(NULL, funcname, (void **)&velFunc));
-    PetscCheck(velFunc, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
+    PetscCheck(velFunc != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "Could not locate function %s", funcname);
     PetscCall(DMSwarmSetVelocityFunction(sw, velFunc));
   }
   PetscCall(DMGetDimension(sw, &dim));

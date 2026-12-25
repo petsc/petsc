@@ -37,7 +37,7 @@
  */
   #define kh_reset(name, h) \
     { \
-      if (h) { \
+      if (h != NULL) { \
         kfree((h)->keys); \
         kfree((h)->flags); \
         kfree((h)->vals); \

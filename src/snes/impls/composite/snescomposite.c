@@ -51,7 +51,7 @@ static PetscErrorCode SNESCompositeApply_Multiplicative(SNES snes, Vec X, Vec B,
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
   if (snes->normschedule == SNES_NORM_ALWAYS) PetscCall(SNESSetInitialFunction(next->snes, F));
   PetscCall(SNESSolve(next->snes, B, X));
   PetscCall(SNESGetConvergedReason(next->snes, &reason));
@@ -63,7 +63,7 @@ static PetscErrorCode SNESCompositeApply_Multiplicative(SNES snes, Vec X, Vec B,
     }
   }
 
-  while (next->next) {
+  while (next->next != NULL) {
     /* only copy the function over in the case where the functions correspond */
     if (next->snes->npcside == PC_RIGHT && next->snes->normschedule != SNES_NORM_NONE) {
       PetscCall(SNESGetFunction(next->snes, &FSub, NULL, NULL));
@@ -85,8 +85,8 @@ static PetscErrorCode SNESCompositeApply_Multiplicative(SNES snes, Vec X, Vec B,
   if (next->snes->npcside == PC_RIGHT) {
     PetscCall(SNESGetFunction(next->snes, &FSub, NULL, NULL));
     PetscCall(VecCopy(FSub, F));
-    if (fnorm) {
-      if (snes->xl && snes->xu) {
+    if (fnorm != NULL) {
+      if (snes->xl != NULL && snes->xu != NULL) {
         PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, fnorm));
       } else {
         PetscCall(VecNorm(F, NORM_2, fnorm));
@@ -95,8 +95,8 @@ static PetscErrorCode SNESCompositeApply_Multiplicative(SNES snes, Vec X, Vec B,
     }
   } else if (snes->normschedule == SNES_NORM_ALWAYS) {
     PetscCall(SNESComputeFunction(snes, X, F));
-    if (fnorm) {
-      if (snes->xl && snes->xu) {
+    if (fnorm != NULL) {
+      if (snes->xl != NULL && snes->xu != NULL) {
         PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, fnorm));
       } else {
         PetscCall(VecNorm(F, NORM_2, fnorm));
@@ -116,13 +116,13 @@ static PetscErrorCode SNESCompositeApply_Additive(SNES snes, Vec X, Vec B, Vec F
 
   PetscFunctionBegin;
   Y = snes->vec_sol_update;
-  if (!jac->Xorig) PetscCall(VecDuplicate(X, &jac->Xorig));
+  if (jac->Xorig == NULL) PetscCall(VecDuplicate(X, &jac->Xorig));
   Xorig = jac->Xorig;
   PetscCall(VecCopy(X, Xorig));
-  PetscCheck(next, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
   if (snes->normschedule == SNES_NORM_ALWAYS) {
     PetscCall(SNESSetInitialFunction(next->snes, F));
-    while (next->next) {
+    while (next->next != NULL) {
       next = next->next;
       PetscCall(SNESSetInitialFunction(next->snes, F));
     }
@@ -140,7 +140,7 @@ static PetscErrorCode SNESCompositeApply_Additive(SNES snes, Vec X, Vec B, Vec F
   }
   PetscCall(VecAXPY(Y, -1.0, Xorig));
   PetscCall(VecAXPY(X, next->dmp, Y));
-  while (next->next) {
+  while (next->next != NULL) {
     next = next->next;
     PetscCall(VecCopy(Xorig, Y));
     PetscCall(SNESSolve(next->snes, B, Y));
@@ -157,8 +157,8 @@ static PetscErrorCode SNESCompositeApply_Additive(SNES snes, Vec X, Vec B, Vec F
   }
   if (snes->normschedule == SNES_NORM_ALWAYS) {
     PetscCall(SNESComputeFunction(snes, X, F));
-    if (fnorm) {
-      if (snes->xl && snes->xu) {
+    if (fnorm != NULL) {
+      if (snes->xl != NULL && snes->xu != NULL) {
         PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, fnorm));
       } else {
         PetscCall(VecNorm(F, NORM_2, fnorm));
@@ -192,12 +192,12 @@ static PetscErrorCode SNESCompositeApply_AdditiveOptimal(SNES snes, Vec X, Vec B
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  PetscCheck(next, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
+  PetscCheck(next != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "No composite SNESes supplied via SNESCompositeAddSNES() or -snes_composite_sneses");
 
   if (snes->normschedule == SNES_NORM_ALWAYS) {
     next = jac->head;
     PetscCall(SNESSetInitialFunction(next->snes, F));
-    while (next->next) {
+    while (next->next != NULL) {
       next = next->next;
       PetscCall(SNESSetInitialFunction(next->snes, F));
     }
@@ -215,7 +215,7 @@ static PetscErrorCode SNESCompositeApply_AdditiveOptimal(SNES snes, Vec X, Vec B
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  while (next->next) {
+  while (next->next != NULL) {
     i++;
     next = next->next;
     PetscCall(VecCopy(X, Xes[i]));
@@ -275,7 +275,7 @@ static PetscErrorCode SNESCompositeApply_AdditiveOptimal(SNES snes, Vec X, Vec B
   PetscCall(VecMAXPY(X, jac->n, jac->beta, Xes));
   PetscCall(SNESComputeFunction(snes, X, F));
 
-  if (snes->xl && snes->xu) {
+  if (snes->xl != NULL && snes->xu != NULL) {
     PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, fnorm));
   } else {
     PetscCall(VecNorm(F, NORM_2, fnorm));
@@ -312,20 +312,20 @@ static PetscErrorCode SNESSetUp_Composite(SNES snes)
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
 
-  if (snes->ops->computevariablebounds) {
+  if (snes->ops->computevariablebounds != NULL) {
     /* SNESVI only ever calls computevariablebounds once, so calling it once here is justified */
-    if (!snes->xl) PetscCall(VecDuplicate(snes->vec_sol, &snes->xl));
-    if (!snes->xu) PetscCall(VecDuplicate(snes->vec_sol, &snes->xu));
+    if (snes->xl == NULL) PetscCall(VecDuplicate(snes->vec_sol, &snes->xl));
+    if (snes->xu == NULL) PetscCall(VecDuplicate(snes->vec_sol, &snes->xu));
     PetscUseTypeMethod(snes, computevariablebounds, snes->xl, snes->xu);
   }
 
-  while (next) {
+  while (next != NULL) {
     n++;
     PetscCall(SNESSetDM(next->snes, dm));
     PetscCall(SNESSetJacobian(next->snes, snes->jacobian, snes->jacobian_pre, NULL, NULL));
     PetscCall(SNESSetApplicationContext(next->snes, snes->ctx));
-    if (snes->xl && snes->xu) {
-      if (snes->ops->computevariablebounds) {
+    if (snes->xl != NULL && snes->xu != NULL) {
+      if (snes->ops->computevariablebounds != NULL) {
         PetscCall(SNESVISetComputeVariableBounds(next->snes, snes->ops->computevariablebounds));
       } else {
         PetscCall(SNESVISetVariableBounds(next->snes, snes->xl, snes->xu));
@@ -342,7 +342,7 @@ static PetscErrorCode SNESSetUp_Composite(SNES snes)
     PetscCall(PetscMalloc1(n, &jac->fnorms));
     next = jac->head;
     i    = 0;
-    while (next) {
+    while (next != NULL) {
       PetscCall(SNESGetFunction(next->snes, &F, NULL, NULL));
       jac->Fes[i] = F;
       PetscCall(PetscObjectReference((PetscObject)F));
@@ -371,13 +371,13 @@ static PetscErrorCode SNESReset_Composite(SNES snes)
   SNES_CompositeLink next = jac->head;
 
   PetscFunctionBegin;
-  while (next) {
+  while (next != NULL) {
     PetscCall(SNESReset(next->snes));
     next = next->next;
   }
   PetscCall(VecDestroy(&jac->Xorig));
-  if (jac->Xes) PetscCall(VecDestroyVecs(jac->nsnes, &jac->Xes));
-  if (jac->Fes) PetscCall(VecDestroyVecs(jac->nsnes, &jac->Fes));
+  if (jac->Xes != NULL) PetscCall(VecDestroyVecs(jac->nsnes, &jac->Xes));
+  if (jac->Fes != NULL) PetscCall(VecDestroyVecs(jac->nsnes, &jac->Fes));
   PetscCall(PetscFree(jac->fnorms));
   PetscCall(PetscFree4(jac->h, jac->beta, jac->s, jac->g));
   PetscCall(PetscFree(jac->work));
@@ -392,7 +392,7 @@ static PetscErrorCode SNESDestroy_Composite(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESReset_Composite(snes));
-  while (next) {
+  while (next != NULL) {
     PetscCall(SNESDestroy(&next->snes));
     next_tmp = next;
     next     = next->next;
@@ -435,7 +435,7 @@ static PetscErrorCode SNESSetFromOptions_Composite(SNES snes, PetscOptionItems P
   PetscOptionsHeadEnd();
 
   next = jac->head;
-  while (next) {
+  while (next != NULL) {
     PetscCall(SNESSetFromOptions(next->snes));
     next = next->next;
   }
@@ -456,7 +456,7 @@ static PetscErrorCode SNESView_Composite(SNES snes, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
   }
   if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPushTab(viewer));
-  while (next) {
+  while (next != NULL) {
     PetscCall(SNESView(next->snes, viewer));
     next = next->next;
   }
@@ -496,12 +496,12 @@ static PetscErrorCode SNESCompositeAddSNES_Composite(SNES snes, SNESType type)
   PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)snes, (PetscObject)ilink->snes));
   jac  = (SNES_Composite *)snes->data;
   next = jac->head;
-  if (!next) {
+  if (next == NULL) {
     jac->head       = ilink;
     ilink->previous = NULL;
   } else {
     cnt++;
-    while (next->next) {
+    while (next->next != NULL) {
       next = next->next;
       cnt++;
     }
@@ -529,7 +529,7 @@ static PetscErrorCode SNESCompositeGetSNES_Composite(SNES snes, PetscInt n, SNES
   jac  = (SNES_Composite *)snes->data;
   next = jac->head;
   for (PetscInt i = 0; i < n; i++) {
-    PetscCheck(next->next, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_INCOMP, "Not enough SNESes in composite preconditioner");
+    PetscCheck(next->next != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_INCOMP, "Not enough SNESes in composite preconditioner");
     next = next->next;
   }
   *subsnes = next->snes;
@@ -633,7 +633,7 @@ PetscErrorCode SNESCompositeGetNumber(SNES snes, PetscInt *n)
   next = jac->head;
 
   *n = 0;
-  while (next) {
+  while (next != NULL) {
     *n   = *n + 1;
     next = next->next;
   }
@@ -649,7 +649,7 @@ static PetscErrorCode SNESCompositeSetDamping_Composite(SNES snes, PetscInt n, P
   jac  = (SNES_Composite *)snes->data;
   next = jac->head;
   for (PetscInt i = 0; i < n; i++) {
-    PetscCheck(next->next, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_INCOMP, "Not enough SNESes in composite preconditioner");
+    PetscCheck(next->next != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_INCOMP, "Not enough SNESes in composite preconditioner");
     next = next->next;
   }
   next->dmp = dmp;
@@ -703,7 +703,7 @@ static PetscErrorCode SNESSolve_Composite(SNES snes)
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
-    if (snes->xl && snes->xu) {
+    if (snes->xl != NULL && snes->xu != NULL) {
       PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, &fnorm));
     } else {
       PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */
@@ -748,7 +748,7 @@ static PetscErrorCode SNESSolve_Composite(SNES snes)
     if ((i == snes->max_its - 1) && (normtype == SNES_NORM_INITIAL_FINAL_ONLY || normtype == SNES_NORM_FINAL_ONLY)) {
       PetscCall(SNESComputeFunction(snes, X, F));
 
-      if (snes->xl && snes->xu) {
+      if (snes->xl != NULL && snes->xu != NULL) {
         PetscCall(VecNormBegin(X, NORM_2, &xnorm));
         PetscCall(VecNormBegin(Y, NORM_2, &snorm));
         PetscCall(SNESVIComputeInactiveSetFnorm(snes, F, X, &fnorm));

@@ -146,7 +146,7 @@ static PetscErrorCode PCReset_PATCH_Nonlinear(PC pc)
   PC_PATCH *patch = (PC_PATCH *)pc->data;
 
   PetscFunctionBegin;
-  if (patch->solver) {
+  if (patch->solver != NULL) {
     for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(SNESReset((SNES)patch->solver[i]));
   }
 
@@ -163,7 +163,7 @@ static PetscErrorCode PCDestroy_PATCH_Nonlinear(PC pc)
   PC_PATCH *patch = (PC_PATCH *)pc->data;
 
   PetscFunctionBegin;
-  if (patch->solver) {
+  if (patch->solver != NULL) {
     for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(SNESDestroy((SNES *)&patch->solver[i]));
     PetscCall(PetscFree(patch->solver));
   }
@@ -264,8 +264,8 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   PetscCall(SNESGetSolutionUpdate(snes, &update));
   PetscCall(SNESGetRhs(snes, &rhs));
   /* PCApply() needs a right-hand side vector, so a zero one stands in when SNESSolve() received none */
-  if (!rhs) {
-    if (!patch->zerorhs) {
+  if (rhs == NULL) {
+    if (patch->zerorhs == NULL) {
       PetscCall(VecDuplicate(state, &patch->zerorhs));
       PetscCall(VecZeroEntries(patch->zerorhs));
     }
@@ -284,7 +284,7 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   SNESCheckFunctionDomainError(snes, fnorm);
   snes->ttol = fnorm * snes->rtol;
 
-  if (snes->ops->converged) {
+  if (snes->ops->converged != NULL) {
     PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
   } else {
     PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
@@ -318,7 +318,7 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
     PetscCall(VecNorm(state, NORM_2, &xnorm));
     PetscCall(VecNorm(update, NORM_2, &ynorm));
 
-    if (snes->ops->converged) {
+    if (snes->ops->converged != NULL) {
       PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
     } else {
       PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
@@ -355,7 +355,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_Patch(SNES snes)
   snes->ops->view           = SNESView_Patch;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
   snes->usesksp = PETSC_FALSE;
 
   snes->alwayscomputesfinalresidual = PETSC_FALSE;
@@ -410,7 +410,7 @@ PetscErrorCode SNESPatchSetDiscretisationInfo(SNES snes, PetscInt nsubspaces, DM
 
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "DM not yet set on patch SNES");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "DM not yet set on patch SNES");
   PetscCall(PCSetDM(patch->pc, dm));
   PetscCall(PCPatchSetDiscretisationInfo(patch->pc, nsubspaces, dms, isets, dofsPerCell, cellDofMap, numGhostBcs, ghostBcDofs, numGlobalBcs, globalBcDofs));
   PetscFunctionReturn(PETSC_SUCCESS);

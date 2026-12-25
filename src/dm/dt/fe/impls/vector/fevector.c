@@ -49,9 +49,9 @@ static PetscErrorCode PetscFEView_Vector_Ascii(PetscFE fe, PetscViewer v)
     PetscCall(PetscFEView(vec->scalar_fe, v));
     PetscCall(PetscViewerASCIIPopTab(v));
   }
-  if (basis) PetscCall(PetscSpaceView(basis, v));
-  if (dual) PetscCall(PetscDualSpaceView(dual, v));
-  if (quad) PetscCall(PetscQuadratureView(quad, v));
+  if (basis != NULL) PetscCall(PetscSpaceView(basis, v));
+  if (dual != NULL) PetscCall(PetscDualSpaceView(dual, v));
+  if (quad != NULL) PetscCall(PetscQuadratureView(quad, v));
   PetscCall(PetscViewerASCIIPopTab(v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -212,7 +212,7 @@ static PetscErrorCode PetscFECreatePointTrace_Vector(PetscFE fe, PetscInt refPoi
   PetscCall(PetscFECreateVector(scalar_trFE, v->num_copies, v->interleave_basis, v->interleave_components, trFE));
   PetscCall(PetscFEDestroy(&scalar_trFE));
   PetscCall(PetscObjectGetName((PetscObject)fe, &name));
-  if (name) PetscCall(PetscFESetName(*trFE, name));
+  if (name != NULL) PetscCall(PetscFESetName(*trFE, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

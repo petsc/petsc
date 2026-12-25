@@ -103,12 +103,12 @@ PetscErrorCode TaoSolve_BNLS(Tao tao)
   /* Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &bnk->f));
     }
 
-    if (needH == PETSC_TRUE && bnk->inactive_idx) {
+    if (needH == PETSC_TRUE && bnk->inactive_idx != NULL) {
       /* Take BNCG steps (if enabled) to trade-off Hessian evaluations for more gradient evaluations */
       PetscCall(TaoBNKTakeCGSteps(tao, &cgTerminate));
       if (cgTerminate == PETSC_TRUE) {
@@ -148,7 +148,7 @@ PetscErrorCode TaoSolve_BNLS(Tao tao)
       /* compute the projected gradient */
       PetscCall(TaoBNKEstimateActiveSet(tao, bnk->as_type));
       PetscCall(VecCopy(bnk->unprojected_gradient, tao->gradient));
-      if (bnk->active_idx) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
+      if (bnk->active_idx != NULL) PetscCall(VecISSet(tao->gradient, bnk->active_idx, 0.0));
       PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &bnk->gnorm));
       /* update the trust radius based on the step length */
       PetscCall(TaoBNKUpdateTrustRadius(tao, 0.0, 0.0, BNK_UPDATE_STEP, stepType, &stepAccepted));

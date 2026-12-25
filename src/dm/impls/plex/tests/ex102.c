@@ -25,7 +25,7 @@ static PetscErrorCode SetupBoundaries(DM dm)
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDim(dm, &dim));
   PetscCall(DMGetLabel(dm, "Face Sets", &label));
-  PetscCheck(label, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "Must have face sets label");
+  PetscCheck(label != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "Must have face sets label");
 
   if (dim == 2) {
     PetscInt cmp, cmps_y[] = {0, 1};
@@ -69,7 +69,7 @@ PetscErrorCode SetupFE(DM dm, const char name[])
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, NULL));
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name));
-  PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, dim, ct, name ? prefix : NULL, -1, &fe));
+  PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, dim, ct, name != NULL ? prefix : NULL, -1, &fe));
   PetscCall(PetscObjectSetName((PetscObject)fe, name));
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));

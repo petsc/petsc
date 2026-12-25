@@ -23,7 +23,7 @@ PetscErrorCode PetscViewersDestroy(PetscViewers *v)
   int i;
 
   PetscFunctionBegin;
-  if (!*v) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*v == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (i = 0; i < (*v)->n; i++) PetscCall(PetscViewerDestroy(&(*v)->viewer[i]));
   PetscCall(PetscFree((*v)->viewer));
   PetscCall(PetscFree(*v));
@@ -88,7 +88,7 @@ PetscErrorCode PetscViewersGetViewer(PetscViewers viewers, PetscInt n, PetscView
 
     viewers->viewer = v;
   }
-  if (!viewers->viewer[n]) PetscCall(PetscViewerCreate(viewers->comm, &viewers->viewer[n]));
+  if (viewers->viewer[n] == NULL) PetscCall(PetscViewerCreate(viewers->comm, &viewers->viewer[n]));
   *viewer = viewers->viewer[n];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -125,7 +125,7 @@ PetscErrorCode PetscMonitorCompare(PetscErrorCode (*nmon)(void), void *nmctx, Pe
       if (old->viewer == newo->viewer && old->format == newo->format) *identical = PETSC_TRUE;
     }
     if (*identical == PETSC_TRUE) {
-      if (mdestroy) PetscCall((*mdestroy)(&nmctx));
+      if (mdestroy != NULL) PetscCall((*mdestroy)(&nmctx));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -58,7 +58,7 @@ static PetscErrorCode DMDestroy_Composite(DM dm)
 
   PetscFunctionBegin;
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     prev = next;
     next = next->next;
     PetscCall(DMDestroy(&prev->dm));
@@ -82,10 +82,10 @@ static PetscErrorCode DMView_Composite(DM dm, PetscViewer v)
     struct DMCompositeLink *lnk = com->next;
     PetscInt                i;
 
-    PetscCall(PetscViewerASCIIPrintf(v, "DM (%s)\n", ((PetscObject)dm)->prefix ? ((PetscObject)dm)->prefix : "no prefix"));
+    PetscCall(PetscViewerASCIIPrintf(v, "DM (%s)\n", ((PetscObject)dm)->prefix != NULL ? ((PetscObject)dm)->prefix : "no prefix"));
     PetscCall(PetscViewerASCIIPrintf(v, "  contains %" PetscInt_FMT " DMs\n", com->nDM));
     PetscCall(PetscViewerASCIIPushTab(v));
-    for (i = 0; lnk; lnk = lnk->next, i++) {
+    for (i = 0; lnk != NULL; lnk = lnk->next, i++) {
       PetscCall(PetscViewerASCIIPrintf(v, "Link %" PetscInt_FMT ": DM of type %s\n", i, ((PetscObject)lnk->dm)->type_name));
       PetscCall(PetscViewerASCIIPushTab(v));
       PetscCall(DMView(lnk->dm, v));
@@ -118,7 +118,7 @@ static PetscErrorCode DMSetUp_Composite(DM dm)
   /* now set the rstart for each linked vector */
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  while (next) {
+  while (next != NULL) {
     next->rstart = nprev;
     nprev += next->n;
     next->grstart = com->rstart + next->rstart;
@@ -198,10 +198,10 @@ PetscErrorCode DMCompositeGetAccess(DM dm, Vec gvec, ...)
   PetscCall(VecLockGet(gvec, &readonly));
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(DMGetGlobalVector(next->dm, vec));
       if (readonly) {
         const PetscScalar *array;
@@ -260,8 +260,8 @@ PetscErrorCode DMCompositeGetAccessArray(DM dm, Vec pvec, PetscInt nwanted, cons
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       Vec v;
       PetscCall(DMGetGlobalVector(link->dm, &v));
       if (readonly) {
@@ -323,8 +323,8 @@ PetscErrorCode DMCompositeGetLocalAccessArray(DM dm, Vec pvec, PetscInt nwanted,
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       Vec v;
       PetscCall(DMGetLocalVector(link->dm, &v));
       if (readonly) {
@@ -384,10 +384,10 @@ PetscErrorCode DMCompositeRestoreAccess(DM dm, Vec gvec, ...)
   PetscCall(VecLockGet(gvec, &readonly));
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(VecResetArray(*vec));
       if (readonly) PetscCall(VecLockReadPop(*vec));
       PetscCall(DMRestoreGlobalVector(next->dm, vec));
@@ -430,8 +430,8 @@ PetscErrorCode DMCompositeRestoreAccessArray(DM dm, Vec pvec, PetscInt nwanted, 
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       PetscCall(VecResetArray(vecs[wnum]));
       if (readonly) PetscCall(VecLockReadPop(vecs[wnum]));
       PetscCall(DMRestoreGlobalVector(link->dm, &vecs[wnum]));
@@ -479,8 +479,8 @@ PetscErrorCode DMCompositeRestoreLocalAccessArray(DM dm, Vec pvec, PetscInt nwan
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   PetscCall(VecLockGet(pvec, &readonly));
-  for (i = 0, wnum = 0, link = com->next; link && wnum < nwanted; i++, link = link->next) {
-    if (!wanted || i == wanted[wnum]) {
+  for (i = 0, wnum = 0, link = com->next; link != NULL && wnum < nwanted; i++, link = link->next) {
+    if (wanted == NULL || i == wanted[wnum]) {
       PetscCall(VecResetArray(vecs[wnum]));
       if (readonly) PetscCall(VecLockReadPop(vecs[wnum]));
       PetscCall(DMRestoreLocalVector(link->dm, &vecs[wnum]));
@@ -528,10 +528,10 @@ PetscErrorCode DMCompositeScatter(DM dm, Vec gvec, ...)
 
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  for (cnt = 3, next = com->next; next; cnt++, next = next->next) {
+  for (cnt = 3, next = com->next; next != NULL; cnt++, next = next->next) {
     Vec local;
     local = va_arg(Argp, Vec);
-    if (local) {
+    if (local != NULL) {
       Vec                global;
       const PetscScalar *array;
       PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscValidHeaderSpecific(local, VEC_CLASSID, (int)cnt));
@@ -583,8 +583,8 @@ PetscErrorCode DMCompositeScatterArray(DM dm, Vec gvec, Vec *lvecs)
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
-  for (i = 0, next = com->next; next; next = next->next, i++) {
-    if (lvecs[i]) {
+  for (i = 0, next = com->next; next != NULL; next = next->next, i++) {
+    if (lvecs[i] != NULL) {
       Vec                global;
       const PetscScalar *array;
       PetscValidHeaderSpecific(lvecs[i], VEC_CLASSID, 3);
@@ -638,10 +638,10 @@ PetscErrorCode DMCompositeGather(DM dm, InsertMode imode, Vec gvec, ...)
 
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  for (cnt = 4, next = com->next; next; cnt++, next = next->next) {
+  for (cnt = 4, next = com->next; next != NULL; cnt++, next = next->next) {
     Vec local;
     local = va_arg(Argp, Vec);
-    if (local) {
+    if (local != NULL) {
       PetscScalar *array;
       Vec          global;
       PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscValidHeaderSpecific(local, VEC_CLASSID, (int)cnt));
@@ -694,8 +694,8 @@ PetscErrorCode DMCompositeGatherArray(DM dm, InsertMode imode, Vec gvec, Vec *lv
   if (com->setup == PETSC_FALSE) PetscCall(DMSetUp(dm));
 
   /* loop over packed objects, handling one at a time */
-  for (next = com->next, i = 0; next; next = next->next, i++) {
-    if (lvecs[i]) {
+  for (next = com->next, i = 0; next != NULL; next = next->next, i++) {
+    if (lvecs[i] != NULL) {
       PetscScalar *array;
       Vec          global;
       PetscValidHeaderSpecific(lvecs[i], VEC_CLASSID, 4);
@@ -761,9 +761,9 @@ PetscErrorCode DMCompositeAddDM(DM dmc, DM dm)
   com->nghost += nlocal;
 
   /* add to end of list */
-  if (!next) com->next = mine;
+  if (next == NULL) com->next = mine;
   else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next = mine;
   }
   com->nDM++;
@@ -783,7 +783,7 @@ static PetscErrorCode VecView_DMComposite(Vec gvec, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(gvec, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)gvec), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMComposite");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)gvec), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMComposite");
   com  = (DM_Composite *)dm->data;
   next = com->next;
 
@@ -795,7 +795,7 @@ static PetscErrorCode VecView_DMComposite(Vec gvec, PetscViewer viewer)
     PetscInt cnt = 0;
 
     /* loop over packed objects, handling one at a time */
-    while (next) {
+    while (next != NULL) {
       Vec                vec;
       const PetscScalar *array;
       PetscInt           bs;
@@ -891,7 +891,7 @@ PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMappi
 
   /* loop over packed objects, handling one at a time */
   cnt = 0;
-  while (next) {
+  while (next != NULL) {
     ISLocalToGlobalMapping ltog;
     PetscMPIInt            size;
     const PetscInt        *suboff, *indices;
@@ -977,7 +977,7 @@ PetscErrorCode DMCompositeGetLocalISs(DM dm, IS *is[])
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   PetscCall(PetscMalloc1(com->nmine, is));
-  for (cnt = 0, start = 0, link = com->next; link; start += link->nlocal, cnt++, link = link->next) {
+  for (cnt = 0, start = 0, link = com->next; link != NULL; start += link->nlocal, cnt++, link = link->next) {
     PetscInt bs;
     PetscCall(ISCreateStride(PETSC_COMM_SELF, link->nlocal, start, 1, &(*is)[cnt]));
     PetscCall(DMGetBlockSize(link->dm, &bs));
@@ -1033,12 +1033,12 @@ PetscErrorCode DMCompositeGetGlobalISs(DM dm, IS *is[])
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscDS prob;
 
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), next->n, next->grstart, 1, &(*is)[cnt]));
     PetscCall(DMGetDS(dm, &prob));
-    if (prob) {
+    if (prob != NULL) {
       MatNullSpace space;
       Mat          pmat;
       PetscObject  disc;
@@ -1048,11 +1048,11 @@ PetscErrorCode DMCompositeGetGlobalISs(DM dm, IS *is[])
       if (cnt < Nf) {
         PetscCall(PetscDSGetDiscretization(prob, cnt, &disc));
         PetscCall(PetscObjectQuery(disc, "nullspace", (PetscObject *)&space));
-        if (space) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nullspace", (PetscObject)space));
+        if (space != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nullspace", (PetscObject)space));
         PetscCall(PetscObjectQuery(disc, "nearnullspace", (PetscObject *)&space));
-        if (space) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nearnullspace", (PetscObject)space));
+        if (space != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "nearnullspace", (PetscObject)space));
         PetscCall(PetscObjectQuery(disc, "pmat", (PetscObject *)&pmat));
-        if (pmat) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "pmat", (PetscObject)pmat));
+        if (pmat != NULL) PetscCall(PetscObjectCompose((PetscObject)(*is)[cnt], "pmat", (PetscObject)pmat));
       }
     }
     cnt++;
@@ -1069,9 +1069,9 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(dm, &nDM));
-  if (numFields) *numFields = nDM;
+  if (numFields != NULL) *numFields = nDM;
   PetscCall(DMCompositeGetGlobalISs(dm, fields));
-  if (fieldNames) {
+  if (fieldNames != NULL) {
     PetscCall(PetscMalloc1(nDM, &dms));
     PetscCall(PetscMalloc1(nDM, fieldNames));
     PetscCall(DMCompositeGetEntriesArray(dm, dms));
@@ -1081,9 +1081,9 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 
       /* Split naming precedence: object name, prefix, number */
       splitname = ((PetscObject)dms[i])->name;
-      if (!splitname) {
+      if (splitname == NULL) {
         PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dms[i], &splitname));
-        if (splitname) {
+        if (splitname != NULL) {
           size_t len;
           PetscCall(PetscStrncpy(buf, splitname, sizeof(buf)));
           buf[sizeof(buf) - 1] = 0;
@@ -1092,7 +1092,7 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
           splitname = buf;
         }
       }
-      if (!splitname) {
+      if (splitname == NULL) {
         PetscCall(PetscSNPrintf(buf, sizeof(buf), "%" PetscInt_FMT, i));
         splitname = buf;
       }
@@ -1115,7 +1115,7 @@ static PetscErrorCode DMCreateFieldDecomposition_Composite(DM dm, PetscInt *len,
 
   PetscFunctionBegin;
   PetscCall(DMCreateFieldIS_Composite(dm, len, namelist, islist));
-  if (dmlist) {
+  if (dmlist != NULL) {
     PetscCall(DMCompositeGetNumberDM(dm, &nDM));
     PetscCall(PetscMalloc1(nDM, dmlist));
     PetscCall(DMCompositeGetEntriesArray(dm, *dmlist));
@@ -1156,10 +1156,10 @@ PetscErrorCode DMCompositeGetLocalVectors(DM dm, ...)
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) PetscCall(DMGetLocalVector(next->dm, vec));
+    if (vec != NULL) PetscCall(DMGetLocalVector(next->dm, vec));
     next = next->next;
   }
   va_end(Argp);
@@ -1197,10 +1197,10 @@ PetscErrorCode DMCompositeRestoreLocalVectors(DM dm, ...)
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     Vec *vec;
     vec = va_arg(Argp, Vec *);
-    if (vec) PetscCall(DMRestoreLocalVector(next->dm, vec));
+    if (vec != NULL) PetscCall(DMRestoreLocalVector(next->dm, vec));
     next = next->next;
   }
   va_end(Argp);
@@ -1241,10 +1241,10 @@ PetscErrorCode DMCompositeGetEntries(DM dm, ...)
   next = com->next;
   /* loop over packed objects, handling one at a time */
   va_start(Argp, dm);
-  while (next) {
+  while (next != NULL) {
     DM *dmn;
     dmn = va_arg(Argp, DM *);
-    if (dmn) *dmn = next->dm;
+    if (dmn != NULL) *dmn = next->dm;
     next = next->next;
   }
   va_end(Argp);
@@ -1280,7 +1280,7 @@ PetscErrorCode DMCompositeGetEntriesArray(DM dm, DM dms[])
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMCOMPOSITE, &flg));
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for type %s", ((PetscObject)dm)->type_name);
   /* loop over packed objects, handling one at a time */
-  for (next = com->next, i = 0; next; next = next->next, i++) dms[i] = next->dm;
+  for (next = com->next, i = 0; next != NULL; next = next->next, i++) dms[i] = next->dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1320,7 +1320,7 @@ static PetscErrorCode DMCompositeSampleGLVisFields_Private(PetscObject oX, Petsc
 
     PetscCall(PetscViewerGLVisGetFields_Internal(ctx->subv[i], &nfi, NULL, NULL, &g2l, NULL, &fctx));
     if (!nfi) continue;
-    if (g2l) PetscCall((*g2l)((PetscObject)ctx->vecs[i], nfi, oXfield + cumf, fctx));
+    if (g2l != NULL) PetscCall((*g2l)((PetscObject)ctx->vecs[i], nfi, oXfield + cumf, fctx));
     else PetscCall(VecCopy(ctx->vecs[i], (Vec)oXfield[cumf]));
     cumf += nfi;
   }
@@ -1388,7 +1388,7 @@ static PetscErrorCode DMRefine_Composite(DM dmi, MPI_Comm comm, DM *fine)
   PetscCall(DMCompositeCreate(comm, fine));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscCall(DMRefine(next->dm, comm, &dm));
     PetscCall(DMCompositeAddDM(*fine, dm));
     PetscCall(PetscObjectDereference((PetscObject)dm));
@@ -1411,7 +1411,7 @@ static PetscErrorCode DMCoarsen_Composite(DM dmi, MPI_Comm comm, DM *fine)
   PetscCall(DMCompositeCreate(comm, fine));
 
   /* loop over packed objects, handling one at a time */
-  while (next) {
+  while (next != NULL) {
     PetscCall(DMCoarsen(next->dm, comm, &dm));
     PetscCall(DMCompositeAddDM(*fine, dm));
     PetscCall(PetscObjectDereference((PetscObject)dm));
@@ -1448,18 +1448,18 @@ static PetscErrorCode DMCreateInterpolation_Composite(DM coarse, DM fine, Mat *A
   nDM = comfine->nDM;
   PetscCheck(nDM == comcoarse->nDM, PetscObjectComm((PetscObject)fine), PETSC_ERR_ARG_INCOMP, "Fine DMComposite has %" PetscInt_FMT " entries, but coarse has %" PetscInt_FMT, nDM, comcoarse->nDM);
   PetscCall(PetscCalloc1(nDM * nDM, &mats));
-  if (v) PetscCall(PetscCalloc1(nDM, &vecs));
+  if (v != NULL) PetscCall(PetscCalloc1(nDM, &vecs));
 
   /* loop over packed objects, handling one at a time */
-  for (nextc = comcoarse->next, nextf = comfine->next, i = 0; nextc; nextc = nextc->next, nextf = nextf->next, i++) {
-    if (!v) PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], NULL));
+  for (nextc = comcoarse->next, nextf = comfine->next, i = 0; nextc != NULL; nextc = nextc->next, nextf = nextf->next, i++) {
+    if (v == NULL) PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], NULL));
     else PetscCall(DMCreateInterpolation(nextc->dm, nextf->dm, &mats[i * nDM + i], &vecs[i]));
   }
   PetscCall(MatCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, nDM, NULL, mats, A));
-  if (v) PetscCall(VecCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, vecs, v));
+  if (v != NULL) PetscCall(VecCreateNest(PetscObjectComm((PetscObject)fine), nDM, NULL, vecs, v));
   for (i = 0; i < nDM * nDM; i++) PetscCall(MatDestroy(&mats[i]));
   PetscCall(PetscFree(mats));
-  if (v) {
+  if (v != NULL) {
     for (i = 0; i < nDM; i++) PetscCall(VecDestroy(&vecs[i]));
     PetscCall(PetscFree(vecs));
   }
@@ -1506,7 +1506,7 @@ static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, IS
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
     cnt = 0;
-    while (next) {
+    while (next != NULL) {
       ISColoring lcoloring;
 
       PetscCall(DMCreateColoring(next->dm, IS_COLORING_GLOBAL, &lcoloring));
@@ -1540,7 +1540,7 @@ static PetscErrorCode DMGlobalToLocalBegin_Composite(DM dm, Vec gvec, InsertMode
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec      local, global;
     PetscInt N;
 
@@ -1595,7 +1595,7 @@ static PetscErrorCode DMLocalToGlobalBegin_Composite(DM dm, Vec lvec, InsertMode
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec global, local;
 
     PetscCall(DMGetLocalVector(next->dm, &local));
@@ -1649,7 +1649,7 @@ static PetscErrorCode DMLocalToLocalBegin_Composite(DM dm, Vec vec1, InsertMode 
 
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     Vec local1, local2;
 
     PetscCall(DMGetLocalVector(next->dm, &local1));

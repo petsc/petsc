@@ -82,13 +82,13 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
   /* Get values for closure */
   isAffine = fegeom->isAffine;
   for (f = 0, v = 0, tp = 0; f < Nf; ++f) {
-    void *const ctx = ctxs ? ctxs[f] : NULL;
+    void *const ctx = ctxs != NULL ? ctxs[f] : NULL;
     PetscBool   cohesive;
 
-    if (!sp[f]) continue;
+    if (sp[f] == NULL) continue;
     PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
     PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
-    if (funcs[f]) {
+    if (funcs[f] != NULL) {
       if (isFE[f] == PETSC_TRUE) {
         PetscQuadrature  allPoints;
         PetscInt         q, dim, numPoints;
@@ -248,8 +248,8 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
       face[1] = 0;
     }
   }
-  if (localU) PetscCall(DMPlexVecGetClosure(dmIn, section, localU, inp, NULL, &coefficients));
-  if (dmAux) {
+  if (localU != NULL) PetscCall(DMPlexVecGetClosure(dmIn, section, localU, inp, NULL, &coefficients));
+  if (dmAux != NULL) {
     PetscInt subp;
 
     PetscCall(DMGetEnclosurePoint(dmAux, dm, encAux, p, &subp));
@@ -285,10 +285,10 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
     PetscBool        cohesive;
     DM               dm;
 
-    if (!sp[f]) continue;
+    if (sp[f] == NULL) continue;
     PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
     PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
-    if (!funcs[f]) {
+    if (funcs[f] == NULL) {
       for (d = 0; d < spDim; d++, v++) values[v] = 0.;
       if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE) {
         for (d = 0; d < spDim; d++, v++) values[v] = 0.;
@@ -305,8 +305,8 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
       PetscInt qpt[2];
 
       if (isCohesiveIn == PETSC_TRUE) {
-        qpt[0] = perms ? perms[0][ornt[0]][q] : q;
-        qpt[1] = perms ? perms[0][DMPolytopeTypeComposeOrientationInv(qct, ornt[1], 0)][q] : q;
+        qpt[0] = perms != NULL ? perms[0][ornt[0]][q] : q;
+        qpt[1] = perms != NULL ? perms[0][DMPolytopeTypeComposeOrientationInv(qct, ornt[1], 0)][q] : q;
       }
       if (isAffine == PETSC_TRUE) {
         const PetscInt pp = tp < cgeom->numPoints ? tp : 0; // an affine face can bound a non-affine cell
@@ -334,11 +334,11 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
           fgeomN[1].detJ = &cgeom->suppDetJ[1][tp];
         }
       }
-      if (coefficients) {
+      if (coefficients != NULL) {
         if (isCohesiveIn == PETSC_TRUE) PetscCall(PetscFEEvaluateFieldJets_Hybrid_Internal(dsIn, NfIn, 0, tp, T, face, qpt, T, &fegeom, fgeomN, coefficients, coefficients_t, u, u_x, u_t));
         else PetscCall(PetscFEEvaluateFieldJets_Internal(dsIn, NfIn, 0, tp, T, &fegeom, coefficients, coefficients_t, u, u_x, u_t));
       }
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, tp, TAux, &fegeom, coefficientsAux, coefficientsAux_t, a, a_x, a_t));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, tp, TAux, &fegeom, coefficientsAux, coefficientsAux_t, a, a_x, a_t));
       if (transform == PETSC_TRUE) PetscCall(DMPlexBasisTransformApplyReal_Internal(dmIn, fegeom.v, PETSC_TRUE, dE, fegeom.v, fegeom.v, dm->transformCtx));
       (*funcs[f])(dE, NfIn, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, a_t, a_x, time, fegeom.v, numConstants, constants, &pointEval[Nc[f] * q]);
     }
@@ -350,8 +350,8 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
       for (d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
     }
   }
-  if (localU) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
-  if (dmAux) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
+  if (localU != NULL) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
+  if (dmAux != NULL) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
   if (isCohesiveIn == PETSC_TRUE) PetscCall(DMPlexRestoreOrientedCone(dmIn, inp, &cone, &ornt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -409,8 +409,8 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
       face[1] = 0;
     }
   }
-  if (localU) PetscCall(DMPlexVecGetClosure(dmIn, section, localU, inp, NULL, &coefficients));
-  if (dmAux) {
+  if (localU != NULL) PetscCall(DMPlexVecGetClosure(dmIn, section, localU, inp, NULL, &coefficients));
+  if (dmAux != NULL) {
     PetscInt subp;
 
     PetscCall(DMGetEnclosurePoint(dmAux, dm, encAux, p, &subp));
@@ -453,10 +453,10 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
     PetscBool        cohesive;
     DM               dm;
 
-    if (!sp[f]) continue;
+    if (sp[f] == NULL) continue;
     PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
     PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
-    if (!funcs[f]) {
+    if (funcs[f] == NULL) {
       for (d = 0; d < spDim; d++, v++) values[v] = 0.;
       if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE) {
         for (d = 0; d < spDim; d++, v++) values[v] = 0.;
@@ -510,11 +510,11 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
         }
       }
       /* TODO We should use cgeom here, instead of fegeom, however the geometry coming in through fgeom does not have the support cell geometry */
-      if (coefficients) {
+      if (coefficients != NULL) {
         if (isCohesiveIn == PETSC_TRUE) PetscCall(PetscFEEvaluateFieldJets_Hybrid_Internal(dsIn, NfIn, 0, tp, T, face, qpt, T, &fegeom, fgeomN, coefficients, coefficients_t, u, u_x, u_t));
         else PetscCall(PetscFEEvaluateFieldJets_Internal(dsIn, NfIn, 0, tp, T, &cgeom, coefficients, coefficients_t, u, u_x, u_t));
       }
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, tp, TAux, &cgeom, coefficientsAux, coefficientsAux_t, a, a_x, a_t));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, tp, TAux, &cgeom, coefficientsAux, coefficientsAux_t, a, a_x, a_t));
       if (transform == PETSC_TRUE) PetscCall(DMPlexBasisTransformApplyReal_Internal(dmIn, fegeom.v, PETSC_TRUE, dE, fegeom.v, fegeom.v, dm->transformCtx));
       (*funcs[f])(dE, NfIn, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, a_t, a_x, time, fegeom.v, fegeom.n, numConstants, constants, &pointEval[Nc[f] * q]);
     }
@@ -526,8 +526,8 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
       for (d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
     }
   }
-  if (localU) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
-  if (dmAux) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
+  if (localU != NULL) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
+  if (dmAux != NULL) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
   if (isCohesiveIn == PETSC_TRUE) PetscCall(DMPlexRestoreOrientedCone(dmIn, inp, &cone, &ornt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -571,7 +571,7 @@ static PetscErrorCode PetscDualSpaceGetAllPointsUnion(PetscInt Nf, PetscDualSpac
   }
   numPoints = 0;
   for (f = 0; f < Nf; ++f) {
-    if (funcs[f]) {
+    if (funcs[f] != NULL) {
       PetscQuadrature fAllPoints;
       PetscInt        fNumPoints;
 
@@ -583,7 +583,7 @@ static PetscErrorCode PetscDualSpaceGetAllPointsUnion(PetscInt Nf, PetscDualSpac
   PetscCall(PetscMalloc1(dim * numPoints, &points));
   numPoints = 0;
   for (f = 0; f < Nf; ++f) {
-    if (funcs[f]) {
+    if (funcs[f] != NULL) {
       PetscQuadrature  fAllPoints;
       PetscInt         qdim, fNumPoints, q;
       const PetscReal *fPoints;
@@ -626,15 +626,15 @@ PetscErrorCode DMGetFirstLabeledPoint(DM dm, DM odm, DMLabel label, PetscInt num
   PetscInt        ls = -1;
 
   PetscFunctionBegin;
-  if (point) *point = -1;
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (point != NULL) *point = -1;
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetEnclosureRelation(dm, odm, &enc));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   for (PetscInt i = 0; i < numIds; ++i) {
     IS       labelIS;
     PetscInt num_points, pStart, pEnd;
     PetscCall(DMLabelGetStratumIS(label, ids[i], &labelIS));
-    if (!labelIS) continue; /* No points with that id on this process */
+    if (labelIS == NULL) continue; /* No points with that id on this process */
     PetscCall(DMPlexGetHeightStratum(plex, height, &pStart, &pEnd));
     PetscCall(ISGetSize(labelIS, &num_points));
     if (num_points) {
@@ -645,7 +645,7 @@ PetscErrorCode DMGetFirstLabeledPoint(DM dm, DM odm, DMLabel label, PetscInt num
         PetscCall(DMGetEnclosurePoint(dm, odm, enc, points[i], &point));
         if (pStart <= point && point < pEnd) {
           ls = point;
-          if (ds) {
+          if (ds != NULL) {
             // If this is a face of a cohesive cell, then prefer that DS
             if (height == 1) {
               const PetscInt *supp;
@@ -672,7 +672,7 @@ PetscErrorCode DMGetFirstLabeledPoint(DM dm, DM odm, DMLabel label, PetscInt num
     PetscCall(ISDestroy(&labelIS));
     if (ls >= 0) break;
   }
-  if (point) *point = ls;
+  if (point != NULL) *point = ls;
   PetscCall(DMDestroy(&plex));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -730,10 +730,10 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   PetscQuadrature  allPoints = NULL;
 
   PetscFunctionBegin;
-  if (localU) PetscCall(VecGetDM(localU, &dmIn));
+  if (localU != NULL) PetscCall(VecGetDM(localU, &dmIn));
   else dmIn = dm;
   PetscCall(DMGetAuxiliaryVec(dm, label, numIds ? ids[0] : 0, 0, &localA));
-  if (localA) PetscCall(VecGetDM(localA, &dmAux));
+  if (localA != NULL) PetscCall(VecGetDM(localA, &dmAux));
   else dmAux = NULL;
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   PetscCall(DMConvert(dmIn, DMPLEX, &plexIn));
@@ -745,13 +745,13 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   PetscCall(DMGetBasisTransformVec_Internal(dm, &tv));
   PetscCall(DMHasBasisTransform(dm, &transform));
   /* Auxiliary information can only be used with interpolation of field functions */
-  if (dmAux) {
+  if (dmAux != NULL) {
     PetscCall(DMConvert(dmAux, DMPLEX, &plexAux));
-    if (type == DM_BC_ESSENTIAL_FIELD || type == DM_BC_ESSENTIAL_BD_FIELD || type == DM_BC_NATURAL_FIELD) PetscCheck(localA, PETSC_COMM_SELF, PETSC_ERR_USER, "Missing localA vector");
+    if (type == DM_BC_ESSENTIAL_FIELD || type == DM_BC_ESSENTIAL_BD_FIELD || type == DM_BC_NATURAL_FIELD) PetscCheck(localA != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Missing localA vector");
   }
-  if (localU && localU != localX) PetscCall(DMPlexInsertBoundaryValues(plexIn, PETSC_TRUE, localU, time, NULL, NULL, NULL));
+  if (localU != NULL && localU != localX) PetscCall(DMPlexInsertBoundaryValues(plexIn, PETSC_TRUE, localU, time, NULL, NULL, NULL));
   PetscCall(DMGetCoordinateField(dm, &coordField));
-  PetscCheck(coordField, PETSC_COMM_SELF, PETSC_ERR_USER, "DM must have a coordinate field");
+  PetscCheck(coordField != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "DM must have a coordinate field");
   /**** No collective calls below this point ****/
   /* Determine height for iteration of all meshes */
   {
@@ -769,7 +769,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       PetscCall(DMPlexGetSimplexOrBoxCells(plexIn, minHeightIn, &pStartIn, NULL));
       PetscCall(DMPlexGetCellType(plexIn, pStartIn, &ctIn));
       dimIn = DMPolytopeTypeGetDim(ctIn);
-      if (dmAux) {
+      if (dmAux != NULL) {
         PetscCall(DMPlexGetVTKCellHeight(plexAux, &minHeightAux));
         PetscCall(DMPlexGetSimplexOrBoxCells(plexAux, minHeightAux, &pStartAux, &pEndAux));
         if (pStartAux < pEndAux) {
@@ -780,7 +780,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     } else {
       PetscCall(DMDestroy(&plex));
       PetscCall(DMDestroy(&plexIn));
-      if (dmAux) PetscCall(DMDestroy(&plexAux));
+      if (dmAux != NULL) PetscCall(DMDestroy(&plexAux));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     if (dim < 0) {
@@ -789,10 +789,10 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       /* Fall back to determination based on being a submesh */
       PetscCall(DMPlexGetSubpointMap(plex, &spmap));
       PetscCall(DMPlexGetSubpointMap(plexIn, &spmapIn));
-      if (plexAux) PetscCall(DMPlexGetSubpointMap(plexAux, &spmapAux));
-      dim    = spmap ? 1 : 0;
-      dimIn  = spmapIn ? 1 : 0;
-      dimAux = spmapAux ? 1 : 0;
+      if (plexAux != NULL) PetscCall(DMPlexGetSubpointMap(plexAux, &spmapAux));
+      dim    = spmap != NULL ? 1 : 0;
+      dimIn  = spmapIn != NULL ? 1 : 0;
+      dimAux = spmapAux != NULL ? 1 : 0;
     }
     {
       PetscInt dimProj   = PetscMin(PetscMin(dim, dimIn), dimAux < 0 ? PETSC_INT_MAX : dimAux);
@@ -811,10 +811,10 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   maxHeight = PetscMax(maxHeight, minHeight);
   PetscCheck(maxHeight >= 0 && maxHeight <= dim, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Maximum projection height %" PetscInt_FMT " not in [0, %" PetscInt_FMT ")", maxHeight, dim);
   PetscCall(DMGetFirstLabeledPoint(dm, dm, label, numIds, ids, minHeight, NULL, &ds));
-  if (!ds) PetscCall(DMGetDS(dm, &ds));
+  if (ds == NULL) PetscCall(DMGetDS(dm, &ds));
   PetscCall(DMGetFirstLabeledPoint(dmIn, dm, label, numIds, ids, minHeight, NULL, &dsIn));
-  if (!dsIn) PetscCall(DMGetDS(dmIn, &dsIn));
-  if (!dsIn) {
+  if (dsIn == NULL) PetscCall(DMGetDS(dmIn, &dsIn));
+  if (dsIn == NULL) {
     if (encIn == DM_ENC_SUPERMESH) {
       PetscInt p = pStart, pIn;
 
@@ -835,7 +835,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   PetscCall(PetscDSIsCohesive(ds, &isCohesive));
   PetscCall(DMGetCoordinateDim(dm, &dimEmbed));
   PetscCall(DMGetLocalSection(dm, &section));
-  if (dmAux) {
+  if (dmAux != NULL) {
     if (encAux == DM_ENC_SUPERMESH) {
       PetscInt p = pStart, pAux;
 
@@ -964,7 +964,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     for (f = 0; f < Nf; ++f) {
       PetscBool cohesive;
 
-      if (!sp[f]) continue;
+      if (sp[f] == NULL) continue;
       PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
       PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
       totDim += spDim;
@@ -979,14 +979,14 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     }
     if (htInc) PetscCall(PetscDSGetHeightSubspace(ds, hEff, &dsEff));
     /* Compute totDimIn, the number of dofs in the closure of a point at this height */
-    if (localU) {
+    if (localU != NULL) {
       PetscInt totDimIn, pIn, numValuesIn;
 
       totDimIn = 0;
       for (f = 0; f < NfIn; ++f) {
         PetscBool cohesive;
 
-        if (!spIn[f]) continue;
+        if (spIn[f] == NULL) continue;
         PetscCall(PetscDSGetCohesive(dsIn, f, &cohesive));
         PetscCall(PetscDualSpaceGetDimension(spIn[f], &spDim));
         totDimIn += spDim;
@@ -1007,10 +1007,10 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
 
       PetscCall(ISGetIndices(fieldIS, &fields));
       for (f = 0; f < NfTot; ++f) fieldActive[f] = PETSC_FALSE;
-      for (f = 0; f < Nf; ++f) fieldActive[fields[f]] = (funcs[f] && sp[f]) ? PETSC_TRUE : PETSC_FALSE;
+      for (f = 0; f < Nf; ++f) fieldActive[fields[f]] = (funcs[f] != NULL && sp[f] != NULL) ? PETSC_TRUE : PETSC_FALSE;
       PetscCall(ISRestoreIndices(fieldIS, &fields));
     }
-    if (label) {
+    if (label != NULL) {
       for (PetscInt i = 0; i < numIds; ++i) {
         IS              pointIS, isectIS;
         const PetscInt *points;
@@ -1019,10 +1019,10 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
         PetscQuadrature quad = NULL;
 
         PetscCall(DMLabelGetStratumIS(label, ids[i], &pointIS));
-        if (!pointIS) continue; /* No points with that id on this process */
+        if (pointIS == NULL) continue; /* No points with that id on this process */
         PetscCall(ISIntersect(pointIS, heightIS, &isectIS));
         PetscCall(ISDestroy(&pointIS));
-        if (!isectIS) continue;
+        if (isectIS == NULL) continue;
         PetscCall(ISGetLocalSize(isectIS, &n));
         PetscCall(ISGetIndices(isectIS, &points));
         PetscFEGeomMode geommode = htInc && h == minHeight ? PETSC_FEGEOM_BOUNDARY : PETSC_FEGEOM_BASIC;
@@ -1037,8 +1037,8 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
         if (geommode == PETSC_FEGEOM_BOUNDARY) PetscCall(DMPlexGetBdGeometryDegree_Internal(plex, coordField, isectIS, &maxDegree));
         else PetscCall(DMFieldGetDegree(coordField, isectIS, NULL, &maxDegree));
         if (maxDegree <= 1) PetscCall(DMFieldCreateDefaultQuadrature(coordField, isectIS, &quad));
-        if (!quad) {
-          if (!h && allPoints) {
+        if (quad == NULL) {
+          if (!h && allPoints != NULL) {
             quad      = allPoints;
             allPoints = NULL;
           } else {
@@ -1073,8 +1073,8 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       if (geommode == PETSC_FEGEOM_BOUNDARY) PetscCall(DMPlexGetBdGeometryDegree_Internal(plex, coordField, pointIS, &maxDegree));
       else PetscCall(DMFieldGetDegree(coordField, pointIS, NULL, &maxDegree));
       if (maxDegree <= 1) PetscCall(DMFieldCreateDefaultQuadrature(coordField, pointIS, &quad));
-      if (!quad) {
-        if (!h && allPoints) {
+      if (quad == NULL) {
+        if (!h && allPoints != NULL) {
           quad      = allPoints;
           allPoints = NULL;
         } else {
@@ -1110,7 +1110,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   if (maxHeight > 0) PetscCall(PetscFree2(cellsp, cellspIn));
   PetscCall(DMDestroy(&plex));
   PetscCall(DMDestroy(&plexIn));
-  if (dmAux) PetscCall(DMDestroy(&plexAux));
+  if (dmAux != NULL) PetscCall(DMDestroy(&plexAux));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

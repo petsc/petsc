@@ -25,7 +25,7 @@ static PetscErrorCode zero_private(PetscInt dim, PetscReal time, const PetscReal
 PetscErrorCode PetscConvEstDestroy(PetscConvEst *ce)
 {
   PetscFunctionBegin;
-  if (!*ce) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ce == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*ce, PETSC_OBJECT_CLASSID, 1);
   if (--((PetscObject)*ce)->refct > 0) {
     *ce = NULL;
@@ -161,14 +161,14 @@ PetscErrorCode PetscConvEstSetUp(PetscConvEst ce)
 
     PetscCall(DMGetRegionNumDS(ce->idm, s, &label, &fieldIS, &ds, NULL));
     PetscCall(PetscDSGetNumFields(ds, &dsNf));
-    if (fieldIS) PetscCall(ISGetIndices(fieldIS, &fields));
+    if (fieldIS != NULL) PetscCall(ISGetIndices(fieldIS, &fields));
     for (f = 0; f < dsNf; ++f) {
       const PetscInt field = fields[f];
       PetscCall(PetscDSGetExactSolution(ds, field, &ce->exactSol[field], &ce->ctxs[field]));
     }
-    if (fieldIS) PetscCall(ISRestoreIndices(fieldIS, &fields));
+    if (fieldIS != NULL) PetscCall(ISRestoreIndices(fieldIS, &fields));
   }
-  for (f = 0; f < Nf; ++f) PetscCheck(ce->exactSol[f], PetscObjectComm((PetscObject)ce), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to estimate convergence, missing for field %" PetscInt_FMT, f);
+  for (f = 0; f < Nf; ++f) PetscCheck(ce->exactSol[f] != NULL, PetscObjectComm((PetscObject)ce), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to estimate convergence, missing for field %" PetscInt_FMT, f);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -193,7 +193,7 @@ PetscErrorCode PetscConvEstComputeInitialGuess(PetscConvEst ce, PetscInt r, DM d
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ce, PETSC_OBJECT_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscUseTypeMethod(ce, initguess, r, dm, u);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -221,7 +221,7 @@ PetscErrorCode PetscConvEstComputeError(PetscConvEst ce, PetscInt r, DM dm, Vec 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ce, PETSC_OBJECT_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscAssertPointer(errors, 5);
   PetscUseTypeMethod(ce, computeerror, r, dm, u, errors);
@@ -348,7 +348,7 @@ static PetscErrorCode PetscConvEstSetJacobianNullSpace_Private(PetscConvEst ce, 
     PetscErrorCode (*nspconstr)(DM, PetscInt, PetscInt, MatNullSpace *);
 
     PetscCall(DMGetNullSpaceConstructor(dm, f, &nspconstr));
-    if (nspconstr) {
+    if (nspconstr != NULL) {
       MatNullSpace nullsp;
       Mat          J;
 

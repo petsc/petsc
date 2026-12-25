@@ -245,7 +245,7 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
 
   PetscFunctionBegin;
   for (i = 0; i < count; i++) cmap_name_list[i] = PetscDrawCmapTable[i].name;
-  if (colormap && colormap[0]) {
+  if (colormap != NULL && colormap[0]) {
     PetscBool match = PETSC_FALSE;
     for (id = 0; match == PETSC_FALSE && id < count; id++) PetscCall(PetscStrcasecmp(colormap, cmap_name_list[id], &match));
     PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Colormap '%s' not found", colormap);
@@ -255,7 +255,7 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-draw_cmap_brighten", &beta, &brighten));
   PetscCheck(brighten == PETSC_FALSE || (beta > (PetscReal)-1 && beta < (PetscReal)+1), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "brighten parameter %g must be in the range (-1,1)", (double)beta);
 
-  if (PetscDrawCmapTable[id].cmap) {
+  if (PetscDrawCmapTable[id].cmap != NULL) {
     PetscCall(PetscDrawCmapTable[id].cmap(mapsize, R, G, B));
   } else {
     const unsigned char (*rgb)[3] = PetscDrawCmapTable[id].data;

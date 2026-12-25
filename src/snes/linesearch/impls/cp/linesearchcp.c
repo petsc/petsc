@@ -26,13 +26,13 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   lambda_old = 0.0;
 
   /* evaluate initial point */
-  if (linesearch->ops->vidirderiv) {
+  if (linesearch->ops->vidirderiv != NULL) {
     PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_old));
   } else {
     PetscCall(VecDot(F, Y, &fty_old));
   }
   if (PetscAbsScalar(fty_old) < atol * ynorm) {
-    if (monitor) {
+    if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated at initial point because dot(F,Y) = %g < atol*||y|| = %g\n", (double)PetscAbsScalar(fty_old), (double)(atol * ynorm)));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -45,9 +45,9 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   for (PetscInt i = 0; i < max_it; i++) {
     /* compute the norm at lambda */
     PetscCall(VecWAXPY(W, -lambda, Y, X));
-    if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+    if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
     PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-    if (linesearch->ops->vidirderiv) {
+    if (linesearch->ops->vidirderiv != NULL) {
       PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty));
     } else {
       PetscCall(VecDot(F, Y, &fty));
@@ -58,7 +58,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
     /* check change of lambda tolerance */
     if (PetscAbsReal(delLambda) < ltol) {
-      if (monitor) {
+      if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: abs(dlambda) = %g < ltol = %g\n", (double)PetscAbsReal(delLambda), (double)ltol));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -68,7 +68,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
     /* check relative tolerance */
     if (PetscAbsScalar(fty) / PetscAbsScalar(fty_init) < rtol) {
-      if (monitor) {
+      if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: abs(fty/fty_init) = %g <= rtol  = %g\n", (double)(PetscAbsScalar(fty) / PetscAbsScalar(fty_init)), (double)rtol));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -78,7 +78,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
     /* check absolute tolerance */
     if (PetscAbsScalar(fty) < atol * ynorm && i > 0) {
-      if (monitor) {
+      if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: abs(fty)/||y|| = %g <= atol = %g\n", (double)(PetscAbsScalar(fty) / ynorm), (double)atol));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -87,7 +87,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     }
 
     /* print iteration information */
-    if (monitor) {
+    if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambdas = [%g, %g], ftys = [%g, %g]\n", (double)lambda, (double)lambda_old, (double)PetscRealPart(fty), (double)PetscRealPart(fty_old)));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -100,9 +100,9 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) {
       /* evaluate function at midpoint 0.5 * (lambda + lambda_old) */
       PetscCall(VecWAXPY(W, -0.5 * (lambda + lambda_old), Y, X));
-      if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+      if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv) {
+      if (linesearch->ops->vidirderiv != NULL) {
         PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
       } else {
         PetscCall(VecDot(F, Y, &fty_mid1));
@@ -114,9 +114,9 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     } else {
       /* evaluate function at midpoint 0.5 * (lambda + lambda_old) */
       PetscCall(VecWAXPY(W, -0.5 * (lambda + lambda_old), Y, X));
-      if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+      if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv) {
+      if (linesearch->ops->vidirderiv != NULL) {
         PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
       } else {
         PetscCall(VecDot(F, Y, &fty_mid1));
@@ -124,9 +124,9 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
       /* evaluate function at lambda + 0.5 * (lambda - lambda_old) */
       PetscCall(VecWAXPY(W, -(lambda + 0.5 * (lambda - lambda_old)), Y, X));
-      if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+      if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv) {
+      if (linesearch->ops->vidirderiv != NULL) {
         PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid2));
       } else {
         PetscCall(VecDot(F, Y, &fty_mid2));
@@ -139,7 +139,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     /* compute secant update (modifying the search direction if necessary) */
     if (PetscRealPart(s) > 0.) s = -s;
     if (s == 0.0) {
-      if (monitor) {
+      if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: del2Fnrm = 0\n"));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -158,7 +158,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
     /* if lambda is infinity or NaN, do not accept update but exit with previous lambda */
     if (PetscIsInfOrNanReal(lambda_update) == PETSC_TRUE) {
-      if (monitor) {
+      if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambda_update is infinity or NaN\n"));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -175,13 +175,13 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
 
   /* construct the solution */
   PetscCall(VecWAXPY(W, -lambda, Y, X));
-  if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+  if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
   /* postcheck */
   PetscCall(SNESLineSearchSetLambda(linesearch, lambda));
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, W, &changed_y, &changed_w));
   if (changed_y == PETSC_TRUE) {
     if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
-    if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
+    if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
   PetscCall(VecCopy(W, X));
   PetscCall((*linesearch->ops->snesfunc)(snes, X, F));
@@ -189,7 +189,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   PetscCall(SNESLineSearchComputeNorms(linesearch));
   PetscCall(SNESLineSearchGetNorms(linesearch, &xnorm, &gnorm, &ynorm));
 
-  if (monitor) {
+  if (monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search terminated: lambda = %g, fnorms = %g\n", (double)lambda, (double)gnorm));
     PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));

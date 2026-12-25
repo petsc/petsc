@@ -25,7 +25,7 @@ static PetscErrorCode DMFieldDestroy_DS(DMField field)
   for (i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->disc[i]));
   PetscCall(PetscFree(dsfield->disc));
   PetscCall(VecDestroy(&dsfield->vecDG));
-  if (dsfield->discDG)
+  if (dsfield->discDG != NULL)
     for (i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->discDG[i]));
   PetscCall(PetscFree(dsfield->discDG));
   PetscCall(PetscFree(dsfield));
@@ -58,7 +58,7 @@ static PetscErrorCode DMFieldDSGetHeightDisc(DMField field, PetscInt height, Pet
 {
   PetscFunctionBegin;
   PetscCheck(height >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Height %" PetscInt_FMT " must be non-negative", height);
-  if (!discList[height]) {
+  if (discList[height] == NULL) {
     PetscClassId id;
 
     PetscCall(PetscObjectGetClassId(discList[0], &id));
@@ -97,8 +97,8 @@ static PetscErrorCode DMFieldGetClosure_Internal(DMField field, PetscInt cell, P
   *array  = NULL;
   *values = NULL;
   /* Check for cellwise section */
-  if (fdm) PetscCall(DMGetLocalSection(fdm, &s));
-  if (!s) goto cg;
+  if (fdm != NULL) PetscCall(DMGetLocalSection(fdm, &s));
+  if (s == NULL) goto cg;
   /* Check that the cell exists in the cellwise section */
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
   if (cell < pStart || cell >= pEnd) goto cg;
@@ -106,7 +106,7 @@ static PetscErrorCode DMFieldGetClosure_Internal(DMField field, PetscInt cell, P
   PetscCall(PetscSectionGetDof(s, cell, Nc));
   if (!*Nc) goto cg;
   /* Check for cellwise coordinates */
-  if (!dsfield->vecDG) goto cg;
+  if (dsfield->vecDG == NULL) goto cg;
   /* Get cellwise coordinates */
   PetscCall(VecGetArrayRead(dsfield->vecDG, array));
   PetscCall(DMPlexPointLocalRead(fdm, cell, *array, &cvalues));
@@ -148,7 +148,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
   DM               dm;
   PetscObject      disc;
   PetscClassId     classid;
-  PetscInt         nq, nc, dim, meshDim, numCells, feDim, i, K = H ? 2 : (D ? 1 : (B ? 0 : -1));
+  PetscInt         nq, nc, dim, meshDim, numCells, feDim, i, K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1));
   PetscSection     section;
   const PetscReal *qpoints;
   PetscBool        isStride;
@@ -183,7 +183,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
     PetscBool          isDG;
 
     PetscCall(DMFieldGetClosure_Internal(field, c, &isDG, &closureSize, &array, &elem));
-    if (B) {
+    if (B != NULL) {
       /* field[c] = T[q,b,c] . coef[b], so v[c] = T[q,b,c] . coords[b] */
       if (type == PETSC_SCALAR) {
         PetscScalar *cB = &((PetscScalar *)B)[nc * nq * i];
@@ -195,7 +195,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
         DMFieldDSdot(cB, T->T[0], elem, nq, feDim, nc, PetscRealPart);
       }
     }
-    if (D) {
+    if (D != NULL) {
       if (type == PETSC_SCALAR) {
         PetscScalar *cD = &((PetscScalar *)D)[nc * nq * dim * i];
 
@@ -206,7 +206,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
         DMFieldDSdot(cD, T->T[1], elem, nq, feDim, (nc * dim), PetscRealPart);
       }
     }
-    if (H) {
+    if (H != NULL) {
       if (type == PETSC_SCALAR) {
         PetscScalar *cH = &((PetscScalar *)H)[nc * nq * dim * dim * i];
 
@@ -267,8 +267,8 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
   }
   PetscCall(PetscMalloc3(gatherSize * dim, &cellPoints, gatherMax * dim, &coordsReal, gatherMax * dimR, &coordsRef));
   PetscCall(PetscMalloc4(gatherMax * dimR, &v, gatherMax * dimR * dimR, &J, gatherMax * dimR * dimR, &invJ, gatherMax, &detJ));
-  if (datatype == PETSC_SCALAR) PetscCall(PetscMalloc3((B ? (size_t)nc * gatherSize : 0), &cellBs, (D ? (size_t)nc * dim * gatherSize : 0), &cellDs, (H ? (size_t)nc * dim * dim * gatherSize : 0), &cellHs));
-  else PetscCall(PetscMalloc3((B ? (size_t)nc * gatherSize : 0), &cellBr, (D ? (size_t)nc * dim * gatherSize : 0), &cellDr, (H ? (size_t)nc * dim * dim * gatherSize : 0), &cellHr));
+  if (datatype == PETSC_SCALAR) PetscCall(PetscMalloc3((B != NULL ? (size_t)nc * gatherSize : 0), &cellBs, (D != NULL ? (size_t)nc * dim * gatherSize : 0), &cellDs, (H != NULL ? (size_t)nc * dim * dim * gatherSize : 0), &cellHs));
+  else PetscCall(PetscMalloc3((B != NULL ? (size_t)nc * gatherSize : 0), &cellBr, (D != NULL ? (size_t)nc * dim * gatherSize : 0), &cellDr, (H != NULL ? (size_t)nc * dim * dim * gatherSize : 0), &cellHr));
 
   PetscCall(PetscMPIIntCast(dim, &idim));
   PetscCallMPI(MPI_Type_contiguous(idim, MPIU_SCALAR, &pointType));
@@ -281,7 +281,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
     PetscInt nq = cellDegrees[c], p;
 
     if (nq) {
-      PetscInt           K = H ? 2 : (D ? 1 : (B ? 0 : -1));
+      PetscInt           K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1));
       PetscTabulation    T;
       PetscQuadrature    quad;
       const PetscScalar *array;
@@ -300,7 +300,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
       PetscCall(DMPlexComputeCellGeometryFEM(field->dm, c, quad, v, J, invJ, detJ));
       PetscCall(PetscQuadratureDestroy(&quad));
       PetscCall(DMFieldGetClosure_Internal(field, c, &isDG, &closureSize, &array, &elem));
-      if (B) {
+      if (B != NULL) {
         if (datatype == PETSC_SCALAR) {
           PetscScalar *cB = &cellBs[nc * offset];
 
@@ -311,7 +311,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
           DMFieldDSdot(cB, T->T[0], elem, nq, feDim, nc, PetscRealPart);
         }
       }
-      if (D) {
+      if (D != NULL) {
         if (datatype == PETSC_SCALAR) {
           PetscScalar *cD = &cellDs[nc * dim * offset];
 
@@ -342,7 +342,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
           }
         }
       }
-      if (H) {
+      if (H != NULL) {
         if (datatype == PETSC_SCALAR) {
           PetscScalar *cH = &cellHs[nc * dim * dim * offset];
 
@@ -406,7 +406,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
     } else {
       origtype = MPIU_REAL;
     }
-    if (B) {
+    if (B != NULL) {
       MPI_Datatype Btype;
 
       PetscCall(PetscMPIIntCast(nc, &idim));
@@ -416,7 +416,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
       PetscCall(PetscSFScatterEnd(cellSF, Btype, (datatype == PETSC_SCALAR) ? (void *)cellBs : (void *)cellBr, B));
       PetscCallMPI(MPI_Type_free(&Btype));
     }
-    if (D) {
+    if (D != NULL) {
       MPI_Datatype Dtype;
 
       PetscCall(PetscMPIIntCast(nc * dim, &idim));
@@ -426,7 +426,7 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
       PetscCall(PetscSFScatterEnd(cellSF, Dtype, (datatype == PETSC_SCALAR) ? (void *)cellDs : (void *)cellDr, D));
       PetscCallMPI(MPI_Type_free(&Dtype));
     }
-    if (H) {
+    if (H != NULL) {
       MPI_Datatype Htype;
 
       PetscCall(PetscMPIIntCast(nc * dim * dim, &idim));
@@ -482,17 +482,17 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
   PetscCall(DMGetCoordinateField(field->dm, &coordField));
   PetscCall(DMFieldGetDegree(coordField, pointIS, NULL, &maxDegree));
   if (maxDegree <= 1) PetscCall(DMFieldCreateDefaultQuadrature(coordField, pointIS, &quad));
-  if (!quad) PetscCall(DMFieldCreateDefaultQuadrature(field, pointIS, &quad));
-  PetscCheck(quad, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not determine quadrature for cell averages");
+  if (quad == NULL) PetscCall(DMFieldCreateDefaultQuadrature(field, pointIS, &quad));
+  PetscCheck(quad != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not determine quadrature for cell averages");
   PetscCall(DMFieldCreateFEGeom(coordField, pointIS, quad, PETSC_FEGEOM_BASIC, &geom));
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, NULL, &weights));
   PetscCheck(qNc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected scalar quadrature components");
   N = numPoints * Nq * Nc;
-  if (B) PetscCall(DMGetWorkArray(field->dm, N, mpitype, &qB));
-  if (D) PetscCall(DMGetWorkArray(field->dm, N * dimC, mpitype, &qD));
-  if (H) PetscCall(DMGetWorkArray(field->dm, N * dimC * dimC, mpitype, &qH));
+  if (B != NULL) PetscCall(DMGetWorkArray(field->dm, N, mpitype, &qB));
+  if (D != NULL) PetscCall(DMGetWorkArray(field->dm, N * dimC, mpitype, &qD));
+  if (H != NULL) PetscCall(DMGetWorkArray(field->dm, N * dimC * dimC, mpitype, &qH));
   PetscCall(DMFieldEvaluateFE(field, pointIS, quad, type, qB, qD, qH));
-  if (B) {
+  if (B != NULL) {
     PetscInt i, j, k;
 
     if (type == PETSC_SCALAR) {
@@ -525,7 +525,7 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
       }
     }
   }
-  if (D) {
+  if (D != NULL) {
     PetscInt i, j, k, l, m;
 
     if (type == PETSC_SCALAR) {
@@ -572,7 +572,7 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
       }
     }
   }
-  if (H) {
+  if (H != NULL) {
     PetscInt i, j, k, l, m, q, r;
 
     if (type == PETSC_SCALAR) {
@@ -645,9 +645,9 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
       }
     }
   }
-  if (B) PetscCall(DMRestoreWorkArray(field->dm, N, mpitype, &qB));
-  if (D) PetscCall(DMRestoreWorkArray(field->dm, N * dimC, mpitype, &qD));
-  if (H) PetscCall(DMRestoreWorkArray(field->dm, N * dimC * dimC, mpitype, &qH));
+  if (B != NULL) PetscCall(DMRestoreWorkArray(field->dm, N, mpitype, &qB));
+  if (D != NULL) PetscCall(DMRestoreWorkArray(field->dm, N * dimC, mpitype, &qD));
+  if (H != NULL) PetscCall(DMRestoreWorkArray(field->dm, N * dimC * dimC, mpitype, &qH));
   PetscCall(PetscFEGeomDestroy(&geom));
   PetscCall(PetscQuadratureDestroy(&quad));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -837,7 +837,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     PetscFEGeom    *cellGeom;
     IS              suppIS;
 
-    if (quad) {
+    if (quad != NULL) {
       DM         dm;
       PetscReal *points, *weights;
       PetscInt   tdim, Nc, Np;
@@ -1136,15 +1136,15 @@ PetscErrorCode DMFieldCreateDSWithDG(DM dm, DM dmDG, PetscInt fieldNum, Vec vec,
   PetscCall(PetscSectionGetFieldComponents(section, fieldNum, &numComponents));
   PetscCall(DMGetNumFields(dm, &dsNumFields));
   if (dsNumFields) PetscCall(DMGetField(dm, fieldNum, NULL, &disc));
-  if (dsNumFields && dmDG) {
+  if (dsNumFields && dmDG != NULL) {
     PetscCall(DMGetField(dmDG, fieldNum, NULL, &discDG));
     PetscCall(PetscObjectReference(discDG));
   }
-  if (disc) {
+  if (disc != NULL) {
     PetscCall(PetscObjectGetClassId(disc, &id));
     isContainer = (id == PETSC_CONTAINER_CLASSID) ? PETSC_TRUE : PETSC_FALSE;
   }
-  if (!disc || isContainer == PETSC_TRUE) {
+  if (disc == NULL || isContainer == PETSC_TRUE) {
     MPI_Comm       comm = PetscObjectComm((PetscObject)dm);
     PetscFE        fe;
     DMPolytopeType ct = DM_POLYTOPE_UNKNOWN;
@@ -1172,7 +1172,7 @@ PetscErrorCode DMFieldCreateDSWithDG(DM dm, DM dmDG, PetscInt fieldNum, Vec vec,
   dsfield->disc[0] = disc;
   PetscCall(PetscObjectReference((PetscObject)vec));
   dsfield->vec = vec;
-  if (dmDG) {
+  if (dmDG != NULL) {
     dsfield->dmDG = dmDG;
     PetscCall(PetscCalloc1(dsfield->height, &dsfield->discDG));
     dsfield->discDG[0] = discDG;

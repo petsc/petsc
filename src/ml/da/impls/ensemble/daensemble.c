@@ -33,7 +33,7 @@ PETSC_INTERN PetscErrorCode PetscDAEnsembleTFactorFromGram(PetscDA da, PetscInt 
   PetscScalar      *dst;
 
   PetscFunctionBegin;
-  if (en->I_StS) {
+  if (en->I_StS != NULL) {
     PetscInt rows, cols;
     PetscCall(MatGetSize(en->I_StS, &rows, &cols));
     if (rows != m || cols != m) {
@@ -42,7 +42,7 @@ PETSC_INTERN PetscErrorCode PetscDAEnsembleTFactorFromGram(PetscDA da, PetscInt 
       PetscCall(VecDestroy(&en->sqrt_eigen_vals));
     }
   }
-  if (!en->I_StS) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, m, m, NULL, &en->I_StS));
+  if (en->I_StS == NULL) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, m, m, NULL, &en->I_StS));
   PetscCall(MatDenseGetArrayWrite(en->I_StS, &dst));
   PetscCall(PetscArraycpy(dst, gram_host, (size_t)m * m));
   PetscCall(MatDenseRestoreArrayWrite(en->I_StS, &dst));
@@ -69,11 +69,11 @@ PETSC_INTERN PetscErrorCode PetscDAEnsembleTFactor_Eigen(PetscDA da)
 
   PetscFunctionBegin;
   /* Initialize or update V matrix */
-  if (!en->V) PetscCall(MatDuplicate(en->I_StS, MAT_COPY_VALUES, &en->V));
+  if (en->V == NULL) PetscCall(MatDuplicate(en->I_StS, MAT_COPY_VALUES, &en->V));
   else PetscCall(MatCopy(en->I_StS, en->V, SAME_NONZERO_PATTERN));
 
   /* Initialize or update eigenvalue vector */
-  if (!en->sqrt_eigen_vals) PetscCall(MatCreateVecs(en->I_StS, &en->sqrt_eigen_vals, NULL));
+  if (en->sqrt_eigen_vals == NULL) PetscCall(MatCreateVecs(en->I_StS, &en->sqrt_eigen_vals, NULL));
 
   /* Get matrix dimensions */
   PetscCall(MatGetSize(en->V, &m_V, &N_V));
@@ -206,7 +206,7 @@ PetscErrorCode PetscDAEnsembleTFactor(PetscDA da, Mat S)
 
   /* 2. Manage Resource Reuse */
   /* Check if we can reuse the T matrix (I_StS) and dependent factors */
-  if (en->I_StS) {
+  if (en->I_StS != NULL) {
     PetscInt t_rows, t_cols;
     PetscCall(MatGetSize(en->I_StS, &t_rows, &t_cols));
 
@@ -244,8 +244,8 @@ static PetscErrorCode ApplyTInverse_Eigen(PetscDA da, Vec sdel, Vec w)
   Vec               temp;
 
   PetscFunctionBegin;
-  PetscCheck(en->V, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvectors not computed");
-  PetscCheck(en->sqrt_eigen_vals, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not computed");
+  PetscCheck(en->V != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvectors not computed");
+  PetscCheck(en->sqrt_eigen_vals != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not computed");
 
   /* Allocate temporary vector for projection */
   PetscCall(VecDuplicate(sdel, &temp));
@@ -294,7 +294,7 @@ PetscErrorCode PetscDAEnsembleApplyTInverse(PetscDA da, Vec sdel, Vec w)
   PetscValidHeaderSpecific(sdel, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(w, VEC_CLASSID, 3);
 
-  PetscCheck(en->I_StS, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "T matrix not factored. Call PetscDAEnsembleTFactor first");
+  PetscCheck(en->I_StS != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "T matrix not factored. Call PetscDAEnsembleTFactor first");
   PetscCall(ApplyTInverse_Eigen(da, sdel, w));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -314,8 +314,8 @@ static PetscErrorCode ApplySqrtTInverse_Eigen(PetscDA da, Mat U, Mat Y)
   Vec               diag_inv;
 
   PetscFunctionBegin;
-  PetscCheck(en->V, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvectors not computed");
-  PetscCheck(en->sqrt_eigen_vals, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not computed");
+  PetscCheck(en->V != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvectors not computed");
+  PetscCheck(en->sqrt_eigen_vals != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not computed");
 
   /* Prepare inverse sqrt eigenvalues: D^{-1/2}
      Note: en->sqrt_eigen_vals currently stores sqrt(D) */
@@ -323,7 +323,7 @@ static PetscErrorCode ApplySqrtTInverse_Eigen(PetscDA da, Mat U, Mat Y)
   PetscCall(VecCopy(en->sqrt_eigen_vals, diag_inv));
   PetscCall(VecReciprocal(diag_inv)); /* Now diag_inv contains 1/sqrt(D) = D^{-1/2} */
 
-  if (U) {
+  if (U != NULL) {
     /* General case: Compute Y = V * D^{-1/2} * V^T * U */
     /* Step 1: Compute W = V^T * U (Project U onto eigenbasis) */
     PetscCall(MatTransposeMatMult(en->V, U, MAT_INITIAL_MATRIX, PETSC_DEFAULT, &W));
@@ -391,10 +391,10 @@ PetscErrorCode PetscDAEnsembleApplySqrtTInverse(PetscDA da, Mat U, Mat Y)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
-  if (U) PetscValidHeaderSpecific(U, MAT_CLASSID, 2);
+  if (U != NULL) PetscValidHeaderSpecific(U, MAT_CLASSID, 2);
   PetscValidHeaderSpecific(Y, MAT_CLASSID, 3);
 
-  PetscCheck(en->I_StS, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "I_StS matrix not created. Call PetscDAEnsembleTFactor first");
+  PetscCheck(en->I_StS != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "I_StS matrix not created. Call PetscDAEnsembleTFactor first");
   PetscCall(ApplySqrtTInverse_Eigen(da, U, Y));
 
   /* Debugging verification: Check that metric is preserved
@@ -407,7 +407,7 @@ PetscErrorCode PetscDAEnsembleApplySqrtTInverse(PetscDA da, Mat U, Mat Y)
     PetscCall(MatMatMult(en->I_StS, Y, MAT_INITIAL_MATRIX, PETSC_DEFAULT, &T_Y));     /* T * Y */
     PetscCall(MatTransposeMatMult(Y, T_Y, MAT_INITIAL_MATRIX, PETSC_DEFAULT, &YtTY)); /* Y^T * (T * Y) */
 
-    if (U) {
+    if (U != NULL) {
       Mat       UtU;
       PetscReal norm_ref;
 
@@ -515,7 +515,7 @@ PetscErrorCode PetscDAEnsembleGetMember(PetscDA da, PetscInt member_idx, Vec *me
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
   PetscAssertPointer(member, 3);
-  PetscCheck(en->ensemble, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before accessing ensemble members");
+  PetscCheck(en->ensemble != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before accessing ensemble members");
   PetscCheck(member_idx >= 0 && member_idx < en->size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Member index %" PetscInt_FMT " out of range [0, %" PetscInt_FMT ")", member_idx, en->size);
 
   PetscCall(MatDenseGetColumnVecRead(en->ensemble, member_idx, member));
@@ -571,7 +571,7 @@ PetscErrorCode PetscDAEnsembleSetMember(PetscDA da, PetscInt member_idx, Vec mem
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
   PetscValidHeaderSpecific(member, VEC_CLASSID, 3);
-  PetscCheck(en->ensemble, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before setting ensemble members");
+  PetscCheck(en->ensemble != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before setting ensemble members");
   PetscCheck(member_idx >= 0 && member_idx < en->size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Member index %" PetscInt_FMT " out of range [0, %" PetscInt_FMT ")", member_idx, en->size);
 
   PetscCall(MatDenseGetColumnVecWrite(en->ensemble, member_idx, &col));
@@ -604,7 +604,7 @@ PetscErrorCode PetscDAEnsembleComputeMean(PetscDA da, Vec mean)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
   PetscValidHeaderSpecific(mean, VEC_CLASSID, 2);
-  PetscCheck(en->ensemble, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before computing the ensemble mean");
+  PetscCheck(en->ensemble != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before computing the ensemble mean");
   PetscCheck(en->size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Ensemble size must be positive");
 
   m     = en->size;
@@ -712,9 +712,9 @@ PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *ano
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
-  if (mean_in) PetscValidHeaderSpecific(mean_in, VEC_CLASSID, 2);
+  if (mean_in != NULL) PetscValidHeaderSpecific(mean_in, VEC_CLASSID, 2);
   PetscAssertPointer(anomalies_out, 3);
-  PetscCheck(en->ensemble, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before computing anomalies");
+  PetscCheck(en->ensemble != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "PetscDASetUp() must be called before computing anomalies");
   PetscCheck(en->size > 1, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Ensemble size must be at least 2 to form anomalies");
   PetscCheck(da->state_size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "State size must be positive");
 
@@ -737,7 +737,7 @@ PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *ano
   PetscCall(MatSetUp(anomalies));
 
   /* Use provided mean or create and compute it */
-  if (mean_in) {
+  if (mean_in != NULL) {
     mean = mean_in;
   } else {
     /* Create and compute ensemble mean vector */
@@ -876,7 +876,7 @@ PetscErrorCode PetscDASetUp_Ensemble(PetscDA da)
   PetscCheck(en->size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Must set ensemble size before calling PetscDASetUp()");
 
   comm = PetscObjectComm((PetscObject)da);
-  if (!en->ensemble) {
+  if (en->ensemble == NULL) {
     PetscCall(MatCreateDense(comm, da->local_state_size, PETSC_DECIDE, da->state_size, en->size, NULL, &en->ensemble));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)en->ensemble, "dense_"));
     PetscCall(MatSetFromOptions(en->ensemble));

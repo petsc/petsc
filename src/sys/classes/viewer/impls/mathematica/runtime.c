@@ -23,7 +23,7 @@ static PetscErroCode setupConnection(MLENV *env, MLINK *link, const char *linkho
 
   /* Link host */
   argv[2] = "-linkhost";
-  if (!linkhost) {
+  if (linkhost == NULL) {
     PetscCall(PetscGetHostName(hostname, sizeof(hostname)));
     argv[3] = hostname;
   } else argv[3] = (char *)linkhost;

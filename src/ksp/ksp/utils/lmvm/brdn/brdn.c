@@ -352,7 +352,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
     PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));
 
     if (cache_YtFprev == PETSC_TRUE) {
-      if (!brdn->YtFprev) PetscCall(LMBasisCreateRow(Y, &brdn->YtFprev));
+      if (brdn->YtFprev == NULL) PetscCall(LMBasisCreateRow(Y, &brdn->YtFprev));
       PetscCall(LMBasisGetWorkVec(Y, &Fprev_old));
       PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_Y, LMBASIS_Y, LMBLOCK_UPPER_TRIANGLE, &YtY));
       PetscCall(LMProductsGetNextColumn(YtY, &YtFprev_old));
@@ -380,7 +380,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
     LMBasis Y;
 
     PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));
-    if (!brdn->YtFprev) PetscCall(LMBasisCreateRow(Y, &brdn->YtFprev));
+    if (brdn->YtFprev == NULL) PetscCall(LMBasisCreateRow(Y, &brdn->YtFprev));
   }
   /* Save the solution and function to be used in the next update */
   PetscCall(VecCopy(X, lmvm->Xprev));
@@ -402,7 +402,7 @@ static PetscErrorCode MatReset_LMVMBrdn(Mat B, MatLMVMResetMode mode)
   } else {
     for (PetscInt i = 0; i < BROYDEN_BASIS_COUNT; i++) PetscCall(LMBasisReset(lbrdn->basis[i]));
     for (PetscInt i = 0; i < BROYDEN_PRODUCTS_COUNT; i++) PetscCall(LMProductsReset(lbrdn->products[i]));
-    if (lbrdn->YtFprev) PetscCall(VecZeroEntries(lbrdn->YtFprev));
+    if (lbrdn->YtFprev != NULL) PetscCall(VecZeroEntries(lbrdn->YtFprev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

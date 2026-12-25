@@ -1015,7 +1015,7 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
   PetscValidHeaderSpecific(dac, DM_CLASSID, 1);
   PetscValidHeaderSpecific(daf, DM_CLASSID, 2);
   PetscAssertPointer(A, 3);
-  if (scale) PetscAssertPointer(scale, 4);
+  if (scale != NULL) PetscAssertPointer(scale, 4);
 
   PetscCall(DMDAGetInfo(dac, &dimc, &Mc, &Nc, &Pc, &mc, &nc, &pc, &dofc, &sc, &bxc, &byc, &bzc, &stc));
   PetscCall(DMDAGetInfo(daf, &dimf, &Mf, &Nf, &Pf, &mf, &nf, &pf, &doff, &sf, &bxf, &byf, &bzf, &stf));
@@ -1045,7 +1045,7 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
       PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
     } else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
   }
-  if (scale) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
+  if (scale != NULL) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

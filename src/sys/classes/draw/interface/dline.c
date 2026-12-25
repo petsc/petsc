@@ -25,14 +25,14 @@ PetscErrorCode PetscDrawGetBoundingBox(PetscDraw draw, PetscReal *xl, PetscReal 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
-  if (xl) PetscAssertPointer(xl, 2);
-  if (yl) PetscAssertPointer(yl, 3);
-  if (xr) PetscAssertPointer(xr, 4);
-  if (yr) PetscAssertPointer(yr, 5);
-  if (xl) *xl = draw->boundbox_xl;
-  if (yl) *yl = draw->boundbox_yl;
-  if (xr) *xr = draw->boundbox_xr;
-  if (yr) *yr = draw->boundbox_yr;
+  if (xl != NULL) PetscAssertPointer(xl, 2);
+  if (yl != NULL) PetscAssertPointer(yl, 3);
+  if (xr != NULL) PetscAssertPointer(xr, 4);
+  if (yr != NULL) PetscAssertPointer(yr, 5);
+  if (xl != NULL) *xl = draw->boundbox_xl;
+  if (yl != NULL) *yl = draw->boundbox_yl;
+  if (xr != NULL) *xr = draw->boundbox_xr;
+  if (yr != NULL) *yr = draw->boundbox_yr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

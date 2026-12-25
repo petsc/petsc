@@ -183,7 +183,7 @@ int main(int argc, char **argv)
       PetscCall(PetscObjectSetOptionsPrefix((PetscObject)part, "save_"));
       PetscCall(PetscPartitionerSetFromOptions(part));
       PetscCall(DMPlexDistribute(dm, overlap, &sf, &pdm));
-      if (pdm) {
+      if (pdm != NULL) {
         PetscCall(DMDestroy(&dm));
         dm = pdm;
       }
@@ -359,7 +359,7 @@ int main(int argc, char **argv)
         /* B: loaded naive in-memory plex  */
         /* C: redistributed good in-memory */
         PetscCall(DMPlexDistribute(dm, overlap, &sfBC, &distributedDM));
-        if (distributedDM) {
+        if (distributedDM != NULL) {
           PetscCall(DMDestroy(&dm));
           dm = distributedDM;
         }

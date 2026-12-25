@@ -284,7 +284,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     adj = (Mat_MPIAdj *)mat->data;
   }
 
-  proc_weight_flg = part->part_weights ? PETSC_TRUE : PETSC_FALSE;
+  proc_weight_flg = part->part_weights != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mat_partitioning_ptscotch_proc_weight", &proc_weight_flg, NULL));
 
   PetscCall(PetscMalloc1(mat->rmap->n + 1, &locals));
@@ -327,7 +327,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
       PetscCall(PetscMalloc1(nparts, &vwgttab));
       PetscCall(PetscMalloc1(nparts, &velotab));
       for (j = 0; j < nparts; j++) {
-        if (part->part_weights) vwgttab[j] = part->part_weights[j] * nparts;
+        if (part->part_weights != NULL) vwgttab[j] = part->part_weights[j] * nparts;
         else vwgttab[j] = 1.0;
       }
       for (i = 0; i < nparts; i++) {

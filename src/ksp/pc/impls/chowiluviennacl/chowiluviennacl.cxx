@@ -89,7 +89,7 @@ static PetscErrorCode PCApply_CHOWILUVIENNACL(PC pc, Vec x, Vec y)
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECSEQVIENNACL, &flg1));
   PetscCall(PetscObjectTypeCompare((PetscObject)y, VECSEQVIENNACL, &flg2));
   PetscCheck(flg1 == PETSC_TRUE && flg2 == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL vectors");
-  if (!ilu->CHOWILUVIENNACL) PetscCall(PCSetUp_CHOWILUVIENNACL(pc));
+  if (ilu->CHOWILUVIENNACL == nullptr) PetscCall(PCSetUp_CHOWILUVIENNACL(pc));
   PetscCall(VecSet(y, 0.0));
   PetscCall(VecViennaCLGetArrayRead(x, &xarray));
   PetscCall(VecViennaCLGetArrayWrite(y, &yarray));
@@ -123,7 +123,7 @@ static PetscErrorCode PCDestroy_CHOWILUVIENNACL(PC pc)
   PC_CHOWILUVIENNACL *ilu = (PC_CHOWILUVIENNACL *)pc->data;
 
   PetscFunctionBegin;
-  if (ilu->CHOWILUVIENNACL) {
+  if (ilu->CHOWILUVIENNACL != nullptr) {
     try {
       delete ilu->CHOWILUVIENNACL;
     } catch (char *ex) {

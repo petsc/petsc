@@ -172,7 +172,7 @@ PetscErrorCode DMDAVecGetArrayWrite(DM da, Vec vec, void *array)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(array, 3);
-  if (da->localSection) {
+  if (da->localSection != NULL) {
     PetscCall(VecGetArrayWrite(vec, (PetscScalar **)array));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -224,7 +224,7 @@ PetscErrorCode DMDAVecRestoreArrayWrite(DM da, Vec vec, void *array)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
   PetscAssertPointer(array, 3);
-  if (da->localSection) {
+  if (da->localSection != NULL) {
     PetscCall(VecRestoreArray(vec, (PetscScalar **)array));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

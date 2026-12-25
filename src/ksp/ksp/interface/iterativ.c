@@ -137,7 +137,7 @@ PetscErrorCode KSPMonitorResidual(KSP ksp, PetscInt n, PetscReal rnorm, PetscVie
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP Residual norm %14.12e\n", n, (double)rnorm));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -322,7 +322,7 @@ PetscErrorCode KSPMonitorResidualRange(KSP ksp, PetscInt it, PetscReal rnorm, Pe
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
   if (!it) prev = rnorm;
-  if (it == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (it == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   PetscCall(KSPMonitorRange_Private(ksp, it, &perc));
   rel  = (prev - rnorm) / prev;
   prev = rnorm;
@@ -380,7 +380,7 @@ PetscErrorCode KSPMonitorTrueResidual(KSP ksp, PetscInt n, PetscReal rnorm, Pets
 
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   if (bnorm == 0) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP %s resid norm %14.12e true resid norm %14.12e ||r(i)||/||b|| inf\n", n, normtype, (double)rnorm, (double)truenorm));
   } else {
@@ -564,7 +564,7 @@ PetscErrorCode KSPMonitorTrueResidualMax(KSP ksp, PetscInt n, PetscReal rnorm, P
 
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP %s true resid max norm %14.12e ||r(i)||/||b|| %14.12e\n", n, normtype, (double)truenorm, (double)(truenorm / bnorm)));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -619,7 +619,7 @@ PetscErrorCode KSPMonitorError(KSP ksp, PetscInt n, PetscReal rnorm, PetscViewer
 
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Error norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Error norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP Error norm %s", n, Nf > 1 ? "[" : ""));
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
   for (f = 0; f < Nf; ++f) {
@@ -832,7 +832,7 @@ PetscErrorCode KSPMonitorSolution(KSP ksp, PetscInt n, PetscReal rnorm, PetscVie
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Solution norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Solution norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP Solution norm %14.12e\n", n, (double)snorm));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -1005,7 +1005,7 @@ PetscErrorCode KSPMonitorSingularValue(KSP ksp, PetscInt n, PetscReal rnorm, Pet
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   if (ksp->calc_sings == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP Residual norm %14.12e\n", n, (double)rnorm));
   } else {
@@ -1171,7 +1171,7 @@ PetscErrorCode KSPMonitorDynamicTolerance(KSP ksp, PetscInt its, PetscReal fnorm
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PCBJacobiGetSubKSP(pc, &nksp, &first, &subksp));
-    if (subksp) {
+    if (subksp != NULL) {
       for (i = 0; i < nksp; i++) PetscCall(KSPSetTolerances(subksp[i], inner_rtol, outer_abstol, outer_dtol, outer_maxits));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -1498,7 +1498,7 @@ PetscErrorCode KSPConvergedDefault(KSP ksp, PetscInt n, PetscReal rnorm, KSPConv
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidLogicalCollectiveInt(ksp, n, 2);
   PetscAssertPointer(reason, 4);
-  PetscCheck(cctx, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_NULL, "Convergence context must have been created with KSPConvergedDefaultCreate()");
+  PetscCheck(cctx != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_NULL, "Convergence context must have been created with KSPConvergedDefaultCreate()");
   *reason = KSP_CONVERGED_ITERATING;
 
   if (cctx->convmaxits == PETSC_TRUE && n >= ksp->max_it) {
@@ -1514,14 +1514,14 @@ PetscErrorCode KSPConvergedDefault(KSP ksp, PetscInt n, PetscReal rnorm, KSPConv
     if (ksp->guess_zero == PETSC_FALSE && cctx->initialrtol == PETSC_FALSE) {
       PetscReal snorm = 0.0;
       if (ksp->normtype == KSP_NORM_UNPRECONDITIONED || ksp->pc_side == PC_RIGHT) {
-        if (ksp->mat_rhs) {
+        if (ksp->mat_rhs != NULL) {
           PetscCall(PetscInfo(ksp, "user has provided nonzero initial guess, computing Frobenius norm of the batch of RHS\n"));
           PetscCall(MatNorm(ksp->mat_rhs, NORM_FROBENIUS, &snorm)); /*     <- trace(B'*B) */
         } else {
           PetscCall(PetscInfo(ksp, "user has provided nonzero initial guess, computing 2-norm of RHS\n"));
           PetscCall(VecNorm(ksp->vec_rhs, NORM_2, &snorm)); /*     <- b'*b */
         }
-      } else if (ksp->mat_rhs) {
+      } else if (ksp->mat_rhs != NULL) {
         Mat Z;
 
         PetscCheck(ksp->normtype != KSP_NORM_NATURAL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSPConvergedDefault() does not support KSP_NORM_NATURAL with a batch of right-hand sides and a nonzero initial guess, use KSPConvergedDefaultSetUIRNorm()");
@@ -1657,30 +1657,30 @@ PetscErrorCode KSPBuildSolutionDefault(KSP ksp, Vec v, Vec *V)
 {
   PetscFunctionBegin;
   if (ksp->pc_side == PC_RIGHT) {
-    if (ksp->pc) {
-      PetscCheck(v, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with right preconditioner");
+    if (ksp->pc != NULL) {
+      PetscCheck(v != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with right preconditioner");
       PetscCall(KSP_PCApply(ksp, ksp->vec_sol, v));
       *V = v;
     } else {
-      if (v) {
+      if (v != NULL) {
         PetscCall(VecCopy(ksp->vec_sol, v));
         *V = v;
       } else *V = ksp->vec_sol;
     }
   } else if (ksp->pc_side == PC_SYMMETRIC) {
-    if (ksp->pc) {
+    if (ksp->pc != NULL) {
       PetscCheck(ksp->transpose_solve == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with symmetric preconditioner and transpose solve");
-      PetscCheck(v, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with symmetric preconditioner");
+      PetscCheck(v != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with symmetric preconditioner");
       PetscCall(PCApplySymmetricRight(ksp->pc, ksp->vec_sol, v));
       *V = v;
     } else {
-      if (v) {
+      if (v != NULL) {
         PetscCall(VecCopy(ksp->vec_sol, v));
         *V = v;
       } else *V = ksp->vec_sol;
     }
   } else {
-    if (v) {
+    if (v != NULL) {
       PetscCall(VecCopy(ksp->vec_sol, v));
       *V = v;
     } else *V = ksp->vec_sol;
@@ -1750,7 +1750,7 @@ PetscErrorCode KSPBuildResidualDefault(KSP ksp, Vec t, Vec v, Vec *V)
   Mat Amat, Pmat;
 
   PetscFunctionBegin;
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
   PetscCall(KSPBuildSolution(ksp, t, NULL));
   PetscCall(KSP_MatMult(ksp, Amat, t, v));
@@ -1797,17 +1797,17 @@ PetscErrorCode KSPCreateVecs(KSP ksp, PetscInt rightn, Vec *right[], PetscInt le
   Mat       mat = NULL;
 
   PetscFunctionBegin;
-  if (ksp->dm) {
+  if (ksp->dm != NULL) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp->dm, DMSHELL, &isshell));
     preferdm = isshell == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
   }
   if (rightn) {
-    PetscCheck(right, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "You asked for right vectors but did not pass a pointer to hold them");
-    if (ksp->vec_sol) vecr = ksp->vec_sol;
+    PetscCheck(right != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "You asked for right vectors but did not pass a pointer to hold them");
+    if (ksp->vec_sol != NULL) vecr = ksp->vec_sol;
     else {
       if (preferdm == PETSC_TRUE) {
         PetscCall(DMGetGlobalVector(ksp->dm, &vecr));
-      } else if (ksp->pc) {
+      } else if (ksp->pc != NULL) {
         PetscCall(PCGetOperatorsSet(ksp->pc, &matset, &pmatset));
         /* check for mat before pmat because for KSPLSQR pmat may be a different size than mat since pmat maybe mat'*mat */
         if (matset == PETSC_TRUE) {
@@ -1818,27 +1818,27 @@ PetscErrorCode KSPCreateVecs(KSP ksp, PetscInt rightn, Vec *right[], PetscInt le
           PetscCall(MatCreateVecs(mat, &vecr, NULL));
         }
       }
-      if (!vecr && ksp->dm) PetscCall(DMGetGlobalVector(ksp->dm, &vecr));
-      PetscCheck(vecr, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "You requested a vector from a KSP that cannot provide one");
+      if (vecr == NULL && ksp->dm != NULL) PetscCall(DMGetGlobalVector(ksp->dm, &vecr));
+      PetscCheck(vecr != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "You requested a vector from a KSP that cannot provide one");
     }
     PetscCall(VecDuplicateVecs(vecr, rightn, right));
-    if (!ksp->vec_sol) {
+    if (ksp->vec_sol == NULL) {
       if (preferdm == PETSC_TRUE) {
         PetscCall(DMRestoreGlobalVector(ksp->dm, &vecr));
-      } else if (mat) {
+      } else if (mat != NULL) {
         PetscCall(VecDestroy(&vecr));
-      } else if (ksp->dm) {
+      } else if (ksp->dm != NULL) {
         PetscCall(DMRestoreGlobalVector(ksp->dm, &vecr));
       }
     }
   }
   if (leftn) {
-    PetscCheck(left, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "You asked for left vectors but did not pass a pointer to hold them");
-    if (ksp->vec_rhs) vecl = ksp->vec_rhs;
+    PetscCheck(left != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "You asked for left vectors but did not pass a pointer to hold them");
+    if (ksp->vec_rhs != NULL) vecl = ksp->vec_rhs;
     else {
       if (preferdm == PETSC_TRUE) {
         PetscCall(DMGetGlobalVector(ksp->dm, &vecl));
-      } else if (ksp->pc) {
+      } else if (ksp->pc != NULL) {
         PetscCall(PCGetOperatorsSet(ksp->pc, &matset, &pmatset));
         /* check for mat before pmat because for KSPLSQR pmat may be a different size than mat since pmat maybe mat'*mat */
         if (matset == PETSC_TRUE) {
@@ -1849,16 +1849,16 @@ PetscErrorCode KSPCreateVecs(KSP ksp, PetscInt rightn, Vec *right[], PetscInt le
           PetscCall(MatCreateVecs(mat, NULL, &vecl));
         }
       }
-      if (!vecl && ksp->dm) PetscCall(DMGetGlobalVector(ksp->dm, &vecl));
-      PetscCheck(vecl, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "You requested a vector from a KSP that cannot provide one");
+      if (vecl == NULL && ksp->dm != NULL) PetscCall(DMGetGlobalVector(ksp->dm, &vecl));
+      PetscCheck(vecl != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "You requested a vector from a KSP that cannot provide one");
     }
     PetscCall(VecDuplicateVecs(vecl, leftn, left));
-    if (!ksp->vec_rhs) {
+    if (ksp->vec_rhs == NULL) {
       if (preferdm == PETSC_TRUE) {
         PetscCall(DMRestoreGlobalVector(ksp->dm, &vecl));
-      } else if (mat) {
+      } else if (mat != NULL) {
         PetscCall(VecDestroy(&vecl));
-      } else if (ksp->dm) {
+      } else if (ksp->dm != NULL) {
         PetscCall(DMRestoreGlobalVector(ksp->dm, &vecl));
       }
     }
@@ -1998,8 +1998,8 @@ PetscErrorCode KSPSetDM(KSP ksp, DM dm)
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)dm));
-  if (ksp->dm) { /* Move the DMSNES context over to the new DM unless the new DM already has one */
-    if (ksp->dm->dmksp && !dm->dmksp) {
+  if (ksp->dm != NULL) { /* Move the DMSNES context over to the new DM unless the new DM already has one */
+    if (ksp->dm->dmksp != NULL && dm->dmksp == NULL) {
       DMKSP kdm;
       PetscCall(DMCopyDMKSP(ksp->dm, dm));
       PetscCall(DMGetDMKSP(ksp->dm, &kdm));
@@ -2010,7 +2010,7 @@ PetscErrorCode KSPSetDM(KSP ksp, DM dm)
   ksp->dm       = dm;
   ksp->dmAuto   = PETSC_FALSE;
   ksp->dmActive = KSP_DMACTIVE_ALL;
-  if (ksp->pc) PetscCall(PCSetDM(ksp->pc, dm));
+  if (ksp->pc != NULL) PetscCall(PCSetDM(ksp->pc, dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2060,7 +2060,7 @@ PetscErrorCode KSPGetDM(KSP ksp, DM *dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!ksp->dm) {
+  if (ksp->dm == NULL) {
     PetscCall(DMShellCreate(PetscObjectComm((PetscObject)ksp), &ksp->dm));
     ksp->dmAuto = PETSC_TRUE;
   }

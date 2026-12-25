@@ -12,7 +12,7 @@ static PetscErrorCode DMPlexTransformView_Alfeld(DMPlexTransform tr, PetscViewer
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Alfeld refinement %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Alfeld refinement %s\n", name != NULL ? name : ""));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   }
@@ -218,7 +218,7 @@ static PetscErrorCode DMPlexTransformCellRefine_Alfeld(DMPlexTransform tr, DMPol
   static PetscInt tetO[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, 0, -1, -1, 0, -1, 0, -1, -1, -1, 0, -1, -1, 0, -1, 0, 0, 0, 0, 0, 0, -2, 0, 0, -2, -2, 0, 0, -2, -3, -3};
 
   PetscFunctionBeginHot;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
   if (dim == 2 && source == DM_POLYTOPE_TRIANGLE) {

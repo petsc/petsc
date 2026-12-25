@@ -180,7 +180,7 @@ PetscErrorCode PCMGComputeCoarseSpace_Internal(PC pc, PetscInt l, PCMGCoarseSpac
   default:
     SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot handle coarse space type %d", cstype);
   }
-  if (coarseConstructor) {
+  if (coarseConstructor != NULL) {
     PetscCall(PCMGGetSmoother(pc, l, &smooth));
     PetscCall(KSPGetDM(smooth, &dm));
     PetscCall((*coarseConstructor)(pc, l, dm, smooth, Nc, cspace, space));
@@ -217,7 +217,7 @@ PetscErrorCode PCMGAdaptInterpolator_Internal(PC pc, PetscInt l, KSP csmooth, KS
   PetscCall(KSPGetDM(csmooth, &cdm));
   PetscCall(KSPGetDM(fsmooth, &dm));
   PetscCall(PCMGGetInterpolation(pc, l, &Interp));
-  if (Interp == fspace && !cspace) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Interp == fspace && cspace == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMAdaptInterpolator(cdm, dm, Interp, fsmooth, fspace, cspace, &InterpAdapt, pc));
   if (mg->mespMonitor == PETSC_TRUE) PetscCall(DMCheckInterpolator(dm, InterpAdapt, cspace, fspace, 0.5 /* PETSC_SMALL */));
   PetscCall(PCMGSetInterpolation(pc, l, InterpAdapt));

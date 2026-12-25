@@ -115,7 +115,7 @@ PetscErrorCode PetscSFLinkCreate_MPI(PetscSF sf, MPI_Datatype unit, PetscMemType
   nleafreqs = sf->nleafreqs;
 
   /* Look for free links in cache */
-  for (p = &bas->avail; (link = *p); p = &link->next) {
+  for (p = &bas->avail; ((link = *p) != NULL); p = &link->next) {
     if (link->use_nvshmem == PETSC_FALSE) { /* Only check with MPI links */
       PetscCall(MPIPetsc_Type_compare(unit, link->unit, &match));
       if (match == PETSC_TRUE) {
@@ -189,7 +189,7 @@ found:
       if (rootdirect[i] == PETSC_TRUE) { /* Aha, we disguise rootdata as rootbuf */
         link->rootbuf[i][rootmtype] = (char *)rootdata + bas->rootstart[i] * link->unitbytes;
       } else { /* Have to have a separate rootbuf */
-        if (!link->rootbuf_alloc[i][rootmtype]) PetscCall(PetscSFMalloc(sf, rootmtype, bas->rootbuflen[i] * link->unitbytes, (void **)&link->rootbuf_alloc[i][rootmtype]));
+        if (link->rootbuf_alloc[i][rootmtype] == NULL) PetscCall(PetscSFMalloc(sf, rootmtype, bas->rootbuflen[i] * link->unitbytes, (void **)&link->rootbuf_alloc[i][rootmtype]));
         link->rootbuf[i][rootmtype] = link->rootbuf_alloc[i][rootmtype];
       }
     }
@@ -198,7 +198,7 @@ found:
       if (leafdirect[i] == PETSC_TRUE) {
         link->leafbuf[i][leafmtype] = (char *)leafdata + sf->leafstart[i] * link->unitbytes;
       } else {
-        if (!link->leafbuf_alloc[i][leafmtype]) PetscCall(PetscSFMalloc(sf, leafmtype, sf->leafbuflen[i] * link->unitbytes, (void **)&link->leafbuf_alloc[i][leafmtype]));
+        if (link->leafbuf_alloc[i][leafmtype] == NULL) PetscCall(PetscSFMalloc(sf, leafmtype, sf->leafbuflen[i] * link->unitbytes, (void **)&link->leafbuf_alloc[i][leafmtype]));
         link->leafbuf[i][leafmtype] = link->leafbuf_alloc[i][leafmtype];
       }
     }
@@ -207,11 +207,11 @@ found:
 #if PetscDefined(HAVE_DEVICE)
   /* Allocate buffers on host for buffering data on device in cast not use_gpu_aware_mpi */
   if (PetscMemTypeDevice(rootmtype) == PETSC_TRUE && PetscMemTypeHost(rootmtype_mpi) == PETSC_TRUE) {
-    if (!link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]) PetscCall(PetscMalloc(bas->rootbuflen[PETSCSF_REMOTE] * link->unitbytes, &link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]));
+    if (link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST] == NULL) PetscCall(PetscMalloc(bas->rootbuflen[PETSCSF_REMOTE] * link->unitbytes, &link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]));
     link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST] = link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST];
   }
   if (PetscMemTypeDevice(leafmtype) == PETSC_TRUE && PetscMemTypeHost(leafmtype_mpi) == PETSC_TRUE) {
-    if (!link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]) PetscCall(PetscMalloc(sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes, &link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]));
+    if (link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST] == NULL) PetscCall(PetscMalloc(sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes, &link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST]));
     link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST] = link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST];
   }
 #endif

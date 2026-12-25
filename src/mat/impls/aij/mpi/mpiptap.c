@@ -50,7 +50,7 @@ PetscErrorCode MatProductCtxDestroy_MPIAIJ_PtAP(PetscCtxRt data)
   PetscCall(MatDestroy(&ptap->A_loc)); /* used by MatTransposeMatMult() */
   PetscCall(MatDestroy(&ptap->Rd));
   PetscCall(MatDestroy(&ptap->Ro));
-  if (ptap->AP_loc) { /* used by alg_rap */
+  if (ptap->AP_loc != NULL) { /* used by alg_rap */
     Mat_SeqAIJ *ap = (Mat_SeqAIJ *)ptap->AP_loc->data;
     PetscCall(PetscFree(ap->i));
     PetscCall(PetscFree2(ap->j, ap->a));
@@ -66,7 +66,7 @@ PetscErrorCode MatProductCtxDestroy_MPIAIJ_PtAP(PetscCtxRt data)
   PetscCall(MatDestroy(&ptap->Pt));
 
   merge = ptap->merge;
-  if (merge) { /* used by alg_ptap */
+  if (merge != NULL) { /* used by alg_ptap */
     PetscCall(PetscFree(merge->id_r));
     PetscCall(PetscFree(merge->len_s));
     PetscCall(PetscFree(merge->len_r));
@@ -106,8 +106,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->AP_loc, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->AP_loc != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -131,7 +131,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   /* 2-2) compute numeric A_loc*P - dominating part */
   /* get data from symbolic products */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
 
   api = ap->i;
   apj = ap->j;
@@ -241,7 +241,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 4);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -271,7 +271,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
 
   /* (1) compute symbolic AP = A_loc*P = Ad*P_loc + Ao*P_oth (api,apj) */
   p_loc = (Mat_SeqAIJ *)P_loc->data;
-  if (P_oth) p_oth = (Mat_SeqAIJ *)P_oth->data;
+  if (P_oth != NULL) p_oth = (Mat_SeqAIJ *)P_oth->data;
 
   /* create and initialize a linked list */
   PetscCall(PetscHMapICreateWithSize(pn, &ta)); /* for compute AP_loc and Cmpi */
@@ -282,7 +282,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   PetscCall(PetscLLCondensedCreate_Scalable(Crmax, &lnk));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao) {
+  if (ao != NULL) {
     PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
   } else {
     PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
@@ -306,7 +306,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
       PetscCall(PetscLLCondensedAddSorted_Scalable(pnz, Jptr, lnk));
     }
     /* off-diagonal portion: Ao[i,:]*P */
-    if (ao) {
+    if (ao != NULL) {
       ai  = ao->i;
       pi  = p_oth->i;
       nzi = ai[i + 1] - ai[i];
@@ -345,7 +345,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   PetscCall(MatSeqAIJCompactOutExtraColumns_SeqAIJ(ptap->AP_loc, &ptap->ltog));
 
   if (PetscDefined(USE_INFO)) {
-    if (ao) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
+    if (ao != NULL) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
     else apfill = (PetscReal)api[am] / (ad->i[am] + p_loc->i[pm] + 1);
     ptap->AP_loc->info.mallocs           = nspacedouble;
     ptap->AP_loc->info.fill_ratio_given  = fill;
@@ -596,7 +596,7 @@ static inline PetscErrorCode MatPtAPSymbolicComputeOneRowOfAP_private(Mat A, Mat
   }
 
   /* off-diagonal part: Ao[i, :]*P_oth */
-  if (ao) {
+  if (ao != NULL) {
     ai  = ao->i;
     pi  = p_oth->i;
     nzi = ai[i + 1] - ai[i];
@@ -660,7 +660,7 @@ static inline PetscErrorCode MatPtAPNumericComputeOneRowOfAP_private(Mat A, Mat 
   }
 
   /* off-diagonal part: Ao[i, :]*P_oth */
-  if (ao) {
+  if (ao != NULL) {
     ai  = ao->i;
     pi  = p_oth->i;
     nzi = ai[i + 1] - ai[i];
@@ -699,8 +699,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt do
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->P_oth, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->P_oth != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -853,8 +853,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pets
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->P_oth, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->P_oth != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
 
@@ -998,7 +998,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 5);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
   /* Create symbolic parallel matrix Cmpi */
@@ -1264,7 +1264,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 5);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
   /* Create symbolic parallel matrix Cmpi */
@@ -1527,7 +1527,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
 
   PetscFunctionBegin;
   MatCheckProduct(Cmpi, 4);
-  PetscCheck(!Cmpi->product->data, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(Cmpi->product->data == NULL, PetscObjectComm((PetscObject)Cmpi), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1557,7 +1557,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
 
   /* (1) compute symbolic AP = A_loc*P = Ad*P_loc + Ao*P_oth (api,apj) */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
 
   /* create and initialize a linked list */
   PetscCall(PetscHMapICreateWithSize(pn, &ta)); /* for compute AP_loc and Cmpi */
@@ -1569,7 +1569,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   PetscCall(PetscLLCondensedCreate(Crmax, pN, &lnk, &lnkbt));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao) {
+  if (ao != NULL) {
     PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
   } else {
     PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
@@ -1593,7 +1593,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
       PetscCall(PetscLLCondensedAddSorted(pnz, Jptr, lnk, lnkbt));
     }
     /* off-diagonal portion: Ao[i,:]*P */
-    if (ao) {
+    if (ao != NULL) {
       ai  = ao->i;
       pi  = p_oth->i;
       nzi = ai[i + 1] - ai[i];
@@ -1632,7 +1632,7 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   PetscCall(MatCreateSeqAIJWithArrays(PETSC_COMM_SELF, am, pN, api, apj, apv, &ptap->AP_loc));
   PetscCall(MatSetType(ptap->AP_loc, ((PetscObject)p->A)->type_name));
   if (PetscDefined(USE_INFO)) {
-    if (ao) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
+    if (ao != NULL) apfill = (PetscReal)api[am] / (ad->i[am] + ao->i[am] + p_loc->i[pm] + 1);
     else apfill = (PetscReal)api[am] / (ad->i[am] + p_loc->i[pm] + 1);
     ptap->AP_loc->info.mallocs           = nspacedouble;
     ptap->AP_loc->info.fill_ratio_given  = fill;
@@ -1860,8 +1860,8 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   ptap = (MatProductCtx_APMPI *)C->product->data;
-  PetscCheck(ptap, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
-  PetscCheck(ptap->AP_loc, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
+  PetscCheck(ptap != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be computed. Missing data");
+  PetscCheck(ptap->AP_loc != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "PtAP cannot be reused. Do not call MatProductClear()");
 
   PetscCall(MatZeroEntries(C));
   /* 1) get R = Pd^T,Ro = Po^T */
@@ -1884,7 +1884,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   /* 2-2) compute numeric A_loc*P - dominating part */
   /* get data from symbolic products */
   p_loc = (Mat_SeqAIJ *)ptap->P_loc->data;
-  if (ptap->P_oth) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
+  if (ptap->P_oth != NULL) p_oth = (Mat_SeqAIJ *)ptap->P_oth->data;
   api = ap->i;
   apj = ap->j;
 
@@ -1893,7 +1893,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscCall(MatSeqAIJGetArrayRead(a->A, &dummy1));
   PetscCall(MatSeqAIJGetArrayRead(a->B, &dummy2));
   PetscCall(MatSeqAIJGetArrayRead(ptap->P_loc, &dummy3));
-  if (ptap->P_oth) PetscCall(MatSeqAIJGetArrayRead(ptap->P_oth, &dummy4));
+  if (ptap->P_oth != NULL) PetscCall(MatSeqAIJGetArrayRead(ptap->P_oth, &dummy4));
   for (i = 0; i < am; i++) {
     /* AP[i,:] = A[i,:]*P = Ad*P_loc + Ao*P_oth */
     AProw_nonscalable(i, ad, ao, p_loc, p_oth, ptap->apa); // Directly access the value arrays from the Mat_SeqAIJ structs
@@ -1908,7 +1908,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   PetscCall(MatSeqAIJRestoreArrayRead(a->A, &dummy1));
   PetscCall(MatSeqAIJRestoreArrayRead(a->B, &dummy2));
   PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_loc, &dummy3));
-  if (ptap->P_oth) PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_oth, &dummy4));
+  if (ptap->P_oth != NULL) PetscCall(MatSeqAIJRestoreArrayRead(ptap->P_oth, &dummy4));
 
   /* We have modified the contents of local matrix AP_loc and must increase its ObjectState, since we are not doing AssemblyBegin/End on it. */
   PetscCall(PetscObjectStateIncrease((PetscObject)AP_loc));

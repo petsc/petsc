@@ -65,9 +65,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISELL_MPISELLHIP(Mat B, MatType, MatReu
   PetscCall(PetscStrallocpy(VECHIP, &A->defaultvectype));
 
   a = (Mat_MPISELL *)A->data;
-  if (a->A) PetscCall(MatSetType(a->A, MATSEQSELLHIP));
-  if (a->B) PetscCall(MatSetType(a->B, MATSEQSELLHIP));
-  if (a->lvec) PetscCall(VecSetType(a->lvec, VECSEQHIP));
+  if (a->A != nullptr) PetscCall(MatSetType(a->A, MATSEQSELLHIP));
+  if (a->B != nullptr) PetscCall(MatSetType(a->B, MATSEQSELLHIP));
+  if (a->lvec != nullptr) PetscCall(VecSetType(a->lvec, VECSEQHIP));
 
   A->ops->assemblyend    = MatAssemblyEnd_MPISELLHIP;
   A->ops->setfromoptions = MatSetFromOptions_MPISELLHIP;

@@ -24,7 +24,7 @@ const char *const PetscViewerFormats[] = {"DEFAULT", "ASCII_MATLAB", "ASCII_MATH
 PetscErrorCode PetscViewerSetFormat(PetscViewer viewer, PetscViewerFormat format)
 {
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscValidLogicalCollectiveEnum(viewer, format, 2);
   viewer->format = format;

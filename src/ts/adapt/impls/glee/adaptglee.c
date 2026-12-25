@@ -23,7 +23,7 @@ static PetscErrorCode TSAdaptChoose_GLEE(TSAdapt adapt, TS ts, PetscReal h, Pets
     DM dm;
 
     PetscCall(TSGetSolution(ts, &X));
-    if (!glee->Y && adapt->glee_use_local == PETSC_TRUE) PetscCall(VecDuplicate(X, &glee->Y)); /*create vector to store previous step global error*/
+    if (glee->Y == NULL && adapt->glee_use_local == PETSC_TRUE) PetscCall(VecDuplicate(X, &glee->Y)); /*create vector to store previous step global error*/
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMGetGlobalVector(dm, &E));
     PetscCall(TSGetTimeError(ts, 0, &E));
@@ -36,7 +36,7 @@ static PetscErrorCode TSAdaptChoose_GLEE(TSAdapt adapt, TS ts, PetscReal h, Pets
   } else {
     /* the method is NOT of GLEE type; use the stantard basic augmented by separate atol and rtol */
     PetscCall(TSGetSolution(ts, &X));
-    if (!glee->Y) PetscCall(VecDuplicate(X, &glee->Y));
+    if (glee->Y == NULL) PetscCall(VecDuplicate(X, &glee->Y));
     Y = glee->Y;
     PetscCall(TSEvaluateStep(ts, order - 1, Y, NULL));
     PetscCall(TSErrorWeightedNorm(ts, X, Y, adapt->wnormtype, &enorm, &enorma, &enormr));

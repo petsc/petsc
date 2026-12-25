@@ -141,7 +141,7 @@ PetscErrorCode MyComputeFunction(SNES snes, Vec x, Vec F, PetscCtx ctx)
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(PetscObjectQuery((PetscObject)dm, "_ex35_J", (PetscObject *)&J));
-  if (!J) {
+  if (J == NULL) {
     PetscCall(DMSetMatType(dm, MATAIJ));
     PetscCall(DMCreateMatrix(dm, &J));
     PetscCall(MatSetDM(J, NULL));

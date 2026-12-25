@@ -44,7 +44,7 @@ static PetscErrorCode TaoLineSearchApply_GPCG(TaoLineSearch ls, Vec x, PetscReal
 
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
   ls->step   = ls->initstep;
-  if (!neP->W2) {
+  if (neP->W2 == NULL) {
     PetscCall(VecDuplicate(x, &neP->W2));
     PetscCall(VecDuplicate(x, &neP->W1));
     PetscCall(VecDuplicate(x, &neP->Gold));

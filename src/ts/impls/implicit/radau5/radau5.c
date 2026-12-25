@@ -23,7 +23,7 @@ static void FVPOL(int *N, double *X, double *Y, double *F, double *RPAR, void *I
   PetscCallAbort(PETSC_COMM_SELF, TSGetDM(ts, &dm));
   PetscCallAbort(PETSC_COMM_SELF, DMGetDMTS(dm, &tsdm));
   PetscCallAbort(PETSC_COMM_SELF, DMTSGetIFunction(dm, &ifunction, NULL));
-  if (!ifunction) {
+  if (ifunction == NULL) {
     PetscCallAbort(PETSC_COMM_SELF, TSComputeRHSFunction(ts, *X, cvode->work, cvode->workf));
   } else { /* If rhsfunction is also set, this computes both parts and scale them to the right-hand side */
     Vec yydot;

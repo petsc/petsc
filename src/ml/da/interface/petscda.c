@@ -212,7 +212,7 @@ PetscErrorCode PetscDACreate(MPI_Comm comm, PetscDA *da_out)
 PetscErrorCode PetscDADestroy(PetscDA *da)
 {
   PetscFunctionBegin;
-  if (!da || !*da) PetscFunctionReturn(PETSC_SUCCESS);
+  if (da == NULL || *da == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*da, PETSCDA_CLASSID, 1);
   if (--((PetscObject)*da)->refct > 0) {
     *da = NULL;
@@ -250,7 +250,7 @@ PetscErrorCode PetscDASetType(PetscDA da, PetscDAType type)
 
   PetscCall(PetscDARegisterAll());
   PetscCall(PetscFunctionListFind(PetscDAList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDA type: %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDA type: %s", type);
 
   PetscTryTypeMethod(da, destroy);
   da->ops->destroy = NULL;
@@ -280,7 +280,7 @@ PetscErrorCode PetscDAGetType(PetscDA da, PetscDAType *type)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
-  if (type) {
+  if (type != NULL) {
     PetscAssertPointer(type, 2);
     *type = ((PetscObject)da)->type_name;
   }
@@ -408,7 +408,7 @@ PetscErrorCode PetscDAView(PetscDA da, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)da), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)da), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(da, 1, viewer, 2);
 
@@ -416,7 +416,7 @@ PetscErrorCode PetscDAView(PetscDA da, PetscViewer viewer)
   if (iascii == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)da), &size));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PetscDA Object: %" PetscInt_FMT " MPI process%s\n", (PetscInt)size, size > 1 ? "es" : ""));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", ((PetscObject)da)->type_name ? ((PetscObject)da)->type_name : "not set"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", ((PetscObject)da)->type_name != NULL ? ((PetscObject)da)->type_name : "not set"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  State size: %" PetscInt_FMT "\n", da->state_size));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Observation size: %" PetscInt_FMT "\n", da->obs_size));
   }
@@ -480,13 +480,13 @@ PetscErrorCode PetscDASetObsErrorVariance(PetscDA da, Vec obs_error_var)
   PetscCheck(da->obs_size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Call PetscDASetSizes() before PetscDASetObsErrorVariance()");
 
   /* Create or update observation error variance vector */
-  if (!da->obs_error_var) PetscCall(VecDuplicate(obs_error_var, &da->obs_error_var));
+  if (da->obs_error_var == NULL) PetscCall(VecDuplicate(obs_error_var, &da->obs_error_var));
   PetscCall(VecCopy(obs_error_var, da->obs_error_var));
 
   /* Create or update observation error covariance matrix R (p x p) as AIJ matrix
      This is currently initialized as a diagonal matrix, but can be used
      for non-diagonal covariance in the future */
-  if (!da->R) {
+  if (da->R == NULL) {
     PetscCall(MatCreate(PetscObjectComm((PetscObject)da), &da->R));
     PetscCall(MatSetSizes(da->R, da->local_obs_size, da->local_obs_size, da->obs_size, da->obs_size));
     PetscCall(MatSetType(da->R, MATAIJ));
@@ -598,9 +598,9 @@ PetscErrorCode PetscDAGetSizes(PetscDA da, PetscInt *state_size, PetscInt *obs_s
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
-  if (state_size) PetscAssertPointer(state_size, 2);
-  if (obs_size) PetscAssertPointer(obs_size, 3);
-  if (state_size) *state_size = da->state_size;
-  if (obs_size) *obs_size = da->obs_size;
+  if (state_size != NULL) PetscAssertPointer(state_size, 2);
+  if (obs_size != NULL) PetscAssertPointer(obs_size, 3);
+  if (state_size != NULL) *state_size = da->state_size;
+  if (obs_size != NULL) *obs_size = da->obs_size;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

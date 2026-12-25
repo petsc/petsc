@@ -22,7 +22,7 @@ PETSC_EXTERN PetscErrorCode DMPlexCheckEGADS_Private(DM dm)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", &modelObj));
-  PetscCheck(modelObj, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Input DM must have attached EGADS Geometry Model");
+  PetscCheck(modelObj != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Input DM must have attached EGADS Geometry Model");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -32,7 +32,7 @@ static PetscErrorCode DMPlexCopyContext_Private(DM dmin, const char name[], DM d
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dmin, name, &obj));
-  if (obj) PetscCall(PetscObjectCompose((PetscObject)dmout, name, obj));
+  if (obj != NULL) PetscCall(PetscObjectCompose((PetscObject)dmout, name, obj));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -163,7 +163,7 @@ PetscErrorCode DMPlexReplace_Internal(DM dm, DM *ndm)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   dm->setupcalled = dmNew->setupcalled;
-  if (!dm->hdr.name) {
+  if (dm->hdr.name == NULL) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)*ndm, &name));
@@ -965,7 +965,7 @@ PetscErrorCode DMPlexCreateBoxSurfaceMesh(MPI_Comm comm, PetscInt dim, const Pet
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
-  PetscCall(DMPlexCreateBoxSurfaceMesh_Internal(*dm, dim, faces ? faces : fac, lower ? lower : low, upper ? upper : upp, interpolate));
+  PetscCall(DMPlexCreateBoxSurfaceMesh_Internal(*dm, dim, faces != NULL ? faces : fac, lower != NULL ? lower : low, upper != NULL ? upper : upp, interpolate));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1044,7 +1044,7 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
   PetscCheck((dim == 2) || (dim == 3), PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "DMPlex box labeling only supports 2D and 3D meshes, received DM of dimension %" PetscInt_FMT, dim);
   // Get Face Sets label
   PetscCall(DMGetLabel(dm, "Face Sets", &label));
-  if (label) PetscCall(DMLabelReset(label));
+  if (label != NULL) PetscCall(DMLabelReset(label));
   else {
     PetscCall(DMCreateLabel(dm, "Face Sets"));
     PetscCall(DMGetLabel(dm, "Face Sets", &label));
@@ -1071,8 +1071,8 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Dimension %" PetscInt_FMT " not supported", dim);
   }
 
-  if (faces_is) PetscCall(ISGetLocalSize(faces_is, &num_face));
-  if (faces_is) PetscCall(ISGetIndices(faces_is, &faces));
+  if (faces_is != NULL) PetscCall(ISGetLocalSize(faces_is, &num_face));
+  if (faces_is != NULL) PetscCall(ISGetIndices(faces_is, &faces));
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetLocalSection(cdm, &csection));
@@ -1147,7 +1147,7 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
     PetscCall(DMSetLabelValue(dm, "Face Sets", face, label_value));
     PetscCall(DMPlexVecRestoreClosure(cdm, csection, coordinates, face, &coords_size, &coords));
   }
-  if (faces_is) PetscCall(ISRestoreIndices(faces_is, &faces));
+  if (faces_is != NULL) PetscCall(ISRestoreIndices(faces_is, &faces));
   PetscCall(ISDestroy(&faces_is));
 
   // Create Isoperiodic SF from newly-created face labels
@@ -1178,11 +1178,11 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
 
       PetscCall(DMGetStratumIS(dm, "Face Sets", face_pairings[dim - 2][d][0], &donor_is));
       PetscCall(DMGetStratumIS(dm, "Face Sets", face_pairings[dim - 2][d][1], &periodic_is));
-      if (donor_is) {
+      if (donor_is != NULL) {
         PetscCall(ISGetLocalSize(donor_is, &num_donor));
         PetscCall(ISGetIndices(donor_is, &donor_faces));
       }
-      if (periodic_is) {
+      if (periodic_is != NULL) {
         PetscCall(ISGetLocalSize(periodic_is, &num_periodic));
         PetscCall(ISGetIndices(periodic_is, &periodic_faces));
       }
@@ -1259,11 +1259,11 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
 
     periodic_sf_index++;
     PetscCall(PetscSFDestroy(&centroidsf));
-    if (donor_is) {
+    if (donor_is != NULL) {
       PetscCall(ISRestoreIndices(donor_is, &donor_faces));
       PetscCall(ISDestroy(&donor_is));
     }
-    if (periodic_is) {
+    if (periodic_is != NULL) {
       PetscCall(ISRestoreIndices(periodic_is, &periodic_faces));
       PetscCall(ISDestroy(&periodic_is));
     }
@@ -1279,7 +1279,7 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
     DMLabel oldFaceSets, newFaceSets;
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMGetLabel(cdm, "Face Sets", &oldFaceSets));
-    if (oldFaceSets) PetscCall(DMRemoveLabelBySelf(cdm, &oldFaceSets, PETSC_FALSE));
+    if (oldFaceSets != NULL) PetscCall(DMRemoveLabelBySelf(cdm, &oldFaceSets, PETSC_FALSE));
     PetscCall(DMLabelDuplicate(label, &newFaceSets));
     PetscCall(DMAddLabel(cdm, newFaceSets));
     PetscCall(DMLabelDestroy(&newFaceSets));
@@ -1497,7 +1497,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Simplex_Internal(DM dm, PetscInt dim, 
     PetscCall(DMPlexCreateBoxSurfaceMesh_Internal(boundary, dim, faces, lower, upper, PETSC_FALSE));
     PetscCall(DMPlexGenerate(boundary, NULL, interpolate, &vol));
     PetscCall(DMGetLabel(vol, "marker", &bdlabel));
-    if (bdlabel) PetscCall(DMPlexLabelComplete(vol, bdlabel));
+    if (bdlabel != NULL) PetscCall(DMPlexLabelComplete(vol, bdlabel));
     PetscCall(DMPlexCopy_Internal(dm, PETSC_TRUE, PETSC_FALSE, vol));
     PetscCall(DMPlexReplace_Internal(dm, &vol));
     PetscCall(DMDestroy(&boundary));
@@ -1624,9 +1624,9 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
           cone[5] = faceL;
           PetscCall(DMPlexSetCone(dm, cell, cone));
           PetscCall(DMPlexSetConeOrientation(dm, cell, ornt));
-          if (bdX != DM_BOUNDARY_NONE && fx == numXEdges - 1 && cutLabel) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
-          if (bdY != DM_BOUNDARY_NONE && fy == numYEdges - 1 && cutLabel) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
-          if (bdZ != DM_BOUNDARY_NONE && fz == numZEdges - 1 && cutLabel) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
+          if (bdX != DM_BOUNDARY_NONE && fx == numXEdges - 1 && cutLabel != NULL) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
+          if (bdY != DM_BOUNDARY_NONE && fy == numYEdges - 1 && cutLabel != NULL) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
+          if (bdZ != DM_BOUNDARY_NONE && fz == numZEdges - 1 && cutLabel != NULL) PetscCall(DMLabelSetValue(cutLabel, cell, 2));
         }
       }
     }
@@ -1717,8 +1717,8 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
               edgeT += numXEdges - 1 - 2 * fx;
               ornt[2] = 0;
             }
-            if (bdX != DM_BOUNDARY_NONE && fx == numXEdges - 1 && cutLabel) PetscCall(DMLabelSetValue(cutLabel, face, 2));
-            if (bdY != DM_BOUNDARY_NONE && fy == numYEdges - 1 && cutLabel) PetscCall(DMLabelSetValue(cutLabel, face, 2));
+            if (bdX != DM_BOUNDARY_NONE && fx == numXEdges - 1 && cutLabel != NULL) PetscCall(DMLabelSetValue(cutLabel, face, 2));
+            if (bdY != DM_BOUNDARY_NONE && fy == numYEdges - 1 && cutLabel != NULL) PetscCall(DMLabelSetValue(cutLabel, face, 2));
           } else {
             /* markers */
             if (bdZ != DM_BOUNDARY_PERIODIC) {
@@ -1806,7 +1806,7 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
                 if (ey == numYEdges - 1) PetscCall(DMSetLabelValue(dm, "marker", cone[1], markerLeft));
               }
             } else {
-              if (vx == 0 && cutLabel) {
+              if (vx == 0 && cutLabel != NULL) {
                 PetscCall(DMLabelSetValue(cutLabel, edge, 1));
                 PetscCall(DMLabelSetValue(cutLabel, cone[0], 1));
                 if (ey == numYEdges - 1) PetscCall(DMLabelSetValue(cutLabel, cone[1], 1));
@@ -1866,7 +1866,7 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
                 if (ex == numXEdges - 1) PetscCall(DMSetLabelValue(dm, "marker", cone[1], markerBottom));
               }
             } else {
-              if (vy == 0 && cutLabel) {
+              if (vy == 0 && cutLabel != NULL) {
                 PetscCall(DMLabelSetValue(cutLabel, edge, 1));
                 PetscCall(DMLabelSetValue(cutLabel, cone[0], 1));
                 if (ex == numXEdges - 1) PetscCall(DMLabelSetValue(cutLabel, cone[1], 1));
@@ -2059,8 +2059,8 @@ PetscErrorCode DMPlexCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool simple
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
-  PetscCall(DMPlexCreateBoxMesh_Internal(*dm, DM_SHAPE_BOX, dim, simplex, faces ? faces : fac, lower ? lower : low, upper ? upper : upp, periodicity ? periodicity : bdt, interpolate));
-  if (periodicity) {
+  PetscCall(DMPlexCreateBoxMesh_Internal(*dm, DM_SHAPE_BOX, dim, simplex, faces != NULL ? faces : fac, lower != NULL ? lower : low, upper != NULL ? upper : upp, periodicity != NULL ? periodicity : bdt, interpolate));
+  if (periodicity != NULL) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(*dm, &cdm));
@@ -2136,14 +2136,14 @@ PetscErrorCode DMPlexCreateWedgeBoxMesh(MPI_Comm comm, const PetscInt faces[], c
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
-  PetscCall(DMPlexCreateWedgeBoxMesh_Internal(*dm, faces ? faces : fac, lower ? lower : low, upper ? upper : upp, periodicity ? periodicity : bdt));
+  PetscCall(DMPlexCreateWedgeBoxMesh_Internal(*dm, faces != NULL ? faces : fac, lower != NULL ? lower : low, upper != NULL ? upper : upp, periodicity != NULL ? periodicity : bdt));
   if (interpolate == PETSC_FALSE) {
     DM udm;
 
     PetscCall(DMPlexUninterpolate(*dm, &udm));
     PetscCall(DMPlexReplace_Internal(*dm, &udm));
   }
-  if (periodicity) PetscCall(DMLocalizeCoordinates(*dm));
+  if (periodicity != NULL) PetscCall(DMLocalizeCoordinates(*dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2518,9 +2518,9 @@ PetscErrorCode DMPlexCreateHypercubicMesh(MPI_Comm comm, PetscInt dim, const Pet
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(PetscMalloc4(dim, &edg, dim, &low, dim, &upp, dim, &bdt));
   for (PetscInt d = 0; d < dim; ++d) {
-    edg[d] = edges ? edges[d] : 1;
-    low[d] = lower ? lower[d] : 0.;
-    upp[d] = upper ? upper[d] : 1.;
+    edg[d] = edges != NULL ? edges[d] : 1;
+    low[d] = lower != NULL ? lower[d] : 0.;
+    upp[d] = upper != NULL ? upper[d] : 1.;
     bdt[d] = DM_BOUNDARY_PERIODIC;
   }
   PetscCall(DMPlexCreateHypercubicMesh_Internal(*dm, dim, low, upp, edg, overlap, bdt));
@@ -2980,7 +2980,7 @@ static PetscErrorCode DMPlexCreateHexCylinderMesh_Internal(DM dm, DMBoundaryType
   PetscCall(DMPlexMarkBoundaryFaces(dm, PETSC_DETERMINE, bdlabel));
   // Remove faces on top and bottom
   PetscCall(DMLabelGetStratumIS(bdlabel, 1, &faceIS));
-  if (faceIS) {
+  if (faceIS != NULL) {
     PetscCall(ISGetLocalSize(faceIS, &Nf));
     PetscCall(ISGetIndices(faceIS, &faces));
     for (PetscInt f = 0; f < Nf; ++f) {
@@ -3869,7 +3869,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
   PetscCheck((layers != 0) ^ (thickness == 0.), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "Layers %" PetscInt_FMT " must be nonzero iff thickness %g is nonzero", layers, (double)thickness);
   switch (tpstype) {
   case DMPLEX_TPS_SCHWARZ_P:
-    PetscCheck(!periodic || (periodic[0] == DM_BOUNDARY_NONE && periodic[1] == DM_BOUNDARY_NONE && periodic[2] == DM_BOUNDARY_NONE), PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Schwarz P does not support periodic meshes");
+    PetscCheck(periodic == NULL || (periodic[0] == DM_BOUNDARY_NONE && periodic[1] == DM_BOUNDARY_NONE && periodic[2] == DM_BOUNDARY_NONE), PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Schwarz P does not support periodic meshes");
     if (rank == 0) {
       PetscInt (*cells)[6][4][4] = NULL; // [junction, junction-face, cell, conn]
       PetscInt  Njunctions = 0, Ncuts = 0, Npipes[3], vcount;
@@ -4196,9 +4196,9 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
                 PetscInt xplus       = (blockidx & 1);
                 PetscInt yplus       = (blockidx & 2) >> 1;
                 PetscInt zplus       = (blockidx & 4) >> 2;
-                PetscInt zcoord      = (periodic && periodic[2] == DM_BOUNDARY_PERIODIC) ? ((k + zplus) % extent[2]) : (k + zplus);
-                PetscInt ycoord      = (periodic && periodic[1] == DM_BOUNDARY_PERIODIC) ? ((j + yplus) % extent[1]) : (j + yplus);
-                PetscInt xcoord      = (periodic && periodic[0] == DM_BOUNDARY_PERIODIC) ? ((i + xplus) % extent[0]) : (i + xplus);
+                PetscInt zcoord      = (periodic != NULL && periodic[2] == DM_BOUNDARY_PERIODIC) ? ((k + zplus) % extent[2]) : (k + zplus);
+                PetscInt ycoord      = (periodic != NULL && periodic[1] == DM_BOUNDARY_PERIODIC) ? ((j + yplus) % extent[1]) : (j + yplus);
+                PetscInt xcoord      = (periodic != NULL && periodic[0] == DM_BOUNDARY_PERIODIC) ? ((i + xplus) % extent[0]) : (i + xplus);
                 PetscInt vert        = ((zcoord * extentPlus[1] + ycoord) * extentPlus[0] + xcoord) * 56 + patternvert;
 
                 cells[(k * extent[1] + j) * extent[0] + i][f][v] = vert;
@@ -4249,7 +4249,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
           const PetscReal *evCoords[] = {&vtxCoords[3 * ev[0]], &vtxCoords[3 * ev[1]]};
 
           for (PetscInt d = 0; d < 3; d++) {
-            if (!periodic || periodic[0] != DM_BOUNDARY_PERIODIC) {
+            if (periodic == NULL || periodic[0] != DM_BOUNDARY_PERIODIC) {
               if (evCoords[0][d] == 0. && evCoords[1][d] == 0.) numEdges++;
               if (evCoords[0][d] == 2. * extent[d] && evCoords[1][d] == 2. * extent[d]) numEdges++;
             }
@@ -4264,7 +4264,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
           const PetscReal *evCoords[] = {&vtxCoords[3 * ev[0]], &vtxCoords[3 * ev[1]]};
 
           for (PetscInt d = 0; d < 3; d++) {
-            if (!periodic || periodic[d] != DM_BOUNDARY_PERIODIC) {
+            if (periodic == NULL || periodic[d] != DM_BOUNDARY_PERIODIC) {
               if (evCoords[0][d] == 0. && evCoords[1][d] == 0.) {
                 edges[edge][0]   = ev[0];
                 edges[edge][1]   = ev[1];
@@ -4317,7 +4317,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, 0, NULL, &pdm));
-    if (pdm) PetscCall(DMPlexReplace_Internal(dm, &pdm));
+    if (pdm != NULL) PetscCall(DMPlexReplace_Internal(dm, &pdm));
     // Do not auto-distribute again
     PetscCall(DMPlexDistributeSetDefault(dm, PETSC_FALSE));
   }
@@ -4961,11 +4961,11 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
     PetscCall(PetscStrchr(filename, ':', &strname));
-    PetscCheck(strname, comm, PETSC_ERR_ARG_WRONG, "File contents must have the form \"ext:string_name\", not %s", filename);
+    PetscCheck(strname != NULL, comm, PETSC_ERR_ARG_WRONG, "File contents must have the form \"ext:string_name\", not %s", filename);
     strname[0] = '\0';
     ++strname;
     PetscCall(PetscDLSym(NULL, strname, (void **)&contents));
-    PetscCheck(contents, comm, PETSC_ERR_ARG_WRONG, "Could not locate mesh string %s", strname);
+    PetscCheck(contents != NULL, comm, PETSC_ERR_ARG_WRONG, "Could not locate mesh string %s", strname);
     PetscCall(PetscGetTmp(comm, tmpdir, PETSC_MAX_PATH_LEN));
     PetscCall(PetscStrlcat(tmpdir, "/meshXXXXXX", PETSC_MAX_PATH_LEN));
     PetscCall(PetscMkdtemp(tmpdir));
@@ -5147,7 +5147,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     }
   }
   PetscCall(DMPlexSetRefinementUniform(dm, PETSC_TRUE));
-  if (!((PetscObject)dm)->name && nameflg == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)dm, plexname));
+  if (((PetscObject)dm)->name == NULL && nameflg == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)dm, plexname));
   if (orient == PETSC_TRUE) PetscCall(DMPlexOrient(dm));
   // Allow label creation
   PetscCall(PetscOptionsFindPairPrefix_Private(NULL, ((PetscObject)dm)->prefix, "-dm_plex_label_", &option, NULL, &flg));
@@ -5184,7 +5184,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
 
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
     PetscCall(PetscStrstr(option, opt, &suffix));
-    PetscCheck(suffix, comm, PETSC_ERR_PLIB, "Unexpected option name '%s'", option);
+    PetscCheck(suffix != NULL, comm, PETSC_ERR_PLIB, "Unexpected option name '%s'", option);
     PetscCall(PetscStrncpy(name, suffix + (sizeof(opt) - 1), sizeof(name)));
     PetscCall(PetscStrlen(name, &len));
     if (name[len - 1] == '0') Nl = 10;
@@ -5192,7 +5192,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       if (l > 0) name[len - 1] = (char)('0' + l);
       fulloption[0] = 0;
       PetscCall(PetscStrlcat(fulloption, "-", sizeof(fulloption)));
-      if (((PetscObject)dm)->prefix) PetscCall(PetscStrlcat(fulloption, ((PetscObject)dm)->prefix, sizeof(fulloption)));
+      if (((PetscObject)dm)->prefix != NULL) PetscCall(PetscStrlcat(fulloption, ((PetscObject)dm)->prefix, sizeof(fulloption)));
       PetscCall(PetscStrlcat(fulloption, opt, sizeof(fulloption)));
       PetscCall(PetscStrlcat(fulloption, name, sizeof(fulloption)));
       n = 1024;
@@ -5329,7 +5329,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
     ((DM_Plex *)dm->data)->numOvLabels = numOvLabels;
     for (l = 0; l < numOvLabels; ++l) {
       PetscCall(DMGetLabel(dm, ovLabelNames[l], &((DM_Plex *)dm->data)->ovLabels[l]));
-      PetscCheck(((DM_Plex *)dm->data)->ovLabels[l], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovLabelNames[l]);
+      PetscCheck(((DM_Plex *)dm->data)->ovLabels[l] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovLabelNames[l]);
       PetscCall(PetscFree(ovLabelNames[l]));
     }
     PetscCall(PetscOptionsIntArray("-dm_distribute_overlap_values", "List of overlap label values", "DMPlexDistribute", ((DM_Plex *)dm->data)->ovValues, &numOvValues, &flg));
@@ -5341,7 +5341,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
     ((DM_Plex *)dm->data)->numOvExLabels = numOvExLabels;
     for (l = 0; l < numOvExLabels; ++l) {
       PetscCall(DMGetLabel(dm, ovExLabelNames[l], &((DM_Plex *)dm->data)->ovExLabels[l]));
-      PetscCheck(((DM_Plex *)dm->data)->ovExLabels[l], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovExLabelNames[l]);
+      PetscCheck(((DM_Plex *)dm->data)->ovExLabels[l] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovExLabelNames[l]);
       PetscCall(PetscFree(ovExLabelNames[l]));
     }
     PetscCall(PetscOptionsIntArray("-dm_distribute_overlap_exclude_values", "List of overlap exclude label values", "DMPlexDistribute", ((DM_Plex *)dm->data)->ovExValues, &numOvExValues, &flg));
@@ -5445,7 +5445,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(DMRefine(dm, PetscObjectComm((PetscObject)dm), &rdm));
     PetscCall(DMPlexReplace_Internal(dm, &rdm));
     PetscCall(DMSetFromOptions_NonRefinement_Plex(dm, PetscOptionsObject));
-    if (coordFunc && remap == PETSC_TRUE) {
+    if (coordFunc != NULL && remap == PETSC_TRUE) {
       PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
       PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
     }
@@ -5495,7 +5495,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(PetscOptionsBool("-dm_plex_partition_balance", "Attempt to evenly divide points on partition boundary between processes", "DMPlexSetPartitionBalance", use_partition_balance, &use_partition_balance, &flg));
     if (flg == PETSC_TRUE) PetscCall(DMPlexSetPartitionBalance(dm, use_partition_balance));
     PetscCall(DMPlexDistribute(dm, overlap, &sfMigration, &pdm));
-    if (pdm) {
+    if (pdm != NULL) {
       // Delete the local section to force the existing one to be rebuilt with the distributed DM
       PetscCall(DMSetLocalSection(dm, pdm->localSection));
       PetscCall(DMPlexReplace_Internal(dm, &pdm));
@@ -5538,7 +5538,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
 
       PetscCall(DMPlexCreateCoordinateSpace(dm, degree, PETSC_FALSE, PETSC_TRUE));
       PetscCall(DMPlexGetCoordinateMap(dm, &coordFunc));
-      if (coordFunc) {
+      if (coordFunc != NULL) {
         PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
         PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
       }
@@ -5582,7 +5582,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     size_t     len;
 
     PetscCall(PetscStrstr(option, opt, &suffix));
-    PetscCheck(suffix, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Unexpected option name '%s'", option);
+    PetscCheck(suffix != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Unexpected option name '%s'", option);
     PetscCall(PetscStrncpy(name, suffix + (sizeof(opt) - 1), sizeof(name)));
     PetscCall(PetscStrlen(name, &len));
     if (name[len - 1] == '0') Nl = 10;
@@ -5590,7 +5590,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       if (l > 0) name[len - 1] = (char)('0' + l);
       fulloption[0] = 0;
       PetscCall(PetscStrlcat(fulloption, "-", sizeof(fulloption)));
-      if (((PetscObject)dm)->prefix) PetscCall(PetscStrlcat(fulloption, ((PetscObject)dm)->prefix, sizeof(fulloption)));
+      if (((PetscObject)dm)->prefix != NULL) PetscCall(PetscStrlcat(fulloption, ((PetscObject)dm)->prefix, sizeof(fulloption)));
       PetscCall(PetscStrlcat(fulloption, opt, sizeof(fulloption)));
       PetscCall(PetscStrlcat(fulloption, name, sizeof(fulloption)));
       n = 1024;
@@ -5645,7 +5645,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       PetscCall(DMPlexReplace_Internal(dm, &rdm));
       PetscCall(DMSetFromOptions_NonRefinement_Plex(dm, PetscOptionsObject));
       PetscCall(DMPlexGetCoordinateMap(dm, &coordFunc));
-      if (coordFunc && remap == PETSC_TRUE) {
+      if (coordFunc != NULL && remap == PETSC_TRUE) {
         PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
         PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
       }
@@ -5676,7 +5676,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       /* Total hack since we do not pass in a pointer */
       PetscCall(DMPlexReplace_Internal(dm, &cdm));
       PetscCall(DMSetFromOptions_NonRefinement_Plex(dm, PetscOptionsObject));
-      if (coordFunc) {
+      if (coordFunc != NULL) {
         PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
         PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
       }
@@ -5904,7 +5904,7 @@ static PetscErrorCode DMGetNeighbors_Plex(DM dm, PetscInt *nranks, const PetscMP
 
   PetscFunctionBegin;
   PetscCall(DMGetPointSF(dm, &sf));
-  if (!data->neighbors) {
+  if (data->neighbors == NULL) {
     PetscCall(PetscSFSetUp(sf));
     PetscCall(PetscSFGetRootRanks(sf, &njranks, &jranks, NULL, NULL, NULL));
     PetscCall(PetscSFGetLeafRanks(sf, &niranks, &iranks, NULL, NULL));
@@ -5916,8 +5916,8 @@ static PetscErrorCode DMGetNeighbors_Plex(DM dm, PetscInt *nranks, const PetscMP
     /* The following cast should never fail: can't have more neighbors than PETSC_MPI_INT_MAX */
     PetscCall(PetscMPIIntCast(n, data->neighbors));
   }
-  if (nranks) *nranks = data->neighbors[0];
-  if (ranks) {
+  if (nranks != NULL) *nranks = data->neighbors[0];
+  if (ranks != NULL) {
     if (data->neighbors[0]) *ranks = data->neighbors + 1;
     else *ranks = NULL;
   }
@@ -6246,10 +6246,10 @@ PetscErrorCode DMPlexBuildFromCellListParallel(DM dm, PetscInt numCells, PetscIn
   PetscCall(PetscLayoutSetBlockSize(layout, 1));
   PetscCall(PetscSFCreateByMatchingIndices(layout, numVerticesAdj, verticesAdj, NULL, numCells, numVerticesAdj, verticesAdj, NULL, numCells, vertexSF, &sfPoint));
   PetscCall(PetscLayoutDestroy(&layout));
-  if (verticesAdjSaved) *verticesAdjSaved = verticesAdj;
+  if (verticesAdjSaved != NULL) *verticesAdjSaved = verticesAdj;
   else PetscCall(PetscFree(verticesAdj));
   PetscCall(PetscObjectSetName((PetscObject)sfPoint, "point SF"));
-  if (dm->sf) {
+  if (dm->sf != NULL) {
     const char *prefix;
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm->sf, &prefix));
@@ -6257,7 +6257,7 @@ PetscErrorCode DMPlexBuildFromCellListParallel(DM dm, PetscInt numCells, PetscIn
   }
   PetscCall(DMSetPointSF(dm, sfPoint));
   PetscCall(PetscSFDestroy(&sfPoint));
-  if (vertexSF) PetscCall(PetscObjectSetName((PetscObject)*vertexSF, "Vertex Ownership SF"));
+  if (vertexSF != NULL) PetscCall(PetscObjectSetName((PetscObject)*vertexSF, "Vertex Ownership SF"));
   /* Fill in the rest of the topology structure */
   PetscCall(DMPlexSymmetrize(dm));
   PetscCall(DMPlexStratify(dm));
@@ -6405,10 +6405,10 @@ PetscErrorCode DMPlexBuildFromCellSectionParallel(DM dm, PetscInt numCells, Pets
   PetscCall(PetscLayoutSetBlockSize(layout, 1));
   PetscCall(PetscSFCreateByMatchingIndices(layout, numVerticesAdj, verticesAdj, NULL, numCells, numVerticesAdj, verticesAdj, NULL, numCells, vertexSF, &sfPoint));
   PetscCall(PetscLayoutDestroy(&layout));
-  if (verticesAdjSaved) *verticesAdjSaved = verticesAdj;
+  if (verticesAdjSaved != NULL) *verticesAdjSaved = verticesAdj;
   else PetscCall(PetscFree(verticesAdj));
   PetscCall(PetscObjectSetName((PetscObject)sfPoint, "point SF"));
-  if (dm->sf) {
+  if (dm->sf != NULL) {
     const char *prefix;
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm->sf, &prefix));
@@ -6416,7 +6416,7 @@ PetscErrorCode DMPlexBuildFromCellSectionParallel(DM dm, PetscInt numCells, Pets
   }
   PetscCall(DMSetPointSF(dm, sfPoint));
   PetscCall(PetscSFDestroy(&sfPoint));
-  if (vertexSF) PetscCall(PetscObjectSetName((PetscObject)*vertexSF, "Vertex Ownership SF"));
+  if (vertexSF != NULL) PetscCall(PetscObjectSetName((PetscObject)*vertexSF, "Vertex Ownership SF"));
   /* Fill in the rest of the topology structure */
   PetscCall(DMPlexSymmetrize(dm));
   PetscCall(DMPlexStratify(dm));
@@ -6559,7 +6559,7 @@ PetscErrorCode DMPlexCreateFromCellListParallelPetsc(MPI_Comm comm, PetscInt dim
     *dm = idm;
   }
   PetscCall(DMPlexBuildCoordinatesFromCellListParallel(*dm, spaceDim, sfVert, vertexCoords));
-  if (vertexSF) *vertexSF = sfVert;
+  if (vertexSF != NULL) *vertexSF = sfVert;
   else PetscCall(PetscSFDestroy(&sfVert));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -6620,7 +6620,7 @@ PetscErrorCode DMPlexCreateFromCellSectionParallel(MPI_Comm comm, PetscInt dim, 
     *dm = idm;
   }
   PetscCall(DMPlexBuildCoordinatesFromCellListParallel(*dm, spaceDim, sfVert, vertexCoords));
-  if (vertexSF) *vertexSF = sfVert;
+  if (vertexSF != NULL) *vertexSF = sfVert;
   else PetscCall(PetscSFDestroy(&sfVert));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -6902,7 +6902,7 @@ PetscErrorCode DMPlexCreateFromDAG(DM dm, PetscInt depth, const PetscInt numPoin
   PetscCall(VecSetSizes(coordinates, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetBlockSize(coordinates, PetscMax(dimEmbed, 1)));
   PetscCall(VecSetType(coordinates, VECSTANDARD));
-  if (vertexCoords) {
+  if (vertexCoords != NULL) {
     PetscCall(VecGetArray(coordinates, &coords));
     for (v = 0; v < numPoints[0]; ++v) {
       PetscInt off;
@@ -7523,7 +7523,7 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
 
   PetscFunctionBegin;
   PetscAssertPointer(filename, 2);
-  if (plexname) PetscAssertPointer(plexname, 3);
+  if (plexname != NULL) PetscAssertPointer(plexname, 3);
   PetscAssertPointer(dm, 5);
   PetscCall(DMInitializePackage());
   PetscCall(PetscLogEventBegin(DMPLEX_CreateFromFile, 0, 0, 0, 0));

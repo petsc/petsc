@@ -38,7 +38,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
   PetscCall(MatMPIAdjCreateNonemptySubcommMat(amat, &pmat));
   PetscCallMPI(MPI_Barrier(PetscObjectComm((PetscObject)part)));
 
-  if (pmat) {
+  if (pmat != NULL) {
     MPI_Comm    pcomm, comm;
     Mat_MPIAdj *adj     = (Mat_MPIAdj *)pmat->data;
     PetscInt   *vtxdist = pmat->rmap->range;
@@ -70,9 +70,9 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
       PetscCall(ISDestroy(partitioning));
     }
 
-    if (adj->values && part->use_edge_weights == PETSC_TRUE && !part->vertex_weights) wgtflag = 1;
-    if (part->vertex_weights && !adj->values) wgtflag = 2;
-    if (part->vertex_weights && adj->values && part->use_edge_weights == PETSC_TRUE) wgtflag = 3;
+    if (adj->values != NULL && part->use_edge_weights == PETSC_TRUE && part->vertex_weights == NULL) wgtflag = 1;
+    if (part->vertex_weights != NULL && adj->values == NULL) wgtflag = 2;
+    if (part->vertex_weights != NULL && adj->values != NULL && part->use_edge_weights == PETSC_TRUE) wgtflag = 3;
 
     if (PetscLogPrintInfo == PETSC_TRUE) {
       itmp             = pmetis->printout;
@@ -81,7 +81,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     PetscCall(PetscMalloc1(ncon * nparts, &tpwgts));
     for (i = 0; i < ncon; i++) {
       for (j = 0; j < nparts; j++) {
-        if (part->part_weights) {
+        if (part->part_weights != NULL) {
           tpwgts[i * nparts + j] = (real_t)part->part_weights[i * nparts + j];
         } else {
           tpwgts[i * nparts + j] = (real_t)1. / nparts;

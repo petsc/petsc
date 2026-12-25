@@ -38,7 +38,7 @@ PetscErrorCode SNESVISetComputeVariableBounds(SNES snes, PetscErrorCode (*comput
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESVISetComputeVariableBounds_C", &f));
-  if (f) PetscUseMethod(snes, "SNESVISetComputeVariableBounds_C", (SNES, PetscErrorCode (*)(SNES, Vec, Vec)), (snes, compute));
+  if (f != NULL) PetscUseMethod(snes, "SNESVISetComputeVariableBounds_C", (SNES, PetscErrorCode (*)(SNES, Vec, Vec)), (snes, compute));
   else PetscCall(SNESVISetComputeVariableBounds_VI(snes, compute));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -434,17 +434,17 @@ PetscErrorCode SNESSetUp_VI(SNES snes)
   PetscCall(SNESSetWorkVecs(snes, 1));
   PetscCall(SNESSetUpMatrices(snes));
 
-  if (!snes->ops->computevariablebounds && snes->dm) {
+  if (snes->ops->computevariablebounds == NULL && snes->dm != NULL) {
     PetscBool flag;
     PetscCall(DMHasVariableBounds(snes->dm, &flag));
     if (flag == PETSC_TRUE) snes->ops->computevariablebounds = SNESVIDMComputeVariableBounds;
   }
   if (snes->usersetbounds == PETSC_FALSE) {
-    if (snes->ops->computevariablebounds) {
-      if (!snes->xl) PetscCall(VecDuplicate(snes->work[0], &snes->xl));
-      if (!snes->xu) PetscCall(VecDuplicate(snes->work[0], &snes->xu));
+    if (snes->ops->computevariablebounds != NULL) {
+      if (snes->xl == NULL) PetscCall(VecDuplicate(snes->work[0], &snes->xl));
+      if (snes->xu == NULL) PetscCall(VecDuplicate(snes->work[0], &snes->xu));
       PetscUseTypeMethod(snes, computevariablebounds, snes->xl, snes->xu);
-    } else if (!snes->xl && !snes->xu) {
+    } else if (snes->xl == NULL && snes->xu == NULL) {
       /* If the lower and upper bound on variables are not set, set it to -Inf and Inf */
       PetscCall(VecDuplicate(snes->work[0], &snes->xl));
       PetscCall(VecSet(snes->xl, PETSC_NINFINITY));
@@ -525,7 +525,7 @@ PetscErrorCode SNESVISetVariableBounds(SNES snes, Vec xl, Vec xu)
   PetscValidHeaderSpecific(xl, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(xu, VEC_CLASSID, 3);
   PetscCall(PetscObjectQueryFunction((PetscObject)snes, "SNESVISetVariableBounds_C", &f));
-  if (f) PetscUseMethod(snes, "SNESVISetVariableBounds_C", (SNES, Vec, Vec), (snes, xl, xu));
+  if (f != NULL) PetscUseMethod(snes, "SNESVISetVariableBounds_C", (SNES, Vec, Vec), (snes, xl, xu));
   else PetscCall(SNESVISetVariableBounds_VI(snes, xl, xu));
   snes->usersetbounds = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -538,7 +538,7 @@ PetscErrorCode SNESVISetVariableBounds_VI(SNES snes, Vec xl, Vec xu)
 
   PetscFunctionBegin;
   PetscCall(SNESGetFunction(snes, &snes->vec_func, NULL, NULL));
-  PetscCheck(snes->vec_func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
+  PetscCheck(snes->vec_func != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
   {
     PetscInt xlN, xuN, N;
     PetscCall(VecGetSize(xl, &xlN));
@@ -585,8 +585,8 @@ PetscErrorCode SNESVIGetVariableBounds(SNES snes, Vec *xl, Vec *xu)
 {
   PetscFunctionBegin;
   PetscCheck(snes->usersetbounds == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must set SNESVI bounds before calling SNESVIGetVariableBounds()");
-  if (xl) *xl = snes->xl;
-  if (xu) *xu = snes->xu;
+  if (xl != NULL) *xl = snes->xl;
+  if (xu != NULL) *xu = snes->xu;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

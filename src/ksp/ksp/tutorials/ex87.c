@@ -224,10 +224,10 @@ PetscErrorCode MatAndISLoad(const char *prefix, const char *identifier, Mat A, I
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, name, FILE_MODE_READ, &viewer));
   PetscCall(ISCreate(PETSC_COMM_WORLD, &sizes));
   PetscCall(ISLoad(sizes, viewer));
-  PetscCall(ISSetBlockSize(sizes, is && aux ? 5 : 4)); /* not mandatory but useful to check for proper sizes */
+  PetscCall(ISSetBlockSize(sizes, is != NULL && aux != NULL ? 5 : 4)); /* not mandatory but useful to check for proper sizes */
   PetscCall(ISGetIndices(sizes, &idx));
   PetscCall(MatSetSizes(A, idx[0], idx[1], idx[2], idx[3]));
-  if (is && aux) {
+  if (is != NULL && aux != NULL) {
     PetscCall(MatCreate(PETSC_COMM_WORLD, tmp));
     PetscCall(MatSetSizes(tmp[0], idx[4], idx[4], PETSC_DETERMINE, PETSC_DETERMINE));
     PetscCall(MatSetUp(tmp[0]));
@@ -239,7 +239,7 @@ PetscErrorCode MatAndISLoad(const char *prefix, const char *identifier, Mat A, I
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, name, FILE_MODE_READ, &viewer));
   PetscCall(MatLoad(A, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
-  if (is && aux) {
+  if (is != NULL && aux != NULL) {
     PetscCall(ISCreate(PETSC_COMM_WORLD, &sizes));
     PetscCall(MatGetLayouts(tmp[0], &map, NULL));
     PetscCall(ISSetLayout(sizes, map));

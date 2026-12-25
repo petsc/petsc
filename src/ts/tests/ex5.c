@@ -305,7 +305,7 @@ int main(int argc, char **argv)
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prune_jacobian", &prunejacobian, NULL));
   PetscCall(TSSetFromOptions(ts));
-  if (prunejacobian == PETSC_TRUE && matfdcoloring) {
+  if (prunejacobian == PETSC_TRUE && matfdcoloring != NULL) {
     PetscRandom rctx;
     Vec         Tdot;
     /* Compute the Jacobian with randomized vector values to capture the sparsity pattern for coloring */
@@ -499,7 +499,7 @@ PetscErrorCode readinput(struct in *put)
 
   PetscFunctionBeginUser;
   ifp = fopen("ex5_control.txt", "r");
-  PetscCheck(ifp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open input file");
+  PetscCheck(ifp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open input file");
   for (i = 0; i < 110; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Ts = tmp;

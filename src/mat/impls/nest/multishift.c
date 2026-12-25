@@ -21,7 +21,7 @@ PetscErrorCode MatMultiShiftBuildShiftedMatrix_Internal(Mat K, PetscScalar sigma
   PetscFunctionBegin;
   if (explicitmat == PETSC_TRUE) {
     PetscCall(MatDuplicate(K, MAT_COPY_VALUES, G));
-    if (M) PetscCall(MatAXPY(*G, sigma, M, str));
+    if (M != NULL) PetscCall(MatAXPY(*G, sigma, M, str));
     else PetscCall(MatShift(*G, sigma));
   } else {
     PetscInt Mk, Nk, mk, nk;
@@ -32,10 +32,10 @@ PetscErrorCode MatMultiShiftBuildShiftedMatrix_Internal(Mat K, PetscScalar sigma
     PetscCall(MatSetSizes(*G, mk, nk, Mk, Nk));
     PetscCall(MatSetType(*G, MATCOMPOSITE));
     PetscCall(MatCompositeAddMat(*G, K));
-    if (M) PetscCall(MatCompositeAddMat(*G, M));
+    if (M != NULL) PetscCall(MatCompositeAddMat(*G, M));
     PetscCall(MatAssemblyBegin(*G, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*G, MAT_FINAL_ASSEMBLY));
-    if (M) {
+    if (M != NULL) {
       scal[1] = sigma;
       PetscCall(MatCompositeSetScalings(*G, scal));
     } else PetscCall(MatShift(*G, sigma));
@@ -49,7 +49,7 @@ static PetscErrorCode BuildScaledMatrix(Mat K, PetscScalar sigma, Mat M, PetscBo
 {
   PetscFunctionBegin;
   if (explicitmat == PETSC_TRUE) {
-    if (M) {
+    if (M != NULL) {
       PetscCall(MatDuplicate(M, MAT_COPY_VALUES, G));
       PetscCall(MatScale(*G, sigma));
     } else { // M=I
@@ -62,7 +62,7 @@ static PetscErrorCode BuildScaledMatrix(Mat K, PetscScalar sigma, Mat M, PetscBo
 
     PetscCall(MatGetSize(K, &Mk, &Nk));
     PetscCall(MatGetLocalSize(K, &mk, &nk));
-    if (M) {
+    if (M != NULL) {
       PetscCall(MatCreate(PetscObjectComm((PetscObject)K), G));
       PetscCall(MatSetSizes(*G, mk, nk, Mk, Nk));
       PetscCall(MatSetType(*G, MATCOMPOSITE));
@@ -128,8 +128,8 @@ PetscErrorCode MatCreateNestFromMultipleShifts(Mat K, PetscInt nshift, const Pet
   PetscValidHeaderSpecific(K, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveInt(K, nshift, 2);
   PetscAssertPointer(sigma, 3);
-  if (sigma_imaginary) PetscAssertPointer(sigma_imaginary, 4);
-  if (M) PetscValidHeaderSpecific(M, MAT_CLASSID, 5);
+  if (sigma_imaginary != NULL) PetscAssertPointer(sigma_imaginary, 4);
+  if (M != NULL) PetscValidHeaderSpecific(M, MAT_CLASSID, 5);
   PetscValidLogicalCollectiveBool(K, explicitmat, 6);
   PetscValidLogicalCollectiveEnum(K, str, 7);
   PetscAssertPointer(A, 8);
@@ -155,7 +155,7 @@ PetscErrorCode MatCreateNestFromMultipleShifts(Mat K, PetscInt nshift, const Pet
 #else
     mctx->sigma[i] = sigma[i];
     PetscCall(MatMultiShiftBuildShiftedMatrix_Internal(K, mctx->sigma[i], M, str, explicitmat, mats + i + i * nshift));
-    if (sigma_imaginary && sigma_imaginary[i] != 0.0) {
+    if (sigma_imaginary != NULL && sigma_imaginary[i] != 0.0) {
       PetscCheck(i < nshift - 1, PetscObjectComm((PetscObject)K), PETSC_ERR_ARG_WRONG, "The last shift of the array is complex; shifts must come in complex-conjugate pairs");
       PetscCheck(sigma[i + 1] == sigma[i] && sigma_imaginary[i + 1] == -sigma_imaginary[i], PetscObjectComm((PetscObject)K), PETSC_ERR_ARG_WRONG, "The shifts must either be real or form a (consecutive) complex-conjugate pair");
       mctx->sigma[i + 1] = sigma_imaginary[i];
@@ -216,12 +216,12 @@ PetscErrorCode MatCreateVecNestFromMultipleShifts(Mat A, Vec v, Vec *vout)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (v) PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
+  if (v != NULL) PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
   PetscAssertPointer(vout, 3);
   MatCheckMultiShift(A, &mctx);
 
   PetscCall(MatCreateVecs(A, NULL, vout));
-  if (v)
+  if (v != NULL)
     for (i = 0; i < mctx->nshift; i++) {
       PetscCall(VecNestSetSubVec(*vout, i, v));
       if (!PetscDefined(USE_COMPLEX) && mctx->cmplx[i] == PETSC_TRUE) i++; // complex shift, leave a zero block since b is real

@@ -241,7 +241,7 @@ void InvertTensor(PetscScalar *t, PetscScalar *ti, PetscReal *dett)
   const PetscScalar i   = t[8];
   const PetscReal   det = PetscRealPart(a * (e * i - f * h) - b * (i * d - f * g) + c * (d * h - e * g));
   const PetscReal   di  = 1. / det;
-  if (ti) {
+  if (ti != NULL) {
     const PetscScalar A  = (e * i - f * h);
     const PetscScalar B  = -(d * i - f * g);
     const PetscScalar C  = (d * h - e * g);
@@ -261,7 +261,7 @@ void InvertTensor(PetscScalar *t, PetscScalar *ti, PetscReal *dett)
     ti[7]                = di * F;
     ti[8]                = di * II;
   }
-  if (dett) *dett = det;
+  if (dett != NULL) *dett = det;
 }
 
 void TensorTensor(PetscScalar *a, PetscScalar *b, PetscScalar *c)
@@ -480,15 +480,15 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
   PetscReal   scl;
   PetscInt    i, j, k, l, ii, jj, kk, ll, qi, qj, qk, m;
 
-  if (ej)
+  if (ej != NULL)
     for (i = 0; i < NPB * NPB; i++) ej[i] = 0.;
-  if (ef)
+  if (ef != NULL)
     for (i = 0; i < NEB; i++) {
       ef[i][0] = 0.;
       ef[i][1] = 0.;
       ef[i][2] = 0.;
     }
-  if (eq)
+  if (eq != NULL)
     for (i = 0; i < NEB; i++) {
       eq[i][0] = 0.;
       eq[i][1] = 0.;
@@ -504,7 +504,7 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
         DeformationGradient(ex, qi, qj, qk, invJ, F);
         SaintVenantKirchoff(user->lambda, user->mu, F, S);
         /* form the function */
-        if (ef) {
+        if (ef != NULL) {
           TensorTensor(F, S, FS);
           for (kk = 0; kk < NB; kk++) {
             for (jj = 0; jj < NB; jj++) {
@@ -520,7 +520,7 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
             }
           }
         }
-        if (eq) {
+        if (eq != NULL) {
           for (kk = 0; kk < NB; kk++) {
             for (jj = 0; jj < NB; jj++) {
               for (ii = 0; ii < NB; ii++) {
@@ -533,7 +533,7 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
           }
         }
         /* form the jacobian */
-        if (ej) {
+        if (ej != NULL) {
           /* loop over trialfunctions */
           for (k = 0; k < NB; k++) {
             for (j = 0; j < NB; j++) {

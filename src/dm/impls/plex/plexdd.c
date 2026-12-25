@@ -10,7 +10,7 @@ static PetscErrorCode DMTransferMaterialParameters(DM dm, PetscSF sf, DM odm)
   PetscFunctionBegin;
   /* TODO handle regions? */
   PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &A));
-  if (A) {
+  if (A != NULL) {
     DM           dmAux, ocdm, odmAux;
     Vec          oA, oAt;
     PetscSection sec, osec;
@@ -22,7 +22,7 @@ static PetscErrorCode DMTransferMaterialParameters(DM dm, PetscSF sf, DM odm)
     PetscCall(DMCopyDisc(dmAux, odmAux));
 
     PetscCall(DMGetLocalSection(dmAux, &sec));
-    if (sf) {
+    if (sf != NULL) {
       PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)sec), &osec));
       PetscCall(VecCreate(PetscObjectComm((PetscObject)A), &oAt));
       PetscCall(DMPlexDistributeField(dmAux, sf, sec, A, osec, oAt));
@@ -60,11 +60,11 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
 
   PetscFunctionBegin;
   n = 1;
-  if (nsub) *nsub = n;
-  if (names) PetscCall(PetscCalloc1(n, names));
-  if (innerises) PetscCall(PetscCalloc1(n, innerises));
-  if (outerises) PetscCall(PetscCalloc1(n, outerises));
-  if (dms) PetscCall(PetscCalloc1(n, dms));
+  if (nsub != NULL) *nsub = n;
+  if (names != NULL) PetscCall(PetscCalloc1(n, names));
+  if (innerises != NULL) PetscCall(PetscCalloc1(n, innerises));
+  if (outerises != NULL) PetscCall(PetscCalloc1(n, outerises));
+  if (dms != NULL) PetscCall(PetscCalloc1(n, dms));
 
   PetscObjectOptionsBegin((PetscObject)dm);
   PetscCall(PetscOptionsBoundedInt("-dm_plex_dd_overlap", "The size of the overlap halo for the subdomains", "DMCreateDomainDecomposition", ddovl, &ddovl, NULL, 0));
@@ -72,8 +72,8 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
 
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_plex_dd_dm_view"));
   PetscCall(DMPlexDistributeOverlap_Internal(dm, ddovl + 1, PETSC_COMM_SELF, oname, &migrationSF, &odm));
-  if (!odm) PetscCall(DMClone(dm, &odm));
-  if (migrationSF) PetscCall(PetscSFViewFromOptions(migrationSF, (PetscObject)dm, "-dm_plex_dd_sf_view"));
+  if (odm == NULL) PetscCall(DMClone(dm, &odm));
+  if (migrationSF != NULL) PetscCall(PetscSFViewFromOptions(migrationSF, (PetscObject)dm, "-dm_plex_dd_sf_view"));
 
   PetscCall(DMPlexGetMaxProjectionHeight(dm, &mh));
   PetscCall(DMPlexSetMaxProjectionHeight(odm, mh));
@@ -84,10 +84,10 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
      Not sure what to do here */
   /* PetscCall(DMCopyDisc(dm, odm)); */
   PetscCall(DMGetDS(odm, &ds));
-  if (!ds) {
+  if (ds == NULL) {
     PetscCall(DMGetLocalSection(dm, &sec));
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)odm), &tsec));
-    if (migrationSF) {
+    if (migrationSF != NULL) {
       PetscCall(PetscSFDistributeSection(migrationSF, sec, NULL, tsec));
     } else {
       PetscCall(PetscSectionCopy(sec, tsec));
@@ -159,7 +159,7 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
   PetscCall(PetscSFBcastEnd(sectionSF, MPIU_INT, gidxs, lidxs, MPI_REPLACE));
   PetscCall(ISRestoreIndices(gi_is, (const PetscInt **)&gidxs));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), nl, lidxs, PETSC_OWN_POINTER, &lis));
-  if (migrationSF) {
+  if (migrationSF != NULL) {
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)odm), &tsec));
     PetscCall(DMPlexDistributeFieldIS(dm, migrationSF, sec, lis, tsec, &gis));
   } else {
@@ -173,7 +173,7 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
 
   /* make dofs on the overlap boundary (not the global boundary) constrained */
   PetscCall(DMGetLabel(odm, oname, &label));
-  if (label) {
+  if (label != NULL) {
     PetscCall(DMPlexLabelComplete(odm, label));
     PetscCall(DMGetLocalSection(odm, &tsec));
     PetscCall(PetscSectionGetChart(tsec, &pStart, &pEnd));
@@ -239,11 +239,11 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
   PetscCall(PetscObjectCompose((PetscObject)odm, "__Plex_DD_IS_gl", (PetscObject)gl_is));
   PetscCall(PetscObjectCompose((PetscObject)odm, "__Plex_DD_IS_ll", (PetscObject)ll_is));
 
-  if (innerises) (*innerises)[0] = gi_is;
+  if (innerises != NULL) (*innerises)[0] = gi_is;
   else PetscCall(ISDestroy(&gi_is));
-  if (outerises) (*outerises)[0] = go_is;
+  if (outerises != NULL) (*outerises)[0] = go_is;
   else PetscCall(ISDestroy(&go_is));
-  if (dms) (*dms)[0] = odm;
+  if (dms != NULL) (*dms)[0] = odm;
   else PetscCall(DMDestroy(&odm));
   PetscCall(ISDestroy(&li_is));
   PetscCall(ISDestroy(&gl_is));
@@ -258,9 +258,9 @@ PetscErrorCode DMCreateDomainDecompositionScatters_Plex(DM dm, PetscInt n, DM *s
   IS  gi_is, li_is, go_is, gl_is, ll_is;
 
   PetscFunctionBegin;
-  if (iscat) PetscCall(PetscMalloc1(n, iscat));
-  if (oscat) PetscCall(PetscMalloc1(n, oscat));
-  if (lscat) PetscCall(PetscMalloc1(n, lscat));
+  if (iscat != NULL) PetscCall(PetscMalloc1(n, iscat));
+  if (oscat != NULL) PetscCall(PetscMalloc1(n, oscat));
+  if (lscat != NULL) PetscCall(PetscMalloc1(n, lscat));
 
   PetscCall(DMGetGlobalVector(dm, &gvec));
   for (PetscInt i = 0; i < n; i++) {
@@ -271,14 +271,14 @@ PetscErrorCode DMCreateDomainDecompositionScatters_Plex(DM dm, PetscInt n, DM *s
     PetscCall(PetscObjectQuery((PetscObject)subdms[i], "__Plex_DD_IS_go", (PetscObject *)&go_is));
     PetscCall(PetscObjectQuery((PetscObject)subdms[i], "__Plex_DD_IS_gl", (PetscObject *)&gl_is));
     PetscCall(PetscObjectQuery((PetscObject)subdms[i], "__Plex_DD_IS_ll", (PetscObject *)&ll_is));
-    PetscCheck(gi_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
-    PetscCheck(li_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
-    PetscCheck(go_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
-    PetscCheck(gl_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
-    PetscCheck(ll_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
-    if (iscat) PetscCall(VecScatterCreate(gvec, gi_is, svec, li_is, &(*iscat)[i]));
-    if (oscat) PetscCall(VecScatterCreate(gvec, go_is, svec, NULL, &(*oscat)[i]));
-    if (lscat) PetscCall(VecScatterCreate(gvec, gl_is, lvec, ll_is, &(*lscat)[i]));
+    PetscCheck(gi_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
+    PetscCheck(li_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
+    PetscCheck(go_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
+    PetscCheck(gl_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
+    PetscCheck(ll_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "SubDM not obtained from DMCreateDomainDecomposition");
+    if (iscat != NULL) PetscCall(VecScatterCreate(gvec, gi_is, svec, li_is, &(*iscat)[i]));
+    if (oscat != NULL) PetscCall(VecScatterCreate(gvec, go_is, svec, NULL, &(*oscat)[i]));
+    if (lscat != NULL) PetscCall(VecScatterCreate(gvec, gl_is, lvec, ll_is, &(*lscat)[i]));
     PetscCall(DMRestoreGlobalVector(subdms[i], &svec));
     PetscCall(DMRestoreLocalVector(subdms[i], &lvec));
   }
@@ -326,7 +326,7 @@ PetscErrorCode DMCreateNeumannOverlap_Plex(DM dm, IS *ovl, Mat *J, PetscErrorCod
   /* Overlapped mesh
      overlap is a little more generous, since it is not computed starting from the owned (Dirichlet) points, but from the locally owned cells */
   PetscCall(DMPlexDistributeOverlap(dm, 1, &sf, &odm));
-  if (!odm) {
+  if (odm == NULL) {
     PetscCall(PetscSFDestroy(&sf));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -372,6 +372,6 @@ PetscErrorCode DMCreateNeumannOverlap_Plex(DM dm, IS *ovl, Mat *J, PetscErrorCod
 
   /* special purpose setup function (composed in DMPlexSetSNESLocalFEM) */
   PetscCall(PetscObjectQueryFunction((PetscObject)dm, "MatComputeNeumannOverlap_C", setup));
-  if (*setup) PetscCall(PetscObjectCompose((PetscObject)*ovl, "_DM_Original_HPDDM", (PetscObject)dm));
+  if (*setup != NULL) PetscCall(PetscObjectCompose((PetscObject)*ovl, "_DM_Original_HPDDM", (PetscObject)dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

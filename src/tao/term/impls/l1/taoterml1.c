@@ -43,7 +43,7 @@ static PetscErrorCode TaoTermL1ComputeData(TaoTerm term, Vec x, Vec params, Vec 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetId((PetscObject)x, &x_id));
   PetscCall(PetscObjectStateGet((PetscObject)x, &x_state));
-  if (params) {
+  if (params != NULL) {
     PetscCall(PetscObjectGetId((PetscObject)params, &p_id));
     PetscCall(PetscObjectStateGet((PetscObject)params, &p_state));
   }
@@ -54,7 +54,7 @@ static PetscErrorCode TaoTermL1ComputeData(TaoTerm term, Vec x, Vec params, Vec 
     l1->d_p_state = p_state;
     l1->d_epsilon = l1->epsilon;
     diff          = x;
-    if (params) {
+    if (params != NULL) {
       PetscCall(VecIfNotCongruentGetSameLayoutVec(x, &l1->diff));
       PetscCall(VecWAXPY(l1->diff, -1.0, params, x));
       diff = l1->diff;
@@ -66,7 +66,7 @@ static PetscErrorCode TaoTermL1ComputeData(TaoTerm term, Vec x, Vec params, Vec 
       PetscCall(VecSqrtAbs(l1->d));
     }
   }
-  if (params) diff = l1->diff;
+  if (params != NULL) diff = l1->diff;
   *_diff = diff;
   *d     = l1->d;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -83,7 +83,7 @@ static PetscErrorCode TaoTermL1ComputeDiag(TaoTerm term, Vec x, Vec params, Vec 
   PetscCall(TaoTermL1ComputeData(term, x, params, &diff, &d));
   PetscCall(PetscObjectGetId((PetscObject)x, &x_id));
   PetscCall(PetscObjectStateGet((PetscObject)x, &x_state));
-  if (params) {
+  if (params != NULL) {
     PetscCall(PetscObjectGetId((PetscObject)params, &p_id));
     PetscCall(PetscObjectStateGet((PetscObject)params, &p_state));
   }
@@ -204,8 +204,8 @@ static PetscErrorCode TaoTermComputeHessian_L1(TaoTerm term, Vec x, Vec params, 
   PetscFunctionBegin;
   if (H == NULL && Hpre == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TaoTermL1ComputeDiag(term, x, params, &diag));
-  if (H) PetscCall(TaoTermComputeHessian_L1_Internal(term, diag, H));
-  if (Hpre && Hpre != H) PetscCall(TaoTermComputeHessian_L1_Internal(term, diag, Hpre));
+  if (H != NULL) PetscCall(TaoTermComputeHessian_L1_Internal(term, diag, H));
+  if (Hpre != NULL && Hpre != H) PetscCall(TaoTermComputeHessian_L1_Internal(term, diag, Hpre));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

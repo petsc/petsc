@@ -21,14 +21,14 @@ static PetscErrorCode PetscCoarsenDataView_private(PetscCoarsenData *agg_lists, 
   PetscFunctionBegin;
   for (PetscInt kk = 0; kk < agg_lists->size; kk++) {
     PetscCall(PetscCDGetHeadPos(agg_lists, kk, &pos));
-    if ((pos2 = pos)) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "selected local %" PetscInt_FMT ": ", kk));
-    while (pos) {
+    if ((pos2 = pos) != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "selected local %" PetscInt_FMT ": ", kk));
+    while (pos != NULL) {
       PetscInt gid1;
       PetscCall(PetscCDIntNdGetID(pos, &gid1));
       PetscCall(PetscCDGetNextPos(agg_lists, kk, &pos));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " ", gid1));
     }
-    if (pos2) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
+    if (pos2 != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -113,7 +113,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
       lid_state[kk]      = MIS_NOT_DONE;
     }
     /* set index into cmpressed row 'lid_cprowID' */
-    if (matB) {
+    if (matB != NULL) {
       for (ix = 0; ix < matB->compressedrow.nrows; ix++) {
         const PetscInt lid = matB->compressedrow.rindex[ix];
         if (lid >= 0) lid_cprowID[lid] = ix;
@@ -126,7 +126,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
     while (nDone < nloc_inner || PETSC_TRUE) { /* asynchronous not implemented */
       /* check all vertices */
       for (kk = 0; kk < nloc_inner; kk++) {
-        const PetscInt lid = perm_ix ? perm_ix[kk] : kk;
+        const PetscInt lid = perm_ix != NULL ? perm_ix[kk] : kk;
         state              = lid_state[lid];
         if (iterIdx == 0 && lid_removed[lid] == PETSC_TRUE) continue;
         if (state == MIS_NOT_DONE) {
@@ -218,7 +218,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
     PetscCall(PetscInfo(Gmat, "\t removed %" PetscInt_FMT " of %" PetscInt_FMT " vertices.  %" PetscInt_FMT " selected.\n", nremoved, nloc_inner, nselected));
 
     /* tell adj who my lid_parent_gid vertices belong to - fill in agg_lists selected ghost lists */
-    if (matB) {
+    if (matB != NULL) {
       PetscInt *cpcol_sel_gid, *icpcol_gid;
 
       /* need to copy this to free buffer -- should do this globally */
@@ -258,12 +258,12 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
       for (PetscInt lid = 0; lid < agg_lists->size; lid++) {
         PetscCall(PetscCDGetHeadPos(agg_lists, lid, &pos));
         pos2 = pos;
-        while (pos) {
+        while (pos != NULL) {
           PetscCall(PetscCDIntNdGetID(pos, &fgid));
           PetscCall(PetscCDGetNextPos(agg_lists, lid, &pos));
           PetscCall(MatSetValues(Prols[iterIdx], 1, &fgid, 1, &colIndex, &one, INSERT_VALUES));
         }
-        if (pos2) colIndex++;
+        if (pos2 != NULL) colIndex++;
       }
       PetscCheck(Iend == colIndex, PETSC_COMM_SELF, PETSC_ERR_SUP, "Iend!=colIndex: %" PetscInt_FMT " %" PetscInt_FMT, Iend, colIndex);
     }
@@ -328,7 +328,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
       PetscCDIntNd *pos;
 
       PetscCall(PetscCDGetHeadPos(agg_lists, lid, &pos));
-      while (pos) {
+      while (pos != NULL) {
         PetscInt gidj;
 
         PetscCall(PetscCDIntNdGetID(pos, &gidj));
@@ -354,7 +354,7 @@ static PetscErrorCode MatCoarsenApply_MISK(MatCoarsen coarse)
   PetscFunctionBegin;
   PetscCall(MatCoarsenMISKGetDistance(coarse, &k));
   PetscCheck(k > 0, PETSC_COMM_SELF, PETSC_ERR_SUP, "too few levels: %" PetscInt_FMT, k);
-  if (!coarse->perm) {
+  if (coarse->perm == NULL) {
     IS       perm;
     PetscInt n, m;
 
@@ -378,7 +378,7 @@ static PetscErrorCode MatCoarsenView_MISK(MatCoarsen coarse, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)coarse), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (isascii == PETSC_TRUE && format == PETSC_VIEWER_ASCII_INFO_DETAIL && coarse->agg_lists) {
+  if (isascii == PETSC_TRUE && format == PETSC_VIEWER_ASCII_INFO_DETAIL && coarse->agg_lists != NULL) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  [%d] MISK aggregator\n", rank));
     if (!rank) PetscCall(PetscCoarsenDataView_private(coarse->agg_lists, viewer));

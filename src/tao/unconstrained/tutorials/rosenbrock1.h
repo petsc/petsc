@@ -96,11 +96,11 @@ static PETSC_UNUSED PetscErrorCode AppCtxCreateHessianMatrices(AppCtx *usr, Mat 
 
   PetscFunctionBeginUser;
   PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 2, usr->n, usr->n, 1, NULL, &hessian));
-  if (H) {
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)hessian));
     *H = hessian;
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     if (usr->jacobi_pc == PETSC_TRUE) PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 1, usr->n, usr->n, 1, NULL, Hpre));
     else {
       PetscCall(PetscObjectReference((PetscObject)hessian));

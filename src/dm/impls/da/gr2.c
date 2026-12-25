@@ -77,15 +77,15 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
     }
   }
   if (zctx->showaxis == PETSC_TRUE && !zctx->rank) {
-    if (zctx->name0 || zctx->name1) {
+    if (zctx->name0 != NULL || zctx->name1 != NULL) {
       PetscReal xl, yl, xr, yr, x, y;
       PetscCall(PetscDrawGetCoordinates(draw, &xl, &yl, &xr, &yr));
       x  = xl + .30 * (xr - xl);
       xl = xl + .01 * (xr - xl);
       y  = yr - .30 * (yr - yl);
       yl = yl + .01 * (yr - yl);
-      if (zctx->name0) PetscCall(PetscDrawString(draw, x, yl, PETSC_DRAW_BLACK, zctx->name0));
-      if (zctx->name1) PetscCall(PetscDrawStringVertical(draw, xl, y, PETSC_DRAW_BLACK, zctx->name1));
+      if (zctx->name0 != NULL) PetscCall(PetscDrawString(draw, x, yl, PETSC_DRAW_BLACK, zctx->name0));
+      if (zctx->name1 != NULL) PetscCall(PetscDrawStringVertical(draw, xl, y, PETSC_DRAW_BLACK, zctx->name1));
     }
     /*
        Ideally we would use the PetscDrawAxis object to manage displaying the coordinate limits
@@ -143,7 +143,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
   PetscCall(PetscViewerDrawGetBounds(viewer, &nbounds, &bounds));
 
   PetscCall(VecGetDM(xin, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
 
   PetscCall(PetscObjectGetComm((PetscObject)xin, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &zctx.rank));
@@ -157,7 +157,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
      update the local values plus ONE layer of ghost values.
   */
   PetscCall(PetscObjectQuery((PetscObject)da, "GraphicsGhosted", (PetscObject *)&xlocal));
-  if (!xlocal) {
+  if (xlocal == NULL) {
     if (bx != DM_BOUNDARY_NONE || by != DM_BOUNDARY_NONE || s != 1 || st != DMDA_STENCIL_BOX) {
       /*
          if original da is not of stencil width one, or periodic or not a box stencil then
@@ -199,7 +199,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
       Get coordinates of nodes
   */
   PetscCall(DMGetCoordinates(da, &xcoor));
-  if (!xcoor) {
+  if (xcoor == NULL) {
     PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0));
     PetscCall(DMGetCoordinates(da, &xcoor));
   }
@@ -230,7 +230,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
       Get local ghosted version of coordinates
   */
   PetscCall(PetscObjectQuery((PetscObject)da, "GraphicsCoordinateGhosted", (PetscObject *)&xcoorl));
-  if (!xcoorl) {
+  if (xcoorl == NULL) {
     /* create DMDA to get local version of graphics */
     PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, M, N, zctx.m, zctx.n, 2, 1, lx, ly, &dag));
     PetscCall(DMSetUp(dag));
@@ -289,7 +289,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
       const char *title;
       PetscCall(PetscViewerDrawGetDraw(viewer, i, &draw));
       PetscCall(DMDAGetFieldName(da, zctx.k, &title));
-      if (title) PetscCall(PetscDrawSetTitle(draw, title));
+      if (title != NULL) PetscCall(PetscDrawSetTitle(draw, title));
     }
 
     PetscCall(PetscDrawGetPopup(draw, &popup));
@@ -435,7 +435,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   PetscCall(PetscViewerHDF5GetSPOutput(viewer, &spoutput));
 
   PetscCall(VecGetDM(xin, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
   da = (DM_DA *)dm->data;
   PetscCall(DMGetDimension(dm, &dimension));
 
@@ -641,7 +641,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(xin, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERVTK, &isvtk));
 #if PetscDefined(HAVE_HDF5)
@@ -658,7 +658,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
   } else if (isvtk == PETSC_TRUE) { /* Duplicate the Vec */
     Vec Y;
     PetscCall(VecDuplicate(xin, &Y));
-    if (((PetscObject)xin)->name) {
+    if (((PetscObject)xin)->name != NULL) {
       /* If xin was named, copy the name over to Y. The duplicate names are safe because nobody else will ever see Y. */
       PetscCall(PetscObjectSetName((PetscObject)Y, ((PetscObject)xin)->name));
     }
@@ -667,7 +667,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
       PetscObject dmvtk;
       PetscBool   compatible, compatibleSet;
       PetscCall(PetscViewerVTKGetDM(viewer, &dmvtk));
-      if (dmvtk) {
+      if (dmvtk != NULL) {
         PetscValidHeaderSpecific((DM)dmvtk, DM_CLASSID, 2);
         PetscCall(DMGetCompatibility(da, (DM)dmvtk, &compatible, &compatibleSet));
         PetscCheck(compatibleSet == PETSC_TRUE && compatible == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "Cannot confirm compatibility of DMs associated with Vecs viewed in the same VTK file. Check that grids are the same.");
@@ -733,7 +733,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
 
       for (n = 0; n < dof; n++) {
         PetscCall(DMDAGetFieldName(da, n, &fieldname));
-        if (!fieldname || !fieldname[0]) {
+        if (fieldname == NULL || !fieldname[0]) {
           PetscCall(PetscSNPrintf(fieldbuf, sizeof(fieldbuf), "field%" PetscInt_FMT, n));
           fieldname = fieldbuf;
         }
@@ -910,7 +910,7 @@ PetscErrorCode VecLoad_Default_DA(Vec xin, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(xin, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_ARG_WRONG, "Vector not generated from a DMDA");
 
 #if PetscDefined(HAVE_HDF5)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));

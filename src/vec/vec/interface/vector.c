@@ -69,8 +69,8 @@ PetscErrorCode VecSetLocalToGlobalMapping(Vec x, ISLocalToGlobalMapping mapping)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (mapping) PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 2);
-  if (x->ops->setlocaltoglobalmapping) PetscUseTypeMethod(x, setlocaltoglobalmapping, mapping);
+  if (mapping != NULL) PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 2);
+  if (x->ops->setlocaltoglobalmapping != NULL) PetscUseTypeMethod(x, setlocaltoglobalmapping, mapping);
   else PetscCall(PetscLayoutSetISLocalToGlobalMapping(x->map, mapping));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -96,7 +96,7 @@ PetscErrorCode VecGetLocalToGlobalMapping(Vec X, ISLocalToGlobalMapping *mapping
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
   PetscValidType(X, 1);
   PetscAssertPointer(mapping, 2);
-  if (X->ops->getlocaltoglobalmapping) PetscUseTypeMethod(X, getlocaltoglobalmapping, mapping);
+  if (X->ops->getlocaltoglobalmapping != NULL) PetscUseTypeMethod(X, getlocaltoglobalmapping, mapping);
   else *mapping = X->map->mapping;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -197,7 +197,7 @@ PetscErrorCode VecSetPreallocationCOO(Vec x, PetscCount ncoo, const PetscInt coo
   if (ncoo) PetscAssertPointer(coo_i, 3);
   PetscCall(PetscLogEventBegin(VEC_SetPreallocateCOO, x, 0, 0, 0));
   PetscCall(PetscLayoutSetUp(x->map));
-  if (x->ops->setpreallocationcoo) {
+  if (x->ops->setpreallocationcoo != NULL) {
     PetscUseTypeMethod(x, setpreallocationcoo, ncoo, coo_i);
   } else {
     PetscInt ncoo_i;
@@ -252,7 +252,7 @@ PetscErrorCode VecSetPreallocationCOOLocal(Vec x, PetscCount ncoo, PetscInt coo_
   PetscCall(PetscIntCast(ncoo, &ncoo_i));
   PetscCall(PetscLayoutSetUp(x->map));
   PetscCall(VecGetLocalToGlobalMapping(x, &ltog));
-  if (ltog) PetscCall(ISLocalToGlobalMappingApply(ltog, ncoo_i, coo_i, coo_i));
+  if (ltog != NULL) PetscCall(ISLocalToGlobalMappingApply(ltog, ncoo_i, coo_i, coo_i));
   PetscCall(VecSetPreallocationCOO(x, ncoo, coo_i));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -289,7 +289,7 @@ PetscErrorCode VecSetValuesCOO(Vec x, const PetscScalar coo_v[], InsertMode imod
   PetscValidType(x, 1);
   PetscValidLogicalCollectiveEnum(x, imode, 3);
   PetscCall(PetscLogEventBegin(VEC_SetValuesCOO, x, 0, 0, 0));
-  if (x->ops->setvaluescoo) {
+  if (x->ops->setvaluescoo != NULL) {
     PetscUseTypeMethod(x, setvaluescoo, coo_v, imode);
     PetscCall(PetscObjectStateIncrease((PetscObject)x));
   } else {
@@ -301,7 +301,7 @@ PetscErrorCode VecSetValuesCOO(Vec x, const PetscScalar coo_v[], InsertMode imod
     PetscCall(PetscGetMemType(coo_v, &mtype));
     PetscCheck(mtype == PETSC_MEMTYPE_HOST, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONG, "The basic VecSetValuesCOO() only supports v[] on host");
     PetscCall(PetscObjectQuery((PetscObject)x, "__PETSc_coo_i", (PetscObject *)&is_coo_i));
-    PetscCheck(is_coo_i, PetscObjectComm((PetscObject)x), PETSC_ERR_COR, "Missing coo_i IS");
+    PetscCheck(is_coo_i != NULL, PetscObjectComm((PetscObject)x), PETSC_ERR_COR, "Missing coo_i IS");
     PetscCall(ISGetLocalSize(is_coo_i, &ncoo));
     PetscCall(ISGetIndices(is_coo_i, &coo_i));
     if (imode != ADD_VALUES) PetscCall(VecZeroEntries(x));
@@ -334,9 +334,9 @@ static PetscErrorCode VecPointwiseApply_Private(Vec w, Vec x, Vec y, PetscDevice
   PetscCall(VecSetErrorIfLocked(w, 1));
   PetscValidFunction(pointwise_op, 5);
 
-  if (dctx) PetscCall(PetscObjectQueryFunction((PetscObject)w, async_name, &async_fn));
+  if (dctx != NULL) PetscCall(PetscObjectQueryFunction((PetscObject)w, async_name, &async_fn));
   if (event) PetscCall(PetscLogEventBegin(event, x, y, w, 0));
-  if (async_fn) PetscCall((*async_fn)(w, x, y, dctx));
+  if (async_fn != NULL) PetscCall((*async_fn)(w, x, y, dctx));
   else PetscCall((*pointwise_op)(w, x, y));
   if (event) PetscCall(PetscLogEventEnd(event, x, y, w, 0));
   PetscCall(PetscObjectStateIncrease((PetscObject)w));
@@ -524,7 +524,7 @@ PetscErrorCode VecPointwiseSignAsync_Private(Vec y, Vec x, VecSignMode sign_type
   PetscCall(VecGetOffloadMask(x, &mask));
   is_host = PetscOffloadHost(mask) == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   if (is_host == PETSC_FALSE) PetscCall(PetscObjectQueryFunction((PetscObject)y, VEC_ASYNC_FN_NAME("PointwiseSign"), &async_fn));
-  if (async_fn) PetscCall((*async_fn)(y, x, sign_type, dctx));
+  if (async_fn != NULL) PetscCall((*async_fn)(y, x, sign_type, dctx));
   else {
     PetscInt n;
 
@@ -665,7 +665,7 @@ PetscErrorCode VecDestroy(Vec *v)
 {
   PetscFunctionBegin;
   PetscAssertPointer(v, 1);
-  if (!*v) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*v == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*v, VEC_CLASSID, 1);
   if (--((PetscObject)*v)->refct > 0) {
     *v = NULL;
@@ -755,7 +755,7 @@ PetscErrorCode VecDestroyVecs(PetscInt m, Vec *vv[])
   PetscFunctionBegin;
   PetscAssertPointer(vv, 2);
   PetscCheck(m >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to destroy negative number of vectors %" PetscInt_FMT, m);
-  if (!m || !*vv) {
+  if (!m || *vv == NULL) {
     *vv = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -882,7 +882,7 @@ PetscErrorCode VecView(Vec vec, PetscViewer viewer)
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
   PetscValidType(vec, 1);
   VecCheckAssembled(vec);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)vec), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)vec), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscViewerGetFormat(viewer, &format));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)vec), &size));
@@ -909,7 +909,7 @@ PetscErrorCode VecView(Vec vec, PetscViewer viewer)
   }
   PetscCall(VecLockReadPush(vec));
   PetscCall(PetscLogEventBegin(VEC_View, vec, viewer, 0, 0));
-  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && vec->ops->viewnative) {
+  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && vec->ops->viewnative != NULL) {
     PetscUseTypeMethod(vec, viewnative, viewer);
   } else {
     PetscUseTypeMethod(vec, view, viewer);
@@ -962,7 +962,7 @@ PetscErrorCode VecViewNative(Vec vec, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
   PetscValidType(vec, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)vec), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)vec), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscUseTypeMethod(vec, viewnative, viewer);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1056,10 +1056,10 @@ PetscErrorCode VecGetOwnershipRange(Vec x, PetscInt *low, PetscInt *high)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
-  if (low) PetscAssertPointer(low, 2);
-  if (high) PetscAssertPointer(high, 3);
-  if (low) *low = x->map->rstart;
-  if (high) *high = x->map->rend;
+  if (low != NULL) PetscAssertPointer(low, 2);
+  if (high != NULL) PetscAssertPointer(high, 3);
+  if (low != NULL) *low = x->map->rstart;
+  if (high != NULL) *high = x->map->rend;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1248,10 +1248,10 @@ PetscErrorCode VecLoad(Vec vec, PetscViewer viewer)
   PetscCheckSameComm(vec, 1, viewer, 2);
 
   PetscCall(VecSetErrorIfLocked(vec, 1));
-  if (!((PetscObject)vec)->type_name && !vec->ops->create) PetscCall(VecSetType(vec, VECSTANDARD));
+  if (((PetscObject)vec)->type_name == NULL && vec->ops->create == NULL) PetscCall(VecSetType(vec, VECSTANDARD));
   PetscCall(PetscLogEventBegin(VEC_Load, viewer, 0, 0, 0));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_NATIVE && vec->ops->loadnative) {
+  if (format == PETSC_VIEWER_NATIVE && vec->ops->loadnative != NULL) {
     PetscUseTypeMethod(vec, loadnative, viewer);
   } else {
     PetscUseTypeMethod(vec, load, viewer);
@@ -1340,9 +1340,9 @@ PetscErrorCode VecSetOperation(Vec vec, VecOperation op, PetscErrorCodeFn *f)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
-  if (op == VECOP_VIEW && !vec->ops->viewnative) {
+  if (op == VECOP_VIEW && vec->ops->viewnative == NULL) {
     vec->ops->viewnative = vec->ops->view;
-  } else if (op == VECOP_LOAD && !vec->ops->loadnative) {
+  } else if (op == VECOP_LOAD && vec->ops->loadnative == NULL) {
     vec->ops->loadnative = vec->ops->load;
   }
   ((PetscErrorCodeFn **)vec->ops)[(int)op] = f;
@@ -1420,12 +1420,12 @@ PetscErrorCode VecSetRandom(Vec x, PetscRandom rctx)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (rctx) PetscValidHeaderSpecific(rctx, PETSC_RANDOM_CLASSID, 2);
+  if (rctx != NULL) PetscValidHeaderSpecific(rctx, PETSC_RANDOM_CLASSID, 2);
   PetscValidType(x, 1);
   VecCheckAssembled(x);
   PetscCall(VecSetErrorIfLocked(x, 1));
 
-  if (!rctx) {
+  if (rctx == NULL) {
     PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)x), &randObj));
     PetscCall(PetscRandomSetType(randObj, x->defaultrandtype));
     PetscCall(PetscRandomSetFromOptions(randObj));
@@ -1578,7 +1578,7 @@ static PetscErrorCode VecSetTypeFromOptions_Private(Vec vec, PetscOptionItems Pe
   PetscMPIInt size;
 
   PetscFunctionBegin;
-  if (((PetscObject)vec)->type_name) defaultType = ((PetscObject)vec)->type_name;
+  if (((PetscObject)vec)->type_name != NULL) defaultType = ((PetscObject)vec)->type_name;
   else {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)vec), &size));
     if (size > 1) defaultType = VECMPI;
@@ -1919,7 +1919,7 @@ PetscErrorCode VecSetUp(Vec v)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscCheck(v->map->n >= 0 || v->map->N >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Sizes not set");
-  if (!((PetscObject)v)->type_name) {
+  if (((PetscObject)v)->type_name == NULL) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)v), &size));
     if (size == 1) PetscCall(VecSetType(v, VECSEQ));
     else PetscCall(VecSetType(v, VECMPI));
@@ -2115,7 +2115,7 @@ PetscErrorCode VecStashViewFromOptions(Vec obj, PetscObject bobj, const char nam
   char             *prefix;
 
   PetscFunctionBegin;
-  prefix = bobj ? bobj->prefix : ((PetscObject)obj)->prefix;
+  prefix = bobj != NULL ? bobj->prefix : ((PetscObject)obj)->prefix;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)obj), ((PetscObject)obj)->options, prefix, name, &viewer, &format, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
@@ -2233,7 +2233,7 @@ PetscErrorCode PetscOptionsGetVec(PetscOptions options, const char prefix[], con
     PetscCall(VecRestoreArray(v, &xx));
   }
   PetscCall(PetscFree(xreal));
-  if (set) *set = iset;
+  if (set != NULL) *set = iset;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2315,14 +2315,14 @@ PetscErrorCode VecFlag(Vec xin, PetscInt flg)
   PetscScalar        inf;
 
   PetscFunctionBegin;
-  if (!xin) PetscFunctionReturn(PETSC_SUCCESS);
+  if (xin == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(xin, VEC_CLASSID, 1);
   PetscCall(PetscObjectStateIncrease((PetscObject)xin));
   if (flg) {
     PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
     inf = one / zero;
     PetscCall(PetscFPTrapPop());
-    if (xin->ops->set) PetscUseTypeMethod(xin, set, inf);
+    if (xin->ops->set != NULL) PetscUseTypeMethod(xin, set, inf);
     else {
       PetscInt     n;
       PetscScalar *xx;
@@ -2570,16 +2570,16 @@ static PetscErrorCode VecErrorWeightedNorms_Basic(Vec U, Vec Y, Vec E, NormType 
   PetscCall(VecGetLocalSize(U, &n));
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArrayRead(Y, &y));
-  if (E) PetscCall(VecGetArrayRead(E, &erra));
-  if (vatol) PetscCall(VecGetArrayRead(vatol, &atola));
-  if (vrtol) PetscCall(VecGetArrayRead(vrtol, &rtola));
+  if (E != NULL) PetscCall(VecGetArrayRead(E, &erra));
+  if (vatol != NULL) PetscCall(VecGetArrayRead(vatol, &atola));
+  if (vrtol != NULL) PetscCall(VecGetArrayRead(vrtol, &rtola));
   for (PetscInt i = 0; i < n; i++) {
     PetscReal err, tol, tola, tolr;
 
     SkipSmallValue(y[i], u[i], ignore_max);
-    atol = atola ? PetscRealPart(atola[i]) : atol;
-    rtol = rtola ? PetscRealPart(rtola[i]) : rtol;
-    err  = erra ? PetscAbsScalar(erra[i]) : PetscAbsScalar(y[i] - u[i]);
+    atol = atola != NULL ? PetscRealPart(atola[i]) : atol;
+    rtol = rtola != NULL ? PetscRealPart(rtola[i]) : rtol;
+    err  = erra != NULL ? PetscAbsScalar(erra[i]) : PetscAbsScalar(y[i] - u[i]);
     tola = atol;
     tolr = rtol * PetscMax(PetscAbsScalar(u[i]), PetscAbsScalar(y[i]));
     tol  = tola + tolr;
@@ -2599,9 +2599,9 @@ static PetscErrorCode VecErrorWeightedNorms_Basic(Vec U, Vec Y, Vec E, NormType 
       n_loc++;
     }
   }
-  if (E) PetscCall(VecRestoreArrayRead(E, &erra));
-  if (vatol) PetscCall(VecRestoreArrayRead(vatol, &atola));
-  if (vrtol) PetscCall(VecRestoreArrayRead(vrtol, &rtola));
+  if (E != NULL) PetscCall(VecRestoreArrayRead(E, &erra));
+  if (vatol != NULL) PetscCall(VecRestoreArrayRead(vatol, &atola));
+  if (vrtol != NULL) PetscCall(VecRestoreArrayRead(vrtol, &rtola));
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Y, &y));
 #undef SkipSmallValue
@@ -2671,18 +2671,18 @@ PetscErrorCode VecErrorWeightedNorms(Vec U, Vec Y, Vec E, NormType wnormtype, Pe
   PetscValidType(U, 1);
   PetscValidHeaderSpecific(Y, VEC_CLASSID, 2);
   PetscValidType(Y, 2);
-  if (E) {
+  if (E != NULL) {
     PetscValidHeaderSpecific(E, VEC_CLASSID, 3);
     PetscValidType(E, 3);
   }
   PetscValidLogicalCollectiveEnum(U, wnormtype, 4);
   PetscValidLogicalCollectiveReal(U, atol, 5);
-  if (vatol) {
+  if (vatol != NULL) {
     PetscValidHeaderSpecific(vatol, VEC_CLASSID, 6);
     PetscValidType(vatol, 6);
   }
   PetscValidLogicalCollectiveReal(U, rtol, 7);
-  if (vrtol) {
+  if (vrtol != NULL) {
     PetscValidHeaderSpecific(vrtol, VEC_CLASSID, 8);
     PetscValidType(vrtol, 8);
   }
@@ -2698,10 +2698,10 @@ PetscErrorCode VecErrorWeightedNorms(Vec U, Vec Y, Vec E, NormType wnormtype, Pe
   /* There are potentially 5 vectors involved, some of them may happen to be of different type or bound to cpu.
      Here we check that they all implement the same operation and call it if so.
      Otherwise, we call the _Basic implementation that always works (provided VecGetArrayRead is implemented). */
-  PetscBool sameop = (PetscBool)(U->ops->errorwnorm && U->ops->errorwnorm == Y->ops->errorwnorm);
-  if (sameop == PETSC_TRUE && E) sameop = (PetscBool)(U->ops->errorwnorm == E->ops->errorwnorm);
-  if (sameop == PETSC_TRUE && vatol) sameop = (PetscBool)(U->ops->errorwnorm == vatol->ops->errorwnorm);
-  if (sameop == PETSC_TRUE && vrtol) sameop = (PetscBool)(U->ops->errorwnorm == vrtol->ops->errorwnorm);
+  PetscBool sameop = (PetscBool)(U->ops->errorwnorm != NULL && U->ops->errorwnorm == Y->ops->errorwnorm);
+  if (sameop == PETSC_TRUE && E != NULL) sameop = (PetscBool)(U->ops->errorwnorm == E->ops->errorwnorm);
+  if (sameop == PETSC_TRUE && vatol != NULL) sameop = (PetscBool)(U->ops->errorwnorm == vatol->ops->errorwnorm);
+  if (sameop == PETSC_TRUE && vrtol != NULL) sameop = (PetscBool)(U->ops->errorwnorm == vrtol->ops->errorwnorm);
   if (sameop == PETSC_TRUE) PetscUseTypeMethod(U, errorwnorm, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc);
   else PetscCall(VecErrorWeightedNorms_Basic(U, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc));
   PetscFunctionReturn(PETSC_SUCCESS);

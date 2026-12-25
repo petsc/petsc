@@ -85,7 +85,7 @@ PetscErrorCode VecTaggerSetType(VecTagger tagger, VecTaggerType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(VecTaggerList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested VecTagger type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested VecTagger type %s", type);
   /* Destroy the previous private VecTagger context */
   PetscTryTypeMethod(tagger, destroy);
   PetscCall(PetscMemzero(tagger->ops, sizeof(*tagger->ops)));
@@ -135,7 +135,7 @@ PetscErrorCode VecTaggerGetType(VecTagger tagger, VecTaggerType *type)
 PetscErrorCode VecTaggerDestroy(VecTagger *tagger)
 {
   PetscFunctionBegin;
-  if (!*tagger) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*tagger == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*tagger, VEC_TAGGER_CLASSID, 1);
   if (--((PetscObject)*tagger)->refct > 0) {
     *tagger = NULL;
@@ -162,7 +162,7 @@ PetscErrorCode VecTaggerSetUp(VecTagger tagger)
 {
   PetscFunctionBegin;
   if (tagger->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!((PetscObject)tagger)->type_name) PetscCall(VecTaggerSetType(tagger, VECTAGGERABSOLUTE));
+  if (((PetscObject)tagger)->type_name == NULL) PetscCall(VecTaggerSetType(tagger, VECTAGGERABSOLUTE));
   PetscTryTypeMethod(tagger, setup);
   tagger->setupcalled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -194,7 +194,7 @@ PetscErrorCode VecTaggerSetFromOptions(VecTagger tagger)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)tagger);
-  deft = ((PetscObject)tagger)->type_name ? ((PetscObject)tagger)->type_name : VECTAGGERABSOLUTE;
+  deft = ((PetscObject)tagger)->type_name != NULL ? ((PetscObject)tagger)->type_name : VECTAGGERABSOLUTE;
   PetscCall(PetscOptionsFList("-vec_tagger_type", "VecTagger implementation type", "VecTaggerSetType", VecTaggerList, deft, type, sizeof(type), &flg));
   PetscCall(VecTaggerSetType(tagger, flg == PETSC_TRUE ? type : deft));
   PetscCall(PetscOptionsInt("-vec_tagger_block_size", "block size of the vectors the tagger operates on", "VecTaggerSetBlockSize", tagger->blocksize, &tagger->blocksize, NULL));
@@ -327,7 +327,7 @@ PetscErrorCode VecTaggerView(VecTagger tagger, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tagger), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tagger), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(tagger, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -376,7 +376,7 @@ PetscErrorCode VecTaggerComputeBoxes(VecTagger tagger, Vec vec, PetscInt *numBox
   PetscCall(VecGetLocalSize(vec, &vls));
   PetscCall(VecTaggerGetBlockSize(tagger, &tbs));
   PetscCheck(vls % tbs == 0, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_INCOMP, "vec local size %" PetscInt_FMT " is not a multiple of tagger block size %" PetscInt_FMT, vls, tbs);
-  if (tagger->ops->computeboxes) {
+  if (tagger->ops->computeboxes != NULL) {
     *listed = PETSC_TRUE;
     PetscUseTypeMethod(tagger, computeboxes, vec, numBoxes, boxes, listed);
   } else *listed = PETSC_FALSE;
@@ -411,9 +411,9 @@ PetscErrorCode VecTaggerComputeIS(VecTagger tagger, Vec vec, IS is[], PetscBool 
   PetscCall(VecGetLocalSize(vec, &vls));
   PetscCall(VecTaggerGetBlockSize(tagger, &tbs));
   PetscCheck(vls % tbs == 0, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_INCOMP, "vec local size %" PetscInt_FMT " is not a multiple of tagger block size %" PetscInt_FMT, vls, tbs);
-  if (tagger->ops->computeis) {
+  if (tagger->ops->computeis != NULL) {
     PetscUseTypeMethod(tagger, computeis, vec, is, listed);
-  } else if (listed) *listed = PETSC_FALSE;
+  } else if (listed != NULL) *listed = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -432,7 +432,7 @@ PetscErrorCode VecTaggerComputeIS_FromBoxes(VecTagger tagger, Vec vec, IS *is, P
   PetscCall(VecTaggerGetBlockSize(tagger, &bs));
   PetscCall(VecTaggerComputeBoxes(tagger, vec, &numBoxes, &boxes, &boxlisted));
   if (boxlisted == PETSC_FALSE) {
-    if (listed) *listed = PETSC_FALSE;
+    if (listed != NULL) *listed = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(VecGetArrayRead(vec, &vecArray));
@@ -473,6 +473,6 @@ PetscErrorCode VecTaggerComputeIS_FromBoxes(VecTagger tagger, Vec vec, IS *is, P
   PetscCall(PetscFree(boxes));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)vec), numTagged, tagged, PETSC_OWN_POINTER, is));
   PetscCall(ISSort(*is));
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

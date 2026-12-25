@@ -10,7 +10,7 @@ typedef struct {
 
 static void Exact(PetscReal t, PetscReal v0, PetscReal u0, PetscScalar *ut)
 {
-  if (ut) *ut = u0 + v0 * t;
+  if (ut != NULL) *ut = u0 + v0 * t;
 }
 
 PetscErrorCode Residual(TS ts, PetscReal t, Vec U, Vec V, Vec R, PetscCtx ctx)

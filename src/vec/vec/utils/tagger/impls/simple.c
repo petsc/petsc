@@ -43,7 +43,7 @@ static PetscErrorCode VecTaggerSetUp_Simple(VecTagger tagger)
   VecTagger_Simple *smpl = (VecTagger_Simple *)tagger->data;
 
   PetscFunctionBegin;
-  PetscCheck(smpl->box, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_WRONGSTATE, "Must set a box before calling setup.");
+  PetscCheck(smpl->box != NULL, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_WRONGSTATE, "Must set a box before calling setup.");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

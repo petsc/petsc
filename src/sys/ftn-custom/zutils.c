@@ -180,7 +180,7 @@ PetscErrorCode PetscScalarAddressFromFortran(PetscObject obj, PetscScalar *base,
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery(obj, "GetArrayPtr", (PetscObject *)&container));
-  if (container) {
+  if (container != NULL) {
     PetscCall(PetscContainerGetPointer(container, lx));
     tlx = base + addr;
 

@@ -25,9 +25,9 @@ static PetscErrorCode PetscFEView_Basic_Ascii(PetscFE fe, PetscViewer v)
   PetscCall(PetscFEGetQuadrature(fe, &quad));
   PetscCall(PetscViewerASCIIPushTab(v));
   PetscCall(PetscViewerASCIIPrintf(v, "Basic Finite Element in %" PetscInt_FMT " dimensions with %" PetscInt_FMT " components\n", dim, Nc));
-  if (basis) PetscCall(PetscSpaceView(basis, v));
-  if (dual) PetscCall(PetscDualSpaceView(dual, v));
-  if (quad) PetscCall(PetscQuadratureView(quad, v));
+  if (basis != NULL) PetscCall(PetscSpaceView(basis, v));
+  if (dual != NULL) PetscCall(PetscDualSpaceView(dual, v));
+  if (quad != NULL) PetscCall(PetscQuadratureView(quad, v));
   PetscCall(PetscViewerASCIIPopTab(v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -137,15 +137,15 @@ PETSC_INTERN PetscErrorCode PetscFEComputeTabulation_Basic(PetscFE fem, PetscInt
   if (K >= 2) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * dim * dim, MPIU_REAL, &tmpH));
   PetscCall(PetscSpaceEvaluate(fem->basisSpace, npoints, points, tmpB, tmpD, tmpH));
   /* Translate from prime to nodal basis */
-  if (B) {
+  if (B != NULL) {
     /* B[npoints, nodes, Nc] = tmpB[npoints, prime, Nc] * invV[prime, nodes] */
     PetscCall(TensorContract_Private(npoints, pdim, Nc, pdim, tmpB, fem->invV, B));
   }
-  if (D && dim) {
+  if (D != NULL && dim) {
     /* D[npoints, nodes, Nc, dim] = tmpD[npoints, prime, Nc, dim] * invV[prime, nodes] */
     PetscCall(TensorContract_Private(npoints, pdim, Nc * dim, pdim, tmpD, fem->invV, D));
   }
-  if (H && dim) {
+  if (H != NULL && dim) {
     /* H[npoints, nodes, Nc, dim, dim] = tmpH[npoints, prime, Nc, dim, dim] * invV[prime, nodes] */
     PetscCall(TensorContract_Private(npoints, pdim, Nc * dim * dim, pdim, tmpH, fem->invV, H));
   }
@@ -173,7 +173,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrate_Basic(PetscDS ds, PetscInt field, P
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetObjective(ds, field, &obj_func));
-  if (!obj_func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj_func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDSGetDiscretization(ds, field, (PetscObject *)&fe));
   PetscCall(PetscFEGetSpatialDimension(fe, &dim));
   cellScale = (PetscReal)PetscPowInt(2, dim);
@@ -187,7 +187,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrate_Basic(PetscDS ds, PetscInt field, P
   PetscCall(PetscDSGetWorkspace(ds, &x, NULL, NULL, NULL, NULL));
   PetscCall(PetscDSSetIntegrationParameters(ds, field, PETSC_DETERMINE));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
     PetscCall(PetscDSGetComponentOffsets(dsAux, &aOff));
@@ -236,7 +236,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrate_Basic(PetscDS ds, PetscInt field, P
       }
       if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  quad point %" PetscInt_FMT "\n", q));
       PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, 0, q, T, &fegeom, &coefficients[cOffset], NULL, u, u_x, NULL));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       obj_func(dim, Nf, NfAux, uOff, uOff_x, u, NULL, u_x, aOff, aOff_x, a, NULL, a_x, 0.0, fegeom.v, numConstants, constants, &integrand);
       integrand *= w;
       integral[e * Nf + field] += integrand;
@@ -291,7 +291,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBd_Basic(PetscDS ds, PetscInt field,
   IS                *perms = NULL;
 
   PetscFunctionBegin;
-  if (!obj_func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj_func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDSGetDiscretization(ds, field, (PetscObject *)&fe));
   PetscCall(PetscFEGetSpatialDimension(fe, &dim));
   cellScale = (PetscReal)PetscPowInt(2, dim);
@@ -305,7 +305,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBd_Basic(PetscDS ds, PetscInt field,
   PetscCall(PetscDSGetFaceTabulation(ds, &Tf));
   PetscCall(PetscDSSetIntegrationParameters(ds, field, PETSC_DETERMINE));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetSpatialDimension(dsAux, &dimAux));
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
@@ -404,7 +404,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBd_Basic(PetscDS ds, PetscInt field,
         }
       }
       PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, face, qp, Tf, &cgeom, &coefficients[cOffset], NULL, u, u_x, NULL));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TfAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TfAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       obj_func(dim, Nf, NfAux, uOff, uOff_x, u, NULL, u_x, aOff, aOff_x, a, NULL, a_x, 0.0, fegeom.v, fegeom.n, numConstants, constants, &integrand);
       integrand *= w;
       integral[e * Nf + field] += integrand;
@@ -448,13 +448,13 @@ PetscErrorCode PetscFEIntegrateResidual_Basic(PetscDS ds, PetscFormKey key, Pets
   PetscCall(PetscDSGetWeakForm(ds, &wf));
   PetscCall(PetscWeakFormGetResidual(wf, key.label, key.value, key.field, key.part, &n0, &f0_func, &n1, &f1_func));
   if (!n0 && !n1) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(ds, &x, &basisReal, &basisDerReal, NULL, NULL));
   PetscCall(PetscDSGetWeakFormArrays(ds, &f0, &f1, NULL, NULL, NULL, NULL));
   PetscCall(PetscDSGetTabulation(ds, &T));
   PetscCall(PetscDSSetIntegrationParameters(ds, field, PETSC_DETERMINE));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
     PetscCall(PetscDSGetComponentOffsets(dsAux, &aOff));
@@ -487,7 +487,7 @@ PetscErrorCode PetscFEIntegrateResidual_Basic(PetscDS ds, PetscFormKey key, Pets
 #endif
       }
       PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, 0, q, T, &fegeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       for (i = 0; i < n0; ++i) f0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, numConstants, constants, &f0[q * T[field]->Nc]);
       for (c = 0; c < T[field]->Nc; ++c) f0[q * T[field]->Nc + c] *= w;
       for (i = 0; i < n1; ++i) f1_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, numConstants, constants, &f1[q * T[field]->Nc * dE]);
@@ -555,13 +555,13 @@ PetscErrorCode PetscFEIntegrateBdResidual_Basic(PetscDS ds, PetscWeakForm wf, Pe
   PetscCall(PetscDSGetFieldOffset(ds, field, &fOffset));
   PetscCall(PetscWeakFormGetBdResidual(wf, key.label, key.value, key.field, key.part, &n0, &f0_func, &n1, &f1_func));
   if (!n0 && !n1) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(ds, &x, &basisReal, &basisDerReal, NULL, NULL));
   PetscCall(PetscDSGetWeakFormArrays(ds, &f0, &f1, NULL, NULL, NULL, NULL));
   PetscCall(PetscDSGetFaceTabulation(ds, &Tf));
   PetscCall(PetscDSSetIntegrationParameters(ds, field, PETSC_DETERMINE));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetSpatialDimension(dsAux, &dimAux));
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
@@ -610,7 +610,7 @@ PetscErrorCode PetscFEIntegrateBdResidual_Basic(PetscDS ds, PetscWeakForm wf, Pe
         }
       }
       PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, face, qp, Tf, &cgeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TfAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TfAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       for (i = 0; i < n0; ++i) f0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, fegeom.n, numConstants, constants, &f0[q * NcI]);
       for (c = 0; c < NcI; ++c) f0[q * NcI + c] *= w;
       for (i = 0; i < n1; ++i) f1_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, fegeom.n, numConstants, constants, &f1[q * NcI * dE]);
@@ -678,7 +678,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridResidual_Basic(PetscDS ds, Pet
   PetscCall(PetscDSGetWeakForm(ds, &wf));
   PetscCall(PetscWeakFormGetBdResidual(wf, key.label, key.value, key.field, key.part, &n0, &f0_func, &n1, &f1_func));
   if (!n0 && !n1) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(ds, &x, &basisReal, &basisDerReal, NULL, NULL));
   PetscCall(PetscDSGetWeakFormArrays(ds, &f0, &f1, NULL, NULL, NULL, NULL));
   /* NOTE This is a bulk tabulation because the DS is a face discretization */
@@ -686,7 +686,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridResidual_Basic(PetscDS ds, Pet
   PetscCall(PetscDSGetFaceTabulation(dsIn, &TfIn));
   PetscCall(PetscDSSetIntegrationParameters(ds, field, PETSC_DETERMINE));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetSpatialDimension(dsAux, &dimAux));
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
@@ -744,7 +744,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridResidual_Basic(PetscDS ds, Pet
       if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  quad point %" PetscInt_FMT " weight %g detJ %g\n", q, (double)quadWeights[q], (double)fegeom.detJ[0]));
       /* TODO Is this cell or face quadrature, meaning should we use 'q' or 'face*Nq+q' */
       PetscCall(PetscFEEvaluateFieldJets_Hybrid_Internal(dsIn, Nf, 0, q, Tf, face, qpt, TfIn, &fegeom, fegeomN, &coefficients[cOffsetIn], PetscSafePointerPlusOffset(coefficients_t, cOffsetIn), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face[s], auxOnBd == PETSC_TRUE ? q : qpt[s], TfAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face[s], auxOnBd == PETSC_TRUE ? q : qpt[s], TfAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       for (i = 0; i < n0; ++i) f0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, fegeom.n, numConstants, constants, &f0[q * NcS]);
       for (c = 0; c < NcS; ++c) f0[q * NcS + c] *= w;
       for (i = 0; i < n1; ++i) f1_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, fegeom.v, fegeom.n, numConstants, constants, &f1[q * NcS * dE]);
@@ -829,7 +829,7 @@ PetscErrorCode PetscFEIntegrateJacobian_Basic(PetscDS rds, PetscDS cds, PetscFEJ
     break;
   }
   if (!n0 && !n1 && !n2 && !n3) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(rds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(rds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(rds, &x, &basisReal, &basisDerReal, &testReal, &testDerReal));
   PetscCall(PetscDSGetWeakFormArrays(rds, NULL, NULL, n0 ? &g0 : NULL, n1 ? &g1 : NULL, n2 ? &g2 : NULL, n3 ? &g3 : NULL));
 
@@ -841,7 +841,7 @@ PetscErrorCode PetscFEIntegrateJacobian_Basic(PetscDS rds, PetscDS cds, PetscFEJ
   PetscCall(PetscDSSetIntegrationParameters(rds, fieldI, fieldJ));
   PetscCall(PetscDSSetIntegrationParameters(cds, fieldI, fieldJ));
   PetscCall(PetscDSGetConstants(rds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
     PetscCall(PetscDSGetComponentOffsets(dsAux, &aOff));
@@ -885,8 +885,8 @@ PetscErrorCode PetscFEIntegrateJacobian_Basic(PetscDS rds, PetscDS cds, PetscFEJ
       PetscCall(PetscDSSetCellParameters(rds, fegeom.detJ[0] * cellScale));
       if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  quad point %" PetscInt_FMT " weight %g detJ %g\n", q, (double)quadWeights[q], (double)fegeom.detJ[0]));
       w = fegeom.detJ[0] * quadWeights[q];
-      if (coefficients) PetscCall(PetscFEEvaluateFieldJets_Internal(rds, Nf, 0, q, rT, &fegeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (coefficients != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(rds, Nf, 0, q, rT, &fegeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, 0, q, TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       if (n0) {
         PetscCall(PetscArrayzero(g0, NcI * NcJ));
         for (PetscInt i = 0; i < n0; ++i) g0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, u_tshift, fegeom.v, numConstants, constants, g0);
@@ -977,13 +977,13 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBdJacobian_Basic(PetscDS ds, PetscWe
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "PETSCFE_JACOBIAN_DYN is not supported for PetscFEIntegrateBdJacobian()");
   }
   if (!n0 && !n1 && !n2 && !n3) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(ds, &x, &basisReal, &basisDerReal, &testReal, &testDerReal));
   PetscCall(PetscDSGetWeakFormArrays(ds, NULL, NULL, &g0, &g1, &g2, &g3));
   PetscCall(PetscDSGetFaceTabulation(ds, &T));
   PetscCall(PetscDSSetIntegrationParameters(ds, fieldI, fieldJ));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
     PetscCall(PetscDSGetComponentOffsets(dsAux, &aOff));
@@ -1057,8 +1057,8 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBdJacobian_Basic(PetscDS ds, PetscWe
       }
       PetscCall(PetscDSSetCellParameters(ds, fegeom.detJ[0] * cellScale));
       w = fegeom.detJ[0] * quadWeights[q];
-      if (coefficients) PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, face, qp, T, &cgeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (coefficients != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(ds, Nf, face, qp, T, &cgeom, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face, qp, TAux, &cgeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       if (n0) {
         PetscCall(PetscArrayzero(g0, NcI * NcJ));
         for (i = 0; i < n0; ++i) g0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, u_tshift, fegeom.v, fegeom.n, numConstants, constants, g0);
@@ -1156,7 +1156,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridJacobian_Basic(PetscDS ds, Pet
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No boundary hybrid Jacobians :)");
   }
   if (!n0 && !n1 && !n2 && !n3) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t ? &u_t : NULL, &u_x));
+  PetscCall(PetscDSGetEvaluationArrays(ds, &u, coefficients_t != NULL ? &u_t : NULL, &u_x));
   PetscCall(PetscDSGetWorkspace(ds, &x, &basisReal, &basisDerReal, &testReal, &testDerReal));
   PetscCall(PetscDSGetWeakFormArrays(ds, NULL, NULL, &g0, &g1, &g2, &g3));
   PetscCall(PetscDSGetTabulation(ds, &T));
@@ -1165,7 +1165,7 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridJacobian_Basic(PetscDS ds, Pet
   PetscCall(PetscDSGetFieldOffsetCohesive(ds, fieldJ, &offsetJ));
   PetscCall(PetscDSSetIntegrationParameters(ds, fieldI, fieldJ));
   PetscCall(PetscDSGetConstants(ds, &numConstants, &constants));
-  if (dsAux) {
+  if (dsAux != NULL) {
     PetscCall(PetscDSGetSpatialDimension(dsAux, &dimAux));
     PetscCall(PetscDSGetNumFields(dsAux, &NfAux));
     PetscCall(PetscDSGetTotalDimension(dsAux, &totDimAux));
@@ -1225,8 +1225,8 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridJacobian_Basic(PetscDS ds, Pet
 #endif
       }
       if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  quad point %" PetscInt_FMT "\n", q));
-      if (coefficients) PetscCall(PetscFEEvaluateFieldJets_Hybrid_Internal(dsIn, Nf, 0, q, T, face, qpt, TfIn, &fegeom, fegeomN, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
-      if (dsAux) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face[s], auxOnBd == PETSC_TRUE ? q : qpt[s], TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
+      if (coefficients != NULL) PetscCall(PetscFEEvaluateFieldJets_Hybrid_Internal(dsIn, Nf, 0, q, T, face, qpt, TfIn, &fegeom, fegeomN, &coefficients[cOffset], PetscSafePointerPlusOffset(coefficients_t, cOffset), u, u_x, u_t));
+      if (dsAux != NULL) PetscCall(PetscFEEvaluateFieldJets_Internal(dsAux, NfAux, auxOnBd == PETSC_TRUE ? 0 : face[s], auxOnBd == PETSC_TRUE ? q : qpt[s], TAux, &fegeom, &coefficientsAux[cOffsetAux], NULL, a, a_x, NULL));
       if (n0) {
         PetscCall(PetscArrayzero(g0, NcS * NcT));
         for (i = 0; i < n0; ++i) g0_func[i](dE, Nf, NfAux, uOff, uOff_x, u, u_t, u_x, aOff, aOff_x, a, NULL, a_x, t, u_tshift, fegeom.v, fegeom.n, numConstants, constants, g0);

@@ -246,7 +246,7 @@ int MPI_Comm_delete_attr(MPI_Comm comm, int keyval)
 
     attr[idx][keyval].active        = 0;
     attr[idx][keyval].attribute_val = 0;
-    if (attr_keyval[keyval].del) {
+    if (attr_keyval[keyval].del != NULL) {
       if ((ret = (*attr_keyval[keyval].del)(comm, keyval, save_attribute_val, attr_keyval[keyval].extra_state))) return ret;
     }
     if ((ret = MPI_Attr_dereference_keyval(keyval))) return ret;
@@ -269,7 +269,7 @@ static char all_comm_names[MAX_COMM][MPI_MAX_OBJECT_NAME] = {"MPI_COMM_SELF", "M
 int MPI_Comm_get_name(MPI_Comm comm, char *comm_name, int *resultlen)
 {
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  if (!comm_name || !resultlen) return MPI_FAILURE;
+  if (comm_name == NULL || resultlen == NULL) return MPI_FAILURE;
   (void)strncpy(comm_name, all_comm_names[CommIdx(comm)], MPI_MAX_OBJECT_NAME - 1);
   *resultlen = (int)strlen(comm_name);
   return MPI_SUCCESS;
@@ -278,7 +278,7 @@ int MPI_Comm_get_name(MPI_Comm comm, char *comm_name, int *resultlen)
 int MPI_Comm_set_name(MPI_Comm comm, const char *comm_name)
 {
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  if (!comm_name) return MPI_FAILURE;
+  if (comm_name == NULL) return MPI_FAILURE;
   if (strlen(comm_name) > MPI_MAX_OBJECT_NAME - 1) return MPI_FAILURE;
   (void)strncpy(all_comm_names[CommIdx(comm)], comm_name, MPI_MAX_OBJECT_NAME - 1);
   return MPI_SUCCESS;

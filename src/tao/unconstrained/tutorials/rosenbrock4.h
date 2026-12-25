@@ -654,9 +654,9 @@ static PetscErrorCode FormHessianSingle(Tao tao, Vec X, Mat H, void *ptr)
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 {
   PetscFunctionBeginUser;
-  if (H) PetscCall(FormHessianSingle(tao, X, H, ptr));
-  if (Hpre && Hpre != H) {
-    if (H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
+  if (H != NULL) PetscCall(FormHessianSingle(tao, X, H, ptr));
+  if (Hpre != NULL && Hpre != H) {
+    if (H != NULL) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
     else PetscCall(FormHessianSingle(tao, X, Hpre, ptr));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -670,7 +670,7 @@ PetscErrorCode TestLMVM(Tao tao)
 
   PetscFunctionBegin;
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &is_lmvm));
   if (is_lmvm == PETSC_TRUE) {

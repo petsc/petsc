@@ -510,7 +510,7 @@ PetscErrorCode ComputeDiscreteL2Error(KSP ksp, Vec err, UserContext *user)
   /* Get the internal reference to the vector arrays */
   PetscCall(VecGetArrayRead(sol, &x));
   PetscCall(VecGetSize(sol, &N));
-  if (err) {
+  if (err != nullptr) {
     /* reset the error vector */
     PetscCall(VecSet(err, 0.0));
     /* get array reference */
@@ -538,7 +538,7 @@ PetscErrorCode ComputeDiscreteL2Error(KSP ksp, Vec err, UserContext *user)
     l2err += PetscRealPart(lerr * PetscConj(lerr));
     if (linferr < PetscAbsScalar(lerr)) linferr = PetscAbsScalar(lerr);
 
-    if (err) { /* set the discrete L2 error against the exact solution */
+    if (err != nullptr) { /* set the discrete L2 error against the exact solution */
       e[dof_index] = lerr;
     }
   }
@@ -549,7 +549,7 @@ PetscErrorCode ComputeDiscreteL2Error(KSP ksp, Vec err, UserContext *user)
 
   /* Restore vectors */
   PetscCall(VecRestoreArrayRead(sol, &x));
-  if (err) PetscCall(VecRestoreArray(err, &e));
+  if (err != nullptr) PetscCall(VecRestoreArray(err, &e));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -91,7 +91,7 @@ static PetscErrorCode PCApply_SAVIENNACL(PC pc, Vec x, Vec y)
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECSEQVIENNACL, &flg1));
   PetscCall(PetscObjectTypeCompare((PetscObject)y, VECSEQVIENNACL, &flg2));
   PetscCheck(flg1 == PETSC_TRUE && flg2 == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL vectors");
-  if (!sac->SAVIENNACL) PetscCall(PCSetUp_SAVIENNACL(pc));
+  if (sac->SAVIENNACL == nullptr) PetscCall(PCSetUp_SAVIENNACL(pc));
   PetscCall(VecViennaCLGetArrayRead(x, &xarray));
   PetscCall(VecViennaCLGetArrayWrite(y, &yarray));
   try {
@@ -122,7 +122,7 @@ static PetscErrorCode PCDestroy_SAVIENNACL(PC pc)
   PC_SAVIENNACL *sac = (PC_SAVIENNACL *)pc->data;
 
   PetscFunctionBegin;
-  if (sac->SAVIENNACL) {
+  if (sac->SAVIENNACL != nullptr) {
     try {
       delete sac->SAVIENNACL;
     } catch (char *ex) {

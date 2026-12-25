@@ -29,7 +29,7 @@ static PetscErrorCode PetscDrawPointPixel_Null(PetscDraw draw, int x, int y, int
 static PetscErrorCode PetscDrawLineGetWidth_Null(PetscDraw draw, PetscReal *width)
 {
   PetscFunctionBegin;
-  if (width) *width = (PetscReal)0.01;
+  if (width != NULL) *width = (PetscReal)0.01;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -66,8 +66,8 @@ static PetscErrorCode PetscDrawTriangle_Null(PetscDraw draw, PetscReal X1, Petsc
 static PetscErrorCode PetscDrawStringGetSize_Null(PetscDraw draw, PetscReal *x, PetscReal *y)
 {
   PetscFunctionBegin;
-  if (x) *x = (PetscReal)0.01;
-  if (y) *y = (PetscReal)0.01;
+  if (x != NULL) *x = (PetscReal)0.01;
+  if (y != NULL) *y = (PetscReal)0.01;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -86,8 +86,8 @@ static PetscErrorCode PetscDrawStringVertical_Null(PetscDraw draw, PetscReal x, 
 static PetscErrorCode PetscDrawStringBoxed_Null(PetscDraw draw, PetscReal sxl, PetscReal syl, int sc, int bc, const char text[], PetscReal *w, PetscReal *h)
 {
   PetscFunctionBegin;
-  if (w) *w = 0.01;
-  if (h) *h = 0.01;
+  if (w != NULL) *w = 0.01;
+  if (h != NULL) *h = 0.01;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

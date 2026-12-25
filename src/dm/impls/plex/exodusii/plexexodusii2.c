@@ -39,7 +39,7 @@ static PetscErrorCode PetscViewerView_ExodusII(PetscViewer v, PetscViewer viewer
   PetscViewer_ExodusII *exo = (PetscViewer_ExodusII *)v->data;
 
   PetscFunctionBegin;
-  if (exo->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename:    %s\n", exo->filename));
+  if (exo->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename:    %s\n", exo->filename));
   if (exo->exoid) PetscCall(PetscViewerASCIIPrintf(viewer, "exoid:       %" PetscExodusIIInt_FMT "\n", exo->exoid));
   if (exo->btype) PetscCall(PetscViewerASCIIPrintf(viewer, "IO Mode:     %d\n", exo->btype));
   if (exo->order) PetscCall(PetscViewerASCIIPrintf(viewer, "Mesh order:  %" PetscInt_FMT "\n", exo->order));
@@ -357,7 +357,7 @@ PetscErrorCode PetscViewerExodusIISetZonalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numZonalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetZonalVariable called?");
-  PetscCheck(!exo->zonalVariableNames[idx], PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->zonalVariableNames[idx]);
+  PetscCheck(exo->zonalVariableNames[idx] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->zonalVariableNames[idx]);
   PetscCall(PetscStrallocpy(name, (char **)&exo->zonalVariableNames[idx]));
   PetscCallExternal(ex_put_variable_name, exo->exoid, EX_ELEM_BLOCK, idx + 1, name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -386,7 +386,7 @@ PetscErrorCode PetscViewerExodusIISetNodalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numNodalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetNodalVariable called?");
-  PetscCheck(!exo->nodalVariableNames[idx], PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->nodalVariableNames[idx]);
+  PetscCheck(exo->nodalVariableNames[idx] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", idx, exo->nodalVariableNames[idx]);
   PetscCall(PetscStrallocpy(name, (char **)&exo->nodalVariableNames[idx]));
   PetscCallExternal(ex_put_variable_name, exo->exoid, EX_NODAL, idx + 1, name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -416,7 +416,7 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck(idx >= 0 && idx < exo->numZonalVariables, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetZonalVariable called?");
-  if (!exo->zonalVariableNames[idx]) {
+  if (exo->zonalVariableNames[idx] == NULL) {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCallExternal(ex_get_variable_name, exoid, EX_ELEM_BLOCK, idx + 1, tmpName);
     PetscCall(PetscStrallocpy(tmpName, (char **)&exo->zonalVariableNames[idx]));
@@ -449,7 +449,7 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableName(PetscViewer viewer, Petsc
 
   PetscFunctionBegin;
   PetscCheck((idx >= 0) && (idx < exo->numNodalVariables), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Variable index out of range. Was PetscViewerExodusIISetNodalVariable called?");
-  if (!exo->nodalVariableNames[idx]) {
+  if (exo->nodalVariableNames[idx] == NULL) {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCallExternal(ex_get_variable_name, exoid, EX_NODAL, idx + 1, tmpName);
     PetscCall(PetscStrallocpy(tmpName, (char **)&exo->nodalVariableNames[idx]));
@@ -487,7 +487,7 @@ PetscErrorCode PetscViewerExodusIISetZonalVariableNames(PetscViewer viewer, cons
 
   PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
   for (PetscExodusIIInt i = 0; i < numNames; i++) {
-    PetscCheck(!exo->zonalVariableNames[i], PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->zonalVariableNames[i]);
+    PetscCheck(exo->zonalVariableNames[i] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Zonal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->zonalVariableNames[i]);
     PetscCall(PetscStrallocpy(names[i], &exo->zonalVariableNames[i]));
     PetscCallExternal(ex_put_variable_name, exoid, EX_ELEM_BLOCK, i + 1, names[i]);
   }
@@ -523,7 +523,7 @@ PetscErrorCode PetscViewerExodusIISetNodalVariableNames(PetscViewer viewer, cons
 
   PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
   for (PetscExodusIIInt i = 0; i < numNames; i++) {
-    PetscCheck(!exo->nodalVariableNames[i], PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->nodalVariableNames[i]);
+    PetscCheck(exo->nodalVariableNames[i] == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Nodal variable %" PetscExodusIIInt_FMT " name is already set to \"%s\"; ExodusII does not allow renaming variables", i, exo->nodalVariableNames[i]);
     PetscCall(PetscStrallocpy(names[i], &exo->nodalVariableNames[i]));
     PetscCallExternal(ex_put_variable_name, exoid, EX_NODAL, i + 1, names[i]);
   }
@@ -562,7 +562,7 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariableNames(PetscViewer viewer, Pets
     Cache variable names if necessary
   */
   for (idx = 0; idx < *numVars; idx++) {
-    if (!exo->zonalVariableNames[idx]) {
+    if (exo->zonalVariableNames[idx] == NULL) {
       PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
       PetscCallExternal(ex_get_variable_name, exoid, EX_ELEM_BLOCK, idx + 1, tmpName);
       PetscCall(PetscStrallocpy(tmpName, (char **)&exo->zonalVariableNames[idx]));
@@ -604,7 +604,7 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariableNames(PetscViewer viewer, Pets
     Cache variable names if necessary
   */
   for (idx = 0; idx < *numVars; idx++) {
-    if (!exo->nodalVariableNames[idx]) {
+    if (exo->nodalVariableNames[idx] == NULL) {
       PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
       PetscCallExternal(ex_get_variable_name, exoid, EX_NODAL, idx + 1, tmpName);
       PetscCall(PetscStrallocpy(tmpName, (char **)&exo->nodalVariableNames[idx]));
@@ -1903,9 +1903,9 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
     };
     PetscBool flag[n];
 
-    flag[0] = cellSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[1] = faceSets ? PETSC_TRUE : PETSC_FALSE;
-    flag[2] = vertSets ? PETSC_TRUE : PETSC_FALSE;
+    flag[0] = cellSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[1] = faceSets != NULL ? PETSC_TRUE : PETSC_FALSE;
+    flag[2] = vertSets != NULL ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(flag, n, MPI_C_BOOL, 0, comm));
     if (flag[0] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Cell Sets"));
     if (flag[1] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Face Sets"));

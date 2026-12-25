@@ -90,7 +90,7 @@ static PetscErrorCode PCMPICommsDestroy(void)
 
 static PetscErrorCode PCMPICreate(PC pc)
 {
-  PC_MPI     *km   = pc ? (PC_MPI *)pc->data : NULL;
+  PC_MPI     *km   = pc != NULL ? (PC_MPI *)pc->data : NULL;
   MPI_Comm    comm = PC_MPI_COMM_WORLD;
   KSP         ksp;
   PetscInt    N[2], mincntperrank = 0;
@@ -103,7 +103,7 @@ static PetscErrorCode PCMPICreate(PC pc)
   PCMPIServerInSolve = PETSC_TRUE;
   if (PCMPICommSet == PETSC_FALSE) PetscCall(PCMPICommsCreate());
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (pc) {
+  if (pc != NULL) {
     if (size == 1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Warning: Running KSP type of MPI on a one rank MPI run, this will be less efficient then not using this type\n"));
     PetscCall(PCGetOperators(pc, &sA, &sA));
     PetscCall(MatGetSize(sA, &N[0], &N[1]));
@@ -111,7 +111,7 @@ static PetscErrorCode PCMPICreate(PC pc)
   PetscCallMPI(MPI_Bcast(N, 2, MPIU_INT, 0, comm));
 
   /* choose a suitable sized MPI_Comm for the problem to be solved on */
-  if (km) mincntperrank = km->mincntperrank;
+  if (km != NULL) mincntperrank = km->mincntperrank;
   PetscCallMPI(MPI_Bcast(&mincntperrank, 1, MPI_INT, 0, comm));
   comm = PCMPIComms[PetscMin(size, PetscMax(1, N[0] / mincntperrank)) - 1];
   if (comm == MPI_COMM_NULL) {
@@ -124,8 +124,8 @@ static PetscErrorCode PCMPICreate(PC pc)
   PetscCall(KSPSetNestLevel(ksp, 1));
   PetscCall(PetscObjectSetTabLevel((PetscObject)ksp, 1));
   PetscCall(PetscLogStagePop());
-  PetscCallMPI(MPI_Gather(&ksp, 1, MPI_AINT, pc ? km->ksps : NULL, 1, MPI_AINT, 0, comm));
-  if (pc) {
+  PetscCallMPI(MPI_Gather(&ksp, 1, MPI_AINT, pc != NULL ? km->ksps : NULL, 1, MPI_AINT, 0, comm));
+  if (pc != NULL) {
     size_t      slen;
     const char *prefix = NULL;
     char       *found  = NULL;
@@ -134,17 +134,17 @@ static PetscErrorCode PCMPICreate(PC pc)
     PCMPIKSPCounts[size - 1]++;
     /* Created KSP gets prefix of PC minus the mpi_linear_solver_server_ portion */
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
-    PetscCheck(prefix, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing required prefix");
+    PetscCheck(prefix != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing required prefix");
     PetscCall(PetscStrallocpy(prefix, &cprefix));
     PetscCall(PetscStrstr(cprefix, "mpi_linear_solver_server_", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing mpi_linear_solver_server_ portion of prefix");
+    PetscCheck(found != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing mpi_linear_solver_server_ portion of prefix");
     *found = 0;
     PetscCall(PetscStrlen(cprefix, &slen));
     PetscCall(PetscMPIIntCast(slen, &len));
   }
   PetscCallMPI(MPI_Bcast(&len, 1, MPI_INT, 0, comm));
   if (len) {
-    if (!pc) PetscCall(PetscMalloc1(len + 1, &cprefix));
+    if (pc == NULL) PetscCall(PetscMalloc1(len + 1, &cprefix));
     PetscCallMPI(MPI_Bcast(cprefix, len + 1, MPI_CHAR, 0, comm));
     PetscCall(KSPSetOptionsPrefix(ksp, cprefix));
   }
@@ -155,7 +155,7 @@ static PetscErrorCode PCMPICreate(PC pc)
 
 static PetscErrorCode PCMPISetMat(PC pc)
 {
-  PC_MPI            *km = pc ? (PC_MPI *)pc->data : NULL;
+  PC_MPI            *km = pc != NULL ? (PC_MPI *)pc->data : NULL;
   Mat                A;
   PetscInt           m, n, j, bs;
   Mat                sA;
@@ -171,12 +171,12 @@ static PetscErrorCode PCMPISetMat(PC pc)
   char              *cprefix;
 
   PetscFunctionBegin;
-  PetscCallMPI(MPI_Scatter(pc ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
-  if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCallMPI(MPI_Scatter(pc != NULL ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
+  if (ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PCMPIServerInSolve = PETSC_TRUE;
   PetscCall(PetscLogEventBegin(EventServerDist, NULL, NULL, NULL, NULL));
   PetscCall(PetscObjectGetComm((PetscObject)ksp, &comm));
-  if (pc) {
+  if (pc != NULL) {
     PetscBool   isset, issymmetric, ishermitian, isspd, isstructurallysymmetric;
     const char *prefix;
     size_t      clen;
@@ -221,7 +221,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
 
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
   /* copy over the matrix nonzero structure and values */
-  if (pc) {
+  if (pc != NULL) {
     PetscCall(MatGetRowIJ(sA, 0, PETSC_FALSE, PETSC_FALSE, NULL, &IA, &JA, NULL));
     if (PCMPIServerUseShmget == PETSC_FALSE) {
       NZ      = km->NZ;
@@ -247,7 +247,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
     PetscMPIInt ni;
 
     PetscCall(PetscMPIIntCast(matproperties[7] + 1, &ni));
-    if (!pc) PetscCall(PetscMalloc1(matproperties[7] + 1, &cprefix));
+    if (pc == NULL) PetscCall(PetscMalloc1(matproperties[7] + 1, &cprefix));
     PetscCallMPI(MPI_Bcast(cprefix, ni, MPI_CHAR, 0, comm));
     PetscCall(MatSetOptionsPrefix(A, cprefix));
     PetscCall(PetscFree(cprefix));
@@ -275,7 +275,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
     PetscCall(PetscObjectContainerCompose((PetscObject)A, "PCMPIServerAddresses", (void *)addresses, PCMPIServerAddressesDestroy));
   }
 
-  if (pc) {
+  if (pc != NULL) {
     PetscCall(MatSeqAIJRestoreArrayRead(sA, &sa));
     PetscCall(MatRestoreRowIJ(sA, 0, PETSC_FALSE, PETSC_FALSE, NULL, &IA, &JA, NULL));
   }
@@ -292,9 +292,9 @@ static PetscErrorCode PCMPISetMat(PC pc)
 
   if (PCMPIServerUseShmget == PETSC_FALSE) PetscCall(PetscFree3(ia, ja, a));
   PetscCall(KSPSetOperators(ksp, A, A));
-  if (!ksp->vec_sol) PetscCall(MatCreateVecs(A, &ksp->vec_sol, &ksp->vec_rhs));
+  if (ksp->vec_sol == NULL) PetscCall(MatCreateVecs(A, &ksp->vec_sol, &ksp->vec_rhs));
   PetscCall(PetscLogStagePop());
-  if (pc && PCMPIServerUseShmget == PETSC_FALSE) { /* needed for scatterv/gatherv of rhs and solution */
+  if (pc != NULL && PCMPIServerUseShmget == PETSC_FALSE) { /* needed for scatterv/gatherv of rhs and solution */
     const PetscInt *range;
 
     PetscCall(VecGetOwnershipRanges(ksp->vec_sol, &range));
@@ -312,7 +312,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
 
 static PetscErrorCode PCMPIUpdateMatValues(PC pc)
 {
-  PC_MPI            *km = pc ? (PC_MPI *)pc->data : NULL;
+  PC_MPI            *km = pc != NULL ? (PC_MPI *)pc->data : NULL;
   KSP                ksp;
   Mat                sA, A;
   MPI_Comm           comm = PC_MPI_COMM_WORLD;
@@ -324,13 +324,13 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
   PetscInt           rstart, matproperties[4] = {0, 0, 0, 0};
 
   PetscFunctionBegin;
-  if (pc) {
+  if (pc != NULL) {
     PetscCall(PCGetOperators(pc, &sA, &sA));
     PetscCall(MatSeqAIJGetArrayRead(sA, &sa));
     PetscCall(MatGetRowIJ(sA, 0, PETSC_FALSE, PETSC_FALSE, NULL, &IA, NULL, NULL));
   }
-  PetscCallMPI(MPI_Scatter(pc ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
-  if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCallMPI(MPI_Scatter(pc != NULL ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
+  if (ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PCMPIServerInSolve = PETSC_TRUE;
   PetscCall(PetscLogEventBegin(EventServerDist, NULL, NULL, NULL, NULL));
   PetscCall(PetscObjectGetComm((PetscObject)ksp, &comm));
@@ -344,7 +344,7 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
     PetscCall(MatMPIAIJGetNumberNonzeros(A, &nz));
     PetscCall(PetscIntCast(nz, &petsc_nz));
     PetscCall(PetscMalloc1(nz, &a));
-    PetscCallMPI(MPIU_Scatterv(sa, pc ? km->NZ : NULL, pc ? km->NZdispl : NULL, MPIU_SCALAR, (void *)a, petsc_nz, MPIU_SCALAR, 0, comm));
+    PetscCallMPI(MPIU_Scatterv(sa, pc != NULL ? km->NZ : NULL, pc != NULL ? km->NZdispl : NULL, MPIU_SCALAR, (void *)a, petsc_nz, MPIU_SCALAR, 0, comm));
   } else {
     PetscCall(MatGetOwnershipRange(A, &rstart, NULL));
     PCMPIServerAddresses *addresses;
@@ -353,7 +353,7 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
     a  = ia[0] + (PetscScalar *)addresses->addr[2];
   }
   PetscCall(PetscLogEventEnd(EventServerDistMPI, NULL, NULL, NULL, NULL));
-  if (pc) {
+  if (pc != NULL) {
     PetscBool isset, issymmetric, ishermitian, isspd, isstructurallysymmetric;
 
     PetscCall(MatSeqAIJRestoreArrayRead(sA, &sa));
@@ -383,7 +383,7 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
 
 static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
 {
-  PC_MPI            *km = pc ? (PC_MPI *)pc->data : NULL;
+  PC_MPI            *km = pc != NULL ? (PC_MPI *)pc->data : NULL;
   KSP                ksp;
   MPI_Comm           comm = PC_MPI_COMM_WORLD;
   const PetscScalar *sb   = NULL, *x;
@@ -393,15 +393,15 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
   void              *addr[2];
 
   PetscFunctionBegin;
-  PetscCallMPI(MPI_Scatter(pc ? km->ksps : &ksp, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
-  if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCallMPI(MPI_Scatter(pc != NULL ? km->ksps : &ksp, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
+  if (ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PCMPIServerInSolve = PETSC_TRUE;
   PetscCall(PetscLogEventBegin(EventServerDist, NULL, NULL, NULL, NULL));
   PetscCall(PetscObjectGetComm((PetscObject)ksp, &comm));
 
   /* scatterv rhs */
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (pc) {
+  if (pc != NULL) {
     PetscInt N;
 
     PCMPISolveCounts[size - 1]++;
@@ -412,19 +412,19 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
   if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscCall(VecGetArray(ksp->vec_rhs, &b));
-    if (pc) PetscCall(VecGetArrayRead(B, &sb));
-    PetscCallMPI(MPIU_Scatterv(sb, pc ? km->sendcount : NULL, pc ? km->displ : NULL, MPIU_SCALAR, b, n, MPIU_SCALAR, 0, comm));
-    if (pc) PetscCall(VecRestoreArrayRead(B, &sb));
+    if (pc != NULL) PetscCall(VecGetArrayRead(B, &sb));
+    PetscCallMPI(MPIU_Scatterv(sb, pc != NULL ? km->sendcount : NULL, pc != NULL ? km->displ : NULL, MPIU_SCALAR, b, n, MPIU_SCALAR, 0, comm));
+    if (pc != NULL) PetscCall(VecRestoreArrayRead(B, &sb));
     PetscCall(VecRestoreArray(ksp->vec_rhs, &b));
     // TODO: scatter initial guess if needed
   } else {
     PetscInt rstart;
 
-    if (pc) PetscCall(VecGetArrayRead(B, &sb));
-    if (pc) PetscCall(VecGetArray(X, &sx));
+    if (pc != NULL) PetscCall(VecGetArrayRead(B, &sb));
+    if (pc != NULL) PetscCall(VecGetArray(X, &sx));
     const void *inaddr[2] = {(const void **)sb, (const void **)sx};
-    if (pc) PetscCall(VecRestoreArray(X, &sx));
-    if (pc) PetscCall(VecRestoreArrayRead(B, &sb));
+    if (pc != NULL) PetscCall(VecRestoreArray(X, &sx));
+    if (pc != NULL) PetscCall(VecRestoreArrayRead(B, &sb));
 
     PetscCall(PetscShmgetMapAddresses(comm, 2, inaddr, addr));
     PetscCall(VecGetOwnershipRange(ksp->vec_rhs, &rstart, NULL));
@@ -448,9 +448,9 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
   if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscCall(VecGetArrayRead(ksp->vec_sol, &x));
-    if (pc) PetscCall(VecGetArray(X, &sx));
-    PetscCallMPI(MPIU_Gatherv(x, n, MPIU_SCALAR, sx, pc ? km->sendcount : NULL, pc ? km->displ : NULL, MPIU_SCALAR, 0, comm));
-    if (pc) PetscCall(VecRestoreArray(X, &sx));
+    if (pc != NULL) PetscCall(VecGetArray(X, &sx));
+    PetscCallMPI(MPIU_Gatherv(x, n, MPIU_SCALAR, sx, pc != NULL ? km->sendcount : NULL, pc != NULL ? km->displ : NULL, MPIU_SCALAR, 0, comm));
+    if (pc != NULL) PetscCall(VecRestoreArray(X, &sx));
     PetscCall(VecRestoreArrayRead(ksp->vec_sol, &x));
   } else {
     PetscCallMPI(MPI_Barrier(comm));
@@ -465,13 +465,13 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
 
 static PetscErrorCode PCMPIDestroy(PC pc)
 {
-  PC_MPI  *km = pc ? (PC_MPI *)pc->data : NULL;
+  PC_MPI  *km = pc != NULL ? (PC_MPI *)pc->data : NULL;
   KSP      ksp;
   MPI_Comm comm = PC_MPI_COMM_WORLD;
 
   PetscFunctionBegin;
-  PetscCallMPI(MPI_Scatter(pc ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
-  if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCallMPI(MPI_Scatter(pc != NULL ? km->ksps : NULL, 1, MPI_AINT, &ksp, 1, MPI_AINT, 0, comm));
+  if (ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogStagePush(PCMPIStage));
   PCMPIServerInSolve = PETSC_TRUE;
   PetscCall(KSPDestroy(&ksp));
@@ -679,7 +679,7 @@ PetscErrorCode PCMPIServerEnd(void)
     PetscOptionsBegin(PETSC_COMM_SELF, NULL, "MPI linear solver server options", NULL);
     PetscCall(PetscOptionsViewer("-mpi_linear_solver_server_view", "View information about system solved with the server", "PCMPI", &viewer, &format, NULL));
     PetscOptionsEnd();
-    if (viewer) {
+    if (viewer != NULL) {
       PetscBool isascii;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -729,10 +729,10 @@ static PetscErrorCode PCSetUp_Seq(PC pc)
 
   /* Created KSP gets prefix of PC minus the mpi_linear_solver_server_ portion */
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
-  PetscCheck(prefix, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing required prefix");
+  PetscCheck(prefix != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing required prefix");
   PetscCall(PetscStrallocpy(prefix, &cprefix));
   PetscCall(PetscStrstr(cprefix, "mpi_linear_solver_server_", &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing mpi_linear_solver_server_ portion of prefix");
+  PetscCheck(found != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI missing mpi_linear_solver_server_ portion of prefix");
   *found = 0;
   PetscCall(KSPSetOptionsPrefix(km->ksps[0], cprefix));
   PetscCall(PetscFree(cprefix));
@@ -949,7 +949,7 @@ PETSC_EXTERN PetscErrorCode PCCreate_MPI(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PetscStrstr(((PetscObject)pc)->prefix, "mpi_linear_solver_server_", &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI object prefix does not have mpi_linear_solver_server_");
+  PetscCheck(found != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCMPI object prefix does not have mpi_linear_solver_server_");
 
   /* material from PCSetType() */
   PetscTryTypeMethod(pc, destroy);

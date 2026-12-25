@@ -11,7 +11,7 @@ static PetscErrorCode TSAdaptChoose_History(TSAdapt adapt, TS ts, PetscReal h, P
   TSAdapt_History *thadapt = (TSAdapt_History *)adapt->data;
 
   PetscFunctionBegin;
-  PetscCheck(thadapt->hist, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ORDER, "Need to call TSAdaptHistorySetHistory() first");
+  PetscCheck(thadapt->hist != NULL, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ORDER, "Need to call TSAdaptHistorySetHistory() first");
   PetscCall(TSGetStepNumber(ts, &step));
   PetscCall(TSHistoryGetTimeStep(thadapt->hist, thadapt->bw, step + 1, next_h));
   *accept  = PETSC_TRUE;

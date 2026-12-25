@@ -21,7 +21,7 @@ PetscLogEvent PC_HPDDM_Solve[PETSC_PCHPDDM_MAXLEVELS];
 static PetscErrorCode PCHPDDMInitializeLevels_Private(PC_HPDDM *data)
 {
   PetscFunctionBegin;
-  if (!data->levels) { /* usually allocated in PCSetFromOptions_HPDDM(), but PCSetUp_HPDDM() may be called without a prior PCSetFromOptions() */
+  if (data->levels == nullptr) { /* usually allocated in PCSetFromOptions_HPDDM(), but PCSetUp_HPDDM() may be called without a prior PCSetFromOptions() */
     PetscCall(PetscCalloc1(PETSC_PCHPDDM_MAXLEVELS, &data->levels));
     PetscCall(PetscNew(data->levels));
     data->levels[0]->parent = data;
@@ -35,8 +35,8 @@ static PetscErrorCode PCReset_HPDDM(PC pc)
   PC_HPDDM *data = (PC_HPDDM *)pc->data;
 
   PetscFunctionBegin;
-  if (data->levels) {
-    for (PetscInt i = 0; i < PETSC_PCHPDDM_MAXLEVELS && data->levels[i]; ++i) {
+  if (data->levels != nullptr) {
+    for (PetscInt i = 0; i < PETSC_PCHPDDM_MAXLEVELS && data->levels[i] != nullptr; ++i) {
       PetscCall(KSPDestroy(&data->levels[i]->ksp));
       PetscCall(PCDestroy(&data->levels[i]->pc));
       PetscCall(PetscFree(data->levels[i]));
@@ -85,17 +85,17 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMat_Private(PC pc, IS is, Mat A,
 
   PetscFunctionBegin;
   PetscValidLogicalCollectiveBool(pc, deflation, 4);
-  if (is && A) {
+  if (is != nullptr && A != nullptr) {
     PetscInt m[2];
 
     PetscCall(ISGetLocalSize(is, m));
     PetscCall(MatGetLocalSize(A, m + 1, nullptr));
     PetscCheck(m[0] == m[1], PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Inconsistent IS and Mat sizes (%" PetscInt_FMT " v. %" PetscInt_FMT ")", m[0], m[1]);
   }
-  if (is) {
+  if (is != nullptr) {
     PetscCall(PetscObjectReference((PetscObject)is));
     /* a new overlap definition resets the PC, unless the stored IS only belongs to a scaling not yet used by PCSetUp() */
-    if (data->is && (data->aux || !data->scaling || pc->setupcalled == PETSC_TRUE)) {
+    if (data->is != nullptr && (data->aux != nullptr || data->scaling == nullptr || pc->setupcalled == PETSC_TRUE)) {
       PetscCall(PCReset_HPDDM(pc));
       pc->setfromoptionscalled = 0;
       pc->setupcalled          = PETSC_FALSE;
@@ -104,7 +104,7 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMat_Private(PC pc, IS is, Mat A,
     PetscCall(ISDestroy(&data->is));
     data->is = is;
   }
-  if (A) {
+  if (A != nullptr) {
     PetscCall(PetscObjectReference((PetscObject)A));
     PetscCall(MatDestroy(&data->aux));
     data->aux = A;
@@ -141,7 +141,7 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMatNormal_Private(PC pc, Mat A, 
   char      type[256] = {}; /* same size as in src/ksp/pc/interface/pcset.c */
 
   PetscFunctionBegin;
-  if (!B01) PetscCall(MatConvert(N, MATAIJ, MAT_INITIAL_MATRIX, B));
+  if (B01 == nullptr) PetscCall(MatConvert(N, MATAIJ, MAT_INITIAL_MATRIX, B));
   else PetscCall(MatTransposeMatMult(B01, A, MAT_INITIAL_MATRIX, PETSC_DETERMINE, B));
   PetscCall(MatEliminateZeros(*B, PETSC_TRUE));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, A->cmap->n, A->cmap->rstart, 1, is));
@@ -151,7 +151,7 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMatNormal_Private(PC pc, Mat A, 
   PetscCall(ISDestroy(is + 2));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, A->rmap->N, 0, 1, is + 2));
   PetscCall(PCHPDDMSplittingMatNormal_Private(A, is, &splitting[0]));
-  if (B01) {
+  if (B01 != nullptr) {
     PetscCall(PCHPDDMSplittingMatNormal_Private(B01, is, &splitting[1]));
     PetscCall(MatDestroy(&B01));
   }
@@ -160,18 +160,18 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMatNormal_Private(PC pc, Mat A, 
   PetscCall(PetscOptionsGetString(((PetscObject)pc)->options, pcpre, "-pc_hpddm_levels_1_sub_pc_type", type, sizeof(type), nullptr));
   PetscCall(PetscStrcmp(type, PCQR, &flg));
   if (flg == PETSC_FALSE) {
-    Mat conjugate = *splitting[splitting[1] ? 1 : 0];
+    Mat conjugate = *splitting[splitting[1] != nullptr ? 1 : 0];
 
-    if (PetscDefined(USE_COMPLEX) && !splitting[1]) {
+    if (PetscDefined(USE_COMPLEX) && splitting[1] == nullptr) {
       PetscCall(MatDuplicate(*splitting[0], MAT_COPY_VALUES, &conjugate));
       PetscCall(MatConjugate(conjugate));
     }
     PetscCall(MatTransposeMatMult(conjugate, *splitting[0], MAT_INITIAL_MATRIX, PETSC_DETERMINE, &aux));
-    if (PetscDefined(USE_COMPLEX) && !splitting[1]) PetscCall(MatDestroy(&conjugate));
-    else if (splitting[1]) PetscCall(MatDestroySubMatrices(1, &splitting[1]));
+    if (PetscDefined(USE_COMPLEX) && splitting[1] == nullptr) PetscCall(MatDestroy(&conjugate));
+    else if (splitting[1] != nullptr) PetscCall(MatDestroySubMatrices(1, &splitting[1]));
     PetscCall(MatNorm(aux, NORM_FROBENIUS, &norm));
     PetscCall(MatSetOption(aux, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
-    if (diagonal) {
+    if (diagonal != nullptr) {
       PetscReal norm;
 
       PetscCall(VecScale(*diagonal, -1.0));
@@ -190,13 +190,13 @@ static inline PetscErrorCode PCHPDDMSetAuxiliaryMatNormal_Private(PC pc, Mat A, 
         PetscCall(VecDestroy(&d));
       } else PetscCall(VecDestroy(diagonal));
     }
-    if (!diagonal) PetscCall(MatShift(aux, PETSC_SMALL * norm));
+    if (diagonal == nullptr) PetscCall(MatShift(aux, PETSC_SMALL * norm));
     PetscCall(MatEliminateZeros(aux, PETSC_TRUE));
   } else {
     PetscBool flg;
 
-    PetscCheck(!splitting[1], PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot use PCQR when A01 != A10^T");
-    if (diagonal) {
+    PetscCheck(splitting[1] == nullptr, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot use PCQR when A01 != A10^T");
+    if (diagonal != nullptr) {
       PetscCall(VecNorm(*diagonal, NORM_INFINITY, &norm));
       PetscCheck(norm < PETSC_SMALL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Nonzero diagonal A11 block");
       PetscCall(VecDestroy(diagonal));
@@ -218,9 +218,9 @@ static PetscErrorCode PCHPDDMSetAuxiliaryMat_HPDDM(PC pc, IS is, Mat A, PetscErr
   PC_HPDDM *data = (PC_HPDDM *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(!data->scaling, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCHPDDMSetAuxiliaryMat() cannot be combined with a user-supplied scaling, remove it first with PCHPDDMSetScaling(pc, NULL, NULL)");
+  PetscCheck(data->scaling == nullptr, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCHPDDMSetAuxiliaryMat() cannot be combined with a user-supplied scaling, remove it first with PCHPDDMSetScaling(pc, NULL, NULL)");
   PetscCall(PCHPDDMSetAuxiliaryMat_Private(pc, is, A, PETSC_FALSE));
-  if (setup) {
+  if (setup != nullptr) {
     data->setup     = setup;
     data->setup_ctx = setup_ctx;
   }
@@ -264,8 +264,8 @@ PetscErrorCode PCHPDDMSetAuxiliaryMat(PC pc, IS is, Mat A, PetscErrorCode (*setu
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (is) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
-  if (A) PetscValidHeaderSpecific(A, MAT_CLASSID, 3);
+  if (is != nullptr) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
+  if (A != nullptr) PetscValidHeaderSpecific(A, MAT_CLASSID, 3);
   PetscTryMethod(pc, "PCHPDDMSetAuxiliaryMat_C", (PC, IS, Mat, PetscErrorCode (*)(Mat, PetscReal, Vec, Vec, PetscReal, IS, void *), void *), (pc, is, A, setup, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -333,7 +333,7 @@ PetscErrorCode PCHPDDMSetRHSMat(PC pc, Mat B)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (B) {
+  if (B != nullptr) {
     PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
     PetscTryMethod(pc, "PCHPDDMSetRHSMat_C", (PC, Mat), (pc, B));
   }
@@ -360,7 +360,7 @@ static PetscErrorCode PCSetFromOptions_HPDDM(PC pc, PetscOptionItems PetscOption
   while (i < PETSC_PCHPDDM_MAXLEVELS) {
     PetscInt p = 1;
 
-    if (!data->levels[i - 1]) PetscCall(PetscNew(data->levels + i - 1));
+    if (data->levels[i - 1] == nullptr) PetscCall(PetscNew(data->levels + i - 1));
     data->levels[i - 1]->parent = data;
     /* if the previous level has a single process, it is not possible to coarsen further */
     if (previous == 1 || flg == PETSC_FALSE) break;
@@ -398,16 +398,16 @@ static PetscErrorCode PCSetFromOptions_HPDDM(PC pc, PetscOptionItems PetscOption
         PetscCheck(data->levels[0]->nu || PetscAbsReal(data->levels[i - 1]->threshold + static_cast<PetscReal>(1.0)) > PETSC_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Need to supply at least one of 1) -pc_hpddm_levels_1_eps_nev, 2) -pc_hpddm_levels_1_svd_nsv, 3) -pc_hpddm_levels_1_eps_threshold_relative, 4) -pc_hpddm_levels_1_svd_threshold_relative (for nonsymmetric matrices, only option 2 and option 4 are appropriate)");
       } else if (PetscDefined(USE_DEBUG)) {
         PetscCall(PetscOptionsHasName(PetscOptionsObject->options, PetscOptionsObject->prefix, prefix, &flg));
-        PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot supply -%spc_hpddm_levels_%d_svd_nsv without -%spc_hpddm_harmonic_overlap", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", i,
-                   PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "");
+        PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot supply -%spc_hpddm_levels_%d_svd_nsv without -%spc_hpddm_harmonic_overlap", PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "", i,
+                   PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "");
         PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-pc_hpddm_levels_%d_svd_threshold_relative", i));
         PetscCall(PetscOptionsHasName(PetscOptionsObject->options, PetscOptionsObject->prefix, prefix, &flg));
-        PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot supply -%spc_hpddm_levels_%d_svd_threshold_relative without -%spc_hpddm_harmonic_overlap", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", i,
-                   PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "");
+        PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot supply -%spc_hpddm_levels_%d_svd_threshold_relative without -%spc_hpddm_harmonic_overlap", PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "", i,
+                   PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "");
         PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-pc_hpddm_levels_%d_eps_threshold_relative", i));
         PetscCall(PetscOptionsHasName(PetscOptionsObject->options, PetscOptionsObject->prefix, prefix, &flg));
         PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot supply -%spc_hpddm_levels_%d_eps_threshold_relative without -%spc_hpddm_harmonic_overlap, maybe you meant to use -%spc_hpddm_levels_%d_eps_threshold_absolute?",
-                   PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", i, PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", i);
+                   PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "", i, PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "", PetscOptionsObject->prefix != nullptr ? PetscOptionsObject->prefix : "", i);
       }
       PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-pc_hpddm_levels_1_st_share_sub_ksp"));
       PetscCall(PetscOptionsBool(prefix, "Shared KSP between SLEPc ST and the fine-level subdomain solver", "PCHPDDMSetSTShareSubKSP", PETSC_FALSE, &data->share, nullptr));
@@ -465,13 +465,13 @@ static PetscErrorCode PCSetFromOptions_HPDDM(PC pc, PetscOptionItems PetscOption
     }
   }
   PetscOptionsHeadEnd();
-  for (; i < PETSC_PCHPDDM_MAXLEVELS && data->levels[i]; ++i) {
+  for (; i < PETSC_PCHPDDM_MAXLEVELS && data->levels[i] != nullptr; ++i) {
     PetscCall(KSPDestroy(&data->levels[i]->ksp));
     PetscCall(PCDestroy(&data->levels[i]->pc));
     PetscCall(PetscFree(data->levels[i]));
   }
-  if (data->levels[0]->ksp) { /* PCSetUp_HPDDM() may have created this KSP initially as a single-level solver before PCSetFromOptions() enabled multiple levels */
-    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", ((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "", data->N > 1 ? "levels_1" : "coarse"));
+  if (data->levels[0]->ksp != nullptr) { /* PCSetUp_HPDDM() may have created this KSP initially as a single-level solver before PCSetFromOptions() enabled multiple levels */
+    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", ((PetscObject)pc)->prefix != nullptr ? ((PetscObject)pc)->prefix : "", data->N > 1 ? "levels_1" : "coarse"));
     PetscCall(KSPSetOptionsPrefix(data->levels[0]->ksp, prefix));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -484,7 +484,7 @@ static PetscErrorCode PCApply_HPDDM(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(HPDDMCitation, &HPDDMCite));
-  PetscCheck(data->levels[0]->ksp, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No KSP attached to PCHPDDM");
+  PetscCheck(data->levels[0]->ksp != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No KSP attached to PCHPDDM");
   if (data->log_separate == PETSC_TRUE) PetscCall(PetscLogEventBegin(PC_HPDDM_Solve[0], data->levels[0]->ksp, nullptr, nullptr, nullptr)); /* coarser-level events are directly triggered in HPDDM */
   if (!transpose) PetscCall(KSPSolve(data->levels[0]->ksp, x, y));
   else PetscCall(KSPSolveTranspose(data->levels[0]->ksp, x, y));
@@ -500,7 +500,7 @@ static PetscErrorCode PCMatApply_HPDDM(PC pc, Mat X, Mat Y)
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(HPDDMCitation, &HPDDMCite));
-  PetscCheck(data->levels[0]->ksp, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No KSP attached to PCHPDDM");
+  PetscCheck(data->levels[0]->ksp != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No KSP attached to PCHPDDM");
   if (!transpose) PetscCall(KSPMatSolve(data->levels[0]->ksp, X, Y));
   else PetscCall(KSPMatSolveTranspose(data->levels[0]->ksp, X, Y));
   PetscCall(KSPCheckMatSolve(data->levels[0]->ksp, pc, Y));
@@ -530,16 +530,16 @@ PetscErrorCode PCHPDDMGetComplexities(PC pc, PetscReal *gc, PetscReal *oc)
   PetscLogDouble accumulate[2]{}, nnz1 = 1.0, m1 = 1.0;
 
   PetscFunctionBegin;
-  if (gc) {
+  if (gc != nullptr) {
     PetscAssertPointer(gc, 2);
     *gc = 0;
   }
-  if (oc) {
+  if (oc != nullptr) {
     PetscAssertPointer(oc, 3);
     *oc = 0;
   }
   for (PetscInt n = 0; n < data->N; ++n) {
-    if (data->levels[n]->ksp) {
+    if (data->levels[n]->ksp != nullptr) {
       Mat       P, A = nullptr;
       PetscInt  m;
       PetscBool flg = PETSC_FALSE;
@@ -557,23 +557,23 @@ PetscErrorCode PCHPDDMGetComplexities(PC pc, PetscReal *gc, PetscReal *oc)
           PetscCall(PetscObjectReference((PetscObject)P));
         }
       }
-      if (!A && flg == PETSC_TRUE) accumulate[1] += m * m; /* assumption that a MATSCHURCOMPLEMENT is dense if stored explicitly */
-      else if (P->ops->getinfo) {
+      if (A == nullptr && flg == PETSC_TRUE) accumulate[1] += m * m; /* assumption that a MATSCHURCOMPLEMENT is dense if stored explicitly */
+      else if (P->ops->getinfo != nullptr) {
         PetscCall(MatGetInfo(P, MAT_GLOBAL_SUM, &info));
         accumulate[1] += info.nz_used;
       }
       if (n == 0) {
         m1 = m;
-        if (!A && flg == PETSC_TRUE) nnz1 = m * m;
-        else if (P->ops->getinfo) nnz1 = info.nz_used;
+        if (A == nullptr && flg == PETSC_TRUE) nnz1 = m * m;
+        else if (P->ops->getinfo != nullptr) nnz1 = info.nz_used;
         PetscCall(MatDestroy(&P));
       }
     }
   }
   /* only process #0 has access to the full hierarchy by construction, so broadcast to ensure consistent outputs */
   PetscCallMPI(MPI_Bcast(accumulate, 2, MPIU_PETSCLOGDOUBLE, 0, PetscObjectComm((PetscObject)pc)));
-  if (gc) *gc = static_cast<PetscReal>(accumulate[0] / m1);
-  if (oc) *oc = static_cast<PetscReal>(accumulate[1] / nnz1);
+  if (gc != nullptr) *gc = static_cast<PetscReal>(accumulate[0] / m1);
+  if (oc != nullptr) *oc = static_cast<PetscReal>(accumulate[1] / nnz1);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -598,7 +598,7 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
       if (data->deflation == PETSC_FALSE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Neumann matrix attached? %s\n", PetscBools[PetscBool3ToBool(data->Neumann)]));
         PetscCall(PetscViewerASCIIPrintf(viewer, "shared subdomain KSP between SLEPc and PETSc? %s\n", PetscBools[data->share]));
-      } else PetscCall(PetscViewerASCIIPrintf(viewer, "user-supplied deflation matrix%s\n", data->scaling ? " and scaling" : ""));
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "user-supplied deflation matrix%s\n", data->scaling != nullptr ? " and scaling" : ""));
       PetscCall(PetscViewerASCIIPrintf(viewer, "coarse correction: %s\n", PCHPDDMCoarseCorrectionTypes[data->correction]));
       PetscCall(PetscViewerASCIIPrintf(viewer, "on process #0, value%s (+ threshold%s if available) for selecting deflation vectors:", data->N > 2 ? "s" : "", data->N > 2 ? "s" : ""));
       PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
@@ -612,12 +612,12 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "grid and operator complexities: %g %g\n", (double)gc, (double)oc));
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)pc), &size));
-    if (data->levels && data->levels[0]->ksp) {
+    if (data->levels != nullptr && data->levels[0]->ksp != nullptr) {
       PetscCall(KSPView(data->levels[0]->ksp, viewer));
-      if (data->levels[0]->pc) PetscCall(PCView(data->levels[0]->pc, viewer));
+      if (data->levels[0]->pc != nullptr) PetscCall(PCView(data->levels[0]->pc, viewer));
       PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
       for (PetscInt i = 1; i < data->N; ++i) {
-        if (data->levels[i]->ksp) color = 1;
+        if (data->levels[i]->ksp != nullptr) color = 1;
         else color = 0;
         PetscCall(PetscSubcommCreate(PetscObjectComm((PetscObject)pc), &subcomm));
         PetscCall(PetscSubcommSetNumber(subcomm, PetscMin(size, 2)));
@@ -626,7 +626,7 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
         PetscCall(PetscViewerGetSubViewer(viewer, PetscSubcommChild(subcomm), &subviewer));
         if (color == 1) {
           PetscCall(KSPView(data->levels[i]->ksp, subviewer));
-          if (data->levels[i]->pc) PetscCall(PCView(data->levels[i]->pc, subviewer));
+          if (data->levels[i]->pc != nullptr) PetscCall(PCView(data->levels[i]->pc, subviewer));
           PetscCall(PetscViewerFlush(subviewer));
         }
         PetscCall(PetscViewerRestoreSubViewer(viewer, PetscSubcommChild(subcomm), &subviewer));
@@ -637,7 +637,7 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       PetscCall(PetscViewerFileGetName(viewer, &name));
-      if (name) {
+      if (name != nullptr) {
         Mat             aux[2];
         IS              is;
         const PetscInt *indices;
@@ -647,12 +647,12 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
         size_t          pos;
 
         PetscCall(PetscStrstr(name, ".", &tmp));
-        if (tmp) {
+        if (tmp != nullptr) {
           pos    = std::distance(const_cast<char *>(name), tmp);
           prefix = std::string(name, pos);
           suffix = std::string(name + pos + 1);
         } else prefix = name;
-        if (data->aux) {
+        if (data->aux != nullptr) {
           PetscCall(MatGetSize(data->aux, &m, &n));
           PetscCall(MatCreate(PetscObjectComm((PetscObject)pc), aux));
           PetscCall(MatSetSizes(aux[0], m, n, PETSC_DETERMINE, PETSC_DETERMINE));
@@ -672,23 +672,23 @@ static PetscErrorCode PCView_HPDDM(PC pc, PetscViewer viewer)
           PetscCall(MatAssemblyEnd(aux[0], MAT_FINAL_ASSEMBLY));
           PetscCall(MatGetDiagonalBlock(aux[0], aux + 1));
           PetscCall(MatCopy(data->aux, aux[1], DIFFERENT_NONZERO_PATTERN));
-          PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_aux_" + std::to_string(size) + (tmp ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
+          PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_aux_" + std::to_string(size) + (tmp != nullptr ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
           PetscCall(MatView(aux[0], subviewer));
           PetscCall(PetscViewerDestroy(&subviewer));
           PetscCall(MatDestroy(aux));
         }
-        if (data->is) {
+        if (data->is != nullptr) {
           PetscCall(ISGetIndices(data->is, &indices));
           PetscCall(ISGetSize(data->is, sizes + 4));
           PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)pc), sizes[4], indices, PETSC_USE_POINTER, &is));
-          PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_is_" + std::to_string(size) + (tmp ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
+          PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_is_" + std::to_string(size) + (tmp != nullptr ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
           PetscCall(ISView(is, subviewer));
           PetscCall(PetscViewerDestroy(&subviewer));
           PetscCall(ISDestroy(&is));
           PetscCall(ISRestoreIndices(data->is, &indices));
         }
         PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)pc), PETSC_STATIC_ARRAY_LENGTH(sizes), sizes, PETSC_USE_POINTER, &is));
-        PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_sizes_" + std::to_string(size) + (tmp ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
+        PetscCall(PetscViewerBinaryOpen(PetscObjectComm((PetscObject)pc), std::string(prefix + "_sizes_" + std::to_string(size) + (tmp != nullptr ? ("." + suffix) : "")).c_str(), FILE_MODE_WRITE, &subviewer));
         PetscCall(ISView(is, subviewer));
         PetscCall(PetscViewerDestroy(&subviewer));
         PetscCall(ISDestroy(&is));
@@ -705,9 +705,9 @@ static PetscErrorCode PCPreSolve_HPDDM(PC pc, KSP ksp, Vec, Vec)
   PetscBool flg;
 
   PetscFunctionBegin;
-  if (ksp) {
+  if (ksp != nullptr) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPLSQR, &flg));
-    if (flg == PETSC_TRUE && !data->normal) {
+    if (flg == PETSC_TRUE && data->normal == nullptr) {
       PetscCall(KSPGetOperators(ksp, &A, nullptr));
       PetscCall(MatCreateVecs(A, nullptr, &data->normal)); /* temporary Vec used in PCApply_HPDDMShell() for coarse grid corrections */
     } else if (flg == PETSC_FALSE) {
@@ -726,14 +726,14 @@ static PetscErrorCode PCPreSolve_HPDDM(PC pc, KSP ksp, Vec, Vec)
       if (data->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || data->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED) {
         PetscCall(PetscOptionsHasName(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_hpddm_coarse_correction", &flg));
         PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "PCHPDDMCoarseCorrectionType %s is known to be not symmetric, but KSPType %s requires a symmetric PC, if you insist on using this configuration, use the additional option -%spc_hpddm_coarse_correction %s, or alternatively, switch to a symmetric PCHPDDMCoarseCorrectionType such as %s",
-                   PCHPDDMCoarseCorrectionTypes[data->correction], ((PetscObject)ksp)->type_name, ((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "", PCHPDDMCoarseCorrectionTypes[data->correction], PCHPDDMCoarseCorrectionTypes[PC_HPDDM_COARSE_CORRECTION_BALANCED]);
+                   PCHPDDMCoarseCorrectionTypes[data->correction], ((PetscObject)ksp)->type_name, ((PetscObject)pc)->prefix != nullptr ? ((PetscObject)pc)->prefix : "", PCHPDDMCoarseCorrectionTypes[data->correction], PCHPDDMCoarseCorrectionTypes[PC_HPDDM_COARSE_CORRECTION_BALANCED]);
       }
       for (PetscInt n = 0; n < data->N; ++n) {
         PC inner = data->levels[n]->pc;
 
         /* with a single level, no inner PCSHELL is used; inspect directly the PC attached to the KSP */
-        if (!inner && data->N == 1) PetscCall(KSPGetPC(data->levels[n]->ksp, &inner));
-        if (inner) {
+        if (inner == nullptr && data->N == 1) PetscCall(KSPGetPC(data->levels[n]->ksp, &inner));
+        if (inner != nullptr) {
           PetscCall(PetscObjectTypeCompare((PetscObject)inner, PCASM, &flg));
           if (flg == PETSC_TRUE) {
             PCASMType type;
@@ -783,7 +783,7 @@ static PetscErrorCode PCSetUp_HPDDMShell(PC pc)
   /* smoother */
   PetscCall(PCSetOptionsPrefix(ctx->pc, pcpre));
   PetscCall(PCSetOperators(ctx->pc, A, P));
-  if (!ctx->v[0]) {
+  if (ctx->v[0] == nullptr) {
     PetscCall(VecDuplicateVecs(ctx->D, 1, &ctx->v[0]));
     if (!std::is_same<PetscScalar, PetscReal>::value) PetscCall(VecDestroy(&ctx->D));
     PetscCall(MatCreateVecs(A, &x, nullptr));
@@ -837,7 +837,7 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&ctx)));
-  PetscCheck(ctx->P, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
+  PetscCheck(ctx->P != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
   PetscCall(KSPGetOperators(ctx->ksp, &A, nullptr));
   if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_NONE) PetscCall(PCApply(ctx->pc, x, y)); /* y = M^-1 x */
   else if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED) {
@@ -847,8 +847,8 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
     PetscCall(PCHPDDMDeflate_Private(pc, ctx->v[1][0], y, PETSC_TRUE)); /* y += Q (x - A y) */
   } else {
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
-      PetscCall(PCHPDDMDeflate_Private(pc, x, y));                                                       /* y = Q x */
-      if (!ctx->parent->normal || ctx != ctx->parent->levels[0]) PetscCall(MatMult(A, y, ctx->v[1][0])); /* y = A Q x */
+      PetscCall(PCHPDDMDeflate_Private(pc, x, y));                                                                 /* y = Q x */
+      if (ctx->parent->normal == nullptr || ctx != ctx->parent->levels[0]) PetscCall(MatMult(A, y, ctx->v[1][0])); /* y = A Q x */
       else {
         /* KSPLSQR and finest level */
         PetscCall(MatMult(A, y, ctx->parent->normal));                              /* y = A Q x     */
@@ -857,7 +857,7 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
       PetscCall(VecWAXPY(ctx->v[1][1], -1.0, ctx->v[1][0], x)); /* y = (I - A Q) x                   */
       PetscCall(PCApply(ctx->pc, ctx->v[1][1], ctx->v[1][0]));  /* y = M^-1 (I - A Q) x              */
       if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
-        if (!ctx->parent->normal || ctx != ctx->parent->levels[0]) PetscCall(MatMult(A, ctx->v[1][0], ctx->v[1][1])); /* z = A y */
+        if (ctx->parent->normal == nullptr || ctx != ctx->parent->levels[0]) PetscCall(MatMult(A, ctx->v[1][0], ctx->v[1][1])); /* z = A y */
         else {
           PetscCall(MatMult(A, ctx->v[1][0], ctx->parent->normal));
           PetscCall(MatMultHermitianTranspose(A, ctx->parent->normal, ctx->v[1][1])); /* z = A^H A y         */
@@ -892,7 +892,7 @@ static PetscErrorCode PCHPDDMMatApply_Private(PC_HPDDM_Level *ctx, Mat *V, Mat Y
   product = static_cast<PetscBool>(ctx->parent->correction != PC_HPDDM_COARSE_CORRECTION_ADDITIVE || (V[1] != nullptr && M != N));
   if (product == PETSC_TRUE) PetscCall(PetscObjectQuery((PetscObject)A, "_HPDDM_MatProduct", (PetscObject *)&container));
   *reset = static_cast<PetscBool>(container != nullptr);
-  if (container) { /* MatProduct container already attached */
+  if (container != nullptr) { /* MatProduct container already attached */
     PetscCall(PetscContainerGetPointer(container, static_cast<void *>(&ptr)));
     if (ptr[1] != V[2]) /* Mat has changed or may have been set first in KSPHPDDM */
       for (m = 0; m < 2; ++m) {
@@ -999,7 +999,7 @@ static PetscErrorCode PCMatApply_HPDDMShell(PC pc, Mat X, Mat Y)
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&ctx)));
-  PetscCheck(ctx->P, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
+  PetscCheck(ctx->P != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
   if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_NONE) PetscCall(PCMatApply(ctx->pc, X, Y));
   else if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED) {
     PetscCall(PCMatApply(ctx->pc, X, Y));
@@ -1040,8 +1040,8 @@ static PetscErrorCode PCApplyTranspose_HPDDMShell(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&ctx)));
-  PetscCheck(ctx->P, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
-  PetscCheck(!ctx->parent->normal, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not implemented for the normal equations");
+  PetscCheck(ctx->P != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
+  PetscCheck(ctx->parent->normal == nullptr, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not implemented for the normal equations");
   PetscCall(KSPGetOperators(ctx->ksp, &A, nullptr));
   if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_NONE) PetscCall(PCApplyTranspose(ctx->pc, x, y)); /* y = M^-T x */
   else if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED) {
@@ -1095,7 +1095,7 @@ static PetscErrorCode PCMatApplyTranspose_HPDDMShell(PC pc, Mat X, Mat Y)
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&ctx)));
-  PetscCheck(ctx->P, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
+  PetscCheck(ctx->P != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with no HPDDM object");
   if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_NONE) PetscCall(PCMatApplyTranspose(ctx->pc, X, Y));
   else {
     PetscCall(PCHPDDMMatApply_Private<true>(ctx, V, Y, &type, &reset));
@@ -1247,7 +1247,7 @@ static PetscErrorCode PCHPDDMSolve_Private(const PC_HPDDM_Level *ctx, PetscScala
   if (PetscDefined(USE_COMPLEX) && trans == 'H') PetscCallCXX(std::for_each(rhs, rhs + count, [](PetscScalar &v) { v = PetscConj(v); }));
   PetscCall(KSPGetInitialGuessNonzero(ctx->ksp, &nonzero));
   if (mu == 1) {
-    if (!ctx->ksp->vec_rhs) {
+    if (ctx->ksp->vec_rhs == nullptr) {
       PetscCall(MatCreateVecs(B, nullptr, &ctx->ksp->vec_rhs));
       PetscCall(VecDuplicate(ctx->ksp->vec_rhs, &ctx->ksp->vec_sol));
     }
@@ -1297,7 +1297,7 @@ static PetscErrorCode PCHPDDMSetUpNeumannOverlap_Private(PC pc)
   PC_HPDDM *data = (PC_HPDDM *)pc->data;
 
   PetscFunctionBegin;
-  if (data->setup) {
+  if (data->setup != nullptr) {
     Mat       P;
     Vec       x, xt = nullptr;
     PetscReal t = 0.0, s = 0.0;
@@ -1318,7 +1318,7 @@ static PetscErrorCode PCHPDDMCreateSubMatrices_Private(Mat mat, PetscInt n, cons
   PetscCheck(n == 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "MatCreateSubMatrices() called to extract %" PetscInt_FMT " submatrices, which is different than 1", n);
   /* previously composed Mat */
   PetscCall(PetscObjectQuery((PetscObject)mat, "_PCHPDDM_SubMatrices", (PetscObject *)&A));
-  PetscCheck(A, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SubMatrices not found in Mat");
+  PetscCheck(A != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SubMatrices not found in Mat");
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSCHURCOMPLEMENT, &flg)); /* MATSCHURCOMPLEMENT has neither a MatDuplicate() nor a MatCopy() implementation */
   if (scall == MAT_INITIAL_MATRIX) {
     PetscCall(PetscCalloc1(2, submat)); /* allocate an extra Mat to avoid errors in MatDestroySubMatrices_SeqXAIJ() */
@@ -1372,25 +1372,25 @@ static PetscErrorCode PCHPDDMPermute_Private(IS is, IS in_is, IS *out_is, Mat in
     for (PetscInt n = 0; n < size; n += bs) order.insert(std::make_pair(ptr[n] / bs, (in_C->rmap->rstart + n) / bs));
     PetscCall(ISRestoreIndices(is, &ptr));
     size /= bs;
-    if (out_C) {
+    if (out_C != nullptr) {
       PetscCall(PetscMalloc1(size, &compressed));
       std::transform(order.cbegin(), order.cend(), compressed, [](const std::pair<const PetscInt, PetscInt> &i) { return i.second; });
       PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)in_C), bs, size, compressed, PETSC_OWN_POINTER, &perm));
       PetscCall(ISSetPermutation(perm));
       /* permute user-provided Mat so that it matches with MatCreateSubMatrices() numbering */
       PetscCall(MatPermute(in_C, perm, perm, out_C));
-      if (p) *p = perm;
+      if (p != nullptr) *p = perm;
       else PetscCall(ISDestroy(&perm)); /* no need to save the permutation */
     }
-    if (out_is) {
+    if (out_is != nullptr) {
       PetscCall(PetscMalloc1(size, &compressed));
       std::transform(order.cbegin(), order.cend(), compressed, [](const std::pair<const PetscInt, PetscInt> &i) { return i.first; });
       /* permute user-provided IS so that it matches with MatCreateSubMatrices() numbering */
       PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)in_is), bs, size, compressed, PETSC_OWN_POINTER, out_is));
     }
   } else { /* input IS is sorted, nothing to permute, simply duplicate inputs when needed */
-    if (out_C) PetscCall(MatDuplicate(in_C, MAT_COPY_VALUES, out_C));
-    if (out_is) {
+    if (out_C != nullptr) PetscCall(MatDuplicate(in_C, MAT_COPY_VALUES, out_C));
+    if (out_is != nullptr) {
       PetscCall(PetscObjectTypeCompare((PetscObject)in_is, ISBLOCK, &flg));
       if (flg == PETSC_TRUE) PetscCall(ISDuplicate(in_is, out_is));
       else {
@@ -1417,7 +1417,7 @@ static PetscErrorCode PCHPDDMCheckSymmetry_Private(PC pc, Mat A01, Mat A10, Mat 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A10, MATTRANSPOSEVIRTUAL, &flg));
-  if (B01) *B01 = nullptr;
+  if (B01 != nullptr) *B01 = nullptr;
   if (flg == PETSC_TRUE) {
     PetscCall(MatShellGetScalingShifts(A10, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     PetscCall(MatTransposeGetMat(A10, &U));
@@ -1429,7 +1429,7 @@ static PetscErrorCode PCHPDDMCheckSymmetry_Private(PC pc, Mat A01, Mat A10, Mat 
       conjugate = PETSC_TRUE;
     }
   }
-  if (U) PetscCall(MatDuplicate(U, MAT_COPY_VALUES, &T));
+  if (U != nullptr) PetscCall(MatDuplicate(U, MAT_COPY_VALUES, &T));
   else PetscCall(MatHermitianTranspose(A10, MAT_INITIAL_MATRIX, &T));
   PetscCall(PetscObjectTypeCompare((PetscObject)A01, MATTRANSPOSEVIRTUAL, &flg));
   if (flg == PETSC_TRUE) {
@@ -1451,17 +1451,17 @@ static PetscErrorCode PCHPDDMCheckSymmetry_Private(PC pc, Mat A01, Mat A10, Mat 
     PetscCall(PetscLayoutCompare(T->cmap, A01->cmap, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall(MatFindZeroRows(A01, &z)); /* for essential boundary conditions, some implementations will */
-      if (z) {                             /*  zero rows in [P00 A01] except for the diagonal of P00       */
-        if (B01) PetscCall(MatDuplicate(T, MAT_COPY_VALUES, B01));
+      if (z != nullptr) {                  /*  zero rows in [P00 A01] except for the diagonal of P00       */
+        if (B01 != nullptr) PetscCall(MatDuplicate(T, MAT_COPY_VALUES, B01));
         PetscCall(MatSetOption(T, MAT_NO_OFF_PROC_ZERO_ROWS, PETSC_TRUE));
         PetscCall(MatZeroRowsIS(T, z, 0.0, nullptr, nullptr)); /* corresponding zero rows from A01 */
       }
       PetscCall(MatMultEqual(A01, T, 20, &flg));
-      if (!B01) PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "A01 != A10^T");
+      if (B01 == nullptr) PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "A01 != A10^T");
       else {
         PetscCall(PetscInfo(pc, "A01 and A10^T are equal? %s\n", PetscBools[flg]));
         if (flg == PETSC_FALSE) {
-          if (z) PetscCall(MatDestroy(&T));
+          if (z != nullptr) PetscCall(MatDestroy(&T));
           else *B01 = T;
           flg = PETSC_TRUE;
         } else PetscCall(MatDestroy(B01));
@@ -1470,7 +1470,7 @@ static PetscErrorCode PCHPDDMCheckSymmetry_Private(PC pc, Mat A01, Mat A10, Mat 
     }
   }
   if (flg == PETSC_FALSE) PetscCall(PetscInfo(pc, "A01 and A10^T have non-congruent layouts, cannot test for equality\n"));
-  if (!B01 || !*B01) PetscCall(MatDestroy(&T));
+  if (B01 == nullptr || *B01 == nullptr) PetscCall(MatDestroy(&T));
   else if (conjugate == PETSC_TRUE) PetscCall(MatConjugate(T));
   PetscCall(MatDestroy(&B));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1667,14 +1667,14 @@ static PetscErrorCode PCApply_Nest(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&p)));
-  if (p->second[0]) { /* in case of a centralized Schur complement, some processes may have no local operator */
+  if (p->second[0] != nullptr) { /* in case of a centralized Schur complement, some processes may have no local operator */
     PetscCall(PCGetOperators(p->first, &A, nullptr));
     PetscCall(MatNestGetISs(A, is, nullptr));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)p->first, &flg, PCLU, PCCHOLESKY, ""));
     if (flg == PETSC_TRUE) { /* partial solve currently only makes sense with exact factorizations */
       PetscCall(PCFactorGetMatSolverType(p->first, &type));
       PetscCall(PCFactorGetMatrix(p->first, &A));
-      if (A->schur) {
+      if (A->schur != nullptr) {
         PetscCall(PetscStrcmp(type, MATSOLVERMUMPS, &flg));
         if (flg == PETSC_TRUE) PetscCall(MatMumpsSetIcntl(A, 26, 1)); /* reduction/condensation phase followed by Schur complement solve */
       } else flg = PETSC_FALSE;
@@ -1865,13 +1865,13 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
   std::tuple<PC[2], Mat[2], PCSide, Vec[3]> *ctx = nullptr;
 
   PetscFunctionBegin;
-  if (!data->levels) PetscCall(PetscInfo(pc, "No level allocated, defaulting to a single level, PCSetFromOptions() should be called before PCSetUp() to avoid this\n"));
+  if (data->levels == nullptr) PetscCall(PetscInfo(pc, "No level allocated, defaulting to a single level, PCSetFromOptions() should be called before PCSetUp() to avoid this\n"));
   PetscCall(PCHPDDMInitializeLevels_Private(data));
   requested = data->N;
   PetscCall(PCGetOptionsPrefix(pc, &pcpre));
   PetscCall(PCGetOperators(pc, &A, &P));
-  if (data->scaling) {
-    PetscCheck(data->is, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "User-supplied scaling requires an IS, passed to PCHPDDMSetScaling() or PCHPDDMSetDeflationMat()");
+  if (data->scaling != nullptr) {
+    PetscCheck(data->is != nullptr, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "User-supplied scaling requires an IS, passed to PCHPDDMSetScaling() or PCHPDDMSetDeflationMat()");
     if (data->deflation == PETSC_TRUE) {
       PetscCheck(data->N == 2, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling with a deflation space requires exactly two levels");
       PetscCall(MatGetSize(data->aux, nullptr, &n));
@@ -1881,35 +1881,35 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)P, &flg, MATSEQAIJ, MATMPIAIJ, MATSEQBAIJ, MATMPIBAIJ, MATSEQSBAIJ, MATMPISBAIJ, ""));
     PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling requires an assembled MATAIJ, MATBAIJ, or MATSBAIJ PMat");
     PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, pcpre, "-pc_hpddm_define_subdomains", &subdomains, nullptr));
-    PetscCheck(subdomains == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling requires -%spc_hpddm_define_subdomains true", pcpre ? pcpre : "");
-    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", pcpre ? pcpre : "", data->N > 1 ? "levels_1" : "coarse"));
+    PetscCheck(subdomains == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling requires -%spc_hpddm_define_subdomains true", pcpre != nullptr ? pcpre : "");
+    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", pcpre != nullptr ? pcpre : "", data->N > 1 ? "levels_1" : "coarse"));
     n = 0;
     PetscCall(PetscOptionsGetInt(((PetscObject)pc)->options, prefix, "-pc_asm_overlap", &n, nullptr));
     PetscCheck(n <= 0, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling requires the overlap of the supplied IS; -%spc_asm_overlap cannot expand it", prefix);
     PetscCall(PetscOptionsGetInt(((PetscObject)pc)->options, pcpre, "-pc_hpddm_harmonic_overlap", &overlap, nullptr));
     PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, pcpre, "-pc_hpddm_block_splitting", &block, nullptr));
-    PetscCheck(overlap == -1 && block == PETSC_FALSE && PetscBool3ToBool(data->Neumann) == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling cannot be combined with -%spc_hpddm_harmonic_overlap, -%spc_hpddm_block_splitting, or Neumann auxiliary problems", pcpre ? pcpre : "", pcpre ? pcpre : "");
+    PetscCheck(overlap == -1 && block == PETSC_FALSE && PetscBool3ToBool(data->Neumann) == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling cannot be combined with -%spc_hpddm_harmonic_overlap, -%spc_hpddm_block_splitting, or Neumann auxiliary problems", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "");
   }
-  if (!data->levels[0]->ksp) {
+  if (data->levels[0]->ksp == nullptr) {
     PetscCall(KSPCreate(PetscObjectComm((PetscObject)pc), &data->levels[0]->ksp));
     PetscCall(KSPSetNestLevel(data->levels[0]->ksp, pc->kspnestlevel));
-    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", pcpre ? pcpre : "", data->N > 1 ? "levels_1" : "coarse"));
+    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_%s_", pcpre != nullptr ? pcpre : "", data->N > 1 ? "levels_1" : "coarse"));
     PetscCall(KSPSetOptionsPrefix(data->levels[0]->ksp, prefix));
     PetscCall(KSPSetType(data->levels[0]->ksp, KSPPREONLY));
-  } else if (data->levels[0]->ksp->pc && data->levels[0]->ksp->pc->setupcalled == PETSC_TRUE && data->levels[0]->ksp->pc->reusepreconditioner == PETSC_TRUE) {
+  } else if (data->levels[0]->ksp->pc != nullptr && data->levels[0]->ksp->pc->setupcalled == PETSC_TRUE && data->levels[0]->ksp->pc->reusepreconditioner == PETSC_TRUE) {
     /* if the fine-level PCSHELL exists, its setup has succeeded, and one wants to reuse it, */
     /* then just propagate the appropriate flag to the coarser levels                        */
-    for (n = 0; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n]; ++n) {
+    for (n = 0; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n] != nullptr; ++n) {
       /* the following KSP and PC may be NULL for some processes, hence the check            */
-      if (data->levels[n]->ksp) PetscCall(KSPSetReusePreconditioner(data->levels[n]->ksp, PETSC_TRUE));
-      if (data->levels[n]->pc) PetscCall(PCSetReusePreconditioner(data->levels[n]->pc, PETSC_TRUE));
+      if (data->levels[n]->ksp != nullptr) PetscCall(KSPSetReusePreconditioner(data->levels[n]->ksp, PETSC_TRUE));
+      if (data->levels[n]->pc != nullptr) PetscCall(PCSetReusePreconditioner(data->levels[n]->pc, PETSC_TRUE));
     }
     /* early bail out because there is nothing to do */
     PetscFunctionReturn(PETSC_SUCCESS);
   } else {
     /* reset coarser levels */
-    for (n = 1; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n]; ++n) {
-      if (data->levels[n]->ksp && data->levels[n]->ksp->pc && data->levels[n]->ksp->pc->setupcalled == PETSC_TRUE && data->levels[n]->ksp->pc->reusepreconditioner == PETSC_TRUE && n < data->N) {
+    for (n = 1; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n] != nullptr; ++n) {
+      if (data->levels[n]->ksp != nullptr && data->levels[n]->ksp->pc != nullptr && data->levels[n]->ksp->pc->setupcalled == PETSC_TRUE && data->levels[n]->ksp->pc->reusepreconditioner == PETSC_TRUE && n < data->N) {
         reused = data->N - n;
         break;
       }
@@ -1918,12 +1918,12 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
     }
     /* check if some coarser levels are being reused */
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reused, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)pc)));
-    const int *addr = data->levels[0]->P ? data->levels[0]->P->getAddrLocal() : &i_0;
+    const int *addr = data->levels[0]->P != nullptr ? data->levels[0]->P->getAddrLocal() : &i_0;
 
     if (data->deflation == PETSC_FALSE && *addr != 0 && reused != data->N - 1) {
       /* reuse previously computed eigenvectors */
       ev = data->levels[0]->P->getMat();
-      if (ev) {
+      if (ev != nullptr) {
         initial.reserve(*addr);
         for (n = 0; n < *addr; ++n) {
           PetscCall(MatDenseGetColumnVecRead(ev, n, &xin));
@@ -1939,37 +1939,37 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
   PetscCall(KSPSetOperators(data->levels[0]->ksp, A, P));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)P, MATIS, &ismatis));
-  if (!data->is && ismatis == PETSC_FALSE) {
+  if (data->is == nullptr && ismatis == PETSC_FALSE) {
     PetscErrorCode (*create)(DM, IS *, Mat *, PetscErrorCode (**)(Mat, PetscReal, Vec, Vec, PetscReal, IS, void *), void **) = nullptr;
     PetscErrorCode (*usetup)(Mat, PetscReal, Vec, Vec, PetscReal, IS, void *)                                                = nullptr;
     void *uctx                                                                                                               = nullptr;
 
     /* first see if we can get the data from the DM */
     PetscCall(MatGetDM(P, &dm));
-    if (!dm) PetscCall(MatGetDM(A, &dm));
-    if (!dm) PetscCall(PCGetDM(pc, &dm));
-    if (dm) { /* this is the hook for DMPLEX for which the auxiliary Mat is the local Neumann matrix */
+    if (dm == nullptr) PetscCall(MatGetDM(A, &dm));
+    if (dm == nullptr) PetscCall(PCGetDM(pc, &dm));
+    if (dm != nullptr) { /* this is the hook for DMPLEX for which the auxiliary Mat is the local Neumann matrix */
       PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMCreateNeumannOverlap_C", &create));
-      if (create) {
+      if (create != nullptr) {
         PetscCall((*create)(dm, &uis, &uaux, &usetup, &uctx));
         if (data->Neumann == PETSC_BOOL3_UNKNOWN) data->Neumann = PETSC_BOOL3_TRUE; /* set the value only if it was not already provided by the user */
       }
     }
-    if (!create) {
-      if (!uis) {
+    if (create == nullptr) {
+      if (uis == nullptr) {
         PetscCall(PetscObjectQuery((PetscObject)pc, "_PCHPDDM_Neumann_IS", (PetscObject *)&uis));
         PetscCall(PetscObjectReference((PetscObject)uis));
       }
-      if (!uaux) {
+      if (uaux == nullptr) {
         PetscCall(PetscObjectQuery((PetscObject)pc, "_PCHPDDM_Neumann_Mat", (PetscObject *)&uaux));
         PetscCall(PetscObjectReference((PetscObject)uaux));
       }
       /* look inside the Pmat instead of the PC, needed for MatSchurComplementComputeExplicitOperator() */
-      if (!uis) {
+      if (uis == nullptr) {
         PetscCall(PetscObjectQuery((PetscObject)P, "_PCHPDDM_Neumann_IS", (PetscObject *)&uis));
         PetscCall(PetscObjectReference((PetscObject)uis));
       }
-      if (!uaux) {
+      if (uaux == nullptr) {
         PetscCall(PetscObjectQuery((PetscObject)P, "_PCHPDDM_Neumann_Mat", (PetscObject *)&uaux));
         PetscCall(PetscObjectReference((PetscObject)uaux));
       }
@@ -1989,14 +1989,14 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       PetscCall(PetscOptionsGetString(((PetscObject)pc)->options, pcpre, "-pc_hpddm_levels_1_st_pc_type", type, sizeof(type), nullptr));
       PetscCall(PetscStrcmp(type, PCMAT, &algebraic));
     }
-    PetscCheck(algebraic == PETSC_FALSE || block == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_st_pc_type mat and -%spc_hpddm_block_splitting", pcpre ? pcpre : "", pcpre ? pcpre : "");
+    PetscCheck(algebraic == PETSC_FALSE || block == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_st_pc_type mat and -%spc_hpddm_block_splitting", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "");
     if (overlap != -1) {
-      PetscCheck(block == PETSC_FALSE && algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_%s and -%spc_hpddm_harmonic_overlap", pcpre ? pcpre : "", block == PETSC_TRUE ? "block_splitting" : "levels_1_st_pc_type mat", pcpre ? pcpre : "");
-      PetscCheck(overlap >= 1, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_WRONG, "-%spc_hpddm_harmonic_overlap %" PetscInt_FMT " < 1", pcpre ? pcpre : "", overlap);
+      PetscCheck(block == PETSC_FALSE && algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_%s and -%spc_hpddm_harmonic_overlap", pcpre != nullptr ? pcpre : "", block == PETSC_TRUE ? "block_splitting" : "levels_1_st_pc_type mat", pcpre != nullptr ? pcpre : "");
+      PetscCheck(overlap >= 1, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_WRONG, "-%spc_hpddm_harmonic_overlap %" PetscInt_FMT " < 1", pcpre != nullptr ? pcpre : "", overlap);
     }
     if (block == PETSC_TRUE || overlap != -1) algebraic = PETSC_TRUE;
     PetscCall(PetscObjectTypeCompare((PetscObject)P, MATSCHURCOMPLEMENT, &flg));
-    if (data->is || flg == PETSC_TRUE) {
+    if (data->is != nullptr || flg == PETSC_TRUE) {
       if (algebraic == PETSC_TRUE) {
         if (!reused || data->N > 1) {
           PetscCall(ISDestroy(&data->is));
@@ -2013,7 +2013,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           PetscContainer container = nullptr;
 
           PetscCall(PetscObjectQuery((PetscObject)pc, "_PCHPDDM_Schur", (PetscObject *)&container));
-          if (!container) { /* first call to PCSetUp() on the PC associated to the Schur complement */
+          if (container == nullptr) { /* first call to PCSetUp() on the PC associated to the Schur complement */
             PC_HPDDM       *data_00;
             KSP             ksp, inner_ksp;
             PC              pc_00;
@@ -2027,22 +2027,23 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             PetscCall(MatSchurComplementGetKSP(P, &ksp));
             PetscCall(KSPGetPC(ksp, &pc_00));
             PetscCall(PetscObjectTypeCompare((PetscObject)pc_00, PCHPDDM, &flg));
-            PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and -%spc_type %s (!= %s)", pcpre ? pcpre : "", PCHPDDMSchurPreTypes[type],
-                       ((PetscObject)pc_00)->prefix ? ((PetscObject)pc_00)->prefix : "", ((PetscObject)pc_00)->type_name, PCHPDDM);
+            PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and -%spc_type %s (!= %s)", pcpre != nullptr ? pcpre : "", PCHPDDMSchurPreTypes[type],
+                       ((PetscObject)pc_00)->prefix != nullptr ? ((PetscObject)pc_00)->prefix : "", ((PetscObject)pc_00)->type_name, PCHPDDM);
             data_00 = static_cast<PC_HPDDM *>(pc_00->data);
-            PetscCheck(data_00->N == 2, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and %" PetscInt_FMT " level%s instead of 2 for the A00 block -%s", pcpre ? pcpre : "", PCHPDDMSchurPreTypes[type],
+            PetscCheck(data_00->N == 2, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and %" PetscInt_FMT " level%s instead of 2 for the A00 block -%s", pcpre != nullptr ? pcpre : "", PCHPDDMSchurPreTypes[type],
                        data_00->N, data_00->N > 1 ? "s" : "", ((PetscObject)pc_00)->prefix);
-            PetscCheck(data_00->levels[0]->pc, PetscObjectComm((PetscObject)P), PETSC_ERR_ORDER, "PC of the first block%s not setup yet", ((PetscObject)pc_00)->prefix ? std::string(std::string(" (") + ((PetscObject)pc_00)->prefix + std::string(")")).c_str() : "");
+            PetscCheck(data_00->levels[0]->pc != nullptr, PetscObjectComm((PetscObject)P), PETSC_ERR_ORDER, "PC of the first block%s not setup yet",
+                       ((PetscObject)pc_00)->prefix != nullptr ? std::string(std::string(" (") + ((PetscObject)pc_00)->prefix + std::string(")")).c_str() : "");
             PetscCall(PetscObjectTypeCompare((PetscObject)data_00->levels[0]->pc, PCASM, &flg));
-            PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and -%spc_type %s (!= %s)", pcpre ? pcpre : "", PCHPDDMSchurPreTypes[type], ((PetscObject)data_00->levels[0]->pc)->prefix,
-                       ((PetscObject)data_00->levels[0]->pc)->type_name, PCASM);
+            PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s and -%spc_type %s (!= %s)", pcpre != nullptr ? pcpre : "", PCHPDDMSchurPreTypes[type],
+                       ((PetscObject)data_00->levels[0]->pc)->prefix, ((PetscObject)data_00->levels[0]->pc)->type_name, PCASM);
             PetscCall(PetscNew(&ctx)); /* context to pass data around for the inner-most PC, which will be a proper PCHPDDM (or a dummy variable if the Schur complement is centralized on a single process)  */
             PetscCall(MatSchurComplementGetSubMatrices(P, nullptr, nullptr, nullptr, nullptr, &A11));
             PetscCall(MatGetOwnershipRanges(P, &ranges));
             PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)P), &size));
             flg = static_cast<PetscBool>(std::find_if(ranges, ranges + size + 1, [&](PetscInt v) { return v != ranges[0] && v != ranges[size]; }) == ranges + size + 1); /* are all local matrices but one of dimension 0 (centralized Schur complement)? */
             if (flg == PETSC_FALSE) {
-              if (PetscDefined(USE_DEBUG) || !data->is) {
+              if (PetscDefined(USE_DEBUG) || data->is == nullptr) {
                 Mat A01, A10, B = nullptr, C = nullptr, *sub;
 
                 PetscCall(MatSchurComplementGetSubMatrices(P, &A, nullptr, &A01, &A10, nullptr));
@@ -2059,10 +2060,10 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 }
                 if (flg == PETSC_TRUE)
                   PetscCall(MatShellGetScalingShifts(A10, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-                if (!B) {
+                if (B == nullptr) {
                   B = A10;
                   PetscCall(PetscObjectReference((PetscObject)B));
-                } else if (!data->is) {
+                } else if (data->is == nullptr) {
                   PetscCall(PetscObjectTypeCompareAny((PetscObject)A01, &flg, MATTRANSPOSEVIRTUAL, MATHERMITIANTRANSPOSEVIRTUAL, ""));
                   if (flg == PETSC_FALSE) C = A01;
                   else
@@ -2070,8 +2071,8 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 }
                 PetscCall(ISCreateStride(PETSC_COMM_SELF, B->rmap->N, 0, 1, &uis));
                 PetscCall(ISSetIdentity(uis));
-                if (!data->is) {
-                  if (!C) PetscCall(MatTranspose(B, MAT_INITIAL_MATRIX, &C));
+                if (data->is == nullptr) {
+                  if (C == nullptr) PetscCall(MatTranspose(B, MAT_INITIAL_MATRIX, &C));
                   else PetscCall(PetscObjectReference((PetscObject)C));
                   PetscCall(ISDuplicate(data_00->is, is));
                   PetscCall(MatIncreaseOverlap(A, 1, is, 1));
@@ -2081,7 +2082,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                   PetscCall(MatTranspose(sub[0], MAT_INITIAL_MATRIX, &C));
                   PetscCall(MatDestroySubMatrices(1, &sub));
                   PetscCall(MatFindNonzeroRows(C, &data->is));
-                  PetscCheck(data->is, PetscObjectComm((PetscObject)C), PETSC_ERR_SUP, "No empty row, which likely means that some rows of A_10 are dense");
+                  PetscCheck(data->is != nullptr, PetscObjectComm((PetscObject)C), PETSC_ERR_SUP, "No empty row, which likely means that some rows of A_10 are dense");
                   PetscCall(MatDestroy(&C));
                   PetscCall(ISDestroy(is));
                   PetscCall(ISCreateStride(PetscObjectComm((PetscObject)data->is), P->rmap->n, P->rmap->rstart, 1, &loc));
@@ -2111,7 +2112,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 PetscCall(MatDestroy(&B));
               }
               flg = PETSC_FALSE;
-              if (!data->aux && A11) {
+              if (data->aux == nullptr && A11 != nullptr) {
                 Mat D;
 
                 PetscCall(MatCreateVecs(A11, &d, nullptr));
@@ -2125,16 +2126,16 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 if (flg == PETSC_TRUE) PetscCall(PetscInfo(pc, "A11 block is likely diagonal so the PC will build an auxiliary Mat (which was not initially provided by the user)\n"));
               }
               if (PetscDefined(USE_DEBUG) || (data->Neumann != PETSC_BOOL3_TRUE && flg == PETSC_FALSE)) {
-                if (A11) PetscCall(MatNorm(A11, NORM_INFINITY, &norm));
+                if (A11 != nullptr) PetscCall(MatNorm(A11, NORM_INFINITY, &norm));
                 else norm = 0.0;
                 if (data->Neumann != PETSC_BOOL3_TRUE && flg == PETSC_FALSE) {
-                  PetscCheck(norm < PETSC_MACHINE_EPSILON * static_cast<PetscReal>(10.0), PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_has_neumann != true with a nonzero or non-diagonal A11 block", pcpre ? pcpre : "", pcpre ? pcpre : "");
-                  PetscCall(PetscInfo(pc, "A11 block is likely zero so the PC will build an auxiliary Mat (which was%s initially provided by the user)\n", data->aux ? "" : " not"));
+                  PetscCheck(norm < PETSC_MACHINE_EPSILON * static_cast<PetscReal>(10.0), PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_has_neumann != true with a nonzero or non-diagonal A11 block", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "");
+                  PetscCall(PetscInfo(pc, "A11 block is likely zero so the PC will build an auxiliary Mat (which was%s initially provided by the user)\n", data->aux != nullptr ? "" : " not"));
                   PetscCall(MatDestroy(&data->aux));
                   flg = PETSC_TRUE;
                 }
               }
-              if (!data->aux) { /* if A11 is near zero, e.g., Stokes equation, or diagonal, build an auxiliary (Neumann) Mat which is a (possibly slightly shifted) diagonal weighted by the inverse of the multiplicity */
+              if (data->aux == nullptr) { /* if A11 is near zero, e.g., Stokes equation, or diagonal, build an auxiliary (Neumann) Mat which is a (possibly slightly shifted) diagonal weighted by the inverse of the multiplicity */
                 PetscSF            scatter;
                 const PetscScalar *read;
                 PetscScalar       *write, *diagonal = nullptr;
@@ -2149,7 +2150,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 PetscCall(VecScatterBegin(scatter, v, xin, ADD_VALUES, SCATTER_REVERSE));
                 PetscCall(VecScatterEnd(scatter, v, xin, ADD_VALUES, SCATTER_REVERSE)); /* v has the multiplicity of all unknowns on the overlap */
                 PetscCall(PetscSFDestroy(&scatter));
-                if (d) {
+                if (d != nullptr) {
                   PetscCall(VecScatterCreate(d, data->is, v, nullptr, &scatter));
                   PetscCall(VecScatterBegin(scatter, d, v, INSERT_VALUES, SCATTER_FORWARD));
                   PetscCall(VecScatterEnd(scatter, d, v, INSERT_VALUES, SCATTER_FORWARD));
@@ -2164,7 +2165,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &v));
                 PetscCall(VecGetArrayRead(xin, &read));
                 PetscCall(VecGetArrayWrite(v, &write));
-                for (PetscInt i = 0; i < n; ++i) write[i] = (!diagonal || std::abs(diagonal[i]) < PETSC_MACHINE_EPSILON) ? PETSC_SMALL / (static_cast<PetscReal>(1000.0) * read[i]) : diagonal[i] / read[i];
+                for (PetscInt i = 0; i < n; ++i) write[i] = (diagonal == nullptr || std::abs(diagonal[i]) < PETSC_MACHINE_EPSILON) ? PETSC_SMALL / (static_cast<PetscReal>(1000.0) * read[i]) : diagonal[i] / read[i];
                 PetscCall(PetscFree(diagonal));
                 PetscCall(VecRestoreArrayRead(xin, &read));
                 PetscCall(VecRestoreArrayWrite(v, &write));
@@ -2231,7 +2232,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               std::get<0>(*ctx)[0] = pc_00;
               PetscCall(PetscObjectContainerCompose((PetscObject)pc, "_PCHPDDM_Schur", ctx, nullptr));
               PetscCall(ISCreateStride(PetscObjectComm((PetscObject)data_00->is), P->rmap->n, P->rmap->rstart, 1, &data->is)); /* dummy variables in the case of a centralized Schur complement */
-              if (A11) {
+              if (A11 != nullptr) {
                 PetscCall(MatGetDiagonalBlock(A11, &data->aux));
                 PetscCall(PetscObjectReference((PetscObject)data->aux));
               } else {
@@ -2249,7 +2250,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         }
       }
     }
-    if (!data->is && data->N > 1) {
+    if (data->is == nullptr && data->N > 1) {
       PetscCall(PetscObjectTypeCompareAny((PetscObject)P, &flg, MATNORMAL, MATNORMALHERMITIAN, ""));
       if (flg == PETSC_TRUE || (A->rmap->N != A->cmap->N && P->rmap->N == P->cmap->N && P->rmap->N == A->cmap->N)) {
         Mat B;
@@ -2271,14 +2272,14 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             MatSchurComplementAinvType type;
 
             PetscCall(PCHPDDMCheckSymmetry_Private(pc, A01, A10, &B01));
-            if (A11) {
+            if (A11 != nullptr) {
               PetscCall(MatCreateVecs(A11, &diagonal, nullptr));
               PetscCall(MatGetDiagonal(A11, diagonal));
             }
             PetscCall(MatCreateVecs(P00, &v, nullptr));
             PetscCall(MatSchurComplementGetAinvType(P, &type));
             PetscCheck(type == MAT_SCHUR_COMPLEMENT_AINV_DIAG || type == MAT_SCHUR_COMPLEMENT_AINV_LUMP || type == MAT_SCHUR_COMPLEMENT_AINV_BLOCK_DIAG, PetscObjectComm((PetscObject)P), PETSC_ERR_SUP, "-%smat_schur_complement_ainv_type %s",
-                       ((PetscObject)P)->prefix ? ((PetscObject)P)->prefix : "", MatSchurComplementAinvTypes[type]);
+                       ((PetscObject)P)->prefix != nullptr ? ((PetscObject)P)->prefix : "", MatSchurComplementAinvTypes[type]);
             if (type != MAT_SCHUR_COMPLEMENT_AINV_BLOCK_DIAG) {
               if (type == MAT_SCHUR_COMPLEMENT_AINV_LUMP) {
                 Vec d;
@@ -2297,7 +2298,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               PetscCall(VecSqrtAbs(v));    /* sqrt(inv(diag(P00))) */
               PetscCall(MatDuplicate(A01, MAT_COPY_VALUES, &B));
               PetscCall(MatDiagonalScale(B, v, nullptr));
-              if (B01) PetscCall(MatDiagonalScale(B01, v, nullptr));
+              if (B01 != nullptr) PetscCall(MatDiagonalScale(B01, v, nullptr));
             } else {
               Mat     D00;
               MatType type;
@@ -2317,12 +2318,12 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               PetscCall(MatDestroy(&D00));
               PetscCall(MatConvert(A01, type, MAT_INPLACE_MATRIX, &A01)); /* reset to previous MatType */
               PetscCall(MatConvert(B, type, MAT_INPLACE_MATRIX, &B));
-              if (!B01) { /* symmetric case */
+              if (B01 == nullptr) { /* symmetric case */
                 B01 = A01;
                 PetscCall(PetscObjectReference((PetscObject)B01));
               }
             }
-            if (B01 && B01 != A01) PetscCall(MatSetBlockSizesFromMats(B01, A01, A01)); /* TODO: remove this line once Firedrake is fixed */
+            if (B01 != nullptr && B01 != A01) PetscCall(MatSetBlockSizesFromMats(B01, A01, A01)); /* TODO: remove this line once Firedrake is fixed */
             PetscCall(VecDestroy(&v));
             PetscCall(MatCreateNormalHermitian(B, &N));
             PetscCall(PCHPDDMSetAuxiliaryMatNormal_Private(pc, B, N, &P, pcpre, &diagonal, B01));
@@ -2332,37 +2333,37 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               P = N;
               PetscCall(PetscObjectReference((PetscObject)P));
             }
-            if (diagonal) {
+            if (diagonal != nullptr) {
               PetscCall(MatSetOption(P, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_FALSE)); /* may have missing diagonal entries */
               PetscCall(MatDiagonalSet(P, diagonal, ADD_VALUES));
               PetscCall(PCSetOperators(pc, P, P)); /* replace P by A01^T inv(diag(P00)) A01 - diag(P11) */
               PetscCall(VecDestroy(&diagonal));
-            } else PetscCall(PCSetOperators(pc, B01 ? P : N, P));  /* replace P by A01^T inv(diag(P00)) A01                         */
-            pc->ops->postsolve = PCPostSolve_SchurPreLeastSquares; /*  PCFIELDSPLIT expect a KSP for (P11 - A10 inv(diag(P00)) A01) */
-            PetscCall(MatDestroy(&N));                             /*  but a PC for (A10 inv(diag(P00)) A10 - P11) is setup instead */
-            PetscCall(MatDestroy(&P));                             /*  so the sign of the solution must be flipped                  */
+            } else PetscCall(PCSetOperators(pc, B01 != nullptr ? P : N, P)); /* replace P by A01^T inv(diag(P00)) A01                         */
+            pc->ops->postsolve = PCPostSolve_SchurPreLeastSquares;           /*  PCFIELDSPLIT expect a KSP for (P11 - A10 inv(diag(P00)) A01) */
+            PetscCall(MatDestroy(&N));                                       /*  but a PC for (A10 inv(diag(P00)) A10 - P11) is setup instead */
+            PetscCall(MatDestroy(&P));                                       /*  so the sign of the solution must be flipped                  */
             PetscCall(MatDestroy(&B));
           } else
-            PetscCheck(type != PC_HPDDM_SCHUR_PRE_GENEO, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s without a prior call to PCHPDDMSetAuxiliaryMat() on the A11 block%s%s", pcpre ? pcpre : "", PCHPDDMSchurPreTypes[type], pcpre ? " -" : "", pcpre ? pcpre : "");
+            PetscCheck(type != PC_HPDDM_SCHUR_PRE_GENEO, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition %s without a prior call to PCHPDDMSetAuxiliaryMat() on the A11 block%s%s", pcpre != nullptr ? pcpre : "", PCHPDDMSchurPreTypes[type], pcpre != nullptr ? " -" : "", pcpre != nullptr ? pcpre : "");
           for (Vec &v : initial) PetscCall(VecDestroy(&v));
           PetscFunctionReturn(PETSC_SUCCESS);
         } else {
-          PetscCheck(!data->scaling || algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling cannot be combined with an internally assembled auxiliary problem");
+          PetscCheck(data->scaling == nullptr || algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "User-supplied scaling cannot be combined with an internally assembled auxiliary problem");
           if (algebraic == PETSC_TRUE) {
             PetscCall(ISCreateStride(PETSC_COMM_SELF, P->rmap->n, P->rmap->rstart, 1, &data->is));
             PetscCall(MatIncreaseOverlap(P, 1, &data->is, 1));
             PetscCall(ISSort(data->is));
           } else
-            PetscCall(PetscInfo(pc, "Cannot assemble a fully-algebraic coarse operator with an assembled Pmat and -%spc_hpddm_levels_1_st_pc_type != mat and -%spc_hpddm_block_splitting != true and -%spc_hpddm_harmonic_overlap < 1\n", pcpre ? pcpre : "", pcpre ? pcpre : "", pcpre ? pcpre : ""));
+            PetscCall(PetscInfo(pc, "Cannot assemble a fully-algebraic coarse operator with an assembled Pmat and -%spc_hpddm_levels_1_st_pc_type != mat and -%spc_hpddm_block_splitting != true and -%spc_hpddm_harmonic_overlap < 1\n", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : ""));
         }
       }
     }
   }
   if (PetscDefined(USE_DEBUG)) {
-    if (data->is) PetscCall(ISDuplicate(data->is, &dis));
-    if (data->aux) PetscCall(MatDuplicate(data->aux, MAT_COPY_VALUES, &daux));
+    if (data->is != nullptr) PetscCall(ISDuplicate(data->is, &dis));
+    if (data->aux != nullptr) PetscCall(MatDuplicate(data->aux, MAT_COPY_VALUES, &daux));
   }
-  if (data->is || (ismatis == PETSC_TRUE && data->N > 1)) {
+  if (data->is != nullptr || (ismatis == PETSC_TRUE && data->N > 1)) {
     if (ismatis == PETSC_TRUE) {
       PetscCall(MatISGetLocalMat(P, &N));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)N, &flg, MATSEQBAIJ, MATSEQSBAIJ, ""));
@@ -2382,38 +2383,38 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       structure     = SAME_NONZERO_PATTERN;
     } else {
       is[0] = data->is;
-      if (algebraic == PETSC_TRUE || ctx) subdomains = PETSC_TRUE;
+      if (algebraic == PETSC_TRUE || ctx != nullptr) subdomains = PETSC_TRUE;
       PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, pcpre, "-pc_hpddm_define_subdomains", &subdomains, nullptr));
-      if (ctx) PetscCheck(subdomains == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_define_subdomains false", pcpre, pcpre);
+      if (ctx != nullptr) PetscCheck(subdomains == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_define_subdomains false", pcpre, pcpre);
       if (PetscBool3ToBool(data->Neumann) == PETSC_TRUE) {
-        PetscCheck(block == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_block_splitting and -%spc_hpddm_has_neumann", pcpre ? pcpre : "", pcpre ? pcpre : "");
-        PetscCheck(overlap == -1, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_harmonic_overlap %" PetscInt_FMT " and -%spc_hpddm_has_neumann", pcpre ? pcpre : "", overlap, pcpre ? pcpre : "");
-        PetscCheck(algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_st_pc_type mat and -%spc_hpddm_has_neumann", pcpre ? pcpre : "", pcpre ? pcpre : "");
+        PetscCheck(block == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_block_splitting and -%spc_hpddm_has_neumann", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "");
+        PetscCheck(overlap == -1, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_harmonic_overlap %" PetscInt_FMT " and -%spc_hpddm_has_neumann", pcpre != nullptr ? pcpre : "", overlap, pcpre != nullptr ? pcpre : "");
+        PetscCheck(algebraic == PETSC_FALSE, PetscObjectComm((PetscObject)P), PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_st_pc_type mat and -%spc_hpddm_has_neumann", pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "");
       }
       if (PetscBool3ToBool(data->Neumann) == PETSC_TRUE || block == PETSC_TRUE) structure = SAME_NONZERO_PATTERN;
       PetscCall(ISCreateStride(PetscObjectComm((PetscObject)data->is), P->rmap->n, P->rmap->rstart, 1, &loc));
     }
-    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre ? pcpre : ""));
+    PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre != nullptr ? pcpre : ""));
     PetscCall(PetscOptionsGetEnum(((PetscObject)pc)->options, prefix, "-st_matstructure", MatStructures, (PetscEnum *)&structure, &flg)); /* if not user-provided, force its value when possible */
     if (flg == PETSC_FALSE && structure == SAME_NONZERO_PATTERN) { /* cannot call STSetMatStructure() yet, insert the appropriate option in the database, parsed by STSetFromOptions() */
-      PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-%spc_hpddm_levels_1_st_matstructure", pcpre ? pcpre : ""));
+      PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-%spc_hpddm_levels_1_st_matstructure", pcpre != nullptr ? pcpre : ""));
       PetscCall(PetscOptionsSetValue(((PetscObject)pc)->options, prefix, MatStructures[structure]));
     }
     flg = PETSC_FALSE;
     if (data->share == PETSC_TRUE) {
       data->share = PETSC_FALSE; /* will be reset to PETSC_TRUE if none of the conditions below are true */
-      if (subdomains == PETSC_FALSE) PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc since -%spc_hpddm_define_subdomains is not true\n", pcpre ? pcpre : ""));
+      if (subdomains == PETSC_FALSE) PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc since -%spc_hpddm_define_subdomains is not true\n", pcpre != nullptr ? pcpre : ""));
       else if (data->deflation == PETSC_TRUE) PetscCall(PetscInfo(pc, "Nothing to share since PCHPDDMSetDeflationMat() has been called\n"));
       else if (ismatis == PETSC_TRUE) PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc with a Pmat of type MATIS\n"));
       else if (algebraic == PETSC_FALSE && structure != SAME_NONZERO_PATTERN)
-        PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc since -%spc_hpddm_levels_1_st_matstructure %s (!= %s)\n", pcpre ? pcpre : "", MatStructures[structure], MatStructures[SAME_NONZERO_PATTERN]));
+        PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc since -%spc_hpddm_levels_1_st_matstructure %s (!= %s)\n", pcpre != nullptr ? pcpre : "", MatStructures[structure], MatStructures[SAME_NONZERO_PATTERN]));
       else {
         PetscCall(PetscObjectTypeCompare((PetscObject)P, MATHTOOL, &flg));
         if (flg == PETSC_TRUE) PetscCall(PetscInfo(pc, "Cannot share subdomain KSP between SLEPc and PETSc since Pmat is of type MATHTOOL\n"));
         else data->share = PETSC_TRUE;
       }
       if (data->share == PETSC_FALSE) {
-        PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-%spc_hpddm_levels_1_st_share_sub_ksp", pcpre ? pcpre : ""));
+        PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "-%spc_hpddm_levels_1_st_share_sub_ksp", pcpre != nullptr ? pcpre : ""));
         PetscCall(PetscOptionsClearValue(((PetscObject)pc)->options, prefix));
       }
     }
@@ -2421,8 +2422,8 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       if (data->share == PETSC_TRUE || (PetscBool3ToBool(data->Neumann) == PETSC_FALSE && subdomains == PETSC_TRUE)) PetscCall(ISDuplicate(is[0], &unsorted));
       else unsorted = is[0];
     }
-    if ((ctx || data->N > 1) && (data->aux || ismatis == PETSC_TRUE || algebraic == PETSC_TRUE)) {
-      PetscCheck(loadedSym, PETSC_COMM_SELF, PETSC_ERR_PLIB, "HPDDM library not loaded, cannot use more than one level");
+    if ((ctx != nullptr || data->N > 1) && (data->aux != nullptr || ismatis == PETSC_TRUE || algebraic == PETSC_TRUE)) {
+      PetscCheck(loadedSym != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "HPDDM library not loaded, cannot use more than one level");
       PetscCall(MatSetOption(P, MAT_SUBMAT_SINGLEIS, PETSC_TRUE));
       if (ismatis == PETSC_TRUE) {
         /* needed by HPDDM (currently) so that the partition of unity is 0 on subdomain interfaces */
@@ -2431,7 +2432,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         data->is = is[0];
       } else {
         if (PetscDefined(USE_DEBUG)) PetscCall(PCHPDDMCheckInclusion_Private(pc, data->is, loc, PETSC_TRUE));
-        if (!ctx && overlap == -1) PetscCall(PetscObjectComposeFunction((PetscObject)pc->pmat, "PCHPDDMAlgebraicAuxiliaryMat_Private_C", PCHPDDMAlgebraicAuxiliaryMat_Private));
+        if (ctx == nullptr && overlap == -1) PetscCall(PetscObjectComposeFunction((PetscObject)pc->pmat, "PCHPDDMAlgebraicAuxiliaryMat_Private_C", PCHPDDMAlgebraicAuxiliaryMat_Private));
       }
       if (algebraic == PETSC_TRUE && overlap == -1) {
         PetscUseMethod(pc->pmat, "PCHPDDMAlgebraicAuxiliaryMat_Private_C", (Mat, IS *, Mat *[], PetscBool), (P, is, &sub, block));
@@ -2439,7 +2440,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           PetscCall(PetscObjectQuery((PetscObject)sub[0], "_PCHPDDM_Neumann_Mat", (PetscObject *)&data->aux));
           PetscCall(PetscObjectCompose((PetscObject)sub[0], "_PCHPDDM_Neumann_Mat", nullptr));
         }
-      } else if (!ctx) {
+      } else if (ctx == nullptr) {
         if (PetscBool3ToBool(data->Neumann) == PETSC_TRUE) sub = &data->aux;
         else {
           PetscBool flg;
@@ -2465,7 +2466,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 PetscCall(ISDestroy(ov));
                 PetscCall(ISDestroy(ov + 1));
                 PetscCheck(--overlap, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "No oversampling possible");
-                PetscCall(PetscInfo(pc, "Supplied -%spc_hpddm_harmonic_overlap parameter is too large, it has been decreased to %" PetscInt_FMT "\n", pcpre ? pcpre : "", overlap));
+                PetscCall(PetscInfo(pc, "Supplied -%spc_hpddm_harmonic_overlap parameter is too large, it has been decreased to %" PetscInt_FMT "\n", pcpre != nullptr ? pcpre : "", overlap));
               } else break;
             } while (1);
             PetscCall(PetscNew(&h));
@@ -2534,9 +2535,9 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             }
             PetscCall(ISEmbed(loc, ov[0], PETSC_TRUE, restriction + 1));
             if (subdomains == PETSC_TRUE) {
-              if (!data->levels[0]->pc) {
+              if (data->levels[0]->pc == nullptr) {
                 PetscCall(PCCreate(PetscObjectComm((PetscObject)pc), &data->levels[0]->pc));
-                PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre ? pcpre : ""));
+                PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre != nullptr ? pcpre : ""));
                 PetscCall(PCSetOptionsPrefix(data->levels[0]->pc, prefix));
                 PetscCall(PCSetOperators(data->levels[0]->pc, A, P));
               }
@@ -2556,7 +2557,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                 }
               }
             }
-            if (!h->ksp) {
+            if (h->ksp == nullptr) {
               PetscBool share = data->share;
 
               PetscCall(KSPCreate(PETSC_COMM_SELF, &h->ksp));
@@ -2565,7 +2566,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               do {
                 if (data->share == PETSC_FALSE) {
                   share = PETSC_FALSE;
-                  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_%s", pcpre ? pcpre : "", flg == PETSC_TRUE ? "svd_" : "eps_"));
+                  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_%s", pcpre != nullptr ? pcpre : "", flg == PETSC_TRUE ? "svd_" : "eps_"));
                   PetscCall(KSPSetOptionsPrefix(h->ksp, prefix));
                   PetscCall(KSPSetFromOptions(h->ksp));
                 } else {
@@ -2574,7 +2575,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                   PetscCall(PetscObjectTypeCompareAny((PetscObject)ksp[0]->pc, &data->share, PCLU, PCCHOLESKY, ""));
                   if (data->share == PETSC_TRUE) {
                     PetscCall(PCFactorGetMatSolverType(ksp[0]->pc, &type));
-                    if (!type) {
+                    if (type == nullptr) {
                       if (PetscDefined(HAVE_MUMPS)) PetscCall(PCFactorSetMatSolverType(ksp[0]->pc, MATSOLVERMUMPS));
                       else if (PetscDefined(HAVE_MKL_PARDISO)) PetscCall(PCFactorSetMatSolverType(ksp[0]->pc, MATSOLVERMKL_PARDISO));
                       else data->share = PETSC_FALSE;
@@ -2590,7 +2591,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
                       PetscCall(PCFactorGetMatrix(ksp[0]->pc, &A));
                       PetscCall(MatFactorSetSchurIS(A, h->is[2]));
                       PetscCall(KSPSetUp(ksp[0]));
-                      PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_eps_shell_", pcpre ? pcpre : ""));
+                      PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_eps_shell_", pcpre != nullptr ? pcpre : ""));
                       PetscCall(KSPSetOptionsPrefix(h->ksp, prefix));
                       PetscCall(KSPSetFromOptions(h->ksp));
                       PetscCall(PCSetType(h->ksp->pc, PCSHELL));
@@ -2650,7 +2651,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       }
       if (data->N > 1) {
         /* Vec holding the partition of unity */
-        if (!data->levels[0]->D) {
+        if (data->levels[0]->D == nullptr) {
           PetscCall(ISGetLocalSize(data->is, &n));
           PetscCall(VecCreate(PETSC_COMM_SELF, &data->levels[0]->D));
           PetscCall(VecSetSizes(data->levels[0]->D, n, n));
@@ -2661,14 +2662,14 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           IS       perm = nullptr;
           PetscInt size = -1;
 
-          if (!data->levels[0]->pc) {
-            PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre ? pcpre : ""));
+          if (data->levels[0]->pc == nullptr) {
+            PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_hpddm_levels_1_", pcpre != nullptr ? pcpre : ""));
             PetscCall(PCCreate(PetscObjectComm((PetscObject)pc), &data->levels[0]->pc));
             PetscCall(PCSetOptionsPrefix(data->levels[0]->pc, prefix));
             PetscCall(PCSetOperators(data->levels[0]->pc, A, P));
           }
           PetscCall(PCSetType(data->levels[0]->pc, PCASM));
-          if (!ctx) {
+          if (ctx == nullptr) {
             if (data->levels[0]->pc->setupcalled == PETSC_FALSE) {
               IS sorted; /* PCASM will sort the input IS, duplicate it to return an unmodified (PCHPDDM) input IS */
 
@@ -2693,13 +2694,13 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               const char *matpre;
               PetscBool   cmp[4];
 
-              if (block == PETSC_FALSE && !ctx) PetscCall(PCHPDDMPermute_Private(unsorted, data->is, &uis, PetscBool3ToBool(data->Neumann) == PETSC_TRUE ? sub[0] : data->aux, &C, &perm));
-              if (perm) { /* unsorted input IS */
+              if (block == PETSC_FALSE && ctx == nullptr) PetscCall(PCHPDDMPermute_Private(unsorted, data->is, &uis, PetscBool3ToBool(data->Neumann) == PETSC_TRUE ? sub[0] : data->aux, &C, &perm));
+              if (perm != nullptr) { /* unsorted input IS */
                 if (PetscBool3ToBool(data->Neumann) == PETSC_FALSE && block == PETSC_FALSE) {
                   PetscCall(MatPermute(sub[0], perm, perm, &D)); /* permute since PCASM will call ISSort() */
                   PetscCall(MatHeaderReplace(sub[0], &D));
                 }
-                if (data->B) { /* see PCHPDDMSetRHSMat() */
+                if (data->B != nullptr) { /* see PCHPDDMSetRHSMat() */
                   PetscCall(MatPermute(data->B, perm, perm, &D));
                   PetscCall(MatHeaderReplace(data->B, &D));
                 }
@@ -2716,7 +2717,8 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
               else cmp[2] = PETSC_FALSE;
               if (cmp[1] == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)C, MATNORMALHERMITIAN, cmp + 3));
               else cmp[3] = PETSC_FALSE;
-              PetscCheck(cmp[0] == cmp[1] && cmp[2] == cmp[3], PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_pc_asm_sub_mat_type %s and auxiliary Mat of type %s", pcpre ? pcpre : "", ((PetscObject)D)->type_name, ((PetscObject)C)->type_name);
+              PetscCheck(cmp[0] == cmp[1] && cmp[2] == cmp[3], PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_levels_1_pc_asm_sub_mat_type %s and auxiliary Mat of type %s", pcpre != nullptr ? pcpre : "", ((PetscObject)D)->type_name,
+                         ((PetscObject)C)->type_name);
               if (cmp[0] == PETSC_FALSE && cmp[2] == PETSC_FALSE) {
                 if (block == PETSC_FALSE) {
                   if (PetscDefined(USE_DEBUG)) PetscCall(PCHPDDMCheckMatStructure_Private(pc, D, C));
@@ -2748,7 +2750,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           }
         }
       }
-      if (ctx) {
+      if (ctx != nullptr) {
         PC_HPDDM              *data_00 = (PC_HPDDM *)std::get<0>(*ctx)[0]->data;
         PC                     s;
         Mat                    A00, P00, A01 = nullptr, A10, N, b[4];
@@ -2764,7 +2766,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         if (n != subA[0]->rmap->n || n != subA[0]->cmap->n) {
           PetscCall(PCASMGetLocalSubdomains(data_00->levels[0]->pc, &n, &is_00, nullptr));
           PetscCall(ISGetLocalSize(*is_00, &n));
-          PetscCheck(n == subA[0]->rmap->n && n == subA[0]->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_define_subdomains false", pcpre ? pcpre : "", ((PetscObject)pc)->prefix);
+          PetscCheck(n == subA[0]->rmap->n && n == subA[0]->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "-%spc_hpddm_schur_precondition geneo and -%spc_hpddm_define_subdomains false", pcpre != nullptr ? pcpre : "", ((PetscObject)pc)->prefix);
         } else is_00 = &data_00->is;
         PetscCall(PCHPDDMPermute_Private(unsorted, data->is, &uis, data->aux, &C, nullptr)); /* permute since PCASM works with a sorted IS */
         std::swap(C, data->aux);
@@ -2782,7 +2784,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         }
         PetscCall(ISDuplicate(*is_00, &sorted)); /* during setup of the PC associated to the A00 block, this IS has already been sorted, but it's put back to its original state at the end of PCSetUp_HPDDM(), which may be unsorted */
         PetscCall(ISSort(sorted));               /* this is to avoid changing users inputs, but it requires a new call to ISSort() here                                                                                               */
-        if (!A01) {
+        if (A01 == nullptr) {
           PetscCall(MatSetOption(A10, MAT_SUBMAT_SINGLEIS, PETSC_TRUE));
           PetscCall(MatCreateSubMatrices(A10, 1, &data->is, &sorted, MAT_INITIAL_MATRIX, &sub));
           b[2] = sub[0];
@@ -2797,7 +2799,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             PetscCall(PetscObjectTypeCompare((PetscObject)std::get<1>(*ctx)[0], MATHERMITIANTRANSPOSEVIRTUAL, &flg));
             if (flg == PETSC_TRUE) PetscCall(MatHermitianTransposeGetMat(std::get<1>(*ctx)[0], &A10));
           }
-          if (!A10) PetscCall(MatCreateSubMatrices(std::get<1>(*ctx)[0], 1, &sorted, &data->is, MAT_INITIAL_MATRIX, &sub));
+          if (A10 == nullptr) PetscCall(MatCreateSubMatrices(std::get<1>(*ctx)[0], 1, &sorted, &data->is, MAT_INITIAL_MATRIX, &sub));
           else {
             if (flg == PETSC_TRUE) PetscCall(MatCreateTranspose(b[2], b + 1));
             else PetscCall(MatCreateHermitianTranspose(b[2], b + 1));
@@ -2808,7 +2810,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           if (flg == PETSC_TRUE) PetscCall(MatCreateTranspose(*sub, b + 2));
           else PetscCall(MatCreateHermitianTranspose(*sub, b + 2));
         }
-        if (A01 || !A10) {
+        if (A01 != nullptr || A10 == nullptr) {
           b[1] = sub[0];
           PetscCall(PetscObjectReference((PetscObject)sub[0]));
         }
@@ -2841,7 +2843,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         PetscCall(PCSetType(inner, PCSHELL)); /* compute the action of the inverse of the local Schur complement with a PCSHELL */
         b[0] = subA[0];
         PetscCall(MatCreateNest(PETSC_COMM_SELF, 2, nullptr, 2, nullptr, b, &N)); /* instead of computing inv(A11 - A10 inv(A00) A01), compute inv([A00, A01; A10, A11]) followed by a partial solution associated to the A11 block */
-        if (!data) PetscCall(PetscObjectDereference((PetscObject)b[3]));
+        if (data == nullptr) PetscCall(PetscObjectDereference((PetscObject)b[3]));
         PetscCall(PetscObjectDereference((PetscObject)b[1]));
         PetscCall(PetscObjectDereference((PetscObject)b[2]));
         PetscCall(PCCreate(PETSC_COMM_SELF, &s));
@@ -2907,7 +2909,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         PetscCall(PCShellSetView(inner, PCView_Nest));
         PetscCall(PCShellSetDestroy(inner, PCDestroy_Nest));
         PetscCall(PetscObjectDereference((PetscObject)N));
-        if (!data) {
+        if (data == nullptr) {
           PetscCall(MatDestroy(&S));
           PetscCall(ISDestroy(&unsorted));
           PetscCall(MatDestroy(&C));
@@ -2920,22 +2922,22 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           PetscFunctionReturn(PETSC_SUCCESS);
         }
       }
-      if (!data->levels[0]->scatter) {
+      if (data->levels[0]->scatter == nullptr) {
         PetscCall(MatCreateVecs(P, &xin, nullptr));
         if (ismatis == PETSC_TRUE) PetscCall(MatDestroy(&P));
         PetscCall(VecScatterCreate(xin, data->is, data->levels[0]->D, nullptr, &data->levels[0]->scatter));
         PetscCall(VecDestroy(&xin));
       }
-      if (data->levels[0]->P) {
+      if (data->levels[0]->P != nullptr) {
         /* if the pattern is the same and PCSetUp() has previously succeeded, reuse HPDDM buffers and connectivity */
         PetscCall(HPDDM::Schwarz<PetscScalar>::destroy(data->levels[0], pc->setupcalled == PETSC_FALSE || pc->flag == DIFFERENT_NONZERO_PATTERN ? PETSC_TRUE : PETSC_FALSE));
       }
-      if (!data->levels[0]->P) data->levels[0]->P = new HPDDM::Schwarz<PetscScalar>();
+      if (data->levels[0]->P == nullptr) data->levels[0]->P = new HPDDM::Schwarz<PetscScalar>();
       if (data->log_separate == PETSC_TRUE) PetscCall(PetscLogEventBegin(PC_HPDDM_SetUp[0], data->levels[0]->ksp, nullptr, nullptr, nullptr));
       else PetscCall(PetscLogEventBegin(PC_HPDDM_Strc, data->levels[0]->ksp, nullptr, nullptr, nullptr));
       /* HPDDM internal data structure */
-      PetscCall(data->levels[0]->P->structure(loc, data->is, !ctx ? sub[0] : nullptr, ismatis == PETSC_TRUE ? C : data->aux, data->levels));
-      if (data->scaling && data->deflation == PETSC_TRUE) {
+      PetscCall(data->levels[0]->P->structure(loc, data->is, ctx == nullptr ? sub[0] : nullptr, ismatis == PETSC_TRUE ? C : data->aux, data->levels));
+      if (data->scaling != nullptr && data->deflation == PETSC_TRUE) {
         const PetscScalar *array;
         PetscReal         *d;
 
@@ -2948,9 +2950,9 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       }
       if (data->log_separate == PETSC_FALSE) PetscCall(PetscLogEventEnd(PC_HPDDM_Strc, data->levels[0]->ksp, nullptr, nullptr, nullptr));
       /* matrix pencil of the generalized eigenvalue problem on the overlap (GenEO) */
-      if (!ctx) {
+      if (ctx == nullptr) {
         if (data->deflation == PETSC_TRUE || overlap != -1) weighted = data->aux;
-        else if (!data->B) {
+        else if (data->B == nullptr) {
           PetscBool cmp;
 
           PetscCall(MatDuplicate(sub[0], MAT_COPY_VALUES, &weighted));
@@ -2972,7 +2974,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             PetscCall(MatNorm(A[0], NORM_FROBENIUS, norm));
             if (norm[0]) {
               PetscCall(MatNorm(A[1], NORM_FROBENIUS, norm + 1));
-              PetscCheck(PetscAbsReal(norm[0] / norm[1]) < PetscSqrtReal(PETSC_SMALL), PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Auxiliary Mat is different from the (assembled) subdomain Mat for the interior unknowns, so it cannot be the Neumann matrix, remove -%spc_hpddm_has_neumann", pcpre ? pcpre : "");
+              PetscCheck(PetscAbsReal(norm[0] / norm[1]) < PetscSqrtReal(PETSC_SMALL), PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Auxiliary Mat is different from the (assembled) subdomain Mat for the interior unknowns, so it cannot be the Neumann matrix, remove -%spc_hpddm_has_neumann", pcpre != nullptr ? pcpre : "");
             }
             PetscCall(MatDestroySubMatrices(1, &sub));
             for (PetscInt i = 0; i < 2; ++i) PetscCall(MatDestroy(A + i));
@@ -2980,11 +2982,11 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
         } else weighted = data->B;
       } else weighted = nullptr;
       /* SLEPc is used inside the loaded symbol */
-      PetscCall((*loadedSym)(data->levels[0]->P, data->is, ismatis == PETSC_TRUE ? C : (algebraic == PETSC_TRUE && block == PETSC_FALSE && overlap == -1 ? sub[0] : (!ctx ? data->aux : S)), weighted, data->B, initial, data->levels));
-      if (!ctx && data->share == PETSC_TRUE && overlap == -1) {
+      PetscCall((*loadedSym)(data->levels[0]->P, data->is, ismatis == PETSC_TRUE ? C : (algebraic == PETSC_TRUE && block == PETSC_FALSE && overlap == -1 ? sub[0] : (ctx == nullptr ? data->aux : S)), weighted, data->B, initial, data->levels));
+      if (ctx == nullptr && data->share == PETSC_TRUE && overlap == -1) {
         Mat st[2];
 
-        PetscCheck(ksp && ksp[0], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing shared subdomain KSP");
+        PetscCheck(ksp != nullptr && ksp[0] != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing shared subdomain KSP");
         PetscCall(KSPGetOperators(ksp[0], st, st + 1));
         PetscCall(MatCopy(subA[0], st[0], structure));
         if (subA[1] != subA[0] || st[1] != st[0]) PetscCall(MatCopy(subA[1], st[1], SAME_NONZERO_PATTERN));
@@ -2993,7 +2995,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       if (data->log_separate == PETSC_TRUE) PetscCall(PetscLogEventEnd(PC_HPDDM_SetUp[0], data->levels[0]->ksp, nullptr, nullptr, nullptr));
       if (ismatis == PETSC_TRUE) PetscCall(MatISGetLocalMat(C, &N));
       else N = data->aux;
-      if (!ctx) P = sub[0];
+      if (ctx == nullptr) P = sub[0];
       else P = S;
       /* going through the grid hierarchy */
       for (n = 1; n < data->N; ++n) {
@@ -3008,12 +3010,12 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       else PetscCall(PetscObjectDereference((PetscObject)C)); /* matching PetscObjectReference() above */
       for (n = 0; n < data->N - 1; ++n) {
         /* HPDDM internal work buffers */
-        if (data->levels[n]->P) PetscCallCXX(data->levels[n]->P->start());
+        if (data->levels[n]->P != nullptr) PetscCallCXX(data->levels[n]->P->start());
       }
       if (ismatis == PETSC_TRUE || subdomains == PETSC_FALSE) PetscCall(PCHPDDMDestroySubMatrices_Private(PetscBool3ToBool(data->Neumann), PetscBool(algebraic == PETSC_TRUE && block == PETSC_FALSE && overlap == -1), sub));
       if (ismatis == PETSC_TRUE) data->is = nullptr;
       for (n = 0; n < data->N - 1 + (reused > 0); ++n) {
-        if (data->levels[n]->P) {
+        if (data->levels[n]->P != nullptr) {
           PC spc;
 
           /* force the PC to be PCSHELL to do the coarse grid corrections */
@@ -3027,7 +3029,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           PetscCall(PCShellSetMatApply(spc, PCMatApply_HPDDMShell));
           PetscCall(PCShellSetApplyTranspose(spc, PCApplyTranspose_HPDDMShell));
           PetscCall(PCShellSetMatApplyTranspose(spc, PCMatApplyTranspose_HPDDMShell));
-          if (ctx && n == 0) {
+          if (ctx != nullptr && n == 0) {
             Mat                               Amat, Pmat;
             PetscInt                          m, M;
             std::tuple<Mat, PetscSF, Vec[2]> *ctx;
@@ -3047,7 +3049,7 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
             PetscCall(PetscObjectDereference((PetscObject)Amat));
           }
           PetscCall(PCShellSetDestroy(spc, PCDestroy_HPDDMShell));
-          if (!data->levels[n]->pc) PetscCall(PCCreate(PetscObjectComm((PetscObject)data->levels[n]->ksp), &data->levels[n]->pc));
+          if (data->levels[n]->pc == nullptr) PetscCall(PCCreate(PetscObjectComm((PetscObject)data->levels[n]->ksp), &data->levels[n]->pc));
           if (n < reused) {
             PetscCall(PCSetReusePreconditioner(spc, PETSC_TRUE));
             PetscCall(PCSetReusePreconditioner(data->levels[n]->pc, PETSC_TRUE));
@@ -3055,17 +3057,17 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
           PetscCall(PCSetUp(spc));
         }
       }
-      if (ctx) PetscCall(MatDestroy(&S));
+      if (ctx != nullptr) PetscCall(MatDestroy(&S));
       if (overlap == -1) PetscCall(PetscObjectComposeFunction((PetscObject)pc->pmat, "PCHPDDMAlgebraicAuxiliaryMat_Private_C", nullptr));
     } else flg = reused ? PETSC_FALSE : PETSC_TRUE;
     if (ismatis == PETSC_FALSE && subdomains == PETSC_TRUE) {
       if (flg == PETSC_TRUE) PetscCall(KSPGetPC(data->levels[0]->ksp, &inner));
       else inner = data->levels[0]->pc;
-      if (inner) {
+      if (inner != nullptr) {
         if (subdomains == PETSC_TRUE) {
           if (inner->setupcalled == PETSC_FALSE) {
             PetscCall(PCSetType(inner, PCASM));
-            if (data->scaling) PetscCall(PCASMSetType(inner, PC_ASM_WEIGHTED));
+            if (data->scaling != nullptr) PetscCall(PCASMSetType(inner, PC_ASM_WEIGHTED));
           }
           PetscCall(PCSetFromOptions(inner));
           PetscCall(PCSetModifySubMatrices(inner, pc->modifysubmatrices, pc->modifysubmatricesP));
@@ -3107,12 +3109,12 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
   } else data->N = 1; /* reused levels are added back below */
   if (requested != data->N + reused) {
     PetscCall(PetscInfo(pc, "%" PetscInt_FMT " levels requested, only %" PetscInt_FMT " built + %" PetscInt_FMT " reused. Options for level(s) > %" PetscInt_FMT ", including -%spc_hpddm_coarse_ will not be taken into account\n", requested, data->N, reused,
-                        data->N, pcpre ? pcpre : ""));
-    PetscCall(PetscInfo(pc, "It is best to tune parameters, e.g., a higher value for -%spc_hpddm_levels_%" PetscInt_FMT "_eps_threshold_absolute or a lower value for -%spc_hpddm_levels_%" PetscInt_FMT "_svd_threshold_relative, so that at least one local deflation vector will be selected\n", pcpre ? pcpre : "",
-                        data->N, pcpre ? pcpre : "", data->N));
+                        data->N, pcpre != nullptr ? pcpre : ""));
+    PetscCall(PetscInfo(pc, "It is best to tune parameters, e.g., a higher value for -%spc_hpddm_levels_%" PetscInt_FMT "_eps_threshold_absolute or a lower value for -%spc_hpddm_levels_%" PetscInt_FMT "_svd_threshold_relative, so that at least one local deflation vector will be selected\n", pcpre != nullptr ? pcpre : "",
+                        data->N, pcpre != nullptr ? pcpre : "", data->N));
     /* cannot use PCDestroy_HPDDMShell() because PCSHELL not set for unassembled levels */
     for (n = data->N - 1; n < requested - 1; ++n) {
-      if (data->levels[n]->P) {
+      if (data->levels[n]->P != nullptr) {
         PetscCall(HPDDM::Schwarz<PetscScalar>::destroy(data->levels[n], PETSC_TRUE));
         PetscCall(VecDestroyVecs(1, &data->levels[n]->v[0]));
         PetscCall(VecDestroyVecs(2, &data->levels[n]->v[1]));
@@ -3121,19 +3123,19 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
       }
     }
     if (reused) {
-      for (n = reused; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n]; ++n) {
+      for (n = reused; n < PETSC_PCHPDDM_MAXLEVELS && data->levels[n] != nullptr; ++n) {
         PetscCall(KSPDestroy(&data->levels[n]->ksp));
         PetscCall(PCDestroy(&data->levels[n]->pc));
       }
     }
     PetscCheck(!PetscDefined(USE_DEBUG), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "%" PetscInt_FMT " levels requested, only %" PetscInt_FMT " built + %" PetscInt_FMT " reused. Options for level(s) > %" PetscInt_FMT ", including -%spc_hpddm_coarse_ will not be taken into account. It is best to tune parameters, e.g., a higher value for -%spc_hpddm_levels_%" PetscInt_FMT "_eps_threshold or a lower value for -%spc_hpddm_levels_%" PetscInt_FMT "_svd_threshold_relative, so that at least one local deflation vector will be selected. If you don't want this to error out, compile --with-debugging=0", requested,
-               data->N, reused, data->N, pcpre ? pcpre : "", pcpre ? pcpre : "", data->N, pcpre ? pcpre : "", data->N);
+               data->N, reused, data->N, pcpre != nullptr ? pcpre : "", pcpre != nullptr ? pcpre : "", data->N, pcpre != nullptr ? pcpre : "", data->N);
   }
   /* these solvers are created after PCSetFromOptions() is called */
   if (pc->setfromoptionscalled) {
     for (n = 0; n < data->N; ++n) {
-      if (data->levels[n]->ksp) PetscCall(KSPSetFromOptions(data->levels[n]->ksp));
-      if (data->levels[n]->pc) PetscCall(PCSetFromOptions(data->levels[n]->pc));
+      if (data->levels[n]->ksp != nullptr) PetscCall(KSPSetFromOptions(data->levels[n]->ksp));
+      if (data->levels[n]->pc != nullptr) PetscCall(PCSetFromOptions(data->levels[n]->pc));
     }
     pc->setfromoptionscalled = 0;
   }
@@ -3145,8 +3147,8 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
     PetscCall(MatDestroy(&C));
     PetscCall(ISDestroy(&uis));
   }
-  if (data->scaling) {
-    if (!data->levels[0]->pc) PetscCall(KSPGetPC(data->levels[0]->ksp, &inner)); /* single level: inspect directly the PC attached to the KSP */
+  if (data->scaling != nullptr) {
+    if (data->levels[0]->pc == nullptr) PetscCall(KSPGetPC(data->levels[0]->ksp, &inner)); /* single level: inspect directly the PC attached to the KSP */
     else inner = data->levels[0]->pc;
     PetscCall(PetscObjectTypeCompare((PetscObject)inner, PCASM, &flg));
     if (flg == PETSC_TRUE) {
@@ -3169,19 +3171,20 @@ static PetscErrorCode PCSetUp_HPDDM(PC pc)
     }
   }
   if (algebraic == PETSC_TRUE) PetscCall(MatDestroy(&data->aux));
-  if (unsorted && unsorted != is[0]) {
+  if (unsorted != nullptr && unsorted != is[0]) {
     PetscCall(ISCopy(unsorted, data->is));
     PetscCall(ISDestroy(&unsorted));
   }
   if (PetscDefined(USE_DEBUG)) {
-    PetscCheck((data->is && dis) || (!data->is && !dis), PETSC_COMM_SELF, PETSC_ERR_PLIB, "An IS pointer is NULL but not the other: input IS pointer (%p) v. output IS pointer (%p)", (void *)dis, (void *)data->is);
-    if (data->is) {
+    PetscCheck((data->is != nullptr && dis != nullptr) || (data->is == nullptr && dis == nullptr), PETSC_COMM_SELF, PETSC_ERR_PLIB, "An IS pointer is NULL but not the other: input IS pointer (%p) v. output IS pointer (%p)", (void *)dis, (void *)data->is);
+    if (data->is != nullptr) {
       PetscCall(ISEqualUnsorted(data->is, dis, &flg));
       PetscCall(ISDestroy(&dis));
       PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Input IS and output IS are not equal");
     }
-    PetscCheck((data->aux && daux) || (!data->aux && !daux), PETSC_COMM_SELF, PETSC_ERR_PLIB, "A Mat pointer is NULL but not the other: input Mat pointer (%p) v. output Mat pointer (%p)", (void *)daux, (void *)data->aux);
-    if (data->aux) {
+    PetscCheck((data->aux != nullptr && daux != nullptr) || (data->aux == nullptr && daux == nullptr), PETSC_COMM_SELF, PETSC_ERR_PLIB, "A Mat pointer is NULL but not the other: input Mat pointer (%p) v. output Mat pointer (%p)", (void *)daux,
+               (void *)data->aux);
+    if (data->aux != nullptr) {
       PetscCall(MatMultEqual(data->aux, daux, 20, &flg));
       PetscCall(MatDestroy(&daux));
       PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Input Mat and output Mat are not equal");
@@ -3232,7 +3235,7 @@ PetscErrorCode PCHPDDMGetCoarseCorrectionType(PC pc, PCHPDDMCoarseCorrectionType
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (type) {
+  if (type != nullptr) {
     PetscAssertPointer(type, 2);
     PetscUseMethod(pc, "PCHPDDMGetCoarseCorrectionType_C", (PC, PCHPDDMCoarseCorrectionType *), (pc, type));
   }
@@ -3301,7 +3304,7 @@ PetscErrorCode PCHPDDMGetSTShareSubKSP(PC pc, PetscBool *share)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (share) {
+  if (share != nullptr) {
     PetscAssertPointer(share, 2);
     PetscUseMethod(pc, "PCHPDDMGetSTShareSubKSP_C", (PC, PetscBool *), (pc, share));
   }
@@ -3352,8 +3355,8 @@ PetscErrorCode PCHPDDMSetDeflationMat(PC pc, IS is, Mat U)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (is) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
-  if (U) PetscValidHeaderSpecific(U, MAT_CLASSID, 3);
+  if (is != nullptr) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
+  if (U != nullptr) PetscValidHeaderSpecific(U, MAT_CLASSID, 3);
   PetscTryMethod(pc, "PCHPDDMSetDeflationMat_C", (PC, IS, Mat), (pc, is, U));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3364,10 +3367,10 @@ static PetscErrorCode PCHPDDMSetDeflationMat_HPDDM(PC pc, IS is, Mat U)
   Vec       scaling = data->scaling;
 
   PetscFunctionBegin;
-  if (U) {
-    if (!is) is = data->is;
-    PetscCheck(is, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No stored IS, supply one to PCHPDDMSetDeflationMat() or PCHPDDMSetScaling()");
-    if (scaling) {
+  if (U != nullptr) {
+    if (is == nullptr) is = data->is;
+    PetscCheck(is != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No stored IS, supply one to PCHPDDMSetDeflationMat() or PCHPDDMSetScaling()");
+    if (scaling != nullptr) {
       PetscInt n, m;
 
       PetscCall(ISGetLocalSize(is, &n));
@@ -3380,13 +3383,13 @@ static PetscErrorCode PCHPDDMSetDeflationMat_HPDDM(PC pc, IS is, Mat U)
     PetscCall(VecDestroy(&data->scaling));
     data->scaling = scaling;
   } else {
-    PetscCheck(!is, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Pass a NULL IS to remove the deflation space");
+    PetscCheck(is == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Pass a NULL IS to remove the deflation space");
     PetscCheck(pc->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Remove the deflation space before PCSetUp() or after PCReset()");
     if (data->deflation == PETSC_TRUE) {
       PetscCall(MatDestroy(&data->aux));
       data->deflation = PETSC_FALSE;
     }
-    if (!data->aux && !scaling) PetscCall(ISDestroy(&data->is));
+    if (data->aux == nullptr && scaling == nullptr) PetscCall(ISDestroy(&data->is));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3419,8 +3422,8 @@ PetscErrorCode PCHPDDMSetScaling(PC pc, IS is, Vec scaling)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (is) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
-  if (scaling) PetscValidHeaderSpecific(scaling, VEC_CLASSID, 3);
+  if (is != nullptr) PetscValidHeaderSpecific(is, IS_CLASSID, 2);
+  if (scaling != nullptr) PetscValidHeaderSpecific(scaling, VEC_CLASSID, 3);
   PetscTryMethod(pc, "PCHPDDMSetScaling_C", (PC, IS, Vec), (pc, is, scaling));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3431,21 +3434,21 @@ static PetscErrorCode PCHPDDMSetScaling_HPDDM(PC pc, IS is, Vec scaling)
 
   PetscFunctionBegin;
   PetscCheck(pc->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Set the scaling before PCSetUp() or after PCReset()");
-  if (scaling) {
+  if (scaling != nullptr) {
     const PetscScalar *array;
     PetscInt           n, m;
     PetscMPIInt        size;
     PetscBool          valid = PETSC_TRUE;
 
-    PetscCheck(!data->aux || data->deflation == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "User-supplied scaling cannot be combined with an auxiliary matrix supplied with PCHPDDMSetAuxiliaryMat()");
-    if (!is) is = data->is;
-    PetscCheck(is, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No stored IS, supply one to PCHPDDMSetScaling() or PCHPDDMSetDeflationMat()");
+    PetscCheck(data->aux == nullptr || data->deflation == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "User-supplied scaling cannot be combined with an auxiliary matrix supplied with PCHPDDMSetAuxiliaryMat()");
+    if (is == nullptr) is = data->is;
+    PetscCheck(is != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No stored IS, supply one to PCHPDDMSetScaling() or PCHPDDMSetDeflationMat()");
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)scaling), &size));
     PetscCheck(size == 1, PETSC_COMM_SELF, PETSC_ERR_WRONG_MPI_SIZE, "Scaling must have a single-process communicator");
     PetscCall(VecGetSize(scaling, &n));
     PetscCall(ISGetLocalSize(is, &m));
     PetscCheck(n == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Scaling has size %" PetscInt_FMT ", expected %" PetscInt_FMT, n, m);
-    if (data->aux && is != data->is) {
+    if (data->aux != nullptr && is != data->is) {
       PetscCall(MatGetLocalSize(data->aux, &n, nullptr));
       PetscCheck(n == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "IS has size %" PetscInt_FMT ", but the stored matrix has %" PetscInt_FMT " rows", m, n);
     }
@@ -3458,8 +3461,8 @@ static PetscErrorCode PCHPDDMSetScaling_HPDDM(PC pc, IS is, Vec scaling)
     PetscCall(ISDestroy(&data->is));
     data->is = is;
   } else {
-    PetscCheck(!is, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Pass a NULL IS to remove previously stored scaling");
-    if (!data->aux) PetscCall(ISDestroy(&data->is));
+    PetscCheck(is == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Pass a NULL IS to remove previously stored scaling");
+    if (data->aux == nullptr) PetscCall(ISDestroy(&data->is));
   }
   PetscCall(VecDestroy(&data->scaling));
   data->scaling = scaling;
@@ -3574,11 +3577,11 @@ PETSC_EXTERN PetscErrorCode PCCreate_HPDDM(PC pc)
   PetscBool found;
 
   PetscFunctionBegin;
-  if (!loadedSym) {
+  if (loadedSym == nullptr) {
     PetscCall(HPDDMLoadDL_Private(&found));
     if (found == PETSC_TRUE) PetscCall(PetscDLLibrarySym(PETSC_COMM_SELF, &PetscDLLibrariesLoaded, nullptr, "PCHPDDM_Internal", (void **)&loadedSym));
   }
-  PetscCheck(loadedSym, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCHPDDM_Internal symbol not found in loaded libhpddm_petsc");
+  PetscCheck(loadedSym != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCHPDDM_Internal symbol not found in loaded libhpddm_petsc");
   PetscCall(PetscNew(&data));
   pc->data                   = data;
   data->Neumann              = PETSC_BOOL3_UNKNOWN;
@@ -3740,7 +3743,7 @@ static PetscErrorCode MatDestroy_Harmonic(Mat A)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, static_cast<void *>(&h)));
-  if (h->is) {
+  if (h->is != nullptr) {
     for (PetscInt i = 0; i < 3; ++i) PetscCall(ISDestroy(h->is + i));
     PetscCall(PetscFree(h->is));
   }

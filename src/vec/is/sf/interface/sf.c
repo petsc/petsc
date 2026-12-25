@@ -132,7 +132,7 @@ PetscErrorCode PetscSFReset(PetscSF sf)
   if (sf->ingroup != MPI_GROUP_NULL) PetscCallMPI(MPI_Group_free(&sf->ingroup));
   if (sf->outgroup != MPI_GROUP_NULL) PetscCallMPI(MPI_Group_free(&sf->outgroup));
 
-  if (sf->multi) sf->multi->multi = NULL;
+  if (sf->multi != NULL) sf->multi->multi = NULL;
   PetscCall(PetscSFDestroy(&sf->multi));
 
   PetscCall(PetscLayoutDestroy(&sf->map));
@@ -181,7 +181,7 @@ PetscErrorCode PetscSFSetType(PetscSF sf, PetscSFType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscSFList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscSF type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscSF type %s", type);
   /* Destroy the previous PetscSF implementation context */
   PetscTryTypeMethod(sf, Destroy);
   PetscCall(PetscMemzero(sf->ops, sizeof(*sf->ops)));
@@ -229,7 +229,7 @@ PetscErrorCode PetscSFGetType(PetscSF sf, PetscSFType *type)
 PetscErrorCode PetscSFDestroy(PetscSF *sf)
 {
   PetscFunctionBegin;
-  if (!*sf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*sf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*sf, PETSCSF_CLASSID, 1);
   if (--((PetscObject)*sf)->refct > 0) {
     *sf = NULL;
@@ -262,7 +262,7 @@ static PetscErrorCode PetscSFCheckGraphValid_Private(PetscSF sf)
   for (PetscInt i = 0; i < nleaves; i++) {
     const PetscInt rank   = iremote[i].rank;
     const PetscInt remote = iremote[i].index;
-    const PetscInt leaf   = ilocal ? ilocal[i] : i;
+    const PetscInt leaf   = ilocal != NULL ? ilocal[i] : i;
     PetscCheck(rank >= 0 && rank < size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Provided rank (%" PetscInt_FMT ") for remote %" PetscInt_FMT " is invalid, should be in [0, %d)", rank, i, size);
     PetscCheck(remote >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Provided index (%" PetscInt_FMT ") for remote %" PetscInt_FMT " is invalid, should be >= 0", remote, i);
     PetscCheck(leaf >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Provided location (%" PetscInt_FMT ") for leaf %" PetscInt_FMT " is invalid, should be >= 0", leaf, i);
@@ -290,7 +290,7 @@ PetscErrorCode PetscSFSetUp(PetscSF sf)
   if (sf->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PETSCSF_SetUp, sf, 0, 0, 0));
   PetscCall(PetscSFCheckGraphValid_Private(sf));
-  if (!((PetscObject)sf)->type_name) PetscCall(PetscSFSetType(sf, PETSCSFBASIC)); /* Zero all sf->ops */
+  if (((PetscObject)sf)->type_name == NULL) PetscCall(PetscSFSetType(sf, PETSCSFBASIC)); /* Zero all sf->ops */
   PetscTryTypeMethod(sf, SetUp);
 #if PetscDefined(HAVE_CUDA)
   if (sf->backend == PETSCSF_BACKEND_CUDA) {
@@ -361,7 +361,7 @@ PetscErrorCode PetscSFSetFromOptions(PetscSF sf)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)sf);
-  deft = ((PetscObject)sf)->type_name ? ((PetscObject)sf)->type_name : PETSCSFBASIC;
+  deft = ((PetscObject)sf)->type_name != NULL ? ((PetscObject)sf)->type_name : PETSCSFBASIC;
   PetscCall(PetscOptionsFList("-sf_type", "PetscSF implementation type", "PetscSFSetType", PetscSFList, deft, type, sizeof(type), &flg));
   PetscCall(PetscSFSetType(sf, flg == PETSC_TRUE ? type : deft));
   PetscCall(PetscOptionsBool("-sf_rank_order", "sort composite points for gathers and scatters in rank order, gathers are non-deterministic otherwise", "PetscSFSetRankOrder", sf->rankorder, &sf->rankorder, NULL));
@@ -427,7 +427,7 @@ PetscErrorCode PetscSFSetRankOrder(PetscSF sf, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscValidLogicalCollectiveBool(sf, flg, 2);
-  PetscCheck(!sf->multi, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Rank ordering must be set before first call to PetscSFGatherBegin() or PetscSFScatterBegin()");
+  PetscCheck(sf->multi == NULL, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Rank ordering must be set before first call to PetscSFGatherBegin() or PetscSFScatterBegin()");
   sf->rankorder = flg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -474,7 +474,7 @@ PetscErrorCode PetscSFSetGraph(PetscSF sf, PetscInt nroots, PetscInt nleaves, Pe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (nleaves > 0 && ilocal) PetscAssertPointer(ilocal, 4);
+  if (nleaves > 0 && ilocal != NULL) PetscAssertPointer(ilocal, 4);
   if (nleaves > 0) PetscAssertPointer(iremote, 6);
   PetscCheck(nroots >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nroots %" PetscInt_FMT ", cannot be negative", nroots);
   PetscCheck(nleaves >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nleaves %" PetscInt_FMT ", cannot be negative", nleaves);
@@ -498,7 +498,7 @@ PetscErrorCode PetscSFSetGraph(PetscSF sf, PetscInt nroots, PetscInt nleaves, Pe
   sf->nroots  = nroots;
   sf->nleaves = nleaves;
 
-  if (localmode == PETSC_COPY_VALUES && ilocal) {
+  if (localmode == PETSC_COPY_VALUES && ilocal != NULL) {
     PetscInt *tlocal = NULL;
 
     PetscCall(PetscMalloc1(nleaves, &tlocal));
@@ -513,7 +513,7 @@ PetscErrorCode PetscSFSetGraph(PetscSF sf, PetscInt nroots, PetscInt nleaves, Pe
     iremote = tremote;
   }
 
-  if (nleaves && ilocal) {
+  if (nleaves && ilocal != NULL) {
     PetscSFNode work;
 
     PetscCall(PetscSortIntWithDataArray(nleaves, ilocal, iremote, sizeof(PetscSFNode), &work));
@@ -757,7 +757,7 @@ PetscErrorCode PetscSFDuplicate(PetscSF sf, PetscSFDuplicateOption opt, PetscSF 
   PetscAssertPointer(newsf, 3);
   PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)sf), newsf));
   PetscCall(PetscSFGetType(sf, &type));
-  if (type) PetscCall(PetscSFSetType(*newsf, type));
+  if (type != NULL) PetscCall(PetscSFSetType(*newsf, type));
   (*newsf)->allow_multi_leaves = sf->allow_multi_leaves; /* Dup this flag earlier since PetscSFSetGraph() below checks on this flag */
   if (opt == PETSCSF_DUPLICATE_GRAPH) {
     PetscSFCheckGraphSet(sf, 1);
@@ -820,13 +820,13 @@ PetscErrorCode PetscSFGetGraph(PetscSF sf, PetscInt *nroots, PetscInt *nleaves, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (sf->ops->GetGraph) {
+  if (sf->ops->GetGraph != NULL) {
     PetscCall(sf->ops->GetGraph(sf, nroots, nleaves, ilocal, iremote));
   } else {
-    if (nroots) *nroots = sf->nroots;
-    if (nleaves) *nleaves = sf->nleaves;
-    if (ilocal) *ilocal = sf->mine;
-    if (iremote) *iremote = sf->remote;
+    if (nroots != NULL) *nroots = sf->nroots;
+    if (nleaves != NULL) *nleaves = sf->nleaves;
+    if (ilocal != NULL) *ilocal = sf->mine;
+    if (iremote != NULL) *iremote = sf->remote;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -852,8 +852,8 @@ PetscErrorCode PetscSFGetLeafRange(PetscSF sf, PetscInt *minleaf, PetscInt *maxl
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscSFCheckGraphSet(sf, 1);
-  if (minleaf) *minleaf = sf->minleaf;
-  if (maxleaf) *maxleaf = sf->maxleaf;
+  if (minleaf != NULL) *minleaf = sf->minleaf;
+  if (maxleaf != NULL) *maxleaf = sf->maxleaf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -906,7 +906,7 @@ PetscErrorCode PetscSFView(PetscSF sf, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sf), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sf), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(sf, 1, viewer, 2);
   if (sf->graphset == PETSC_TRUE) PetscCall(PetscSFSetUp(sf));
@@ -925,7 +925,8 @@ PetscErrorCode PetscSFView(PetscSF sf, PetscViewer viewer)
       PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)sf), &rank));
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Number of roots=%" PetscInt_FMT ", leaves=%" PetscInt_FMT ", remote ranks=%d\n", rank, sf->nroots, sf->nleaves, sf->nranks));
-      for (PetscInt i = 0; i < sf->nleaves; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%" PetscInt_FMT ",%" PetscInt_FMT ")\n", rank, sf->mine ? sf->mine[i] : i, sf->remote[i].rank, sf->remote[i].index));
+      for (PetscInt i = 0; i < sf->nleaves; i++)
+        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%" PetscInt_FMT ",%" PetscInt_FMT ")\n", rank, sf->mine != NULL ? sf->mine[i] : i, sf->remote[i].rank, sf->remote[i].index));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerGetFormat(viewer, &format));
       if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
@@ -977,15 +978,15 @@ PetscErrorCode PetscSFGetRootRanks(PetscSF sf, PetscMPIInt *nranks, const PetscM
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscCheck(sf->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFSetUp() before obtaining ranks");
-  if (sf->ops->GetRootRanks) {
+  if (sf->ops->GetRootRanks != NULL) {
     PetscUseTypeMethod(sf, GetRootRanks, nranks, ranks, roffset, rmine, rremote);
   } else {
     /* The generic implementation */
-    if (nranks) *nranks = sf->nranks;
-    if (ranks) *ranks = sf->ranks;
-    if (roffset) *roffset = sf->roffset;
-    if (rmine) *rmine = sf->rmine;
-    if (rremote) *rremote = sf->rremote;
+    if (nranks != NULL) *nranks = sf->nranks;
+    if (ranks != NULL) *ranks = sf->ranks;
+    if (roffset != NULL) *roffset = sf->roffset;
+    if (rmine != NULL) *rmine = sf->rmine;
+    if (rremote != NULL) *rremote = sf->rremote;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1013,7 +1014,7 @@ PetscErrorCode PetscSFGetLeafRanks(PetscSF sf, PetscMPIInt *niranks, const Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscCheck(sf->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFSetUp() before obtaining ranks");
-  if (sf->ops->GetLeafRanks) {
+  if (sf->ops->GetLeafRanks != NULL) {
     PetscUseTypeMethod(sf, GetLeafRanks, niranks, iranks, ioffset, irootloc);
   } else {
     PetscSFType type;
@@ -1115,7 +1116,7 @@ PetscErrorCode PetscSFSetUpRanks(PetscSF sf, MPI_Group dgroup)
   }
   PetscCall(PetscFree(groupranks));
   PetscCall(PetscSortMPIIntWithIntArray(sf->ndranks, ranks, rcount));
-  if (rcount) PetscCall(PetscSortMPIIntWithIntArray(sf->nranks - sf->ndranks, ranks + sf->ndranks, rcount + sf->ndranks));
+  if (rcount != NULL) PetscCall(PetscSortMPIIntWithIntArray(sf->nranks - sf->ndranks, ranks + sf->ndranks, rcount + sf->ndranks));
   sf->roffset[0] = 0;
   for (i = 0; i < sf->nranks; i++) {
     PetscCall(PetscMPIIntCast(ranks[i], sf->ranks + i));
@@ -1134,7 +1135,7 @@ PetscErrorCode PetscSFSetUpRanks(PetscSF sf, MPI_Group dgroup)
       }
     }
     PetscCheck(irank >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not find rank %d in array", orank);
-    sf->rmine[sf->roffset[irank] + rcount[irank]]   = sf->mine ? sf->mine[i] : i;
+    sf->rmine[sf->roffset[irank] + rcount[irank]]   = sf->mine != NULL ? sf->mine[i] : i;
     sf->rremote[sf->roffset[irank] + rcount[irank]] = sf->remote[i].index;
     rcount[irank]++;
   }
@@ -1226,7 +1227,7 @@ PetscErrorCode PetscSFGetRanksSF(PetscSF sf, PetscSF *rsf)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscAssertPointer(rsf, 2);
-  if (!sf->rankssf) {
+  if (sf->rankssf == NULL) {
     PetscSFNode       *rremotes;
     const PetscMPIInt *ranks;
     PetscMPIInt        nranks;
@@ -1277,7 +1278,7 @@ PetscErrorCode PetscSFGetMultiSF(PetscSF sf, PetscSF *multi)
     sf->multi->multi = sf->multi;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!sf->multi) {
+  if (sf->multi == NULL) {
     const PetscInt *indegree;
     PetscInt        i, *inoffset, *outones, *outoffset, maxlocal;
     PetscSFNode    *remote;
@@ -1297,7 +1298,7 @@ PetscErrorCode PetscSFGetMultiSF(PetscSF sf, PetscSF *multi)
     PetscCall(PetscMalloc1(sf->nleaves, &remote));
     for (i = 0; i < sf->nleaves; i++) {
       remote[i].rank  = sf->remote[i].rank;
-      remote[i].index = outoffset[sf->mine ? sf->mine[i] : i];
+      remote[i].index = outoffset[sf->mine != NULL ? sf->mine[i] : i];
     }
     PetscCall(PetscSFDuplicate(sf, PETSCSF_DUPLICATE_RANKS, &sf->multi));
     sf->multi->multi = sf->multi;
@@ -1323,7 +1324,7 @@ PetscErrorCode PetscSFGetMultiSF(PetscSF sf, PetscSF *multi)
       PetscCall(PetscMalloc1(sf->nleaves, &newremote));
       for (i = 0; i < sf->nleaves; i++) {
         newremote[i].rank  = sf->remote[i].rank;
-        newremote[i].index = newoutoffset[sf->mine ? sf->mine[i] : i];
+        newremote[i].index = newoutoffset[sf->mine != NULL ? sf->mine[i] : i];
       }
       PetscCall(PetscSFSetGraph(sf->multi, inoffset[sf->nroots], sf->nleaves, sf->mine, PETSC_COPY_VALUES, newremote, PETSC_OWN_POINTER));
       PetscCall(PetscFree5(inranks, newoffset, outranks, newoutoffset, tmpoffset));
@@ -1382,7 +1383,7 @@ PetscErrorCode PetscSFCreateEmbeddedRootSF(PetscSF sf, PetscInt nselected, const
     for (i = 0; i < nselected; i++) PetscCheck(selected[i] >= 0 && selected[i] < nroots, comm, PETSC_ERR_ARG_OUTOFRANGE, "selected root index %" PetscInt_FMT " is out of [0,%" PetscInt_FMT ")", selected[i], nroots);
   }
 
-  if (sf->ops->CreateEmbeddedRootSF) PetscUseTypeMethod(sf, CreateEmbeddedRootSF, nselected, selected, esf);
+  if (sf->ops->CreateEmbeddedRootSF != NULL) PetscUseTypeMethod(sf, CreateEmbeddedRootSF, nselected, selected, esf);
   else {
     /* A generic version of creating embedded sf */
     PetscCall(PetscSFGetLeafRange(sf, &minleaf, &maxleaf));
@@ -1397,7 +1398,7 @@ PetscErrorCode PetscSFCreateEmbeddedRootSF(PetscSF sf, PetscInt nselected, const
     /* Build esf with leaves that are still connected */
     esf_nleaves = 0;
     for (i = 0; i < nleaves; i++) {
-      j = ilocal ? ilocal[i] : i;
+      j = ilocal != NULL ? ilocal[i] : i;
       /* esf_nleaves += leafdata[j] should work in theory, but failed with SFWindow bugs
          with PetscSFBcast. See https://gitlab.com/petsc/petsc/issues/555
       */
@@ -1406,7 +1407,7 @@ PetscErrorCode PetscSFCreateEmbeddedRootSF(PetscSF sf, PetscInt nselected, const
     PetscCall(PetscMalloc1(esf_nleaves, &new_ilocal));
     PetscCall(PetscMalloc1(esf_nleaves, &new_iremote));
     for (i = n = 0; i < nleaves; i++) {
-      j = ilocal ? ilocal[i] : i;
+      j = ilocal != NULL ? ilocal[i] : i;
       if (leafdata[j]) {
         new_ilocal[n]        = j;
         new_iremote[n].rank  = iremote[i].rank;
@@ -1462,14 +1463,14 @@ PetscErrorCode PetscSFCreateEmbeddedLeafSF(PetscSF sf, PetscInt nselected, const
   PetscCheck(!nselected || !(leaves[0] < 0 || leaves[nselected - 1] >= sf->nleaves), comm, PETSC_ERR_ARG_OUTOFRANGE, "Min/Max leaf indices %" PetscInt_FMT "/%" PetscInt_FMT " are not in [0,%" PetscInt_FMT ")", leaves[0], leaves[nselected - 1], sf->nleaves);
 
   /* Optimize the routine only when sf is setup and hence we can reuse sf's communication pattern */
-  if (sf->setupcalled == PETSC_TRUE && sf->ops->CreateEmbeddedLeafSF) PetscUseTypeMethod(sf, CreateEmbeddedLeafSF, nselected, leaves, newsf);
+  if (sf->setupcalled == PETSC_TRUE && sf->ops->CreateEmbeddedLeafSF != NULL) PetscUseTypeMethod(sf, CreateEmbeddedLeafSF, nselected, leaves, newsf);
   else {
     PetscCall(PetscSFGetGraph(sf, &nroots, NULL, &ilocal, &iremote));
     PetscCall(PetscMalloc1(nselected, &new_ilocal));
     PetscCall(PetscMalloc1(nselected, &new_iremote));
     for (i = 0; i < nselected; ++i) {
       const PetscInt l     = leaves[i];
-      new_ilocal[i]        = ilocal ? ilocal[l] : l;
+      new_ilocal[i]        = ilocal != NULL ? ilocal[l] : l;
       new_iremote[i].rank  = iremote[l].rank;
       new_iremote[i].index = iremote[l].index;
     }
@@ -1842,7 +1843,7 @@ PetscErrorCode PetscSFComputeDegreeBegin(PetscSF sf, const PetscInt *degree[])
   PetscAssertPointer(degree, 2);
   if (sf->degreeknown == PETSC_FALSE) {
     PetscInt i, nroots = sf->nroots, maxlocal;
-    PetscCheck(!sf->degree, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Calls to PetscSFComputeDegreeBegin() cannot be nested.");
+    PetscCheck(sf->degree == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Calls to PetscSFComputeDegreeBegin() cannot be nested.");
     maxlocal = sf->maxleaf - sf->minleaf + 1;
     PetscCall(PetscMalloc1(nroots, &sf->degree));
     PetscCall(PetscMalloc1(PetscMax(maxlocal, 1), &sf->degreetmp)); /* allocate at least one entry, see check in PetscSFComputeDegreeEnd() */
@@ -1879,7 +1880,7 @@ PetscErrorCode PetscSFComputeDegreeEnd(PetscSF sf, const PetscInt *degree[])
   PetscSFCheckGraphSet(sf, 1);
   PetscAssertPointer(degree, 2);
   if (sf->degreeknown == PETSC_FALSE) {
-    PetscCheck(sf->degreetmp, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFComputeDegreeBegin() before PetscSFComputeDegreeEnd()");
+    PetscCheck(sf->degreetmp != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFComputeDegreeBegin() before PetscSFComputeDegreeEnd()");
     PetscCall(PetscSFReduceEnd(sf, MPIU_INT, sf->degreetmp - sf->minleaf, sf->degree, MPI_SUM));
     PetscCall(PetscFree(sf->degreetmp));
     sf->degreeknown = PETSC_TRUE;
@@ -1918,7 +1919,7 @@ PetscErrorCode PetscSFComputeMultiRootOriginalNumbering(PetscSF sf, const PetscI
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscCall(PetscSFGetGraph(sf, &nroots, NULL, NULL, NULL));
   if (nroots) PetscAssertPointer(degree, 2);
-  if (nMultiRoots) PetscAssertPointer(nMultiRoots, 3);
+  if (nMultiRoots != NULL) PetscAssertPointer(nMultiRoots, 3);
   PetscAssertPointer(multiRootsOrigNumbering, 4);
   PetscCall(PetscSFGetMultiSF(sf, &msf));
   PetscCall(PetscSFGetGraph(msf, &nmroots, NULL, NULL, NULL));
@@ -1928,7 +1929,7 @@ PetscErrorCode PetscSFComputeMultiRootOriginalNumbering(PetscSF sf, const PetscI
     for (PetscInt j = 0; j < degree[i]; j++, k++) (*multiRootsOrigNumbering)[k] = i;
   }
   PetscCheck(k == nmroots, PETSC_COMM_SELF, PETSC_ERR_PLIB, "sanity check fail");
-  if (nMultiRoots) *nMultiRoots = nmroots;
+  if (nMultiRoots != NULL) *nMultiRoots = nmroots;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2057,7 +2058,7 @@ static PetscErrorCode PetscSFCheckLeavesUnique_Private(PetscSF sf)
     PetscCall(PetscSFGetGraph(sf, NULL, &nleaves, &ilocal, NULL));
     PetscCall(PetscHSetICreate(&seen));
     for (i = 0; i < nleaves; i++) {
-      const PetscInt leaf = ilocal ? ilocal[i] : i;
+      const PetscInt leaf = ilocal != NULL ? ilocal[i] : i;
       PetscCall(PetscHSetIAdd(seen, leaf));
     }
     PetscCall(PetscHSetIGetSize(seen, &n));
@@ -2127,7 +2128,7 @@ PetscErrorCode PetscSFCompose(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
     reorderedRemotePointsA[i].index = -1;
   }
   for (i = 0; i < numLeavesA; i++) {
-    PetscInt localp = localPointsA ? localPointsA[i] : i;
+    PetscInt localp = localPointsA != NULL ? localPointsA[i] : i;
 
     if (localp >= numRootsB) continue;
     reorderedRemotePointsA[localp] = remotePointsA[i];
@@ -2143,9 +2144,9 @@ PetscErrorCode PetscSFCompose(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
   PetscCall(PetscSFBcastEnd(sfB, MPIU_SF_NODE, remotePointsA, PetscSafePointerPlusOffset(leafdataB, -minleaf), MPI_REPLACE));
   PetscCall(PetscFree(reorderedRemotePointsA));
 
-  denseB = (PetscBool)!localPointsB;
+  denseB = (PetscBool)(localPointsB == NULL);
   for (i = 0, numLeavesBA = 0; i < numLeavesB; i++) {
-    if (leafdataB[localPointsB ? localPointsB[i] - minleaf : i].rank == -1) denseB = PETSC_FALSE;
+    if (leafdataB[localPointsB != NULL ? localPointsB[i] - minleaf : i].rank == -1) denseB = PETSC_FALSE;
     else numLeavesBA++;
   }
   if (denseB == PETSC_TRUE) {
@@ -2155,7 +2156,7 @@ PetscErrorCode PetscSFCompose(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
     PetscCall(PetscMalloc1(numLeavesBA, &localPointsBA));
     PetscCall(PetscMalloc1(numLeavesBA, &remotePointsBA));
     for (i = 0, numLeavesBA = 0; i < numLeavesB; i++) {
-      const PetscInt l = localPointsB ? localPointsB[i] : i;
+      const PetscInt l = localPointsB != NULL ? localPointsB[i] : i;
 
       if (leafdataB[l - minleaf].rank == -1) continue;
       remotePointsBA[numLeavesBA] = leafdataB[l - minleaf];
@@ -2239,7 +2240,7 @@ PetscErrorCode PetscSFComposeInverse(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
     reorderedRemotePointsA[i].rank  = -1;
     reorderedRemotePointsA[i].index = -1;
   }
-  if (localPointsA) {
+  if (localPointsA != NULL) {
     for (i = 0; i < numLeavesA; i++) {
       if (localPointsA[i] > maxleaf || localPointsA[i] < minleaf) continue;
       reorderedRemotePointsA[localPointsA[i] - minleaf] = remotePointsA[i];
@@ -2322,8 +2323,8 @@ PetscErrorCode PetscSFGetLocalSF_Private(PetscSF sf, PetscSF *out)
     for (i = j = 0; i < nleaves; i++) {
       PetscCall(PetscMPIIntCast(iremote[i].rank, &irank));
       if (irank == myrank) {
-        lilocal[j]        = ilocal ? ilocal[i] : i; /* ilocal=NULL for contiguous storage */
-        liremote[j].rank  = 0;                      /* rank in PETSC_COMM_SELF */
+        lilocal[j]        = ilocal != NULL ? ilocal[i] : i; /* ilocal=NULL for contiguous storage */
+        liremote[j].rank  = 0;                              /* rank in PETSC_COMM_SELF */
         liremote[j].index = iremote[i].index;
         j++;
       }
@@ -2528,7 +2529,7 @@ PetscErrorCode PetscSFConcatenate(MPI_Comm comm, PetscInt nsfs, PetscSF sfs[], P
       PetscCheckSameComm(dummy, 1, sfs[i], 3);
     }
     PetscValidLogicalCollectiveEnum(dummy, rootMode, 4);
-    if (leafOffsets) PetscAssertPointer(leafOffsets, 5);
+    if (leafOffsets != NULL) PetscAssertPointer(leafOffsets, 5);
     PetscAssertPointer(newsf, 6);
     PetscCall(PetscSFDestroy(&dummy));
   }
@@ -2600,13 +2601,13 @@ PetscErrorCode PetscSFConcatenate(MPI_Comm comm, PetscInt nsfs, PetscSF sfs[], P
     SETERRQ(comm, PETSC_ERR_ARG_WRONG, "Invalid PetscSFConcatenateRootMode %d", rootMode);
   }
 
-  if (!leafOffsets) {
+  if (leafOffsets == NULL) {
     all_ilocal_null = PETSC_TRUE;
     for (s = 0; s < nsfs; s++) {
       const PetscInt *ilocal;
 
       PetscCall(PetscSFGetGraph(sfs[s], NULL, NULL, &ilocal, NULL));
-      if (ilocal) {
+      if (ilocal != NULL) {
         all_ilocal_null = PETSC_FALSE;
         break;
       }
@@ -2625,7 +2626,7 @@ PetscErrorCode PetscSFConcatenate(MPI_Comm comm, PetscInt nsfs, PetscSF sfs[], P
       PetscInt        nleaves_l;
 
       PetscCall(PetscSFGetGraph(sfs[s], NULL, &nleaves_l, &ilocal, NULL));
-      for (PetscInt i = 0; i < nleaves_l; i++) ilocal_l[i] = (ilocal ? ilocal[i] : i) + leafOffsets[s];
+      for (PetscInt i = 0; i < nleaves_l; i++) ilocal_l[i] = (ilocal != NULL ? ilocal[i] : i) + leafOffsets[s];
     }
   }
 

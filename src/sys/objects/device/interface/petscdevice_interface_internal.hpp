@@ -118,7 +118,7 @@ private:
 inline PetscErrorCode CxxData::reset_self(PetscDeviceContext dctx) noexcept
 {
   PetscFunctionBegin;
-  if (dctx) {
+  if (dctx != nullptr) {
     PetscCallCXX(self_.reset(dctx, NoOpDeleter{}));
   } else {
     PetscCallCXX(self_.reset());

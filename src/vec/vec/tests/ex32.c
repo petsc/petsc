@@ -59,7 +59,7 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscRandomDestroy(&rdm2));
 
-  if (vwr) PetscCall(PetscIntView(n, order == PETSC_TRUE ? XSO : XR, vwr));
+  if (vwr != NULL) PetscCall(PetscIntView(n, order == PETSC_TRUE ? XSO : XR, vwr));
   PetscCall(PetscViewerDestroy(&vwr));
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetSizes(x, PETSC_DECIDE, vsize));

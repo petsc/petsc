@@ -62,7 +62,7 @@ PetscErrorCode PetscHeaderCreate_Private(PetscObject h, PetscClassId classid, co
 
     PetscObjectsCounts++;
     for (PetscInt i = 0; i < PetscObjectsMaxCounts; ++i) {
-      if (!PetscObjects[i]) {
+      if (PetscObjects[i] == NULL) {
         PetscObjects[i] = h;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -102,7 +102,7 @@ PetscErrorCode PetscHeaderDestroy_Private(PetscObject obj, PetscBool clear_for_r
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   PetscCheck(obj->registereddestroyed == PETSC_FALSE || clear_for_reuse == PETSC_TRUE || PetscObjectRegisterDestroyAllRunning == PETSC_TRUE, obj->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot destroy a PetscObject (%s) registered with PetscObjectRegisterDestroy() because PetscFinalize() destroys it",
-             obj->name ? obj->name : obj->class_name);
+             obj->name != NULL ? obj->name : obj->class_name);
   PetscCall(PetscComposedQuantitiesDestroy(obj));
   if (PetscMemoryCollectMaximumUsage == PETSC_TRUE) {
     PetscLogDouble usage;
@@ -111,7 +111,7 @@ PetscErrorCode PetscHeaderDestroy_Private(PetscObject obj, PetscBool clear_for_r
     if (usage > PetscMemoryMaximumUsage) PetscMemoryMaximumUsage = usage;
   }
   /* first destroy things that could execute arbitrary code */
-  if (obj->python_destroy) {
+  if (obj->python_destroy != NULL) {
     void *python_context                     = obj->python_context;
     PetscErrorCode (*python_destroy)(void *) = obj->python_destroy;
 
@@ -124,7 +124,7 @@ PetscErrorCode PetscHeaderDestroy_Private(PetscObject obj, PetscBool clear_for_r
 
   /* destroy allocated quantities */
   if (PetscPrintFunctionList == PETSC_TRUE) PetscCall(PetscFunctionListPrintNonEmpty(obj->qlist));
-  PetscCheck(--obj->refct <= 0, obj->comm, PETSC_ERR_PLIB, "Destroying a PetscObject (%s) with reference count %" PetscInt_FMT " >= 1", obj->name ? obj->name : "unnamed", obj->refct);
+  PetscCheck(--obj->refct <= 0, obj->comm, PETSC_ERR_PLIB, "Destroying a PetscObject (%s) with reference count %" PetscInt_FMT " >= 1", obj->name != NULL ? obj->name : "unnamed", obj->refct);
   PetscCall(PetscFree(obj->name));
   PetscCall(PetscFree(obj->prefix));
   PetscCall(PetscFree(obj->type_name));
@@ -315,8 +315,8 @@ PetscErrorCode PetscObjectGetFortranCallback(PetscObject obj, PetscFortranCallba
   PetscCheck(cid >= PETSC_SMALLEST_FORTRAN_CALLBACK, obj->comm, PETSC_ERR_ARG_CORRUPT, "Fortran callback Id invalid");
   PetscCheck(cid < PETSC_SMALLEST_FORTRAN_CALLBACK + obj->num_fortrancallback[cbtype], obj->comm, PETSC_ERR_ARG_CORRUPT, "Fortran callback not set on this object");
   cb = &obj->fortrancallback[cbtype][cid - PETSC_SMALLEST_FORTRAN_CALLBACK];
-  if (func) *func = cb->func;
-  if (ctx) *ctx = cb->ctx;
+  if (func != NULL) *func = cb->func;
+  if (ctx != NULL) *ctx = cb->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -348,7 +348,7 @@ PetscErrorCode PetscObjectsDump(FILE *fd, PetscBool all)
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "The following objects were never freed\n"));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "-----------------------------------------\n"));
     for (i = 0; i < PetscObjectsMaxCounts; i++) {
-      if ((h = PetscObjects[i])) {
+      if ((h = PetscObjects[i]) != NULL) {
         PetscCall(PetscObjectName(h));
         {
           PetscStack *stack  = NULL;
@@ -356,24 +356,24 @@ PetscErrorCode PetscObjectsDump(FILE *fd, PetscBool all)
 
           /* if the PETSc function the user calls is not a create then this object was NOT directly created by them */
           PetscCall(PetscMallocGetStack(h, &stack));
-          if (stack) {
+          if (stack != NULL) {
             k = PetscMin(stack->currentsize - 2, PETSCSTACKSIZE - 1);
             if (all == PETSC_FALSE) {
               k = 0;
               while (k < PetscStackGetSize_Private(stack) && !stack->petscroutine[k]) k++;
               if (k == PetscStackGetSize_Private(stack)) continue;
               PetscCall(PetscStrstr(stack->function[k], "Create", &create));
-              if (!create) PetscCall(PetscStrstr(stack->function[k], "Get", &create));
+              if (create == NULL) PetscCall(PetscStrstr(stack->function[k], "Get", &create));
               PetscCall(PetscStrstr(stack->function[k], h->class_name, &rclass));
-              if (!create) continue;
-              if (!rclass) continue;
+              if (create == NULL) continue;
+              if (rclass == NULL) continue;
             }
           }
 
           PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "[%d] %s %s %s\n", PetscGlobalRank, h->class_name, h->type_name, h->name));
 
           PetscCall(PetscMallocGetStack(h, &stack));
-          if (stack) {
+          if (stack != NULL) {
             for (j = k; j >= 0; j--) fprintf(fd, "      [%d]  %s() in %s\n", PetscGlobalRank, stack->function[j], stack->file[j]);
           }
         }
@@ -401,7 +401,7 @@ PetscErrorCode PetscObjectsView(PetscViewer viewer)
   FILE     *fd;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_WORLD;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_WORLD;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only supports ASCII viewer");
   PetscCall(PetscViewerASCIIGetPointer(viewer, &fd));
@@ -432,14 +432,14 @@ PetscErrorCode PetscObjectsGetObject(const char name[], PetscObject *obj, const 
 
   PetscFunctionBegin;
   PetscAssertPointer(name, 1);
-  if (obj) *obj = NULL;
+  if (obj != NULL) *obj = NULL;
   for (PetscInt i = 0; i < PetscObjectsMaxCounts; i++) {
-    if ((h = PetscObjects[i])) {
+    if ((h = PetscObjects[i]) != NULL) {
       PetscCall(PetscObjectName(h));
       PetscCall(PetscStrcmp(h->name, name, &flg));
       if (flg == PETSC_TRUE) {
-        if (obj) *obj = h;
-        if (classname) *classname = h->class_name;
+        if (obj != NULL) *obj = h;
+        if (classname != NULL) *classname = h->class_name;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
     }
@@ -590,7 +590,7 @@ PetscErrorCode PetscObjectDestroyOptionsHandlers(PetscObject obj)
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   for (PetscInt i = 0; i < obj->noptionhandler; i++) {
-    if (obj->optiondestroy[i]) PetscCall((*obj->optiondestroy[i])(obj, obj->optionctx[i]));
+    if (obj->optiondestroy[i] != NULL) PetscCall((*obj->optiondestroy[i])(obj, obj->optionctx[i]));
   }
   obj->noptionhandler = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -616,7 +616,7 @@ PetscErrorCode PetscObjectDestroyOptionsHandlers(PetscObject obj)
 PetscErrorCode PetscObjectReference(PetscObject obj)
 {
   PetscFunctionBegin;
-  if (!obj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeader(obj, 1);
   obj->refct++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -670,9 +670,9 @@ PetscErrorCode PetscObjectGetReference(PetscObject obj, PetscInt *cnt)
 PetscErrorCode PetscObjectDereference(PetscObject obj)
 {
   PetscFunctionBegin;
-  if (!obj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeader(obj, 1);
-  if (obj->bops->destroy) PetscCall((*obj->bops->destroy)(&obj));
+  if (obj->bops->destroy != NULL) PetscCall((*obj->bops->destroy)(&obj));
   else PetscCheck(--obj->refct, PETSC_COMM_SELF, PETSC_ERR_SUP, "This PETSc object does not have a generic destroy routine");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -749,14 +749,14 @@ PetscErrorCode PetscObjectCompose(PetscObject obj, const char name[], PetscObjec
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   PetscAssertPointer(name, 2);
-  if (ptr) PetscValidHeader(ptr, 3);
+  if (ptr != NULL) PetscValidHeader(ptr, 3);
   PetscCheck(obj != ptr, PetscObjectComm(obj), PETSC_ERR_SUP, "Cannot compose object with itself");
-  if (ptr) {
+  if (ptr != NULL) {
     const char *tname;
     PetscBool   skipreference;
 
     PetscCall(PetscObjectListReverseFind(ptr->olist, obj, &tname, &skipreference));
-    if (tname) PetscCheck(skipreference == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "An object cannot be composed with an object that was composed with it");
+    if (tname != NULL) PetscCheck(skipreference == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "An object cannot be composed with an object that was composed with it");
   }
   PetscCall(PetscObjectListAdd(&obj->olist, name, ptr));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -870,7 +870,7 @@ PetscErrorCode PetscObjectHasFunction(PetscObject obj, const char name[], PetscB
   PetscFunctionBegin;
   PetscAssertPointer(has, 3);
   PetscCall(PetscObjectQueryFunction(obj, name, &fptr));
-  *has = fptr ? PETSC_TRUE : PETSC_FALSE;
+  *has = fptr != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -924,7 +924,7 @@ PetscErrorCode PetscContainerSetPointer(PetscContainer obj, void *ptr)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(obj, PETSC_CONTAINER_CLASSID, 1);
-  if (ptr) PetscAssertPointer(ptr, 2);
+  if (ptr != NULL) PetscAssertPointer(ptr, 2);
   obj->ctx = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -948,14 +948,14 @@ PetscErrorCode PetscContainerSetPointer(PetscContainer obj, void *ptr)
 PetscErrorCode PetscContainerDestroy(PetscContainer *obj)
 {
   PetscFunctionBegin;
-  if (!*obj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*obj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*obj, PETSC_CONTAINER_CLASSID, 1);
   if (--((PetscObject)*obj)->refct > 0) {
     *obj = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if ((*obj)->ctxdestroy) PetscCall((*(*obj)->ctxdestroy)(&(*obj)->ctx));
-  else if ((*obj)->userdestroy_deprecated) PetscCall((*(*obj)->userdestroy_deprecated)((*obj)->ctx));
+  if ((*obj)->ctxdestroy != NULL) PetscCall((*(*obj)->ctxdestroy)(&(*obj)->ctx));
+  else if ((*obj)->userdestroy_deprecated != NULL) PetscCall((*(*obj)->userdestroy_deprecated)((*obj)->ctx));
   PetscCall(PetscHeaderDestroy(obj));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1070,7 +1070,7 @@ PetscErrorCode PetscObjectContainerCompose(PetscObject obj, const char *name, vo
   PetscFunctionBegin;
   PetscCall(PetscContainerCreate(PetscObjectComm(obj), &container));
   PetscCall(PetscContainerSetPointer(container, pointer));
-  if (destroy) PetscCall(PetscContainerSetCtxDestroy(container, destroy));
+  if (destroy != NULL) PetscCall(PetscContainerSetCtxDestroy(container, destroy));
   PetscCall(PetscObjectCompose(obj, name, (PetscObject)container));
   PetscCall(PetscContainerDestroy(&container));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1099,7 +1099,7 @@ PetscErrorCode PetscObjectContainerQuery(PetscObject obj, const char *name, Pets
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery(obj, name, (PetscObject *)&container));
-  if (container) PetscCall(PetscContainerGetPointer(container, ptr));
+  if (container != NULL) PetscCall(PetscContainerGetPointer(container, ptr));
   else *(void **)ptr = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

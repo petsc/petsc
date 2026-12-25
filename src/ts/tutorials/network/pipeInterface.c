@@ -28,7 +28,7 @@ PetscErrorCode PipeCreate(MPI_Comm comm, Pipe *pipe)
 PetscErrorCode PipeDestroy(Pipe *pipe)
 {
   PetscFunctionBegin;
-  if (!*pipe) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*pipe == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PipeDestroyJacobian(*pipe));
   PetscCall(VecDestroy(&(*pipe)->x));
@@ -102,7 +102,7 @@ PetscErrorCode PipeCreateJacobian(Pipe pipe, Mat *Jin, Mat *J[])
   PetscScalar *aa;
 
   PetscFunctionBegin;
-  if (Jin) {
+  if (Jin != NULL) {
     *J             = Jin;
     pipe->jacobian = Jin;
     PetscCall(PetscObjectReference((PetscObject)Jin[0]));
@@ -163,7 +163,7 @@ PetscErrorCode PipeDestroyJacobian(Pipe pipe)
   PetscInt i;
 
   PetscFunctionBegin;
-  if (Jpipe) {
+  if (Jpipe != NULL) {
     for (i = 0; i < 3; i++) PetscCall(MatDestroy(&Jpipe[i]));
   }
   PetscCall(PetscFree(Jpipe));
@@ -213,7 +213,7 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
     PetscCall(DMNetworkGetConnectedVertices(dm, edges[e], &cone));
     isSelf = (v == cone[0]) ? PETSC_TRUE : PETSC_FALSE;
 
-    if (Jin) {
+    if (Jin != NULL) {
       if (isSelf == PETSC_TRUE) {
         Jv[2 * e + 1] = Jin[0];
       } else {
@@ -266,7 +266,7 @@ PetscErrorCode JunctionDestroyJacobian(DM dm, PetscInt v, Junction junc)
   PetscInt        nedges;
 
   PetscFunctionBegin;
-  if (!Jv) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Jv == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMNetworkGetSupportingEdges(dm, v, &nedges, &edges));
   for (PetscInt e = 0; e < nedges; e++) {

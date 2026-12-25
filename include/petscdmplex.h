@@ -533,7 +533,7 @@ PETSC_EXTERN PetscErrorCode DMPlexCreateNaturalVector(DM, Vec *);
 PETSC_DEPRECATED_FUNCTION(3, 23, 0, "DMSetNaturalSF() and DMSetUseNatural()", "In addition to setting the NaturalSF, DMPlexSetGlobalToNaturalSF() would also set UseNatural if the SF was non-NULL", )
 static inline PetscErrorCode DMPlexSetGlobalToNaturalSF(DM dm, PetscSF sf)
 {
-  if (sf) PetscCall(DMSetUseNatural(dm, PETSC_TRUE));
+  if (sf != NULL) PetscCall(DMSetUseNatural(dm, PETSC_TRUE));
   return DMSetNaturalSF(dm, sf);
 }
 PETSC_DEPRECATED_FUNCTION(3, 23, 0, "DMGetNaturalSF()", ) static inline PetscErrorCode DMPlexGetGlobalToNaturalSF(DM dm, PetscSF *sf)

@@ -73,7 +73,7 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(MatGetBlockSize(Amat_fine, &f_bs));
 
-  if (Pcolumnperm) *Pcolumnperm = NULL;
+  if (Pcolumnperm != NULL) *Pcolumnperm = NULL;
 
   /* set 'ncrs' (nodes), 'ncrs_eq' (equations)*/
   PetscCall(MatGetLocalSize(Pold, NULL, &ncrs_eq));
@@ -273,7 +273,7 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
         PetscCall(MatPartitioningCreate(comm, &mpart));
         PetscCall(MatPartitioningSetAdjacency(mpart, adj));
         PetscCall(PCGetOptionsPrefix(pc, &pcpre));
-        PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_gamg_", pcpre ? pcpre : ""));
+        PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_gamg_", pcpre != NULL ? pcpre : ""));
         PetscCall(PetscObjectSetOptionsPrefix((PetscObject)mpart, prefix));
         PetscCall(MatPartitioningSetFromOptions(mpart));
         PetscCall(MatPartitioningSetNParts(mpart, new_size));
@@ -411,14 +411,14 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
     PetscCall(ISInvertPermutation(is_eq_num, ncrs_eq_new, &new_eq_indices));
     PetscCall(ISSort(new_eq_indices));
     PetscCall(ISSetBlockSize(new_eq_indices, cr_bs));
-    if (Pcolumnperm) {
+    if (Pcolumnperm != NULL) {
       PetscCall(PetscObjectReference((PetscObject)new_eq_indices));
       *Pcolumnperm = new_eq_indices;
     }
     PetscCall(ISDestroy(&is_eq_num));
 
     /* 'a_Amat_crs' output */
-    if (Cmat) { /* repartitioning from Cmat adjacency case */
+    if (Cmat != NULL) { /* repartitioning from Cmat adjacency case */
       Mat       mat;
       PetscBool isset, isspd, isher;
 #if !PetscDefined(USE_COMPLEX)
@@ -460,7 +460,7 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
       *a_P_inout = Pnew;
     }
 
-    if (!Cmat) { /* simple repartitioning case */
+    if (Cmat == NULL) { /* simple repartitioning case */
       PetscCall(PetscLogEventBegin(petsc_gamg_setup_events[GAMG_PTAP], 0, 0, 0, 0));
       PetscCall(PetscLogEventBegin(petsc_gamg_setup_matmat_events[pc_gamg->current_level][1], 0, 0, 0, 0));
       PetscCall(MatPtAP(Amat_fine, *a_P_inout, MAT_INITIAL_MATRIX, 2.0, a_Amat_crs));
@@ -506,8 +506,8 @@ PetscErrorCode PCGAMGSquareGraph_GAMG(PC a_pc, Mat Gmat1, Mat *Gmat2)
 
   PetscFunctionBegin;
   PetscCall(PCGetOptionsPrefix(a_pc, &prefix));
-  PetscCall(PetscInfo(a_pc, "%s%sSquare Graph on level %" PetscInt_FMT ": high memory mark, if OOM try -%spc_gamg_aggressive_square_graph false; see \"Reducing memory usage for PCGAMG\" in the users manual\n", prefix ? prefix : "", prefix ? ": " : "",
-                      pc_gamg->current_level + 1, prefix ? prefix : ""));
+  PetscCall(PetscInfo(a_pc, "%s%sSquare Graph on level %" PetscInt_FMT ": high memory mark, if OOM try -%spc_gamg_aggressive_square_graph false; see \"Reducing memory usage for PCGAMG\" in the users manual\n", prefix != NULL ? prefix : "", prefix != NULL ? ": " : "",
+                      pc_gamg->current_level + 1, prefix != NULL ? prefix : ""));
   PetscCall(MatProductCreate(Gmat1, Gmat1, NULL, Gmat2));
   /* HEM used for ASM reads numerical values from the squared graph */
   PetscCall(MatSetOption(*Gmat2, MAT_STRUCTURE_ONLY, (PetscBool)(pc_gamg->use_aggs_in_asm == PETSC_TRUE || !pc_gamg->asm_hem_aggs)));
@@ -580,7 +580,7 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
 #endif
           /* matrix nonzero structure can change from repartitioning or process reduction but don't know if we have process reduction here. Should fix */
           PetscCall(KSPGetOperators(mglevels[level]->smoothd, NULL, &B));
-          if (B->product) {
+          if (B->product != NULL) {
             if (B->product->A == dB && B->product->B == mglevels[level + 1]->interpolate) reuse = MAT_REUSE_MATRIX;
           }
           if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDestroy(&mglevels[level]->A));
@@ -621,8 +621,8 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
     }
   }
 
-  if (!pc_gamg->data) {
-    if (pc_gamg->orig_data) {
+  if (pc_gamg->data == NULL) {
+    if (pc_gamg->orig_data != NULL) {
       PetscCall(MatGetBlockSize(Pmat, &bs));
       PetscCall(MatGetLocalSize(Pmat, &qq, NULL));
 
@@ -633,13 +633,13 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
       PetscCall(PetscMalloc1(pc_gamg->data_sz, &pc_gamg->data));
       for (qq = 0; qq < pc_gamg->data_sz; qq++) pc_gamg->data[qq] = pc_gamg->orig_data[qq];
     } else {
-      PetscCheck(pc_gamg->ops->createdefaultdata, comm, PETSC_ERR_PLIB, "'createdefaultdata' not set(?) need to support NULL data");
+      PetscCheck(pc_gamg->ops->createdefaultdata != NULL, comm, PETSC_ERR_PLIB, "'createdefaultdata' not set(?) need to support NULL data");
       PetscCall(pc_gamg->ops->createdefaultdata(pc, Pmat));
     }
   }
 
   /* cache original data for reuse */
-  if (!pc_gamg->orig_data && (PetscBool)(pc_gamg->reuse_prol == PETSC_FALSE)) {
+  if (pc_gamg->orig_data == NULL && (PetscBool)(pc_gamg->reuse_prol == PETSC_FALSE)) {
     PetscCall(PetscMalloc1(pc_gamg->data_sz, &pc_gamg->orig_data));
     for (qq = 0; qq < pc_gamg->data_sz; qq++) pc_gamg->orig_data[qq] = pc_gamg->data[qq];
     pc_gamg->orig_data_cell_rows = pc_gamg->data_cell_rows;
@@ -675,7 +675,7 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
       Mat      Prol;
       MatType  mtype;
       PetscInt prol_m, prol_n, Prol_N = (M / bs) * pc_gamg->injection_index_size, Istart, Iend, nn, row;
-      PetscCall(PetscInfo(pc, "Create fine grid injection space prolongation %" PetscInt_FMT " x %" PetscInt_FMT ". %s\n", M, Prol_N, pc_gamg->data ? "delete null space data" : ""));
+      PetscCall(PetscInfo(pc, "Create fine grid injection space prolongation %" PetscInt_FMT " x %" PetscInt_FMT ". %s\n", M, Prol_N, pc_gamg->data != NULL ? "delete null space data" : ""));
       PetscCall(MatGetOwnershipRange(Pmat, &Istart, &Iend));
       PetscCall(MatGetLocalSize(Pmat, &prol_m, NULL)); // rows m x n
       prol_n = (prol_m / bs) * pc_gamg->injection_index_size;
@@ -707,7 +707,7 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
       PetscCall(MatGetBlockSizes(Prol, NULL, &cr_bs)); // column size
       Parr[level1] = Prol;
       // can not deal with null space -- with array of 'injection cols' we could take 'injection rows and 'injection cols' to 'data'
-      if (pc_gamg->data) {
+      if (pc_gamg->data != NULL) {
         pc_gamg->data_cell_cols      = pc_gamg->injection_index_size;
         pc_gamg->data_cell_rows      = pc_gamg->injection_index_size;
         pc_gamg->orig_data_cell_cols = 0;
@@ -731,17 +731,17 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
       PetscCall(PCGAMGCreateGraph(pc, Aarr[level], &Gmat));
       PetscCall(pc_gamg->ops->coarsen(pc, &Gmat, &agg_lists)); // Gmat may have ghosts for QR aggregates not in matrix
       PetscCall(PetscCDGetMat(agg_lists, &mat));
-      if (!mat) PetscCall(PetscCDSetMat(agg_lists, Gmat));
+      if (mat == NULL) PetscCall(PetscCDSetMat(agg_lists, Gmat));
       PetscCall(pc_gamg->ops->prolongator(pc, Aarr[level], agg_lists, &Prol11));
       /* could have failed to create new level */
-      if (Prol11) {
+      if (Prol11 != NULL) {
         const char *prefix;
         char        addp[32];
 
         /* get new block size of coarse matrices */
         PetscCall(MatGetBlockSizes(Prol11, NULL, &cr_bs)); // column size
 
-        if (pc_gamg->ops->optprolongator) {
+        if (pc_gamg->ops->optprolongator != NULL) {
           /* smooth */
           PetscCall(pc_gamg->ops->optprolongator(pc, Aarr[level], &Prol11));
         }
@@ -794,7 +794,7 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
       PetscCall(PetscCDDestroy(agg_lists));
     } /* construct prolongator scope */
     if (level == 0) Aarr[0] = Pmat; /* use Pmat for finest level setup */
-    if (!Parr[level1]) {            /* failed to coarsen */
+    if (Parr[level1] == NULL) {     /* failed to coarsen */
       PetscCall(PetscInfo(pc, "%s: Stop gridding, level %" PetscInt_FMT "\n", ((PetscObject)pc)->prefix, level));
 #if defined(GAMG_STAGES)
       PetscCall(PetscLogStagePop());
@@ -976,7 +976,7 @@ PetscErrorCode PCDestroy_GAMG(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCReset_GAMG(pc));
-  if (pc_gamg->ops->destroy) PetscCall((*pc_gamg->ops->destroy)(pc));
+  if (pc_gamg->ops->destroy != NULL) PetscCall((*pc_gamg->ops->destroy)(pc));
   PetscCall(PetscFree(pc_gamg->ops));
   PetscCall(PetscFree(pc_gamg->gamg_type_name));
   PetscCall(PetscFree(pc_gamg));
@@ -1689,8 +1689,8 @@ static PetscErrorCode PCGAMGSetType_GAMG(PC pc, PCGAMGType type)
   PetscFunctionBegin;
   pc_gamg->type = type;
   PetscCall(PetscFunctionListFind(GAMGList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown GAMG type %s given", type);
-  if (pc_gamg->ops->destroy) {
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown GAMG type %s given", type);
+  if (pc_gamg->ops->destroy != NULL) {
     PetscCall((*pc_gamg->ops->destroy)(pc));
     PetscCall(PetscMemzero(pc_gamg->ops, sizeof(struct _PCGAMGOps)));
     pc_gamg->ops->createlevel = PCGAMGCreateLevel_GAMG;
@@ -1739,7 +1739,7 @@ static PetscErrorCode PCView_GAMG(PC pc, PetscViewer viewer)
     for (int i = 0; i < pc_gamg->injection_index_size; i++) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, pc_gamg->injection_index[i]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
   }
-  if (pc_gamg->ops->view) PetscCall((*pc_gamg->ops->view)(pc, viewer));
+  if (pc_gamg->ops->view != NULL) PetscCall((*pc_gamg->ops->view)(pc, viewer));
   gc = oc = 0;
   PetscCall(PCMGGetGridComplexity(pc, &gc, &oc));
   PetscCall(PetscViewerASCIIPrintf(viewer, "      Complexity:    grid = %g    operator = %g\n", (double)gc, (double)oc));
@@ -1872,7 +1872,7 @@ static PetscErrorCode PCSetFromOptions_GAMG(PC pc, PetscOptionItems PetscOptions
   PetscCall((*pc_gamg->ops->setfromoptions)(pc, PetscOptionsObject));
 
   PetscCall(PCGetOptionsPrefix(pc, &pcpre));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_gamg_", pcpre ? pcpre : ""));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%spc_gamg_", pcpre != NULL ? pcpre : ""));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

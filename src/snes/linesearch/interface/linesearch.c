@@ -31,7 +31,7 @@ PetscErrorCode SNESLineSearchMonitorCancel(SNESLineSearch ls)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ls, SNESLINESEARCH_CLASSID, 1);
   for (i = 0; i < ls->numbermonitors; i++) {
-    if (ls->monitordestroy[i]) PetscCall((*ls->monitordestroy[i])(&ls->monitorcontext[i]));
+    if (ls->monitordestroy[i] != NULL) PetscCall((*ls->monitordestroy[i])(&ls->monitorcontext[i]));
   }
   ls->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -223,12 +223,12 @@ PetscErrorCode SNESLineSearchCreate(MPI_Comm comm, SNESLineSearch *outlinesearch
 PetscErrorCode SNESLineSearchSetUp(SNESLineSearch linesearch)
 {
   PetscFunctionBegin;
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
   if (linesearch->setupcalled == PETSC_FALSE) {
-    if (!linesearch->vec_sol_new) PetscCall(VecDuplicate(linesearch->vec_sol, &linesearch->vec_sol_new));
-    if (!linesearch->vec_func_new) PetscCall(VecDuplicate(linesearch->vec_sol, &linesearch->vec_func_new));
+    if (linesearch->vec_sol_new == NULL) PetscCall(VecDuplicate(linesearch->vec_sol, &linesearch->vec_sol_new));
+    if (linesearch->vec_func_new == NULL) PetscCall(VecDuplicate(linesearch->vec_sol, &linesearch->vec_func_new));
     PetscTryTypeMethod(linesearch, setup);
-    if (!linesearch->ops->snesfunc) PetscCall(SNESLineSearchSetFunction(linesearch, SNESComputeFunction));
+    if (linesearch->ops->snesfunc == NULL) PetscCall(SNESLineSearchSetFunction(linesearch, SNESComputeFunction));
     linesearch->lambda      = linesearch->damping;
     linesearch->setupcalled = PETSC_TRUE;
   }
@@ -326,8 +326,8 @@ PetscErrorCode SNESLineSearchSetPreCheck(SNESLineSearch linesearch, PetscErrorCo
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (func) linesearch->ops->precheck = func;
-  if (ctx) linesearch->precheckctx = ctx;
+  if (func != NULL) linesearch->ops->precheck = func;
+  if (ctx != NULL) linesearch->precheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -349,8 +349,8 @@ PetscErrorCode SNESLineSearchGetPreCheck(SNESLineSearch linesearch, PetscErrorCo
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (func) *func = linesearch->ops->precheck;
-  if (ctx) *(void **)ctx = linesearch->precheckctx;
+  if (func != NULL) *func = linesearch->ops->precheck;
+  if (ctx != NULL) *(void **)ctx = linesearch->precheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -389,8 +389,8 @@ PetscErrorCode SNESLineSearchSetPostCheck(SNESLineSearch linesearch, PetscErrorC
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (func) linesearch->ops->postcheck = func;
-  if (ctx) linesearch->postcheckctx = ctx;
+  if (func != NULL) linesearch->ops->postcheck = func;
+  if (ctx != NULL) linesearch->postcheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -412,8 +412,8 @@ PetscErrorCode SNESLineSearchGetPostCheck(SNESLineSearch linesearch, PetscErrorC
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (func) *func = linesearch->ops->postcheck;
-  if (ctx) *(void **)ctx = linesearch->postcheckctx;
+  if (func != NULL) *func = linesearch->ops->postcheck;
+  if (ctx != NULL) *(void **)ctx = linesearch->postcheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -445,7 +445,7 @@ PetscErrorCode SNESLineSearchPreCheck(SNESLineSearch linesearch, Vec X, Vec Y, P
 {
   PetscFunctionBegin;
   *changed = PETSC_FALSE;
-  if (linesearch->ops->precheck) {
+  if (linesearch->ops->precheck != NULL) {
     PetscUseTypeMethod(linesearch, precheck, X, Y, changed, linesearch->precheckctx);
     PetscValidLogicalCollectiveBool(linesearch, *changed, 4);
   }
@@ -482,7 +482,7 @@ PetscErrorCode SNESLineSearchPostCheck(SNESLineSearch linesearch, Vec X, Vec Y, 
   PetscFunctionBegin;
   *changed_Y = PETSC_FALSE;
   *changed_W = PETSC_FALSE;
-  if (linesearch->ops->postcheck) {
+  if (linesearch->ops->postcheck != NULL) {
     PetscUseTypeMethod(linesearch, postcheck, X, Y, W, changed_Y, changed_W, linesearch->postcheckctx);
     PetscValidLogicalCollectiveBool(linesearch, *changed_Y, 5);
     PetscValidLogicalCollectiveBool(linesearch, *changed_W, 6);
@@ -536,7 +536,7 @@ PetscErrorCode SNESLineSearchPreCheckPicard(SNESLineSearch linesearch, Vec X, Ve
   PetscFunctionBegin;
   PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
   PetscCall(PetscObjectQuery((PetscObject)snes, "SNESLineSearchPreCheckPicard_Ylast", (PetscObject *)&Ylast));
-  if (!Ylast) {
+  if (Ylast == NULL) {
     PetscCall(VecDuplicate(Y, &Ylast));
     PetscCall(PetscObjectCompose((PetscObject)snes, "SNESLineSearchPreCheckPicard_Ylast", (PetscObject)Ylast));
     PetscCall(PetscObjectDereference((PetscObject)Ylast));
@@ -632,7 +632,7 @@ PetscErrorCode SNESLineSearchApply(SNESLineSearch linesearch, Vec X, Vec F, Pets
 
   if (linesearch->keeplambda == PETSC_FALSE) linesearch->lambda = linesearch->damping; /* set the initial guess to lambda */
 
-  if (fnorm) linesearch->fnorm = *fnorm;
+  if (fnorm != NULL) linesearch->fnorm = *fnorm;
   else PetscCall(VecNorm(F, NORM_2, &linesearch->fnorm));
 
   PetscCall(PetscLogEventBegin(SNESLINESEARCH_Apply, linesearch, X, F, Y));
@@ -641,7 +641,7 @@ PetscErrorCode SNESLineSearchApply(SNESLineSearch linesearch, Vec X, Vec F, Pets
 
   PetscCall(PetscLogEventEnd(SNESLINESEARCH_Apply, linesearch, X, F, Y));
 
-  if (fnorm) *fnorm = linesearch->fnorm;
+  if (fnorm != NULL) *fnorm = linesearch->fnorm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -663,7 +663,7 @@ PetscErrorCode SNESLineSearchApply(SNESLineSearch linesearch, Vec X, Vec F, Pets
 PetscErrorCode SNESLineSearchDestroy(SNESLineSearch *linesearch)
 {
   PetscFunctionBegin;
-  if (!*linesearch) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*linesearch == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*linesearch, SNESLINESEARCH_CLASSID, 1);
   if (--((PetscObject)*linesearch)->refct > 0) {
     *linesearch = NULL;
@@ -774,7 +774,7 @@ PetscErrorCode SNESLineSearchMonitorSetFromOptions(SNESLineSearch ls, const char
     PetscViewerAndFormat *vf;
     PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
     PetscCall(PetscViewerDestroy(&viewer));
-    if (monitorsetup) PetscCall((*monitorsetup)(ls, vf));
+    if (monitorsetup != NULL) PetscCall((*monitorsetup)(ls, vf));
     PetscCall(SNESLineSearchMonitorSet(ls, (PetscErrorCode (*)(SNESLineSearch, PetscCtx))monitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -821,11 +821,11 @@ PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
   PetscCall(SNESLineSearchRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)linesearch);
-  if (((PetscObject)linesearch)->type_name) deft = ((PetscObject)linesearch)->type_name;
+  if (((PetscObject)linesearch)->type_name != NULL) deft = ((PetscObject)linesearch)->type_name;
   PetscCall(PetscOptionsFList("-snes_linesearch_type", "Linesearch type", "SNESLineSearchSetType", SNESLineSearchList, deft, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(SNESLineSearchSetType(linesearch, type));
-  } else if (!((PetscObject)linesearch)->type_name) {
+  } else if (((PetscObject)linesearch)->type_name == NULL) {
     PetscCall(SNESLineSearchSetType(linesearch, deft));
   }
 
@@ -919,7 +919,7 @@ PetscErrorCode SNESLineSearchView(SNESLineSearch linesearch, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)linesearch), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)linesearch), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(linesearch, 1, viewer, 2);
 
@@ -932,14 +932,14 @@ PetscErrorCode SNESLineSearchView(SNESLineSearch linesearch, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  maxlambda=%e, minlambda=%e\n", (double)linesearch->maxlambda, (double)linesearch->minlambda));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerances: relative=%e, absolute=%e, lambda=%e\n", (double)linesearch->rtol, (double)linesearch->atol, (double)linesearch->ltol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT "\n", linesearch->max_it));
-    if (linesearch->ops->precheck) {
+    if (linesearch->ops->precheck != NULL) {
       if (linesearch->ops->precheck == SNESLineSearchPreCheckPicard) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  using precheck step to speed up Picard convergence\n"));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined precheck step\n"));
       }
     }
-    if (linesearch->ops->postcheck) PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined postcheck step\n"));
+    if (linesearch->ops->postcheck != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined postcheck step\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1005,7 +1005,7 @@ PetscErrorCode SNESLineSearchSetType(SNESLineSearch linesearch, SNESLineSearchTy
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(SNESLineSearchList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested Line Search type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested Line Search type %s", type);
   /* Destroy the previous private line search context */
   PetscTryTypeMethod(linesearch, destroy);
   /* Reinitialize function pointers in SNESLineSearchOps structure */
@@ -1153,27 +1153,27 @@ PetscErrorCode SNESLineSearchGetTolerances(SNESLineSearch linesearch, PetscReal 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (minlambda) {
+  if (minlambda != NULL) {
     PetscAssertPointer(minlambda, 2);
     *minlambda = linesearch->minlambda;
   }
-  if (maxlambda) {
+  if (maxlambda != NULL) {
     PetscAssertPointer(maxlambda, 3);
     *maxlambda = linesearch->maxlambda;
   }
-  if (rtol) {
+  if (rtol != NULL) {
     PetscAssertPointer(rtol, 4);
     *rtol = linesearch->rtol;
   }
-  if (atol) {
+  if (atol != NULL) {
     PetscAssertPointer(atol, 5);
     *atol = linesearch->atol;
   }
-  if (ltol) {
+  if (ltol != NULL) {
     PetscAssertPointer(ltol, 6);
     *ltol = linesearch->ltol;
   }
-  if (max_it) {
+  if (max_it != NULL) {
     PetscAssertPointer(max_it, 7);
     *max_it = linesearch->max_it;
   }
@@ -1384,9 +1384,9 @@ PetscErrorCode SNESLineSearchGetNorms(SNESLineSearch linesearch, PetscReal *xnor
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (xnorm) *xnorm = linesearch->xnorm;
-  if (fnorm) *fnorm = linesearch->fnorm;
-  if (ynorm) *ynorm = linesearch->ynorm;
+  if (xnorm != NULL) *xnorm = linesearch->xnorm;
+  if (fnorm != NULL) *fnorm = linesearch->fnorm;
+  if (ynorm != NULL) *ynorm = linesearch->ynorm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1440,7 +1440,7 @@ PetscErrorCode SNESLineSearchComputeNorms(SNESLineSearch linesearch)
 
   PetscFunctionBegin;
   if (linesearch->norms == PETSC_TRUE) {
-    if (linesearch->ops->vinorm) {
+    if (linesearch->ops->vinorm != NULL) {
       PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
       PetscCall(VecNorm(linesearch->vec_sol, NORM_2, &linesearch->xnorm));
       PetscCall(VecNorm(linesearch->vec_update, NORM_2, &linesearch->ynorm));
@@ -1515,23 +1515,23 @@ PetscErrorCode SNESLineSearchGetVecs(SNESLineSearch linesearch, Vec *X, Vec *F, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (X) {
+  if (X != NULL) {
     PetscAssertPointer(X, 2);
     *X = linesearch->vec_sol;
   }
-  if (F) {
+  if (F != NULL) {
     PetscAssertPointer(F, 3);
     *F = linesearch->vec_func;
   }
-  if (Y) {
+  if (Y != NULL) {
     PetscAssertPointer(Y, 4);
     *Y = linesearch->vec_update;
   }
-  if (W) {
+  if (W != NULL) {
     PetscAssertPointer(W, 5);
     *W = linesearch->vec_sol_new;
   }
-  if (G) {
+  if (G != NULL) {
     PetscAssertPointer(G, 6);
     *G = linesearch->vec_func_new;
   }
@@ -1559,23 +1559,23 @@ PetscErrorCode SNESLineSearchSetVecs(SNESLineSearch linesearch, Vec X, Vec F, Ve
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (X) {
+  if (X != NULL) {
     PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
     linesearch->vec_sol = X;
   }
-  if (F) {
+  if (F != NULL) {
     PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
     linesearch->vec_func = F;
   }
-  if (Y) {
+  if (Y != NULL) {
     PetscValidHeaderSpecific(Y, VEC_CLASSID, 4);
     linesearch->vec_update = Y;
   }
-  if (W) {
+  if (W != NULL) {
     PetscValidHeaderSpecific(W, VEC_CLASSID, 5);
     linesearch->vec_sol_new = W;
   }
-  if (G) {
+  if (G != NULL) {
     PetscValidHeaderSpecific(G, VEC_CLASSID, 6);
     linesearch->vec_func_new = G;
   }
@@ -1649,7 +1649,7 @@ PetscErrorCode SNESLineSearchGetOptionsPrefix(SNESLineSearch linesearch, const c
 PetscErrorCode SNESLineSearchSetWorkVecs(SNESLineSearch linesearch, PetscInt nwork)
 {
   PetscFunctionBegin;
-  PetscCheck(linesearch->vec_sol, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "Cannot get linesearch work-vectors without setting a solution vec!");
+  PetscCheck(linesearch->vec_sol != NULL, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "Cannot get linesearch work-vectors without setting a solution vec!");
   PetscCall(VecDuplicateVecs(linesearch->vec_sol, nwork, &linesearch->work));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1738,9 +1738,9 @@ PetscErrorCode SNESLineSearchSetVIFunctions(SNESLineSearch linesearch, SNESLineS
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
-  if (projectfunc) linesearch->ops->viproject = projectfunc;
-  if (normfunc) linesearch->ops->vinorm = normfunc;
-  if (dirderivfunc) linesearch->ops->vidirderiv = dirderivfunc;
+  if (projectfunc != NULL) linesearch->ops->viproject = projectfunc;
+  if (normfunc != NULL) linesearch->ops->vinorm = normfunc;
+  if (dirderivfunc != NULL) linesearch->ops->vidirderiv = dirderivfunc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1765,9 +1765,9 @@ PetscErrorCode SNESLineSearchSetVIFunctions(SNESLineSearch linesearch, SNESLineS
 PetscErrorCode SNESLineSearchGetVIFunctions(SNESLineSearch linesearch, SNESLineSearchVIProjectFn **projectfunc, SNESLineSearchVINormFn **normfunc, SNESLineSearchVIDirDerivFn **dirderivfunc)
 {
   PetscFunctionBegin;
-  if (projectfunc) *projectfunc = linesearch->ops->viproject;
-  if (normfunc) *normfunc = linesearch->ops->vinorm;
-  if (dirderivfunc) *dirderivfunc = linesearch->ops->vidirderiv;
+  if (projectfunc != NULL) *projectfunc = linesearch->ops->viproject;
+  if (normfunc != NULL) *normfunc = linesearch->ops->vinorm;
+  if (dirderivfunc != NULL) *dirderivfunc = linesearch->ops->vidirderiv;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

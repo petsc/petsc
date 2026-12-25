@@ -24,7 +24,7 @@ static PetscErrorCode SNESQNGetMatrix_Private(SNES snes, Mat *B)
   const char *optionsprefix;
 
   PetscFunctionBegin;
-  if (!qn->B) {
+  if (qn->B == NULL) {
     PetscCall(MatCreate(PetscObjectComm((PetscObject)snes), &qn->B));
     PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
     PetscCall(MatSetOptionsPrefix(qn->B, optionsprefix));
@@ -75,7 +75,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
 #endif
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   F = snes->vec_func;       /* residual vector */
@@ -94,7 +94,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
   snes->norm = 0.;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
-  if (snes->npc && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     /* we need to sample the preconditioned function only once here,
        since linesearch will always use the preconditioned function */
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
@@ -127,7 +127,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     /* general purpose update */
     PetscTryTypeMethod(snes, update, snes->iter);
 
-    if (snes->npc) {
+    if (snes->npc != NULL) {
       if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, F, D));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
@@ -201,7 +201,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     PetscCall(SNESMonitor(snes, snes->iter, snes->norm));
     if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
-    if (snes->npc && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
+    if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
       PetscCall(SNESApplyNPC(snes, X, F, D));
       PetscCall(SNESGetConvergedReason(snes->npc, &reason));
       if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
@@ -256,7 +256,7 @@ static PetscErrorCode SNESSetUp_QN(SNES snes)
   PetscInt n, N;
 
   PetscFunctionBegin;
-  if (!snes->vec_sol) {
+  if (snes->vec_sol == NULL) {
     PetscCall(SNESGetDM(snes, &dm));
     PetscCall(DMCreateGlobalVector(dm, &snes->vec_sol));
   }
@@ -338,9 +338,9 @@ static PetscErrorCode SNESSetFromOptions_QN(SNES snes, PetscOptionItems PetscOpt
   PetscOptionsHeadEnd();
   PetscCall(SNESQNGetMatrix_Private(snes, &qn->B));
   PetscCall(MatSetFromOptions(qn->B));
-  if (!snes->linesearch) {
+  if (snes->linesearch == NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
-    if (!((PetscObject)linesearch)->type_name) {
+    if (((PetscObject)linesearch)->type_name == NULL) {
       if (qn->type == SNES_QN_LBFGS) {
         PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
       } else if (qn->type == SNES_QN_BROYDEN) {

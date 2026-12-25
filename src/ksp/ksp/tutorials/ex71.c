@@ -432,7 +432,7 @@ int main(int argc, char **args)
       /* when using a DMDA, the local matrices have an additional local-to-local map
          that maps from the DA local ordering to the ordering induced by the elements */
       PetscCall(MatGetLocalToGlobalMapping(lA, &l2l, NULL));
-      if (l2l) {
+      if (l2l != NULL) {
         PetscCall(MatCreateVecs(lA, &lc, NULL));
         PetscCall(VecSetLocalToGlobalMapping(lc, l2l));
 
@@ -501,7 +501,7 @@ int main(int argc, char **args)
   }
 
   /* test that user-defined primal vertices are respected */
-  if (test_primal) {
+  if (test_primal != NULL) {
     IS                     stored, corners;
     Mat                    lA;
     ISLocalToGlobalMapping l2g, l2l;
@@ -509,12 +509,12 @@ int main(int argc, char **args)
     PetscInt               n, localvertex, pos;
 
     PetscCall(PCBDDCGetPrimalVerticesIS(pc, &stored));
-    PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
+    PetscCheck(stored != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
     PetscCall(ISEqual(test_primal, stored, &flg));
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
     PetscCall(ISDestroy(&test_primal));
     PetscCall(PCBDDCGetPrimalVerticesLocalIS(pc, &stored));
-    PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Missing local primal vertices");
+    PetscCheck(stored != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Missing local primal vertices");
     PetscCall(MatGetLocalToGlobalMapping(A, &l2g, NULL));
     PetscCall(ISGlobalToLocalMappingApply(l2g, IS_GTOLM_MASK, 1, &test_primal_vertex, NULL, &localvertex));
     if (localvertex >= 0) {
@@ -525,7 +525,7 @@ int main(int argc, char **args)
     PetscCall(DMDAGetSubdomainCornersIS(da, &corners));
     PetscCall(MatISGetLocalMat(A, &lA));
     PetscCall(MatGetLocalToGlobalMapping(lA, &l2l, NULL));
-    PetscCheck(corners && l2l, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing DMDA corner data");
+    PetscCheck(corners != NULL && l2l != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing DMDA corner data");
     PetscCall(ISGetLocalSize(corners, &n));
     PetscCall(ISGetIndices(corners, &idx));
     for (PetscInt c = 0; c < n; c++) {
@@ -548,14 +548,14 @@ int main(int argc, char **args)
      * complete Hessenberg matrix and more accurate eigenvalues. */
     PetscCall(VecSetRandom(x, NULL));
     if (user.random_real == PETSC_TRUE) PetscCall(VecRealPart(x));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, x));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, x));
     PetscCall(KSPSetInitialGuessNonzero(ksp, PETSC_TRUE));
     PetscCall(KSPSetComputeEigenvalues(ksp, PETSC_TRUE));
     PetscCall(KSPGMRESSetRestart(ksp, 100));
   } else {
     PetscCall(VecSetRandom(b, NULL));
     if (user.random_real == PETSC_TRUE) PetscCall(VecRealPart(x));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, b));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, b));
   }
   PetscCall(PetscLogStagePush(stages[1]));
   PetscCall(KSPSolve(ksp, b, x));

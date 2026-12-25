@@ -252,7 +252,7 @@ static PetscErrorCode MatWrapML_SeqAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
   PetscScalar           *ml_vals = matdata->values, *aa;
 
   PetscFunctionBegin;
-  PetscCheck(mlmat->getrow, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "mlmat->getrow = NULL");
+  PetscCheck(mlmat->getrow != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "mlmat->getrow = NULL");
   if (m != n) { /* ML Pmat and Rmat are in CSR format. Pass array pointers into SeqAIJ matrix */
     if (reuse) {
       Mat_SeqAIJ *aij = (Mat_SeqAIJ *)(*newmat)->data;
@@ -342,7 +342,7 @@ static PetscErrorCode MatWrapML_MPIAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
   Mat          A;
 
   PetscFunctionBegin;
-  PetscCheck(mlmat->getrow, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "mlmat->getrow = NULL");
+  PetscCheck(mlmat->getrow != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "mlmat->getrow = NULL");
   n = mlmat->invec_leng;
   PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "m %d must equal to n %d", m, n);
 
@@ -451,7 +451,7 @@ static PetscErrorCode PCReset_ML(PC pc)
   PetscFunctionBegin;
   if (dim) {
     for (level = 0; level <= fine_level; level++) PetscCall(VecDestroy(&pc_ml->gridctx[level].coords));
-    if (pc_ml->ml_object && pc_ml->ml_object->Grid) {
+    if (pc_ml->ml_object != NULL && pc_ml->ml_object->Grid != NULL) {
       ML_Aggregate_Viz_Stats *grid_info = (ML_Aggregate_Viz_Stats *)pc_ml->ml_object->Grid[0].Grid;
       grid_info->x                      = 0; /* do this so ML doesn't try to free coordinates */
       grid_info->y                      = 0;
@@ -462,7 +462,7 @@ static PetscErrorCode PCReset_ML(PC pc)
   PetscCallExternalVoid("ML_Aggregate_Destroy", ML_Aggregate_Destroy(&pc_ml->agg_object));
   PetscCallExternalVoid("ML_Aggregate_Destroy", ML_Destroy(&pc_ml->ml_object));
 
-  if (pc_ml->PetscMLdata) {
+  if (pc_ml->PetscMLdata != NULL) {
     PetscCall(PetscFree(pc_ml->PetscMLdata->pwork));
     PetscCall(MatDestroy(&pc_ml->PetscMLdata->Aloc));
     PetscCall(VecDestroy(&pc_ml->PetscMLdata->x));
@@ -470,7 +470,7 @@ static PetscErrorCode PCReset_ML(PC pc)
   }
   PetscCall(PetscFree(pc_ml->PetscMLdata));
 
-  if (pc_ml->gridctx) {
+  if (pc_ml->gridctx != NULL) {
     for (level = 0; level < fine_level; level++) {
       PetscCall(MatDestroy(&pc_ml->gridctx[level].A));
       PetscCall(MatDestroy(&pc_ml->gridctx[level].P));
@@ -559,7 +559,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscCallExternalVoid("ML_Set_Amatrix_Matvec", ML_Set_Amatrix_Matvec(ml_object, 0, PetscML_matvec));
 
       mesh_level = ml_object->ML_finest_level;
-      while (ml_object->SingleLevel[mesh_level].Rmat->to) {
+      while (ml_object->SingleLevel[mesh_level].Rmat->to != NULL) {
         old_mesh_level = mesh_level;
         mesh_level     = ml_object->SingleLevel[mesh_level].Rmat->to->levelnum;
 
@@ -665,7 +665,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
     MatNullSpace mnull;
     PetscCall(MatGetNearNullSpace(A, &mnull));
     if (pc_ml->nulltype == PCML_NULLSPACE_AUTO) {
-      if (mnull) pc_ml->nulltype = PCML_NULLSPACE_USER;
+      if (mnull != NULL) pc_ml->nulltype = PCML_NULLSPACE_USER;
       else if (bs > 1) pc_ml->nulltype = PCML_NULLSPACE_BLOCK;
       else pc_ml->nulltype = PCML_NULLSPACE_SCALAR;
     }
@@ -677,7 +677,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscInt           i, j, mlocal, nvec, M;
       const Vec         *vecs;
 
-      PetscCheck(mnull, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Must provide explicit null space using MatSetNearNullSpace() to use user-specified null space");
+      PetscCheck(mnull != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Must provide explicit null space using MatSetNearNullSpace() to use user-specified null space");
       PetscCall(MatGetSize(A, &M, NULL));
       PetscCall(MatGetLocalSize(Aloc, &mlocal, NULL));
       PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));

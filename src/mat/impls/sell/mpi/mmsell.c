@@ -25,7 +25,7 @@ PetscErrorCode MatDisAssemble_MPISELL(Mat A)
   /* free stuff related to matrix-vec multiply */
   PetscCall(VecDestroy(&sell->lvec));
   PetscCall(VecScatterDestroy(&sell->Mvctx));
-  if (sell->colmap) {
+  if (sell->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&sell->colmap));
 #else
@@ -251,7 +251,7 @@ PetscErrorCode MatDiagonalScaleLocal_MPISELL(Mat A, Vec scale)
   const PetscScalar *s;
 
   PetscFunctionBegin;
-  if (!auglyrmapd) PetscCall(MatMPISELLDiagonalScaleLocalSetUp(A, scale));
+  if (auglyrmapd == NULL) PetscCall(MatMPISELLDiagonalScaleLocalSetUp(A, scale));
   PetscCall(VecGetArrayRead(scale, &s));
   PetscCall(VecGetLocalSize(auglydd, &n));
   PetscCall(VecGetArray(auglydd, &d));

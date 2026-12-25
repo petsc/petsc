@@ -415,7 +415,7 @@ static PetscErrorCode PRangeMinMax(PRange *p, PetscReal min, PetscReal max)
 static PetscErrorCode THIDestroy(THI *thi)
 {
   PetscFunctionBeginUser;
-  if (!*thi) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*thi == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--((PetscObject)*thi)->refct > 0) {
     *thi = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -653,9 +653,9 @@ static PetscErrorCode THIDAGetPrm(DM da, PrmNode ***prm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)da, "DMDA2Prm", (PetscObject *)&da2prm));
-  PetscCheck(da2prm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm composed with given DMDA");
+  PetscCheck(da2prm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm composed with given DMDA");
   PetscCall(PetscObjectQuery((PetscObject)da, "DMDA2Prm_Vec", (PetscObject *)&X));
-  PetscCheck(X, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm_Vec composed with given DMDA");
+  PetscCheck(X != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm_Vec composed with given DMDA");
   PetscCall(DMDAVecGetArray(da2prm, X, prm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -667,9 +667,9 @@ static PetscErrorCode THIDARestorePrm(DM da, PrmNode ***prm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)da, "DMDA2Prm", (PetscObject *)&da2prm));
-  PetscCheck(da2prm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm composed with given DMDA");
+  PetscCheck(da2prm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm composed with given DMDA");
   PetscCall(PetscObjectQuery((PetscObject)da, "DMDA2Prm_Vec", (PetscObject *)&X));
-  PetscCheck(X, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm_Vec composed with given DMDA");
+  PetscCheck(X != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No DMDA2Prm_Vec composed with given DMDA");
   PetscCall(DMDAVecRestoreArray(da2prm, X, prm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1254,7 +1254,7 @@ static PetscErrorCode DMRefineHierarchy_THI(DM dac0, PetscInt nlevels, DM hierar
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)dac0, "THI", (PetscObject *)&thi));
-  PetscCheck(thi, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot refine this DMDA, missing composed THI instance");
+  PetscCheck(thi != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot refine this DMDA, missing composed THI instance");
   if (nlevels > 1) {
     PetscCall(DMRefineHierarchy(dac0, nlevels - 1, hierarchy));
     dac = hierarchy[nlevels - 2];
@@ -1290,7 +1290,7 @@ static PetscErrorCode DMCreateInterpolation_DA_THI(DM dac, DM daf, Mat *A, Vec *
   PetscValidHeaderSpecific(dac, DM_CLASSID, 1);
   PetscValidHeaderSpecific(daf, DM_CLASSID, 2);
   PetscAssertPointer(A, 3);
-  if (scale) PetscAssertPointer(scale, 4);
+  if (scale != NULL) PetscAssertPointer(scale, 4);
   PetscCall(DMDAGetInfo(daf, &dim, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   if (dim == 2) {
     /* We are in the 2D problem and use normal DMDA interpolation */

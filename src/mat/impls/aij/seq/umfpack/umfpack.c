@@ -123,7 +123,7 @@ static PetscErrorCode MatSolve_UMFPACK_Private(Mat A, Vec b, Vec x, int uflag)
                                    &cite));
   /* solve Ax = b by umfpack_*_wsolve */
 
-  if (!lu->Wi) { /* first time, allocate working space for wsolve */
+  if (lu->Wi == NULL) { /* first time, allocate working space for wsolve */
     PetscCall(PetscMalloc1(A->rmap->n, &lu->Wi));
     PetscCall(PetscMalloc1(5 * A->rmap->n, &lu->W));
   }
@@ -174,7 +174,7 @@ static PetscErrorCode MatLUFactorNumeric_UMFPACK(Mat F, Mat A, const MatFactorIn
   if (!A->rmap->n) PetscFunctionReturn(PETSC_SUCCESS);
   /* numeric factorization of A' */
 
-  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric) umfpack_UMF_free_numeric(&lu->Numeric);
+  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric != NULL) umfpack_UMF_free_numeric(&lu->Numeric);
 #if PetscDefined(USE_COMPLEX)
   status = umfpack_UMF_numeric(ai, aj, (double *)av, NULL, lu->Symbolic, &lu->Numeric, lu->Control, lu->Info);
 #else
@@ -270,7 +270,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
   PetscCall(PetscOptionsReal("-mat_umfpack_irstep", "Control[UMFPACK_IRSTEP]", "None", lu->Control[UMFPACK_IRSTEP], &lu->Control[UMFPACK_IRSTEP], NULL));
   PetscOptionsEnd();
 
-  if (r) {
+  if (r != NULL) {
     PetscCall(ISGetIndices(r, &ra));
     PetscCall(PetscMalloc1(m, &lu->perm_c));
     /* we cannot simply memcpy on 64-bit archs */
@@ -282,7 +282,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
   if (lu->Control[UMFPACK_PRL] > 1) umfpack_UMF_report_control(lu->Control);
 
   /* symbolic factorization of A' */
-  if (r) { /* use PETSc row ordering */
+  if (r != NULL) { /* use PETSc row ordering */
 #if !PetscDefined(USE_COMPLEX)
     status = umfpack_UMF_qsymbolic(n, m, ai, aj, av, lu->perm_c, &lu->Symbolic, lu->Control, lu->Info);
 #else
@@ -340,7 +340,7 @@ static PetscErrorCode MatView_Info_UMFPACK(Mat A, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_IRSTEP]: %g\n", lu->Control[UMFPACK_IRSTEP]));
 
   /* mat ordering */
-  if (!lu->perm_c) PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_ORDERING]: %s (not using the PETSc ordering)\n", UmfpackOrderingTypes[(int)lu->Control[UMFPACK_ORDERING]]));
+  if (lu->perm_c == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Control[UMFPACK_ORDERING]: %s (not using the PETSc ordering)\n", UmfpackOrderingTypes[(int)lu->Control[UMFPACK_ORDERING]]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

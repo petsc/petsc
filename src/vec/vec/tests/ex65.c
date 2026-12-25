@@ -123,10 +123,10 @@ static PetscErrorCode TestCopyToHost(Vec x)
   }
   PetscCall(VecDestroy(&y));
   #if PetscDefined(HAVE_CUDA)
-  if (host && type == PETSC_DEVICE_CUDA) PetscCallCUDA(cudaFreeHost(host));
+  if (host != NULL && type == PETSC_DEVICE_CUDA) PetscCallCUDA(cudaFreeHost(host));
   #endif
   #if PetscDefined(HAVE_HIP)
-  if (host && type == PETSC_DEVICE_HIP) PetscCallHIP(hipHostFree(host));
+  if (host != NULL && type == PETSC_DEVICE_HIP) PetscCallHIP(hipHostFree(host));
   #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -204,7 +204,7 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
     }
     if (replace == PETSC_TRUE) PetscCall(VecReplaceArray(x, replacement));
     else PetscCall(VecResetArray(x));
-    if (host)
+    if (host != NULL)
       for (PetscInt i = 0; i < n; ++i) {
         PetscCheck(host[i] == (test == 0 ? 4 : 2), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect outgoing host array entry %" PetscInt_FMT " (case %" PetscInt_FMT ", replace %d, stream type %d)", i, test, (int)replace, (int)streams[k]);
         host[i] = 9;
@@ -213,7 +213,7 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
     for (PetscInt i = 0; i < n; ++i) PetscCheck(ar[i] == (replace == PETSC_TRUE ? 3 : 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect active host array entry %" PetscInt_FMT, i);
     PetscCall(VecRestoreArrayRead(x, &ar));
     PetscCall(PetscDeviceContextSynchronize(dctx));
-    if (snapshot) {
+    if (snapshot != NULL) {
       PetscCall(VecGetArrayRead(snapshot, &ar));
       for (PetscInt i = 0; i < n; ++i)
         PetscCheck(ar[i] == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Host array reuse corrupted the upload: entry %" PetscInt_FMT " is %g, expected 2 (replace %d, stream type %d)", i, (double)PetscRealPart(ar[i]), (int)replace, (int)streams[k]);
@@ -222,10 +222,10 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
     PetscCall(VecDestroy(&snapshot));
     PetscCall(VecDestroy(&x));
   #if PetscDefined(HAVE_CUDA)
-    if (host && type == PETSC_DEVICE_CUDA) PetscCallCUDA(cudaFreeHost(host));
+    if (host != NULL && type == PETSC_DEVICE_CUDA) PetscCallCUDA(cudaFreeHost(host));
   #endif
   #if PetscDefined(HAVE_HIP)
-    if (host && type == PETSC_DEVICE_HIP) PetscCallHIP(hipHostFree(host));
+    if (host != NULL && type == PETSC_DEVICE_HIP) PetscCallHIP(hipHostFree(host));
   #endif
     PetscCall(PetscDeviceContextSetCurrentContext(saved));
     PetscCall(PetscDeviceContextDestroy(&dctx));
@@ -257,14 +257,14 @@ static PetscErrorCode TestArrayAsync(Vec x)
     else if (modes[k] == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecGetArrayWriteAndMemTypeAsync(x, &a, &mtype));
     else PetscCall(VecGetArrayAndMemTypeAsync(x, &a, &mtype));
     if (PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-    if (dctx) PetscCall(PetscDeviceContextSynchronize(dctx));
+    if (dctx != NULL) PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(VecCreateMPIWithArrayAndMemType(PetscObjectComm((PetscObject)x), mtype, 1, n, N, modes[k] == PETSC_MEMORY_ACCESS_READ ? (PetscScalar *)ar : a, &view));
     if (modes[k] == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecSet(view, 3));
     else if (modes[k] == PETSC_MEMORY_ACCESS_READ_WRITE) PetscCall(VecShift(view, 1));
     expected = (modes[k] == PETSC_MEMORY_ACCESS_READ ? 2 : 3) * N;
     PetscCall(VecSum(view, &sum));
     PetscCheck(sum == expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected borrowed array values");
-    if (dctx) PetscCall(PetscDeviceContextSynchronize(dctx));
+    if (dctx != NULL) PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(VecDestroy(&view));
     if (modes[k] == PETSC_MEMORY_ACCESS_READ) PetscCall(VecRestoreArrayReadAndMemType(x, &ar));
     else if (modes[k] == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecRestoreArrayWriteAndMemType(x, &a));

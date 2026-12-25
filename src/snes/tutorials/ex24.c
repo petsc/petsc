@@ -291,7 +291,7 @@ static PetscErrorCode SetupDiscretization(DM dm, PetscErrorCode (*setup)(DM, App
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)feu));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

@@ -178,19 +178,19 @@ PetscErrorCode DMClone(DM dm, DM *newdm)
   PetscCall(DMReorderSectionGetType(dm, &otype));
   PetscCall(DMReorderSectionSetType(*newdm, otype));
   for (i = 0; i < 2; ++i) {
-    if (dm->coordinates[i].dm) {
+    if (dm->coordinates[i].dm != NULL) {
       DM           ncdm;
       PetscSection cs;
       PetscInt     pEndMax = -1;
 
       PetscCall(DMGetLocalSection(dm->coordinates[i].dm, &cs));
-      if (cs) PetscCall(PetscSectionGetChart(cs, NULL, &pEndMax));
+      if (cs != NULL) PetscCall(PetscSectionGetChart(cs, NULL, &pEndMax));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &pEndMax, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)dm)));
       if (pEndMax >= 0) {
         PetscCall(DMClone(dm->coordinates[i].dm, &ncdm));
         PetscCall(DMCopyDisc(dm->coordinates[i].dm, ncdm));
         PetscCall(DMSetLocalSection(ncdm, cs));
-        if (dm->coordinates[i].dm->periodic.setup) {
+        if (dm->coordinates[i].dm->periodic.setup != NULL) {
           ncdm->periodic.setup = dm->coordinates[i].dm->periodic.setup;
           PetscCall(ncdm->periodic.setup(ncdm));
         }
@@ -203,20 +203,20 @@ PetscErrorCode DMClone(DM dm, DM *newdm)
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMSetCoordinateDim(*newdm, cdim));
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
-  if (coords) {
+  if (coords != NULL) {
     PetscCall(DMSetCoordinatesLocal(*newdm, coords));
   } else {
     PetscCall(DMGetCoordinates(dm, &coords));
-    if (coords) PetscCall(DMSetCoordinates(*newdm, coords));
+    if (coords != NULL) PetscCall(DMSetCoordinates(*newdm, coords));
   }
   PetscCall(DMGetSparseLocalize(dm, &sparse));
   PetscCall(DMSetSparseLocalize(*newdm, sparse));
   PetscCall(DMGetCellCoordinatesLocal(dm, &coords));
-  if (coords) {
+  if (coords != NULL) {
     PetscCall(DMSetCellCoordinatesLocal(*newdm, coords));
   } else {
     PetscCall(DMGetCellCoordinates(dm, &coords));
-    if (coords) PetscCall(DMSetCellCoordinates(*newdm, coords));
+    if (coords != NULL) PetscCall(DMSetCellCoordinates(*newdm, coords));
   }
   {
     const PetscReal *maxCell, *Lstart, *L;
@@ -335,7 +335,7 @@ PetscErrorCode VecSetDM(Vec v, DM dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCall(PetscObjectCompose((PetscObject)v, "__PETSc_dm", (PetscObject)dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -495,7 +495,7 @@ PetscErrorCode MatSetDM(Mat A, DM dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (dm) PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
+  if (dm != NULL) PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCall(PetscObjectCompose((PetscObject)A, "__PETSc_dm", (PetscObject)dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -522,8 +522,8 @@ PetscErrorCode DMSetOptionsPrefix(DM dm, const char prefix[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dm, prefix));
-  if (dm->sf) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dm->sf, prefix));
-  if (dm->sectionSF) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dm->sectionSF, prefix));
+  if (dm->sf != NULL) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dm->sf, prefix));
+  if (dm->sectionSF != NULL) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dm->sectionSF, prefix));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -584,7 +584,7 @@ static PetscErrorCode DMCountNonCyclicReferences_Internal(DM dm, PetscBool recur
 
   PetscFunctionBegin;
   *ncrefct = 0;
-  if (dm->coarseMesh && dm->coarseMesh->fineMesh == dm) {
+  if (dm->coarseMesh != NULL && dm->coarseMesh->fineMesh == dm) {
     refct--;
     if (recurseCoarse == PETSC_TRUE) {
       PetscInt coarseCount;
@@ -593,7 +593,7 @@ static PetscErrorCode DMCountNonCyclicReferences_Internal(DM dm, PetscBool recur
       refct += coarseCount;
     }
   }
-  if (dm->fineMesh && dm->fineMesh->coarseMesh == dm) {
+  if (dm->fineMesh != NULL && dm->fineMesh->coarseMesh == dm) {
     refct--;
     if (recurseFine == PETSC_TRUE) {
       PetscInt fineCount;
@@ -620,7 +620,7 @@ PetscErrorCode DMDestroyLabelLinkList_Internal(DM dm)
 
   PetscFunctionBegin;
   /* destroy the labels */
-  while (next) {
+  while (next != NULL) {
     DMLabelLink tmp = next->next;
 
     if (next->label == dm->depthLabel) dm->depthLabel = NULL;
@@ -661,7 +661,7 @@ PetscErrorCode DMDestroy(DM *dm)
   PetscInt cnt;
 
   PetscFunctionBegin;
-  if (!*dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*dm, DM_CLASSID, 1);
 
   /* count all non-cyclic references in the doubly-linked list of coarse<->fine meshes */
@@ -682,7 +682,7 @@ PetscErrorCode DMDestroy(DM *dm)
   /* Destroy the list of hooks */
   {
     DMCoarsenHookLink link, next;
-    for (link = (*dm)->coarsenhook; link; link = next) {
+    for (link = (*dm)->coarsenhook; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link));
     }
@@ -690,7 +690,7 @@ PetscErrorCode DMDestroy(DM *dm)
   }
   {
     DMRefineHookLink link, next;
-    for (link = (*dm)->refinehook; link; link = next) {
+    for (link = (*dm)->refinehook; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link));
     }
@@ -698,7 +698,7 @@ PetscErrorCode DMDestroy(DM *dm)
   }
   {
     DMSubDomainHookLink link, next;
-    for (link = (*dm)->subdomainhook; link; link = next) {
+    for (link = (*dm)->subdomainhook; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link));
     }
@@ -706,7 +706,7 @@ PetscErrorCode DMDestroy(DM *dm)
   }
   {
     DMGlobalToLocalHookLink link, next;
-    for (link = (*dm)->gtolhook; link; link = next) {
+    for (link = (*dm)->gtolhook; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link));
     }
@@ -714,7 +714,7 @@ PetscErrorCode DMDestroy(DM *dm)
   }
   {
     DMLocalToGlobalHookLink link, next;
-    for (link = (*dm)->ltoghook; link; link = next) {
+    for (link = (*dm)->ltoghook; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link));
     }
@@ -723,8 +723,8 @@ PetscErrorCode DMDestroy(DM *dm)
   /* Destroy the work arrays */
   {
     DMWorkLink link, next;
-    PetscCheck(!(*dm)->workout, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Work array still checked out %p %p", (void *)(*dm)->workout, (*dm)->workout->mem);
-    for (link = (*dm)->workin; link; link = next) {
+    PetscCheck((*dm)->workout == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Work array still checked out %p %p", (void *)(*dm)->workout, (*dm)->workout->mem);
+    for (link = (*dm)->workin; link != NULL; link = next) {
       next = link->next;
       PetscCall(PetscFree(link->mem));
       PetscCall(PetscFree(link));
@@ -739,7 +739,7 @@ PetscErrorCode DMDestroy(DM *dm)
   PetscCall(PetscObjectDestroy(&(*dm)->dmsnes));
   PetscCall(PetscObjectDestroy(&(*dm)->dmts));
 
-  if ((*dm)->ctx && (*dm)->ctxdestroy) PetscCall((*(*dm)->ctxdestroy)(&(*dm)->ctx));
+  if ((*dm)->ctx != NULL && (*dm)->ctxdestroy != NULL) PetscCall((*(*dm)->ctxdestroy)(&(*dm)->ctx));
   PetscCall(MatFDColoringDestroy(&(*dm)->fd));
   PetscCall(ISLocalToGlobalMappingDestroy(&(*dm)->ltogmap));
   PetscCall(PetscFree((*dm)->vectype));
@@ -757,10 +757,10 @@ PetscErrorCode DMDestroy(DM *dm)
   PetscCall(PetscObjectDereference((PetscObject)(*dm)->sfMigration));
   PetscCall(DMClearAuxiliaryVec(*dm));
   PetscCall(PetscHMapAuxDestroy(&(*dm)->auxData));
-  if ((*dm)->coarseMesh && (*dm)->coarseMesh->fineMesh == *dm) PetscCall(DMSetFineDM((*dm)->coarseMesh, NULL));
+  if ((*dm)->coarseMesh != NULL && (*dm)->coarseMesh->fineMesh == *dm) PetscCall(DMSetFineDM((*dm)->coarseMesh, NULL));
 
   PetscCall(DMDestroy(&(*dm)->coarseMesh));
-  if ((*dm)->fineMesh && (*dm)->fineMesh->coarseMesh == *dm) PetscCall(DMSetCoarseDM((*dm)->fineMesh, NULL));
+  if ((*dm)->fineMesh != NULL && (*dm)->fineMesh->coarseMesh == *dm) PetscCall(DMSetCoarseDM((*dm)->fineMesh, NULL));
   PetscCall(DMDestroy(&(*dm)->fineMesh));
   PetscCall(PetscFree((*dm)->Lstart));
   PetscCall(PetscFree((*dm)->L));
@@ -768,7 +768,7 @@ PetscErrorCode DMDestroy(DM *dm)
   PetscCall(PetscFree2((*dm)->nullspaceConstructors, (*dm)->nearnullspaceConstructors));
   PetscCall(DMDestroyCoordinates_Internal(&(*dm)->coordinates[0]));
   PetscCall(DMDestroyCoordinates_Internal(&(*dm)->coordinates[1]));
-  if ((*dm)->transformDestroy) PetscCall((*(*dm)->transformDestroy)(*dm, (*dm)->transformCtx));
+  if ((*dm)->transformDestroy != NULL) PetscCall((*(*dm)->transformDestroy)(*dm, (*dm)->transformCtx));
   PetscCall(DMDestroy(&(*dm)->transformDM));
   PetscCall(VecDestroy(&(*dm)->transform));
   for (PetscInt i = 0; i < (*dm)->periodic.num_affines; i++) {
@@ -902,14 +902,14 @@ PetscErrorCode DMSetFromOptions(DM dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   dm->setfromoptionscalled = PETSC_TRUE;
-  if (dm->sf) PetscCall(PetscSFSetFromOptions(dm->sf));
-  if (dm->sectionSF) PetscCall(PetscSFSetFromOptions(dm->sectionSF));
-  if (dm->coordinates[0].dm) PetscCall(DMSetFromOptions(dm->coordinates[0].dm));
+  if (dm->sf != NULL) PetscCall(PetscSFSetFromOptions(dm->sf));
+  if (dm->sectionSF != NULL) PetscCall(PetscSFSetFromOptions(dm->sectionSF));
+  if (dm->coordinates[0].dm != NULL) PetscCall(DMSetFromOptions(dm->coordinates[0].dm));
   PetscObjectOptionsBegin((PetscObject)dm);
   PetscCall(PetscOptionsBool("-dm_preallocate_only", "only preallocate matrix, but do not set column indices", "DMSetMatrixPreallocateOnly", dm->prealloc_only, &dm->prealloc_only, NULL));
   PetscCall(PetscOptionsFList("-dm_vec_type", "Vector type used for created vectors", "DMSetVecType", VecList, dm->vectype, typeName, sizeof(typeName), &flg));
   if (flg == PETSC_TRUE) PetscCall(DMSetVecType(dm, typeName));
-  PetscCall(PetscOptionsFList("-dm_mat_type", "Matrix type used for created matrices", "DMSetMatType", MatList, dm->mattype ? dm->mattype : typeName, typeName, sizeof(typeName), &flg));
+  PetscCall(PetscOptionsFList("-dm_mat_type", "Matrix type used for created matrices", "DMSetMatType", MatList, dm->mattype != NULL ? dm->mattype : typeName, typeName, sizeof(typeName), &flg));
   if (flg == PETSC_TRUE) PetscCall(DMSetMatType(dm, typeName));
   PetscCall(PetscOptionsEnum("-dm_blocking_type", "Topological point or field node blocking", "DMSetBlockingType", DMBlockingTypes, (PetscEnum)dm->blocking_type, (PetscEnum *)&dm->blocking_type, NULL));
   PetscCall(PetscOptionsEnum("-dm_is_coloring_type", "Global or local coloring of Jacobian", "DMSetISColoringType", ISColoringTypes, (PetscEnum)dm->coloringtype, (PetscEnum *)&dm->coloringtype, NULL));
@@ -998,7 +998,7 @@ PetscErrorCode DMView(DM dm, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)dm), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)dm), &v));
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   /* Ideally, we would like to have this test on.
      However, it currently breaks socket viz via GLVis.
@@ -1060,7 +1060,7 @@ PetscErrorCode DMCreateGlobalVector(DM dm, Vec *vec)
     DM vdm;
 
     PetscCall(VecGetDM(*vec, &vdm));
-    PetscCheck(vdm, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DM type '%s' did not attach the DM to the vector", ((PetscObject)dm)->type_name);
+    PetscCheck(vdm != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DM type '%s' did not attach the DM to the vector", ((PetscObject)dm)->type_name);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1097,7 +1097,7 @@ PetscErrorCode DMCreateLocalVector(DM dm, Vec *vec)
     DM vdm;
 
     PetscCall(VecGetDM(*vec, &vdm));
-    PetscCheck(vdm, PETSC_COMM_SELF, PETSC_ERR_LIB, "DM type '%s' did not attach the DM to the vector", ((PetscObject)dm)->type_name);
+    PetscCheck(vdm != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "DM type '%s' did not attach the DM to the vector", ((PetscObject)dm)->type_name);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1138,11 +1138,11 @@ PetscErrorCode DMGetLocalToGlobalMapping(DM dm, ISLocalToGlobalMapping *ltog)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(ltog, 2);
-  if (!dm->ltogmap) {
+  if (dm->ltogmap == NULL) {
     PetscSection section, sectionGlobal;
 
     PetscCall(DMGetLocalSection(dm, &section));
-    if (section) {
+    if (section != NULL) {
       const PetscInt *cdofs;
       PetscInt       *ltog;
       PetscInt        pStart, pEnd, n, p, k, l;
@@ -1432,7 +1432,7 @@ PetscErrorCode DMCreateMassMatrix(DM dmc, DM dmf, Mat *mat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dmc, DM_CLASSID, 1);
-  if (!dmf) dmf = dmc;
+  if (dmf == NULL) dmf = dmc;
   PetscValidHeaderSpecific(dmf, DM_CLASSID, 2);
   PetscAssertPointer(mat, 3);
   PetscCall(PetscLogEventBegin(DM_CreateMassMatrix, dmc, dmf, 0, 0));
@@ -1464,9 +1464,9 @@ PetscErrorCode DMCreateMassMatrixLumped(DM dm, Vec *llm, Vec *lm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (llm) PetscAssertPointer(llm, 2);
-  if (lm) PetscAssertPointer(lm, 3);
-  if (llm || lm) PetscUseTypeMethod(dm, createmassmatrixlumped, llm, lm);
+  if (llm != NULL) PetscAssertPointer(llm, 2);
+  if (lm != NULL) PetscAssertPointer(lm, 3);
+  if (llm != NULL || lm != NULL) PetscUseTypeMethod(dm, createmassmatrixlumped, llm, lm);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1493,7 +1493,7 @@ PetscErrorCode DMCreateGradientMatrix(DM dmc, DM dmf, Mat *mat)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dmc, DM_CLASSID, 1);
-  if (!dmf) dmf = dmc;
+  if (dmf == NULL) dmf = dmc;
   PetscValidHeaderSpecific(dmf, DM_CLASSID, 2);
   PetscAssertPointer(mat, 3);
   PetscUseTypeMethod(dmc, creategradientmatrix, dmf, mat);
@@ -1578,7 +1578,7 @@ PetscErrorCode DMCreateMatrix(DM dm, Mat *mat)
     DM mdm;
 
     PetscCall(MatGetDM(*mat, &mdm));
-    PetscCheck(mdm, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DM type '%s' did not attach the DM to the matrix", ((PetscObject)dm)->type_name);
+    PetscCheck(mdm != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DM type '%s' did not attach the DM to the matrix", ((PetscObject)dm)->type_name);
   }
   /* Handle nullspace and near nullspace */
   if (dm->Nf) {
@@ -1587,7 +1587,7 @@ PetscErrorCode DMCreateMatrix(DM dm, Mat *mat)
 
     PetscCall(DMGetNumFields(dm, &Nf));
     for (PetscInt f = 0; f < Nf; ++f) {
-      if (dm->nullspaceConstructors && dm->nullspaceConstructors[f]) {
+      if (dm->nullspaceConstructors != NULL && dm->nullspaceConstructors[f] != NULL) {
         PetscCall((*dm->nullspaceConstructors[f])(dm, f, f, &nullSpace));
         PetscCall(MatSetNullSpace(*mat, nullSpace));
         PetscCall(MatNullSpaceDestroy(&nullSpace));
@@ -1595,7 +1595,7 @@ PetscErrorCode DMCreateMatrix(DM dm, Mat *mat)
       }
     }
     for (PetscInt f = 0; f < Nf; ++f) {
-      if (dm->nearnullspaceConstructors && dm->nearnullspaceConstructors[f]) {
+      if (dm->nearnullspaceConstructors != NULL && dm->nearnullspaceConstructors[f] != NULL) {
         PetscCall((*dm->nearnullspaceConstructors[f])(dm, f, f, &nullSpace));
         PetscCall(MatSetNearNullSpace(*mat, nullSpace));
         PetscCall(MatNullSpaceDestroy(&nullSpace));
@@ -1762,7 +1762,7 @@ PetscErrorCode DMGetWorkArray(DM dm, PetscInt count, MPI_Datatype dtype, void *m
     *(void **)mem = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (dm->workin) {
+  if (dm->workin != NULL) {
     link       = dm->workin;
     dm->workin = dm->workin->next;
   } else {
@@ -1815,8 +1815,8 @@ PetscErrorCode DMRestoreWorkArray(DM dm, PetscInt count, MPI_Datatype dtype, voi
   PetscAssertPointer(mem, 4);
   (void)count;
   (void)dtype;
-  if (!*(void **)mem) PetscFunctionReturn(PETSC_SUCCESS);
-  for (p = &dm->workout; (link = *p); p = &link->next) {
+  if (*(void **)mem == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  for (p = &dm->workout; ((link = *p) != NULL); p = &link->next) {
     if (link->mem == *(void **)mem) {
       *p            = link->next;
       link->next    = dm->workin;
@@ -1854,7 +1854,7 @@ PetscErrorCode DMSetNullSpaceConstructor(DM dm, PetscInt field, PetscErrorCode (
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCheck(field < dm->Nf, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Cannot handle %" PetscInt_FMT " >= %" PetscInt_FMT " fields", field, dm->Nf);
-  PetscCheck(dm->nullspaceConstructors, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
+  PetscCheck(dm->nullspaceConstructors != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
   dm->nullspaceConstructors[field] = nullsp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1887,7 +1887,7 @@ PetscErrorCode DMGetNullSpaceConstructor(DM dm, PetscInt field, PetscErrorCode (
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(nullsp, 3);
   PetscCheck(field < dm->Nf, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Cannot handle %" PetscInt_FMT " >= %" PetscInt_FMT " fields", field, dm->Nf);
-  PetscCheck(dm->nullspaceConstructors, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
+  PetscCheck(dm->nullspaceConstructors != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
   *nullsp = dm->nullspaceConstructors[field];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1918,7 +1918,7 @@ PetscErrorCode DMSetNearNullSpaceConstructor(DM dm, PetscInt field, PetscErrorCo
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCheck(field < dm->Nf, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Cannot handle %" PetscInt_FMT " >= %" PetscInt_FMT " fields", field, dm->Nf);
-  PetscCheck(dm->nearnullspaceConstructors, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
+  PetscCheck(dm->nearnullspaceConstructors != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
   dm->nearnullspaceConstructors[field] = nullsp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1952,7 +1952,7 @@ PetscErrorCode DMGetNearNullSpaceConstructor(DM dm, PetscInt field, PetscErrorCo
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(nullsp, 3);
   PetscCheck(field < dm->Nf, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Cannot handle %" PetscInt_FMT " >= %" PetscInt_FMT " fields", field, dm->Nf);
-  PetscCheck(dm->nearnullspaceConstructors, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
+  PetscCheck(dm->nearnullspaceConstructors != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Must call DMCreateDS() to setup nullspaces");
   *nullsp = dm->nearnullspaceConstructors[field];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1990,20 +1990,20 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (numFields) {
+  if (numFields != NULL) {
     PetscAssertPointer(numFields, 2);
     *numFields = 0;
   }
-  if (fieldNames) {
+  if (fieldNames != NULL) {
     PetscAssertPointer(fieldNames, 3);
     *fieldNames = NULL;
   }
-  if (fields) {
+  if (fields != NULL) {
     PetscAssertPointer(fields, 4);
     *fields = NULL;
   }
   PetscCall(DMGetLocalSection(dm, &section));
-  if (section) {
+  if (section != NULL) {
     PetscInt *fieldSizes, *fieldNc, **fieldIndices;
     PetscInt  nF, f, pStart, pEnd, p;
 
@@ -2053,8 +2053,8 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
         }
       }
     }
-    if (numFields) *numFields = nF;
-    if (fieldNames) {
+    if (numFields != NULL) *numFields = nF;
+    if (fieldNames != NULL) {
       PetscCall(PetscMalloc1(nF, fieldNames));
       for (f = 0; f < nF; ++f) {
         const char *fieldName;
@@ -2063,7 +2063,7 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
         PetscCall(PetscStrallocpy(fieldName, &(*fieldNames)[f]));
       }
     }
-    if (fields) {
+    if (fields != NULL) {
       PetscCall(PetscMalloc1(nF, fields));
       for (f = 0; f < nF; ++f) {
         PetscInt bs, out[2];
@@ -2132,19 +2132,19 @@ PetscErrorCode DMCreateFieldDecomposition(DM dm, PetscInt *len, char ***namelist
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (len) {
+  if (len != NULL) {
     PetscAssertPointer(len, 2);
     *len = 0;
   }
-  if (namelist) {
+  if (namelist != NULL) {
     PetscAssertPointer(namelist, 3);
     *namelist = NULL;
   }
-  if (islist) {
+  if (islist != NULL) {
     PetscAssertPointer(islist, 4);
     *islist = NULL;
   }
-  if (dmlist) {
+  if (dmlist != NULL) {
     PetscAssertPointer(dmlist, 5);
     *dmlist = NULL;
   }
@@ -2154,22 +2154,22 @@ PetscErrorCode DMCreateFieldDecomposition(DM dm, PetscInt *len, char ***namelist
    This, however, follows the general principle that accessors are not well-behaved until the object is set up.
    */
   PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Decomposition defined only after DMSetUp");
-  if (!dm->ops->createfielddecomposition) {
+  if (dm->ops->createfielddecomposition == NULL) {
     PetscSection section;
     PetscInt     numFields;
 
     PetscCall(DMGetLocalSection(dm, &section));
-    if (section) PetscCall(PetscSectionGetNumFields(section, &numFields));
-    if (section && numFields && dm->ops->createsubdm) {
-      if (len) *len = numFields;
-      if (namelist) PetscCall(PetscMalloc1(numFields, namelist));
-      if (islist) PetscCall(PetscMalloc1(numFields, islist));
-      if (dmlist) PetscCall(PetscMalloc1(numFields, dmlist));
+    if (section != NULL) PetscCall(PetscSectionGetNumFields(section, &numFields));
+    if (section != NULL && numFields && dm->ops->createsubdm != NULL) {
+      if (len != NULL) *len = numFields;
+      if (namelist != NULL) PetscCall(PetscMalloc1(numFields, namelist));
+      if (islist != NULL) PetscCall(PetscMalloc1(numFields, islist));
+      if (dmlist != NULL) PetscCall(PetscMalloc1(numFields, dmlist));
       for (PetscInt f = 0; f < numFields; ++f) {
         const char *fieldName;
 
-        PetscCall(DMCreateSubDM(dm, 1, &f, islist ? &(*islist)[f] : NULL, dmlist ? &(*dmlist)[f] : NULL));
-        if (namelist) {
+        PetscCall(DMCreateSubDM(dm, 1, &f, islist != NULL ? &(*islist)[f] : NULL, dmlist != NULL ? &(*dmlist)[f] : NULL));
+        if (namelist != NULL) {
           PetscCall(PetscSectionGetFieldName(section, f, &fieldName));
           PetscCall(PetscStrallocpy(fieldName, &(*namelist)[f]));
         }
@@ -2177,7 +2177,7 @@ PetscErrorCode DMCreateFieldDecomposition(DM dm, PetscInt *len, char ***namelist
     } else {
       PetscCall(DMCreateFieldIS(dm, len, namelist, islist));
       /* By default there are no DMs associated with subproblems. */
-      if (dmlist) *dmlist = NULL;
+      if (dmlist != NULL) *dmlist = NULL;
     }
   } else PetscUseTypeMethod(dm, createfielddecomposition, len, namelist, islist, dmlist);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2214,8 +2214,8 @@ PetscErrorCode DMCreateSubDM(DM dm, PetscInt numFields, const PetscInt fields[],
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(fields, 3);
-  if (is) PetscAssertPointer(is, 4);
-  if (subdm) PetscAssertPointer(subdm, 5);
+  if (is != NULL) PetscAssertPointer(is, 4);
+  if (subdm != NULL) PetscAssertPointer(subdm, 5);
   PetscUseTypeMethod(dm, createsubdm, numFields, fields, is, subdm);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2245,12 +2245,12 @@ PetscErrorCode DMCreateSuperDM(DM dms[], PetscInt n, IS *is[], DM *superdm)
   PetscFunctionBegin;
   PetscAssertPointer(dms, 1);
   for (PetscInt i = 0; i < n; ++i) PetscValidHeaderSpecific(dms[i], DM_CLASSID, 1);
-  if (is) PetscAssertPointer(is, 3);
+  if (is != NULL) PetscAssertPointer(is, 3);
   PetscAssertPointer(superdm, 4);
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of DMs must be nonnegative: %" PetscInt_FMT, n);
   if (n) {
     DM dm = dms[0];
-    PetscCheck(dm->ops->createsuperdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "No method createsuperdm for DM of type %s", ((PetscObject)dm)->type_name);
+    PetscCheck(dm->ops->createsuperdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "No method createsuperdm for DM of type %s", ((PetscObject)dm)->type_name);
     PetscCall((*dm->ops->createsuperdm)(dms, n, is, superdm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2300,23 +2300,23 @@ PetscErrorCode DMCreateDomainDecomposition(DM dm, PetscInt *n, char **namelist[]
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (n) {
+  if (n != NULL) {
     PetscAssertPointer(n, 2);
     *n = 0;
   }
-  if (namelist) {
+  if (namelist != NULL) {
     PetscAssertPointer(namelist, 3);
     *namelist = NULL;
   }
-  if (innerislist) {
+  if (innerislist != NULL) {
     PetscAssertPointer(innerislist, 4);
     *innerislist = NULL;
   }
-  if (outerislist) {
+  if (outerislist != NULL) {
     PetscAssertPointer(outerislist, 5);
     *outerislist = NULL;
   }
-  if (dmlist) {
+  if (dmlist != NULL) {
     PetscAssertPointer(dmlist, 6);
     *dmlist = NULL;
   }
@@ -2326,18 +2326,18 @@ PetscErrorCode DMCreateDomainDecomposition(DM dm, PetscInt *n, char **namelist[]
    This, however, follows the general principle that accessors are not well-behaved until the object is set up.
    */
   PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Decomposition defined only after DMSetUp");
-  if (dm->ops->createdomaindecomposition) {
+  if (dm->ops->createdomaindecomposition != NULL) {
     PetscUseTypeMethod(dm, createdomaindecomposition, &l, namelist, innerislist, outerislist, dmlist);
     /* copy subdomain hooks and context over to the subdomain DMs */
-    if (dmlist && *dmlist) {
+    if (dmlist != NULL && *dmlist != NULL) {
       for (PetscInt i = 0; i < l; i++) {
-        for (link = dm->subdomainhook; link; link = link->next) {
-          if (link->ddhook) PetscCall((*link->ddhook)(dm, (*dmlist)[i], link->ctx));
+        for (link = dm->subdomainhook; link != NULL; link = link->next) {
+          if (link->ddhook != NULL) PetscCall((*link->ddhook)(dm, (*dmlist)[i], link->ctx));
         }
-        if (dm->ctx) (*dmlist)[i]->ctx = dm->ctx;
+        if (dm->ctx != NULL) (*dmlist)[i]->ctx = dm->ctx;
       }
     }
-    if (n) *n = l;
+    if (n != NULL) *n = l;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2412,7 +2412,7 @@ PetscErrorCode DMRefine(DM dm, MPI_Comm comm, DM *dmf)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscLogEventBegin(DM_Refine, dm, 0, 0, 0));
   PetscUseTypeMethod(dm, refine, comm, dmf);
-  if (*dmf) {
+  if (*dmf != NULL) {
     (*dmf)->ops->creatematrix = dm->ops->creatematrix;
 
     PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)dm, (PetscObject)*dmf));
@@ -2422,8 +2422,8 @@ PetscErrorCode DMRefine(DM dm, MPI_Comm comm, DM *dmf)
     (*dmf)->levelup   = dm->levelup + 1;
 
     PetscCall(DMSetMatType(*dmf, dm->mattype));
-    for (link = dm->refinehook; link; link = link->next) {
-      if (link->refinehook) PetscCall((*link->refinehook)(dm, *dmf, link->ctx));
+    for (link = dm->refinehook; link != NULL; link = link->next) {
+      if (link->refinehook != NULL) PetscCall((*link->refinehook)(dm, *dmf, link->ctx));
     }
   }
   PetscCall(PetscLogEventEnd(DM_Refine, dm, 0, 0, 0));
@@ -2470,7 +2470,7 @@ PetscErrorCode DMRefineHookAdd(DM coarse, PetscErrorCode (*refinehook)(DM coarse
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(coarse, DM_CLASSID, 1);
-  for (p = &coarse->refinehook; *p; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
+  for (p = &coarse->refinehook; *p != NULL; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
     if ((*p)->refinehook == refinehook && (*p)->interphook == interphook && (*p)->ctx == ctx) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&link));
@@ -2518,7 +2518,7 @@ PetscErrorCode DMRefineHookRemove(DM coarse, PetscErrorCode (*refinehook)(DM coa
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(coarse, DM_CLASSID, 1);
-  for (p = &coarse->refinehook; *p; p = &(*p)->next) { /* Search the list of current hooks */
+  for (p = &coarse->refinehook; *p != NULL; p = &(*p)->next) { /* Search the list of current hooks */
     if ((*p)->refinehook == refinehook && (*p)->interphook == interphook && (*p)->ctx == ctx) {
       link = *p;
       *p   = link->next;
@@ -2552,8 +2552,8 @@ PetscErrorCode DMInterpolate(DM coarse, Mat interp, DM fine)
   DMRefineHookLink link;
 
   PetscFunctionBegin;
-  for (link = fine->refinehook; link; link = link->next) {
-    if (link->interphook) PetscCall((*link->interphook)(coarse, interp, fine, link->ctx));
+  for (link = fine->refinehook; link != NULL; link = link->next) {
+    if (link->interphook != NULL) PetscCall((*link->interphook)(coarse, interp, fine, link->ctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2593,14 +2593,14 @@ PetscErrorCode DMInterpolateSolution(DM coarse, DM fine, Mat interp, Vec coarseS
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(coarse, DM_CLASSID, 1);
-  if (interp) PetscValidHeaderSpecific(interp, MAT_CLASSID, 3);
+  if (interp != NULL) PetscValidHeaderSpecific(interp, MAT_CLASSID, 3);
   PetscValidHeaderSpecific(coarseSol, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(fineSol, VEC_CLASSID, 5);
 
   PetscCall(PetscObjectQueryFunction((PetscObject)coarse, "DMInterpolateSolution_C", &interpsol));
-  if (interpsol) {
+  if (interpsol != NULL) {
     PetscCall((*interpsol)(coarse, fine, interp, coarseSol, fineSol));
-  } else if (interp) {
+  } else if (interp != NULL) {
     PetscCall(MatInterpolate(interp, coarseSol, fineSol));
   } else SETERRQ(PetscObjectComm((PetscObject)coarse), PETSC_ERR_SUP, "DM %s does not implement DMInterpolateSolution()", ((PetscObject)coarse)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2682,7 +2682,7 @@ PetscErrorCode DMExtrude(DM dm, PetscInt layers, DM *dme)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscUseTypeMethod(dm, extrude, layers, dme);
-  if (*dme) {
+  if (*dme != NULL) {
     (*dme)->ops->creatematrix = dm->ops->creatematrix;
     PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)dm, (PetscObject)*dme));
     (*dme)->ctx = dm->ctx;
@@ -2730,7 +2730,7 @@ PetscErrorCode DMHasBasisTransform(DM dm, PetscBool *flg)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flg, 2);
   PetscCall(DMGetBasisTransformVec_Internal(dm, &tv));
-  *flg = tv ? PETSC_TRUE : PETSC_FALSE;
+  *flg = tv != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2809,7 +2809,7 @@ PetscErrorCode DMCopyTransform(DM dm, DM newdm)
   newdm->transformSetUp     = dm->transformSetUp;
   newdm->transformDestroy   = NULL;
   newdm->transformGetMatrix = dm->transformGetMatrix;
-  if (newdm->transformSetUp) PetscCall(DMConstructBasisTransform_Internal(newdm));
+  if (newdm->transformSetUp != NULL) PetscCall(DMConstructBasisTransform_Internal(newdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2851,7 +2851,7 @@ PetscErrorCode DMGlobalToLocalHookAdd(DM dm, PetscErrorCode (*beginhook)(DM dm, 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (p = &dm->gtolhook; *p; p = &(*p)->next) { } /* Scan to the end of the current list of hooks */
+  for (p = &dm->gtolhook; *p != NULL; p = &(*p)->next) { } /* Scan to the end of the current list of hooks */
   PetscCall(PetscNew(&link));
   link->beginhook = beginhook;
   link->endhook   = endhook;
@@ -2873,7 +2873,7 @@ static PetscErrorCode DMGlobalToLocalHook_Constraints(DM dm, Vec g, InsertMode m
   (void)ctx;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDefaultConstraints(dm, &cSec, &cMat, &cBias));
-  if (cMat && (mode == INSERT_VALUES || mode == INSERT_ALL_VALUES || mode == INSERT_BC_VALUES)) {
+  if (cMat != NULL && (mode == INSERT_VALUES || mode == INSERT_ALL_VALUES || mode == INSERT_BC_VALUES)) {
     PetscInt nRows;
 
     PetscCall(MatGetSize(cMat, &nRows, NULL));
@@ -2881,7 +2881,7 @@ static PetscErrorCode DMGlobalToLocalHook_Constraints(DM dm, Vec g, InsertMode m
     PetscCall(DMGetLocalSection(dm, &section));
     PetscCall(MatCreateVecs(cMat, NULL, &cVec));
     PetscCall(MatMult(cMat, l, cVec));
-    if (cBias) PetscCall(VecAXPY(cVec, 1., cBias));
+    if (cBias != NULL) PetscCall(VecAXPY(cVec, 1., cBias));
     PetscCall(PetscSectionGetChart(cSec, &pStart, &pEnd));
     for (p = pStart; p < pEnd; p++) {
       PetscCall(PetscSectionGetDof(cSec, p, &dof));
@@ -2958,11 +2958,11 @@ PetscErrorCode DMGlobalToLocalBegin(DM dm, Vec g, InsertMode mode, Vec l)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (link = dm->gtolhook; link; link = link->next) {
-    if (link->beginhook) PetscCall((*link->beginhook)(dm, g, mode, l, link->ctx));
+  for (link = dm->gtolhook; link != NULL; link = link->next) {
+    if (link->beginhook != NULL) PetscCall((*link->beginhook)(dm, g, mode, l, link->ctx));
   }
   PetscCall(DMGetSectionSF(dm, &sf));
-  if (sf) {
+  if (sf != NULL) {
     const PetscScalar *gArray;
     PetscScalar       *lArray;
     PetscMemType       lmtype, gmtype;
@@ -3011,7 +3011,7 @@ PetscErrorCode DMGlobalToLocalEnd(DM dm, Vec g, InsertMode mode, Vec l)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetSectionSF(dm, &sf));
   PetscCall(DMHasBasisTransform(dm, &transform));
-  if (sf) {
+  if (sf != NULL) {
     PetscCheck(mode != ADD_VALUES, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Invalid insertion mode %d", (int)mode);
 
     PetscCall(VecGetArrayAndMemType(l, &lArray, &lmtype));
@@ -3025,8 +3025,8 @@ PetscErrorCode DMGlobalToLocalEnd(DM dm, Vec g, InsertMode mode, Vec l)
     PetscUseTypeMethod(dm, globaltolocalend, g, mode == INSERT_ALL_VALUES ? INSERT_VALUES : (mode == ADD_ALL_VALUES ? ADD_VALUES : mode), l);
   }
   PetscCall(DMGlobalToLocalHook_Constraints(dm, g, mode, l, NULL));
-  for (link = dm->gtolhook; link; link = link->next) {
-    if (link->endhook) PetscCall((*link->endhook)(dm, g, mode, l, link->ctx));
+  for (link = dm->gtolhook; link != NULL; link = link->next) {
+    if (link->endhook != NULL) PetscCall((*link->endhook)(dm, g, mode, l, link->ctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3066,7 +3066,7 @@ PetscErrorCode DMLocalToGlobalHookAdd(DM dm, PetscErrorCode (*beginhook)(DM glob
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (p = &dm->ltoghook; *p; p = &(*p)->next) { } /* Scan to the end of the current list of hooks */
+  for (p = &dm->ltoghook; *p != NULL; p = &(*p)->next) { } /* Scan to the end of the current list of hooks */
   PetscCall(PetscNew(&link));
   link->beginhook = beginhook;
   link->endhook   = endhook;
@@ -3090,7 +3090,7 @@ static PetscErrorCode DMLocalToGlobalHook_Constraints(DM dm, Vec l, InsertMode m
     PetscInt     pStart, pEnd, p, dof;
 
     PetscCall(DMGetDefaultConstraints(dm, &cSec, &cMat, NULL));
-    if (!cMat) PetscFunctionReturn(PETSC_SUCCESS);
+    if (cMat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(MatGetSize(cMat, &nRows, NULL));
     if (nRows <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -3186,8 +3186,8 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (link = dm->ltoghook; link; link = link->next) {
-    if (link->beginhook) PetscCall((*link->beginhook)(dm, l, mode, g, link->ctx));
+  for (link = dm->ltoghook; link != NULL; link = link->next) {
+    if (link->beginhook != NULL) PetscCall((*link->beginhook)(dm, l, mode, g, link->ctx));
   }
   PetscCall(DMLocalToGlobalHook_Constraints(dm, l, mode, g, NULL));
   PetscCall(DMGetSectionSF(dm, &sf));
@@ -3206,7 +3206,7 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
   default:
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Invalid insertion mode %d", mode);
   }
-  if ((sf && isInsert == PETSC_FALSE) || (s && isInsert == PETSC_TRUE)) {
+  if ((sf != NULL && isInsert == PETSC_FALSE) || (s != NULL && isInsert == PETSC_TRUE)) {
     PetscCall(DMHasBasisTransform(dm, &transform));
     if (transform == PETSC_TRUE) {
       PetscCall(DMGetNamedLocalVector(dm, "__petsc_dm_transform_local_copy", &tmpl));
@@ -3219,16 +3219,16 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
       PetscCall(VecGetArrayReadAndMemType(l, &lArray, &lmtype));
       l_inplace = PETSC_TRUE;
     }
-    if (s && isInsert == PETSC_TRUE) {
+    if (s != NULL && isInsert == PETSC_TRUE) {
       PetscCall(VecGetArray(g, &gArray));
     } else {
       PetscCall(VecGetArrayAndMemType(g, &gArray, &gmtype));
       g_inplace = PETSC_TRUE;
     }
-    if (sf && isInsert == PETSC_FALSE) {
+    if (sf != NULL && isInsert == PETSC_FALSE) {
       PetscCall(VecScatterSynchronizeKokkos_Private(sf, l, g, PETSC_TRUE));
       PetscCall(PetscSFReduceWithMemTypeBegin(sf, MPIU_SCALAR, lmtype, lArray, gmtype, gArray, MPIU_SUM));
-    } else if (s && isInsert == PETSC_TRUE) {
+    } else if (s != NULL && isInsert == PETSC_TRUE) {
       PetscInt gStart, pStart, pEnd, p;
 
       PetscCall(DMGetGlobalSection(dm, &gs));
@@ -3325,7 +3325,7 @@ PetscErrorCode DMLocalToGlobalEnd(DM dm, Vec l, InsertMode mode, Vec g)
   default:
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Invalid insertion mode %d", mode);
   }
-  if (sf && isInsert == PETSC_FALSE) {
+  if (sf != NULL && isInsert == PETSC_FALSE) {
     const PetscScalar *lArray;
     PetscScalar       *gArray;
     Vec                tmpl;
@@ -3347,12 +3347,12 @@ PetscErrorCode DMLocalToGlobalEnd(DM dm, Vec l, InsertMode mode, Vec g)
       PetscCall(VecRestoreArrayReadAndMemType(l, &lArray));
     }
     PetscCall(VecRestoreArrayAndMemType(g, &gArray));
-  } else if (s && isInsert == PETSC_TRUE) {
+  } else if (s != NULL && isInsert == PETSC_TRUE) {
   } else {
     PetscUseTypeMethod(dm, localtoglobalend, l, mode == INSERT_ALL_VALUES ? INSERT_VALUES : (mode == ADD_ALL_VALUES ? ADD_VALUES : mode), g);
   }
-  for (link = dm->ltoghook; link; link = link->next) {
-    if (link->endhook) PetscCall((*link->endhook)(dm, g, mode, l, link->ctx));
+  for (link = dm->ltoghook; link != NULL; link = link->next) {
+    if (link->endhook != NULL) PetscCall((*link->endhook)(dm, g, mode, l, link->ctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3442,7 +3442,7 @@ PetscErrorCode DMCoarsen(DM dm, MPI_Comm comm, DM *dmc)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscLogEventBegin(DM_Coarsen, dm, 0, 0, 0));
   PetscUseTypeMethod(dm, coarsen, comm, dmc);
-  if (*dmc) {
+  if (*dmc != NULL) {
     (*dmc)->bind_below = dm->bind_below; /* Propagate this from parent DM; otherwise -dm_bind_below will be useless for multigrid cases. */
     PetscCall(DMSetCoarseDM(dm, *dmc));
     (*dmc)->ops->creatematrix = dm->ops->creatematrix;
@@ -3451,12 +3451,12 @@ PetscErrorCode DMCoarsen(DM dm, MPI_Comm comm, DM *dmc)
     (*dmc)->levelup   = dm->levelup;
     (*dmc)->leveldown = dm->leveldown + 1;
     PetscCall(DMSetMatType(*dmc, dm->mattype));
-    for (link = dm->coarsenhook; link; link = link->next) {
-      if (link->coarsenhook) PetscCall((*link->coarsenhook)(dm, *dmc, link->ctx));
+    for (link = dm->coarsenhook; link != NULL; link = link->next) {
+      if (link->coarsenhook != NULL) PetscCall((*link->coarsenhook)(dm, *dmc, link->ctx));
     }
   }
   PetscCall(PetscLogEventEnd(DM_Coarsen, dm, 0, 0, 0));
-  PetscCheck(*dmc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "NULL coarse mesh produced");
+  PetscCheck(*dmc != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "NULL coarse mesh produced");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3504,7 +3504,7 @@ PetscErrorCode DMCoarsenHookAdd(DM fine, PetscErrorCode (*coarsenhook)(DM fine, 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fine, DM_CLASSID, 1);
-  for (p = &fine->coarsenhook; *p; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
+  for (p = &fine->coarsenhook; *p != NULL; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
     if ((*p)->coarsenhook == coarsenhook && (*p)->restricthook == restricthook && (*p)->ctx == ctx) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&link));
@@ -3555,7 +3555,7 @@ PetscErrorCode DMCoarsenHookRemove(DM fine, PetscErrorCode (*coarsenhook)(DM fin
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fine, DM_CLASSID, 1);
-  for (p = &fine->coarsenhook; *p; p = &(*p)->next) { /* Search the list of current hooks */
+  for (p = &fine->coarsenhook; *p != NULL; p = &(*p)->next) { /* Search the list of current hooks */
     if ((*p)->coarsenhook == coarsenhook && (*p)->restricthook == restricthook && (*p)->ctx == ctx) {
       link = *p;
       *p   = link->next;
@@ -3590,8 +3590,8 @@ PetscErrorCode DMRestrict(DM fine, Mat restrct, Vec rscale, Mat inject, DM coars
   DMCoarsenHookLink link;
 
   PetscFunctionBegin;
-  for (link = fine->coarsenhook; link; link = link->next) {
-    if (link->restricthook) PetscCall((*link->restricthook)(fine, restrct, rscale, inject, coarse, link->ctx));
+  for (link = fine->coarsenhook; link != NULL; link = link->next) {
+    if (link->restricthook != NULL) PetscCall((*link->restricthook)(fine, restrct, rscale, inject, coarse, link->ctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3640,7 +3640,7 @@ PetscErrorCode DMSubDomainHookAdd(DM global, PetscErrorCode (*ddhook)(DM global,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(global, DM_CLASSID, 1);
-  for (p = &global->subdomainhook; *p; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
+  for (p = &global->subdomainhook; *p != NULL; p = &(*p)->next) { /* Scan to the end of the current list of hooks */
     if ((*p)->ddhook == ddhook && (*p)->restricthook == restricthook && (*p)->ctx == ctx) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&link));
@@ -3686,7 +3686,7 @@ PetscErrorCode DMSubDomainHookRemove(DM global, PetscErrorCode (*ddhook)(DM dm, 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(global, DM_CLASSID, 1);
-  for (p = &global->subdomainhook; *p; p = &(*p)->next) { /* Search the list of current hooks */
+  for (p = &global->subdomainhook; *p != NULL; p = &(*p)->next) { /* Search the list of current hooks */
     if ((*p)->ddhook == ddhook && (*p)->restricthook == restricthook && (*p)->ctx == ctx) {
       link = *p;
       *p   = link->next;
@@ -3717,8 +3717,8 @@ PetscErrorCode DMSubDomainRestrict(DM global, VecScatter oscatter, VecScatter gs
   DMSubDomainHookLink link;
 
   PetscFunctionBegin;
-  for (link = global->subdomainhook; link; link = link->next) {
-    if (link->restricthook) PetscCall((*link->restricthook)(global, oscatter, gscatter, subdm, link->ctx));
+  for (link = global->subdomainhook; link != NULL; link = link->next) {
+    if (link->restricthook != NULL) PetscCall((*link->restricthook)(global, oscatter, gscatter, subdm, link->ctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3794,7 +3794,7 @@ PetscErrorCode DMRefineHierarchy(DM dm, PetscInt nlevels, DM dmf[])
   PetscCheck(nlevels >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "nlevels cannot be negative");
   if (nlevels == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(dmf, 3);
-  if (dm->ops->refine && !dm->ops->refinehierarchy) {
+  if (dm->ops->refine != NULL && dm->ops->refinehierarchy == NULL) {
     PetscCall(DMRefine(dm, PetscObjectComm((PetscObject)dm), &dmf[0]));
     for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMRefine(dmf[i - 1], PetscObjectComm((PetscObject)dm), &dmf[i]));
   } else PetscUseTypeMethod(dm, refinehierarchy, nlevels, dmf);
@@ -3824,7 +3824,7 @@ PetscErrorCode DMCoarsenHierarchy(DM dm, PetscInt nlevels, DM dmc[])
   PetscCheck(nlevels >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "nlevels cannot be negative");
   if (nlevels == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(dmc, 3);
-  if (dm->ops->coarsen && !dm->ops->coarsenhierarchy) {
+  if (dm->ops->coarsen != NULL && dm->ops->coarsenhierarchy == NULL) {
     PetscCall(DMCoarsen(dm, PetscObjectComm((PetscObject)dm), &dmc[0]));
     for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dmc[i - 1], PetscObjectComm((PetscObject)dm), &dmc[i]));
   } else PetscUseTypeMethod(dm, coarsenhierarchy, nlevels, dmc);
@@ -3980,7 +3980,7 @@ PetscErrorCode DMHasVariableBounds(DM dm, PetscBool *flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flg, 2);
-  *flg = dm->ops->computevariablebounds ? PETSC_TRUE : PETSC_FALSE;
+  *flg = dm->ops->computevariablebounds != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4033,7 +4033,7 @@ PetscErrorCode DMHasColoring(DM dm, PetscBool *flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flg, 2);
-  *flg = dm->ops->getcoloring ? PETSC_TRUE : PETSC_FALSE;
+  *flg = dm->ops->getcoloring != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4057,7 +4057,7 @@ PetscErrorCode DMHasCreateRestriction(DM dm, PetscBool *flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flg, 2);
-  *flg = dm->ops->createrestriction ? PETSC_TRUE : PETSC_FALSE;
+  *flg = dm->ops->createrestriction != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4081,8 +4081,8 @@ PetscErrorCode DMHasCreateInjection(DM dm, PetscBool *flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(flg, 2);
-  if (dm->ops->hascreateinjection) PetscUseTypeMethod(dm, hascreateinjection, flg);
-  else *flg = dm->ops->createinjection ? PETSC_TRUE : PETSC_FALSE;
+  if (dm->ops->hascreateinjection != NULL) PetscUseTypeMethod(dm, hascreateinjection, flg);
+  else *flg = dm->ops->createinjection != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4120,7 +4120,7 @@ PetscErrorCode DMSetType(DM dm, DMType method)
 
   PetscCall(DMRegisterAll());
   PetscCall(PetscFunctionListFind(DMList, method, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DM type: %s", method);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown DM type: %s", method);
 
   PetscTryTypeMethod(dm, destroy);
   PetscCall(PetscMemzero(dm->ops, sizeof(*dm->ops)));
@@ -4213,7 +4213,7 @@ PetscErrorCode DMConvert(DM dm, DMType newtype, DM *M)
     PetscCall(PetscStrlcat(convname, newtype, sizeof(convname)));
     PetscCall(PetscStrlcat(convname, "_C", sizeof(convname)));
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, convname, &conv));
-    if (conv) goto foundconv;
+    if (conv != NULL) goto foundconv;
 
     /* 2)  See if a specialized converter is known to the desired DM class. */
     PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &B));
@@ -4224,7 +4224,7 @@ PetscErrorCode DMConvert(DM dm, DMType newtype, DM *M)
     PetscCall(PetscStrlcat(convname, newtype, sizeof(convname)));
     PetscCall(PetscStrlcat(convname, "_C", sizeof(convname)));
     PetscCall(PetscObjectQueryFunction((PetscObject)B, convname, &conv));
-    if (conv) {
+    if (conv != NULL) {
       PetscCall(DMDestroy(&B));
       goto foundconv;
     }
@@ -4233,11 +4233,11 @@ PetscErrorCode DMConvert(DM dm, DMType newtype, DM *M)
     /* 3) See if a good general converter is registered for the desired class */
     conv = B->ops->convertfrom;
     PetscCall(DMDestroy(&B));
-    if (conv) goto foundconv;
+    if (conv != NULL) goto foundconv;
 
     /* 4) See if a good general converter is known for the current matrix */
-    if (dm->ops->convert) conv = dm->ops->convert;
-    if (conv) goto foundconv;
+    if (dm->ops->convert != NULL) conv = dm->ops->convert;
+    if (conv != NULL) goto foundconv;
 #endif
 
     /* 5) Use a really basic converter. */
@@ -4542,7 +4542,7 @@ PetscErrorCode DMViewSectionFromOptions_Internal(DM dm, const char opt[])
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm(obj), obj->options, obj->prefix, opt, &viewer, &format, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
-    if (dm->localSection) PetscCall(PetscSectionView(dm->localSection, viewer));
+    if (dm->localSection != NULL) PetscCall(PetscSectionView(dm->localSection, viewer));
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerPopFormat(viewer));
     PetscCall(PetscViewerDestroy(&viewer));
@@ -4574,13 +4574,13 @@ PetscErrorCode DMGetLocalSection(DM dm, PetscSection *section)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(section, 2);
-  if (!dm->localSection && dm->ops->createlocalsection) {
+  if (dm->localSection == NULL && dm->ops->createlocalsection != NULL) {
     if (dm->setfromoptionscalled == PETSC_TRUE) {
       for (PetscInt d = 0; d < dm->Nds; ++d) PetscCall(PetscDSSetFromOptions(dm->probs[d].ds));
       PetscCall(DMViewDSFromOptions_Internal(dm, "-dm_petscds_view"));
     }
     PetscUseTypeMethod(dm, createlocalsection);
-    if (dm->localSection) PetscCall(PetscObjectViewFromOptions((PetscObject)dm->localSection, NULL, "-dm_petscsection_view"));
+    if (dm->localSection != NULL) PetscCall(PetscObjectViewFromOptions((PetscObject)dm->localSection, NULL, "-dm_petscsection_view"));
   }
   *section = dm->localSection;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -4607,11 +4607,11 @@ PetscErrorCode DMSetLocalSection(DM dm, PetscSection section)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (section) PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
+  if (section != NULL) PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)section));
   PetscCall(PetscSectionDestroy(&dm->localSection));
   dm->localSection = section;
-  if (section) PetscCall(PetscSectionGetNumFields(dm->localSection, &numFields));
+  if (section != NULL) PetscCall(PetscSectionGetNumFields(dm->localSection, &numFields));
   if (numFields) {
     PetscCall(DMSetNumFields(dm, numFields));
     for (PetscInt f = 0; f < numFields; ++f) {
@@ -4686,10 +4686,10 @@ PetscErrorCode DMGetDefaultConstraints(DM dm, PetscSection *section, Mat *mat, V
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!dm->defaultConstraint.section && !dm->defaultConstraint.mat && dm->ops->createdefaultconstraints) PetscUseTypeMethod(dm, createdefaultconstraints);
-  if (section) *section = dm->defaultConstraint.section;
-  if (mat) *mat = dm->defaultConstraint.mat;
-  if (bias) *bias = dm->defaultConstraint.bias;
+  if (dm->defaultConstraint.section == NULL && dm->defaultConstraint.mat == NULL && dm->ops->createdefaultconstraints != NULL) PetscUseTypeMethod(dm, createdefaultconstraints);
+  if (section != NULL) *section = dm->defaultConstraint.section;
+  if (mat != NULL) *mat = dm->defaultConstraint.mat;
+  if (bias != NULL) *bias = dm->defaultConstraint.bias;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4721,17 +4721,17 @@ PetscErrorCode DMSetDefaultConstraints(DM dm, PetscSection section, Mat mat, Vec
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (section) {
+  if (section != NULL) {
     PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
     PetscCallMPI(MPI_Comm_compare(PETSC_COMM_SELF, PetscObjectComm((PetscObject)section), &result));
     PetscCheck(result == MPI_CONGRUENT || result == MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMECOMM, "constraint section must have local communicator");
   }
-  if (mat) {
+  if (mat != NULL) {
     PetscValidHeaderSpecific(mat, MAT_CLASSID, 3);
     PetscCallMPI(MPI_Comm_compare(PETSC_COMM_SELF, PetscObjectComm((PetscObject)mat), &result));
     PetscCheck(result == MPI_CONGRUENT || result == MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMECOMM, "constraint matrix must have local communicator");
   }
-  if (bias) {
+  if (bias != NULL) {
     PetscValidHeaderSpecific(bias, VEC_CLASSID, 4);
     PetscCallMPI(MPI_Comm_compare(PETSC_COMM_SELF, PetscObjectComm((PetscObject)bias), &result));
     PetscCheck(result == MPI_CONGRUENT || result == MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMECOMM, "constraint bias must have local communicator");
@@ -4832,7 +4832,7 @@ PetscErrorCode DMGetIsoperiodicPointSF_Internal(DM dm, PetscSF *sf)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(sf, 2);
   PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetIsoperiodicPointSF_C", &f));
-  if (f) PetscCall(f(dm, sf));
+  if (f != NULL) PetscCall(f(dm, sf));
   else *sf = dm->sf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -4860,13 +4860,13 @@ PetscErrorCode DMGetGlobalSection(DM dm, PetscSection *section)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(section, 2);
-  if (!dm->globalSection) {
+  if (dm->globalSection == NULL) {
     PetscSection s;
     PetscSF      sf;
 
     PetscCall(DMGetLocalSection(dm, &s));
-    PetscCheck(s, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM must have a default PetscSection in order to create a global PetscSection");
-    PetscCheck(dm->sf, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM must have a point PetscSF in order to create a global PetscSection");
+    PetscCheck(s != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM must have a default PetscSection in order to create a global PetscSection");
+    PetscCheck(dm->sf != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM must have a point PetscSF in order to create a global PetscSection");
     PetscCall(DMGetIsoperiodicPointSF_Internal(dm, &sf));
     PetscCall(PetscSectionCreateGlobalSection(s, sf, PETSC_TRUE, PETSC_FALSE, PETSC_FALSE, &dm->globalSection));
     PetscCall(PetscLayoutDestroy(&dm->map));
@@ -4896,11 +4896,11 @@ PetscErrorCode DMSetGlobalSection(DM dm, PetscSection section)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (section) PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
+  if (section != NULL) PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)section));
   PetscCall(PetscSectionDestroy(&dm->globalSection));
   dm->globalSection = section;
-  if (PetscDefined(USE_DEBUG) && section) PetscCall(DMDefaultSectionCheckConsistency_Internal(dm, dm->localSection, section));
+  if (PetscDefined(USE_DEBUG) && section != NULL) PetscCall(DMDefaultSectionCheckConsistency_Internal(dm, dm->localSection, section));
   /* Clear global scratch vectors, sectionSF, and a section-derived local-to-global mapping, which encodes the old section's offsets */
   PetscCall(PetscSFDestroy(&dm->sectionSF));
   PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &dm->sectionSF));
@@ -4934,13 +4934,13 @@ PetscErrorCode DMGetSectionSF(DM dm, PetscSF *sf)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(sf, 2);
-  if (!dm->sectionSF) PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &dm->sectionSF));
+  if (dm->sectionSF == NULL) PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &dm->sectionSF));
   PetscCall(PetscSFGetGraph(dm->sectionSF, &nroots, NULL, NULL, NULL));
   if (nroots < 0) {
     PetscSection section, gSection;
 
     PetscCall(DMGetLocalSection(dm, &section));
-    if (section) {
+    if (section != NULL) {
       PetscCall(DMGetGlobalSection(dm, &gSection));
       PetscCall(DMCreateSectionSF(dm, section, gSection));
     } else {
@@ -4970,7 +4970,7 @@ PetscErrorCode DMSetSectionSF(DM dm, PetscSF sf)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (sf) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
+  if (sf != NULL) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)sf));
   PetscCall(PetscSFDestroy(&dm->sectionSF));
   dm->sectionSF = sf;
@@ -5051,7 +5051,7 @@ PetscErrorCode DMSetPointSF(DM dm, PetscSF sf)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (sf) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
+  if (sf != NULL) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)sf));
   PetscCall(PetscSFDestroy(&dm->sf));
   dm->sf = sf;
@@ -5098,7 +5098,7 @@ PetscErrorCode DMSetNaturalSF(DM dm, PetscSF sf)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (sf) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
+  if (sf != NULL) PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)sf));
   PetscCall(PetscSFDestroy(&dm->sfNatural));
   dm->sfNatural = sf;
@@ -5155,7 +5155,7 @@ PetscErrorCode DMClearFields(DM dm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!dm->fields) PetscFunctionReturn(PETSC_SUCCESS); // DMDA does not use fields field in DM
+  if (dm->fields == NULL) PetscFunctionReturn(PETSC_SUCCESS); // DMDA does not use fields field in DM
   for (f = 0; f < dm->Nf; ++f) {
     PetscCall(PetscObjectDestroy(&dm->fields[f].disc));
     PetscCall(DMLabelDestroy(&dm->fields[f].label));
@@ -5242,12 +5242,12 @@ PetscErrorCode DMGetField(DM dm, PetscInt f, DMLabel *label, PetscObject *disc)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(disc, 4);
   PetscCheck((f >= 0) && (f < dm->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, dm->Nf);
-  if (!dm->fields) {
-    if (label) *label = NULL;
-    if (disc) *disc = NULL;
+  if (dm->fields == NULL) {
+    if (label != NULL) *label = NULL;
+    if (disc != NULL) *disc = NULL;
   } else { // some DM such as DMDA do not have dm->fields
-    if (label) *label = dm->fields[f].label;
-    if (disc) *disc = dm->fields[f].disc;
+    if (label != NULL) *label = dm->fields[f].label;
+    if (disc != NULL) *disc = dm->fields[f].disc;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5286,7 +5286,7 @@ PetscErrorCode DMSetField(DM dm, PetscInt f, DMLabel label, PetscObject disc)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 3);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 3);
   PetscValidHeader(disc, 4);
   PetscCheck(f >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be non-negative", f);
   PetscCall(DMSetField_Internal(dm, f, label, disc));
@@ -5326,7 +5326,7 @@ PetscErrorCode DMAddField(DM dm, DMLabel label, PetscObject disc)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
   PetscValidHeader(disc, 3);
   PetscCall(DMFieldEnlarge_Static(dm, Nf + 1));
   dm->fields[Nf].label = label;
@@ -5430,7 +5430,7 @@ PetscErrorCode DMCopyFields(DM dm, PetscInt minDegree, PetscInt maxDegree, DM ne
     PetscCall(DMSetAdjacency(newdm, f, useCone, useClosure));
   }
   // Create nullspace constructor slots
-  if (dm->nullspaceConstructors) {
+  if (dm->nullspaceConstructors != NULL) {
     PetscCall(PetscFree2(newdm->nullspaceConstructors, newdm->nearnullspaceConstructors));
     PetscCall(PetscCalloc2(Nf, &newdm->nullspaceConstructors, Nf, &newdm->nearnullspaceConstructors));
   }
@@ -5466,18 +5466,18 @@ PetscErrorCode DMGetAdjacency(DM dm, PetscInt f, PetscBool *useCone, PetscBool *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (useCone) PetscAssertPointer(useCone, 3);
-  if (useClosure) PetscAssertPointer(useClosure, 4);
+  if (useCone != NULL) PetscAssertPointer(useCone, 3);
+  if (useClosure != NULL) PetscAssertPointer(useClosure, 4);
   if (f < 0) {
-    if (useCone) *useCone = dm->adjacency[0];
-    if (useClosure) *useClosure = dm->adjacency[1];
+    if (useCone != NULL) *useCone = dm->adjacency[0];
+    if (useClosure != NULL) *useClosure = dm->adjacency[1];
   } else {
     PetscInt Nf;
 
     PetscCall(DMGetNumFields(dm, &Nf));
     PetscCheck(f < Nf, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, Nf);
-    if (useCone) *useCone = dm->fields[f].adjacency[0];
-    if (useClosure) *useClosure = dm->fields[f].adjacency[1];
+    if (useCone != NULL) *useCone = dm->fields[f].adjacency[0];
+    if (useClosure != NULL) *useClosure = dm->fields[f].adjacency[1];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5552,8 +5552,8 @@ PetscErrorCode DMGetBasicAdjacency(DM dm, PetscBool *useCone, PetscBool *useClos
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (useCone) PetscAssertPointer(useCone, 2);
-  if (useClosure) PetscAssertPointer(useClosure, 3);
+  if (useCone != NULL) PetscAssertPointer(useCone, 2);
+  if (useClosure != NULL) PetscAssertPointer(useClosure, 3);
   PetscCall(DMGetNumFields(dm, &Nf));
   if (!Nf) {
     PetscCall(DMGetAdjacency(dm, PETSC_DEFAULT, useCone, useClosure));
@@ -5640,7 +5640,7 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
       PetscCall(PetscDSGetBoundary(dsBC, bd, NULL, NULL, NULL, &label, NULL, NULL, &field, NULL, NULL, NULL, NULL, NULL));
       PetscCall(DMGetField(dm, field, NULL, &obj));
       PetscCall(PetscObjectGetClassId(obj, &id));
-      if (id != PETSCFE_CLASSID || !label) continue;
+      if (id != PETSCFE_CLASSID || label == NULL) continue;
       for (l = 0; l < Nl; ++l)
         if (labels[l] == label) break;
       if (l == Nl) labels[Nl++] = label;
@@ -5673,7 +5673,7 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
   PetscCall(PetscFree(sendNames));
   for (l = 0, gl = 0; l < gNl; ++l) {
     PetscCall(DMGetLabel(dm, &recvNames[l * maxLen], &glabels[gl]));
-    PetscCheck(glabels[gl], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Label %s missing on rank %d", &recvNames[l * maxLen], rank);
+    PetscCheck(glabels[gl] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Label %s missing on rank %d", &recvNames[l * maxLen], rank);
     for (m = 0; m < gl; ++m)
       if (glabels[m] == glabels[gl]) goto next_label;
     PetscCall(DMConvert(dm, DMPLEX, &plex));
@@ -5812,26 +5812,26 @@ PetscErrorCode DMGetCellDS(DM dm, PetscInt point, PetscDS *ds, PetscDS *dsIn)
 
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (ds) PetscAssertPointer(ds, 3);
-  if (dsIn) PetscAssertPointer(dsIn, 4);
+  if (ds != NULL) PetscAssertPointer(ds, 3);
+  if (dsIn != NULL) PetscAssertPointer(dsIn, 4);
   PetscCheck(point >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Mesh point cannot be negative: %" PetscInt_FMT, point);
-  if (ds) *ds = NULL;
-  if (dsIn) *dsIn = NULL;
+  if (ds != NULL) *ds = NULL;
+  if (dsIn != NULL) *dsIn = NULL;
   for (s = 0; s < dm->Nds; ++s) {
     PetscInt val;
 
-    if (!dm->probs[s].label) {
+    if (dm->probs[s].label == NULL) {
       dsDef = dm->probs[s].ds;
     } else {
       PetscCall(DMLabelGetValue(dm->probs[s].label, point, &val));
       if (val >= 0) {
-        if (ds) *ds = dm->probs[s].ds;
-        if (dsIn) *dsIn = dm->probs[s].dsIn;
+        if (ds != NULL) *ds = dm->probs[s].ds;
+        if (dsIn != NULL) *dsIn = dm->probs[s].dsIn;
         break;
       }
     }
   }
-  if (ds && !*ds) *ds = dsDef;
+  if (ds != NULL && *ds == NULL) *ds = dsDef;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5864,25 +5864,25 @@ PetscErrorCode DMGetRegionDS(DM dm, DMLabel label, IS *fields, PetscDS *ds, Pets
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
-  if (fields) {
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (fields != NULL) {
     PetscAssertPointer(fields, 3);
     *fields = NULL;
   }
-  if (ds) {
+  if (ds != NULL) {
     PetscAssertPointer(ds, 4);
     *ds = NULL;
   }
-  if (dsIn) {
+  if (dsIn != NULL) {
     PetscAssertPointer(dsIn, 5);
     *dsIn = NULL;
   }
   for (s = 0; s < Nds; ++s) {
-    if (dm->probs[s].label == label || !dm->probs[s].label) {
-      if (fields) *fields = dm->probs[s].fields;
-      if (ds) *ds = dm->probs[s].ds;
-      if (dsIn) *dsIn = dm->probs[s].dsIn;
-      if (dm->probs[s].label) PetscFunctionReturn(PETSC_SUCCESS);
+    if (dm->probs[s].label == label || dm->probs[s].label == NULL) {
+      if (fields != NULL) *fields = dm->probs[s].fields;
+      if (ds != NULL) *ds = dm->probs[s].ds;
+      if (dsIn != NULL) *dsIn = dm->probs[s].dsIn;
+      if (dm->probs[s].label != NULL) PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -5914,10 +5914,10 @@ PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscD
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
-  if (fields) PetscValidHeaderSpecific(fields, IS_CLASSID, 3);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (fields != NULL) PetscValidHeaderSpecific(fields, IS_CLASSID, 3);
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 4);
-  if (dsIn) PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 5);
+  if (dsIn != NULL) PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 5);
   for (s = 0; s < Nds; ++s) {
     if (dm->probs[s].label == label) {
       PetscCall(PetscObjectReference((PetscObject)ds));
@@ -5934,7 +5934,7 @@ PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscD
   PetscCall(PetscObjectReference((PetscObject)fields));
   PetscCall(PetscObjectReference((PetscObject)ds));
   PetscCall(PetscObjectReference((PetscObject)dsIn));
-  if (!label) {
+  if (label == NULL) {
     /* Put the NULL label at the front, so it is returned as the default */
     for (s = Nds - 1; s >= 0; --s) dm->probs[s + 1] = dm->probs[s];
     Nds = 0;
@@ -5973,19 +5973,19 @@ PetscErrorCode DMGetRegionNumDS(DM dm, PetscInt num, DMLabel *label, IS *fields,
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetNumDS(dm, &Nds));
   PetscCheck((num >= 0) && (num < Nds), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Region number %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", num, Nds);
-  if (label) {
+  if (label != NULL) {
     PetscAssertPointer(label, 3);
     *label = dm->probs[num].label;
   }
-  if (fields) {
+  if (fields != NULL) {
     PetscAssertPointer(fields, 4);
     *fields = dm->probs[num].fields;
   }
-  if (ds) {
+  if (ds != NULL) {
     PetscAssertPointer(ds, 5);
     *ds = dm->probs[num].ds;
   }
-  if (dsIn) {
+  if (dsIn != NULL) {
     PetscAssertPointer(dsIn, 6);
     *dsIn = dm->probs[num].dsIn;
   }
@@ -6015,25 +6015,25 @@ PetscErrorCode DMSetRegionNumDS(DM dm, PetscInt num, DMLabel label, IS fields, P
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 3);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 3);
   PetscCall(DMGetNumDS(dm, &Nds));
   PetscCheck((num >= 0) && (num < Nds), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Region number %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ")", num, Nds);
   PetscCall(PetscObjectReference((PetscObject)label));
   PetscCall(DMLabelDestroy(&dm->probs[num].label));
   dm->probs[num].label = label;
-  if (fields) {
+  if (fields != NULL) {
     PetscValidHeaderSpecific(fields, IS_CLASSID, 4);
     PetscCall(PetscObjectReference((PetscObject)fields));
     PetscCall(ISDestroy(&dm->probs[num].fields));
     dm->probs[num].fields = fields;
   }
-  if (ds) {
+  if (ds != NULL) {
     PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 5);
     PetscCall(PetscObjectReference((PetscObject)ds));
     PetscCall(PetscDSDestroy(&dm->probs[num].ds));
     dm->probs[num].ds = ds;
   }
-  if (dsIn) {
+  if (dsIn != NULL) {
     PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 6);
     PetscCall(PetscObjectReference((PetscObject)dsIn));
     PetscCall(PetscDSDestroy(&dm->probs[num].dsIn));
@@ -6103,7 +6103,7 @@ PetscErrorCode DMCreateFEDefault(DM dm, PetscInt Nc, const char prefix[], PetscI
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidLogicalCollectiveInt(dm, Nc, 2);
-  if (prefix) PetscAssertPointer(prefix, 3);
+  if (prefix != NULL) PetscAssertPointer(prefix, 3);
   PetscValidLogicalCollectiveInt(dm, qorder, 4);
   PetscAssertPointer(fem, 5);
   PetscCall(DMGetDimension(dm, &dim));
@@ -6141,7 +6141,7 @@ PetscErrorCode DMCreateDS(DM dm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!dm->fields) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm->fields == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(DMGetCoordinateDim(dm, &dE));
   // Create nullspace constructor slots
@@ -6169,7 +6169,7 @@ PetscErrorCode DMCreateDS(DM dm)
       }
     }
 #endif
-    if (!label) {
+    if (label == NULL) {
       ++Ndef;
       continue;
     }
@@ -6180,16 +6180,16 @@ PetscErrorCode DMCreateDS(DM dm)
   }
   /* Create default DS if there are no labels to intersect with */
   PetscCall(DMGetRegionDS(dm, NULL, NULL, &dsDef, NULL));
-  if (!dsDef && Ndef && !Nl) {
+  if (dsDef == NULL && Ndef && !Nl) {
     IS        fields;
     PetscInt *fld, nf;
 
     for (f = 0, nf = 0; f < Nf; ++f)
-      if (!dm->fields[f].label) ++nf;
+      if (dm->fields[f].label == NULL) ++nf;
     PetscCheck(nf, comm, PETSC_ERR_PLIB, "All fields have labels, but we are trying to create a default DS");
     PetscCall(PetscMalloc1(nf, &fld));
     for (f = 0, nf = 0; f < Nf; ++f)
-      if (!dm->fields[f].label) fld[nf++] = f;
+      if (dm->fields[f].label == NULL) fld[nf++] = f;
     PetscCall(ISCreate(PETSC_COMM_SELF, &fields));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)fields, "dm_fields_"));
     PetscCall(ISSetType(fields, ISGENERAL));
@@ -6201,7 +6201,7 @@ PetscErrorCode DMCreateDS(DM dm)
     PetscCall(ISDestroy(&fields));
   }
   PetscCall(DMGetRegionDS(dm, NULL, NULL, &dsDef, NULL));
-  if (dsDef) PetscCall(PetscDSSetCoordinateDimension(dsDef, dE));
+  if (dsDef != NULL) PetscCall(PetscDSSetCoordinateDimension(dsDef, dE));
   /* Intersect labels with default fields */
   if (Ndef && Nl) {
     DM              plex;
@@ -6214,7 +6214,7 @@ PetscErrorCode DMCreateDS(DM dm)
     PetscCall(DMConvert(dm, DMPLEX, &plex));
     PetscCall(DMPlexGetDepth(plex, &depth));
     PetscCall(DMGetStratumIS(plex, "dim", depth, &allcellIS));
-    if (!allcellIS) PetscCall(DMGetStratumIS(plex, "depth", depth, &allcellIS));
+    if (allcellIS == NULL) PetscCall(DMGetStratumIS(plex, "depth", depth, &allcellIS));
     /* TODO This looks like it only works for one label */
     for (l = 0; l < Nl; ++l) {
       DMLabel label = labelSet[l];
@@ -6237,7 +6237,7 @@ PetscErrorCode DMCreateDS(DM dm)
 
     PetscCall(PetscMalloc1(Ndef, &fields));
     for (f = 0; f < Nf; ++f)
-      if (!dm->fields[f].label) fields[nf++] = f;
+      if (dm->fields[f].label == NULL) fields[nf++] = f;
     PetscCall(ISCreate(PETSC_COMM_SELF, &fieldIS));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)fieldIS, "dm_fields_"));
     PetscCall(ISSetType(fieldIS, ISGENERAL));
@@ -6263,10 +6263,10 @@ PetscErrorCode DMCreateDS(DM dm)
 
     PetscCall(PetscDSCreate(PETSC_COMM_SELF, &ds));
     for (f = 0, nf = 0; f < Nf; ++f)
-      if (label == dm->fields[f].label || !dm->fields[f].label) ++nf;
+      if (label == dm->fields[f].label || dm->fields[f].label == NULL) ++nf;
     PetscCall(PetscMalloc1(nf, &fld));
     for (f = 0, nf = 0; f < Nf; ++f)
-      if (label == dm->fields[f].label || !dm->fields[f].label) fld[nf++] = f;
+      if (label == dm->fields[f].label || dm->fields[f].label == NULL) fld[nf++] = f;
     PetscCall(ISCreate(PETSC_COMM_SELF, &fields));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)fields, "dm_fields_"));
     PetscCall(ISSetType(fields, ISGENERAL));
@@ -6297,11 +6297,11 @@ PetscErrorCode DMCreateDS(DM dm)
         PetscCall(PetscDSSetCoordinateDimension(dsIn, dE));
       }
       for (f = 0, nf = 0; f < Nf; ++f) {
-        if (label == dm->fields[f].label || !dm->fields[f].label) {
+        if (label == dm->fields[f].label || dm->fields[f].label == NULL) {
           if (label == dm->fields[f].label) {
             PetscCall(PetscDSSetDiscretization(ds, nf, NULL));
             PetscCall(PetscDSSetCohesive(ds, nf, isCohesive));
-            if (dsIn) {
+            if (dsIn != NULL) {
               PetscCall(PetscDSSetDiscretization(dsIn, nf, NULL));
               PetscCall(PetscDSSetCohesive(dsIn, nf, isCohesive));
             }
@@ -6368,7 +6368,7 @@ PetscErrorCode DMCreateDS(DM dm)
       PetscCall(PetscDSGetNumFields(ds, &Nf));
       for (PetscInt f = 0; f < Nf; ++f) {
         PetscCall(PetscDSSetJetDegree(ds, f, k));
-        if (dsIn) PetscCall(PetscDSSetJetDegree(dsIn, f, k));
+        if (dsIn != NULL) PetscCall(PetscDSSetJetDegree(dsIn, f, k));
       }
     }
   }
@@ -6377,10 +6377,10 @@ PetscErrorCode DMCreateDS(DM dm)
     for (s = 0; s < dm->Nds; ++s) {
       if (dm->setfromoptionscalled == PETSC_TRUE) {
         PetscCall(PetscDSSetFromOptions(dm->probs[s].ds));
-        if (dm->probs[s].dsIn) PetscCall(PetscDSSetFromOptions(dm->probs[s].dsIn));
+        if (dm->probs[s].dsIn != NULL) PetscCall(PetscDSSetFromOptions(dm->probs[s].dsIn));
       }
       PetscCall(PetscDSSetUp(dm->probs[s].ds));
-      if (dm->probs[s].dsIn) PetscCall(PetscDSSetUp(dm->probs[s].dsIn));
+      if (dm->probs[s].dsIn != NULL) PetscCall(PetscDSSetUp(dm->probs[s].dsIn));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -6426,7 +6426,7 @@ PetscErrorCode DMUseTensorOrder(DM dm, PetscBool tensor)
     PetscSection s;
 
     PetscCall(DMGetLocalSection(dm, &s));
-    if (s) PetscCall(PetscSectionResetClosurePermutation(s));
+    if (s != NULL) PetscCall(PetscSectionResetClosurePermutation(s));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -6460,12 +6460,12 @@ PetscErrorCode DMComputeExactSolution(DM dm, PetscReal time, Vec u, Vec u_t)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (u) {
+  if (u != NULL) {
     PetscValidHeaderSpecific(u, VEC_CLASSID, 3);
     PetscCall(DMGetLocalVector(dm, &locu));
     PetscCall(VecSet(locu, 0.));
   }
-  if (u_t) {
+  if (u_t != NULL) {
     PetscValidHeaderSpecific(u_t, VEC_CLASSID, 4);
     PetscCall(DMGetLocalVector(dm, &locu_t));
     PetscCall(VecSet(locu_t, 0.));
@@ -6485,35 +6485,35 @@ PetscErrorCode DMComputeExactSolution(DM dm, PetscReal time, Vec u, Vec u_t)
     PetscCall(ISGetIndices(fieldIS, &fields));
     PetscCall(PetscArrayzero(exacts, Nf));
     PetscCall(PetscArrayzero(ectxs, Nf));
-    if (u) {
+    if (u != NULL) {
       for (PetscInt f = 0; f < dsNf; ++f) PetscCall(PetscDSGetExactSolution(ds, fields[f], &exacts[fields[f]], &ectxs[fields[f]]));
-      if (label) PetscCall(DMProjectFunctionLabelLocal(dm, time, label, 1, &id, 0, NULL, exacts, ectxs, INSERT_ALL_VALUES, locu));
+      if (label != NULL) PetscCall(DMProjectFunctionLabelLocal(dm, time, label, 1, &id, 0, NULL, exacts, ectxs, INSERT_ALL_VALUES, locu));
       else PetscCall(DMProjectFunctionLocal(dm, time, exacts, ectxs, INSERT_ALL_VALUES, locu));
     }
-    if (u_t) {
+    if (u_t != NULL) {
       PetscCall(PetscArrayzero(exacts, Nf));
       PetscCall(PetscArrayzero(ectxs, Nf));
       for (PetscInt f = 0; f < dsNf; ++f) PetscCall(PetscDSGetExactSolutionTimeDerivative(ds, fields[f], &exacts[fields[f]], &ectxs[fields[f]]));
-      if (label) PetscCall(DMProjectFunctionLabelLocal(dm, time, label, 1, &id, 0, NULL, exacts, ectxs, INSERT_ALL_VALUES, locu_t));
+      if (label != NULL) PetscCall(DMProjectFunctionLabelLocal(dm, time, label, 1, &id, 0, NULL, exacts, ectxs, INSERT_ALL_VALUES, locu_t));
       else PetscCall(DMProjectFunctionLocal(dm, time, exacts, ectxs, INSERT_ALL_VALUES, locu_t));
     }
     PetscCall(ISRestoreIndices(fieldIS, &fields));
   }
-  if (u) {
+  if (u != NULL) {
     PetscCall(PetscObjectSetName((PetscObject)u, "Exact Solution"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)u, "exact_"));
   }
-  if (u_t) {
+  if (u_t != NULL) {
     PetscCall(PetscObjectSetName((PetscObject)u, "Exact Solution Time Derivative"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)u_t, "exact_t_"));
   }
   PetscCall(PetscFree2(exacts, ectxs));
-  if (u) {
+  if (u != NULL) {
     PetscCall(DMLocalToGlobalBegin(dm, locu, INSERT_ALL_VALUES, u));
     PetscCall(DMLocalToGlobalEnd(dm, locu, INSERT_ALL_VALUES, u));
     PetscCall(DMRestoreLocalVector(dm, &locu));
   }
-  if (u_t) {
+  if (u_t != NULL) {
     PetscCall(DMLocalToGlobalBegin(dm, locu_t, INSERT_ALL_VALUES, u_t));
     PetscCall(DMLocalToGlobalEnd(dm, locu_t, INSERT_ALL_VALUES, u_t));
     PetscCall(DMRestoreLocalVector(dm, &locu_t));
@@ -6528,7 +6528,7 @@ static PetscErrorCode DMTransferDS_Internal(DM dm, DMLabel label, IS fields, Pet
   PetscFunctionBegin;
   PetscCall(PetscDSCreate(PetscObjectComm((PetscObject)ds), &dsNew));
   PetscCall(PetscDSCopy(ds, minDegree, maxDegree, dm, dsNew));
-  if (dsIn) {
+  if (dsIn != NULL) {
     PetscCall(PetscDSCreate(PetscObjectComm((PetscObject)dsIn), &dsInNew));
     PetscCall(PetscDSCopy(dsIn, minDegree, maxDegree, dm, dsInNew));
   }
@@ -6727,13 +6727,13 @@ PetscErrorCode DMGetOutputDM(DM dm, DM *odm)
   PetscCall(PetscSectionHasConstraints(section, &hasConstraints));
   PetscCall(PetscSectionGetPermutation(section, &perm));
   PetscCall(DMPlexGetIsoperiodicFaceSF(dm, &num_face_sfs, NULL));
-  newDM = hasConstraints == PETSC_TRUE || perm || (num_face_sfs > 0) ? PETSC_TRUE : PETSC_FALSE;
+  newDM = hasConstraints == PETSC_TRUE || perm != NULL || (num_face_sfs > 0) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &newDM, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)dm)));
   if (newDM == PETSC_FALSE) {
     *odm = dm;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!dm->dmBC) {
+  if (dm->dmBC == NULL) {
     PetscSection newSection, gsection;
     PetscSF      sf, sfNatural;
     PetscBool    usePerm = dm->ignorePermOutput == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
@@ -6780,11 +6780,11 @@ PetscErrorCode DMGetOutputSequenceNumber(DM dm, PetscInt *num, PetscReal *val)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (num) {
+  if (num != NULL) {
     PetscAssertPointer(num, 2);
     *num = dm->outputSequenceNum;
   }
-  if (val) {
+  if (val != NULL) {
     PetscAssertPointer(val, 3);
     *val = dm->outputSequenceVal;
   }
@@ -7054,7 +7054,7 @@ PetscErrorCode DMGetLabelValue(DM dm, const char name[], PetscInt point, PetscIn
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscCall(DMGetLabel(dm, name, &label));
-  PetscCheck(label, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No label named %s was found", name);
+  PetscCheck(label != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "No label named %s was found", name);
   PetscCall(DMLabelGetValue(label, point, value));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7084,7 +7084,7 @@ PetscErrorCode DMSetLabelValue(DM dm, const char name[], PetscInt point, PetscIn
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscCall(DMGetLabel(dm, name, &label));
-  if (!label) {
+  if (label == NULL) {
     PetscCall(DMCreateLabel(dm, name));
     PetscCall(DMGetLabel(dm, name, &label));
   }
@@ -7115,7 +7115,7 @@ PetscErrorCode DMClearLabelValue(DM dm, const char name[], PetscInt point, Petsc
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscCall(DMGetLabel(dm, name, &label));
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelClearValue(label, point, value));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7149,7 +7149,7 @@ PetscErrorCode DMGetLabelSize(DM dm, const char name[], PetscInt *size)
   PetscAssertPointer(size, 3);
   PetscCall(DMGetLabel(dm, name, &label));
   *size = 0;
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelGetNumValues(label, size));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7180,7 +7180,7 @@ PetscErrorCode DMGetLabelIdIS(DM dm, const char name[], IS *ids)
   PetscAssertPointer(ids, 3);
   PetscCall(DMGetLabel(dm, name, &label));
   *ids = NULL;
-  if (label) PetscCall(DMLabelGetValueIS(label, ids));
+  if (label != NULL) PetscCall(DMLabelGetValueIS(label, ids));
   else {
     /* returning an empty IS */
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, ids));
@@ -7215,7 +7215,7 @@ PetscErrorCode DMGetStratumSize(DM dm, const char name[], PetscInt value, PetscI
   PetscAssertPointer(size, 4);
   PetscCall(DMGetLabel(dm, name, &label));
   *size = 0;
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelGetStratumSize(label, value, size));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7247,7 +7247,7 @@ PetscErrorCode DMGetStratumIS(DM dm, const char name[], PetscInt value, IS *poin
   PetscAssertPointer(points, 4);
   PetscCall(DMGetLabel(dm, name, &label));
   *points = NULL;
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelGetStratumIS(label, value, points));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7276,7 +7276,7 @@ PetscErrorCode DMSetStratumIS(DM dm, const char name[], PetscInt value, IS point
   PetscAssertPointer(name, 2);
   PetscValidHeaderSpecific(points, IS_CLASSID, 4);
   PetscCall(DMGetLabel(dm, name, &label));
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelSetStratumIS(label, value, points));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7305,7 +7305,7 @@ PetscErrorCode DMClearLabelStratum(DM dm, const char name[], PetscInt value)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscCall(DMGetLabel(dm, name, &label));
-  if (!label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelClearStratum(label, value));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7333,7 +7333,7 @@ PetscErrorCode DMGetNumLabels(DM dm, PetscInt *numLabels)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(numLabels, 2);
-  while (next) {
+  while (next != NULL) {
     ++n;
     next = next->next;
   }
@@ -7368,7 +7368,7 @@ PetscErrorCode DMGetLabelName(DM dm, PetscInt n, const char *name[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 3);
-  while (next) {
+  while (next != NULL) {
     if (l == n) {
       PetscCall(PetscObjectGetName((PetscObject)next->label, name));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -7405,7 +7405,7 @@ PetscErrorCode DMHasLabel(DM dm, const char name[], PetscBool *hasLabel)
   PetscAssertPointer(name, 2);
   PetscAssertPointer(hasLabel, 3);
   *hasLabel = PETSC_FALSE;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)next->label, &lname));
     PetscCall(PetscStrcmp(name, lname, hasLabel));
     if (*hasLabel == PETSC_TRUE) break;
@@ -7450,7 +7450,7 @@ PetscErrorCode DMGetLabel(DM dm, const char name[], DMLabel *label)
   PetscAssertPointer(name, 2);
   PetscAssertPointer(label, 3);
   *label = NULL;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)next->label, &lname));
     PetscCall(PetscStrcmp(name, lname, &hasLabel));
     if (hasLabel == PETSC_TRUE) {
@@ -7486,7 +7486,7 @@ PetscErrorCode DMGetLabelByNum(DM dm, PetscInt n, DMLabel *label)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(label, 3);
-  while (next) {
+  while (next != NULL) {
     if (l == n) {
       *label = next->label;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -7525,7 +7525,7 @@ PetscErrorCode DMAddLabel(DM dm, DMLabel label)
   PetscCall(PetscCalloc1(1, &tmpLabel));
   tmpLabel->label  = label;
   tmpLabel->output = PETSC_TRUE;
-  for (p = &dm->labels; (l = *p); p = &l->next) { }
+  for (p = &dm->labels; ((l = *p) != NULL); p = &l->next) { }
   *p = tmpLabel;
   PetscCall(PetscObjectReference((PetscObject)label));
   PetscCall(PetscStrcmp(lname, "depth", &flg));
@@ -7567,7 +7567,7 @@ PetscErrorCode DMSetLabel(DM dm, DMLabel label)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
   PetscCall(PetscObjectGetName((PetscObject)label, &name));
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)next->label, &lname));
     PetscCall(PetscStrcmp(name, lname, &hasLabel));
     if (hasLabel == PETSC_TRUE) {
@@ -7611,11 +7611,11 @@ PetscErrorCode DMRemoveLabel(DM dm, const char name[], DMLabel *label)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (label) {
+  if (label != NULL) {
     PetscAssertPointer(label, 3);
     *label = NULL;
   }
-  for (pnext = &dm->labels; (link = *pnext); pnext = &link->next) {
+  for (pnext = &dm->labels; ((link = *pnext) != NULL); pnext = &link->next) {
     PetscCall(PetscObjectGetName((PetscObject)link->label, &lname));
     PetscCall(PetscStrcmp(name, lname, &hasLabel));
     if (hasLabel == PETSC_TRUE) {
@@ -7624,7 +7624,7 @@ PetscErrorCode DMRemoveLabel(DM dm, const char name[], DMLabel *label)
       if (hasLabel == PETSC_TRUE) dm->depthLabel = NULL;
       PetscCall(PetscStrcmp(name, "celltype", &hasLabel));
       if (hasLabel == PETSC_TRUE) dm->celltypeLabel = NULL;
-      if (label) *label = link->label;
+      if (label != NULL) *label = link->label;
       else PetscCall(DMLabelDestroy(&link->label));
       PetscCall(PetscFree(link));
       break;
@@ -7660,10 +7660,10 @@ PetscErrorCode DMRemoveLabelBySelf(DM dm, DMLabel *label, PetscBool failNotFound
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(label, 2);
-  if (!*label && failNotFound == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*label == NULL && failNotFound == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*label, DMLABEL_CLASSID, 2);
   PetscValidLogicalCollectiveBool(dm, failNotFound, 3);
-  for (pnext = &dm->labels; (link = *pnext); pnext = &link->next) {
+  for (pnext = &dm->labels; ((link = *pnext) != NULL); pnext = &link->next) {
     if (*label == link->label) {
       hasLabel = PETSC_TRUE;
       *pnext   = link->next; /* Remove from list */
@@ -7704,7 +7704,7 @@ PetscErrorCode DMGetLabelOutput(DM dm, const char name[], PetscBool *output)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscAssertPointer(output, 3);
-  while (next) {
+  while (next != NULL) {
     PetscBool flg;
 
     PetscCall(PetscObjectGetName((PetscObject)next->label, &lname));
@@ -7740,7 +7740,7 @@ PetscErrorCode DMSetLabelOutput(DM dm, const char name[], PetscBool output)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  while (next) {
+  while (next != NULL) {
     PetscBool flg;
 
     PetscCall(PetscObjectGetName((PetscObject)next->label, &lname));
@@ -7787,7 +7787,7 @@ PetscErrorCode DMCopyLabels(DM dmA, DM dmB, PetscCopyMode mode, PetscBool all, D
   PetscValidLogicalCollectiveBool(dmA, all, 4);
   PetscCheck(mode != PETSC_USE_POINTER, PetscObjectComm((PetscObject)dmA), PETSC_ERR_SUP, "PETSC_USE_POINTER not supported for objects");
   if (dmA == dmB) PetscFunctionReturn(PETSC_SUCCESS);
-  for (link = dmA->labels; link; link = link->next) {
+  for (link = dmA->labels; link != NULL; link = link->next) {
     label = link->label;
     PetscCall(PetscObjectGetName((PetscObject)label, &name));
     if (all == PETSC_FALSE) {
@@ -7799,7 +7799,7 @@ PetscErrorCode DMCopyLabels(DM dmA, DM dmB, PetscCopyMode mode, PetscBool all, D
       if (flg == PETSC_TRUE) continue;
     }
     PetscCall(DMGetLabel(dmB, name, &labelOld));
-    if (labelOld) {
+    if (labelOld != NULL) {
       switch (emode) {
       case DM_COPY_LABELS_KEEP:
         continue;
@@ -7870,8 +7870,8 @@ PetscErrorCode DMCompareLabels(DM dm0, DM dm1, PetscBool *equal, char *message[]
   PetscValidHeaderSpecific(dm0, DM_CLASSID, 1);
   PetscValidHeaderSpecific(dm1, DM_CLASSID, 2);
   PetscCheckSameComm(dm0, 1, dm1, 2);
-  if (equal) PetscAssertPointer(equal, 3);
-  if (message) PetscAssertPointer(message, 4);
+  if (equal != NULL) PetscAssertPointer(equal, 3);
+  if (message != NULL) PetscAssertPointer(message, 4);
   PetscCall(PetscObjectGetComm((PetscObject)dm0, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   {
@@ -7893,7 +7893,7 @@ PetscErrorCode DMCompareLabels(DM dm0, DM dm1, PetscBool *equal, char *message[]
     PetscCall(DMGetLabelByNum(dm0, i, &l0));
     PetscCall(PetscObjectGetName((PetscObject)l0, &name));
     PetscCall(DMGetLabel(dm1, name, &l1));
-    if (!l1) {
+    if (l1 == NULL) {
       PetscCall(PetscSNPrintf(msg, sizeof(msg), "Label \"%s\" (#%" PetscInt_FMT " in dm0) not found in dm1", name, i));
       eq = PETSC_FALSE;
       break;
@@ -7906,7 +7906,7 @@ PetscErrorCode DMCompareLabels(DM dm0, DM dm1, PetscBool *equal, char *message[]
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &eq, 1, MPI_C_BOOL, MPI_LAND, comm));
 finish:
   /* If message output arg not set, print to stderr */
-  if (message) {
+  if (message != NULL) {
     *message = NULL;
     if (msg[0]) PetscCall(PetscStrallocpy(msg, message));
   } else {
@@ -7914,7 +7914,7 @@ finish:
     PetscCall(PetscSynchronizedFlush(comm, PETSC_STDERR));
   }
   /* If same output arg not ser and labels are not equal, throw error */
-  if (equal) *equal = eq;
+  if (equal != NULL) *equal = eq;
   else PetscCheck(eq == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "DMLabels are not the same in dm0 and dm1");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -7923,7 +7923,7 @@ PetscErrorCode DMSetLabelValue_Fast(DM dm, DMLabel *label, const char name[], Pe
 {
   PetscFunctionBegin;
   PetscAssertPointer(label, 2);
-  if (!*label) {
+  if (*label == NULL) {
     PetscCall(DMCreateLabel(dm, name));
     PetscCall(DMGetLabel(dm, name, label));
   }
@@ -8138,7 +8138,7 @@ PetscErrorCode DMSetCoarseDM(DM dm, DM cdm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (cdm) PetscValidHeaderSpecific(cdm, DM_CLASSID, 2);
+  if (cdm != NULL) PetscValidHeaderSpecific(cdm, DM_CLASSID, 2);
   if (dm == cdm) cdm = NULL;
   PetscCall(PetscObjectReference((PetscObject)cdm));
   PetscCall(DMDestroy(&dm->coarseMesh));
@@ -8186,7 +8186,7 @@ PetscErrorCode DMSetFineDM(DM dm, DM fdm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (fdm) PetscValidHeaderSpecific(fdm, DM_CLASSID, 2);
+  if (fdm != NULL) PetscValidHeaderSpecific(fdm, DM_CLASSID, 2);
   if (dm == fdm) fdm = NULL;
   PetscCall(PetscObjectReference((PetscObject)fdm));
   PetscCall(DMDestroy(&dm->fineMesh));
@@ -8277,7 +8277,7 @@ PetscErrorCode DMAddBoundary(DM dm, DMBoundaryConditionType type, const char nam
   PetscCheck(!(type & DM_BC_ESSENTIAL) || dm->localSection == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot add an essential boundary condition to a DM after creating its local section");
   PetscCall(DMGetDS(dm, &ds));
   /* Complete label */
-  if (label) {
+  if (label != NULL) {
     PetscObject  obj;
     PetscClassId id;
 
@@ -8287,7 +8287,7 @@ PetscErrorCode DMAddBoundary(DM dm, DMBoundaryConditionType type, const char nam
       DM plex;
 
       PetscCall(DMConvert(dm, DMPLEX, &plex));
-      if (plex) PetscCall(DMPlexLabelComplete(plex, label));
+      if (plex != NULL) PetscCall(DMPlexLabelComplete(plex, label));
       PetscCall(DMDestroy(&plex));
     }
   }
@@ -8356,7 +8356,7 @@ PetscErrorCode DMHasBound(DM dm, PetscBool *hasBound)
 
     PetscCall(PetscDSGetLowerBound(ds, f, &lfunc, NULL));
     PetscCall(PetscDSGetUpperBound(ds, f, &ufunc, NULL));
-    if (lfunc || ufunc) *hasBound = PETSC_TRUE;
+    if (lfunc != NULL || ufunc != NULL) *hasBound = PETSC_TRUE;
   }
 
   PetscCall(PetscDSGetNumBoundary(ds, &numBd));
@@ -8622,7 +8622,7 @@ PetscErrorCode DMProjectFieldLocal(DM dm, PetscReal time, Vec localU, void (**fu
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (localU) PetscValidHeaderSpecific(localU, VEC_CLASSID, 3);
+  if (localU != NULL) PetscValidHeaderSpecific(localU, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(localX, VEC_CLASSID, 6);
   PetscUseTypeMethod(dm, projectfieldlocal, time, localU, funcs, mode, localX);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -8982,7 +8982,7 @@ static PetscErrorCode MatFDColoringApply_AIJDM(Mat J, MatFDColoring coloring, Ve
     Vec x1local;
     DM  dm;
     PetscCall(MatGetDM(J, &dm));
-    PetscCheck(dm, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_INCOMP, "IS_COLORING_LOCAL requires a DM");
+    PetscCheck(dm != NULL, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_INCOMP, "IS_COLORING_LOCAL requires a DM");
     PetscCall(DMGetLocalVector(dm, &x1local));
     PetscCall(DMGlobalToLocalBegin(dm, x1, INSERT_VALUES, x1local));
     PetscCall(DMGlobalToLocalEnd(dm, x1, INSERT_VALUES, x1local));
@@ -9125,7 +9125,7 @@ PetscErrorCode DMGetCompatibility(DM dm1, DM dm2, PetscBool *compatible, PetscBo
   }
 
   /* Pass to the implementation-specific routine, if one exists. */
-  if (dm1->ops->getcompatibility) {
+  if (dm1->ops->getcompatibility != NULL) {
     PetscUseTypeMethod(dm1, getcompatibility, dm2, compatible, set);
     if (*set == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -9135,7 +9135,7 @@ PetscErrorCode DMGetCompatibility(DM dm1, DM dm2, PetscBool *compatible, PetscBo
   PetscCall(DMGetType(dm1, &type));
   PetscCall(DMGetType(dm2, &type2));
   PetscCall(PetscStrcmp(type, type2, &sameType));
-  if (sameType == PETSC_FALSE && dm2->ops->getcompatibility) {
+  if (sameType == PETSC_FALSE && dm2->ops->getcompatibility != NULL) {
     PetscUseTypeMethod(dm2, getcompatibility, dm1, compatible, set); /* Note argument order */
   } else {
     *set = PETSC_FALSE;
@@ -9206,7 +9206,7 @@ PetscErrorCode DMMonitorCancel(DM dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   for (PetscInt m = 0; m < dm->numbermonitors; ++m) {
-    if (dm->monitordestroy[m]) PetscCall((*dm->monitordestroy[m])(&dm->monitorcontext[m]));
+    if (dm->monitordestroy[m] != NULL) PetscCall((*dm->monitordestroy[m])(&dm->monitorcontext[m]));
   }
   dm->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -9259,7 +9259,7 @@ PetscErrorCode DMMonitorSetFromOptions(DM dm, const char name[], const char help
 
     PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
     PetscCall(PetscViewerDestroy(&viewer));
-    if (monitorsetup) PetscCall((*monitorsetup)(dm, vf));
+    if (monitorsetup != NULL) PetscCall((*monitorsetup)(dm, vf));
     PetscCall(DMMonitorSet(dm, monitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -9285,7 +9285,7 @@ PetscErrorCode DMMonitorSetFromOptions(DM dm, const char name[], const char help
 PetscErrorCode DMMonitor(DM dm)
 {
   PetscFunctionBegin;
-  if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   for (PetscInt m = 0; m < dm->numbermonitors; ++m) PetscCall((*dm->monitor[m])(dm, dm->monitorcontext[m]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -9334,17 +9334,17 @@ PetscErrorCode DMComputeError(DM dm, Vec sol, PetscReal errors[], Vec *errorVec)
 
     PetscCall(DMGetRegionNumDS(dm, s, &label, &fieldIS, &ds, NULL));
     PetscCall(PetscDSGetNumFields(ds, &dsNf));
-    if (fieldIS) PetscCall(ISGetIndices(fieldIS, &fields));
+    if (fieldIS != NULL) PetscCall(ISGetIndices(fieldIS, &fields));
     for (f = 0; f < dsNf; ++f) {
       const PetscInt field = fields[f];
       PetscCall(PetscDSGetExactSolution(ds, field, &exactSol[field], &ctxs[field]));
     }
-    if (fieldIS) PetscCall(ISRestoreIndices(fieldIS, &fields));
+    if (fieldIS != NULL) PetscCall(ISRestoreIndices(fieldIS, &fields));
   }
-  for (f = 0; f < Nf; ++f) PetscCheck(exactSol[f], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to calculate error, missing for field %" PetscInt_FMT, f);
+  for (f = 0; f < Nf; ++f) PetscCheck(exactSol[f] != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to calculate error, missing for field %" PetscInt_FMT, f);
   PetscCall(DMGetOutputSequenceNumber(dm, NULL, &time));
-  if (errors) PetscCall(DMComputeL2FieldDiff(dm, time, exactSol, ctxs, sol, errors));
-  if (errorVec) {
+  if (errors != NULL) PetscCall(DMComputeL2FieldDiff(dm, time, exactSol, ctxs, sol, errors));
+  if (errorVec != NULL) {
     DM             edm;
     DMPolytopeType ct;
     PetscBool      simplex;
@@ -9432,7 +9432,7 @@ PetscErrorCode DMGetAuxiliaryVec(DM dm, DMLabel label, PetscInt value, PetscInt 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
   key.label = label;
   key.value = value;
   key.part  = part;
@@ -9465,13 +9465,13 @@ PetscErrorCode DMSetAuxiliaryVec(DM dm, DMLabel label, PetscInt value, PetscInt 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
   key.label = label;
   key.value = value;
   key.part  = part;
   PetscCall(PetscHMapAuxGet(dm->auxData, key, &old));
   PetscCall(PetscObjectReference((PetscObject)aux));
-  if (!aux) PetscCall(PetscHMapAuxDel(dm->auxData, key));
+  if (aux == NULL) PetscCall(PetscHMapAuxDel(dm->auxData, key));
   else PetscCall(PetscHMapAuxSet(dm->auxData, key, aux));
   PetscCall(VecDestroy(&old));
   PetscFunctionReturn(PETSC_SUCCESS);

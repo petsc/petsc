@@ -17,14 +17,14 @@ static PetscErrorCode PCApply_Galerkin(PC pc, Vec x, Vec y)
   PC_Galerkin *jac = (PC_Galerkin *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->R) {
+  if (jac->R != NULL) {
     PetscCall(MatRestrict(jac->R, x, jac->b));
   } else {
     PetscCall(MatRestrict(jac->P, x, jac->b));
   }
   PetscCall(KSPSolve(jac->ksp, jac->b, jac->x));
   PetscCall(KSPCheckSolve(jac->ksp, pc, jac->x));
-  if (jac->P) {
+  if (jac->P != NULL) {
     PetscCall(MatInterpolate(jac->P, jac->x, y));
   } else {
     PetscCall(MatInterpolate(jac->R, jac->x, y));
@@ -39,7 +39,7 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
   Vec         *xx, *yy;
 
   PetscFunctionBegin;
-  if (jac->computeasub) {
+  if (jac->computeasub != NULL) {
     Mat Ap;
     if (pc->setupcalled == PETSC_FALSE) {
       PetscCall((*jac->computeasub)(pc, pc->pmat, NULL, &Ap, jac->computeasub_ctx));
@@ -51,7 +51,7 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
     }
   }
 
-  if (!jac->x) {
+  if (jac->x == NULL) {
     PetscCall(KSPGetOperatorsSet(jac->ksp, &a, NULL));
     PetscCheck(a == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set operator of PCGALERKIN KSP with PCGalerkinGetKSP()/KSPSetOperators()");
     PetscCall(KSPCreateVecs(jac->ksp, 1, &xx, 1, &yy));
@@ -60,7 +60,7 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
     PetscCall(PetscFree(xx));
     PetscCall(PetscFree(yy));
   }
-  PetscCheck(jac->R || jac->P, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set restriction or interpolation of PCGALERKIN with PCGalerkinSetRestriction()/Interpolation()");
+  PetscCheck(jac->R != NULL || jac->P != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set restriction or interpolation of PCGALERKIN with PCGalerkinSetRestriction()/Interpolation()");
   /* should check here that sizes of R/P match size of a */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -281,7 +281,7 @@ static PetscErrorCode PCSetFromOptions_Galerkin(PC pc, PetscOptionItems PetscOpt
   }
 
   PetscOptionsHeadBegin(PetscOptionsObject, "Galerkin options");
-  if (jac->ksp) PetscCall(KSPSetFromOptions(jac->ksp));
+  if (jac->ksp != NULL) PetscCall(KSPSetFromOptions(jac->ksp));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

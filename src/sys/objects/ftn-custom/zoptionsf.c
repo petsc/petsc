@@ -59,7 +59,7 @@ PETSC_EXTERN void petscoptionsbegin_(MPI_Fint *fcomm, char *prefix, char *mess, 
   FIXCHAR(prefix, lenprefix, cprefix);
   FIXCHAR(mess, lenmess, cmess);
   FIXCHAR(sec, lensec, csec);
-  if (PetscOptionsObject) {
+  if (PetscOptionsObject != NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -76,7 +76,7 @@ PETSC_EXTERN void petscoptionsbegin_(MPI_Fint *fcomm, char *prefix, char *mess, 
 
 PETSC_EXTERN void petscoptionsend_(PetscErrorCode *ierr)
 {
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -92,7 +92,7 @@ PETSC_EXTERN void petscoptionsbool_(char *opt, char *text, char *man, PetscBool 
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -111,7 +111,7 @@ PETSC_EXTERN void petscoptionsbool3_(char *opt, char *text, char *man, PetscBool
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -131,7 +131,7 @@ PETSC_EXTERN void petscoptionsboolarray_(char *opt, char *text, char *man, Petsc
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -152,7 +152,7 @@ PETSC_EXTERN void petscoptionsenumprivate_(char *opt, char *text, char *man, con
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -172,7 +172,7 @@ PETSC_EXTERN void petscoptionsint_(char *opt, char *text, char *man, PetscInt *c
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -191,7 +191,7 @@ PETSC_EXTERN void petscoptionsintarray_(char *opt, char *text, char *man, PetscI
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -210,7 +210,7 @@ PETSC_EXTERN void petscoptionsreal_(char *opt, char *text, char *man, PetscReal 
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -229,7 +229,7 @@ PETSC_EXTERN void petscoptionsrealarray_(char *opt, char *text, char *man, Petsc
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -248,7 +248,7 @@ PETSC_EXTERN void petscoptionsscalar_(char *opt, char *text, char *man, PetscSca
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -267,7 +267,7 @@ PETSC_EXTERN void petscoptionsscalararray_(char *opt, char *text, char *man, Pet
   FIXCHAR(opt, lenopt, copt);
   FIXCHAR(text, lentext, ctext);
   FIXCHAR(man, lenman, cman);
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }
@@ -289,7 +289,7 @@ PETSC_EXTERN void petscoptionsstring_(char *opt, char *text, char *man, char *cu
   FIXCHAR(man, lenman, cman);
   FIXCHAR(currentvalue, lencurrent, ccurrent);
 
-  if (!PetscOptionsObject) {
+  if (PetscOptionsObject == NULL) {
     *ierr = PETSC_ERR_ARG_WRONGSTATE;
     return;
   }

@@ -251,7 +251,7 @@ static PetscErrorCode ADMMInternalHessianUpdate(Mat H, Mat Constraint, PetscBool
     break;
   case TAO_ADMM_UPDATE_ADAPTIVE:
   case TAO_ADMM_UPDATE_ADAPTIVE_RELAXED:
-    if (H && (am->muold != am->mu)) {
+    if (H != NULL && (am->muold != am->mu)) {
       if (Identity == PETSC_FALSE) {
         PetscCall(MatAXPY(H, am->mu - am->muold, Constraint, DIFFERENT_NONZERO_PATTERN));
       } else {
@@ -343,14 +343,14 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
 
   PetscFunctionBegin;
   if (am->regswitch != TAO_ADMM_REGULARIZER_SOFT_THRESH) {
-    PetscCheck(am->subsolverX->ops->computejacobianequality, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoADMMSetMisfitConstraintJacobian() first");
-    PetscCheck(am->subsolverZ->ops->computejacobianequality, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoADMMSetRegularizerConstraintJacobian() first");
+    PetscCheck(am->subsolverX->ops->computejacobianequality != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoADMMSetMisfitConstraintJacobian() first");
+    PetscCheck(am->subsolverZ->ops->computejacobianequality != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoADMMSetRegularizerConstraintJacobian() first");
     if (am->constraint != NULL) PetscCall(VecNorm(am->constraint, NORM_2, &am->const_norm));
   }
   tempL = am->workLeft;
   PetscCall(VecGetSize(tempL, &N));
 
-  if (am->Hx && am->ops->misfithess) PetscCall(TaoSetHessian(am->subsolverX, am->Hx, am->Hx, SubHessianUpdate, tao));
+  if (am->Hx != NULL && am->ops->misfithess != NULL) PetscCall(TaoSetHessian(am->subsolverX, am->Hx, am->Hx, SubHessianUpdate, tao));
 
   if (am->zJI == PETSC_FALSE) {
     /* Currently, B is assumed to be a linear system, i.e., not getting updated*/
@@ -373,13 +373,13 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
       /* Soft Threshold. */
       break;
     }
-    if (am->ops->regobjgrad) PetscCall(TaoSetObjectiveAndGradient(am->subsolverZ, NULL, RegObjGradUpdate, tao));
-    if (am->Hz && am->ops->reghess) PetscCall(TaoSetHessian(am->subsolverZ, am->Hz, am->Hzpre, RegHessianUpdate, tao));
+    if (am->ops->regobjgrad != NULL) PetscCall(TaoSetObjectiveAndGradient(am->subsolverZ, NULL, RegObjGradUpdate, tao));
+    if (am->Hz != NULL && am->ops->reghess != NULL) PetscCall(TaoSetHessian(am->subsolverZ, am->Hz, am->Hzpre, RegHessianUpdate, tao));
   }
 
   switch (am->update) {
   case TAO_ADMM_UPDATE_BASIC:
-    if (am->subsolverX->hessian) {
+    if (am->subsolverX->hessian != NULL) {
       /* In basic case, Hessian does not get updated w.r.t. to spectral penalty
        * Here, when A is set, i.e., am->xJI, add mu*ATA to Hessian*/
       if (am->xJI == PETSC_FALSE) {
@@ -388,7 +388,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
         PetscCall(MatShift(am->subsolverX->hessian, am->mu));
       }
     }
-    if (am->subsolverZ->hessian && am->regswitch == TAO_ADMM_REGULARIZER_USER) {
+    if (am->subsolverZ->hessian != NULL && am->regswitch == TAO_ADMM_REGULARIZER_USER) {
       if (am->regswitch == TAO_ADMM_REGULARIZER_USER && am->zJI == PETSC_FALSE) {
         PetscCall(MatAXPY(am->subsolverZ->hessian, am->mu, am->BTB, DIFFERENT_NONZERO_PATTERN));
       } else {
@@ -445,7 +445,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
       if (tao->niter == 0) {
         PetscCall(VecCopy(am->y, am->y0));
         PetscCall(VecWAXPY(am->residual, 1., am->Ax, am->Bzold));
-        if (am->constraint) PetscCall(VecAXPY(am->residual, -1., am->constraint));
+        if (am->constraint != NULL) PetscCall(VecAXPY(am->residual, -1., am->constraint));
         PetscCall(VecWAXPY(am->yhatold, -am->mu, am->residual, am->yold));
         PetscCall(VecCopy(am->Ax, am->Axold));
         PetscCall(VecCopy(am->Bz, am->Bz0));
@@ -453,7 +453,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
       } else if (tao->niter % am->T == 1) {
         /* we have compute Bzold in a previous iteration, and we computed Ax above */
         PetscCall(VecWAXPY(am->residual, 1., am->Ax, am->Bzold));
-        if (am->constraint) PetscCall(VecAXPY(am->residual, -1., am->constraint));
+        if (am->constraint != NULL) PetscCall(VecAXPY(am->residual, -1., am->constraint));
         PetscCall(VecWAXPY(am->yhat, -am->mu, am->residual, am->yold));
         PetscCall(AdaptiveADMMPenaltyUpdate(tao));
         PetscCall(VecCopy(am->Ax, am->Axold));
@@ -543,14 +543,14 @@ static PetscErrorCode TaoSetUp_ADMM(Tao tao)
   PetscCall(VecGetLocalSize(tao->solution, &n));
   PetscCall(VecGetSize(tao->solution, &N));
   /* If Jacobian is given as NULL, it means Jacobian is identity matrix with size of solution vector */
-  if (!am->JB) {
+  if (am->JB == NULL) {
     am->zJI = PETSC_TRUE;
     PetscCall(MatCreateShell(PetscObjectComm((PetscObject)tao), n, n, PETSC_DETERMINE, PETSC_DETERMINE, NULL, &am->JB));
     PetscCall(MatShellSetOperation(am->JB, MATOP_MULT, (PetscErrorCodeFn *)JacobianIdentityB));
     PetscCall(MatShellSetOperation(am->JB, MATOP_MULT_TRANSPOSE, (PetscErrorCodeFn *)JacobianIdentityB));
     am->JBpre = am->JB;
   }
-  if (!am->JA) {
+  if (am->JA == NULL) {
     am->xJI = PETSC_TRUE;
     PetscCall(MatCreateShell(PetscObjectComm((PetscObject)tao), n, n, PETSC_DETERMINE, PETSC_DETERMINE, NULL, &am->JA));
     PetscCall(MatShellSetOperation(am->JA, MATOP_MULT, (PetscErrorCodeFn *)JacobianIdentity));
@@ -558,24 +558,24 @@ static PetscErrorCode TaoSetUp_ADMM(Tao tao)
     am->JApre = am->JA;
   }
   PetscCall(MatCreateVecs(am->JA, NULL, &am->Ax));
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   PetscCall(TaoSetSolution(am->subsolverX, tao->solution));
-  if (!am->z) PetscCall(VecDuplicate(tao->solution, &am->z));
+  if (am->z == NULL) PetscCall(VecDuplicate(tao->solution, &am->z));
   PetscCall(TaoSetSolution(am->subsolverZ, am->z));
-  if (!am->workLeft) PetscCall(VecDuplicate(tao->solution, &am->workLeft));
-  if (!am->Axold) PetscCall(VecDuplicate(am->Ax, &am->Axold));
-  if (!am->workJacobianRight) PetscCall(VecDuplicate(am->Ax, &am->workJacobianRight));
-  if (!am->workJacobianRight2) PetscCall(VecDuplicate(am->Ax, &am->workJacobianRight2));
-  if (!am->Bz) PetscCall(VecDuplicate(am->Ax, &am->Bz));
-  if (!am->Bzold) PetscCall(VecDuplicate(am->Ax, &am->Bzold));
-  if (!am->Bz0) PetscCall(VecDuplicate(am->Ax, &am->Bz0));
-  if (!am->y) PetscCall(VecDuplicate(am->Ax, &am->y));
-  if (!am->yold) PetscCall(VecDuplicate(am->Ax, &am->yold));
-  if (!am->y0) PetscCall(VecDuplicate(am->Ax, &am->y0));
-  if (!am->yhat) PetscCall(VecDuplicate(am->Ax, &am->yhat));
-  if (!am->yhatold) PetscCall(VecDuplicate(am->Ax, &am->yhatold));
-  if (!am->residual) PetscCall(VecDuplicate(am->Ax, &am->residual));
-  if (!am->constraint) {
+  if (am->workLeft == NULL) PetscCall(VecDuplicate(tao->solution, &am->workLeft));
+  if (am->Axold == NULL) PetscCall(VecDuplicate(am->Ax, &am->Axold));
+  if (am->workJacobianRight == NULL) PetscCall(VecDuplicate(am->Ax, &am->workJacobianRight));
+  if (am->workJacobianRight2 == NULL) PetscCall(VecDuplicate(am->Ax, &am->workJacobianRight2));
+  if (am->Bz == NULL) PetscCall(VecDuplicate(am->Ax, &am->Bz));
+  if (am->Bzold == NULL) PetscCall(VecDuplicate(am->Ax, &am->Bzold));
+  if (am->Bz0 == NULL) PetscCall(VecDuplicate(am->Ax, &am->Bz0));
+  if (am->y == NULL) PetscCall(VecDuplicate(am->Ax, &am->y));
+  if (am->yold == NULL) PetscCall(VecDuplicate(am->Ax, &am->yold));
+  if (am->y0 == NULL) PetscCall(VecDuplicate(am->Ax, &am->y0));
+  if (am->yhat == NULL) PetscCall(VecDuplicate(am->Ax, &am->yhat));
+  if (am->yhatold == NULL) PetscCall(VecDuplicate(am->Ax, &am->yhatold));
+  if (am->residual == NULL) PetscCall(VecDuplicate(am->Ax, &am->residual));
+  if (am->constraint == NULL) {
     am->constraint = NULL;
   } else {
     PetscCall(VecGetSize(am->constraint, &M));
@@ -618,11 +618,11 @@ static PetscErrorCode TaoDestroy_ADMM(Tao tao)
   PetscCall(MatDestroy(&am->JB));
   if (am->xJI == PETSC_FALSE) PetscCall(MatDestroy(&am->JApre));
   if (am->zJI == PETSC_FALSE) PetscCall(MatDestroy(&am->JBpre));
-  if (am->Hx) {
+  if (am->Hx != NULL) {
     PetscCall(MatDestroy(&am->Hx));
     PetscCall(MatDestroy(&am->Hxpre));
   }
-  if (am->Hz) {
+  if (am->Hz != NULL) {
     PetscCall(MatDestroy(&am->Hz));
     PetscCall(MatDestroy(&am->Hzpre));
   }
@@ -991,23 +991,23 @@ PetscErrorCode TaoADMMSetMisfitConstraintJacobian(Tao tao, Mat J, Mat Jpre, Pets
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) am->misfitjacobianP = ctx;
-  if (func) am->ops->misfitjac = func;
+  if (ctx != NULL) am->misfitjacobianP = ctx;
+  if (func != NULL) am->ops->misfitjac = func;
 
-  if (J) {
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&am->JA));
     am->JA = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&am->JApre));
     am->JApre = Jpre;
@@ -1044,23 +1044,23 @@ PetscErrorCode TaoADMMSetRegularizerConstraintJacobian(Tao tao, Mat J, Mat Jpre,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (J) {
+  if (J != NULL) {
     PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, J, 2);
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscValidHeaderSpecific(Jpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Jpre, 3);
   }
-  if (ctx) am->regjacobianP = ctx;
-  if (func) am->ops->regjac = func;
+  if (ctx != NULL) am->regjacobianP = ctx;
+  if (func != NULL) am->ops->regjac = func;
 
-  if (J) {
+  if (J != NULL) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(MatDestroy(&am->JB));
     am->JB = J;
   }
-  if (Jpre) {
+  if (Jpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     PetscCall(MatDestroy(&am->JBpre));
     am->JBpre = Jpre;
@@ -1130,22 +1130,22 @@ PetscErrorCode TaoADMMSetMisfitHessianRoutine(Tao tao, Mat H, Mat Hpre, PetscErr
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (H) {
+  if (H != NULL) {
     PetscValidHeaderSpecific(H, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, H, 2);
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Hpre, 3);
   }
-  if (ctx) am->misfithessP = ctx;
-  if (func) am->ops->misfithess = func;
-  if (H) {
+  if (ctx != NULL) am->misfithessP = ctx;
+  if (func != NULL) am->ops->misfithess = func;
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)H));
     PetscCall(MatDestroy(&am->Hx));
     am->Hx = H;
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Hpre));
     PetscCall(MatDestroy(&am->Hxpre));
     am->Hxpre = Hpre;
@@ -1215,22 +1215,22 @@ PetscErrorCode TaoADMMSetRegularizerHessianRoutine(Tao tao, Mat H, Mat Hpre, Pet
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (H) {
+  if (H != NULL) {
     PetscValidHeaderSpecific(H, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, H, 2);
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 3);
     PetscCheckSameComm(tao, 1, Hpre, 3);
   }
-  if (ctx) am->reghessP = ctx;
-  if (func) am->ops->reghess = func;
-  if (H) {
+  if (ctx != NULL) am->reghessP = ctx;
+  if (func != NULL) am->ops->reghess = func;
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)H));
     PetscCall(MatDestroy(&am->Hz));
     am->Hz = H;
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Hpre));
     PetscCall(MatDestroy(&am->Hzpre));
     am->Hzpre = Hpre;

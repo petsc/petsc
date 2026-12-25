@@ -59,7 +59,7 @@ PetscErrorCode PetscDrawScalePopup(PetscDraw popup, PetscReal min, PetscReal max
   char        string[32];
 
   PetscFunctionBegin;
-  if (!popup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (popup == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(popup, PETSC_DRAW_CLASSID, 1);
   PetscCall(PetscDrawIsNull(popup, &isnull));
   if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
@@ -173,7 +173,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
   PetscCall(PetscOptionsGetBool(((PetscObject)draw)->options, NULL, "-draw_contour_grid", &ctx.showgrid, NULL));
 
   /* fill up x and y coordinates */
-  if (!xi) {
+  if (xi == NULL) {
     xin = 0;
     PetscCall(PetscMalloc1(ctx.m, &ctx.x));
     h        = 1.0 / (ctx.m - 1);
@@ -181,7 +181,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
     for (i = 1; i < ctx.m; i++) ctx.x[i] = ctx.x[i - 1] + h;
   } else ctx.x = (PetscReal *)xi;
 
-  if (!yi) {
+  if (yi == NULL) {
     yin = 0;
     PetscCall(PetscMalloc1(ctx.n, &ctx.y));
     h        = 1.0 / (ctx.n - 1);

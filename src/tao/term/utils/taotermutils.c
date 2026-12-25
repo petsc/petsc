@@ -37,17 +37,17 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_H_Internal(TaoTe
     PetscCall(TaoTermGetSolutionLayout(term, &sol_layout));
     PetscCall(MatSetLayouts(Htemp, sol_layout, sol_layout));
     PetscCall(TaoTermGetSolutionVecType(term, &sol_vec_type));
-    if (H_mattype) PetscCall(MatSetType(Htemp, H_mattype));
+    if (H_mattype != NULL) PetscCall(MatSetType(Htemp, H_mattype));
     else PetscCall(MatSetVecType(Htemp, sol_vec_type));
     PetscCall(MatSetOption(Htemp, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatSetOption(Htemp, MAT_SYMMETRY_ETERNAL, PETSC_TRUE));
   }
 
-  if (H) {
+  if (H != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Htemp));
     *H = Htemp;
   }
-  if (Hpre && Hpre_is_H == PETSC_TRUE) {
+  if (Hpre != NULL && Hpre_is_H == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)Htemp));
     *Hpre = Htemp;
   }
@@ -72,7 +72,7 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_Hpre_Internal(Ta
     PetscCall(TaoTermGetSolutionLayout(term, &sol_layout));
     PetscCall(MatSetLayouts(Hpretemp, sol_layout, sol_layout));
     PetscCall(TaoTermGetSolutionVecType(term, &sol_vec_type));
-    if (Hpre_mattype) PetscCall(MatSetType(Hpretemp, Hpre_mattype));
+    if (Hpre_mattype != NULL) PetscCall(MatSetType(Hpretemp, Hpre_mattype));
     else PetscCall(MatSetVecType(Hpretemp, sol_vec_type));
     PetscCall(MatSetOption(Hpretemp, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatSetOption(Hpretemp, MAT_SYMMETRY_ETERNAL, PETSC_TRUE));

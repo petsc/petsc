@@ -237,7 +237,7 @@ PetscErrorCode MatIncreaseOverlap_MPIBAIJ_Once(Mat C, PetscInt imax, IS is[])
   PetscCall(PetscMalloc1(nrqr, &xdata));
   PetscCall(PetscMalloc1(nrqr, &isz1));
   PetscCall(MatIncreaseOverlap_MPIBAIJ_Receive(C, nrqr, rbuf, xdata, isz1));
-  if (rbuf) {
+  if (rbuf != NULL) {
     PetscCall(PetscFree(rbuf[0]));
     PetscCall(PetscFree(rbuf));
   }
@@ -308,7 +308,7 @@ PetscErrorCode MatIncreaseOverlap_MPIBAIJ_Once(Mat C, PetscInt imax, IS is[])
   PetscCall(PetscFree(olengths2));
 
   PetscCall(PetscFree(pa));
-  if (rbuf2) {
+  if (rbuf2 != NULL) {
     PetscCall(PetscFree(rbuf2[0]));
     PetscCall(PetscFree(rbuf2));
   }
@@ -317,7 +317,7 @@ PetscErrorCode MatIncreaseOverlap_MPIBAIJ_Once(Mat C, PetscInt imax, IS is[])
   PetscCall(PetscFree(s_waits2));
   PetscCall(PetscFree(r_waits2));
   PetscCall(PetscFree5(table, data, isz, d_p, t_p));
-  if (xdata) {
+  if (xdata != NULL) {
     PetscCall(PetscFree(xdata[0]));
     PetscCall(PetscFree(xdata));
   }
@@ -583,7 +583,7 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_Private(Mat C, PetscInt ismax, const
     } else { /* (*submat)[0] is a dummy matrix */
       smat = (Mat_SubSppt *)(*submat)[0]->data;
     }
-    PetscCheck(smat, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "MatCreateSubMatrices(...,MAT_REUSE_MATRIX,...) requires submat");
+    PetscCheck(smat != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "MatCreateSubMatrices(...,MAT_REUSE_MATRIX,...) requires submat");
     nstages = smat->nstages;
   }
 
@@ -730,7 +730,7 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
     }
 
     if (!ismax) { /* Get dummy submatrices and retrieve struct submatis1 */
-      PetscCheck(submats[0], PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats are null, cannot reuse");
+      PetscCheck(submats[0] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "submats are null, cannot reuse");
       smat_i = (Mat_SubSppt *)submats[0]->data;
 
       nrqs        = smat_i->nrqs;
@@ -1218,7 +1218,7 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
 
     if (ismax) PetscCall(PetscFree(lens[0]));
     PetscCall(PetscFree(lens));
-    if (sbuf_aj) {
+    if (sbuf_aj != NULL) {
       PetscCall(PetscFree(sbuf_aj[0]));
       PetscCall(PetscFree(sbuf_aj));
     }
@@ -1522,7 +1522,7 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
   PetscCall(PetscFree5(row2proc, cmap, rmap, allcolumns, allrows));
 
   if (C->structure_only == PETSC_FALSE) {
-    if (sbuf_aa) {
+    if (sbuf_aa != NULL) {
       PetscCall(PetscFree(sbuf_aa[0]));
       PetscCall(PetscFree(sbuf_aa));
     }

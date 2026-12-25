@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, 0, NULL, &dmDist));
-    if (dmDist) {
+    if (dmDist != NULL) {
       PetscCall(DMDestroy(&dm));
       dm = dmDist;
     }

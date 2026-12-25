@@ -122,8 +122,8 @@ static PetscErrorCode KSPReset_LCD(KSP ksp)
   KSP_LCD *lcd = (KSP_LCD *)ksp->data;
 
   PetscFunctionBegin;
-  if (lcd->P) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->P));
-  if (lcd->Q) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->Q));
+  if (lcd->P != NULL) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->P));
+  if (lcd->Q != NULL) PetscCall(VecDestroyVecs(lcd->restart + 1, &lcd->Q));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

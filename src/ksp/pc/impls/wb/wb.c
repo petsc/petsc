@@ -702,10 +702,10 @@ static PetscErrorCode PCSetUp_Exotic(PC pc)
   Mat        A;
   PC_MG     *mg    = (PC_MG *)pc->data;
   PC_Exotic *ex    = (PC_Exotic *)mg->innerctx;
-  MatReuse   reuse = ex->P ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
+  MatReuse   reuse = ex->P != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
 
   PetscFunctionBegin;
-  PetscCheck(pc->dm, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Need to call PCSetDM() before using this PC");
+  PetscCheck(pc->dm != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Need to call PCSetDM() before using this PC");
   PetscCall(PCGetOperators(pc, NULL, &A));
   PetscCheck(ex->type == PC_EXOTIC_FACE || ex->type == PC_EXOTIC_WIREBASKET, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Unknown exotic coarse space %d", ex->type);
   if (ex->type == PC_EXOTIC_FACE) {
@@ -778,7 +778,7 @@ static PetscErrorCode PCSetFromOptions_Exotic(PC pc, PetscOptionItems PetscOptio
   if (flg == PETSC_TRUE) PetscCall(PCExoticSetType(pc, mgctype));
   PetscCall(PetscOptionsBool("-pc_exotic_direct_solver", "use direct solver to construct interpolation", "None", ctx->directSolve, &ctx->directSolve, NULL));
   if (ctx->directSolve == PETSC_FALSE) {
-    if (!ctx->ksp) {
+    if (ctx->ksp == NULL) {
       const char *prefix;
       PetscCall(KSPCreate(PETSC_COMM_SELF, &ctx->ksp));
       PetscCall(KSPSetNestLevel(ctx->ksp, pc->kspnestlevel));

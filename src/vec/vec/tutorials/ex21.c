@@ -23,7 +23,7 @@ PETSC_INTERN void vecgetarraymystruct_(Vec *x, F90Array1d *ptr, int *ierr PETSC_
 {
   PetscScalar *fa;
   PetscInt     len, one = 1;
-  if (!ptr) {
+  if (ptr == NULL) {
     *ierr = PetscError(((PetscObject)*x)->comm, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_BADPTR, PETSC_ERROR_INITIAL, "ptr==NULL");
     return;
   }

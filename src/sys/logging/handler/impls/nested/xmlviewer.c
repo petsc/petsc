@@ -16,7 +16,7 @@ static PetscErrorCode PetscViewerXMLStartSection(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
+  if (desc == NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>\n", 2 * XMLSectionDepth, "", name));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">\n", 2 * XMLSectionDepth, "", name, desc));
@@ -71,7 +71,7 @@ static PetscErrorCode PetscViewerXMLPutString(PetscViewer viewer, const char *na
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
+  if (desc == NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%s</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%s</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
@@ -87,7 +87,7 @@ static PetscErrorCode PetscViewerXMLPutInt(PetscViewer viewer, const char *name,
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (!desc) {
+  if (desc == NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%d</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%d</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));

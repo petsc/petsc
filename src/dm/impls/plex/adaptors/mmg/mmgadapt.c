@@ -36,12 +36,12 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(MmgCitation, &MmgCite));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-  if (bdLabel) {
+  if (bdLabel != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)bdLabel, &bdLabelName));
     PetscCall(PetscStrcmp(bdLabelName, bdName, &flg));
     PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
   }
-  if (rgLabel) {
+  if (rgLabel != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)rgLabel, &rgLabelName));
     PetscCall(PetscStrcmp(rgLabelName, rgName, &flg));
     PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for element tags", rgLabelName);
@@ -83,7 +83,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   PetscCall(DMDestroy(&udm));
 
   /* Get face tags */
-  if (!bdLabel) {
+  if (bdLabel == NULL) {
     flg = PETSC_TRUE;
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, bdName, &bdLabel));
     PetscCall(DMPlexMarkBoundaryFaces(dm, 1, bdLabel));
@@ -122,7 +122,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
 
   /* Get cell tags */
   PetscCall(PetscCalloc2(numVertices, &verTags, numCells, &cellTags));
-  if (rgLabel) {
+  if (rgLabel != NULL) {
     for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelGetValue(rgLabel, c, &cellTags[c]));
   }
 
@@ -272,8 +272,8 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   PetscCall(PetscFree4(facesNew, faceTagsNew, ridges, requiredFaces));
 
   /* Rebuild cell labels */
-  PetscCall(DMCreateLabel(*dmNew, rgLabel ? rgLabelName : rgName));
-  PetscCall(DMGetLabel(*dmNew, rgLabel ? rgLabelName : rgName, &rgLabelNew));
+  PetscCall(DMCreateLabel(*dmNew, rgLabel != NULL ? rgLabelName : rgName));
+  PetscCall(DMGetLabel(*dmNew, rgLabel != NULL ? rgLabelName : rgName, &rgLabelNew));
   for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelSetValue(rgLabelNew, c, cellTagsNew[c - cStart]));
   PetscCall(PetscFree3(cellsNew, cellTagsNew, requiredCells));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -192,7 +192,7 @@ PetscErrorCode VecMin_SeqKokkos(Vec xin, PetscInt *p, PetscReal *val)
     },
     Kokkos::MinFirstLoc<PetscReal, PetscInt>(result)));
   *val = result.val;
-  if (p) *p = result.loc;
+  if (p != nullptr) *p = result.loc;
   PetscCall(VecRestoreKokkosView(xin, &xv));
   PetscCall(PetscLogGpuTimeEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -216,7 +216,7 @@ PetscErrorCode VecMax_SeqKokkos(Vec xin, PetscInt *p, PetscReal *val)
     },
     Kokkos::MaxFirstLoc<PetscReal, PetscInt>(result)));
   *val = result.val;
-  if (p) *p = result.loc;
+  if (p != nullptr) *p = result.loc;
   PetscCall(VecRestoreKokkosView(xin, &xv));
   PetscCall(PetscLogGpuTimeEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -620,7 +620,7 @@ static PetscErrorCode VecMultiDot_SeqKokkos_GEMV(PetscBool conjugate, Vec xin, P
     // found m vectors yin[i..j) with a stride lda at address yarray
     m = j - i;
     if (m > 1) {
-      if (!z_d) {
+      if (z_d == nullptr) {
         if (nv > PetscScalarPoolSize) { // rare case
           PetscScalarPoolSize = nv;
           PetscCallCXX(PetscScalarPool = static_cast<PetscScalar *>(Kokkos::kokkos_realloc(PetscScalarPool, PetscScalarPoolSize)));
@@ -926,7 +926,7 @@ PetscErrorCode VecMAXPY_SeqKokkos_GEMV(Vec yin, PetscInt nv, const PetscScalar *
 
     m = j - i;
     if (m > 1) {
-      if (!a_d) {
+      if (a_d == nullptr) {
         if (nv > PetscScalarPoolSize) { // rare case
           PetscScalarPoolSize = nv;
           PetscCallCXX(PetscScalarPool = static_cast<PetscScalar *>(Kokkos::kokkos_realloc(PetscScalarPool, PetscScalarPoolSize)));
@@ -1255,15 +1255,15 @@ PetscErrorCode VecErrorWeightedNorms_SeqKokkos(Vec U, Vec Y, Vec E, NormType wno
   PetscCall(VecGetLocalSize(U, &n));
   PetscCall(VecGetKokkosView(U, &u));
   PetscCall(VecGetKokkosView(Y, &y));
-  if (E) {
+  if (E != nullptr) {
     PetscCall(VecGetKokkosView(E, &erra));
     has_E = PETSC_TRUE;
   }
-  if (vatol) {
+  if (vatol != nullptr) {
     PetscCall(VecGetKokkosView(vatol, &atola));
     has_atol = PETSC_TRUE;
   }
-  if (vrtol) {
+  if (vrtol != nullptr) {
     PetscCall(VecGetKokkosView(vrtol, &rtola));
     has_rtol = PETSC_TRUE;
   }
@@ -1337,9 +1337,9 @@ PetscErrorCode VecErrorWeightedNorms_SeqKokkos(Vec U, Vec Y, Vec E, NormType wno
   *norma_loc = na_loc;
   *normr_loc = nr_loc;
 
-  if (E) PetscCall(VecRestoreKokkosView(E, &erra));
-  if (vatol) PetscCall(VecRestoreKokkosView(vatol, &atola));
-  if (vrtol) PetscCall(VecRestoreKokkosView(vrtol, &rtola));
+  if (E != nullptr) PetscCall(VecRestoreKokkosView(E, &erra));
+  if (vatol != nullptr) PetscCall(VecRestoreKokkosView(vatol, &atola));
+  if (vrtol != nullptr) PetscCall(VecRestoreKokkosView(vrtol, &rtola));
   PetscCall(VecRestoreKokkosView(U, &u));
   PetscCall(VecRestoreKokkosView(Y, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1467,7 +1467,7 @@ PetscErrorCode VecKokkosPlaceArray(Vec v, PetscScalar *a)
   VecErrorIfNotKokkos(v);
   // An array-less vector (see VecCreateSeqKokkosWithArray()) has no host mirror yet. Allocate it now, as
   // VecCreate{Seq,MPI}KokkosWithArray() would have done at creation with a non-NULL darray
-  if (!std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value && !vecseq->array && v->map->n) {
+  if (!std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value && vecseq->array == nullptr && v->map->n) {
     PetscCall(PetscMalloc1(v->map->n, &vecseq->array_allocated));
     vecseq->array = vecseq->array_allocated;
     PetscCallCXX(veckok->v_dual = PetscScalarKokkosDualView(veckok->v_dual.view_device(), PetscScalarKokkosViewHost(vecseq->array, v->map->n)));
@@ -1669,7 +1669,7 @@ PetscErrorCode VecGetArrayAndMemType_SeqKokkos(Vec v, PetscScalar **a, PetscMemT
   /* Always return up-to-date in the default memory space */
   PetscCall(KokkosDualViewSyncDevice(veckok->v_dual, PetscGetKokkosExecutionSpace()));
   *a = veckok->v_dual.view_device().data();
-  if (mtype) *mtype = PETSC_MEMTYPE_KOKKOS; // Could be PETSC_MEMTYPE_HOST when Kokkos was not configured with cuda etc.
+  if (mtype != nullptr) *mtype = PETSC_MEMTYPE_KOKKOS; // Could be PETSC_MEMTYPE_HOST when Kokkos was not configured with cuda etc.
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1692,7 +1692,7 @@ PetscErrorCode VecGetArrayWriteAndMemType_SeqKokkos(Vec v, PetscScalar **a, Pets
   PetscCallCXX(veckok->v_dual.clear_sync_state()); // So that in restore, we can safely modify_device()
   PetscCall(KokkosDualViewSyncDevice(veckok->v_dual, PetscGetKokkosExecutionSpace()));
   *a = veckok->v_dual.view_device().data();
-  if (mtype) *mtype = PETSC_MEMTYPE_KOKKOS; // Could be PETSC_MEMTYPE_HOST when Kokkos was not configured with cuda etc.
+  if (mtype != nullptr) *mtype = PETSC_MEMTYPE_KOKKOS; // Could be PETSC_MEMTYPE_HOST when Kokkos was not configured with cuda etc.
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1772,7 +1772,7 @@ PetscErrorCode VecRestoreSubVector_SeqKokkos(Vec x, IS, Vec *y)
   if (unchanged == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS); /* If y's state has not changed since VecGetSubVector(), we only need to destroy it */
 
   PetscCall(PetscObjectQuery((PetscObject)*y, "VecGetSubVector_Scatter", (PetscObject *)&vscat));
-  if (vscat) {
+  if (vscat != nullptr) {
     PetscCall(VecScatterBegin(vscat, *y, x, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(vscat, *y, x, INSERT_VALUES, SCATTER_REVERSE));
   } else { /* y and x's (host and device) arrays overlap */
@@ -1867,7 +1867,7 @@ static PetscErrorCode VecDestroy_SeqKokkos(Vec v)
   PetscFunctionBegin;
   delete veckok;
   v->spptr = NULL;
-  if (vecseq) PetscCall(VecDestroy_Seq(v));
+  if (vecseq != nullptr) PetscCall(VecDestroy_Seq(v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2000,7 +2000,7 @@ PetscErrorCode VecCreateSeqKokkosWithArray(MPI_Comm comm, PetscInt bs, PetscInt 
   PetscCall(VecSetSizes(w, n, n));
   PetscCall(VecSetBlockSize(w, bs));
   /* Build a VECSEQ, get its harray, and then build Vec_Kokkos along with darray */
-  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || !darray) {
+  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || darray == nullptr) {
     harray = const_cast<PetscScalar *>(darray);  /* With a NULL darray, the vector is array-less until an array is placed */
     PetscCall(VecCreate_Seq_Private(w, harray)); /* Build a sequential vector with harray */
   } else {
@@ -2010,7 +2010,7 @@ PetscErrorCode VecCreateSeqKokkosWithArray(MPI_Comm comm, PetscInt bs, PetscInt 
   PetscCall(PetscObjectChangeTypeName((PetscObject)w, VECSEQKOKKOS)); /* Change it to Kokkos */
   PetscCall(VecCreate_SeqKokkos_Common(w));
   PetscCallCXX(veckok = new Vec_Kokkos{n, harray, const_cast<PetscScalar *>(darray)});
-  if (darray) PetscCallCXX(veckok->v_dual.modify_device()); /* Mark the device is modified */
+  if (darray != nullptr) PetscCallCXX(veckok->v_dual.modify_device()); /* Mark the device is modified */
   w->spptr = static_cast<void *>(veckok);
   *v       = w;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2027,7 +2027,7 @@ PetscErrorCode VecConvert_Seq_SeqKokkos_inplace(Vec v, PetscScalar *array_d)
   PetscCall(PetscLayoutSetUp(v->map));
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECSEQKOKKOS));
   PetscCall(VecCreate_SeqKokkos_Common(v));
-  PetscCheck(!v->spptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
+  PetscCheck(v->spptr == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
   vecseq = static_cast<Vec_Seq *>(v->data);
   PetscCallCXX(v->spptr = new Vec_Kokkos(v->map->n, vecseq->array, array_d));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2039,7 +2039,7 @@ static PetscErrorCode VecCreateSeqKokkosWithLayoutAndArrays_Private(PetscLayout 
   Vec w;
 
   PetscFunctionBegin;
-  if (map->n > 0) PetscCheck(darray, map->comm, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
+  if (map->n > 0) PetscCheck(darray != nullptr, map->comm, PETSC_ERR_ARG_WRONG, "darray cannot be NULL");
 #if defined(KOKKOS_ENABLE_UNIFIED_MEMORY)
   PetscCheck(harray == darray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "harray and darray must be the same");
 #endif
@@ -2196,7 +2196,7 @@ PetscErrorCode VecCreate_SeqKokkos(Vec v)
   PetscCall(VecCreate_Seq_Private(v, v_dual.view_host().data()));
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECSEQKOKKOS));
   PetscCall(VecCreate_SeqKokkos_Common(v));
-  PetscCheck(!v->spptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
+  PetscCheck(v->spptr == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "v->spptr not NULL");
   PetscCallCXX(v->spptr = new Vec_Kokkos(v_dual));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_mdot_use_gemv", &mdot_use_gemv, NULL));

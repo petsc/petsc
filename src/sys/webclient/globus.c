@@ -111,13 +111,13 @@ PetscErrorCode PetscGlobusAuthorize(MPI_Comm comm, char access_token[], size_t t
     PetscCheck(isatty(fileno(PETSC_STDOUT)), PETSC_COMM_SELF, PETSC_ERR_USER, "Requires users input/output");
     PetscCall(PetscPrintf(comm, "Enter globus username:"));
     ptr = fgets(buff, 1024, stdin);
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
     PetscCall(PetscStrlen(buff, &len));
     buff[len - 1] = ':'; /* remove carriage return at end of line */
 
     PetscCall(PetscPrintf(comm, "Enter globus password:"));
     ptr = fgets(buff + len, 1024 - len, stdin);
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
     PetscCall(PetscStrlen(buff, &len));
     buff[len - 1] = '\0'; /* remove carriage return at end of line */
     PetscCall(PetscStrncpy(head, "Authorization: Basic ", sizeof(head)));
@@ -170,7 +170,7 @@ PetscErrorCode PetscGlobusGetTransfers(MPI_Comm comm, const char access_token[],
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token) {
+    if (access_token != NULL) {
       PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
     } else {
       PetscBool set;
@@ -223,7 +223,7 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
 
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token) {
+    if (access_token != NULL) {
       PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
     } else {
       PetscBool set;

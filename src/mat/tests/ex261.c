@@ -56,7 +56,7 @@ static PetscErrorCode InitializeMatrix(Mat A)
   PetscCall(MatSetUp(A));
   PetscCall(MatGetType(A, &mtype));
   PetscCall(PetscStrstr(mtype, "aij", &tmp));
-  if (tmp) {
+  if (tmp != NULL) {
     PetscInt  rows, cols, diag_nnz, offdiag_nnz;
     PetscInt *dnnz, *onnz;
 

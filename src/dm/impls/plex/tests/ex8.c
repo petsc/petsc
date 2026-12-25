@@ -167,11 +167,11 @@ static PetscErrorCode CheckFVMGeometry(DM dm, PetscInt cell, PetscInt spaceDim, 
   PetscInt  d;
 
   PetscFunctionBegin;
-  PetscCall(DMPlexComputeCellGeometryFVM(dm, cell, volEx ? &vol : NULL, centroidEx ? centroid : NULL, normalEx ? normal : NULL));
+  PetscCall(DMPlexComputeCellGeometryFVM(dm, cell, volEx ? &vol : NULL, centroidEx != NULL ? centroid : NULL, normalEx != NULL ? normal : NULL));
   for (d = 0; d < spaceDim; ++d) {
-    if (centroidEx)
+    if (centroidEx != NULL)
       PetscCheck(RelativeError(centroid[d], centroidEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid centroid[%" PetscInt_FMT "]: %g != %g diff %g", cell, d, (double)centroid[d], (double)centroidEx[d], (double)(centroid[d] - centroidEx[d]));
-    if (normalEx) PetscCheck(RelativeError(normal[d], normalEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid normal[%" PetscInt_FMT "]: %g != %g", cell, d, (double)normal[d], (double)normalEx[d]);
+    if (normalEx != NULL) PetscCheck(RelativeError(normal[d], normalEx[d]) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid normal[%" PetscInt_FMT "]: %g != %g", cell, d, (double)normal[d], (double)normalEx[d]);
   }
   if (volEx) PetscCheck(RelativeError(volEx, vol) < tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", Invalid volume = %g != %g diff %g", cell, (double)vol, (double)volEx, (double)(vol - volEx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -215,11 +215,11 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
-  if (v0Ex) PetscCall(CheckFEMGeometry(dm, cell, cdim, v0Ex, JEx, invJEx, detJEx));
-  if (dim == depth && centroidEx) {
+  if (v0Ex != NULL) PetscCall(CheckFEMGeometry(dm, cell, cdim, v0Ex, JEx, invJEx, detJEx));
+  if (dim == depth && centroidEx != NULL) {
     PetscCall(CheckFVMGeometry(dm, cell, cdim, centroidEx, normalEx, volEx));
     PetscCall(CheckGaussLaw(dm, cell));
-    if (faceCentroidEx) {
+    if (faceCentroidEx != NULL) {
       PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
       PetscCall(DMPlexGetCone(dm, cell, &cone));
       for (PetscInt c = 0; c < coneSize; ++c) PetscCall(CheckFVMGeometry(dm, cone[c], dim, &faceCentroidEx[c * dim], &faceNormalEx[c * dim], faceVolEx[c]));
@@ -289,7 +289,7 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
       default:
         SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid coordinate dimension %" PetscInt_FMT, cdim);
       }
-      if (v0Ex) {
+      if (v0Ex != NULL) {
         detJExT = detJEx;
         for (d = 0; d < cdim; ++d) {
           v0ExT[d] = v0Ex[d];
@@ -330,7 +330,7 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
           for (e = 0; e < cdim; ++e) invJExT[d * cdim + e] = rotM[d * cdim + e];
         }
       }
-      if (centroidEx) {
+      if (centroidEx != NULL) {
         volExT = volEx;
         for (d = 0; d < cdim; ++d) {
           centroidExT[d] = centroidEx[d];
@@ -371,11 +371,11 @@ static PetscErrorCode CheckCell(DM dm, PetscInt cell, PetscBool transform, Petsc
       }
 
       PetscCall(ChangeCoordinates(dm, cdim, newCoords));
-      if (v0Ex) PetscCall(CheckFEMGeometry(dm, 0, cdim, v0ExT, JExT, invJExT, detJExT));
-      if (dim == depth && centroidEx) {
+      if (v0Ex != NULL) PetscCall(CheckFEMGeometry(dm, 0, cdim, v0ExT, JExT, invJExT, detJExT));
+      if (dim == depth && centroidEx != NULL) {
         PetscCall(CheckFVMGeometry(dm, cell, cdim, centroidExT, normalExT, volExT));
         PetscCall(CheckGaussLaw(dm, cell));
-        if (faceCentroidEx) {
+        if (faceCentroidEx != NULL) {
           PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
           PetscCall(DMPlexGetCone(dm, cell, &cone));
           for (PetscInt c = 0; c < coneSize; ++c) {
@@ -632,10 +632,10 @@ int main(int argc, char **argv)
       PetscReal *v0       = PetscSafePointerPlusOffset(user.v0, c * dim);
       PetscReal *J        = PetscSafePointerPlusOffset(user.J, c * dim * dim);
       PetscReal *invJ     = PetscSafePointerPlusOffset(user.invJ, c * dim * dim);
-      PetscReal  detJ     = user.detJ ? user.detJ[c] : 0.0;
+      PetscReal  detJ     = user.detJ != NULL ? user.detJ[c] : 0.0;
       PetscReal *centroid = PetscSafePointerPlusOffset(user.centroid, c * dim);
       PetscReal *normal   = PetscSafePointerPlusOffset(user.normal, c * dim);
-      PetscReal  vol      = user.vol ? user.vol[c] : 0.0;
+      PetscReal  vol      = user.vol != NULL ? user.vol[c] : 0.0;
 
       PetscCall(CheckCell(user.dm, c + cStart, PETSC_FALSE, v0, J, invJ, detJ, centroid, normal, vol, NULL, NULL, NULL));
     }
@@ -652,7 +652,7 @@ int main(int argc, char **argv)
 
     PetscCall(DMGetCoordinateDim(user.dm, &dim));
     PetscCall(DMPlexConstructGhostCells(user.dm, NULL, NULL, &gdm));
-    if (gdm) {
+    if (gdm != NULL) {
       PetscCall(DMDestroy(&user.dm));
       user.dm = gdm;
     }

@@ -104,12 +104,12 @@ PetscErrorCode DMDAGetBoundaryType(DM da, PeOp DMBoundaryType *bx, PeOp DMBounda
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (bx) PetscAssertPointer(bx, 2);
-  if (by) PetscAssertPointer(by, 3);
-  if (bz) PetscAssertPointer(bz, 4);
-  if (bx) *bx = dd->bx;
-  if (by) *by = dd->by;
-  if (bz) *bz = dd->bz;
+  if (bx != NULL) PetscAssertPointer(bx, 2);
+  if (by != NULL) PetscAssertPointer(by, 3);
+  if (bz != NULL) PetscAssertPointer(bz, 4);
+  if (bx != NULL) *bx = dd->bx;
+  if (by != NULL) *by = dd->by;
+  if (bz != NULL) *bz = dd->bz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -222,9 +222,9 @@ PetscErrorCode DMDAGetOverlap(DM da, PeOp PetscInt *x, PeOp PetscInt *y, PeOp Pe
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (x) *x = dd->xol;
-  if (y) *y = dd->yol;
-  if (z) *z = dd->zol;
+  if (x != NULL) *x = dd->xol;
+  if (y != NULL) *y = dd->yol;
+  if (z != NULL) *z = dd->zol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -279,7 +279,7 @@ PetscErrorCode DMDAGetNumLocalSubDomains(DM da, PetscInt *Nsub)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (Nsub) *Nsub = dd->Nsub;
+  if (Nsub != NULL) *Nsub = dd->Nsub;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -348,7 +348,7 @@ PetscErrorCode DMDASetOffset(DM da, PetscInt xo, PetscInt yo, PetscInt zo, Petsc
   dd->No = No;
   dd->Po = Po;
 
-  if (da->coordinates[0].dm) PetscCall(DMDASetOffset(da->coordinates[0].dm, xo, yo, zo, Mo, No, Po));
+  if (da->coordinates[0].dm != NULL) PetscCall(DMDASetOffset(da->coordinates[0].dm, xo, yo, zo, Mo, No, Po));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -378,12 +378,12 @@ PetscErrorCode DMDAGetOffset(DM da, PeOp PetscInt *xo, PeOp PetscInt *yo, PeOp P
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (xo) *xo = dd->xo;
-  if (yo) *yo = dd->yo;
-  if (zo) *zo = dd->zo;
-  if (Mo) *Mo = dd->Mo;
-  if (No) *No = dd->No;
-  if (Po) *Po = dd->Po;
+  if (xo != NULL) *xo = dd->xo;
+  if (yo != NULL) *yo = dd->yo;
+  if (zo != NULL) *zo = dd->zo;
+  if (Mo != NULL) *Mo = dd->Mo;
+  if (No != NULL) *No = dd->No;
+  if (Po != NULL) *Po = dd->Po;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -413,12 +413,12 @@ PetscErrorCode DMDAGetNonOverlappingRegion(DM da, PeOp PetscInt *xs, PeOp PetscI
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (xs) *xs = dd->nonxs;
-  if (ys) *ys = dd->nonys;
-  if (zs) *zs = dd->nonzs;
-  if (xm) *xm = dd->nonxm;
-  if (ym) *ym = dd->nonym;
-  if (zm) *zm = dd->nonzm;
+  if (xs != NULL) *xs = dd->nonxs;
+  if (ys != NULL) *ys = dd->nonys;
+  if (zs != NULL) *zs = dd->nonzs;
+  if (xm != NULL) *xm = dd->nonxm;
+  if (ym != NULL) *ym = dd->nonym;
+  if (zm != NULL) *zm = dd->nonzm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -599,22 +599,22 @@ PetscErrorCode DMDASetOwnershipRanges(DM da, const PetscInt lx[], const PetscInt
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
-  if (lx) {
+  if (lx != NULL) {
     PetscCheck(dd->m >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->M, dd->m, lx));
-    if (!dd->lx) PetscCall(PetscMalloc1(dd->m, &dd->lx));
+    if (dd->lx == NULL) PetscCall(PetscMalloc1(dd->m, &dd->lx));
     PetscCall(PetscArraycpy(dd->lx, lx, dd->m));
   }
-  if (ly) {
+  if (ly != NULL) {
     PetscCheck(dd->n >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->N, dd->n, ly));
-    if (!dd->ly) PetscCall(PetscMalloc1(dd->n, &dd->ly));
+    if (dd->ly == NULL) PetscCall(PetscMalloc1(dd->n, &dd->ly));
     PetscCall(PetscArraycpy(dd->ly, ly, dd->n));
   }
-  if (lz) {
+  if (lz != NULL) {
     PetscCheck(dd->p >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->P, dd->p, lz));
-    if (!dd->lz) PetscCall(PetscMalloc1(dd->p, &dd->lz));
+    if (dd->lz == NULL) PetscCall(PetscMalloc1(dd->p, &dd->lz));
     PetscCall(PetscArraycpy(dd->lz, lz, dd->p));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -751,9 +751,9 @@ PetscErrorCode DMDAGetOwnershipRanges(DM da, PeOp const PetscInt *lx[], PeOp con
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (lx) *lx = dd->lx;
-  if (ly) *ly = dd->ly;
-  if (lz) *lz = dd->lz;
+  if (lx != NULL) *lx = dd->lx;
+  if (ly != NULL) *ly = dd->ly;
+  if (lz != NULL) *lz = dd->lz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -823,9 +823,9 @@ PetscErrorCode DMDAGetRefinementFactor(DM da, PeOp PetscInt *refine_x, PeOp Pets
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (refine_x) *refine_x = dd->refine_x;
-  if (refine_y) *refine_y = dd->refine_y;
-  if (refine_z) *refine_z = dd->refine_z;
+  if (refine_x != NULL) *refine_x = dd->refine_x;
+  if (refine_y != NULL) *refine_y = dd->refine_y;
+  if (refine_z != NULL) *refine_z = dd->refine_z;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1086,11 +1086,11 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   dd2->interptype       = dd->interptype;
 
   /* copy fill information if given */
-  if (dd->dfill) {
+  if (dd->dfill != NULL) {
     PetscCall(PetscMalloc1(dd->dfill[dd->w] + dd->w + 1, &dd2->dfill));
     PetscCall(PetscArraycpy(dd2->dfill, dd->dfill, dd->dfill[dd->w] + dd->w + 1));
   }
-  if (dd->ofill) {
+  if (dd->ofill != NULL) {
     PetscCall(PetscMalloc1(dd->ofill[dd->w] + dd->w + 1, &dd2->ofill));
     PetscCall(PetscArraycpy(dd2->ofill, dd->ofill, dd->ofill[dd->w] + dd->w + 1));
   }
@@ -1099,21 +1099,21 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   dd2->coarsen_y = dd2->refine_y = dd->refine_y;
   dd2->coarsen_z = dd2->refine_z = dd->refine_z;
 
-  if (dd->refine_z_hier) {
+  if (dd->refine_z_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_z_hier_n) dd2->refine_z = dd->refine_z_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_z_hier_n) dd2->coarsen_z = dd->refine_z_hier[da->levelup - da->leveldown];
     dd2->refine_z_hier_n = dd->refine_z_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_z_hier_n, &dd2->refine_z_hier));
     PetscCall(PetscArraycpy(dd2->refine_z_hier, dd->refine_z_hier, dd2->refine_z_hier_n));
   }
-  if (dd->refine_y_hier) {
+  if (dd->refine_y_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_y_hier_n) dd2->refine_y = dd->refine_y_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_y_hier_n) dd2->coarsen_y = dd->refine_y_hier[da->levelup - da->leveldown];
     dd2->refine_y_hier_n = dd->refine_y_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_y_hier_n, &dd2->refine_y_hier));
     PetscCall(PetscArraycpy(dd2->refine_y_hier, dd->refine_y_hier, dd2->refine_y_hier_n));
   }
-  if (dd->refine_x_hier) {
+  if (dd->refine_x_hier != NULL) {
     if (da->levelup - da->leveldown + 1 > -1 && da->levelup - da->leveldown + 1 < dd->refine_x_hier_n) dd2->refine_x = dd->refine_x_hier[da->levelup - da->leveldown + 1];
     if (da->levelup - da->leveldown > -1 && da->levelup - da->leveldown < dd->refine_x_hier_n) dd2->coarsen_x = dd->refine_x_hier[da->levelup - da->leveldown];
     dd2->refine_x_hier_n = dd->refine_x_hier_n;
@@ -1134,7 +1134,7 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
 
   /* interpolate coordinates if they are set on the coarse grid */
   PetscCall(DMGetCoordinates(da, &coordsc));
-  if (coordsc) {
+  if (coordsc != NULL) {
     DM  cdaf, cdac;
     Mat II;
 
@@ -1233,11 +1233,11 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   dd2->interptype         = dd->interptype;
 
   /* copy fill information if given */
-  if (dd->dfill) {
+  if (dd->dfill != NULL) {
     PetscCall(PetscMalloc1(dd->dfill[dd->w] + dd->w + 1, &dd2->dfill));
     PetscCall(PetscArraycpy(dd2->dfill, dd->dfill, dd->dfill[dd->w] + dd->w + 1));
   }
-  if (dd->ofill) {
+  if (dd->ofill != NULL) {
     PetscCall(PetscMalloc1(dd->ofill[dd->w] + dd->w + 1, &dd2->ofill));
     PetscCall(PetscArraycpy(dd2->ofill, dd->ofill, dd->ofill[dd->w] + dd->w + 1));
   }
@@ -1246,21 +1246,21 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   dd2->coarsen_y = dd2->refine_y = dd->coarsen_y;
   dd2->coarsen_z = dd2->refine_z = dd->coarsen_z;
 
-  if (dd->refine_z_hier) {
+  if (dd->refine_z_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_z_hier_n) dd2->refine_z = dd->refine_z_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_z_hier_n) dd2->coarsen_z = dd->refine_z_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_z_hier_n = dd->refine_z_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_z_hier_n, &dd2->refine_z_hier));
     PetscCall(PetscArraycpy(dd2->refine_z_hier, dd->refine_z_hier, dd2->refine_z_hier_n));
   }
-  if (dd->refine_y_hier) {
+  if (dd->refine_y_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_y_hier_n) dd2->refine_y = dd->refine_y_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_y_hier_n) dd2->coarsen_y = dd->refine_y_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_y_hier_n = dd->refine_y_hier_n;
     PetscCall(PetscMalloc1(dd2->refine_y_hier_n, &dd2->refine_y_hier));
     PetscCall(PetscArraycpy(dd2->refine_y_hier, dd->refine_y_hier, dd2->refine_y_hier_n));
   }
-  if (dd->refine_x_hier) {
+  if (dd->refine_x_hier != NULL) {
     if (dmf->levelup - dmf->leveldown - 1 > -1 && dmf->levelup - dmf->leveldown - 1 < dd->refine_x_hier_n) dd2->refine_x = dd->refine_x_hier[dmf->levelup - dmf->leveldown - 1];
     if (dmf->levelup - dmf->leveldown - 2 > -1 && dmf->levelup - dmf->leveldown - 2 < dd->refine_x_hier_n) dd2->coarsen_x = dd->refine_x_hier[dmf->levelup - dmf->leveldown - 2];
     dd2->refine_x_hier_n = dd->refine_x_hier_n;
@@ -1281,7 +1281,7 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
 
   /* inject coordinates if they are set on the fine grid */
   PetscCall(DMGetCoordinates(dmf, &coordsf));
-  if (coordsf) {
+  if (coordsf != NULL) {
     DM         cdaf, cdac;
     Mat        inject;
     VecScatter vscat;

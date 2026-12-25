@@ -884,7 +884,7 @@ static PetscErrorCode KSPCGSetUp_GLTR(KSP ksp)
   /* Set work vectors needed by conjugate gradient method and allocate       */
   /* workspace for Lanczos matrix.                                           */
   PetscCall(KSPSetWorkVecs(ksp, 3));
-  if (cg->diag) {
+  if (cg->diag != NULL) {
     PetscCall(PetscArrayzero(cg->diag, max_its));
     PetscCall(PetscArrayzero(cg->offd, max_its));
     PetscCall(PetscArrayzero(cg->alpha, max_its));

@@ -134,7 +134,7 @@ PetscErrorCode FVSample_2WaySplit(FVCtx *ctx, DM da, PetscReal time, Vec U)
   PetscReal      hs, hf;
 
   PetscFunctionBeginUser;
-  PetscCheck(ctx->physics2.sample2, PETSC_COMM_SELF, PETSC_ERR_SUP, "Physics has not provided a sampling function");
+  PetscCheck(ctx->physics2.sample2 != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Physics has not provided a sampling function");
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, U, &u));
@@ -789,13 +789,13 @@ int main(int argc, char *argv[])
 
   /* Choose the limiter from the list of registered limiters */
   PetscCall(PetscFunctionListFind(limiters, lname, &ctx.limit2));
-  PetscCheck(ctx.limit2, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Limiter '%s' not found", lname);
+  PetscCheck(ctx.limit2 != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Limiter '%s' not found", lname);
 
   /* Choose the physics from the list of registered models */
   {
     PetscErrorCode (*r)(FVCtx *);
     PetscCall(PetscFunctionListFind(physics, physname, &r));
-    PetscCheck(r, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Physics '%s' not found", physname);
+    PetscCheck(r != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Physics '%s' not found", physname);
     /* Create the physics, will set the number of fields and their names */
     PetscCall((*r)(&ctx));
   }

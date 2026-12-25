@@ -55,7 +55,7 @@ static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *r
 #else
         if (cols[c] < 0) continue;
 #endif
-        value = values && structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
+        value = values != NULL && structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
         if (ignorezeroentries == PETSC_TRUE && value == 0.0 && addv == ADD_VALUES && rows[r] != cols[c]) continue;
         if (cols[c] >= cStart && cols[c] < cEnd) {
           PetscCall(MatSetValue(a->A, rows[r] - rStart, cols[c] - cStart, value, addv));

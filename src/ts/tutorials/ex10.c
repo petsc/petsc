@@ -116,8 +116,8 @@ static void RDMaterialEnergy_Saha(RD rd, const RDNode *n, PetscScalar *inEm, RDN
     b_t = -b * chi_t + 1.5 * b / chi * chi_t, c = -b, c_t = -b_t;
   QuadraticSolve(a, a_t, b, b_t, c, c_t, &alpha, &alpha_t);      /* Solve Eq 7 for alpha */
   Em = rd->k * T / rd->m_p * (1.5 * (1. + alpha) + alpha * chi); /* Eq 6 */
-  if (inEm) *inEm = Em;
-  if (dEm) {
+  if (inEm != NULL) *inEm = Em;
+  if (dEm != NULL) {
     dEm->E = 0;
     dEm->T = Em / T * T_t + rd->k * T / rd->m_p * (1.5 * alpha_t + alpha_t * chi + alpha * chi_t);
   }
@@ -127,8 +127,8 @@ static void RDMaterialEnergy_Reduced(RD rd, const RDNode *n, PetscScalar *Em, RD
 {
   PetscScalar alpha, alpha_t, T = n->T, T_t = 1., chi = -0.3 / T, chi_t = -chi / T * T_t, a = 1., a_t = 0., b = PetscExpScalar(chi), b_t = b * chi_t, c = -b, c_t = -b_t;
   QuadraticSolve(a, a_t, b, b_t, c, c_t, &alpha, &alpha_t);
-  if (Em) *Em = (1. + alpha) * T + 0.3 * alpha;
-  if (dEm) {
+  if (Em != NULL) *Em = (1. + alpha) * T + 0.3 * alpha;
+  if (dEm != NULL) {
     dEm->E = 0;
     dEm->T = alpha_t * T + (1. + alpha) * T_t + 0.3 * alpha_t;
   }
@@ -155,11 +155,11 @@ static void RDDiffusionCoefficient(RD rd, PetscBool limit, RDNode *n, RDNode *nx
   dxdenom.E = (int)limit * (PetscRealPart(nx->E) < 0 ? -1. : 1.) / n->E;
   dxdenom.T = 0;
   *D_R      = rd->c / denom;
-  if (dD_R) {
+  if (dD_R != NULL) {
     dD_R->E = -rd->c / PetscSqr(denom) * ddenom.E;
     dD_R->T = -rd->c / PetscSqr(denom) * ddenom.T;
   }
-  if (dxD_R) {
+  if (dxD_R != NULL) {
     dxD_R->E = -rd->c / PetscSqr(denom) * dxdenom.E;
     dxD_R->T = -rd->c / PetscSqr(denom) * dxdenom.T;
   }
@@ -192,7 +192,7 @@ static PetscErrorCode RDStateView(RD rd, Vec X, Vec Xdot, Vec F)
 static PetscScalar RDRadiation(RD rd, const RDNode *n, RDNode *dn)
 {
   PetscScalar sigma_p = rd->K_p * rd->rho * PetscPowScalar(n->T, -rd->beta), sigma_p_T = -rd->beta * sigma_p / n->T, tmp = 4. * rd->sigma_b * PetscSqr(PetscSqr(n->T)) / rd->c - n->E, tmp_E = -1., tmp_T = 4. * rd->sigma_b * 4 * n->T * (PetscSqr(n->T)) / rd->c, rad = sigma_p * rd->c * rd->rho * tmp, rad_E = sigma_p * rd->c * rd->rho * tmp_E, rad_T = rd->c * rd->rho * (sigma_p_T * tmp + sigma_p * tmp_T);
-  if (dn) {
+  if (dn != NULL) {
     dn->E = rad_E;
     dn->T = rad_T;
   }
@@ -227,7 +227,7 @@ static PetscScalar RDDiffusion(RD rd, PetscReal hx, const RDNode x[], PetscInt i
   dfluxR[0].T = (0.5 * dD_R.T - ihx * dxD_R.T) * nx_R.E;
   dfluxR[1].T = (0.5 * dD_R.T + ihx * dxD_R.T) * nx_R.E;
 
-  if (d) {
+  if (d != NULL) {
     d[0].E = -ihx * dfluxL[0].E;
     d[0].T = -ihx * dfluxL[0].T;
     d[1].E = ihx * (dfluxR[0].E - dfluxL[1].E);

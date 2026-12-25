@@ -164,7 +164,7 @@ PetscErrorCode KSPMonitorSNESResidual(KSP ksp, PetscInt n, PetscReal rnorm, Pets
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Residual norm %5.3e KSP Residual norm %5.3e\n", n, (double)snorm, (double)rnorm));
   PetscCall(PetscViewerASCIISubtractTab(viewer, tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
@@ -330,7 +330,7 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
       PetscCall(SNESGetSolutionUpdate(snes, &dx));
       PetscCall(VecNorm(dx, NORM_2, &upnorm));
       PetscCall(SNESGetObjective(snes, &objective, NULL));
-      if (objective) {
+      if (objective != NULL) {
         Vec       x;
         PetscReal obj;
 
@@ -585,7 +585,7 @@ PetscErrorCode SNESMonitorRatio(SNES snes, PetscInt its, PetscReal fgnorm, Petsc
   PetscCall(SNESGetConvergenceHistory(snes, &history, NULL, &len));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
-  if (!its || !history || its > len) {
+  if (!its || history == NULL || its > len) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
   } else {
     PetscReal ratio = fgnorm / history[its - 1];
@@ -615,7 +615,7 @@ PetscErrorCode SNESMonitorRatioSetUp(SNES snes, PetscViewerAndFormat *vf)
 
   PetscFunctionBegin;
   PetscCall(SNESGetConvergenceHistory(snes, &history, NULL, NULL));
-  if (!history) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, 100, PETSC_TRUE));
+  if (history == NULL) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, 100, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -655,14 +655,14 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(SNESGetFunction(snes, &r, NULL, NULL));
   PetscCall(VecGetDM(r, &dm));
-  if (!dm) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
+  if (dm == NULL) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
   else {
     PetscSection s, gs;
     PetscInt     Nf;
 
     PetscCall(DMGetLocalSection(dm, &s));
     PetscCall(DMGetGlobalSection(dm, &gs));
-    if (!s || !gs) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
+    if (s == NULL || gs == NULL) PetscCall(SNESMonitorDefault(snes, its, fgnorm, vf));
     PetscCall(PetscSectionGetNumFields(s, &Nf));
     PetscCheck(Nf <= 256, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Do not support %" PetscInt_FMT " fields > 256", Nf);
     PetscCall(PetscSectionVecNorm(s, gs, r, NORM_2, res));
@@ -822,21 +822,21 @@ PetscErrorCode SNESSetWorkVecs(SNES snes, PetscInt nw)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidLogicalCollectiveInt(snes, nw, 2);
-  if (snes->work) PetscCall(VecDestroyVecs(snes->nwork, &snes->work));
+  if (snes->work != NULL) PetscCall(VecDestroyVecs(snes->nwork, &snes->work));
   snes->nwork = nw;
   if (!nw) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(SNESGetDM(snes, &dm));
   if (snes->dmAuto == PETSC_TRUE) {
     PetscCall(DMShellGetGlobalVector(dm, &v));
-    if (!v) v = snes->vec_sol;
-    if (!v) v = snes->vec_func;
-    if (!v) v = snes->vec_rhs;
+    if (v == NULL) v = snes->vec_sol;
+    if (v == NULL) v = snes->vec_func;
+    if (v == NULL) v = snes->vec_rhs;
   } else {
     restore = PETSC_TRUE;
     PetscCall(DMGetGlobalVector(dm, &v));
   }
-  PetscCheck(v, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Vector to be duplicated not found");
+  PetscCheck(v != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Vector to be duplicated not found");
   PetscCall(VecDuplicateVecs(v, snes->nwork, &snes->work));
   if (restore == PETSC_TRUE) PetscCall(DMRestoreGlobalVector(dm, &v));
   PetscFunctionReturn(PETSC_SUCCESS);

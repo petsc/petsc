@@ -30,7 +30,7 @@ PetscErrorCode PetscBarrier(PetscObject obj)
   MPI_Comm comm = PETSC_COMM_WORLD;
 
   PetscFunctionBegin;
-  if (obj) {
+  if (obj != NULL) {
     PetscValidHeader(obj, 1);
     PetscCall(PetscObjectGetComm(obj, &comm));
   }

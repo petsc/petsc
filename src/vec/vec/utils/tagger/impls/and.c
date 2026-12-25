@@ -118,7 +118,7 @@ static PetscErrorCode VecTaggerComputeBoxes_And(VecTagger tagger, Vec vec, Petsc
   PetscCall(PetscFree2(numSubBoxes, subBoxes));
   *numBoxes = nboxes;
   *boxes    = bxs;
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -132,7 +132,7 @@ static PetscErrorCode VecTaggerComputeIS_And(VecTagger tagger, Vec vec, IS *is, 
   PetscFunctionBegin;
   PetscCall(VecTaggerComputeIS_FromBoxes(tagger, vec, is, &boxlisted));
   if (boxlisted == PETSC_TRUE) {
-    if (listed) *listed = PETSC_TRUE;
+    if (listed != NULL) *listed = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(VecTaggerOrGetSubs(tagger, &nsubs, &subs));
@@ -153,7 +153,7 @@ static PetscErrorCode VecTaggerComputeIS_And(VecTagger tagger, Vec vec, IS *is, 
     isectIS = newIsectIS;
   }
   *is = isectIS;
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

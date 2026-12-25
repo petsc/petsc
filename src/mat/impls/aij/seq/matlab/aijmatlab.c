@@ -28,7 +28,7 @@ PETSC_EXTERN PetscErrorCode MatlabEnginePut_SeqAIJ(PetscObject obj, void *mengin
 
   PetscFunctionBegin;
   mat = MatSeqAIJToMatlab((Mat)obj);
-  PetscCheck(mat, PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot create MATLAB matrix");
+  PetscCheck(mat != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot create MATLAB matrix");
   PetscCall(PetscObjectName(obj));
   engPutVariable((Engine *)mengine, obj->name, mat);
   PetscFunctionReturn(PETSC_SUCCESS);

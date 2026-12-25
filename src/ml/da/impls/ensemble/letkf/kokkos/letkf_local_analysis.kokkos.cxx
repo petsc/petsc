@@ -443,7 +443,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
   PetscInt nrows, rstart, rend, i, nnz, total_nnz;
 
   PetscFunctionBegin;
-  PetscCheck(impl->Q, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "impl->Q is not set; PetscDALETKFInstallQ() must run before SetupLocalization");
+  PetscCheck(impl->Q != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "impl->Q is not set; PetscDALETKFInstallQ() must run before SetupLocalization");
   PetscCall(PetscKokkosInitializeCheck());
 
   PetscCall(MatGetOwnershipRange(impl->Q, &rstart, &rend));
@@ -496,7 +496,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
   PetscCallCXX(Kokkos::deep_copy(*d_Q_a, h_Q_a));
 
   /* Store in impl */
-  PetscCheck(!impl->Q_device_i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q_device_i already allocated; PetscDALETKFDestroyLocalization_Kokkos must run before re-setup");
+  PetscCheck(impl->Q_device_i == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q_device_i already allocated; PetscDALETKFDestroyLocalization_Kokkos must run before re-setup");
   impl->Q_device_i = static_cast<void *>(d_Q_i);
   impl->Q_device_j = static_cast<void *>(d_Q_j);
   impl->Q_device_a = static_cast<void *>(d_Q_a);
@@ -513,17 +513,17 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
 PETSC_INTERN PetscErrorCode PetscDALETKFDestroyQDeviceMirrors_Kokkos(PetscDA_LETKF *impl)
 {
   PetscFunctionBegin;
-  if (impl->Q_device_i) {
+  if (impl->Q_device_i != nullptr) {
     using view_1d_int = Kokkos::View<PetscInt *, Kokkos::LayoutLeft>;
     delete static_cast<view_1d_int *>(impl->Q_device_i);
     impl->Q_device_i = NULL;
   }
-  if (impl->Q_device_j) {
+  if (impl->Q_device_j != nullptr) {
     using view_1d_int = Kokkos::View<PetscInt *, Kokkos::LayoutLeft>;
     delete static_cast<view_1d_int *>(impl->Q_device_j);
     impl->Q_device_j = NULL;
   }
-  if (impl->Q_device_a) {
+  if (impl->Q_device_a != nullptr) {
     using view_1d_scalar = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft>;
     delete static_cast<view_1d_scalar *>(impl->Q_device_a);
     impl->Q_device_a = NULL;
@@ -545,7 +545,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyLocalization_Kokkos(PetscDA_LETKF
   PetscCall(PetscDALETKFDestroyQDeviceMirrors_Kokkos(impl));
 
   /* Destroy solver handle and workspace */
-  if (impl->eigen_work) {
+  if (impl->eigen_work != nullptr) {
     EigenWorkspace *work = static_cast<EigenWorkspace *>(impl->eigen_work);
 
 #if defined(KOKKOS_ENABLE_CUDA) || defined(KOKKOS_ENABLE_HIP) || defined(KOKKOS_ENABLE_SYCL)
@@ -557,19 +557,19 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyLocalization_Kokkos(PetscDA_LETKF
     /* Destroy returns ignored: teardown may race with Kokkos/CUDA context shutdown when the
        enclosing PetscDA outlives PetscFinalize() handlers; raising here would mask the real
        teardown order issue. */
-    if (work->syevj_params) cusolverDnDestroySyevjInfo(work->syevj_params);
+    if (work->syevj_params != nullptr) cusolverDnDestroySyevjInfo(work->syevj_params);
   #elif defined(KOKKOS_ENABLE_HIP)
     PetscCallHIP(hipFree(work->d_A_contig));
     PetscCallHIP(hipFree(work->d_W_contig));
     PetscCallHIP(hipFree(work->d_work));
     PetscCallHIP(hipFree(work->d_info));
   #elif defined(KOKKOS_ENABLE_SYCL)
-    if (impl->solver_handle) {
+    if (impl->solver_handle != nullptr) {
       sycl::queue *q = static_cast<sycl::queue *>(impl->solver_handle);
-      if (work->d_A_contig) sycl::free(work->d_A_contig, *q);
-      if (work->d_W_contig) sycl::free(work->d_W_contig, *q);
-      if (work->d_work) sycl::free(work->d_work, *q);
-      if (work->d_info) sycl::free(work->d_info, *q);
+      if (work->d_A_contig != nullptr) sycl::free(work->d_A_contig, *q);
+      if (work->d_W_contig != nullptr) sycl::free(work->d_W_contig, *q);
+      if (work->d_work != nullptr) sycl::free(work->d_work, *q);
+      if (work->d_info != nullptr) sycl::free(work->d_info, *q);
     }
   #endif
 #else
@@ -584,7 +584,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyLocalization_Kokkos(PetscDA_LETKF
     impl->eigen_work = NULL;
   }
 
-  if (impl->solver_handle) {
+  if (impl->solver_handle != nullptr) {
     /* Destroy returns ignored: see comment above on teardown-time race with Kokkos/CUDA
        context shutdown. */
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -702,7 +702,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   /* ===================================================================== */
   /* Step 2.1.2a: Pre-extract Q matrix CSR data for device access        */
   /* ===================================================================== */
-  PetscCheck(impl->Q_device_i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q device views not allocated; PetscDALETKFSetupLocalization_Kokkos must run before LocalAnalysis");
+  PetscCheck(impl->Q_device_i != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q device views not allocated; PetscDALETKFSetupLocalization_Kokkos must run before LocalAnalysis");
   /* Use pre-allocated device views */
   view_1d_int    *d_Q_i = static_cast<view_1d_int *>(impl->Q_device_i);
   view_1d_int    *d_Q_j = static_cast<view_1d_int *>(impl->Q_device_j);
@@ -823,21 +823,21 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
 
   /* OPTIMIZATION: Create device solver handle once, reuse across chunks */
 #if defined(KOKKOS_ENABLE_CUDA)
-  if (impl->solver_handle) device_handle = static_cast<cusolverDnHandle_t>(impl->solver_handle);
+  if (impl->solver_handle != nullptr) device_handle = static_cast<cusolverDnHandle_t>(impl->solver_handle);
   else {
     cusolver_status = cusolverDnCreate(&device_handle);
     PetscCheck(cusolver_status == CUSOLVER_STATUS_SUCCESS, PETSC_COMM_SELF, PETSC_ERR_LIB, "cusolverDnCreate failed");
     impl->solver_handle = static_cast<void *>(device_handle);
   }
 #elif defined(KOKKOS_ENABLE_HIP)
-  if (impl->solver_handle) device_handle = static_cast<rocblas_handle>(impl->solver_handle);
+  if (impl->solver_handle != nullptr) device_handle = static_cast<rocblas_handle>(impl->solver_handle);
   else {
     rocblas_status hip_status = rocblas_create_handle(&device_handle);
     PetscCheck(hip_status == rocblas_status_success, PETSC_COMM_SELF, PETSC_ERR_LIB, "rocblas_create_handle failed");
     impl->solver_handle = static_cast<void *>(device_handle);
   }
 #elif defined(KOKKOS_ENABLE_SYCL)
-  if (impl->solver_handle) device_handle = static_cast<sycl::queue *>(impl->solver_handle);
+  if (impl->solver_handle != nullptr) device_handle = static_cast<sycl::queue *>(impl->solver_handle);
   else {
     PetscCallCXX(device_handle = new sycl::queue(sycl::gpu_selector_v));
     impl->solver_handle = static_cast<void *>(device_handle);
@@ -851,7 +851,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   max_nnz_copy = max_nnz_per_row;
 
   eigen_work = static_cast<EigenWorkspace *>(impl->eigen_work);
-  if (!eigen_work) {
+  if (eigen_work == nullptr) {
     PetscCallCXX(eigen_work = new EigenWorkspace());
     impl->eigen_work = static_cast<void *>(eigen_work);
   }
@@ -864,7 +864,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     PetscCallCUDA(cudaFree(eigen_work->d_info));
     PetscCallCUDA(cudaFree(eigen_work->d_A_contig));
     PetscCallCUDA(cudaFree(eigen_work->d_W_contig));
-    if (eigen_work->syevj_params) cusolverDnDestroySyevjInfo(eigen_work->syevj_params);
+    if (eigen_work->syevj_params != nullptr) cusolverDnDestroySyevjInfo(eigen_work->syevj_params);
     eigen_work->syevj_params = nullptr;
 #elif defined(KOKKOS_ENABLE_HIP)
     PetscCallHIP(hipFree(eigen_work->d_work));
@@ -872,17 +872,17 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     PetscCallHIP(hipFree(eigen_work->d_A_contig));
     PetscCallHIP(hipFree(eigen_work->d_W_contig));
 #elif defined(KOKKOS_ENABLE_SYCL)
-    if (eigen_work->d_work) sycl::free(eigen_work->d_work, *device_handle);
-    if (eigen_work->d_info) sycl::free(eigen_work->d_info, *device_handle);
-    if (eigen_work->d_A_contig) sycl::free(eigen_work->d_A_contig, *device_handle);
-    if (eigen_work->d_W_contig) sycl::free(eigen_work->d_W_contig, *device_handle);
+    if (eigen_work->d_work != nullptr) sycl::free(eigen_work->d_work, *device_handle);
+    if (eigen_work->d_info != nullptr) sycl::free(eigen_work->d_info, *device_handle);
+    if (eigen_work->d_A_contig != nullptr) sycl::free(eigen_work->d_A_contig, *device_handle);
+    if (eigen_work->d_W_contig != nullptr) sycl::free(eigen_work->d_W_contig, *device_handle);
 #endif
 
 #if !defined(KOKKOS_ENABLE_CUDA) && !defined(KOKKOS_ENABLE_HIP) && !defined(KOKKOS_ENABLE_SYCL)
   #if PetscDefined(USE_COMPLEX)
-    if (eigen_work->all_v) PetscCall(PetscFree4(eigen_work->all_v, eigen_work->all_lambda, eigen_work->all_work, eigen_work->all_rwork));
+    if (eigen_work->all_v != nullptr) PetscCall(PetscFree4(eigen_work->all_v, eigen_work->all_lambda, eigen_work->all_work, eigen_work->all_rwork));
   #else
-    if (eigen_work->all_v) PetscCall(PetscFree3(eigen_work->all_v, eigen_work->all_lambda, eigen_work->all_work));
+    if (eigen_work->all_v != nullptr) PetscCall(PetscFree3(eigen_work->all_v, eigen_work->all_lambda, eigen_work->all_work));
   #endif
 #endif
 
@@ -979,7 +979,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       eigen_work->d_A_contig = sycl::malloc_device<PetscScalar>(chunk_size * m * m, *device_handle);
       eigen_work->d_W_contig = sycl::malloc_device<PetscScalar>(chunk_size * m, *device_handle);
       eigen_work->d_info     = nullptr;
-      PetscCheck(eigen_work->d_work && eigen_work->d_A_contig && eigen_work->d_W_contig, PETSC_COMM_SELF, PETSC_ERR_MEM, "SYCL memory allocation failed");
+      PetscCheck(eigen_work->d_work != nullptr && eigen_work->d_A_contig != nullptr && eigen_work->d_W_contig != nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "SYCL memory allocation failed");
     }
   #endif
 #else

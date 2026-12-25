@@ -67,7 +67,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

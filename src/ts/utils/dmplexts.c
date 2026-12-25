@@ -15,7 +15,7 @@ static PetscErrorCode DMTSConvertPlex(DM dm, DM *plex, PetscBool copy)
     PetscCall(PetscObjectReference((PetscObject)dm));
   } else {
     PetscCall(PetscObjectQuery((PetscObject)dm, "dm_plex", (PetscObject *)plex));
-    if (!*plex) {
+    if (*plex == NULL) {
       PetscCall(DMConvert(dm, DMPLEX, plex));
       PetscCall(PetscObjectCompose((PetscObject)dm, "dm_plex", (PetscObject)*plex));
     } else {
@@ -58,7 +58,7 @@ PetscErrorCode DMPlexTSComputeRHSFunctionFVM(DM dm, PetscReal time, Vec locX, Ve
   PetscCall(DMTSConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMPlexGetDepth(plex, &depth));
   PetscCall(DMGetStratumIS(plex, "dim", depth, &cellIS));
-  if (!cellIS) PetscCall(DMGetStratumIS(plex, "depth", depth, &cellIS));
+  if (cellIS == NULL) PetscCall(DMGetStratumIS(plex, "depth", depth, &cellIS));
   PetscCall(DMGetLocalVector(plex, &locF));
   PetscCall(VecZeroEntries(locF));
   PetscCall(DMPlexComputeResidualByKey(plex, key, cellIS, time, locX, NULL, time, locF, ctx));
@@ -94,7 +94,7 @@ PetscErrorCode DMPlexTSComputeBoundary(DM dm, PetscReal time, Vec locX, Vec locX
   PetscFunctionBegin;
   PetscCall(DMTSConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMGetNumFields(plex, &Nf));
-  if (!locX_t) {
+  if (locX_t == NULL) {
     /* This is the RHS part */
     for (PetscInt f = 0; f < Nf; f++) {
       PetscObject  obj;
@@ -150,7 +150,7 @@ PetscErrorCode DMPlexTSComputeIFunctionFEM(DM dm, PetscReal time, Vec locX, Vec 
     key.value = 0;
     key.field = 0;
     key.part  = 0;
-    if (!key.label) {
+    if (key.label == NULL) {
       PetscCall(PetscObjectReference((PetscObject)allcellIS));
       cellIS = allcellIS;
     } else {
@@ -208,7 +208,7 @@ PetscErrorCode DMPlexTSComputeIJacobianFEM(DM dm, PetscReal time, Vec locX, Vec 
     key.value = 0;
     key.field = 0;
     key.part  = 0;
-    if (!key.label) {
+    if (key.label == NULL) {
       PetscCall(PetscObjectReference((PetscObject)allcellIS));
       cellIS = allcellIS;
     } else {
@@ -268,7 +268,7 @@ PetscErrorCode DMPlexTSComputeRHSFunctionFEM(DM dm, PetscReal time, Vec locX, Ve
     key.value = 0;
     key.field = 0;
     key.part  = 100;
-    if (!key.label) {
+    if (key.label == NULL) {
       PetscCall(PetscObjectReference((PetscObject)allcellIS));
       cellIS = allcellIS;
     } else {
@@ -315,7 +315,7 @@ PetscErrorCode DMTSCheckResidual(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
-  if (residual) PetscAssertPointer(residual, 7);
+  if (residual != NULL) PetscAssertPointer(residual, 7);
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
   PetscCall(DMComputeExactSolution(dm, t, u, u_t));
   PetscCall(VecDuplicate(u, &r));
@@ -323,7 +323,7 @@ PetscErrorCode DMTSCheckResidual(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   PetscCall(VecNorm(r, NORM_2, &res));
   if (tol >= 0.0) {
     PetscCheck(res <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Residual %g exceeds tolerance %g", (double)res, (double)tol);
-  } else if (residual) {
+  } else if (residual != NULL) {
     *residual = res;
   } else {
     PetscCall(PetscPrintf(comm, "L_2 Residual: %g\n", (double)res));
@@ -370,8 +370,8 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
-  if (isLinear) PetscAssertPointer(isLinear, 7);
-  if (convRate) PetscAssertPointer(convRate, 8);
+  if (isLinear != NULL) PetscAssertPointer(isLinear, 7);
+  if (convRate != NULL) PetscAssertPointer(convRate, 8);
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
   PetscCall(DMComputeExactSolution(dm, t, u, u_t));
   /* Create and view matrices */
@@ -396,7 +396,7 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   PetscCall(MatViewFromOptions(J, NULL, "-mat_view"));
   /* Check nullspace */
   PetscCall(MatGetNullSpace(J, &nullspace));
-  if (nullspace) {
+  if (nullspace != NULL) {
     PetscBool isNull;
     PetscCall(MatNullSpaceTest(nullspace, J, &isNull));
     PetscCheck(isNull == PETSC_TRUE, comm, PETSC_ERR_PLIB, "The null space calculated for the system operator is invalid.");
@@ -453,9 +453,9 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
     if (v == Nv) isLin = PETSC_TRUE;
     PetscCall(PetscLinearRegression(Nv, hs, es, &slope, &intercept));
     PetscCall(PetscFree3(es, hs, errors));
-    if (isLinear || convRate) {
-      if (isLinear) *isLinear = isLin;
-      if (convRate) *convRate = slope;
+    if (isLinear != NULL || convRate != NULL) {
+      if (isLinear != NULL) *isLinear = isLin;
+      if (convRate != NULL) *convRate = slope;
     } else if (tol >= 0) {
       /* Slope should be about 2 */
       PetscCheck(PetscAbsReal(2 - slope) <= tol, comm, PETSC_ERR_ARG_WRONG, "Taylor approximation convergence rate should be 2, not %0.2f", (double)slope);

@@ -58,7 +58,7 @@ static PetscErrorCode DMView_DA_3d(DM da, PetscViewer viewer)
                                                    info.xs + info.xm, info.ys, info.ys + info.ym, info.zs, info.zs + info.zm));
       PetscCall(DMGetCoordinates(da, &coordinates));
 #if !PetscDefined(USE_COMPLEX)
-      if (coordinates) {
+      if (coordinates != NULL) {
         PetscInt         last;
         const PetscReal *coors;
         PetscCall(VecGetArrayRead(coordinates, &coors));
@@ -332,7 +332,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
      [x, y, or z]s is the first local node number, [x, y, z] is the number of local nodes
   */
 
-  if (!lx) {
+  if (lx == NULL) {
     PetscCall(PetscMalloc1(m, &dd->lx));
     lx = dd->lx;
     for (i = 0; i < m; i++) lx[i] = M / m + ((M % m) > (i % m));
@@ -342,7 +342,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
   for (i = 0; i < (rank % m); i++) xs += lx[i];
   PetscCheck(x >= s || (m <= 1 && bx != DM_BOUNDARY_PERIODIC), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Local x-width of domain x %" PetscInt_FMT " is smaller than stencil width s %" PetscInt_FMT, x, s);
 
-  if (!ly) {
+  if (ly == NULL) {
     PetscCall(PetscMalloc1(n, &dd->ly));
     ly = dd->ly;
     for (i = 0; i < n; i++) ly[i] = N / n + ((N % n) > (i % n));
@@ -353,7 +353,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
   ys = 0;
   for (i = 0; i < (rank % (m * n)) / m; i++) ys += ly[i];
 
-  if (!lz) {
+  if (lz == NULL) {
     PetscCall(PetscMalloc1(p, &dd->lz));
     lz = dd->lz;
     for (i = 0; i < p; i++) lz[i] = P / p + ((P % p) > (i % p));

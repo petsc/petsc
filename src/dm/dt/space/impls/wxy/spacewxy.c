@@ -69,7 +69,7 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck((sp->Nc == 3) && (sp->Nv == 3), PETSC_COMM_SELF, PETSC_ERR_PLIB, "WXY space must have 3 variables and 3 components");
-  if (B) {
+  if (B != NULL) {
     PetscInt p_inc = Nb * Nc;
     PetscInt b_inc = Nc;
     PetscInt c_inc = 1;
@@ -105,7 +105,7 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
       B[p * p_inc + 5 * b_inc + 2 * c_inc] = -3. * y * z;
     }
   }
-  if (D) {
+  if (D != NULL) {
     PetscInt p_inc = Nb * Nc * dim;
     PetscInt b_inc = Nc * dim;
     PetscInt c_inc = dim;
@@ -177,7 +177,7 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
       D[p * p_inc + 5 * b_inc + 2 * c_inc + 2] = -3. * y;
     }
   }
-  if (H) {
+  if (H != NULL) {
     PetscInt p_inc = Nb * Nc * dim * dim;
     PetscInt b_inc = Nc * dim * dim;
     PetscInt c_inc = dim * dim;

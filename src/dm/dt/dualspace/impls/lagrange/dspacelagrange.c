@@ -43,7 +43,7 @@ static PetscErrorCode Petsc1DNodeFamilyCreate(PetscDTNodeType family, PetscReal 
 static PetscErrorCode Petsc1DNodeFamilyReference(Petsc1DNodeFamily nf)
 {
   PetscFunctionBegin;
-  if (nf) nf->refct++;
+  if (nf != NULL) nf->refct++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -52,7 +52,7 @@ static PetscErrorCode Petsc1DNodeFamilyDestroy(Petsc1DNodeFamily *nf)
   PetscInt i, nc;
 
   PetscFunctionBegin;
-  if (!*nf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*nf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--(*nf)->refct > 0) {
     *nf = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -326,7 +326,7 @@ PetscErrorCode PetscLagNodeIndicesGetData_Internal(PetscLagNodeIndices ni, Petsc
 static PetscErrorCode PetscLagNodeIndicesReference(PetscLagNodeIndices ni)
 {
   PetscFunctionBegin;
-  if (ni) ni->refct++;
+  if (ni != NULL) ni->refct++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -349,7 +349,7 @@ static PetscErrorCode PetscLagNodeIndicesDuplicate(PetscLagNodeIndices ni, Petsc
 static PetscErrorCode PetscLagNodeIndicesDestroy(PetscLagNodeIndices *ni)
 {
   PetscFunctionBegin;
-  if (!*ni) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ni == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--(*ni)->refct > 0) {
     *ni = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -800,7 +800,7 @@ static int PetscTupIntCompRevlex_N(const void *a, const void *b)
 static PetscErrorCode PetscLagNodeIndicesGetPermutation(PetscLagNodeIndices ni, PetscInt *perm[])
 {
   PetscFunctionBegin;
-  if (!ni->perm) {
+  if (ni->perm == NULL) {
     PetscInt *sorter;
     PetscInt  m          = ni->nNodes;
     PetscInt  nodeIdxDim = ni->nodeIdxDim;
@@ -849,10 +849,10 @@ static PetscErrorCode PetscDualSpaceDestroy_Lagrange(PetscDualSpace sp)
   PetscDualSpace_Lag *lag = (PetscDualSpace_Lag *)sp->data;
 
   PetscFunctionBegin;
-  if (lag->symperms) {
+  if (lag->symperms != NULL) {
     PetscInt **selfSyms = lag->symperms[0];
 
-    if (selfSyms) {
+    if (selfSyms != NULL) {
       PetscInt i, **allocated = &selfSyms[-lag->selfSymOff];
 
       for (i = 0; i < lag->numSelfSym; i++) PetscCall(PetscFree(allocated[i]));
@@ -860,10 +860,10 @@ static PetscErrorCode PetscDualSpaceDestroy_Lagrange(PetscDualSpace sp)
     }
     PetscCall(PetscFree(lag->symperms));
   }
-  if (lag->symflips) {
+  if (lag->symflips != NULL) {
     PetscScalar **selfSyms = lag->symflips[0];
 
-    if (selfSyms) {
+    if (selfSyms != NULL) {
       PetscInt      i;
       PetscScalar **allocated = &selfSyms[-lag->selfSymOff];
 
@@ -966,7 +966,7 @@ static PetscErrorCode PetscDualSpaceDuplicate_Lagrange(PetscDualSpace sp, PetscD
   PetscCall(PetscDualSpaceLagrangeSetTrimmed(spNew, trimmed));
   PetscCall(PetscDualSpaceLagrangeGetNodeType(sp, &nodeType, &boundary, &exponent));
   PetscCall(PetscDualSpaceLagrangeSetNodeType(spNew, nodeType, boundary, exponent));
-  if (lag->nodeFamily) {
+  if (lag->nodeFamily != NULL) {
     PetscDualSpace_Lag *lagnew = (PetscDualSpace_Lag *)spNew->data;
 
     PetscCall(Petsc1DNodeFamilyReference(lag->nodeFamily));
@@ -1301,7 +1301,7 @@ static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Lagrange(PetscDualSpace 
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(PetscDualSpaceDuplicate(sp, bdsp));
   PetscCall(PetscDualSpaceSetFormDegree(*bdsp, k));
-  if (!K) {
+  if (K == NULL) {
     if (depth == dim) {
       DMPolytopeType ct;
 
@@ -1506,19 +1506,19 @@ static PetscErrorCode PetscDualSpaceCreateAllDataFromInteriorData(PetscDualSpace
     Mat             intMat;
 
     PetscCall(PetscDualSpaceGetPointSubspace(sp, p, &psp));
-    if (!psp) continue;
+    if (psp == NULL) continue;
     PetscCall(PetscDualSpaceGetDM(psp, &pdm));
     PetscCall(DMGetDimension(pdm, &pdim));
     if (pdim < PetscAbsInt(k)) continue;
     PetscCall(PetscDTBinomialInt(pdim, PetscAbsInt(k), &pNk));
     PetscCall(PetscDualSpaceGetInteriorData(psp, &intNodes, &intMat));
-    if (intNodes) {
+    if (intNodes != NULL) {
       PetscInt nNodesp;
 
       PetscCall(PetscQuadratureGetData(intNodes, NULL, NULL, &nNodesp, NULL, NULL));
       nNodes += nNodesp;
     }
-    if (intMat) {
+    if (intMat != NULL) {
       PetscInt maxNzsp;
       PetscInt maxNzformsp;
 
@@ -1544,7 +1544,7 @@ static PetscErrorCode PetscDualSpaceCreateAllDataFromInteriorData(PetscDualSpace
     Mat             intMat;
 
     PetscCall(PetscDualSpaceGetPointSubspace(sp, p, &psp));
-    if (!psp) continue;
+    if (psp == NULL) continue;
     PetscCall(PetscDualSpaceGetDM(psp, &pdm));
     PetscCall(DMGetDimension(pdm, &pdim));
     if (pdim < PetscAbsInt(k)) continue;
@@ -1568,7 +1568,7 @@ static PetscErrorCode PetscDualSpaceCreateAllDataFromInteriorData(PetscDualSpace
         for (j = 0; j < pdim; j++) J[i * pdim + j] = J[i * dim + j];
     }
     PetscCall(PetscDTAltVPullbackMatrix(pdim, dim, J, k, L));
-    if (intNodes) { /* push forward quadrature locations by the affine transformation */
+    if (intNodes != NULL) { /* push forward quadrature locations by the affine transformation */
       PetscInt         nNodesp;
       const PetscReal *nodesp;
 
@@ -1580,7 +1580,7 @@ static PetscErrorCode PetscDualSpaceCreateAllDataFromInteriorData(PetscDualSpace
         }
       }
     }
-    if (intMat) {
+    if (intMat != NULL) {
       PetscInt nrows;
       PetscInt off;
 
@@ -1691,7 +1691,7 @@ PETSC_INTERN PetscErrorCode PetscDualSpaceComputeFunctionalsFromAllData(PetscDua
   PetscCall(PetscDualSpaceGetNumComponents(sp, &Nc));
   PetscCall(PetscDualSpaceGetAllData(sp, &allNodes, &allMat));
   nNodes = 0;
-  if (allNodes) PetscCall(PetscQuadratureGetData(allNodes, NULL, NULL, &nNodes, &nodes, NULL));
+  if (allNodes != NULL) PetscCall(PetscQuadratureGetData(allNodes, NULL, NULL, &nNodes, &nodes, NULL));
   PetscCall(MatGetSize(allMat, &nDofs, NULL));
   PetscCall(PetscDualSpaceGetSection(sp, &section));
   PetscCall(PetscSectionGetStorageSize(section, &spdim));
@@ -1813,9 +1813,9 @@ static PetscErrorCode DMPlexPointIsTensor_Internal(DM dm, PetscInt p, PetscBool 
   PetscFunctionBegin;
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   if (!coneSize) {
-    if (isTensor) *isTensor = PETSC_FALSE;
-    if (endA) *endA = -1;
-    if (endB) *endB = -1;
+    if (isTensor != NULL) *isTensor = PETSC_FALSE;
+    if (endA != NULL) *endA = -1;
+    if (endB != NULL) *endB = -1;
   }
   PetscCall(DMPlexGetCone(dm, p, &cone));
   for (c = 0; c < coneSize; c++) {
@@ -1835,16 +1835,16 @@ static PetscErrorCode DMPlexPointIsTensor_Internal(DM dm, PetscInt p, PetscBool 
 
       PetscCall(DMPlexPointIsTensor_Internal_Given(dm, p, f, f2, &isTensorff2));
       if (isTensorff2 == PETSC_TRUE) {
-        if (isTensor) *isTensor = PETSC_TRUE;
-        if (endA) *endA = f;
-        if (endB) *endB = f2;
+        if (isTensor != NULL) *isTensor = PETSC_TRUE;
+        if (endA != NULL) *endA = f;
+        if (endB != NULL) *endB = f2;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
     }
   }
-  if (isTensor) *isTensor = PETSC_FALSE;
-  if (endA) *endA = -1;
-  if (endB) *endB = -1;
+  if (isTensor != NULL) *isTensor = PETSC_FALSE;
+  if (endA != NULL) *endA = -1;
+  if (endB != NULL) *endB = -1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2038,7 +2038,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   lag->tensorCell = tensorCell;
   if (dim < 2 || lag->tensorCell == PETSC_FALSE) lag->tensorSpace = PETSC_FALSE;
   tensorSpace = lag->tensorSpace;
-  if (!lag->nodeFamily) PetscCall(Petsc1DNodeFamilyCreate(lag->nodeType, lag->nodeExponent, lag->endNodes, &lag->nodeFamily));
+  if (lag->nodeFamily == NULL) PetscCall(Petsc1DNodeFamilyCreate(lag->nodeType, lag->nodeExponent, lag->endNodes, &lag->nodeFamily));
   nodeFamily = lag->nodeFamily;
   PetscCheck(interpolated == DMPLEX_INTERPOLATED_FULL || continuous == PETSC_FALSE || (PetscAbsInt(formDegree) <= 0 && order <= 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reference element won't support all boundary nodes");
 
@@ -2130,7 +2130,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
     }
     for (p = 1; p < pEnd; p++) {
       PetscInt pspdim;
-      if (!sp->pointSpaces[p]) continue;
+      if (sp->pointSpaces[p] == NULL) continue;
       PetscCall(PetscDualSpaceGetInteriorDimension(sp->pointSpaces[p], &pspdim));
       PetscCall(PetscSectionSetDof(section, p, pspdim));
     }
@@ -2314,7 +2314,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       PetscDualSpace_Lag *tracel, *fiberl;
       Mat                 intMatTrace, intMatFiber;
 
-      if (sp->pointSpaces[tensorf]) {
+      if (sp->pointSpaces[tensorf] != NULL) {
         PetscCall(PetscObjectReference((PetscObject)sp->pointSpaces[tensorf]));
         trace = sp->pointSpaces[tensorf];
       } else {
@@ -2326,7 +2326,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       PetscCall(PetscLagNodeIndicesCreateTensorVertices(dm, tracel->vertIndices, &lag->vertIndices));
       PetscCall(PetscDualSpaceGetInteriorData(trace, &intNodesTrace, &intMatTrace));
       PetscCall(PetscDualSpaceGetInteriorData(fiber, &intNodesFiber, &intMatFiber));
-      if (intNodesTrace && intNodesFiber) {
+      if (intNodesTrace != NULL && intNodesFiber != NULL) {
         PetscCall(PetscQuadratureCreateTensor(intNodesTrace, intNodesFiber, &intNodes));
         PetscCall(MatTensorAltV(intMatTrace, intMatFiber, dim - 1, formDegree, 1, 0, &intMat));
         PetscCall(PetscLagNodeIndicesTensor(tracel->intNodeIndices, dim - 1, formDegree, fiberl->intNodeIndices, 1, 0, &intNodeIndices));
@@ -2350,14 +2350,14 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       PetscCall(PetscDualSpaceCreateEdgeSubspace_Lagrange(sp, order, fiberDegree, 1, PETSC_TRUE, &fiber));
       tracel = (PetscDualSpace_Lag *)trace->data;
       fiberl = (PetscDualSpace_Lag *)fiber->data;
-      if (!lag->vertIndices) PetscCall(PetscLagNodeIndicesCreateTensorVertices(dm, tracel->vertIndices, &lag->vertIndices));
+      if (lag->vertIndices == NULL) PetscCall(PetscLagNodeIndicesCreateTensorVertices(dm, tracel->vertIndices, &lag->vertIndices));
       PetscCall(PetscDualSpaceGetInteriorData(trace, &intNodesTrace2, &intMatTrace));
       PetscCall(PetscDualSpaceGetInteriorData(fiber, &intNodesFiber2, &intMatFiber));
-      if (intNodesTrace2 && intNodesFiber2) {
+      if (intNodesTrace2 != NULL && intNodesFiber2 != NULL) {
         PetscCall(PetscQuadratureCreateTensor(intNodesTrace2, intNodesFiber2, &intNodes2));
         PetscCall(MatTensorAltV(intMatTrace, intMatFiber, dim - 1, traceDegree, 1, fiberDegree, &intMat2));
         PetscCall(PetscLagNodeIndicesTensor(tracel->intNodeIndices, dim - 1, traceDegree, fiberl->intNodeIndices, 1, fiberDegree, &intNodeIndices2));
-        if (!intMat) {
+        if (intMat == NULL) {
           intMat         = intMat2;
           intNodes       = intNodes2;
           intNodeIndices = intNodeIndices2;
@@ -2411,7 +2411,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
     {
       PetscInt nDofs = 0;
 
-      if (intMat) PetscCall(MatGetSize(intMat, &nDofs, NULL));
+      if (intMat != NULL) PetscCall(MatGetSize(intMat, &nDofs, NULL));
       PetscCall(PetscSectionSetDof(section, 0, nDofs));
     }
     PetscCall(PetscDualSpaceSectionSetUp_Internal(sp, section));
@@ -2616,12 +2616,12 @@ PETSC_INTERN PetscErrorCode PetscDualSpaceGetBoundarySymmetries_Internal(PetscDu
 
     if (!point) continue;
     PetscCall(PetscDualSpaceGetPointSubspace(sp, point, &psp));
-    if (!psp) continue;
+    if (psp == NULL) continue;
     PetscCall(PetscDualSpaceGetInteriorDimension(psp, &pspintdim));
     if (!pspintdim) continue;
     PetscCall(PetscDualSpaceGetSymmetries(psp, &psymperms, &psymflips));
-    symperms[r] = (PetscInt **)(psymperms ? psymperms[0] : NULL);
-    symflips[r] = (PetscScalar **)(psymflips ? psymflips[0] : NULL);
+    symperms[r] = (PetscInt **)(psymperms != NULL ? psymperms[0] : NULL);
+    symflips[r] = (PetscScalar **)(psymflips != NULL ? psymflips[0] : NULL);
   }
   PetscCall(DMPlexRestoreTransitiveClosure(sp->dm, 0, PETSC_TRUE, &closureSize, &closure));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2738,14 +2738,14 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Lagrange(PetscDualSpace sp, co
       }
       /* if no orientations produced non-identity permutations, keep NULL */
       for (ornt = -numFaces; ornt < numFaces; ornt++)
-        if (symperms[0][ornt]) break;
+        if (symperms[0][ornt] != NULL) break;
       if (ornt == numFaces) {
         PetscCall(PetscFree(cellSymperms));
         symperms[0] = NULL;
       }
       /* if no orientations produced sign flips, keep NULL */
       for (ornt = -numFaces; ornt < numFaces; ornt++)
-        if (symflips[0][ornt]) break;
+        if (symflips[0][ornt] != NULL) break;
       if (ornt == numFaces) {
         PetscCall(PetscFree(cellSymflips));
         symflips[0] = NULL;
@@ -2753,17 +2753,17 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Lagrange(PetscDualSpace sp, co
     }
     PetscCall(PetscDualSpaceGetBoundarySymmetries_Internal(sp, symperms, symflips));
     for (p = 0; p < pEnd; p++)
-      if (symperms[p]) break;
+      if (symperms[p] != NULL) break;
     if (p == pEnd) PetscCall(PetscFree(symperms));
     for (p = 0; p < pEnd; p++)
-      if (symflips[p]) break;
+      if (symflips[p] != NULL) break;
     if (p == pEnd) PetscCall(PetscFree(symflips));
     lag->symperms    = symperms;
     lag->symflips    = symflips;
     lag->symComputed = PETSC_TRUE;
   }
-  if (perms) *perms = (const PetscInt ***)lag->symperms;
-  if (flips) *flips = (const PetscScalar ***)lag->symflips;
+  if (perms != NULL) *perms = (const PetscInt ***)lag->symperms;
+  if (flips != NULL) *flips = (const PetscScalar ***)lag->symflips;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2878,9 +2878,9 @@ static PetscErrorCode PetscDualSpaceLagrangeGetNodeType_Lagrange(PetscDualSpace 
   PetscDualSpace_Lag *lag = (PetscDualSpace_Lag *)sp->data;
 
   PetscFunctionBegin;
-  if (nodeType) *nodeType = lag->nodeType;
-  if (boundary) *boundary = lag->endNodes;
-  if (exponent) *exponent = lag->nodeExponent;
+  if (nodeType != NULL) *nodeType = lag->nodeType;
+  if (boundary != NULL) *boundary = lag->endNodes;
+  if (exponent != NULL) *exponent = lag->nodeExponent;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3046,9 +3046,9 @@ PetscErrorCode PetscDualSpaceLagrangeGetNodeType(PetscDualSpace sp, PeOp PetscDT
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (nodeType) PetscAssertPointer(nodeType, 2);
-  if (boundary) PetscAssertPointer(boundary, 3);
-  if (exponent) PetscAssertPointer(exponent, 4);
+  if (nodeType != NULL) PetscAssertPointer(nodeType, 2);
+  if (boundary != NULL) PetscAssertPointer(boundary, 3);
+  if (exponent != NULL) PetscAssertPointer(exponent, 4);
   PetscTryMethod(sp, "PetscDualSpaceLagrangeGetNodeType_C", (PetscDualSpace, PetscDTNodeType *, PetscBool *, PetscReal *), (sp, nodeType, boundary, exponent));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

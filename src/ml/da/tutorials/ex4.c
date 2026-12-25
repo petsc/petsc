@@ -295,7 +295,7 @@ static PetscErrorCode ConfigureLETKFLocalization(PetscDA da, DM da_state, PetscI
   case PETSCDA_LETKF_LOC_NUM_TYPES:
     break;
   }
-  PetscCheck(kname, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Unexpected localization type %d", (int)loc_type);
+  PetscCheck(kname != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Unexpected localization type %d", (int)loc_type);
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using %s localization with radius %g\n", kname, (double)*localization_radius));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -496,7 +496,7 @@ int main(int argc, char **argv)
   PetscCall(ComputeRMSE(x_mean, truth_state, rmse_work, nx * ny * ndof, &rmse_initial));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %4" PetscInt_FMT ", time %6.3f  RMSE_forecast %.5f  RMSE_analysis %.5f [initial]\n", (PetscInt)0, 0.0, (double)rmse_initial, (double)rmse_initial));
 
-  if (output_enabled == PETSC_TRUE && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     const PetscScalar *truth_array, *mean_array;
     PetscInt           i;
     PetscCall(VecGetArrayRead(truth_state, &truth_array));
@@ -558,7 +558,7 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file */
-    if (output_enabled == PETSC_TRUE && fp) {
+    if (output_enabled == PETSC_TRUE && fp != NULL) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
       PetscInt           i;
       PetscCall(VecGetArrayRead(truth_state, &truth_array));
@@ -594,7 +594,7 @@ int main(int argc, char **argv)
   }
 
   /* Close output file */
-  if (output_enabled == PETSC_TRUE && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

@@ -19,7 +19,7 @@ static PetscErrorCode MatDestroy_MPIAIJCRL(Mat A)
   Mat_AIJCRL *aijcrl = (Mat_AIJCRL *)A->spptr;
 
   PetscFunctionBegin;
-  if (aijcrl) {
+  if (aijcrl != NULL) {
     PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
     PetscCall(VecDestroy(&aijcrl->fwork));
     PetscCall(VecDestroy(&aijcrl->xwork));

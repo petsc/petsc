@@ -106,7 +106,7 @@ PetscErrorCode random_network(PetscInt nvertex, PetscInt *pnbranch, Node **pnode
 
   PetscCall(PetscMalloc1(2 * nedges, &edgelist));
 
-  for (aux = head; aux; aux = aux->next) {
+  for (aux = head; aux != NULL; aux = aux->next) {
     edgelist[(aux->n) * 2]     = aux->i;
     edgelist[(aux->n) * 2 + 1] = aux->j;
   }

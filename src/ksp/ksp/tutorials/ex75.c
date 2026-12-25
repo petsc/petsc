@@ -45,7 +45,7 @@ int main(int argc, char **args)
       PetscCall(KSPSetOperators(ksp, A, A));
       PetscCall(KSPSetFromOptions(ksp));
       PetscCall(KSPSetUp(ksp));
-      if (U) {
+      if (U != NULL) {
         PetscCall(KSPHPDDMSetDeflationMat(ksp, U));
         PetscCall(MatDestroy(&U));
       }

@@ -76,7 +76,7 @@ static PetscErrorCode MatDestroy_SeqAIJMKL(Mat A)
 
   PetscFunctionBegin;
   /* If MatHeaderMerge() was used, then this SeqAIJMKL matrix will not have an spptr pointer. */
-  if (aijmkl) {
+  if (aijmkl != NULL) {
     /* Clean up everything in the Mat_SeqAIJMKL data structure, then free A->spptr. */
 #if PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
     if (aijmkl->sparse_optimized == PETSC_TRUE) PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
@@ -142,7 +142,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_create_mkl_handle(Mat A)
   aj                 = a->j; /* aj[k] gives column index for element aa[k]. */
   aa                 = a->a; /* Nonzero elements stored row-by-row. */
   ai                 = a->i; /* ai[k] is the position in aa and aj where row k starts. */
-  if (a->nz && aa && A->structure_only == PETSC_FALSE) {
+  if (a->nz && aa != NULL && A->structure_only == PETSC_FALSE) {
     /* Create a new, optimized sparse matrix handle only if the matrix has nonzero entries.
      * The MKL sparse-inspector executor routines don't like being passed an empty matrix. */
     PetscCallExternal(mkl_sparse_x_create_csr, &aijmkl->csrA, SPARSE_INDEX_BASE_ZERO, (MKL_INT)m, (MKL_INT)n, (MKL_INT *)ai, (MKL_INT *)(ai + 1), (MKL_INT *)aj, aa);
@@ -169,7 +169,7 @@ static PetscErrorCode MatSeqAIJMKL_setup_structure_from_mkl_handle(MPI_Comm comm
   Mat_SeqAIJMKL      *aijmkl;
 
   PetscFunctionBegin;
-  if (csrA) {
+  if (csrA != NULL) {
     /* Note: Must pass in &unused below since MKL can't accept NULL for this output array we don't actually want. */
     PetscCallExternal(mkl_sparse_x_export_csr, csrA, &indexing, (MKL_INT *)&m, (MKL_INT *)&n, (MKL_INT **)&ai, (MKL_INT **)&unused, (MKL_INT **)&aj, &aa);
     PetscCheck((m == nrows) && (n == ncols), PETSC_COMM_SELF, PETSC_ERR_LIB, "Number of rows/columns does not match those from mkl_sparse_x_export_csr()");
@@ -184,7 +184,7 @@ static PetscErrorCode MatSeqAIJMKL_setup_structure_from_mkl_handle(MPI_Comm comm
    * from MKL; MKL developers tell us that modifying the arrays may cause unexpected results when using the MKL handle, and
    * they will be destroyed when the MKL handle is destroyed.
    * (In the interest of reducing memory consumption in future, can we figure out good ways to deal with this?) */
-  if (csrA) {
+  if (csrA != NULL) {
     PetscCall(MatSeqAIJSetPreallocationCSR(A, ai, aj, NULL));
   } else {
     /* Since MatSeqAIJSetPreallocationCSR does initial set up and assembly begin/end, we must do that ourselves here. */
@@ -206,7 +206,7 @@ static PetscErrorCode MatSeqAIJMKL_setup_structure_from_mkl_handle(MPI_Comm comm
   aijmkl->descr.type = SPARSE_MATRIX_TYPE_GENERAL;
   aijmkl->descr.mode = SPARSE_FILL_MODE_LOWER;
   aijmkl->descr.diag = SPARSE_DIAG_NON_UNIT;
-  if (csrA) {
+  if (csrA != NULL) {
     PetscCallExternal(mkl_sparse_set_mv_hint, aijmkl->csrA, SPARSE_OPERATION_NON_TRANSPOSE, aijmkl->descr, 1000);
     PetscCallExternal(mkl_sparse_set_memory_hint, aijmkl->csrA, SPARSE_MEMORY_AGGRESSIVE);
   }
@@ -231,7 +231,7 @@ static PetscErrorCode MatSeqAIJMKL_update_from_mkl_handle(Mat A)
 
   PetscFunctionBegin;
   /* Exit immediately in case of the MKL matrix handle being NULL; this will be the case for empty matrices (zero rows or columns). */
-  if (!aijmkl->csrA) PetscFunctionReturn(PETSC_SUCCESS);
+  if (aijmkl->csrA == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Note: Must pass in &unused below since MKL can't accept NULL for this output array we don't actually want. */
   PetscCallExternal(mkl_sparse_x_export_csr, aijmkl->csrA, &indexing, (MKL_INT *)&nrows, (MKL_INT *)&ncols, (MKL_INT **)&ai, (MKL_INT **)&unused, (MKL_INT **)&aj, &aa);
@@ -270,7 +270,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer view
   PetscCall(PetscViewerASCIIPrintf(viewer, "Contents of MKL sparse matrix handle for MATSEQAIJMKL object:\n"));
 
   /* Exit immediately in case of the MKL matrix handle being NULL; this will be the case for empty matrices (zero rows or columns). */
-  if (!aijmkl->csrA) {
+  if (aijmkl->csrA == NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "MKL matrix handle is NULL\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -283,7 +283,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer view
     PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ": ", i));
     nz = ai[i + 1] - ai[i];
     for (j = 0; j < nz; j++) {
-      if (aa) {
+      if (aa != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %g)  ", aj[k], PetscRealPart(aa[k])));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", NULL)", aj[k]));
@@ -699,7 +699,7 @@ static PetscErrorCode MatMatMultSymbolic_SeqAIJMKL_SeqAIJMKL_Private(Mat A, cons
   csrB                = b->csrA;
   descr_type_gen.type = SPARSE_MATRIX_TYPE_GENERAL;
 
-  if (csrA && csrB) {
+  if (csrA != NULL && csrB != NULL) {
     PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FULL_MULT_NO_VAL, &csrC);
   } else {
     csrC = NULL;
@@ -726,7 +726,7 @@ PetscErrorCode MatMatMultNumeric_SeqAIJMKL_SeqAIJMKL_Private(Mat A, const sparse
   csrC                = c->csrA;
   descr_type_gen.type = SPARSE_MATRIX_TYPE_GENERAL;
 
-  if (csrA && csrB) {
+  if (csrA != NULL && csrB != NULL) {
     PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FINALIZE_MULT, &csrC);
   } else {
     csrC = NULL;
@@ -872,7 +872,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJMKL_SeqAIJMKL_SymmetricReal(Mat C)
   descr_type_sym.diag = SPARSE_DIAG_NON_UNIT;
 
   /* the call below won't work for complex matrices. (We protect this when pointers are assigned in MatConvert.) */
-  if (csrP && csrA) {
+  if (csrP != NULL && csrA != NULL) {
     PetscCallExternal(mkl_sparse_sypr, SPARSE_OPERATION_TRANSPOSE, csrP, csrA, descr_type_sym, &csrC, SPARSE_STAGE_FULL_MULT_NO_VAL);
   } else {
     csrC = NULL;

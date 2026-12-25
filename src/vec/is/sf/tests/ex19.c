@@ -112,8 +112,8 @@ PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
     PetscBool       sorted;
 
     PetscCall(PetscSFGetGraph(sf, NULL, NULL, &tlocal, NULL));
-    PetscCheck(ctx->contiguousLeaves == PETSC_FALSE || !tlocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
-    if (tlocal) {
+    PetscCheck(ctx->contiguousLeaves == PETSC_FALSE || tlocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
+    if (tlocal != NULL) {
       PetscCall(PetscSortedInt(nLeaves, tlocal, &sorted));
       PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal expected to be sorted");
     }
@@ -150,7 +150,7 @@ PetscErrorCode CreateSF1(AppCtx *ctx, PetscSF *sf1)
     const PetscInt *tlocal;
 
     PetscCall(PetscSFGetGraph(sf, NULL, NULL, &tlocal, NULL));
-    PetscCheck(!tlocal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
+    PetscCheck(tlocal == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ilocal=NULL expected for contiguous case");
   }
   *sf1 = sf;
   PetscFunctionReturn(PETSC_SUCCESS);

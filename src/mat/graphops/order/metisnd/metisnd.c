@@ -56,7 +56,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type
 
   PetscCallMETIS(METIS_NodeND, &nrow, (idx_t *)xadj, (idx_t *)adjncy, NULL, options, (idx_t *)perm, (idx_t *)iperm);
 
-  if (B) {
+  if (B != NULL) {
     PetscCall(MatRestoreRowIJ(B, 0, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
     PetscCall(MatDestroy(&B));
   } else {

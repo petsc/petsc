@@ -109,7 +109,7 @@ PetscErrorCode XXT_solve(xxt_ADT xxt_handle, PetscScalar *x, PetscScalar *b)
   PetscCall(check_handle(xxt_handle));
 
   /* need to copy b into x? */
-  if (b) PetscCall(PCTFS_rvec_copy(x, b, xxt_handle->mvi->n));
+  if (b != NULL) PetscCall(PCTFS_rvec_copy(x, b, xxt_handle->mvi->n));
   PetscCall(do_xxt_solve(xxt_handle, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -449,7 +449,7 @@ static PetscErrorCode check_handle(xxt_ADT xxt_handle)
   PetscInt vals[2], work[2], op[] = {NON_UNIFORM, GL_MIN, GL_MAX};
 
   PetscFunctionBegin;
-  PetscCheck(xxt_handle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "check_handle() :: bad handle :: NULL %p", (void *)xxt_handle);
+  PetscCheck(xxt_handle != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "check_handle() :: bad handle :: NULL %p", (void *)xxt_handle);
 
   vals[0] = vals[1] = xxt_handle->id;
   PetscCall(PCTFS_giop(vals, work, PETSC_STATIC_ARRAY_LENGTH(op) - 1, op));

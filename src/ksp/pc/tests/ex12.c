@@ -49,7 +49,7 @@ int main(int argc, char **args)
   PetscCall(PCSetUp(pc));
   PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
   PetscCheck(nlocal == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected 1 local subdomain, got %" PetscInt_FMT, nlocal);
-  PetscCheck(subksp, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMGetSubKSP() returned a null array after PCSetUp()");
+  PetscCheck(subksp != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMGetSubKSP() returned a null array after PCSetUp()");
   PetscCall(PCApply(pc, b, x));
 
   /* A subsolver told to factor in place, e.g. -sub_pc_type ilu

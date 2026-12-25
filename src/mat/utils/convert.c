@@ -13,7 +13,7 @@ PetscErrorCode MatConvert_Basic(Mat mat, MatType newtype, MatReuse reuse, Mat *n
   PetscBool          isSBAIJ;
 
   PetscFunctionBegin;
-  if (!mat->ops->getrow) { /* missing get row, use matvecs */
+  if (mat->ops->getrow == NULL) { /* missing get row, use matvecs */
     PetscCall(MatConvert_Shell(mat, newtype, reuse, newmat));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

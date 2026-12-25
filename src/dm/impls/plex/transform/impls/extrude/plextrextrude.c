@@ -22,12 +22,12 @@ static PetscErrorCode DMPlexTransformView_Extrude(DMPlexTransform tr, PetscViewe
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexTransformGetActive(tr, &active));
 
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  number of layers: %" PetscInt_FMT "\n", ex->layers));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
     if (ex->periodic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
-    if (ex->normalFunc) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
+    if (ex->normalFunc != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   }
@@ -94,7 +94,7 @@ static PetscErrorCode DMPlexTransformExtrudeComputeExtrusionDim(DMPlexTransform 
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     IS              valueIS, pointIS;
     const PetscInt *values, *points;
     DMPolytopeType  ct;
@@ -464,7 +464,7 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     DMLabel  celltype;
     PetscInt pStart, pEnd, p;
 
@@ -485,7 +485,7 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   }
   if (ex->normalAlg != NORMAL_INPUT) {
     if (dim != ex->cdim) ex->normalAlg = NORMAL_COMPUTE;
-    else if (active) ex->normalAlg = NORMAL_COMPUTE_BD;
+    else if (active != NULL) ex->normalAlg = NORMAL_COMPUTE_BD;
   }
   // Need this to determine face sharing
   PetscMPIInt size;
@@ -548,8 +548,8 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
           PetscCall(DMPlexGetSupportSize(ex->dmNormal, face, &suppSize));
           PetscCall(DMPlexGetSupport(ex->dmNormal, face, &supp));
           // Only use external faces, so I can get the orientation from any cell
-          if (leaves) PetscCall(PetscFindInt(face, Nl, leaves, &floc));
-          shared = floc >= 0 || (ex->degree && ex->degree[face]) ? PETSC_TRUE : PETSC_FALSE;
+          if (leaves != NULL) PetscCall(PetscFindInt(face, Nl, leaves, &floc));
+          shared = floc >= 0 || (ex->degree != NULL && ex->degree[face]) ? PETSC_TRUE : PETSC_FALSE;
           if (suppSize == 1 && shared == PETSC_FALSE) {
             const PetscInt *cone, *ornt;
             PetscInt        coneSize, c;
@@ -615,7 +615,7 @@ static PetscErrorCode DMPlexTransformDestroy_Extrude(DMPlexTransform tr)
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target) {
+  if (ex->target != NULL) {
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
   }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
@@ -638,12 +638,12 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_Extrude(DMPlexTransfo
   *rnew = r;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, so);
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (!so && !active) PetscFunctionReturn(PETSC_SUCCESS);
-  if (trType) {
+  if (!so && active == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(tr->trType, sp, &rt));
     if (rt >= 100) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (active) {
+  if (active != NULL) {
     // Get orientation of boundary face in cell
     if (DMPolytopeTypeGetDim(sct) == ex->dimEx - 1) {
       DM              dm;
@@ -757,13 +757,13 @@ static PetscErrorCode DMPlexTransformCellTransform_Extrude(DMPlexTransform tr, D
   PetscInt                 val = 0;
 
   PetscFunctionBegin;
-  if (trType) {
+  if (trType != NULL) {
     PetscCall(DMLabelGetValue(trType, p, &val));
     identity = val >= 100 ? PETSC_TRUE : PETSC_FALSE;
   } else {
     ignore = ex->Nt[source] < 0 ? PETSC_TRUE : PETSC_FALSE;
   }
-  if (rt) *rt = val;
+  if (rt != NULL) *rt = val;
   if (ignore == PETSC_TRUE) {
     /* Ignore cells that cannot be extruded */
     *Nt     = 0;
@@ -850,7 +850,7 @@ static PetscErrorCode DMPlexTransformMapCoordinates_Extrude(DMPlexTransform tr, 
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to determine normal for extrusion");
   }
-  if (ex->normalFunc) {
+  if (ex->normalFunc != NULL) {
     PetscScalar n[3];
     PetscReal   x[3], dot = 0.;
 

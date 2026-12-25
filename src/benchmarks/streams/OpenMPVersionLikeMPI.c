@@ -42,7 +42,7 @@ int main()
   FILE *fd;
 
   env = getenv("OMP_NUM_THREADS");
-  if (!env) env = (char *)"1";
+  if (env == NULL) env = (char *)"1";
   sscanf(env, "%d", &size);
 
 #pragma omp parallel for schedule(static)

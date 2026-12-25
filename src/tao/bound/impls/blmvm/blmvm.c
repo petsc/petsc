@@ -38,7 +38,7 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
   /* Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
@@ -123,13 +123,13 @@ static PetscErrorCode TaoSetup_BLMVM(Tao tao)
   PetscCall(VecDuplicate(tao->solution, &blmP->Xold));
   PetscCall(VecDuplicate(tao->solution, &blmP->Gold));
   PetscCall(VecDuplicate(tao->solution, &blmP->unprojected_gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   /* Allocate matrix for the limited memory approximation */
   PetscCall(MatLMVMAllocate(blmP->M, tao->solution, blmP->unprojected_gradient));
 
   /* If the user has set a matrix to solve as the initial H0, set the options prefix here, and set up the KSP */
-  if (blmP->H0) PetscCall(MatLMVMSetJ0(blmP->M, blmP->H0));
+  if (blmP->H0 != NULL) PetscCall(MatLMVMSetJ0(blmP->M, blmP->H0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -190,7 +190,7 @@ static PetscErrorCode TaoComputeDual_BLMVM(Tao tao, Vec DXL, Vec DXU)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidHeaderSpecific(DXL, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(DXU, VEC_CLASSID, 3);
-  PetscCheck(tao->gradient && blm->unprojected_gradient, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
+  PetscCheck(tao->gradient != NULL && blm->unprojected_gradient != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
 
   PetscCall(VecCopy(tao->gradient, DXL));
   PetscCall(VecAXPY(DXL, -1.0, blm->unprojected_gradient));

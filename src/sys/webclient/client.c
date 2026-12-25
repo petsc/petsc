@@ -44,7 +44,7 @@ PetscErrorCode PetscSSLInitializeContext(SSL_CTX **octx)
 #endif
 
   PetscFunctionBegin;
-  if (!bio_err) {
+  if (bio_err == NULL) {
     SSL_library_init();
     SSL_load_error_strings();
     bio_err = BIO_new_fp(stderr, BIO_NOCLOSE);
@@ -111,20 +111,20 @@ static PetscErrorCode PetscHTTPBuildRequest(const char type[], const char url[],
   PetscFunctionBegin;
   PetscCall(PetscStrallocpy(url, &host));
   PetscCall(PetscStrchr(host, '/', &path));
-  PetscCheck(path, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "URL must contain /, it is %s", url);
+  PetscCheck(path != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "URL must contain /, it is %s", url);
   *path = 0;
   PetscCall(PetscStrlen(host, &hostlen));
 
   PetscCall(PetscStrchr(url, '/', &path));
   PetscCall(PetscStrlen(path, &pathlen));
 
-  if (header) {
+  if (header != NULL) {
     PetscCall(PetscStrendswith(header, "\r\n", &flg));
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Header must end with \\r\\n, it is %s", header);
   }
 
   PetscCall(PetscStrlen(type, &typelen));
-  if (ctype) {
+  if (ctype != NULL) {
     PetscCall(PetscSNPrintf(contenttype, 80, "Content-Type: %s\r\n", ctype));
     PetscCall(PetscStrlen(contenttype, &contenttypelen));
   }
@@ -144,7 +144,7 @@ static PetscErrorCode PetscHTTPBuildRequest(const char type[], const char url[],
   PetscCall(PetscFree(host));
   PetscCall(PetscStrlcat(request, "\r\nUser-Agent:PETScClient\r\n", request_len));
   PetscCall(PetscStrlcat(request, header, request_len));
-  if (ctype) PetscCall(PetscStrlcat(request, contenttype, request_len));
+  if (ctype != NULL) PetscCall(PetscStrlcat(request, contenttype, request_len));
   PetscCall(PetscStrlcat(request, contentlength, request_len));
   PetscCall(PetscStrlcat(request, body, request_len));
   PetscCall(PetscStrlen(request, &request_len));
@@ -219,13 +219,13 @@ PetscErrorCode PetscHTTPSRequest(const char type[], const char url[], const char
     }
 
     PetscCall(PetscStrstr(buff, "Content-Length: ", &clen));
-    if (clen) {
+    if (clen != NULL) {
       clen += 15;
       sscanf(clen, "%d", &cl);
       if (!cl) foundbody = PETSC_TRUE;
       else {
         PetscCall(PetscStrstr(buff, "\r\n\r\n", &clen));
-        if (clen) {
+        if (clen != NULL) {
           PetscCall(PetscStrlen(clen, &nlen));
           if (nlen - 4 == (size_t)cl) foundbody = PETSC_TRUE;
         }
@@ -338,25 +338,25 @@ PetscErrorCode PetscPullJSONValue(const char buff[], const char key[], char valu
   PetscCall(PetscStrlcat(work, "\":", sizeof(work)));
   PetscCall(PetscStrstr(buff, work, &v));
   PetscCall(PetscStrlen(work, &len));
-  if (v) {
+  if (v != NULL) {
     v += len;
   } else {
     work[len++ - 1] = 0;
     PetscCall(PetscStrlcat(work, " :", sizeof(work)));
     PetscCall(PetscStrstr(buff, work, &v));
-    if (!v) {
+    if (v == NULL) {
       *found = PETSC_FALSE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     v += len;
   }
   PetscCall(PetscStrchr(v, '\"', &v));
-  if (!v) {
+  if (v == NULL) {
     *found = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscStrchr(v + 1, '\"', &w));
-  if (!w) {
+  if (w == NULL) {
     *found = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }

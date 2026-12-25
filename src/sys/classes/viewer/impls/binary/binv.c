@@ -87,7 +87,7 @@ static PetscErrorCode PetscViewerGetSubViewer_Binary(PetscViewer viewer, MPI_Com
   }
 
 #if PetscDefined(HAVE_MPIIO)
-  if (vbinary->usempiio == PETSC_TRUE && *outviewer) {
+  if (vbinary->usempiio == PETSC_TRUE && *outviewer != NULL) {
     PetscViewer_Binary *obinary = (PetscViewer_Binary *)(*outviewer)->data;
     /* Parent viewer opens a new MPI file handle on PETSC_COMM_SELF and keeps track of it for future reuse */
     if (vbinary->mfsub == MPI_FILE_NULL) {
@@ -130,10 +130,10 @@ static PetscErrorCode PetscViewerRestoreSubViewer_Binary(PetscViewer viewer, MPI
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
-  PetscCheck(rank == 0 || !*outviewer, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Subviewer not obtained from viewer");
+  PetscCheck(rank == 0 || *outviewer == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Subviewer not obtained from viewer");
 
 #if PetscDefined(HAVE_MPIIO)
-  if (vbinary->usempiio == PETSC_TRUE && *outviewer) {
+  if (vbinary->usempiio == PETSC_TRUE && *outviewer != NULL) {
     PetscViewer_Binary *obinary = (PetscViewer_Binary *)(*outviewer)->data;
     PetscCheck(obinary->mfdes == vbinary->mfsub, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Subviewer not obtained from viewer");
     if (obinary->mfsub != MPI_FILE_NULL) PetscCallMPI(MPI_File_close(&obinary->mfsub));
@@ -141,7 +141,7 @@ static PetscErrorCode PetscViewerRestoreSubViewer_Binary(PetscViewer viewer, MPI
   }
 #endif
 
-  if (*outviewer) {
+  if (*outviewer != NULL) {
     PetscViewer_Binary *obinary = (PetscViewer_Binary *)(*outviewer)->data;
     PetscCheck(obinary->fdes == vbinary->fdes, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Subviewer not obtained from viewer");
     PetscCall(PetscFree((*outviewer)->data));
@@ -734,7 +734,7 @@ static PetscErrorCode PetscViewerBinaryGetInfoPointer_Binary(PetscViewer viewer,
   PetscCall(PetscViewerSetUp(viewer));
   *file = vbinary->fdes_info;
   if (viewer->format == PETSC_VIEWER_BINARY_MATLAB && vbinary->matlabheaderwritten == PETSC_FALSE) {
-    if (vbinary->fdes_info) {
+    if (vbinary->fdes_info != NULL) {
       FILE *info = vbinary->fdes_info;
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#--- begin code written by PetscViewerBinary for MATLAB format ---#\n"));
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#$$ Set.filename = '%s';\n", vbinary->filename));
@@ -769,7 +769,7 @@ static PetscErrorCode PetscViewerFileClose_BinarySTDIO(PetscViewer v)
     vbinary->fdes = -1;
     if (vbinary->storecompressed == PETSC_TRUE) {
       char        cmd[8 + PETSC_MAX_PATH_LEN], out[64 + PETSC_MAX_PATH_LEN] = "";
-      const char *gzfilename = vbinary->ogzfilename ? vbinary->ogzfilename : vbinary->filename;
+      const char *gzfilename = vbinary->ogzfilename != NULL ? vbinary->ogzfilename : vbinary->filename;
       /* compress the file */
       PetscCall(PetscStrncpy(cmd, "gzip -f ", sizeof(cmd)));
       PetscCall(PetscStrlcat(cmd, gzfilename, sizeof(cmd)));
@@ -777,7 +777,7 @@ static PetscErrorCode PetscViewerFileClose_BinarySTDIO(PetscViewer v)
       {
         FILE *fp;
         PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, cmd, "r", &fp));
-        PetscCheck(!fgets(out, (int)(sizeof(out) - 1), fp), PETSC_COMM_SELF, PETSC_ERR_LIB, "Error from command %s %s", cmd, out);
+        PetscCheck(fgets(out, (int)(sizeof(out) - 1), fp) == NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error from command %s %s", cmd, out);
         PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
       }
 #endif
@@ -793,14 +793,14 @@ static PetscErrorCode PetscViewerFileClose_BinaryInfo(PetscViewer v)
 
   PetscFunctionBegin;
   if (v->format == PETSC_VIEWER_BINARY_MATLAB && vbinary->matlabheaderwritten == PETSC_TRUE) {
-    if (vbinary->fdes_info) {
+    if (vbinary->fdes_info != NULL) {
       FILE *info = vbinary->fdes_info;
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#--- begin code written by PetscViewerBinary for MATLAB format ---#\n"));
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#$$ close(fd);\n"));
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "#--- end code written by PetscViewerBinary for MATLAB format ---#\n\n"));
     }
   }
-  if (vbinary->fdes_info) {
+  if (vbinary->fdes_info != NULL) {
     FILE *info         = vbinary->fdes_info;
     vbinary->fdes_info = NULL;
     PetscCheck(!fclose(info), PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
@@ -910,7 +910,7 @@ static PetscErrorCode PetscViewerBinaryWriteReadMPIIO(PetscViewer viewer, void *
   }
   PetscCallMPI(MPI_Type_get_extent(mdtype, &ul, &dsize));
   vbinary->moff += dsize * cnt;
-  if (count) *count = cnt;
+  if (count != NULL) *count = cnt;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #endif
@@ -1172,7 +1172,7 @@ PetscErrorCode PetscViewerBinaryWriteStringArray(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscViewerSetUp(viewer));
   /* count number of strings */
-  while (data[n++]);
+  while (data[n++] != NULL);
   n--;
   PetscCall(PetscMalloc1(n + 1, &sizes));
   sizes[0] = n;
@@ -1308,7 +1308,7 @@ static PetscErrorCode PetscViewerFileSetName_Binary(PetscViewer viewer, const ch
   PetscViewer_Binary *vbinary = (PetscViewer_Binary *)viewer->data;
 
   PetscFunctionBegin;
-  if (viewer->setupcalled == PETSC_TRUE && vbinary->filename) {
+  if (viewer->setupcalled == PETSC_TRUE && vbinary->filename != NULL) {
     /* gzip can be run after the file with the previous filename has been closed */
     PetscCall(PetscFree(vbinary->ogzfilename));
     PetscCall(PetscStrallocpy(vbinary->filename, &vbinary->ogzfilename));
@@ -1384,7 +1384,7 @@ static PetscErrorCode PetscViewerFileSetUp_BinarySTDIO(PetscViewer viewer)
   vbinary->storecompressed = PETSC_FALSE;
   if (vbinary->filemode == FILE_MODE_WRITE) {
     PetscCall(PetscStrstr(vbinary->filename, ".gz", &gz));
-    if (gz && gz[3] == 0) {
+    if (gz != NULL && gz[3] == 0) {
       *gz                      = 0;
       vbinary->storecompressed = PETSC_TRUE;
     }
@@ -1429,7 +1429,7 @@ static PetscErrorCode PetscViewerFileSetUp_BinaryInfo(PetscViewer viewer)
     PetscCall(PetscStrncpy(infoname, vbinary->filename, sizeof(infoname)));
     /* remove .gz if it ends file name */
     PetscCall(PetscStrstr(infoname, ".gz", &gz));
-    if (gz && gz[3] == 0) *gz = 0;
+    if (gz != NULL && gz[3] == 0) *gz = 0;
 
     PetscCall(PetscStrlcat(infoname, ".info", sizeof(infoname)));
     if (vbinary->filemode == FILE_MODE_READ) {
@@ -1439,7 +1439,7 @@ static PetscErrorCode PetscViewerFileSetUp_BinaryInfo(PetscViewer viewer)
     } else if (rank == 0) { /* write or append */
       const char *omode  = (vbinary->filemode == FILE_MODE_APPEND) ? "a" : "w";
       vbinary->fdes_info = fopen(infoname, omode);
-      PetscCheck(vbinary->fdes_info, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open .info file %s for writing due to \"%s\"", infoname, strerror(errno));
+      PetscCheck(vbinary->fdes_info != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open .info file %s for writing due to \"%s\"", infoname, strerror(errno));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1452,7 +1452,7 @@ static PetscErrorCode PetscViewerSetUp_Binary(PetscViewer viewer)
 
   PetscFunctionBegin;
   if (vbinary->setfromoptionscalled == PETSC_FALSE) PetscCall(PetscViewerSetFromOptions(viewer));
-  PetscCheck(vbinary->filename, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetName()");
+  PetscCheck(vbinary->filename != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetName()");
   PetscCheck(vbinary->filemode != (PetscFileMode)-1, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetMode()");
   PetscCall(PetscViewerFileClose_Binary(viewer));
 
@@ -1473,7 +1473,7 @@ static PetscErrorCode PetscViewerSetUp_Binary(PetscViewer viewer)
 static PetscErrorCode PetscViewerView_Binary(PetscViewer v, PetscViewer viewer)
 {
   PetscViewer_Binary *vbinary = (PetscViewer_Binary *)v->data;
-  const char         *fname   = vbinary->filename ? vbinary->filename : "not yet set";
+  const char         *fname   = vbinary->filename != NULL ? vbinary->filename : "not yet set";
   const char         *fmode   = vbinary->filemode != (PetscFileMode)-1 ? PetscFileModes[vbinary->filemode] : "not yet set";
   PetscBool           usempiio;
 

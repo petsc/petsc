@@ -45,17 +45,17 @@ PetscErrorCode ComputeResidualNorm(Mat K, PetscScalar alpha, Mat M, Vec x, Vec b
 {
   PetscFunctionBeginUser;
   PetscCall(MatMult(K, x, r));
-  if (M) {
+  if (M != NULL) {
     PetscCall(MatMult(M, x, w));
     PetscCall(VecAXPY(r, alpha, w));
   } else PetscCall(VecAXPY(r, alpha, x));
-  if (y) {
-    if (M) {
+  if (y != NULL) {
+    if (M != NULL) {
       PetscCall(MatMult(M, y, w));
       PetscCall(VecAXPY(r, beta, w));
     } else PetscCall(VecAXPY(r, beta, y));
   }
-  if (b) PetscCall(VecAXPY(r, -1.0, b));
+  if (b != NULL) PetscCall(VecAXPY(r, -1.0, b));
   PetscCall(VecNorm(r, NORM_2, norm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -156,7 +156,7 @@ int main(int argc, char **args)
      Assemble right-hand side
   */
   PetscCall(MatCreateVecs(K, &r, &b));
-  if (M) PetscCall(VecDuplicate(b, &w));
+  if (M != NULL) PetscCall(VecDuplicate(b, &w));
   for (PetscInt i = start; i < end; i++) {
     /* location of lower-left corner of element */
     xx = h * (i % m);

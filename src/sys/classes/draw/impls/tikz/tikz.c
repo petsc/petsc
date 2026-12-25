@@ -59,7 +59,7 @@ static const char *TikZColors[] = {"white", "black", "red", "green", "cyan", "bl
 
 static inline const char *TikZColorMap(int cl)
 {
-  return (cl < 16) ? (TikZColors[cl] ? TikZColors[cl] : "black") : "black";
+  return (cl < 16) ? (TikZColors[cl] != NULL ? TikZColors[cl] : "black") : "black";
 }
 
 /*
@@ -164,16 +164,16 @@ static PetscErrorCode PetscDrawStringBoxed_TikZ(PetscDraw draw, PetscReal xl, Pe
 
   /* make up totally bogus height and width of box */
   PetscCall(PetscStrlen(text, &len));
-  if (w) *w = .07 * (PetscReal)len;
-  if (h) *h = .07;
+  if (w != NULL) *w = .07 * (PetscReal)len;
+  if (h != NULL) *h = .07;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode PetscDrawStringGetSize_TikZ(PetscDraw draw, PetscReal *x, PetscReal *y)
 {
   PetscFunctionBegin;
-  if (x) *x = .014 * (draw->coor_xr - draw->coor_xl) / (draw->port_xr - draw->port_xl);
-  if (y) *y = .05 * (draw->coor_yr - draw->coor_yl) / (draw->port_yr - draw->port_yl);
+  if (x != NULL) *x = .014 * (draw->coor_xr - draw->coor_xl) / (draw->port_xr - draw->port_xl);
+  if (y != NULL) *y = .05 * (draw->coor_yr - draw->coor_yl) / (draw->port_yr - draw->port_yl);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -201,7 +201,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawCreate_TikZ(PetscDraw draw)
 
   draw->data = (void *)win;
 
-  if (draw->title) {
+  if (draw->title != NULL) {
     PetscCall(PetscStrallocpy(draw->title, &win->filename));
   } else {
     const char *fname;

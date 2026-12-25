@@ -104,7 +104,7 @@ PetscErrorCode PetscBenchDestroy(PetscBench *bm)
 {
   PetscFunctionBegin;
   PetscAssertPointer(bm, 1);
-  if (!*bm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*bm, BM_CLASSID, 1);
   if (--((PetscObject)*bm)->refct > 0) {
     *bm = NULL;
@@ -190,7 +190,7 @@ PetscErrorCode PetscBenchSetFromOptions(PetscBench bm)
   PetscObjectOptionsBegin((PetscObject)bm);
   PetscCall(PetscOptionsFList("-bm_type", "PetscBench", "PetscBenchSetType", PetscBenchList, ((PetscObject)bm)->type_name, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscBenchSetType(bm, type));
-  PetscCheck(((PetscObject)bm)->type_name, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_WRONGSTATE, "No PetscBenchType provided for PetscBench");
+  PetscCheck(((PetscObject)bm)->type_name != NULL, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_WRONGSTATE, "No PetscBenchType provided for PetscBench");
   PetscCall(PetscOptionsInt("-bm_size", "Size of benchmark", "PetscBenchSetSize", bm->size, &m, &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscBenchSetSize(bm, m));
   PetscTryTypeMethod(bm, setfromoptions, PetscOptionsObject);
@@ -385,7 +385,7 @@ PetscErrorCode PetscBenchSetType(PetscBench bm, PetscBenchType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscBenchList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscBench type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)bm), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscBench type %s", type);
   /* Destroy the previous private BM context */
   PetscTryTypeMethod(bm, destroy);
   bm->ops->destroy = NULL;

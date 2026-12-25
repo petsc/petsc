@@ -523,7 +523,7 @@ int main(int argc, char **argv)
 
     /* Not use any preconditioner */
     PetscCall(TaoGetKSP(tao, &ksp));
-    if (ksp) {
+    if (ksp != NULL) {
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCSetType(pc, PCNONE));
     }

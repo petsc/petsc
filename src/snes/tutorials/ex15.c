@@ -668,7 +668,7 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
   PetscFunctionBeginUser;
   PetscCall(SNESLineSearchGetSNES(linesearch, &snes));
   precheck = (PreCheck)ctx;
-  if (!precheck->Ylast) PetscCall(VecDuplicate(Y, &precheck->Ylast));
+  if (precheck->Ylast == NULL) PetscCall(VecDuplicate(Y, &precheck->Ylast));
   Ylast = precheck->Ylast;
   PetscCall(SNESGetIterationNumber(snes, &iter));
   if (iter < 1) {
@@ -691,11 +691,11 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
     alpha = ylastnorm / ydiffnorm;
     PetscCall(VecCopy(Y, Ylast));
     PetscCall(VecScale(Y, alpha));
-    if (precheck->monitor) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees less than threshold %g, corrected step by alpha=%g\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle, (double)alpha));
+    if (precheck->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees less than threshold %g, corrected step by alpha=%g\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle, (double)alpha));
   } else {
     PetscCall(VecCopy(Y, Ylast));
     *changed = PETSC_FALSE;
-    if (precheck->monitor) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees exceeds threshold %g, no correction applied\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle));
+    if (precheck->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(precheck->monitor, "Angle %g degrees exceeds threshold %g, no correction applied\n", (double)(theta * 180. / PETSC_PI), (double)precheck->angle));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -703,7 +703,7 @@ PetscErrorCode PreCheckFunction(SNESLineSearch linesearch, Vec X, Vec Y, PetscBo
 PetscErrorCode PreCheckDestroy(PreCheck *precheck)
 {
   PetscFunctionBeginUser;
-  if (!*precheck) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*precheck == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecDestroy(&(*precheck)->Ylast));
   PetscCall(PetscViewerDestroy(&(*precheck)->monitor));
   PetscCall(PetscFree(*precheck));
@@ -751,12 +751,12 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(SNESNGSGetSweeps(snes, &sweeps));
   PetscCall(SNESNGSGetTolerances(snes, &atol, &rtol, &stol, &its));
   PetscCall(DMGetLocalVector(da, &localX));
-  if (B) PetscCall(DMGetLocalVector(da, &localB));
-  if (B) {
+  if (B != NULL) PetscCall(DMGetLocalVector(da, &localB));
+  if (B != NULL) {
     PetscCall(DMGlobalToLocalBegin(da, B, INSERT_VALUES, localB));
     PetscCall(DMGlobalToLocalEnd(da, B, INSERT_VALUES, localB));
   }
-  if (B) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
+  if (B != NULL) PetscCall(DMDAVecGetArrayRead(da, localB, &b));
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
   PetscCall(DMDAVecGetArray(da, localX, &x));
@@ -771,7 +771,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
       for (j = ys; j < ys + ym; j++) {
         for (i = xs + (m + j) % 2; i < xs + xm; i += 2) {
           PetscReal xx = i * hx, yy = j * hy;
-          if (B) bij = b[j][i];
+          if (B != NULL) bij = b[j][i];
           else bij = 0.;
 
           if (i == 0 || j == 0 || i == info.mx - 1 || j == info.my - 1) {
@@ -809,7 +809,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(DMLocalToGlobalEnd(da, localX, INSERT_VALUES, X));
   PetscCall(PetscLogFlops(tot_its * (118.0)));
   PetscCall(DMRestoreLocalVector(da, &localX));
-  if (B) {
+  if (B != NULL) {
     PetscCall(DMDAVecRestoreArrayRead(da, localB, &b));
     PetscCall(DMRestoreLocalVector(da, &localB));
   }

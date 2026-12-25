@@ -27,7 +27,7 @@ static PetscErrorCode MatMult_GlobalToLocalNormal(Mat CtC, Vec x, Vec y)
   PetscCall(DMGetLocalVector(dm, &local));
   PetscCall(DMGlobalToLocalBegin(dm, x, INSERT_VALUES, local));
   PetscCall(DMGlobalToLocalEnd(dm, x, INSERT_VALUES, local));
-  if (mask) PetscCall(VecPointwiseMult(local, mask, local));
+  if (mask != NULL) PetscCall(VecPointwiseMult(local, mask, local));
   PetscCall(VecSet(y, 0.));
   PetscCall(DMLocalToGlobalBegin(dm, local, ADD_VALUES, y));
   PetscCall(DMLocalToGlobalEnd(dm, local, ADD_VALUES, y));
@@ -140,7 +140,7 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
   PetscCall(KSPSetUp(ksp));
   PetscCall(DMGetGlobalVector(dm, &global));
   PetscCall(VecSet(global, 0.));
-  if (mask) PetscCall(VecPointwiseMult(x, mask, x));
+  if (mask != NULL) PetscCall(VecPointwiseMult(x, mask, x));
   PetscCall(DMLocalToGlobalBegin(dm, x, ADD_VALUES, global));
   PetscCall(DMLocalToGlobalEnd(dm, x, ADD_VALUES, global));
   PetscCall(KSPSolve(ksp, global, y));
@@ -206,7 +206,7 @@ PetscErrorCode DMProjectField(DM dm, PetscReal time, Vec U, PetscPointFn **funcs
     Mat cMat;
 
     PetscCall(DMGetDefaultConstraints(dm, NULL, &cMat, NULL));
-    if (cMat) PetscCall(DMGlobalToLocalSolve(dm, localX, X));
+    if (cMat != NULL) PetscCall(DMGlobalToLocalSolve(dm, localX, X));
   }
   PetscCall(DMRestoreLocalVector(dm, &localX));
   if (U != X) PetscCall(DMRestoreLocalVector(dmIn, &localU));
@@ -281,14 +281,14 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)smoother, &prefix));
 
-    if (MC) {
-      PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sCoarse Vector %" PetscInt_FMT, prefix ? prefix : NULL, k));
+    if (MC != NULL) {
+      PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sCoarse Vector %" PetscInt_FMT, prefix != NULL ? prefix : NULL, k));
       PetscCall(MatDenseGetColumnVecRead(MC, k, &vc));
       PetscCall(PetscObjectSetName((PetscObject)vc, name));
       PetscCall(VecViewFromOptions(vc, NULL, "-dm_adapt_interp_view_coarse"));
       PetscCall(MatDenseRestoreColumnVecRead(MC, k, &vc));
     }
-    PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sFine Vector %" PetscInt_FMT, prefix ? prefix : NULL, k));
+    PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%sFine Vector %" PetscInt_FMT, prefix != NULL ? prefix : NULL, k));
     PetscCall(MatDenseGetColumnVecRead(MF, k, &vf));
     PetscCall(PetscObjectSetName((PetscObject)vf, name));
     PetscCall(VecViewFromOptions(vf, NULL, "-dm_adapt_interp_view_fine"));
@@ -321,7 +321,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
     PetscCall(MatDenseRestoreColumnVecRead(AF, k, &tmp));
   }
   PetscCall(MatDestroy(&AF));
-  if (!MC) {
+  if (MC == NULL) {
     allocVc = PETSC_TRUE;
     PetscCall(MatTransposeMatMult(In, MF, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &MC));
   }
@@ -724,7 +724,7 @@ PetscErrorCode DMSwarmProjectFields(DM sw, DM dm, PetscInt nfields, const char *
   PetscFunctionBegin;
   DMSWARMPICVALID(sw);
   PetscCall(PetscObjectGetComm((PetscObject)sw, &comm));
-  if (!dm) PetscCall(DMSwarmGetCellDM(sw, &dm));
+  if (dm == NULL) PetscCall(DMSwarmGetCellDM(sw, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
   PetscCall(PetscMalloc1(nfields, &gfield));
@@ -886,7 +886,7 @@ PetscErrorCode DMSwarmProjectGradientFields(DM sw, DM dm, PetscInt nfields, cons
   PetscFunctionBegin;
   DMSWARMPICVALID(sw);
   PetscCall(PetscObjectGetComm((PetscObject)sw, &comm));
-  if (!dm) PetscCall(DMSwarmGetCellDM(sw, &dm));
+  if (dm == NULL) PetscCall(DMSwarmGetCellDM(sw, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
   if (isPlex == PETSC_TRUE) {
     PetscInt Nf;

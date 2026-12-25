@@ -371,7 +371,7 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
     for (j = 0; j < M->mnls[i]; j++) M->pe[start_indx + j] = i;
   }
 
-  if (AT) {
+  if (AT != NULL) {
     M->lines = new_compressed_lines(M->mnls[rank], 1);
   } else {
     M->lines = new_compressed_lines(M->mnls[rank], 0);
@@ -416,7 +416,7 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
 
   /************** Set up the column structure *****************/
 
-  if (AT) {
+  if (AT != NULL) {
     for (i = rstart; i < rend; i++) {
       row_indx = i - rstart;
       PetscCall(MatGetRow(AT, i, &nz, &cols, &vals));

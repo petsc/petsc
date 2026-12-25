@@ -393,7 +393,7 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
   PetscMPIInt        size, rank;
 
   PetscFunctionBegin;
-  PetscCheck(isapp, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_WRONGSTATE, "AOSetIS() must be called before AOSetType()");
+  PetscCheck(isapp != NULL, PetscObjectComm((PetscObject)ao), PETSC_ERR_ARG_WRONGSTATE, "AOSetIS() must be called before AOSetType()");
   /* create special struct aomems */
   PetscCall(PetscNew(&aomems));
   ao->data   = (void *)aomems;
@@ -416,7 +416,7 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
 
   /* If ispetsc is 0 then use "natural" numbering */
   if (napp) {
-    if (!ispetsc) {
+    if (ispetsc == NULL) {
       start = disp[rank];
       PetscCall(PetscMalloc1(napp + 1, &petsc));
       for (i = 0; i < napp; i++) petsc[i] = start + i;
@@ -448,7 +448,7 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
   if (napp) {
-    if (ispetsc) {
+    if (ispetsc != NULL) {
       PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
     } else {
       PetscCall(PetscFree(petsc));
@@ -491,14 +491,14 @@ PetscErrorCode AOCreateMemoryScalable(MPI_Comm comm, PetscInt napp, const PetscI
 
   PetscFunctionBegin;
   PetscCall(ISCreateGeneral(comm, napp, app, PETSC_USE_POINTER, &isapp));
-  if (mypetsc) {
+  if (mypetsc != NULL) {
     PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
   } else {
     ispetsc = NULL;
   }
   PetscCall(AOCreateMemoryScalableIS(isapp, ispetsc, aoout));
   PetscCall(ISDestroy(&isapp));
-  if (mypetsc) PetscCall(ISDestroy(&ispetsc));
+  if (mypetsc != NULL) PetscCall(ISDestroy(&ispetsc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

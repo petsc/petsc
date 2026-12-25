@@ -46,7 +46,7 @@ static inline PetscBool PetscSubcomm_isActiveRank(PetscSubcomm scomm)
 
 static inline PetscBool PCTelescope_isActiveRank(PC_Telescope sred)
 {
-  if (sred->psubcomm) return PetscSubcomm_isActiveRank(sred->psubcomm);
+  if (sred->psubcomm != NULL) return PetscSubcomm_isActiveRank(sred->psubcomm);
   else {
     if (sred->subcomm != MPI_COMM_NULL) return PETSC_TRUE;
     else return PETSC_FALSE;

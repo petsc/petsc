@@ -26,12 +26,12 @@ static PetscErrorCode PCSetUp_CP(PC pc)
   PetscCall(MatGetLocalSize(pc->pmat, &cp->m, &cp->n));
   PetscCheck(cp->m == cp->n, PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently only for square matrices");
 
-  if (!cp->work) PetscCall(MatCreateVecs(pc->pmat, &cp->work, NULL));
-  if (!cp->d) PetscCall(PetscMalloc1(cp->n, &cp->d));
-  if (cp->a && pc->flag != SAME_NONZERO_PATTERN) PetscCall(PetscFree3(cp->a, cp->i, cp->j));
+  if (cp->work == NULL) PetscCall(MatCreateVecs(pc->pmat, &cp->work, NULL));
+  if (cp->d == NULL) PetscCall(PetscMalloc1(cp->n, &cp->d));
+  if (cp->a != NULL && pc->flag != SAME_NONZERO_PATTERN) PetscCall(PetscFree3(cp->a, cp->i, cp->j));
 
   /* convert to column format */
-  if (!cp->a) PetscCall(PetscMalloc3(aij->nz, &cp->a, cp->n + 1, &cp->i, aij->nz, &cp->j));
+  if (cp->a == NULL) PetscCall(PetscMalloc3(aij->nz, &cp->a, cp->n + 1, &cp->i, aij->nz, &cp->j));
   PetscCall(PetscCalloc1(cp->n, &colcnt));
 
   for (i = 0; i < aij->nz; i++) colcnt[aij->j[i]]++;

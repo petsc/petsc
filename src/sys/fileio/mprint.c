@@ -229,7 +229,7 @@ PetscErrorCode PetscVSNPrintf(char str[], size_t len, const char format[], size_
       str[ncnt] = 0;
     }
   }
-  if (fullLength) *fullLength = 1 + (size_t)flen;
+  if (fullLength != NULL) *fullLength = 1 + (size_t)flen;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -261,10 +261,10 @@ PetscErrorCode PetscFFlush(FILE *fd)
   int err;
 
   PetscFunctionBegin;
-  if (fd) PetscAssertPointer(fd, 1);
+  if (fd != NULL) PetscAssertPointer(fd, 1);
   err = fflush(fd);
 #if !PetscDefined(MISSING_SIGPIPE) && defined(EPIPE) && defined(ECONNRESET)
-  if (fd && err && (errno == EPIPE || errno == ECONNRESET)) err = 0; /* ignore error, rely on SIGPIPE */
+  if (fd != NULL && err && (errno == EPIPE || errno == ECONNRESET)) err = 0; /* ignore error, rely on SIGPIPE */
 #endif
   // could also use PetscCallExternal() here, but since we can get additional error explanation
   // from strerror() we opted for a manual check
@@ -421,7 +421,7 @@ int         petsc_printfqueuelength = 0;
 
 static inline PetscErrorCode PetscVFPrintf_Private(FILE *fd, const char format[], va_list Argp)
 {
-  const PetscBool tee = (PetscBool)(petsc_history && (fd != petsc_history));
+  const PetscBool tee = (PetscBool)(petsc_history != NULL && (fd != petsc_history));
   va_list         cpy;
 
   PetscFunctionBegin;
@@ -463,7 +463,7 @@ static inline PetscErrorCode PetscSynchronizedFPrintf_Private(MPI_Comm comm, FIL
     size_t      fullLength = PETSCDEFAULTBUFFERSIZE;
 
     PetscCall(PetscNew(&next));
-    if (petsc_printfqueue) {
+    if (petsc_printfqueue != NULL) {
       petsc_printfqueue->next = next;
       petsc_printfqueue       = next;
       petsc_printfqueue->next = NULL;
@@ -588,7 +588,7 @@ PetscErrorCode PetscSynchronizedFlush(MPI_Comm comm, FILE *fd)
 
   /* First processor waits for messages from all other processors */
   if (rank == 0) {
-    if (!fd) fd = PETSC_STDOUT;
+    if (fd == NULL) fd = PETSC_STDOUT;
     for (i = 1; i < size; i++) {
       /* to prevent a flood of messages to process zero, request each message separately */
       PetscCallMPI(MPI_Send(&dummy, 1, MPI_INT, i, tag, comm));
@@ -749,7 +749,7 @@ PetscErrorCode PetscSynchronizedFGets(MPI_Comm comm, FILE *fp, size_t len, char 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
-    if (!fgets(string, (int)len, fp)) {
+    if (fgets(string, (int)len, fp) == NULL) {
       string[0] = 0;
       PetscCheck(feof(fp), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from file due to \"%s\"", strerror(errno));
     }

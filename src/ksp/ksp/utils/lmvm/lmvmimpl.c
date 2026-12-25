@@ -92,8 +92,8 @@ PETSC_INTERN PetscErrorCode MatLMVMAllocateBases(Mat B)
 
   PetscFunctionBegin;
   PetscCheck(lmvm->Xprev != NULL && lmvm->Fprev != NULL, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Must allocate Xprev and Fprev before allocating bases");
-  if (!lmvm->basis[LMBASIS_S]) PetscCall(LMBasisCreate(lmvm->Xprev, lmvm->m, &lmvm->basis[LMBASIS_S]));
-  if (!lmvm->basis[LMBASIS_Y]) PetscCall(LMBasisCreate(lmvm->Fprev, lmvm->m, &lmvm->basis[LMBASIS_Y]));
+  if (lmvm->basis[LMBASIS_S] == NULL) PetscCall(LMBasisCreate(lmvm->Xprev, lmvm->m, &lmvm->basis[LMBASIS_S]));
+  if (lmvm->basis[LMBASIS_Y] == NULL) PetscCall(LMBasisCreate(lmvm->Fprev, lmvm->m, &lmvm->basis[LMBASIS_Y]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -102,8 +102,8 @@ PETSC_INTERN PetscErrorCode MatLMVMAllocateVecs(Mat B)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (!lmvm->Xprev) PetscCall(MatCreateVecs(B, &lmvm->Xprev, NULL));
-  if (!lmvm->Fprev) PetscCall(MatCreateVecs(B, NULL, &lmvm->Fprev));
+  if (lmvm->Xprev == NULL) PetscCall(MatCreateVecs(B, &lmvm->Xprev, NULL));
+  if (lmvm->Fprev == NULL) PetscCall(MatCreateVecs(B, NULL, &lmvm->Fprev));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -264,8 +264,8 @@ static PetscErrorCode MatCopy_LMVM(Mat B, Mat M, MatStructure str)
   mctx->do_not_cache_J0_products = bctx->do_not_cache_J0_products;
   mctx->cache_gradient_products  = bctx->cache_gradient_products;
   mctx->mult_alg                 = bctx->mult_alg;
-  if (mctx->ops->setmultalgorithm) PetscCall((*mctx->ops->setmultalgorithm)(M));
-  if (bctx->ops->copy) PetscCall((*bctx->ops->copy)(B, M, str));
+  if (mctx->ops->setmultalgorithm != NULL) PetscCall((*mctx->ops->setmultalgorithm)(M));
+  if (bctx->ops->copy != NULL) PetscCall((*bctx->ops->copy)(B, M, str));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -284,7 +284,7 @@ static PetscErrorCode MatDuplicate_LMVM(Mat B, MatDuplicateOption op, Mat *mat)
   A       = *mat;
   mctx    = (Mat_LMVM *)A->data;
   mctx->m = bctx->m;
-  if (bctx->J0ksp) {
+  if (bctx->J0ksp != NULL) {
     PetscReal rtol, atol, dtol;
     PetscInt  max_it;
 
@@ -424,7 +424,7 @@ static PetscErrorCode MatLMVMSetMultAlgorithm_LMVM(Mat B, MatLMVMMultAlgorithm a
 
   PetscFunctionBegin;
   lmvm->mult_alg = alg;
-  if (lmvm->ops->setmultalgorithm) PetscCall((*lmvm->ops->setmultalgorithm)(B));
+  if (lmvm->ops->setmultalgorithm != NULL) PetscCall((*lmvm->ops->setmultalgorithm)(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -507,8 +507,8 @@ static PetscErrorCode MatLMVMGetLastUpdate_LMVM(Mat B, Vec *x_prev, Vec *f_prev)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (x_prev) *x_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Xprev : NULL;
-  if (f_prev) *f_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Fprev : NULL;
+  if (x_prev != NULL) *x_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Xprev : NULL;
+  if (f_prev != NULL) *f_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Fprev : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

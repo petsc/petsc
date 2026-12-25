@@ -156,7 +156,7 @@ PetscErrorCode PetscDrawSPReset(PetscDrawSP sp)
 PetscErrorCode PetscDrawSPDestroy(PetscDrawSP *sp)
 {
   PetscFunctionBegin;
-  if (!*sp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*sp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*sp, PETSC_DRAWSP_CLASSID, 1);
   if (--((PetscObject)*sp)->refct > 0) {
     *sp = NULL;

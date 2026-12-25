@@ -12,7 +12,7 @@ static PetscErrorCode DMPlexTransformView_ToSimplex(DMPlexTransform tr, PetscVie
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "ToSimplex refinement %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "ToSimplex refinement %s\n", name != NULL ? name : ""));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   }
@@ -140,7 +140,7 @@ static PetscErrorCode DMPlexTransformCellRefine_ToSimplex(DMPlexTransform tr, DM
   };
 
   PetscFunctionBeginHot;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   PetscCall(DMPlexRefineToSimplexGetReflect(tr, &reflect));
   if (reflect == PETSC_TRUE) {
     quadC = quadC_reflect;

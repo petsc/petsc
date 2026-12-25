@@ -135,7 +135,7 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
   nm->noutcontract = 0;
   nm->nexpand      = 0;
 
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by NelderMead algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by NelderMead algorithm\n"));
 
   PetscCall(VecCopy(tao->solution, nm->simplex[0]));
   PetscCall(TaoComputeObjective(tao, nm->simplex[0], &nm->f_values[0]));

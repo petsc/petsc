@@ -34,7 +34,7 @@ PetscErrorCode ViewLabels(DM dm, PetscViewer viewer)
   /* Making sure that string literals work */
   PetscCall(PetscViewerASCIIPrintf(viewer, "\n\nCell Set label IS\n"));
   PetscCall(DMGetLabel(dm, "Cell Sets", &label));
-  if (label) {
+  if (label != NULL) {
     IS labelIS, tmpIS;
 
     PetscCall(DMLabelGetValueIS(label, &labelIS));
@@ -56,7 +56,7 @@ PetscErrorCode CheckLabelsSame(DMLabel label0, DMLabel label1)
   PetscCall(PetscObjectGetName((PetscObject)label0, &name0));
   PetscCall(PetscObjectGetName((PetscObject)label1, &name1));
   PetscCall(DMLabelCompare(PETSC_COMM_WORLD, label0, label1, &same, &msg));
-  PetscCheck(same == (PetscBool)!msg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMLabelCompare returns inconsistent same=%d msg=\"%s\"", same, msg);
+  PetscCheck(same == (PetscBool)(msg == NULL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMLabelCompare returns inconsistent same=%d msg=\"%s\"", same, msg);
   PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Labels \"%s\" and \"%s\" should not differ! Message: %s", name0, name1, msg);
   /* Test passing NULL, must not fail */
   PetscCall(DMLabelCompare(PETSC_COMM_WORLD, label0, label1, NULL, NULL));
@@ -74,7 +74,7 @@ PetscErrorCode CheckLabelsNotSame(DMLabel label0, DMLabel label1)
   PetscCall(PetscObjectGetName((PetscObject)label0, &name0));
   PetscCall(PetscObjectGetName((PetscObject)label1, &name1));
   PetscCall(DMLabelCompare(PETSC_COMM_WORLD, label0, label1, &same, &msg));
-  PetscCheck(same == (PetscBool)!msg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMLabelCompare returns inconsistent same=%d msg=\"%s\"", same, msg);
+  PetscCheck(same == (PetscBool)(msg == NULL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMLabelCompare returns inconsistent same=%d msg=\"%s\"", same, msg);
   PetscCheck(same == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Labels \"%s\" and \"%s\" should differ!", name0, name1);
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Compare label \"%s\" with \"%s\": %s\n", name0, name1, msg));
   PetscCall(PetscFree(msg));
@@ -91,7 +91,7 @@ PetscErrorCode CheckDMLabelsSame(DM dm0, DM dm1)
   PetscCall(PetscObjectGetName((PetscObject)dm0, &name0));
   PetscCall(PetscObjectGetName((PetscObject)dm1, &name1));
   PetscCall(DMCompareLabels(dm0, dm1, &same, &msg));
-  PetscCheck(same == (PetscBool)!msg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMCompareLabels returns inconsistent same=%d msg=\"%s\"", same, msg);
+  PetscCheck(same == (PetscBool)(msg == NULL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMCompareLabels returns inconsistent same=%d msg=\"%s\"", same, msg);
   PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Labels of DMs \"%s\" and \"%s\" should not differ! Message: %s", name0, name1, msg);
   /* Test passing NULL, must not fail */
   PetscCall(DMCompareLabels(dm0, dm1, NULL, NULL));
@@ -109,7 +109,7 @@ PetscErrorCode CheckDMLabelsNotSame(DM dm0, DM dm1)
   PetscCall(PetscObjectGetName((PetscObject)dm0, &name0));
   PetscCall(PetscObjectGetName((PetscObject)dm1, &name1));
   PetscCall(DMCompareLabels(dm0, dm1, &same, &msg));
-  PetscCheck(same == (PetscBool)!msg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMCompareLabels returns inconsistent same=%d msg=\"%s\"", same, msg);
+  PetscCheck(same == (PetscBool)(msg == NULL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "DMCompareLabels returns inconsistent same=%d msg=\"%s\"", same, msg);
   PetscCheck(same == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Labels of DMs \"%s\" and \"%s\" should differ!", name0, name1);
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Labels of DMs \"%s\" and \"%s\" differ: %s\n", name0, name1, msg));
   PetscCall(PetscFree(msg));
@@ -132,7 +132,7 @@ PetscErrorCode CreateMesh(const char name[], DM *newdm)
   /* create and distribute DM */
   PetscCall(DMPlexCreateFromFile(PETSC_COMM_WORLD, filename, "ex1_plex", interpolate, &dm));
   PetscCall(DMPlexDistribute(dm, 0, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = dmDist;
   }
@@ -371,21 +371,21 @@ int main(int argc, char **argv)
     DMLabel label0, label1, label2;
     PetscCall(DMGetLabel(dm, "label0", &label0));
     PetscCall(DMGetLabel(dm, "label1", &label1));
-    PetscCheck(label0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label0 must not be NULL now");
-    PetscCheck(label1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label1 must not be NULL now");
+    PetscCheck(label0 != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label0 must not be NULL now");
+    PetscCheck(label1 != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label1 must not be NULL now");
     PetscCall(DMRemoveLabel(dm, "label1", NULL));
     PetscCall(DMRemoveLabel(dm, "label2", &label2));
     PetscCall(DMRemoveLabelBySelf(dm, &label0, PETSC_TRUE));
     PetscCall(DMGetLabel(dm, "label0", &label0));
     PetscCall(DMGetLabel(dm, "label1", &label1));
-    PetscCheck(!label0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label0 must be NULL now");
-    PetscCheck(!label1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label1 must be NULL now");
-    PetscCheck(label2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must not be NULL now");
+    PetscCheck(label0 == NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label0 must be NULL now");
+    PetscCheck(label1 == NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label1 must be NULL now");
+    PetscCheck(label2 != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must not be NULL now");
     PetscCall(DMRemoveLabelBySelf(dm, &label2, PETSC_FALSE)); /* this should do nothing */
-    PetscCheck(label2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must not be NULL now");
+    PetscCheck(label2 != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must not be NULL now");
     PetscCall(DMLabelDestroy(&label2));
     PetscCall(DMGetLabel(dm, "label2", &label2));
-    PetscCheck(!label2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must be NULL now");
+    PetscCheck(label2 == NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "label2 must be NULL now");
   }
 
   PetscCall(TestEphemeralLabels(dm));

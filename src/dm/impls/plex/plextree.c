@@ -25,7 +25,7 @@ PetscErrorCode DMPlexSetReferenceTree(DM dm, DM ref)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (ref) PetscValidHeaderSpecific(ref, DM_CLASSID, 2);
+  if (ref != NULL) PetscValidHeaderSpecific(ref, DM_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)ref));
   PetscCall(DMDestroy(&mesh->referenceTree));
   mesh->referenceTree = ref;
@@ -69,8 +69,8 @@ static PetscErrorCode DMPlexReferenceTreeGetChildSymmetry_Default(DM dm, PetscIn
 
   PetscFunctionBegin;
   if (parentOrientA == parentOrientB) {
-    if (childOrientB) *childOrientB = childOrientA;
-    if (childB) *childB = childA;
+    if (childOrientB != NULL) *childOrientB = childOrientA;
+    if (childB != NULL) *childB = childA;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (dim = 0; dim < 3; dim++) {
@@ -111,8 +111,8 @@ static PetscErrorCode DMPlexReferenceTreeGetChildSymmetry_Default(DM dm, PetscIn
         /* if childA is at position i in coneA,
          * then we want the point that is at sOrientB*i in coneB */
         PetscInt j = (sOrientB >= 0) ? ((sOrientB + i) % sConeSize) : ((sConeSize - (sOrientB + 1) - i) % sConeSize);
-        if (childB) *childB = coneB[j];
-        if (childOrientB) {
+        if (childB != NULL) *childB = coneB[j];
+        if (childOrientB != NULL) {
           DMPolytopeType ct;
           PetscInt       oBtrue;
 
@@ -145,7 +145,7 @@ static PetscErrorCode DMPlexReferenceTreeGetChildSymmetry_Default(DM dm, PetscIn
   } else {
     ABswapVert = ABswap;
   }
-  if (childB) {
+  if (childB != NULL) {
     /* assume that each child corresponds to a vertex, in the same order */
     PetscInt        p, posA = -1, numChildren, i;
     const PetscInt *children;
@@ -169,10 +169,10 @@ static PetscErrorCode DMPlexReferenceTreeGetChildSymmetry_Default(DM dm, PetscIn
       PetscInt posB;
 
       posB = (ABswapVert >= 0) ? ((ABswapVert + posA) % coneSize) : ((coneSize - (ABswapVert + 1) - posA) % coneSize);
-      if (childB) *childB = children[posB];
+      if (childB != NULL) *childB = children[posB];
     }
   }
-  if (childOrientB) *childOrientB = DihedralCompose(coneSize, childOrientA, ABswap);
+  if (childOrientB != NULL) *childOrientB = DihedralCompose(coneSize, childOrientA, ABswap);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -201,7 +201,7 @@ PetscErrorCode DMPlexReferenceTreeGetChildSymmetry(DM dm, PetscInt parent, Petsc
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(mesh->getchildsymmetry, PETSC_COMM_SELF, PETSC_ERR_SUP, "DMPlexReferenceTreeGetChildSymmetry not implemented");
+  PetscCheck(mesh->getchildsymmetry != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "DMPlexReferenceTreeGetChildSymmetry not implemented");
   PetscCall(mesh->getchildsymmetry(dm, parent, parentOrientA, childOrientA, childA, parentOrientB, childOrientB, childB));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -480,7 +480,7 @@ static PetscErrorCode DMPlexTreeSymmetrize(DM dm)
   PetscCall(PetscSectionDestroy(&mesh->childSection));
   PetscCall(PetscFree(mesh->children));
   pSec = mesh->parentSection;
-  if (!pSec) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pSec == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSectionGetStorageSize(pSec, &pSize));
   for (p = 0; p < pSize; p++) {
     PetscInt par = mesh->parents[p];
@@ -664,7 +664,7 @@ static PetscErrorCode DMPlexCreateAnchors_Tree(DM dm)
   for (p = pStart; p < pEnd; p++) {
     PetscInt parent;
 
-    if (canonLabel) {
+    if (canonLabel != NULL) {
       PetscInt canon;
 
       PetscCall(DMLabelGetValue(canonLabel, p, &canon));
@@ -685,7 +685,7 @@ static PetscErrorCode DMPlexCreateAnchors_Tree(DM dm)
   for (p = aMin; p < aMax; p++) {
     PetscInt parent, ancestor = p;
 
-    if (canonLabel) {
+    if (canonLabel != NULL) {
       PetscInt canon;
 
       PetscCall(DMLabelGetValue(canonLabel, p, &canon));
@@ -710,7 +710,7 @@ static PetscErrorCode DMPlexCreateAnchors_Tree(DM dm)
   for (p = aMin; p < aMax; p++) {
     PetscInt parent, ancestor = p;
 
-    if (canonLabel) {
+    if (canonLabel != NULL) {
       PetscInt canon;
 
       PetscCall(DMLabelGetValue(canonLabel, p, &canon));
@@ -738,7 +738,7 @@ static PetscErrorCode DMPlexCreateAnchors_Tree(DM dm)
 
     PetscCall(PetscObjectReference((PetscObject)aSec));
     PetscCall(PetscObjectReference((PetscObject)aIS));
-    while (aSecNew) {
+    while (aSecNew != NULL) {
       PetscCall(PetscSectionDestroy(&aSec));
       PetscCall(ISDestroy(&aIS));
       aSec    = aSecNew;
@@ -916,11 +916,11 @@ static PetscErrorCode DMPlexSetTree_Internal(DM dm, PetscSection parentSection, 
     PetscCall(PetscArraycpy(mesh->childIDs, childIDs, size));
   }
   PetscCall(DMPlexGetReferenceTree(dm, &refTree));
-  if (refTree) {
+  if (refTree != NULL) {
     DMLabel canonLabel;
 
     PetscCall(DMGetLabel(refTree, "canonical", &canonLabel));
-    if (canonLabel) {
+    if (canonLabel != NULL) {
       PetscInt i;
 
       for (i = 0; i < size; i++) {
@@ -1025,11 +1025,11 @@ PetscErrorCode DMPlexGetTree(DM dm, PetscSection *parentSection, PetscInt *paren
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (parentSection) *parentSection = mesh->parentSection;
-  if (parents) *parents = mesh->parents;
-  if (childIDs) *childIDs = mesh->childIDs;
-  if (childSection) *childSection = mesh->childSection;
-  if (children) *children = mesh->children;
+  if (parentSection != NULL) *parentSection = mesh->parentSection;
+  if (parents != NULL) *parents = mesh->parents;
+  if (childIDs != NULL) *childIDs = mesh->childIDs;
+  if (childSection != NULL) *childSection = mesh->childSection;
+  if (children != NULL) *children = mesh->children;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1057,7 +1057,7 @@ PetscErrorCode DMPlexGetTreeParent(DM dm, PetscInt point, PetscInt *parent, Pets
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   pSec = mesh->parentSection;
-  if (pSec && point >= pSec->pStart && point < pSec->pEnd) {
+  if (pSec != NULL && point >= pSec->pStart && point < pSec->pEnd) {
     PetscInt dof;
 
     PetscCall(PetscSectionGetDof(pSec, point, &dof));
@@ -1065,13 +1065,13 @@ PetscErrorCode DMPlexGetTreeParent(DM dm, PetscInt point, PetscInt *parent, Pets
       PetscInt off;
 
       PetscCall(PetscSectionGetOffset(pSec, point, &off));
-      if (parent) *parent = mesh->parents[off];
-      if (childID) *childID = mesh->childIDs[off];
+      if (parent != NULL) *parent = mesh->parents[off];
+      if (childID != NULL) *childID = mesh->childIDs[off];
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (parent) *parent = point;
-  if (childID) *childID = 0;
+  if (parent != NULL) *parent = point;
+  if (childID != NULL) *childID = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1099,9 +1099,9 @@ PetscErrorCode DMPlexGetTreeChildren(DM dm, PetscInt point, PetscInt *numChildre
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   childSec = mesh->childSection;
-  if (childSec && point >= childSec->pStart && point < childSec->pEnd) PetscCall(PetscSectionGetDof(childSec, point, &dof));
-  if (numChildren) *numChildren = dof;
-  if (children) {
+  if (childSec != NULL && point >= childSec->pStart && point < childSec->pEnd) PetscCall(PetscSectionGetDof(childSec, point, &dof));
+  if (numChildren != NULL) *numChildren = dof;
+  if (children != NULL) {
     if (dof) {
       PetscInt off;
 
@@ -1302,8 +1302,8 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_Direct(DM dm, PetscSection 
           PetscCall(PetscSectionGetOffset(cSec, p, &conOff));
         }
         if (!conDof) continue;
-        perm = (perms && perms[i]) ? perms[i][o] : NULL;
-        flip = (flips && flips[i]) ? flips[i][o] : NULL;
+        perm = (perms != NULL && perms[i] != NULL) ? perms[i][o] : NULL;
+        flip = (flips != NULL && flips[i] != NULL) ? flips[i][o] : NULL;
         PetscCall(PetscSectionGetDof(aSec, p, &aDof));
         PetscCall(PetscSectionGetOffset(aSec, p, &aOff));
         nWork = childOffsets[i + 1] - childOffsets[i];
@@ -1329,8 +1329,8 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_Direct(DM dm, PetscSection 
               const PetscInt    *permP;
               const PetscScalar *flipP;
 
-              permP  = (perms && perms[j]) ? perms[j][oq] : NULL;
-              flipP  = (flips && flips[j]) ? flips[j][oq] : NULL;
+              permP  = (perms != NULL && perms[j] != NULL) ? perms[j][oq] : NULL;
+              flipP  = (flips != NULL && flips[j] != NULL) ? flips[j][oq] : NULL;
               nWorkP = parentOffsets[j + 1] - parentOffsets[j];
               /* get a copy of the child-to-anchor portion of the matrix, and transpose so that rows correspond to the
                * child and columns correspond to the anchor: BUT the maxrix returned by MatDenseGetArrayRead() is
@@ -1338,14 +1338,14 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_Direct(DM dm, PetscSection 
               for (r = 0; r < nWork; r++) {
                 for (s = 0; s < nWorkP; s++) scwork[r * nWorkP + s] = X[fSize * (r + childOffsets[i]) + (s + parentOffsets[j])];
               }
-              for (r = 0; r < nWork; r++) workIndRow[perm ? perm[r] : r] = conOff + r;
-              for (s = 0; s < nWorkP; s++) workIndCol[permP ? permP[s] : s] = aSecOff + s;
-              if (flip) {
+              for (r = 0; r < nWork; r++) workIndRow[perm != NULL ? perm[r] : r] = conOff + r;
+              for (s = 0; s < nWorkP; s++) workIndCol[permP != NULL ? permP[s] : s] = aSecOff + s;
+              if (flip != NULL) {
                 for (r = 0; r < nWork; r++) {
                   for (s = 0; s < nWorkP; s++) scwork[r * nWorkP + s] *= flip[r];
                 }
               }
-              if (flipP) {
+              if (flipP != NULL) {
                 for (r = 0; r < nWork; r++) {
                   for (s = 0; s < nWorkP; s++) scwork[r * nWorkP + s] *= flipP[s];
                 }
@@ -1430,7 +1430,7 @@ static PetscErrorCode DMPlexReferenceTreeGetChildrenMatrices(DM refTree, PetscSc
       for (i = 0; i < closureSize; i++) {
         PetscInt        q = closure[2 * i];
         PetscInt        aDof, aOff, j;
-        const PetscInt *perm = perms ? perms[i] : NULL;
+        const PetscInt *perm = perms != NULL ? perms[i] : NULL;
 
         if (numFields) {
           PetscCall(PetscSectionGetFieldDof(refSection, q, f, &aDof));
@@ -1440,18 +1440,18 @@ static PetscErrorCode DMPlexReferenceTreeGetChildrenMatrices(DM refTree, PetscSc
           PetscCall(PetscSectionGetOffset(refSection, q, &aOff));
         }
 
-        for (j = 0; j < aDof; j++) cols[numCols++] = aOff + (perm ? perm[j] : j);
+        for (j = 0; j < aDof; j++) cols[numCols++] = aOff + (perm != NULL ? perm[j] : j);
       }
       refPointFieldN[p - pRefStart][f] = numCols;
       PetscCall(PetscMalloc1(cDof * numCols, &refPointFieldMats[p - pRefStart][f]));
       PetscCall(MatGetValues(refCmat, cDof, rows, numCols, cols, refPointFieldMats[p - pRefStart][f]));
-      if (flips) {
+      if (flips != NULL) {
         PetscInt colOff = 0;
 
         for (i = 0; i < closureSize; i++) {
           PetscInt           q = closure[2 * i];
           PetscInt           aDof, aOff, j;
-          const PetscScalar *flip = flips ? flips[i] : NULL;
+          const PetscScalar *flip = flips != NULL ? flips[i] : NULL;
 
           if (numFields) {
             PetscCall(PetscSectionGetFieldDof(refSection, q, f, &aDof));
@@ -1460,7 +1460,7 @@ static PetscErrorCode DMPlexReferenceTreeGetChildrenMatrices(DM refTree, PetscSc
             PetscCall(PetscSectionGetDof(refSection, q, &aDof));
             PetscCall(PetscSectionGetOffset(refSection, q, &aOff));
           }
-          if (flip) {
+          if (flip != NULL) {
             for (PetscInt k = 0; k < cDof; k++) {
               for (j = 0; j < aDof; j++) refPointFieldMats[p - pRefStart][f][k * numCols + colOff + j] *= flip[j];
             }
@@ -1659,8 +1659,8 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_FromReference(DM dm, PetscS
         for (i = 0; i < closureSize; i++) {
           PetscInt           q = closure[2 * i];
           PetscInt           aDof, aOff, j, k, qConDof, qConOff;
-          const PetscInt    *perm = perms ? perms[i] : NULL;
-          const PetscScalar *flip = flips ? flips[i] : NULL;
+          const PetscInt    *perm = perms != NULL ? perms[i] : NULL;
+          const PetscScalar *flip = flips != NULL ? flips[i] : NULL;
 
           qConDof = qConOff = 0;
           if (q < secStart || q >= secEnd) continue;
@@ -1690,9 +1690,9 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_FromReference(DM dm, PetscS
               for (j = 0; j < aNumFillCols; j++) {
                 PetscScalar inVal = 0;
                 for (k = 0; k < aDof; k++) {
-                  PetscInt col = perm ? perm[k] : k;
+                  PetscInt col = perm != NULL ? perm[k] : k;
 
-                  inVal += pointMat[r * numCols + offset + col] * vals[aMatOffset + aNumFillCols * k + j] * (flip ? flip[col] : 1.);
+                  inVal += pointMat[r * numCols + offset + col] * vals[aMatOffset + aNumFillCols * k + j] * (flip != NULL ? flip[col] : 1.);
                 }
                 pointWork[r * aNumFillCols + j] = inVal;
               }
@@ -1714,9 +1714,9 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_FromReference(DM dm, PetscS
             PetscCheck(k != numFillCols, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No nonzero space for (%" PetscInt_FMT ", %" PetscInt_FMT ")", cOff, aOff);
             for (r = 0; r < cDof; r++) {
               for (j = 0; j < aDof; j++) {
-                PetscInt col = perm ? perm[j] : j;
+                PetscInt col = perm != NULL ? perm[j] : j;
 
-                vals[matOffset + numFillCols * r + k + col] += pointMat[r * numCols + offset + j] * (flip ? flip[col] : 1.);
+                vals[matOffset + numFillCols * r + k + col] += pointMat[r * numCols + offset + j] * (flip != NULL ? flip[col] : 1.);
               }
             }
           }
@@ -2100,14 +2100,14 @@ PetscErrorCode DMPlexComputeInterpolatorTree(DM coarse, DM fine, PetscSF coarseT
 
     PetscCall(PetscSFGetGraph(coarseToFine, NULL, &nleaves, &leaves, NULL));
     for (l = 0, numPointsWithDofs = 0; l < nleaves; l++) {
-      p = leaves ? leaves[l] : l;
+      p = leaves != NULL ? leaves[l] : l;
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
       if ((dof - cdof) > 0) numPointsWithDofs++;
     }
     PetscCall(PetscMalloc1(numPointsWithDofs, &pointsWithDofs));
     for (l = 0, offset = 0; l < nleaves; l++) {
-      p = leaves ? leaves[l] : l;
+      p = leaves != NULL ? leaves[l] : l;
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
       if ((dof - cdof) > 0) pointsWithDofs[offset++] = l;
@@ -2358,7 +2358,7 @@ PetscErrorCode DMPlexComputeInterpolatorTree(DM coarse, DM fine, PetscSF coarseT
           } else {
             for (cl = 0; cl < numPoints; cl++) {
               PetscInt        c    = points[2 * cl], globalOff;
-              const PetscInt *perm = perms[0] ? perms[0][cl] : NULL;
+              const PetscInt *perm = perms[0] != NULL ? perms[0][cl] : NULL;
 
               PetscCall(PetscSectionGetOffset(globalCoarse, c, &globalOff));
               PetscCall(DMPlexGetIndicesPoint_Internal(localCoarse, PETSC_FALSE, c, globalOff < 0 ? -(globalOff + 1) : globalOff, newOffsets, PETSC_FALSE, perm, NULL, pInd));
@@ -2876,7 +2876,7 @@ PetscErrorCode DMPlexComputeInjectorReferenceTree(DM refTree, Mat *inj)
     PetscInt        numChildren;
     PetscInt        i, numChildDof, numSelfDof;
 
-    if (canonical) {
+    if (canonical != NULL) {
       PetscInt pCanonical;
       PetscCall(DMLabelGetValue(canonical, p, &pCanonical));
       if (p != pCanonical) continue;
@@ -2920,7 +2920,7 @@ PetscErrorCode DMPlexComputeInjectorReferenceTree(DM refTree, Mat *inj)
     PetscInt        i, numChildDof, numSelfDof;
 
     /* same conditions about when entries occur */
-    if (canonical) {
+    if (canonical != NULL) {
       PetscInt pCanonical;
       PetscCall(DMLabelGetValue(canonical, p, &pCanonical));
       if (p != pCanonical) continue;
@@ -3044,7 +3044,7 @@ PetscErrorCode DMPlexComputeInjectorReferenceTree(DM refTree, Mat *inj)
         PetscCall(PetscFEGetDualSpace(fe, &dsp));
         PetscCall(PetscDualSpaceGetDimension(dsp, &fSize));
         PetscCall(PetscDualSpaceGetSymmetries(dsp, &perms, &flips));
-        pperms = perms ? perms[pI] ? perms[pI][pO] : NULL : NULL;
+        pperms = perms != NULL ? perms[pI] != NULL ? perms[pI][pO] : NULL : NULL;
         for (i = 0; i < numSelfDof; i++) { /* for every shape function */
           PetscQuadrature  q;
           PetscInt         dim, thisNc, numPoints, j, k;
@@ -3052,7 +3052,7 @@ PetscErrorCode DMPlexComputeInjectorReferenceTree(DM refTree, Mat *inj)
           const PetscReal *weights;
           PetscInt        *closure = NULL;
           PetscInt         numClosure;
-          PetscInt         iCell              = pperms ? pperms[i] : i;
+          PetscInt         iCell              = pperms != NULL ? pperms[i] : i;
           PetscInt         parentCellShapeDof = cellShapeOff + iCell;
           PetscTabulation  Tparent;
 
@@ -3124,9 +3124,9 @@ PetscErrorCode DMPlexComputeInjectorReferenceTree(DM refTree, Mat *inj)
                 pointMatOff += childDof;
                 continue; /* child is not in the closure of the cell: has nothing to contribute to this point */
               }
-              cperms = perms ? perms[cI] ? perms[cI][childO] : NULL : NULL;
+              cperms = perms != NULL ? perms[cI] != NULL ? perms[cI][childO] : NULL : NULL;
               for (l = 0; l < childDof; l++) {
-                PetscInt   lCell        = cperms ? cperms[l] : l;
+                PetscInt   lCell        = cperms != NULL ? cperms[l] : l;
                 PetscInt   childCellDof = childCellShapeOff + lCell;
                 PetscReal *childValAtPoint;
                 PetscReal  val = 0.;
@@ -3284,7 +3284,7 @@ static PetscErrorCode DMPlexReferenceTreeGetInjector(DM refTree, Mat *injRef)
   PetscCall(DMGetDefaultConstraints(refTree, NULL, &cMatRef, NULL));
   PetscCall(PetscObjectQuery((PetscObject)cMatRef, "DMPlexComputeInjectorTree_refTree", &injRefObj));
   *injRef = (Mat)injRefObj;
-  if (!*injRef) {
+  if (*injRef == NULL) {
     PetscCall(DMPlexComputeInjectorReferenceTree(refTree, injRef));
     PetscCall(PetscObjectCompose((PetscObject)cMatRef, "DMPlexComputeInjectorTree_refTree", (PetscObject)*injRef));
     /* there is now a reference in cMatRef, which should be the only one for symmetry with the above case */
@@ -3318,7 +3318,7 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
 
     PetscCall(PetscSFGetGraph(coarseToFine, NULL, &nleaves, &leaves, NULL));
     for (l = 0, numPointsWithDofs = 0; l < nleaves; l++) {
-      p = leaves ? leaves[l] : l;
+      p = leaves != NULL ? leaves[l] : l;
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
       if ((dof - cdof) > 0) {
@@ -3331,10 +3331,10 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
     PetscCall(PetscMalloc1(numPointsWithDofs, &pointsWithDofs));
     PetscCall(PetscSectionSetUp(leafIndicesSec));
     PetscCall(PetscSectionGetStorageSize(leafIndicesSec, &numIndices));
-    PetscCall(PetscMalloc1((gatheredIndices ? numIndices : (maxDof + 1)), &leafInds));
-    if (gatheredValues) PetscCall(PetscMalloc1(numIndices, &leafVals));
+    PetscCall(PetscMalloc1((gatheredIndices != NULL ? numIndices : (maxDof + 1)), &leafInds));
+    if (gatheredValues != NULL) PetscCall(PetscMalloc1(numIndices, &leafVals));
     for (l = 0, offset = 0; l < nleaves; l++) {
-      p = leaves ? leaves[l] : l;
+      p = leaves != NULL ? leaves[l] : l;
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
       if ((dof - cdof) > 0) {
@@ -3346,8 +3346,8 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
 
         PetscCall(PetscSectionGetOffset(leafIndicesSec, p, &off));
 
-        pInd = gatheredIndices ? (&leafInds[off + 1]) : leafInds;
-        if (gatheredValues) {
+        pInd = gatheredIndices != NULL ? (&leafInds[off + 1]) : leafInds;
+        if (gatheredValues != NULL) {
           pVal = &leafVals[off + 1];
           for (PetscInt i = 0; i < dof; i++) pVal[i] = 0.;
         }
@@ -3364,7 +3364,7 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
         } else {
           PetscCall(DMPlexGetIndicesPoint_Internal(localFine, PETSC_FALSE, p, gOff < 0 ? -(gOff + 1) : gOff, offsets, PETSC_FALSE, NULL, NULL, pInd));
         }
-        if (gatheredValues) PetscCall(VecGetValues(fineVec, dof, pInd, pVal));
+        if (gatheredValues != NULL) PetscCall(VecGetValues(fineVec, dof, pInd, pVal));
       }
     }
     PetscCall(PetscSFCreateEmbeddedLeafSF(coarseToFine, numPointsWithDofs, pointsWithDofs, &coarseToFineEmbedded));
@@ -3402,7 +3402,7 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
       if (nleaves > 0) {
         PetscInt leaf = -1;
 
-        if (ilocal) {
+        if (ilocal != NULL) {
           PetscCall(PetscFindInt(parent, nleaves, ilocal, &leaf));
         } else {
           leaf = p - pStartC;
@@ -3428,9 +3428,9 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
         PetscInt off;
 
         PetscCall(PetscSectionGetOffset(leafIndicesSec, p, &off));
-        if (gatheredIndices) {
+        if (gatheredIndices != NULL) {
           leafInds[off] = PetscMax(childIds[p - pStartF], parentNodeAndIdFine[p - pStartF][2]);
-        } else if (gatheredValues) {
+        } else if (gatheredValues != NULL) {
           leafVals[off] = (PetscScalar)PetscMax(childIds[p - pStartF], parentNodeAndIdFine[p - pStartF][2]);
         }
       }
@@ -3498,12 +3498,12 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
     PetscCall(PetscFree(remoteOffsets));
     PetscCall(PetscSFDestroy(&multiInv));
     PetscCall(PetscSectionGetStorageSize(rootIndicesSec, &numRootIndices));
-    if (gatheredIndices) {
+    if (gatheredIndices != NULL) {
       PetscCall(PetscMalloc1(numRootIndices, &rootInds));
       PetscCall(PetscSFBcastBegin(indicesSF, MPIU_INT, leafInds, rootInds, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(indicesSF, MPIU_INT, leafInds, rootInds, MPI_REPLACE));
     }
-    if (gatheredValues) {
+    if (gatheredValues != NULL) {
       PetscCall(PetscMalloc1(numRootIndices, &rootVals));
       PetscCall(PetscSFBcastBegin(indicesSF, MPIU_SCALAR, leafVals, rootVals, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(indicesSF, MPIU_SCALAR, leafVals, rootVals, MPI_REPLACE));
@@ -3516,8 +3516,8 @@ static PetscErrorCode DMPlexTransferInjectorTree(DM coarse, DM fine, PetscSF coa
   PetscCall(PetscSFDestroy(&coarseToFineEmbedded));
   *rootMultiSec = multiRootSec;
   *multiLeafSec = rootIndicesSec;
-  if (gatheredIndices) *gatheredIndices = rootInds;
-  if (gatheredValues) *gatheredValues = rootVals;
+  if (gatheredIndices != NULL) *gatheredIndices = rootInds;
+  if (gatheredValues != NULL) *gatheredValues = rootVals;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3792,7 +3792,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
     PetscCall(PetscSFGetGraph(coarseToFine, NULL, &nleaves, &leaves, NULL));
 
     for (l = 0, numPointsWithDofs = 0; l < nleaves; l++) {
-      PetscInt p = leaves ? leaves[l] : l;
+      PetscInt p = leaves != NULL ? leaves[l] : l;
 
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
@@ -3800,7 +3800,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
     }
     PetscCall(PetscMalloc1(numPointsWithDofs, &pointsWithDofs));
     for (l = 0, offset = 0; l < nleaves; l++) {
-      PetscInt p = leaves ? leaves[l] : l;
+      PetscInt p = leaves != NULL ? leaves[l] : l;
 
       PetscCall(PetscSectionGetDof(globalFine, p, &dof));
       PetscCall(PetscSectionGetConstraintDof(globalFine, p, &cdof));
@@ -3833,7 +3833,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
     PetscInt maxFields = PetscMax(1, numFields) + 1;
     PetscCall(PetscMalloc7(maxFields, &offsets, maxFields, &offsetsCopy, maxFields, &newOffsets, maxFields, &newOffsetsCopy, maxFields, &rowOffsets, maxFields, &numD, maxFields, &numO));
   }
-  if (grad) {
+  if (grad != NULL) {
     PetscInt i;
 
     PetscCall(VecGetDM(cellGeom, &cellDM));
@@ -3879,7 +3879,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
       PetscCall(PetscSectionGetDof(localCoarse, p, &numValues));
     }
     /* we will pack the column indices with the field offsets */
-    if (maxChildId >= 0 && grad && p >= cellStart && p < cellEnd) {
+    if (maxChildId >= 0 && grad != NULL && p >= cellStart && p < cellEnd) {
       /* also send the centroid, and the gradient */
       numValues += dim * (1 + numFVcomps);
     }
@@ -3906,7 +3906,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
       if (maxChildId >= 0) { /* build an identity matrix, apply matrix constraints on the right */
         PetscInt closureSize = numValues;
         PetscCall(DMPlexVecGetClosure(coarse, NULL, vecCoarseLocal, p, &closureSize, &pVal));
-        if (grad && p >= cellStart && p < cellEnd) {
+        if (grad != NULL && p >= cellStart && p < cellEnd) {
           PetscFVCellGeom *cg;
           PetscScalar     *gradVals = NULL;
           PetscInt         i;
@@ -4012,7 +4012,7 @@ static PetscErrorCode DMPlexTransferVecTree_Interpolate(DM coarse, Vec vecCoarse
       if (childId == -1) { /* no child interpolation: one nnz per */
         PetscCall(VecSetValues(vecFine, numValues, rowIndices, pVal, INSERT_VALUES));
       } else {
-        if (grad && p >= cellStart && p < cellEnd) {
+        if (grad != NULL && p >= cellStart && p < cellEnd) {
           numValues -= (dim * (1 + numFVcomps));
           fvGradData = &pVal[numValues];
         }
@@ -4243,7 +4243,7 @@ PetscErrorCode DMPlexTransferVecTree(DM dmIn, Vec vecIn, DM dmOut, Vec vecOut, P
 {
   PetscFunctionBegin;
   PetscCall(VecSet(vecOut, 0.0));
-  if (sfRefine) {
+  if (sfRefine != NULL) {
     Vec vecInLocal;
     DM  dmGrad   = NULL;
     Vec faceGeom = NULL, cellGeom = NULL, grad = NULL;
@@ -4269,15 +4269,15 @@ PetscErrorCode DMPlexTransferVecTree(DM dmIn, Vec vecIn, DM dmOut, Vec vecOut, P
     if (useBCs == PETSC_TRUE) PetscCall(DMPlexInsertBoundaryValues(dmIn, PETSC_TRUE, vecInLocal, time, faceGeom, cellGeom, NULL));
     PetscCall(DMGlobalToLocalBegin(dmIn, vecIn, INSERT_VALUES, vecInLocal));
     PetscCall(DMGlobalToLocalEnd(dmIn, vecIn, INSERT_VALUES, vecInLocal));
-    if (dmGrad) {
+    if (dmGrad != NULL) {
       PetscCall(DMGetGlobalVector(dmGrad, &grad));
       PetscCall(DMPlexReconstructGradientsFVM(dmIn, vecInLocal, grad));
     }
     PetscCall(DMPlexTransferVecTree_Interpolate(dmIn, vecInLocal, dmOut, vecOut, sfRefine, cidsRefine, grad, cellGeom));
     PetscCall(DMRestoreLocalVector(dmIn, &vecInLocal));
-    if (dmGrad) PetscCall(DMRestoreGlobalVector(dmGrad, &grad));
+    if (dmGrad != NULL) PetscCall(DMRestoreGlobalVector(dmGrad, &grad));
   }
-  if (sfCoarsen) PetscCall(DMPlexTransferVecTree_Inject(dmIn, vecIn, dmOut, vecOut, sfCoarsen, cidsCoarsen));
+  if (sfCoarsen != NULL) PetscCall(DMPlexTransferVecTree_Inject(dmIn, vecIn, dmOut, vecOut, sfCoarsen, cidsCoarsen));
   PetscCall(VecAssemblyBegin(vecOut));
   PetscCall(VecAssemblyEnd(vecOut));
   PetscFunctionReturn(PETSC_SUCCESS);

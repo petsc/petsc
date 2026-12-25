@@ -151,7 +151,7 @@ PetscErrorCode RecoverJacobian(Mat A, InsertMode mode, PetscInt m, PetscInt p, P
     for (PetscInt colour = 0; colour < p; colour++) {
       PetscInt j = (PetscInt)R[i][colour];
       if (j != -1) {
-        if (a) C[i][colour] *= *a;
+        if (a != nullptr) C[i][colour] *= *a;
         PetscCall(MatSetValues(A, 1, &i, 1, &j, &C[i][colour], mode));
       }
     }
@@ -181,7 +181,7 @@ PetscErrorCode RecoverJacobianLocal(Mat A, InsertMode mode, PetscInt m, PetscInt
     for (PetscInt colour = 0; colour < p; colour++) {
       PetscInt j = (PetscInt)R[i][colour];
       if (j != -1) {
-        if (a) C[i][colour] *= *a;
+        if (a != nullptr) C[i][colour] *= *a;
         PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &C[i][colour], mode));
       }
     }
@@ -207,7 +207,7 @@ PetscErrorCode RecoverDiagonal(Vec diag, InsertMode mode, PetscInt m, PetscScala
   PetscFunctionBegin;
   for (PetscInt i = 0; i < m; i++) {
     PetscInt colour = (PetscInt)R[i];
-    if (a) C[i][colour] *= *a;
+    if (a != nullptr) C[i][colour] *= *a;
     PetscCall(VecSetValues(diag, 1, &i, &C[i][colour], mode));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -231,7 +231,7 @@ PetscErrorCode RecoverDiagonalLocal(Vec diag, InsertMode mode, PetscInt m, Petsc
   PetscFunctionBegin;
   for (PetscInt i = 0; i < m; i++) {
     PetscInt colour = (PetscInt)R[i];
-    if (a) C[i][colour] *= *a;
+    if (a != nullptr) C[i][colour] *= *a;
     PetscCall(VecSetValuesLocal(diag, 1, &i, &C[i][colour], mode));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

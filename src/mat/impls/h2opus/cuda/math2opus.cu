@@ -53,7 +53,7 @@ public:
     this->num_points = num_pts;
 
     pts.resize(num_pts * dim);
-    if (coords) {
+    if (coords != nullptr) {
       for (size_t n = 0; n < num_pts; n++)
         for (int i = 0; i < dim; i++) pts[n * dim + i] = coords[n * dim + i];
     } else {
@@ -255,7 +255,7 @@ PetscErrorCode MatH2OpusSetNativeMult(Mat A, PetscBool nm)
   PetscValidLogicalCollectiveBool(A, nm, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
   if (ish2opus == PETSC_TRUE) {
-    if (a->h2opus_rmap) { /* need to swap layouts for vector creation */
+    if (a->h2opus_rmap != nullptr) { /* need to swap layouts for vector creation */
       if ((a->nativemult == PETSC_FALSE && nm == PETSC_TRUE) || (a->nativemult == PETSC_TRUE && nm == PETSC_FALSE)) {
         PetscLayout t;
         t              = A->rmap;
@@ -319,7 +319,7 @@ PETSC_EXTERN PetscErrorCode MatNorm_H2OPUS(Mat A, NormType normtype, PetscReal *
     PetscCall(PetscOptionsGetInt(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_approximate_norm_samples", &nmax, NULL));
   }
   PetscCall(MatNormApproximate(A, normtype, nmax, n));
-  if (a) PetscCall(MatH2OpusSetNativeMult(A, mult));
+  if (a != nullptr) PetscCall(MatH2OpusSetNativeMult(A, mult));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -372,7 +372,7 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
   PetscInt     blda, clda;
   PetscMPIInt  size;
   PetscSF      bsf, csf;
-  PetscBool    usesf = (PetscBool)(h2opus->sf && h2opus->nativemult == PETSC_FALSE);
+  PetscBool    usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -406,13 +406,13 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
       uyy = yy;
     }
     if (size > 1) {
-      PetscCheck(h2opus->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
+      PetscCheck(h2opus->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
       PetscCheck(transA == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
   #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/* transA ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix, uxx, blda, 0.0, uyy, clda, B->cmap->N, h2opus->handle);
   #endif
     } else {
-      PetscCheck(h2opus->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(h2opus->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       hgemv(transA == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
     }
     PetscCall(MatDenseRestoreArrayRead(B, (const PetscScalar **)&xx));
@@ -446,13 +446,13 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
     }
     PetscCall(PetscLogGpuTimeBegin());
     if (size > 1) {
-      PetscCheck(h2opus->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
+      PetscCheck(h2opus->dist_hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
       PetscCheck(transA == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
     #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/* transA ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix_gpu, uxx, blda, 0.0, uyy, clda, B->cmap->N, h2opus->handle);
     #endif
     } else {
-      PetscCheck(h2opus->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(h2opus->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       hgemv(transA == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
     }
     PetscCall(PetscLogGpuTimeEnd());
@@ -557,7 +557,7 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
   PetscInt     n;
   PetscScalar *xx, *yy, *uxx, *uyy;
   PetscMPIInt  size;
-  PetscBool    usesf = (PetscBool)(h2opus->sf && h2opus->nativemult == PETSC_FALSE);
+  PetscBool    usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -589,13 +589,13 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
       uyy = yy;
     }
     if (size > 1) {
-      PetscCheck(h2opus->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
+      PetscCheck(h2opus->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
       PetscCheck(trans == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
   #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/*trans ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix, uxx, n, sy, uyy, n, 1, h2opus->handle);
   #endif
     } else {
-      PetscCheck(h2opus->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(h2opus->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       hgemv(trans == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, n, sy, uyy, n, 1, handle);
     }
     PetscCall(VecRestoreArrayRead(x, (const PetscScalar **)&xx));
@@ -632,13 +632,13 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
     }
     PetscCall(PetscLogGpuTimeBegin());
     if (size > 1) {
-      PetscCheck(h2opus->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
+      PetscCheck(h2opus->dist_hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
       PetscCheck(trans == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
     #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/*trans ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix_gpu, uxx, n, sy, uyy, n, 1, h2opus->handle);
     #endif
     } else {
-      PetscCheck(h2opus->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(h2opus->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       hgemv(trans == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, n, sy, uyy, n, 1, handle);
     }
     PetscCall(PetscLogGpuTimeEnd());
@@ -756,14 +756,14 @@ static PetscErrorCode MatH2OpusInferCoordinates_Private(Mat A)
   const PetscScalar *coords;
 
   PetscFunctionBegin;
-  if (a->ptcloud) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->ptcloud != nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectQuery((PetscObject)A, "__math2opus_coords", (PetscObject *)&c));
-  if (!c && a->sampler) {
+  if (c == nullptr && a->sampler != nullptr) {
     Mat S = a->sampler->GetSamplingMat();
 
     PetscCall(PetscObjectQuery((PetscObject)S, "__math2opus_coords", (PetscObject *)&c));
   }
-  if (!c) {
+  if (c == nullptr) {
     PetscCall(MatH2OpusSetCoords_H2OPUS(A, -1, NULL, PETSC_FALSE, NULL, NULL));
   } else {
     PetscCall(VecGetArrayRead(c, &coords));
@@ -786,7 +786,7 @@ static PetscErrorCode MatSetUpMultiply_H2OPUS(Mat A)
 
   PetscFunctionBegin;
   if (a->multsetup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
-  if (a->sf) { /* MatDuplicate_H2OPUS takes reference to the SF */
+  if (a->sf != nullptr) { /* MatDuplicate_H2OPUS takes reference to the SF */
     PetscCall(PetscSFGetGraph(a->sf, NULL, &n, NULL, NULL));
   #if PetscDefined(H2OPUS_USE_GPU)
     a->xx_gpu  = new thrust::device_vector<PetscScalar>(n);
@@ -802,9 +802,9 @@ static PetscErrorCode MatSetUpMultiply_H2OPUS(Mat A)
     IS is;
     PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
     PetscCallMPI(MPI_Comm_size(comm, &size));
-    if (!a->h2opus_indexmap) {
+    if (a->h2opus_indexmap == nullptr) {
       if (size > 1) {
-        PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
+        PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
   #if defined(H2OPUS_USE_MPI)
         iidx = MatH2OpusGetThrustPointer(a->dist_hmatrix->basis_tree.basis_branch.index_map);
         n    = a->dist_hmatrix->basis_tree.basis_branch.index_map.size();
@@ -906,11 +906,11 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   #endif
   } else a->hmatrix = new HMatrix(A->rmap->n, A->symmetric == PETSC_BOOL3_TRUE);
   PetscCall(MatH2OpusInferCoordinates_Private(A));
-  PetscCheck(a->ptcloud, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing pointcloud");
-  if (a->kernel) {
+  PetscCheck(a->ptcloud != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing pointcloud");
+  if (a->kernel != nullptr) {
     BoxEntryGen<PetscScalar, H2OPUS_HWTYPE_CPU, PetscFunctionGenerator<PetscScalar>> entry_gen(*a->kernel);
     if (size > 1) {
-      PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
+      PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
   #if defined(H2OPUS_USE_MPI)
       buildDistributedHMatrix(*a->dist_hmatrix, a->ptcloud, adm, entry_gen, a->leafsize, a->basisord, a->handle);
   #endif
@@ -928,7 +928,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   boundtocpu = A->boundtocpu;
   if (boundtocpu == PETSC_FALSE) {
     if (size > 1) {
-      PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
+      PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
     #if defined(H2OPUS_USE_MPI)
       a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*a->dist_hmatrix);
     #endif
@@ -938,7 +938,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   }
   #endif
   if (size == 1) {
-    if (kernel == PETSC_FALSE && a->sampler && a->sampler->GetSamplingMat()) {
+    if (kernel == PETSC_FALSE && a->sampler != nullptr && a->sampler->GetSamplingMat() != nullptr) {
       PetscReal Anorm;
       bool      verbose;
 
@@ -946,7 +946,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
       verbose = a->hara_verbose;
       PetscCall(MatNormApproximate(a->sampler->GetSamplingMat(), NORM_2, a->norm_max_samples, &Anorm));
       if (a->hara_verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Sampling uses max rank %d, tol %g (%g*%g), %s samples %d\n", a->max_rank, a->rtol * Anorm, a->rtol, Anorm, boundtocpu == PETSC_TRUE ? "CPU" : "GPU", a->bs));
-      if (a->sf && a->nativemult == PETSC_FALSE) a->sampler->SetIndexMap(a->hmatrix->u_basis_tree.index_map.size(), a->hmatrix->u_basis_tree.index_map.data());
+      if (a->sf != nullptr && a->nativemult == PETSC_FALSE) a->sampler->SetIndexMap(a->hmatrix->u_basis_tree.index_map.size(), a->hmatrix->u_basis_tree.index_map.data());
       a->sampler->SetStream(handle->getMainStream());
       if (boundtocpu == PETSC_TRUE) {
         a->sampler->SetGPUSampling(false);
@@ -1040,7 +1040,7 @@ static PetscErrorCode MatZeroEntries_H2OPUS(Mat A)
   PetscCheck(size <= 1, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not yet supported");
   a->hmatrix->clearData();
   #if PetscDefined(H2OPUS_USE_GPU)
-  if (a->hmatrix_gpu) a->hmatrix_gpu->clearData();
+  if (a->hmatrix_gpu != nullptr) a->hmatrix_gpu->clearData();
   #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1070,29 +1070,29 @@ static PetscErrorCode MatDuplicate_H2OPUS(Mat B, MatDuplicateOption op, Mat *nA)
   if (op == MAT_COPY_VALUES) a->s = b->s;
 
   a->ptcloud = new PetscPointCloud<PetscReal>(*b->ptcloud);
-  if (op == MAT_COPY_VALUES && b->kernel) a->kernel = new PetscFunctionGenerator<PetscScalar>(*b->kernel);
+  if (op == MAT_COPY_VALUES && b->kernel != nullptr) a->kernel = new PetscFunctionGenerator<PetscScalar>(*b->kernel);
 
   #if defined(H2OPUS_USE_MPI)
-  if (b->dist_hmatrix) a->dist_hmatrix = new DistributedHMatrix(*b->dist_hmatrix);
+  if (b->dist_hmatrix != nullptr) a->dist_hmatrix = new DistributedHMatrix(*b->dist_hmatrix);
     #if PetscDefined(H2OPUS_USE_GPU)
-  if (b->dist_hmatrix_gpu) a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*b->dist_hmatrix_gpu);
+  if (b->dist_hmatrix_gpu != nullptr) a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*b->dist_hmatrix_gpu);
     #endif
   #endif
-  if (b->hmatrix) {
+  if (b->hmatrix != nullptr) {
     a->hmatrix = new HMatrix(*b->hmatrix);
     if (op == MAT_DO_NOT_COPY_VALUES) a->hmatrix->clearData();
   }
   #if PetscDefined(H2OPUS_USE_GPU)
-  if (b->hmatrix_gpu) {
+  if (b->hmatrix_gpu != nullptr) {
     a->hmatrix_gpu = new HMatrix_GPU(*b->hmatrix_gpu);
     if (op == MAT_DO_NOT_COPY_VALUES) a->hmatrix_gpu->clearData();
   }
   #endif
-  if (b->sf) {
+  if (b->sf != nullptr) {
     PetscCall(PetscObjectReference((PetscObject)b->sf));
     a->sf = b->sf;
   }
-  if (b->h2opus_indexmap) {
+  if (b->h2opus_indexmap != nullptr) {
     PetscCall(PetscObjectReference((PetscObject)b->h2opus_indexmap));
     a->h2opus_indexmap = b->h2opus_indexmap;
   }
@@ -1134,21 +1134,21 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
         dumpHMatrix(*h2opus->hmatrix, 6, fp);
       }
     } else {
-      PetscCall(PetscViewerASCIIPrintf(view, "  H-Matrix constructed from %s\n", h2opus->kernel ? "Kernel" : "Mat"));
-      PetscCall(PetscViewerASCIIPrintf(view, "  PointCloud dim %" PetscInt_FMT "\n", h2opus->ptcloud ? h2opus->ptcloud->getDimension() : 0));
+      PetscCall(PetscViewerASCIIPrintf(view, "  H-Matrix constructed from %s\n", h2opus->kernel != nullptr ? "Kernel" : "Mat"));
+      PetscCall(PetscViewerASCIIPrintf(view, "  PointCloud dim %" PetscInt_FMT "\n", h2opus->ptcloud != nullptr ? h2opus->ptcloud->getDimension() : 0));
       PetscCall(PetscViewerASCIIPrintf(view, "  Admissibility parameters: leaf size %" PetscInt_FMT ", eta %g\n", h2opus->leafsize, (double)h2opus->eta));
-      if (!h2opus->kernel) {
+      if (h2opus->kernel == nullptr) {
         PetscCall(PetscViewerASCIIPrintf(view, "  Sampling parameters: max_rank %" PetscInt_FMT ", samples %" PetscInt_FMT ", tolerance %g\n", h2opus->max_rank, h2opus->bs, (double)h2opus->rtol));
       } else {
         PetscCall(PetscViewerASCIIPrintf(view, "  Off-diagonal blocks approximation order %" PetscInt_FMT "\n", h2opus->basisord));
       }
       PetscCall(PetscViewerASCIIPrintf(view, "  Number of samples for norms %" PetscInt_FMT "\n", h2opus->norm_max_samples));
       if (size == 1) {
-        double dense_mem_cpu = h2opus->hmatrix ? h2opus->hmatrix->getDenseMemoryUsage() : 0;
-        double low_rank_cpu  = h2opus->hmatrix ? h2opus->hmatrix->getLowRankMemoryUsage() : 0;
+        double dense_mem_cpu = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getDenseMemoryUsage() : 0;
+        double low_rank_cpu  = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getLowRankMemoryUsage() : 0;
   #if PetscDefined(HAVE_CUDA)
-        double dense_mem_gpu = h2opus->hmatrix_gpu ? h2opus->hmatrix_gpu->getDenseMemoryUsage() : 0;
-        double low_rank_gpu  = h2opus->hmatrix_gpu ? h2opus->hmatrix_gpu->getLowRankMemoryUsage() : 0;
+        double dense_mem_gpu = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getDenseMemoryUsage() : 0;
+        double low_rank_gpu  = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getLowRankMemoryUsage() : 0;
   #endif
         PetscCall(PetscViewerASCIIPrintf(view, "  Memory consumption GB (CPU): %g (dense) %g (low rank) %g (total)\n", dense_mem_cpu, low_rank_cpu, low_rank_cpu + dense_mem_cpu));
   #if PetscDefined(HAVE_CUDA)
@@ -1163,11 +1163,11 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
         PetscMPIInt rsize         = 2;
   #endif
   #if defined(H2OPUS_USE_MPI)
-        matrix_mem[0] = h2opus->dist_hmatrix ? h2opus->dist_hmatrix->getLocalDenseMemoryUsage() : 0;
-        matrix_mem[1] = h2opus->dist_hmatrix ? h2opus->dist_hmatrix->getLocalLowRankMemoryUsage() : 0;
+        matrix_mem[0] = h2opus->dist_hmatrix != nullptr ? h2opus->dist_hmatrix->getLocalDenseMemoryUsage() : 0;
+        matrix_mem[1] = h2opus->dist_hmatrix != nullptr ? h2opus->dist_hmatrix->getLocalLowRankMemoryUsage() : 0;
     #if PetscDefined(HAVE_CUDA)
-        matrix_mem[2] = h2opus->dist_hmatrix_gpu ? h2opus->dist_hmatrix_gpu->getLocalDenseMemoryUsage() : 0;
-        matrix_mem[3] = h2opus->dist_hmatrix_gpu ? h2opus->dist_hmatrix_gpu->getLocalLowRankMemoryUsage() : 0;
+        matrix_mem[2] = h2opus->dist_hmatrix_gpu != nullptr ? h2opus->dist_hmatrix_gpu->getLocalDenseMemoryUsage() : 0;
+        matrix_mem[3] = h2opus->dist_hmatrix_gpu != nullptr ? h2opus->dist_hmatrix_gpu->getLocalLowRankMemoryUsage() : 0;
     #endif
   #endif
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, matrix_mem, rsize, MPI_DOUBLE_PRECISION, MPI_SUM, PetscObjectComm((PetscObject)A)));
@@ -1228,7 +1228,7 @@ static PetscErrorCode MatH2OpusSetCoords_H2OPUS(Mat A, PetscInt spacedim, const 
   delete h2opus->ptcloud;
   delete h2opus->kernel;
   h2opus->ptcloud = new PetscPointCloud<PetscReal>(spacedim, N, gcoords);
-  if (kernel) h2opus->kernel = new PetscFunctionGenerator<PetscScalar>(kernel, spacedim, kernelctx);
+  if (kernel != nullptr) h2opus->kernel = new PetscFunctionGenerator<PetscScalar>(kernel, spacedim, kernelctx);
   if (gcoords != coords) PetscCall(PetscFree(gcoords));
   A->preallocated = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1244,14 +1244,14 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (flg == PETSC_TRUE && A->offloadmask == PETSC_OFFLOAD_GPU) {
     if (size > 1) {
-      PetscCheck(a->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->dist_hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
     #if defined(H2OPUS_USE_MPI)
-      if (!a->dist_hmatrix) a->dist_hmatrix = new DistributedHMatrix(*a->dist_hmatrix_gpu);
+      if (a->dist_hmatrix == nullptr) a->dist_hmatrix = new DistributedHMatrix(*a->dist_hmatrix_gpu);
       else *a->dist_hmatrix = *a->dist_hmatrix_gpu;
     #endif
     } else {
-      PetscCheck(a->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
-      if (!a->hmatrix) a->hmatrix = new HMatrix(*a->hmatrix_gpu);
+      PetscCheck(a->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      if (a->hmatrix == nullptr) a->hmatrix = new HMatrix(*a->hmatrix_gpu);
       else *a->hmatrix = *a->hmatrix_gpu;
     }
     delete a->hmatrix_gpu;
@@ -1261,14 +1261,14 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
     A->offloadmask      = PETSC_OFFLOAD_CPU;
   } else if (flg == PETSC_FALSE && A->offloadmask == PETSC_OFFLOAD_CPU) {
     if (size > 1) {
-      PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
     #if defined(H2OPUS_USE_MPI)
-      if (!a->dist_hmatrix_gpu) a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*a->dist_hmatrix);
+      if (a->dist_hmatrix_gpu == nullptr) a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*a->dist_hmatrix);
       else *a->dist_hmatrix_gpu = *a->dist_hmatrix;
     #endif
     } else {
-      PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
-      if (!a->hmatrix_gpu) a->hmatrix_gpu = new HMatrix_GPU(*a->hmatrix);
+      PetscCheck(a->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      if (a->hmatrix_gpu == nullptr) a->hmatrix_gpu = new HMatrix_GPU(*a->hmatrix);
       else *a->hmatrix_gpu = *a->hmatrix;
     }
     delete a->hmatrix;
@@ -1392,14 +1392,14 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size > 1) {
     if (boundtocpu == PETSC_TRUE) {
-      PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
   #if defined(H2OPUS_USE_MPI)
       distributed_horthog(*a->dist_hmatrix, a->handle);
   #endif
   #if PetscDefined(H2OPUS_USE_GPU)
       A->offloadmask = PETSC_OFFLOAD_CPU;
     } else {
-      PetscCheck(a->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->dist_hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscLogGpuTimeBegin());
     #if defined(H2OPUS_USE_MPI)
       distributed_horthog(*a->dist_hmatrix_gpu, a->handle);
@@ -1414,12 +1414,12 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
     h2opusHandle_t handle = a->handle;
   #endif
     if (boundtocpu == PETSC_TRUE) {
-      PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       horthog(*a->hmatrix, handle);
   #if PetscDefined(H2OPUS_USE_GPU)
       A->offloadmask = PETSC_OFFLOAD_CPU;
     } else {
-      PetscCheck(a->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscLogGpuTimeBegin());
       horthog(*a->hmatrix_gpu, handle);
       PetscCall(PetscLogGpuTimeEnd());
@@ -1474,7 +1474,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size > 1) {
     if (boundtocpu == PETSC_TRUE) {
-      PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->dist_hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
   #if defined(H2OPUS_USE_MPI)
       distributed_hcompress(*a->dist_hmatrix, tol, a->handle);
       if (a->resize == PETSC_TRUE) {
@@ -1486,7 +1486,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   #if PetscDefined(H2OPUS_USE_GPU)
       A->offloadmask = PETSC_OFFLOAD_CPU;
     } else {
-      PetscCheck(a->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->dist_hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscLogGpuTimeBegin());
     #if defined(H2OPUS_USE_MPI)
       distributed_hcompress(*a->dist_hmatrix_gpu, tol, a->handle);
@@ -1507,7 +1507,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
     h2opusHandle_t handle = a->handle;
   #endif
     if (boundtocpu == PETSC_TRUE) {
-      PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       hcompress(*a->hmatrix, tol, handle);
 
       if (a->resize == PETSC_TRUE) {
@@ -1518,7 +1518,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   #if PetscDefined(H2OPUS_USE_GPU)
       A->offloadmask = PETSC_OFFLOAD_CPU;
     } else {
-      PetscCheck(a->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscLogGpuTimeBegin());
       hcompress(*a->hmatrix_gpu, tol, handle);
       PetscCall(PetscLogGpuTimeEnd());
@@ -1568,14 +1568,14 @@ PetscErrorCode MatH2OpusSetSamplingMat(Mat A, Mat B, PetscInt bs, PetscReal tol)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
-  if (B) PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
+  if (B != nullptr) PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
   PetscValidLogicalCollectiveInt(A, bs, 3);
   PetscValidLogicalCollectiveReal(A, tol, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
   if (ish2opus == PETSC_TRUE) {
     Mat_H2OPUS *a = (Mat_H2OPUS *)A->data;
 
-    if (!a->sampler) a->sampler = new PetscMatrixSampler();
+    if (a->sampler == nullptr) a->sampler = new PetscMatrixSampler();
     a->sampler->SetSamplingMat(B);
     if (bs > 0) a->bs = bs;
     if (tol > 0.) a->rtol = tol;
@@ -1794,7 +1794,7 @@ PetscErrorCode MatH2OpusMapVec(Mat A, PetscBool nativetopetsc, Vec in, Vec *out)
   PetscCall(MatH2OpusSetNativeMult(A, (PetscBool)(nativetopetsc == PETSC_FALSE)));
   PetscCall(MatCreateVecs(A, out, NULL));
   PetscCall(MatH2OpusSetNativeMult(A, nm));
-  if (!a->sf) { /* same ordering */
+  if (a->sf == nullptr) { /* same ordering */
     PetscCall(VecCopy(in, *out));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1838,13 +1838,13 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscValidHeaderSpecific(U, MAT_CLASSID, 2);
   PetscCheckSameComm(A, 1, U, 2);
-  if (V) {
+  if (V != nullptr) {
     PetscValidHeaderSpecific(V, MAT_CLASSID, 3);
     PetscCheckSameComm(A, 1, V, 3);
   }
   PetscValidLogicalCollectiveScalar(A, s, 4);
 
-  if (!V) V = U;
+  if (V == nullptr) V = U;
   PetscCheck(U->cmap->N == V->cmap->N, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Non matching rank update %" PetscInt_FMT " != %" PetscInt_FMT, U->cmap->N, V->cmap->N);
   if (!U->cmap->N) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLayoutCompare(U->rmap, A->rmap, &flg));
@@ -1862,7 +1862,7 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   #else
     h2opusHandle_t handle = a->handle;
   #endif
-    PetscBool usesf = (PetscBool)(a->sf && a->nativemult == PETSC_FALSE);
+    PetscBool usesf = (PetscBool)(a->sf != nullptr && a->nativemult == PETSC_FALSE);
     PetscSF   usf, vsf;
 
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
@@ -1886,7 +1886,7 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
       ldv = n;
     }
     if (flg == PETSC_TRUE) {
-      PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
+      PetscCheck(a->hmatrix != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       PetscCall(MatDenseGetArrayRead(U, &u));
       PetscCall(MatDenseGetArrayRead(V, &v));
       if (usesf == PETSC_TRUE) {
@@ -1909,7 +1909,7 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   #if PetscDefined(H2OPUS_USE_GPU)
       PetscBool flgU, flgV;
 
-      PetscCheck(a->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
+      PetscCheck(a->hmatrix_gpu != nullptr, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscObjectTypeCompareAny((PetscObject)U, &flgU, MATSEQDENSE, MATMPIDENSE, ""));
       if (flgU == PETSC_TRUE) PetscCall(MatConvert(U, MATDENSECUDA, MAT_INPLACE_MATRIX, &U));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)V, &flgV, MATSEQDENSE, MATMPIDENSE, ""));

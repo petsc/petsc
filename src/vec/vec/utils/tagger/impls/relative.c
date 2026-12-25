@@ -50,7 +50,7 @@ static PetscErrorCode VecTaggerComputeBoxes_Relative(VecTagger tagger, Vec vec, 
 #endif
   }
   *boxes = bxs;
-  if (listed) *listed = PETSC_TRUE;
+  if (listed != NULL) *listed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

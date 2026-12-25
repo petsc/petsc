@@ -85,7 +85,7 @@ PetscErrorCode VecCreateFromOptions(MPI_Comm comm, const char *prefix, PetscInt 
   PetscFunctionBegin;
   PetscAssertPointer(vec, 6);
   PetscCall(VecCreate(comm, vec));
-  if (prefix) PetscCall(VecSetOptionsPrefix(*vec, prefix));
+  if (prefix != NULL) PetscCall(VecSetOptionsPrefix(*vec, prefix));
   PetscCall(VecSetBlockSize(*vec, bs));
   PetscCall(VecSetSizes(*vec, m, n));
   PetscCall(VecSetFromOptions(*vec));

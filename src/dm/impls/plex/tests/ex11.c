@@ -87,7 +87,7 @@ static PetscErrorCode TestInsertion(void)
     PetscInt        n;
 
     PetscCall(DMLabelGetStratumIS(label, values[v], &stratum));
-    PetscCheck(stratum, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Stratum %" PetscInt_FMT " is empty!", v);
+    PetscCheck(stratum != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Stratum %" PetscInt_FMT " is empty!", v);
     PetscCall(ISGetIndices(stratum, &points));
     PetscCall(ISGetLocalSize(stratum, &n));
     for (PetscInt i = 0; i < n; ++i) PetscCheck(points[i] == i * 5 + v, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " should be %" PetscInt_FMT, points[i], i * 5 + v);
@@ -202,7 +202,7 @@ static PetscErrorCode TestEmptyStrata(MPI_Comm comm)
   PetscCall(DMPlexGetPartitioner(dm, &part));
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(DMPlexDistribute(dm, 1, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = dmDist;
   }
@@ -261,7 +261,7 @@ static PetscErrorCode TestDistribution(MPI_Comm comm)
   PetscCall(DMPlexGetPartitioner(dm, &part));
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(DMPlexDistribute(dm, overlap, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = dmDist;
   }

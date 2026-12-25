@@ -50,7 +50,7 @@ PetscErrorCode PetscFVGetCeedBasis(PetscFV fv, CeedBasis *basis)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fv, PETSCFV_CLASSID, 1);
   PetscAssertPointer(basis, 2);
-  if (!fv->ceedBasis && fv->ceed) {
+  if (fv->ceedBasis == NULL && fv->ceed != NULL) {
     PetscCall(PetscFVGetSpatialDimension(fv, &dim));
     PetscCall(PetscFVGetNumComponents(fv, &Nc));
     PetscCall(PetscFVGetQuadrature(fv, &q));

@@ -224,13 +224,13 @@ PetscErrorCode PetscDrawLGSetLegend(PetscDrawLG lg, const char *const names[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
-  if (names) PetscAssertPointer(names, 2);
+  if (names != NULL) PetscAssertPointer(names, 2);
 
-  if (lg->legend) {
+  if (lg->legend != NULL) {
     for (i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
     PetscCall(PetscFree(lg->legend));
   }
-  if (names) {
+  if (names != NULL) {
     PetscCall(PetscMalloc1(lg->dim, &lg->legend));
     for (i = 0; i < lg->dim; i++) PetscCall(PetscStrallocpy(names[i], &lg->legend[i]));
   }
@@ -284,7 +284,7 @@ PetscErrorCode PetscDrawLGSetDimension(PetscDrawLG lg, PetscInt dim)
   if (lg->dim == dim) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFree2(lg->x, lg->y));
-  if (lg->legend) {
+  if (lg->legend != NULL) {
     for (i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
     PetscCall(PetscFree(lg->legend));
   }
@@ -317,19 +317,19 @@ PetscErrorCode PetscDrawLGGetData(PetscDrawLG lg, PetscInt *dim, PetscInt *n, co
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
-  if (dim) {
+  if (dim != NULL) {
     PetscAssertPointer(dim, 2);
     *dim = lg->dim;
   }
-  if (n) {
+  if (n != NULL) {
     PetscAssertPointer(n, 3);
     *n = lg->nopts;
   }
-  if (x) {
+  if (x != NULL) {
     PetscAssertPointer(x, 4);
     *x = lg->x;
   }
-  if (y) {
+  if (y != NULL) {
     PetscAssertPointer(y, 5);
     *y = lg->y;
   }
@@ -408,14 +408,14 @@ PetscErrorCode PetscDrawLGDestroy(PetscDrawLG *lg)
   PetscInt i;
 
   PetscFunctionBegin;
-  if (!*lg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*lg == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*lg, PETSC_DRAWLG_CLASSID, 1);
   if (--((PetscObject)*lg)->refct > 0) {
     *lg = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if ((*lg)->legend) {
+  if ((*lg)->legend != NULL) {
     for (i = 0; i < (*lg)->dim; i++) PetscCall(PetscFree((*lg)->legend[i]));
     PetscCall(PetscFree((*lg)->legend));
   }
@@ -497,13 +497,13 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
     int i, j, dim = lg->dim, nopts = lg->nopts, cl;
     for (i = 0; i < dim; i++) {
       for (j = 1; j < nopts; j++) {
-        cl = lg->colors ? lg->colors[i] : ((PETSC_DRAW_BLACK + i) % PETSC_DRAW_MAXCOLOR);
+        cl = lg->colors != NULL ? lg->colors[i] : ((PETSC_DRAW_BLACK + i) % PETSC_DRAW_MAXCOLOR);
         PetscCall(PetscDrawLine(draw, lg->x[(j - 1) * dim + i], lg->y[(j - 1) * dim + i], lg->x[j * dim + i], lg->y[j * dim + i], cl));
         if (lg->use_markers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], cl));
       }
     }
   }
-  if (rank == 0 && lg->legend) {
+  if (rank == 0 && lg->legend != NULL) {
     PetscBool right = PETSC_FALSE;
     int       i, dim = lg->dim, cl;
     PetscReal xl, yl, xr, yr, tw, th;
@@ -529,7 +529,7 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
     PetscCall(PetscDrawLine(draw, xr, yr, xl, yr, PETSC_DRAW_BLACK));
     PetscCall(PetscDrawLine(draw, xl, yr, xl, yl, PETSC_DRAW_BLACK));
     for (i = 0; i < dim; i++) {
-      cl = lg->colors ? lg->colors[i] : (PETSC_DRAW_BLACK + i);
+      cl = lg->colors != NULL ? lg->colors[i] : (PETSC_DRAW_BLACK + i);
       PetscCall(PetscDrawLine(draw, xl + 1 * tw, yr - (i + 1) * th, xl + 5 * tw, yr - (i + 1) * th, cl));
       PetscCall(PetscDrawString(draw, xl + 6 * tw, yr - (i + 1.5) * th, PETSC_DRAW_BLACK, lg->legend[i]));
     }
@@ -585,7 +585,7 @@ PetscErrorCode PetscDrawLGView(PetscDrawLG lg, PetscViewer viewer)
   if (nopts < 1) PetscFunctionReturn(PETSC_SUCCESS);
   if (xmin > xmax || ymin > ymax) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)lg), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)lg), &viewer));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)lg, viewer));
   for (i = 0; i < dim; i++) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Line %" PetscInt_FMT ">\n", i));

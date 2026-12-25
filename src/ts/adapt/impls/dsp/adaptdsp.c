@@ -80,10 +80,10 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
   *wltea   = -1; /* Weighted absolute local truncation error is not used */
   *wlter   = -1; /* Weighted relative local truncation error is not used */
 
-  if (ts->ops->evaluatewlte) {
+  if (ts->ops->evaluatewlte != NULL) {
     PetscCall(TSEvaluateWLTE(ts, adapt->wnormtype, &order, &enorm));
     PetscCheck(enorm < 0 || order >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Computed error order %" PetscInt_FMT " must be positive", order);
-  } else if (ts->ops->evaluatestep) {
+  } else if (ts->ops->evaluatestep != NULL) {
     DM  dm;
     Vec Y;
 
@@ -237,7 +237,7 @@ static PetscErrorCode TSAdaptDSPSetFilter_DSP(TSAdapt adapt, const char *name)
       break;
     }
   }
-  PetscCheck(tab, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Filter name %s not found", name);
+  PetscCheck(tab != NULL, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_UNKNOWN_TYPE, "Filter name %s not found", name);
   dsp->kBeta[0] = tab->kBeta[0] / tab->scale;
   dsp->kBeta[1] = tab->kBeta[1] / tab->scale;
   dsp->kBeta[2] = tab->kBeta[2] / tab->scale;

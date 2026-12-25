@@ -87,7 +87,7 @@ static void MultilinearEvaluate(PetscInt dim, PetscReal (*coordRange)[2], PetscI
   PetscInt half = whol >> 1;
 
   PetscFunctionBeginHot;
-  if (!B && !D && !H) PetscFunctionReturnVoid();
+  if (B == NULL && D == NULL && H == NULL) PetscFunctionReturnVoid();
   for (i = 0; i < nPoints; i++) {
     const PetscScalar *point   = &points[dim * i];
     PetscReal          deta[3] = {0.};
@@ -105,7 +105,7 @@ static void MultilinearEvaluate(PetscInt dim, PetscReal (*coordRange)[2], PetscI
         etaB[k]        = work[2 * k] * e;
         etaB[k + half] = work[2 * k + 1];
       }
-      if (H) {
+      if (H != NULL) {
         for (k = 0; k < whol; k++) work[k] = etaD[k];
         for (k = 0; k < half; k++) {
           etaD[k + half] = work[2 * k];
@@ -113,7 +113,7 @@ static void MultilinearEvaluate(PetscInt dim, PetscReal (*coordRange)[2], PetscI
         }
       }
     }
-    if (B) {
+    if (B != NULL) {
       if (datatype == PETSC_SCALAR) {
         PetscScalar *out = &((PetscScalar *)B)[nc * i];
 
@@ -124,7 +124,7 @@ static void MultilinearEvaluate(PetscInt dim, PetscReal (*coordRange)[2], PetscI
         MEdot(out, cf, etaB, (1 << dim), nc, PetscRealPart);
       }
     }
-    if (D) {
+    if (D != NULL) {
       if (datatype == PETSC_SCALAR) {
         PetscScalar *out = &((PetscScalar *)D)[nc * dim * i];
 
@@ -161,7 +161,7 @@ static void MultilinearEvaluate(PetscInt dim, PetscReal (*coordRange)[2], PetscI
         }
       }
     }
-    if (H) {
+    if (H != NULL) {
       if (datatype == PETSC_SCALAR) {
         PetscScalar *out = &((PetscScalar *)H)[nc * dim * dim * i];
 
@@ -368,8 +368,8 @@ static PetscErrorCode DMFieldGetDegree_DA(DMField field, IS pointIS, PetscInt *m
     if (imin < hEnd) break;
   }
   dim -= h;
-  if (minDegree) *minDegree = 1;
-  if (maxDegree) *maxDegree = dim;
+  if (minDegree != NULL) *minDegree = 1;
+  if (maxDegree != NULL) *maxDegree = dim;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -412,7 +412,7 @@ static PetscErrorCode DMFieldInitialize_DA(DMField field)
   dm                                  = field->dm;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinates(dm, &coords));
-  if (coords) {
+  if (coords != NULL) {
     PetscInt           n;
     const PetscScalar *array;
 

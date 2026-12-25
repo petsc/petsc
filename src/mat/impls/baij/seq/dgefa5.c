@@ -18,7 +18,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_5(MatScalar *a, PetscInt *ipvt, MatS
   MatReal    tmp, max;
 
   PetscFunctionBegin;
-  if (zeropivotdetected) *zeropivotdetected = PETSC_FALSE;
+  if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_FALSE;
   shift = .25 * shift * (1.e-12 + PetscAbsScalar(a[0]) + PetscAbsScalar(a[6]) + PetscAbsScalar(a[12]) + PetscAbsScalar(a[18]) + PetscAbsScalar(a[24]));
 
   /* Parameter adjustments */

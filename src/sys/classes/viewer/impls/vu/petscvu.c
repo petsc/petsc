@@ -88,7 +88,7 @@ static PetscErrorCode PetscViewerFileSetName_VU(PetscViewer viewer, const char n
   int             rank;
 
   PetscFunctionBegin;
-  if (!name) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerFileClose_VU(viewer));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
   if (rank != 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -106,14 +106,14 @@ static PetscErrorCode PetscViewerFileSetName_VU(PetscViewer viewer, const char n
     break;
   case FILE_MODE_UPDATE:
     vu->fd = fopen(fname, "r+");
-    if (!vu->fd) vu->fd = fopen(fname, "w+");
+    if (vu->fd == NULL) vu->fd = fopen(fname, "w+");
     break;
   case FILE_MODE_APPEND_UPDATE:
     /* I really want a file which is opened at the end for updating,
        not a+, which opens at the beginning, but makes writes at the end.
     */
     vu->fd = fopen(fname, "r+");
-    if (!vu->fd) vu->fd = fopen(fname, "w+");
+    if (vu->fd == NULL) vu->fd = fopen(fname, "w+");
     else {
       int ret = fseek(vu->fd, 0, SEEK_END);
       PetscCheck(!ret, PETSC_COMM_SELF, PETSC_ERR_LIB, "fseek() failed with error code %d", ret);
@@ -123,7 +123,7 @@ static PetscErrorCode PetscViewerFileSetName_VU(PetscViewer viewer, const char n
     SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unsupported file mode %s", PetscFileModes[vu->mode]);
   }
 
-  PetscCheck(vu->fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open PetscViewer file: %s", fname);
+  PetscCheck(vu->fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open PetscViewer file: %s", fname);
   PetscCall(PetscLogObjectState((PetscObject)viewer, "File: %s", name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -260,7 +260,7 @@ PetscErrorCode PetscViewerVUPrintDeferred(PetscViewer viewer, const char format[
 
   PetscFunctionBegin;
   PetscCall(PetscNew(&next));
-  if (vu->queue) {
+  if (vu->queue != NULL) {
     vu->queue->next = next;
     vu->queue       = next;
     vu->queue->next = NULL;

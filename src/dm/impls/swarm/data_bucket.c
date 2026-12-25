@@ -352,26 +352,26 @@ PetscErrorCode DMSwarmDataBucketSetInitialSizes(DMSwarmDataBucket db, const Pets
 PetscErrorCode DMSwarmDataBucketGetSizes(DMSwarmDataBucket db, PetscInt *L, PetscInt *buffer, PetscInt *allocated)
 {
   PetscFunctionBegin;
-  if (L) *L = db->L;
-  if (buffer) *buffer = db->buffer;
-  if (allocated) *allocated = db->allocated;
+  if (L != NULL) *L = db->L;
+  if (buffer != NULL) *buffer = db->buffer;
+  if (allocated != NULL) *allocated = db->allocated;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketGetGlobalSizes(MPI_Comm comm, DMSwarmDataBucket db, PetscInt *L, PetscInt *buffer, PetscInt *allocated)
 {
   PetscFunctionBegin;
-  if (L) PetscCallMPI(MPIU_Allreduce(&db->L, L, 1, MPIU_INT, MPI_SUM, comm));
-  if (buffer) PetscCallMPI(MPIU_Allreduce(&db->buffer, buffer, 1, MPIU_INT, MPI_SUM, comm));
-  if (allocated) PetscCallMPI(MPIU_Allreduce(&db->allocated, allocated, 1, MPIU_INT, MPI_SUM, comm));
+  if (L != NULL) PetscCallMPI(MPIU_Allreduce(&db->L, L, 1, MPIU_INT, MPI_SUM, comm));
+  if (buffer != NULL) PetscCallMPI(MPIU_Allreduce(&db->buffer, buffer, 1, MPIU_INT, MPI_SUM, comm));
+  if (allocated != NULL) PetscCallMPI(MPIU_Allreduce(&db->allocated, allocated, 1, MPIU_INT, MPI_SUM, comm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFields(DMSwarmDataBucket db, PetscInt *L, DMSwarmDataField *fields[])
 {
   PetscFunctionBegin;
-  if (L) *L = db->nfields;
-  if (fields) *fields = db->field;
+  if (L != NULL) *L = db->nfields;
+  if (fields != NULL) *fields = db->field;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -436,7 +436,7 @@ PetscErrorCode DMSwarmDataFieldVerifyAccess(const DMSwarmDataField gfield, const
 PetscErrorCode DMSwarmDataFieldGetAtomicSize(const DMSwarmDataField gfield, size_t *size)
 {
   PetscFunctionBegin;
-  if (size) *size = gfield->atomic_size;
+  if (size != NULL) *size = gfield->atomic_size;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -461,7 +461,7 @@ PetscErrorCode DMSwarmDataFieldGetAtomicSize(const DMSwarmDataField gfield, size
 PetscErrorCode DMSwarmDataFieldGetEntries(const DMSwarmDataField gfield, void **data)
 {
   PetscFunctionBegin;
-  if (data) *data = gfield->data;
+  if (data != NULL) *data = gfield->data;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -483,7 +483,7 @@ PetscErrorCode DMSwarmDataFieldGetEntries(const DMSwarmDataField gfield, void **
 PetscErrorCode DMSwarmDataFieldRestoreEntries(const DMSwarmDataField gfield, void **data)
 {
   PetscFunctionBegin;
-  if (data) *data = NULL;
+  if (data != NULL) *data = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -786,15 +786,15 @@ PetscErrorCode DMSwarmDataBucketCreatePackedArray(DMSwarmDataBucket db, size_t *
   }
   PetscCall(PetscMalloc(sizeof_marker_contents, &buffer));
   PetscCall(PetscMemzero(buffer, sizeof_marker_contents));
-  if (bytes) *bytes = sizeof_marker_contents;
-  if (buf) *buf = buffer;
+  if (bytes != NULL) *bytes = sizeof_marker_contents;
+  if (buf != NULL) *buf = buffer;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode DMSwarmDataBucketDestroyPackedArray(DMSwarmDataBucket db, void **buf)
 {
   PetscFunctionBegin;
-  if (buf) PetscCall(PetscFree(*buf));
+  if (buf != NULL) PetscCall(PetscFree(*buf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

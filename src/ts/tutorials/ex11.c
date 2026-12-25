@@ -842,7 +842,7 @@ static PetscErrorCode ModelFunctionalRegister(Model mod, const char *name, Petsc
   PetscInt       lastoffset = -1;
 
   PetscFunctionBeginUser;
-  for (ptr = &mod->functionalRegistry; *ptr; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
+  for (ptr = &mod->functionalRegistry; *ptr != NULL; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
   PetscCall(PetscNew(&link));
   PetscCall(PetscStrallocpy(name, &link->name));
   link->offset = lastoffset + 1;
@@ -869,12 +869,12 @@ static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems 
   PetscCall(PetscMalloc1(mod->numMonitored, &mod->functionalCall));
   mod->numCall = 0;
   for (i = 0; i < mod->numMonitored; i++) {
-    for (link = mod->functionalRegistry; link; link = link->next) {
+    for (link = mod->functionalRegistry; link != NULL; link = link->next) {
       PetscBool match;
       PetscCall(PetscStrcasecmp(names[i], link->name, &match));
       if (match == PETSC_TRUE) break;
     }
-    PetscCheck(link, mod->comm, PETSC_ERR_USER, "No known functional '%s'", names[i]);
+    PetscCheck(link != NULL, mod->comm, PETSC_ERR_USER, "No known functional '%s'", names[i]);
     mod->functionalMonitored[i] = link;
     for (PetscInt j = 0; j < i; j++) {
       if (mod->functionalCall[j]->func == link->func && mod->functionalCall[j]->ctx == link->ctx) goto next_name;
@@ -886,7 +886,7 @@ static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems 
 
   /* Find out the maximum index of any functional computed by a function we will be calling (even if we are not using it) */
   mod->maxComputed = -1;
-  for (link = mod->functionalRegistry; link; link = link->next) {
+  for (link = mod->functionalRegistry; link != NULL; link = link->next) {
     for (i = 0; i < mod->numCall; i++) {
       FunctionalLink call = mod->functionalCall[i];
       if (link->func == call->func && link->ctx == call->ctx) mod->maxComputed = PetscMax(mod->maxComputed, link->offset);
@@ -900,10 +900,10 @@ static PetscErrorCode FunctionalLinkDestroy(FunctionalLink *link)
   FunctionalLink l, next;
 
   PetscFunctionBeginUser;
-  if (!link) PetscFunctionReturn(PETSC_SUCCESS);
+  if (link == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   l     = *link;
   *link = NULL;
-  for (; l; l = next) {
+  for (; l != NULL; l = next) {
     next = l->next;
     PetscCall(PetscFree(l->name));
     PetscCall(PetscFree(l));
@@ -994,8 +994,8 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
        * localSection/globalSection */
       PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
       PetscCall(DMPlexPointGlobalRead(dm, c, x, &cx));
-      if (vtkLabel) PetscCall(DMLabelGetValue(vtkLabel, c, &vtkVal));
-      if (!vtkVal || !cx) continue; /* ghost, or not a global cell */
+      if (vtkLabel != NULL) PetscCall(DMLabelGetValue(vtkLabel, c, &vtkVal));
+      if (!vtkVal || cx == NULL) continue; /* ghost, or not a global cell */
       for (i = 0; i < mod->numCall; i++) {
         FunctionalLink flink = mod->functionalCall[i];
         PetscCall((*flink->func)(mod, time, cg->centroid, cx, ftmp, flink->ctx));
@@ -1048,7 +1048,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
     }
     PetscCall(PetscFree4(fmin, fmax, fintegral, ftmp));
 
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "% 3" PetscInt_FMT "  time %8.4g  |x| %8.4g  %s\n", stepnum, (double)time, (double)xnorm, ftable ? ftable : ""));
+    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "% 3" PetscInt_FMT "  time %8.4g  |x| %8.4g  %s\n", stepnum, (double)time, (double)xnorm, ftable != NULL ? ftable : ""));
     PetscCall(PetscFree(ftable));
   }
   if (user->vtkInterval < 1) PetscFunctionReturn(PETSC_SUCCESS);
@@ -1188,7 +1188,7 @@ static PetscErrorCode adaptToleranceFVMSetUp(TS ts, PetscInt nstep, PetscReal ti
     PetscCall(DMAdaptLabel(dm, adaptLabel, &adaptedDM));
   }
   PetscCall(DMLabelDestroy(&adaptLabel));
-  if (adaptedDM) {
+  if (adaptedDM != NULL) {
     tctx->adaptedDM = adaptedDM;
     PetscCall(PetscInfo(ts, "Step %" PetscInt_FMT " adapted mesh, marking %" PetscInt_FMT " cells for refinement, and %" PetscInt_FMT " cells for coarsening\n", nstep, nRefine, nCoarsen));
     *resize = PETSC_TRUE;
@@ -1207,7 +1207,7 @@ static PetscErrorCode Transfer(TS ts, PetscInt nv, Vec vecsin[], Vec vecsout[], 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(TSGetTime(ts, &time));
-  PetscCheck(tctx->adaptedDM, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adaptedDM");
+  PetscCheck(tctx->adaptedDM != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adaptedDM");
   for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMCreateGlobalVector(tctx->adaptedDM, &vecsout[i]));
     PetscCall(DMForestTransferVec(dm, vecsin[i], tctx->adaptedDM, vecsout[i], PETSC_TRUE, time));
@@ -1318,7 +1318,7 @@ int main(int argc, char **argv)
     PetscCall(PetscMemzero(phys, sizeof(struct _n_Physics)));
     PetscCall((*physcreate)(mod, phys, PetscOptionsObject));
     /* Count number of fields and dofs */
-    for (phys->nfields = 0, phys->dof = 0; phys->field_desc[phys->nfields].name; phys->nfields++) phys->dof += phys->field_desc[phys->nfields].dof;
+    for (phys->nfields = 0, phys->dof = 0; phys->field_desc[phys->nfields].name != NULL; phys->nfields++) phys->dof += phys->field_desc[phys->nfields].dof;
     PetscCheck(phys->dof > 0, comm, PETSC_ERR_ARG_WRONGSTATE, "Physics '%s' did not set dof", physname);
     PetscCall(ModelFunctionalSetFromOptions(mod, PetscOptionsObject));
   }
@@ -1434,7 +1434,7 @@ int main(int argc, char **argv)
       DM dmConv;
 
       PetscCall(DMConvert(dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMViewFromOptions(dmConv, NULL, "-dm_conv_view"));
         PetscCall(DMDestroy(&dm));
         dm = dmConv;

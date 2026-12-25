@@ -130,7 +130,7 @@ static PetscErrorCode PetscWeakFormSetFunction_Private(PetscWeakForm wf, PetscHM
   key.value = value;
   key.field = f;
   key.part  = part;
-  if (!func) {
+  if (func == NULL) {
     PetscCall(PetscHMapFormDel(ht, key));
     PetscFunctionReturn(PETSC_SUCCESS);
   } else PetscCall(PetscHMapFormGet(ht, key, &chunk));
@@ -151,7 +151,7 @@ static PetscErrorCode PetscWeakFormAddFunction_Private(PetscWeakForm wf, PetscHM
   PetscChunk   chunk;
 
   PetscFunctionBegin;
-  if (!func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   key.label = label;
   key.value = value;
   key.field = f;
@@ -196,7 +196,7 @@ static PetscErrorCode PetscWeakFormSetIndexFunction_Private(PetscWeakForm wf, Pe
   PetscChunk   chunk;
 
   PetscFunctionBegin;
-  if (!func) PetscFunctionReturn(PETSC_SUCCESS);
+  if (func == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   key.label = label;
   key.value = value;
   key.field = f;
@@ -358,7 +358,7 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
   const char   *name = NULL;
 
   PetscFunctionBegin;
-  if (label) PetscCall(PetscObjectGetName((PetscObject)label, &name));
+  if (label != NULL) PetscCall(PetscObjectGetName((PetscObject)label, &name));
   PetscCall(PetscHMapFormGetSize(hmap, &n));
   PetscCall(PetscMalloc1(n, &keys));
   PetscCall(PetscHMapFormGetKeys(hmap, &off, keys));
@@ -367,9 +367,9 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
     const char *lname = NULL;
 
     if (label == keys[i].label) continue;
-    if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
+    if (keys[i].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match == PETSC_TRUE) {
+    if ((name == NULL && lname == NULL) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -384,9 +384,9 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
     const char *lname = NULL;
 
     if (label == keys[i].label) continue;
-    if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
+    if (keys[i].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match == PETSC_TRUE) {
+    if ((name == NULL && lname == NULL) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -1823,7 +1823,7 @@ PetscErrorCode PetscWeakFormDestroy(PetscWeakForm *wf)
   PetscInt f;
 
   PetscFunctionBegin;
-  if (!*wf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*wf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*wf, PETSCWEAKFORM_CLASSID, 1);
 
   if (--((PetscObject)*wf)->refct > 0) {
@@ -1865,7 +1865,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       PetscCall(PetscSortIntWithPermutation(Nk, values, idx1));
       // If the string sort is stable, it will be sorted correctly overall
       for (PetscInt k = 0; k < Nk; ++k) {
-        if (keys[idx1[k]].label) PetscCall(PetscObjectGetName((PetscObject)keys[idx1[k]].label, &names[k]));
+        if (keys[idx1[k]].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[idx1[k]].label, &names[k]));
         else names[k] = "";
         idx2[k] = k;
       }
@@ -1877,7 +1877,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       }
       PetscCall(PetscSortIntWithPermutation(Nk, fields, idx3));
       for (PetscInt k = 0; k < Nk; ++k) {
-        if (keys[k].label) PetscCall(PetscObjectGetName((PetscObject)keys[k].label, &names[k]));
+        if (keys[k].label != NULL) PetscCall(PetscObjectGetName((PetscObject)keys[k].label, &names[k]));
         else names[k] = "";
         idx[k] = idx1[idx2[idx3[k]]];
       }
@@ -1891,7 +1891,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       const PetscInt i = idx[k];
       PetscInt       n;
 
-      if (keys[i].label) {
+      if (keys[i].label != NULL) {
         if (showPointer == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%s:%p, %" PetscInt_FMT ") ", names[i], (void *)keys[i].label, keys[i].value));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "(%s, %" PetscInt_FMT ") ", names[i], keys[i].value));
       }
@@ -1906,7 +1906,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
 
         if (f > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ", "));
         PetscCall(PetscDLAddr(funcs[f], &fname));
-        if (fname) {
+        if (fname != NULL) {
           /* Eliminate argument types */
           PetscCall(PetscStrlen(fname, &len));
           for (PetscInt l = 0; l < (PetscInt)len; ++l)
@@ -1968,7 +1968,7 @@ PetscErrorCode PetscWeakFormView(PetscWeakForm wf, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(wf, PETSCWEAKFORM_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)wf), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)wf), &v));
   else PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) PetscCall(PetscWeakFormView_Ascii(wf, v));

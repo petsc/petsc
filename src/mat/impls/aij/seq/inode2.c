@@ -14,7 +14,7 @@ PetscErrorCode MatView_SeqAIJ_Inode(Mat A, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL || format == PETSC_VIEWER_ASCII_INFO) {
-      if (a->inode.size_csr) {
+      if (a->inode.size_csr != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "using I-node routines: found %" PetscInt_FMT " nodes, limit used is %" PetscInt_FMT "\n", a->inode.node_count, a->inode.limit));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "not using I-node routines\n"));

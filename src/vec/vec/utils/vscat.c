@@ -134,7 +134,7 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
 
   PetscFunctionBegin;
   /* check if it is an identity map. If it is, do nothing */
-  if (tomap) {
+  if (tomap != NULL) {
     for (i = 0; i < sf->nroots * bs; i++) {
       if (i != tomap[i]) {
         ident = PETSC_FALSE;
@@ -143,8 +143,8 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
     }
     if (ident == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(!frommap, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unable to remap the FROM in scatters yet");
-  if (!tomap) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(frommap == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unable to remap the FROM in scatters yet");
+  if (tomap == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)sf), &size));
 
@@ -228,11 +228,11 @@ PetscErrorCode VecScatterGetRemoteCount_Private(VecScatter sf, PetscBool send, P
   else PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &offset, NULL, NULL));
   if (nranks) {
     remote_start = (rank == ranks[0]) ? 1 : 0;
-    if (num_procs) *num_procs = nranks - remote_start;
-    if (num_entries) *num_entries = offset[nranks] - offset[remote_start];
+    if (num_procs != NULL) *num_procs = nranks - remote_start;
+    if (num_entries != NULL) *num_entries = offset[nranks] - offset[remote_start];
   } else {
-    if (num_procs) *num_procs = 0;
-    if (num_entries) *num_entries = 0;
+    if (num_procs != NULL) *num_procs = 0;
+    if (num_entries != NULL) *num_entries = 0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -272,18 +272,18 @@ PetscErrorCode VecScatterGetRemote_Private(VecScatter sf, PetscBool send, PetscM
 
   if (nranks) {
     remote_start = (rank == ranks[0]) ? 1 : 0;
-    if (n) *n = nranks - remote_start;
-    if (starts) *starts = &offset[remote_start];
-    if (indices) *indices = location; /* not &location[offset[remote_start]]. Starts[0] may point to the middle of indices[] */
-    if (procs) *procs = &ranks[remote_start];
+    if (n != NULL) *n = nranks - remote_start;
+    if (starts != NULL) *starts = &offset[remote_start];
+    if (indices != NULL) *indices = location; /* not &location[offset[remote_start]]. Starts[0] may point to the middle of indices[] */
+    if (procs != NULL) *procs = &ranks[remote_start];
   } else {
-    if (n) *n = 0;
-    if (starts) *starts = NULL;
-    if (indices) *indices = NULL;
-    if (procs) *procs = NULL;
+    if (n != NULL) *n = 0;
+    if (starts != NULL) *starts = NULL;
+    if (indices != NULL) *indices = NULL;
+    if (procs != NULL) *procs = NULL;
   }
 
-  if (bs) *bs = 1;
+  if (bs != NULL) *bs = 1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -313,7 +313,7 @@ PetscErrorCode VecScatterGetRemoteOrdered_Private(VecScatter sf, PetscBool send,
 {
   PetscFunctionBegin;
   PetscCall(VecScatterGetRemote_Private(sf, send, n, starts, indices, procs, bs));
-  if (PetscUnlikelyDebug(n && procs)) {
+  if (PetscUnlikelyDebug(n != NULL && procs != NULL)) {
     PetscMPIInt i;
     /* from back to front to also handle cases *n=0 */
     for (i = *n - 1; i > 0; i--) PetscCheck((*procs)[i - 1] <= (*procs)[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "procs[] are not ordered");
@@ -340,9 +340,9 @@ PetscErrorCode VecScatterGetRemoteOrdered_Private(VecScatter sf, PetscBool send,
 PetscErrorCode VecScatterRestoreRemote_Private(VecScatter sf, PetscBool send, PetscMPIInt *n, const PetscInt **starts, const PetscInt **indices, const PetscMPIInt **procs, PetscInt *bs)
 {
   PetscFunctionBegin;
-  if (starts) *starts = NULL;
-  if (indices) *indices = NULL;
-  if (procs) *procs = NULL;
+  if (starts != NULL) *starts = NULL;
+  if (indices != NULL) *indices = NULL;
+  if (procs != NULL) *procs = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -476,7 +476,7 @@ PetscErrorCode VecScatterGetMerged(VecScatter sf, PetscBool *flg)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (flg) *flg = sf->vscat.beginandendtogether;
+  if (flg != NULL) *flg = sf->vscat.beginandendtogether;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /*@
@@ -598,10 +598,10 @@ PetscErrorCode VecScatterView(VecScatter sf, PetscViewer viewer)
 PetscErrorCode VecScatterRemap(VecScatter sf, PetscInt tomap[], PetscInt frommap[])
 {
   PetscFunctionBegin;
-  if (tomap) PetscAssertPointer(tomap, 2);
-  if (frommap) PetscAssertPointer(frommap, 3);
+  if (tomap != NULL) PetscAssertPointer(tomap, 2);
+  if (frommap != NULL) PetscAssertPointer(frommap, 3);
   PetscCall(VecScatterRemap_Internal(sf, tomap, frommap));
-  PetscCheck(!frommap, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unable to remap the FROM in scatters yet");
+  PetscCheck(frommap == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unable to remap the FROM in scatters yet");
   /* Mark then vector lengths as unknown because we do not know the lengths of the remapped vectors */
   sf->vscat.from_n = -1;
   sf->vscat.to_n   = -1;
@@ -698,7 +698,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
 
   PetscFunctionBegin;
   PetscAssertPointer(newsf, 5);
-  PetscCheck(ix || iy, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot pass default in for both input and output indices");
+  PetscCheck(ix != NULL || iy != NULL, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot pass default in for both input and output indices");
 
   /* Get comm from x and y */
   PetscCall(PetscObjectGetComm((PetscObject)x, &xcomm));
@@ -721,7 +721,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
   */
 
   /* NULL ix or iy in VecScatterCreate(x,ix,y,iy,newctx) has special meaning. Recover them for these cases */
-  if (!ix) {
+  if (ix == NULL) {
     if (xcommsize > 1 && ycommsize == 1) { /* PtoS: null ix means the whole x will be scattered to each seq y */
       PetscCall(VecGetSize(x, &N));
       PetscCall(ISCreateStride(PETSC_COMM_SELF, N, 0, 1, &ix));
@@ -732,7 +732,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
     }
   }
 
-  if (!iy) {
+  if (iy == NULL) {
     if (xcommsize == 1 && ycommsize > 1) { /* StoP: null iy means the whole y will be scattered to from each seq x */
       PetscCall(VecGetSize(y, &N));
       PetscCall(ISCreateStride(PETSC_COMM_SELF, N, 0, 1, &iy));
@@ -1108,8 +1108,8 @@ functionend:
   }
   PetscCall(VecGetLocalSize(x, &sf->vscat.from_n));
   PetscCall(VecGetLocalSize(y, &sf->vscat.to_n));
-  if (!ix_old) PetscCall(ISDestroy(&ix)); /* We created helper ix, iy. Free them */
-  if (!iy_old) PetscCall(ISDestroy(&iy));
+  if (ix_old == NULL) PetscCall(ISDestroy(&ix)); /* We created helper ix, iy. Free them */
+  if (iy_old == NULL) PetscCall(ISDestroy(&iy));
 
   /* Set default */
   PetscCall(VecScatterSetFromOptions(sf));
@@ -1169,7 +1169,7 @@ PetscErrorCode VecScatterCreateToAll(Vec vin, VecScatter *ctx, Vec *vout)
   PetscValidHeaderSpecific(vin, VEC_CLASSID, 1);
   PetscValidType(vin, 1);
   PetscAssertPointer(ctx, 2);
-  if (vout) {
+  if (vout != NULL) {
     PetscAssertPointer(vout, 3);
     tmpv = vout;
   } else {
@@ -1243,7 +1243,7 @@ PetscErrorCode VecScatterCreateToZero(Vec vin, VecScatter *ctx, Vec *vout)
   PetscValidHeaderSpecific(vin, VEC_CLASSID, 1);
   PetscValidType(vin, 1);
   PetscAssertPointer(ctx, 2);
-  if (vout) {
+  if (vout != NULL) {
     PetscAssertPointer(vout, 3);
     tmpv = vout;
   } else {

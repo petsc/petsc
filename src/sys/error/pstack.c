@@ -143,7 +143,7 @@ PetscErrorCode PetscStackReset(void)
 @*/
 PetscErrorCode PetscStackView(FILE *file)
 {
-  if (!file) file = PETSC_STDERR;
+  if (file == NULL) file = PETSC_STDERR;
   if (petscstack.currentsize < 0) {
     /* Error handlers cannot recover from a corrupted stack, so only report it here. */
     if (file == PETSC_STDERR) PetscCall((*PetscErrorPrintf)("PetscStack is corrupted with stack size %d. Check for missing or mismatched PetscFunctionBegin/PetscFunctionReturn.\n", petscstack.currentsize));
@@ -162,20 +162,20 @@ PetscErrorCode PetscStackView(FILE *file)
     if (file == PETSC_STDERR) {
       PetscCall((*PetscErrorPrintf)("The line numbers in the error traceback may not be exact.\n"));
       for (int i = PetscStackGetSize_Private(&petscstack) - 1, j = 1; i >= 0; --i, ++j) {
-        if (petscstack.file[i]) PetscCall((*PetscErrorPrintf)("#%d %s() at %s:%d\n", j, petscstack.function[i], PetscCIFilename(petscstack.file[i]), PetscCILinenumber(petscstack.line[i])));
+        if (petscstack.file[i] != NULL) PetscCall((*PetscErrorPrintf)("#%d %s() at %s:%d\n", j, petscstack.function[i], PetscCIFilename(petscstack.file[i]), PetscCILinenumber(petscstack.line[i])));
         else {
           PetscCall(PetscStrstr(petscstack.function[i], " ", &ptr));
-          if (!ptr) PetscCall((*PetscErrorPrintf)("#%d %s()\n", j, petscstack.function[i]));
+          if (ptr == NULL) PetscCall((*PetscErrorPrintf)("#%d %s()\n", j, petscstack.function[i]));
           else PetscCall((*PetscErrorPrintf)("#%d %s\n", j, petscstack.function[i]));
         }
       }
     } else {
       fprintf(file, "The line numbers in the error traceback are not always exact.\n");
       for (int i = PetscStackGetSize_Private(&petscstack) - 1, j = 1; i >= 0; --i, ++j) {
-        if (petscstack.file[i]) fprintf(file, "[%d] #%d %s() at %s:%d\n", PetscGlobalRank, j, petscstack.function[i], PetscCIFilename(petscstack.file[i]), PetscCILinenumber(petscstack.line[i]));
+        if (petscstack.file[i] != NULL) fprintf(file, "[%d] #%d %s() at %s:%d\n", PetscGlobalRank, j, petscstack.function[i], PetscCIFilename(petscstack.file[i]), PetscCILinenumber(petscstack.line[i]));
         else {
           PetscCall(PetscStrstr(petscstack.function[i], " ", &ptr));
-          if (!ptr) fprintf(file, "[%d] #%d %s()\n", PetscGlobalRank, j, petscstack.function[i]);
+          if (ptr == NULL) fprintf(file, "[%d] #%d %s()\n", PetscGlobalRank, j, petscstack.function[i]);
           else fprintf(file, "[%d] #%d %s\n", PetscGlobalRank, j, petscstack.function[i]);
         }
       }
@@ -206,7 +206,7 @@ PetscErrorCode PetscStackView(FILE *file)
 @*/
 PetscErrorCode PetscStackCopy(PetscStack *sint, PetscStack *sout)
 {
-  if (sint) {
+  if (sint != NULL) {
     for (int i = 0; i < PetscStackGetSize_Private(sint); ++i) {
       sout->function[i]     = sint->function[i];
       sout->file[i]         = sint->file[i];
@@ -247,10 +247,10 @@ PetscErrorCode PetscStackCopy(PetscStack *sint, PetscStack *sout)
 @*/
 PetscErrorCode PetscStackPrint(PetscStack *sint, FILE *fp)
 {
-  if (sint) {
+  if (sint != NULL) {
     if (sint->currentsize > PETSCSTACKSIZE) fprintf(fp, "Only the first %d of %d stack frames are available.\n", PETSCSTACKSIZE, sint->currentsize);
     for (int i = PetscStackGetSize_Private(sint) - 1; i >= 0; --i) {
-      if (sint->file[i]) fprintf(fp, "      [%d]  %s() at %s:%d\n", PetscGlobalRank, sint->function[i], PetscCIFilename(sint->file[i]), PetscCILinenumber(sint->line[i]));
+      if (sint->file[i] != NULL) fprintf(fp, "      [%d]  %s() at %s:%d\n", PetscGlobalRank, sint->function[i], PetscCIFilename(sint->file[i]), PetscCILinenumber(sint->line[i]));
       else fprintf(fp, "      [%d]  %s()\n", PetscGlobalRank, sint->function[i]);
     }
   }

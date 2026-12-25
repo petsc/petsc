@@ -156,14 +156,14 @@ PetscErrorCode PetscCDFMaxwellBoltzmann3D(const PetscReal x[], const PetscReal u
 @*/
 PetscErrorCode PetscPDFGaussian1D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal sigma = scale ? scale[0] : 1.;
+  const PetscReal sigma = scale != NULL ? scale[0] : 1.;
   p[0]                  = PetscSqrtReal(1. / (2. * PETSC_PI)) * PetscExpReal(-0.5 * PetscSqr(x[0] / sigma)) / sigma;
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscCDFGaussian1D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal sigma = scale ? scale[0] : 1.;
+  const PetscReal sigma = scale != NULL ? scale[0] : 1.;
   p[0]                  = 0.5 * (1. + PetscErfReal(x[0] / PETSC_SQRT2 / sigma));
   return PETSC_SUCCESS;
 }
@@ -536,15 +536,15 @@ PetscErrorCode PetscProbCreateFromOptions(PetscInt dim, const char prefix[], con
   PetscCall(PetscOptionsEnum(name, "Method to compute PDF <constant, gaussian>", "", DTProbDensityTypes, (PetscEnum)den, (PetscEnum *)&den, NULL));
   PetscOptionsEnd();
 
-  if (pdf) {
+  if (pdf != NULL) {
     PetscAssertPointer(pdf, 4);
     *pdf = NULL;
   }
-  if (cdf) {
+  if (cdf != NULL) {
     PetscAssertPointer(cdf, 5);
     *cdf = NULL;
   }
-  if (sampler) {
+  if (sampler != NULL) {
     PetscAssertPointer(sampler, 6);
     *sampler = NULL;
   }
@@ -552,19 +552,19 @@ PetscErrorCode PetscProbCreateFromOptions(PetscInt dim, const char prefix[], con
   case DTPROB_DENSITY_CONSTANT:
     switch (dim) {
     case 1:
-      if (pdf) *pdf = PetscPDFConstant1D;
-      if (cdf) *cdf = PetscCDFConstant1D;
-      if (sampler) *sampler = PetscPDFSampleConstant1D;
+      if (pdf != NULL) *pdf = PetscPDFConstant1D;
+      if (cdf != NULL) *cdf = PetscCDFConstant1D;
+      if (sampler != NULL) *sampler = PetscPDFSampleConstant1D;
       break;
     case 2:
-      if (pdf) *pdf = PetscPDFConstant2D;
-      if (cdf) *cdf = PetscCDFConstant2D;
-      if (sampler) *sampler = PetscPDFSampleConstant2D;
+      if (pdf != NULL) *pdf = PetscPDFConstant2D;
+      if (cdf != NULL) *cdf = PetscCDFConstant2D;
+      if (sampler != NULL) *sampler = PetscPDFSampleConstant2D;
       break;
     case 3:
-      if (pdf) *pdf = PetscPDFConstant3D;
-      if (cdf) *cdf = PetscCDFConstant3D;
-      if (sampler) *sampler = PetscPDFSampleConstant3D;
+      if (pdf != NULL) *pdf = PetscPDFConstant3D;
+      if (cdf != NULL) *cdf = PetscCDFConstant3D;
+      if (sampler != NULL) *sampler = PetscPDFSampleConstant3D;
       break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dimension %" PetscInt_FMT " not supported for density type %s", dim, DTProbDensityTypes[den]);
@@ -573,17 +573,17 @@ PetscErrorCode PetscProbCreateFromOptions(PetscInt dim, const char prefix[], con
   case DTPROB_DENSITY_GAUSSIAN:
     switch (dim) {
     case 1:
-      if (pdf) *pdf = PetscPDFGaussian1D;
-      if (cdf) *cdf = PetscCDFGaussian1D;
-      if (sampler) *sampler = PetscPDFSampleGaussian1D;
+      if (pdf != NULL) *pdf = PetscPDFGaussian1D;
+      if (cdf != NULL) *cdf = PetscCDFGaussian1D;
+      if (sampler != NULL) *sampler = PetscPDFSampleGaussian1D;
       break;
     case 2:
-      if (pdf) *pdf = PetscPDFGaussian2D;
-      if (sampler) *sampler = PetscPDFSampleGaussian2D;
+      if (pdf != NULL) *pdf = PetscPDFGaussian2D;
+      if (sampler != NULL) *sampler = PetscPDFSampleGaussian2D;
       break;
     case 3:
-      if (pdf) *pdf = PetscPDFGaussian3D;
-      if (sampler) *sampler = PetscPDFSampleGaussian3D;
+      if (pdf != NULL) *pdf = PetscPDFGaussian3D;
+      if (sampler != NULL) *sampler = PetscPDFSampleGaussian3D;
       break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dimension %" PetscInt_FMT " not supported for density type %s", dim, DTProbDensityTypes[den]);
@@ -592,16 +592,16 @@ PetscErrorCode PetscProbCreateFromOptions(PetscInt dim, const char prefix[], con
   case DTPROB_DENSITY_MAXWELL_BOLTZMANN:
     switch (dim) {
     case 1:
-      if (pdf) *pdf = PetscPDFMaxwellBoltzmann1D;
-      if (cdf) *cdf = PetscCDFMaxwellBoltzmann1D;
+      if (pdf != NULL) *pdf = PetscPDFMaxwellBoltzmann1D;
+      if (cdf != NULL) *cdf = PetscCDFMaxwellBoltzmann1D;
       break;
     case 2:
-      if (pdf) *pdf = PetscPDFMaxwellBoltzmann2D;
-      if (cdf) *cdf = PetscCDFMaxwellBoltzmann2D;
+      if (pdf != NULL) *pdf = PetscPDFMaxwellBoltzmann2D;
+      if (cdf != NULL) *cdf = PetscCDFMaxwellBoltzmann2D;
       break;
     case 3:
-      if (pdf) *pdf = PetscPDFMaxwellBoltzmann3D;
-      if (cdf) *cdf = PetscCDFMaxwellBoltzmann3D;
+      if (pdf != NULL) *pdf = PetscPDFMaxwellBoltzmann3D;
+      if (cdf != NULL) *cdf = PetscCDFMaxwellBoltzmann3D;
       break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dimension %" PetscInt_FMT " not supported for density type %s", dim, DTProbDensityTypes[den]);
@@ -652,7 +652,7 @@ static PetscErrorCode KSViewerCreate(PetscObject obj, OutputType *outputType, Pe
 static PetscErrorCode KSViewerDestroy(PetscViewer *viewer)
 {
   PetscFunctionBegin;
-  if (*viewer) {
+  if (*viewer != NULL) {
     PetscCall(PetscViewerFlush(*viewer));
     PetscCall(PetscViewerPopFormat(*viewer));
     PetscCall(PetscViewerDestroy(viewer));
@@ -681,7 +681,7 @@ static PetscErrorCode PetscProbComputeKSStatistic_Internal(MPI_Comm comm, PetscI
     PetscCall(PetscDrawLGCreate(draw, 2, &lg));
     PetscCall(PetscDrawLGSetLegend(lg, names));
   }
-  if (wgt) {
+  if (wgt != NULL) {
     PetscReal *tmpv, *tmpw;
     PetscInt  *perm;
 
@@ -701,7 +701,7 @@ static PetscErrorCode PetscProbComputeKSStatistic_Internal(MPI_Comm comm, PetscI
   // Compute empirical cumulative distribution F_n and discrepancy D_n
   for (PetscInt p = 0; p < n; ++p) {
     const PetscReal x = val[p];
-    const PetscReal w = wgt ? wgt[p] : 1. / n;
+    const PetscReal w = wgt != NULL ? wgt[p] : 1. / n;
     PetscReal       F, vals[2];
 
     Fn += w;

@@ -76,13 +76,13 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], PetscErrorCo
   PetscFunctionBeginUser;
   /* Create finite element */
   PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name));
-  PetscCall(PetscFECreateDefault(PetscObjectComm((PetscObject)dm), user->dim, 1, user->simplex, name ? prefix : NULL, -1, &fe));
+  PetscCall(PetscFECreateDefault(PetscObjectComm((PetscObject)dm), user->dim, 1, user->simplex, name != NULL ? prefix : NULL, -1, &fe));
   PetscCall(PetscObjectSetName((PetscObject)fe, name));
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     /* TODO: Check whether the boundary of coarse meshes is marked */
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -107,7 +107,7 @@ PetscErrorCode CellRangeGetFEGeom(IS cellIS, DMField coordField, PetscQuadrature
   PetscCall(PetscObjectGetId((PetscObject)quad, &id));
   PetscCall(PetscSNPrintf(composeStr, 32, "CellRangeGetFEGeom_%" PetscInt64_FMT "\n", id));
   PetscCall(PetscObjectQuery((PetscObject)cellIS, composeStr, (PetscObject *)&container));
-  if (container) {
+  if (container != NULL) {
     PetscCall(PetscContainerGetPointer(container, geom));
   } else {
     PetscCall(DMFieldCreateFEGeom(coordField, cellIS, quad, mode, geom));
@@ -138,7 +138,7 @@ static PetscErrorCode CreateFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadra
   PetscCall(DMFieldGetDegree(coordField, cellIS, NULL, &maxDegree));
   if (maxDegree <= 1) {
     PetscCall(DMFieldCreateDefaultQuadrature(coordField, cellIS, affineQuad));
-    if (*affineQuad) PetscCall(CellRangeGetFEGeom(cellIS, coordField, *affineQuad, PETSC_FEGEOM_BASIC, affineGeom));
+    if (*affineQuad != NULL) PetscCall(CellRangeGetFEGeom(cellIS, coordField, *affineQuad, PETSC_FEGEOM_BASIC, affineGeom));
   } else {
     PetscCall(PetscCalloc2(Nf, quads, Nf, geoms));
     for (f = 0; f < Nf; ++f) {
@@ -161,7 +161,7 @@ static PetscErrorCode DestroyFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadr
   PetscFunctionBeginUser;
   PetscCall(PetscDSGetNumFields(ds, &Nf));
   PetscCall(DMGetCoordinateField(dm, &coordField));
-  if (*affineQuad) {
+  if (*affineQuad != NULL) {
     PetscCall(CellRangeRestoreFEGeom(cellIS, coordField, *affineQuad, PETSC_FALSE, affineGeom));
     PetscCall(PetscQuadratureDestroy(affineQuad));
   } else {
@@ -213,7 +213,7 @@ static PetscErrorCode TestIntegration(DM dm, PetscInt cbs, PetscInt its)
       for (k = 0; k < chunkSize * totDim; ++k) u[k] = 1.0;
       for (f = 0; f < Nf; ++f) {
         PetscFormKey key;
-        PetscFEGeom *geom = affineGeom ? affineGeom : geoms[f];
+        PetscFEGeom *geom = affineGeom != NULL ? affineGeom : geoms[f];
         /* PetscQuadrature quad = affineQuad ? affineQuad : quads[f]; */
 
         key.label = NULL;

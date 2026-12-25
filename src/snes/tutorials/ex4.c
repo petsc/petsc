@@ -120,7 +120,7 @@ PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscRea
   PetscReal   ft = 0, area;
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx   = 1.0 / (mx + 1);
   hy   = 1.0 / (my + 1);
   area = 0.5 * hx * hy;
@@ -218,7 +218,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
   PetscScalar df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx    = 1.0 / (mx + 1);
   hy    = 1.0 / (my + 1);
   hydhx = hy / hx;
@@ -311,7 +311,7 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat H, Ma
   PetscScalar v[7];
 
   PetscFunctionBeginUser;
-  PetscCheck(user, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
+  PetscCheck(user != NULL, PetscObjectComm((PetscObject)info->da), PETSC_ERR_PLIB, "Missing application context");
   hx    = 1.0 / (mx + 1);
   hy    = 1.0 / (my + 1);
   hydhx = hy / hx;

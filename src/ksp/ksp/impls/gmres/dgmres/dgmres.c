@@ -126,7 +126,7 @@ static PetscErrorCode KSPDGMRESCycle(PetscInt *itcount, KSP ksp)
   PetscCall(KSPLogResidualHistory(ksp, ksp->rnorm));
   PetscCall(KSPMonitor(ksp, ksp->its, ksp->rnorm));
   if (!res) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     ksp->reason = KSP_CONVERGED_ATOL;
     PetscCall(PetscInfo(ksp, "Converged due to zero residual norm on entry\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -194,7 +194,7 @@ static PetscErrorCode KSPDGMRESCycle(PetscInt *itcount, KSP ksp)
     }
   }
 
-  if (itcount) *itcount = it;
+  if (itcount != NULL) *itcount = it;
 
   /*
    Down here we have to solve for the "best" coefficients of the Krylov
@@ -227,7 +227,7 @@ static PetscErrorCode KSPSolve_DGMRES(KSP ksp)
   PetscBool   guess_zero = ksp->guess_zero;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->calc_sings == PETSC_FALSE || dgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || dgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its        = 0;
@@ -269,7 +269,7 @@ static PetscErrorCode KSPDestroy_DGMRES(KSP ksp)
   if (dgmres->r) {
     PetscCall(VecDestroyVecs(max_neig, &UU));
     PetscCall(VecDestroyVecs(max_neig, &MU));
-    if (XX) {
+    if (XX != NULL) {
       PetscCall(VecDestroyVecs(neig1, &XX));
       PetscCall(VecDestroyVecs(neig1, &MX));
     }
@@ -442,16 +442,16 @@ static PetscErrorCode KSPBuildSolution_DGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_DGMRES *dgmres = (KSP_DGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!dgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &dgmres->sol_temp));
+  if (ptr == NULL) {
+    if (dgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &dgmres->sol_temp));
     ptr = dgmres->sol_temp;
   }
-  if (!dgmres->nrs) {
+  if (dgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(dgmres->restart_size, &dgmres->nrs));
   }
   PetscCall(KSPDGMRESBuildSoln(dgmres->nrs, ksp->vec_sol, ptr, ksp, dgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -561,11 +561,11 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
 
   PetscCall(KSPDGMRESComputeSchurForm(ksp, &neig));
   /* Form the extended Schur vectors X=VV*Sr */
-  if (!XX) PetscCall(VecDuplicateVecs(VEC_VV(0), neig1, &XX));
+  if (XX == NULL) PetscCall(VecDuplicateVecs(VEC_VV(0), neig1, &XX));
   for (j = 0; j < neig; j++) PetscCall(VecMAXPBY(XX[j], n, &SR[j * N], 0, &VEC_VV(0)));
 
   /* Orthogonalize X against U */
-  if (!ORTH) PetscCall(PetscMalloc1(max_neig, &ORTH));
+  if (ORTH == NULL) PetscCall(PetscMalloc1(max_neig, &ORTH));
   if (r > 0) {
     /* modified Gram-Schmidt */
     for (j = 0; j < neig; j++) {
@@ -578,7 +578,7 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
     }
   }
   /* Compute MX = M^{-1}*A*X */
-  if (!MX) PetscCall(VecDuplicateVecs(VEC_VV(0), neig1, &MX));
+  if (MX == NULL) PetscCall(VecDuplicateVecs(VEC_VV(0), neig1, &MX));
   for (j = 0; j < neig; j++) PetscCall(KSP_PCApplyBAorAB(ksp, XX[j], MX[j], VEC_TEMP_MATOP));
   dgmres->matvecs += neig;
 
@@ -589,20 +589,20 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
   }
 
   /* Compute XMX = X'*M^{-1}*A*X -- size (neig, neig) */
-  if (!XMX) PetscCall(PetscMalloc1(neig1 * neig1, &XMX));
+  if (XMX == NULL) PetscCall(PetscMalloc1(neig1 * neig1, &XMX));
   for (j = 0; j < neig; j++) PetscCall(VecMDot(MX[j], neig, XX, &XMX[j * neig1]));
 
   if (r > 0) {
     /* Compute UMX = U'*M^{-1}*A*X -- size (r, neig) */
-    if (!UMX) PetscCall(PetscMalloc1(max_neig * neig1, &UMX));
+    if (UMX == NULL) PetscCall(PetscMalloc1(max_neig * neig1, &UMX));
     for (j = 0; j < neig; j++) PetscCall(VecMDot(MX[j], r, UU, &UMX[j * max_neig]));
     /* Compute XMU = X'*M^{-1}*A*U -- size(neig, r) */
-    if (!XMU) PetscCall(PetscMalloc1(max_neig * neig1, &XMU));
+    if (XMU == NULL) PetscCall(PetscMalloc1(max_neig * neig1, &XMU));
     for (j = 0; j < r; j++) PetscCall(VecMDot(MU[j], neig, XX, &XMU[j * neig1]));
   }
 
   /* Form the new matrix T = [T UMX; XMU XMX]; */
-  if (!TT) PetscCall(PetscMalloc1(max_neig * max_neig, &TT));
+  if (TT == NULL) PetscCall(PetscMalloc1(max_neig * max_neig, &TT));
   if (r > 0) {
     /* Add XMU to T */
     for (j = 0; j < r; j++) PetscCall(PetscArraycpy(&TT[max_neig * j + r], &XMU[neig1 * j], neig));
@@ -622,13 +622,13 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
   /*LU Factorize T with Lapack xgetrf routine */
 
   PetscCall(PetscBLASIntCast(max_neig, &bmax));
-  if (!TTF) PetscCall(PetscMalloc1(bmax * bmax, &TTF));
+  if (TTF == NULL) PetscCall(PetscMalloc1(bmax * bmax, &TTF));
   PetscCall(PetscArraycpy(TTF, TT, bmax * r));
-  if (!INVP) PetscCall(PetscMalloc1(bmax, &INVP));
+  if (INVP == NULL) PetscCall(PetscMalloc1(bmax, &INVP));
   PetscCallLAPACKInfo("LAPACKgetrf", LAPACKgetrf_(&nr, &nr, TTF, &bmax, INVP, &info));
 
   /* Save X in U and MX in MU for the next cycles and increase the size of the invariant subspace */
-  if (!UU) {
+  if (UU == NULL) {
     PetscCall(VecDuplicateVecs(VEC_VV(0), max_neig, &UU));
     PetscCall(VecDuplicateVecs(VEC_VV(0), max_neig, &MU));
   }
@@ -675,7 +675,7 @@ static PetscErrorCode KSPDGMRESComputeSchurForm_DGMRES(KSP ksp, PetscInt *neig)
   PetscCall(PetscMalloc1(ldA * ldA, &A));
   PetscCall(PetscMalloc1(ldQ * n, &Q));
   PetscCall(PetscMalloc1(lwork, &work));
-  if (!dgmres->wr) {
+  if (dgmres->wr == NULL) {
     PetscCall(PetscMalloc1(n, &dgmres->wr));
     PetscCall(PetscMalloc1(n, &dgmres->wi));
   }
@@ -780,7 +780,7 @@ static PetscErrorCode KSPDGMRESApplyDeflation_DGMRES(KSP ksp, Vec x, Vec y)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* Compute U'*x */
-  if (!X1) {
+  if (X1 == NULL) {
     PetscCall(PetscMalloc1(bmax, &X1));
     PetscCall(PetscMalloc1(bmax, &X2));
   }
@@ -793,7 +793,7 @@ static PetscErrorCode KSPDGMRESApplyDeflation_DGMRES(KSP ksp, Vec x, Vec y)
     PetscCallLAPACKInfo("LAPACKgetrs", LAPACKgetrs_("N", &br, &nrhs, TTF, &bmax, INVP, X1, &bmax, &info));
   }
   /* Iterative refinement -- is it really necessary ?? */
-  if (!WORK) {
+  if (WORK == NULL) {
     PetscCall(PetscMalloc1(3 * bmax, &WORK));
     PetscCall(PetscMalloc1(bmax, &IWORK));
   }
@@ -836,7 +836,7 @@ static PetscErrorCode KSPDGMRESImproveEig_DGMRES(KSP ksp, PetscInt neig)
 
   PetscFunctionBegin;
   /* Block construction of the matrices AUU=(AU)'*U and (AU)'*AU*/
-  if (!AUU) {
+  if (AUU == NULL) {
     PetscCall(PetscMalloc1(aug1 * aug1, &AUU));
     PetscCall(PetscMalloc1(aug1 * aug1, &AUAU));
   }
@@ -887,7 +887,7 @@ static PetscErrorCode KSPDGMRESImproveEig_DGMRES(KSP ksp, PetscInt neig)
   /* Save the norm of the largest eigenvalue */
   if (dgmres->lambdaN < modul[perm[N - 1]]) dgmres->lambdaN = modul[perm[N - 1]];
   /* Allocate space to extract the first r schur vectors   */
-  if (!SR2) PetscCall(PetscMalloc1(aug1 * bmax, &SR2));
+  if (SR2 == NULL) PetscCall(PetscMalloc1(aug1 * bmax, &SR2));
   /* count the number of extracted eigenvalues (complex conjugates count as 2) */
   while (NbrEig < bmax) {
     if (wi[perm[NbrEig]] == 0) NbrEig += 1;

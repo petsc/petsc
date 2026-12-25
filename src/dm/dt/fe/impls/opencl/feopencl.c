@@ -487,7 +487,7 @@ static PetscErrorCode PetscFEOpenCLLogResidual(PetscFE fem, PetscLogDouble time,
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetDefaultHandler(&h));
-  if (h) {
+  if (h != NULL) {
     PetscEventPerfInfo *eventInfo;
     PetscFE_OpenCL     *ocl = (PetscFE_OpenCL *)fem->data;
 
@@ -519,7 +519,7 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
   PetscInt        N_cb;   /* The number of batches */
   const PetscInt  field = key.field;
   PetscInt        numFlops, f0Flops = 0, f1Flops = 0;
-  PetscBool       useAux      = probAux ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool       useAux      = probAux != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscBool       useField    = PETSC_FALSE;
   PetscBool       useFieldDer = PETSC_TRUE;
   PetscBool       useF0       = PETSC_TRUE;
@@ -575,7 +575,7 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
   PetscCall(PetscInfo(fem, "GPU layout grid(%zu,%zu,%zu) block(%zu,%zu,%zu) with %d batches\n", x, y, z, local_work_size[0], local_work_size[1], local_work_size[2], N_cb));
   PetscCall(PetscInfo(fem, " N_t: %d, N_cb: %d\n", N_t, N_cb));
   /* Generate code */
-  if (probAux) {
+  if (probAux != NULL) {
     PetscSpace P;
     PetscInt   NfAux, order, f;
 
@@ -604,11 +604,11 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
         for (d = 0; d < dim * dim; ++d) f_invJ[c * dim * dim + d] = (float)cgeom->invJ[c * dim * dim + d];
         for (b = 0; b < N_bt; ++b) f_coeff[c * N_bt + b] = (float)coefficients[c * N_bt + b];
       }
-      if (coefficientsAux) { /* Assume P0 */
+      if (coefficientsAux != NULL) { /* Assume P0 */
         for (c = 0; c < Ne; ++c) f_coeffAux[c] = (float)coefficientsAux[c];
       }
       oclCoeff = (void *)f_coeff;
-      if (coefficientsAux) {
+      if (coefficientsAux != NULL) {
         oclCoeffAux = (void *)f_coeffAux;
       } else {
         oclCoeffAux = NULL;
@@ -625,11 +625,11 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
         for (d = 0; d < dim * dim; ++d) d_invJ[c * dim * dim + d] = (double)cgeom->invJ[c * dim * dim + d];
         for (b = 0; b < N_bt; ++b) d_coeff[c * N_bt + b] = (double)coefficients[c * N_bt + b];
       }
-      if (coefficientsAux) { /* Assume P0 */
+      if (coefficientsAux != NULL) { /* Assume P0 */
         for (c = 0; c < Ne; ++c) d_coeffAux[c] = (double)coefficientsAux[c];
       }
       oclCoeff = (void *)d_coeff;
-      if (coefficientsAux) {
+      if (coefficientsAux != NULL) {
         oclCoeffAux = (void *)d_coeffAux;
       } else {
         oclCoeffAux = NULL;
@@ -654,7 +654,7 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
     oclDetJ     = (void *)r_detJ;
   }
   o_coefficients = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * N_bt * realSize, oclCoeff, &err);
-  if (coefficientsAux) {
+  if (coefficientsAux != NULL) {
     o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * realSize, oclCoeffAux, &err);
   } else {
     o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY, Ne * realSize, oclCoeffAux, &err);

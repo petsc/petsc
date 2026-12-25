@@ -28,7 +28,7 @@ static PetscErrorCode DMTSDuplicate_DMLocal(DMTS oldtdm, DMTS tdm)
 {
   PetscFunctionBegin;
   PetscCall(PetscNew((DMTS_Local **)&tdm->data));
-  if (oldtdm->data) PetscCall(PetscMemcpy(tdm->data, oldtdm->data, sizeof(DMTS_Local)));
+  if (oldtdm->data != NULL) PetscCall(PetscMemcpy(tdm->data, oldtdm->data, sizeof(DMTS_Local)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -36,7 +36,7 @@ static PetscErrorCode DMLocalTSGetContext(DM dm, DMTS tdm, DMTS_Local **dmlocalt
 {
   PetscFunctionBegin;
   *dmlocalts = NULL;
-  if (!tdm->data) {
+  if (tdm->data == NULL) {
     PetscCall(PetscNew((DMTS_Local **)&tdm->data));
 
     tdm->ops->destroy   = DMTSDestroy_DMLocal;
@@ -63,8 +63,8 @@ static PetscErrorCode TSComputeIFunction_DMLocal(TS ts, PetscReal time, Vec X, V
   PetscCall(DMGetLocalVector(dm, &locF));
   PetscCall(VecZeroEntries(locX));
   PetscCall(VecZeroEntries(locX_t));
-  if (dmlocalts->ifunctionpre) PetscCall((*dmlocalts->ifunctionpre)(dm, time, X, X_t, dmlocalts->ifunctionprectx));
-  if (dmlocalts->boundarylocal) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, locX_t, dmlocalts->boundarylocalctx));
+  if (dmlocalts->ifunctionpre != NULL) PetscCall((*dmlocalts->ifunctionpre)(dm, time, X, X_t, dmlocalts->ifunctionprectx));
+  if (dmlocalts->boundarylocal != NULL) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, locX_t, dmlocalts->boundarylocalctx));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, locX));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, locX));
   PetscCall(DMGlobalToLocalBegin(dm, X_t, INSERT_VALUES, locX_t));
@@ -84,7 +84,7 @@ static PetscErrorCode TSComputeIFunction_DMLocal(TS ts, PetscReal time, Vec X, V
   {
     MatNullSpace nullsp;
     PetscCall(PetscObjectQuery((PetscObject)dm, "__dmtsnullspace", (PetscObject *)&nullsp));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, F));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, F));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -103,7 +103,7 @@ static PetscErrorCode TSComputeRHSFunction_DMLocal(TS ts, PetscReal time, Vec X,
   PetscCall(DMGetLocalVector(dm, &locX));
   PetscCall(DMGetLocalVector(dm, &locF));
   PetscCall(VecZeroEntries(locX));
-  if (dmlocalts->boundarylocal) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, NULL, dmlocalts->boundarylocalctx));
+  if (dmlocalts->boundarylocal != NULL) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, NULL, dmlocalts->boundarylocalctx));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, locX));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, locX));
   PetscCall(VecZeroEntries(locF));
@@ -113,8 +113,8 @@ static PetscErrorCode TSComputeRHSFunction_DMLocal(TS ts, PetscReal time, Vec X,
   PetscCall(VecZeroEntries(F));
   PetscCall(DMLocalToGlobalBegin(dm, locF, ADD_VALUES, F));
   PetscCall(DMLocalToGlobalEnd(dm, locF, ADD_VALUES, F));
-  if (dmlocalts->lumpedmassinv) PetscCall(VecPointwiseMult(F, dmlocalts->lumpedmassinv, F));
-  else if (dmlocalts->kspmass) {
+  if (dmlocalts->lumpedmassinv != NULL) PetscCall(VecPointwiseMult(F, dmlocalts->lumpedmassinv, F));
+  else if (dmlocalts->kspmass != NULL) {
     Vec tmp;
 
     PetscCall(DMGetGlobalVector(dm, &tmp));
@@ -135,12 +135,12 @@ static PetscErrorCode TSComputeIJacobian_DMLocal(TS ts, PetscReal time, Vec X, V
 
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &dm));
-  if (dmlocalts->ijacobianlocal) {
+  if (dmlocalts->ijacobianlocal != NULL) {
     PetscCall(DMGetLocalVector(dm, &locX));
     PetscCall(DMGetLocalVector(dm, &locX_t));
     PetscCall(VecZeroEntries(locX));
     PetscCall(VecZeroEntries(locX_t));
-    if (dmlocalts->boundarylocal) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, locX_t, dmlocalts->boundarylocalctx));
+    if (dmlocalts->boundarylocal != NULL) PetscCall((*dmlocalts->boundarylocal)(dm, time, locX, locX_t, dmlocalts->boundarylocalctx));
     PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, locX));
     PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, locX));
     PetscCall(DMGlobalToLocalBegin(dm, X_t, INSERT_VALUES, locX_t));
@@ -153,7 +153,7 @@ static PetscErrorCode TSComputeIJacobian_DMLocal(TS ts, PetscReal time, Vec X, V
   } else {
     MatFDColoring fdcoloring;
     PetscCall(PetscObjectQuery((PetscObject)dm, "DMDASNES_FDCOLORING", (PetscObject *)&fdcoloring));
-    if (!fdcoloring) {
+    if (fdcoloring == NULL) {
       ISColoring coloring;
 
       PetscCall(DMCreateColoring(dm, dm->coloringtype, &coloring));
@@ -312,11 +312,11 @@ PetscErrorCode DMTSGetIFunctionLocal(DM dm, PetscErrorCode (**func)(DM dm, Petsc
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tdm));
   PetscCall(DMLocalTSGetContext(dm, tdm, &dmlocalts));
-  if (func) {
+  if (func != NULL) {
     PetscAssertPointer(func, 2);
     *func = dmlocalts->ifunctionlocal;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 3);
     *(void **)ctx = dmlocalts->ifunctionlocalctx;
   }
@@ -361,7 +361,7 @@ PetscErrorCode DMTSSetIFunctionLocal(DM dm, PetscErrorCode (*func)(DM dm, PetscR
   dmlocalts->ifunctionlocalctx = ctx;
 
   PetscCall(DMTSSetIFunction(dm, TSComputeIFunction_DMLocal, dmlocalts));
-  if (!tdm->ops->ijacobian) { /* Call us for the Jacobian too, can be overridden by the user. */
+  if (tdm->ops->ijacobian == NULL) { /* Call us for the Jacobian too, can be overridden by the user. */
     PetscCall(DMTSSetIJacobian(dm, TSComputeIJacobian_DMLocal, dmlocalts));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -402,11 +402,11 @@ PetscErrorCode DMTSGetIJacobianLocal(DM dm, PetscErrorCode (**func)(DM dm, Petsc
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tdm));
   PetscCall(DMLocalTSGetContext(dm, tdm, &dmlocalts));
-  if (func) {
+  if (func != NULL) {
     PetscAssertPointer(func, 2);
     *func = dmlocalts->ijacobianlocal;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 3);
     *(void **)ctx = dmlocalts->ijacobianlocalctx;
   }
@@ -488,11 +488,11 @@ PetscErrorCode DMTSGetRHSFunctionLocal(DM dm, PetscErrorCode (**func)(DM dm, Pet
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMTS(dm, &tdm));
   PetscCall(DMLocalTSGetContext(dm, tdm, &dmlocalts));
-  if (func) {
+  if (func != NULL) {
     PetscAssertPointer(func, 2);
     *func = dmlocalts->rhsfunctionlocal;
   }
-  if (ctx) {
+  if (ctx != NULL) {
     PetscAssertPointer(ctx, 3);
     *(void **)ctx = dmlocalts->rhsfunctionlocalctx;
   }

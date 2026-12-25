@@ -35,7 +35,7 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   // test basic allocation, deallocation
   PetscCall(IncrementSize(rand, &n));
   PetscCall(PetscDeviceMalloc(dctx, mtype, n, PETSC_DECIDE, &ptr));
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceMalloc() return NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
+  PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceMalloc() return NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
   // this ensures the host pointer is at least valid
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     PetscCall(PetscDeviceContextSynchronize(dctx));
@@ -68,7 +68,7 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   // test that calloc() produces cleared memory
   PetscCall(IncrementSize(rand, &n));
   PetscCall(PetscDeviceCalloc(dctx, mtype, n, PETSC_DECIDE, &ptr));
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceCalloc() returned NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
+  PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceCalloc() returned NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     tmp_ptr = ptr;
   } else {
@@ -397,7 +397,7 @@ static PetscErrorCode TestAlignmentStress(PetscDeviceContext dctx, PetscMemType 
           lengths[slot] = n;
           values[slot]  = 1 + sequence % 251;
           if (!n) {
-            PetscCheck(!buffers[slot], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-sized allocation did not return NULL");
+            PetscCheck(buffers[slot] == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-sized allocation did not return NULL");
             continue;
           }
           PetscCall(CheckAlignment(buffers[slot], expected));

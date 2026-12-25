@@ -51,80 +51,80 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (cone) PetscAssertPointer(cone, 3);
+  if (cone != NULL) PetscAssertPointer(cone, 3);
   PetscCall(DMPlexGetMaxSizes(dm, &maxConeSize, &maxSupportSize));
   maxSize = PetscMax(maxConeSize, maxSupportSize);
-  if (faceTypes) getSize += maxSize;
-  if (faceSizes) getSize += maxSize;
-  if (faces) getSize += PetscSqr(maxSize);
+  if (faceTypes != NULL) getSize += maxSize;
+  if (faceSizes != NULL) getSize += maxSize;
+  if (faces != NULL) getSize += PetscSqr(maxSize);
   PetscCall(DMGetWorkArray(dm, getSize, MPIU_INT, &tmp));
-  if (faceTypes) {
+  if (faceTypes != NULL) {
     typesTmp = (DMPolytopeType *)tmp;
     tmp += maxSize;
   }
-  if (faceSizes) {
+  if (faceSizes != NULL) {
     sizesTmp = tmp;
     tmp += maxSize;
   }
-  if (faces) facesTmp = tmp;
+  if (faces != NULL) facesTmp = tmp;
   switch (ct) {
   case DM_POLYTOPE_POINT:
-    if (numFaces) *numFaces = 0;
-    if (faceTypes) *faceTypes = typesTmp;
-    if (faceSizes) *faceSizes = sizesTmp;
-    if (faces) *faces = facesTmp;
+    if (numFaces != NULL) *numFaces = 0;
+    if (faceTypes != NULL) *faceTypes = typesTmp;
+    if (faceSizes != NULL) *faceSizes = sizesTmp;
+    if (faces != NULL) *faces = facesTmp;
     break;
   case DM_POLYTOPE_SEGMENT:
-    if (numFaces) *numFaces = 2;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 2;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_POINT;
       typesTmp[1] = DM_POLYTOPE_POINT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 1;
       sizesTmp[1] = 1;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       *faces      = facesTmp;
     }
     break;
   case DM_POLYTOPE_POINT_PRISM_TENSOR:
-    if (numFaces) *numFaces = 2;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 2;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_POINT;
       typesTmp[1] = DM_POLYTOPE_POINT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 1;
       sizesTmp[1] = 1;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       *faces      = facesTmp;
     }
     break;
   case DM_POLYTOPE_TRIANGLE:
-    if (numFaces) *numFaces = 3;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 3;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_SEGMENT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[1];
@@ -136,22 +136,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     break;
   case DM_POLYTOPE_QUADRILATERAL:
     /* Vertices follow right hand rule */
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_SEGMENT;
       typesTmp[3] = DM_POLYTOPE_SEGMENT;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       sizesTmp[3] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[1];
@@ -188,22 +188,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_SEGMENT;
       typesTmp[1] = DM_POLYTOPE_SEGMENT;
       typesTmp[2] = DM_POLYTOPE_POINT_PRISM_TENSOR;
       typesTmp[3] = DM_POLYTOPE_POINT_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 2;
       sizesTmp[1] = 2;
       sizesTmp[2] = 2;
       sizesTmp[3] = 2;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0] = cone[0];
       facesTmp[1] = cone[1];
       facesTmp[2] = cone[2];
@@ -217,22 +217,22 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     break;
   case DM_POLYTOPE_TETRAHEDRON:
     /* Vertices of first face follow right hand rule and normal points away from last vertex */
-    if (numFaces) *numFaces = 4;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 4;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_TRIANGLE;
       typesTmp[3] = DM_POLYTOPE_TRIANGLE;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 3;
       sizesTmp[3] = 3;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -260,8 +260,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/       |/
        0--------3
        */
-    if (numFaces) *numFaces = 6;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 6;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[2] = DM_POLYTOPE_QUADRILATERAL;
@@ -270,7 +270,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[5] = DM_POLYTOPE_QUADRILATERAL;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 4;
       sizesTmp[2] = 4;
@@ -279,7 +279,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[5] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -308,8 +308,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_TRI_PRISM:
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_QUADRILATERAL;
@@ -317,7 +317,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_QUADRILATERAL;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 4;
@@ -325,7 +325,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2]; /* Bottom */
@@ -348,8 +348,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   case DM_POLYTOPE_TRI_PRISM_TENSOR:
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_TRIANGLE;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_SEG_PRISM_TENSOR;
@@ -357,7 +357,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_SEG_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 3;
       sizesTmp[1] = 3;
       sizesTmp[2] = 4;
@@ -365,7 +365,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2]; /* Bottom */
@@ -399,8 +399,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/       |/
        0--------1
        */
-    if (numFaces) *numFaces = 6;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 6;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[2] = DM_POLYTOPE_SEG_PRISM_TENSOR;
@@ -409,7 +409,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[5] = DM_POLYTOPE_SEG_PRISM_TENSOR;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 4;
       sizesTmp[2] = 4;
@@ -418,7 +418,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[5] = 4;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -456,8 +456,8 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
        |/      \ /
        0--------3
        */
-    if (numFaces) *numFaces = 5;
-    if (faceTypes) {
+    if (numFaces != NULL) *numFaces = 5;
+    if (faceTypes != NULL) {
       typesTmp[0] = DM_POLYTOPE_QUADRILATERAL;
       typesTmp[1] = DM_POLYTOPE_TRIANGLE;
       typesTmp[2] = DM_POLYTOPE_TRIANGLE;
@@ -465,7 +465,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       typesTmp[4] = DM_POLYTOPE_TRIANGLE;
       *faceTypes  = typesTmp;
     }
-    if (faceSizes) {
+    if (faceSizes != NULL) {
       sizesTmp[0] = 4;
       sizesTmp[1] = 3;
       sizesTmp[2] = 3;
@@ -473,7 +473,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       sizesTmp[4] = 3;
       *faceSizes  = sizesTmp;
     }
-    if (faces) {
+    if (faces != NULL) {
       facesTmp[0]  = cone[0];
       facesTmp[1]  = cone[1];
       facesTmp[2]  = cone[2];
@@ -503,12 +503,12 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
 PetscErrorCode DMPlexRestoreRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscInt cone[], PetscInt *numFaces, const DMPolytopeType *faceTypes[], const PetscInt *faceSizes[], const PetscInt *faces[])
 {
   PetscFunctionBegin;
-  if (faceTypes) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceTypes));
-  else if (faceSizes) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceSizes));
-  else if (faces) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faces));
-  if (faceTypes) *faceTypes = NULL;
-  if (faceSizes) *faceSizes = NULL;
-  if (faces) *faces = NULL;
+  if (faceTypes != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceTypes));
+  else if (faceSizes != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faceSizes));
+  else if (faces != NULL) PetscCall(DMRestoreWorkArray(dm, 0, MPIU_INT, (void *)faces));
+  if (faceTypes != NULL) *faceTypes = NULL;
+  if (faceSizes != NULL) *faceSizes = NULL;
+  if (faces != NULL) *faces = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -978,7 +978,7 @@ static PetscErrorCode SFNodeArrayViewFromOptions(MPI_Comm comm, const char opt[]
   if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s:\n", rank, name));
-  if (idxname) {
+  if (idxname != NULL) {
     for (PetscInt idx = 0; idx < n; ++idx) PetscCall(PetscSynchronizedPrintf(comm, "[%d]%s %" PetscInt_FMT " rank %" PetscInt_FMT " index %" PetscInt_FMT "\n", rank, idxname, idx, a[idx].rank, a[idx].index));
   } else {
     for (PetscInt idx = 0; idx < n; ++idx) PetscCall(PetscSynchronizedPrintf(comm, "[%d]rank %" PetscInt_FMT " index %" PetscInt_FMT "\n", rank, a[idx].rank, a[idx].index));
@@ -997,7 +997,7 @@ static PetscErrorCode DMPlexMapToLocalPoint(DM dm, PetscHMapIJ remotehash, Petsc
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMGetPointSF(dm, &sf));
   PetscCall(PetscSFGetGraph(sf, NULL, NULL, &locals, NULL));
-  if (mapFailed) *mapFailed = PETSC_FALSE;
+  if (mapFailed != NULL) *mapFailed = PETSC_FALSE;
   if (remotePoint.rank == rank) {
     *localPoint = remotePoint.index;
   } else {
@@ -1009,7 +1009,7 @@ static PetscErrorCode DMPlexMapToLocalPoint(DM dm, PetscHMapIJ remotehash, Petsc
     PetscCall(PetscHMapIJGet(remotehash, key, &l));
     if (l >= 0) {
       *localPoint = locals[l];
-    } else if (mapFailed) *mapFailed = PETSC_TRUE;
+    } else if (mapFailed != NULL) *mapFailed = PETSC_TRUE;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1023,7 +1023,7 @@ static PetscErrorCode DMPlexMapToGlobalPoint(DM dm, PetscInt localPoint, PetscSF
   PetscMPIInt        rank;
 
   PetscFunctionBegin;
-  if (mapFailed) *mapFailed = PETSC_FALSE;
+  if (mapFailed != NULL) *mapFailed = PETSC_FALSE;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMGetPointSF(dm, &sf));
   PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &locals, &remotes));
@@ -1033,7 +1033,7 @@ static PetscErrorCode DMPlexMapToGlobalPoint(DM dm, PetscInt localPoint, PetscSF
   if (rootdegree[localPoint]) goto owned;
   PetscCall(PetscFindInt(localPoint, Nl, locals, &l));
   if (l < 0) {
-    if (mapFailed) *mapFailed = PETSC_TRUE;
+    if (mapFailed != NULL) *mapFailed = PETSC_TRUE;
   } else *remotePoint = remotes[l];
   PetscFunctionReturn(PETSC_SUCCESS);
 owned:
@@ -1132,7 +1132,7 @@ static PetscErrorCode DMPlexAddSharedFace_Private(DM dm, PetscSection candidateS
   }
   PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
   PetscCall(DMPlexGetSupport(dm, p, &support));
-  if (candidates) PetscCall(PetscSectionGetOffset(candidateSection, p, &off));
+  if (candidates != NULL) PetscCall(PetscSectionGetOffset(candidateSection, p, &off));
   for (s = 0; s < supportSize; ++s) {
     const PetscInt  face = support[s];
     const PetscInt *cone;
@@ -1156,7 +1156,7 @@ static PetscErrorCode DMPlexAddSharedFace_Private(DM dm, PetscSection candidateS
     }
     if (isShared == PETSC_TRUE && (rp.rank == cpmin.rank && rp.index == cpmin.index)) {
       PetscCall(PetscHMapIJSet(faceHash, key, p));
-      if (candidates) {
+      if (candidates != NULL) {
         if (debug == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "[%d]    Adding shared face %" PetscInt_FMT " at idx %" PetscInt_FMT "\n[%d]     ", rank, face, idx, rank));
         PetscCall(DMPlexGetConeSize(dm, face, &coneSize));
         PetscCall(DMPlexGetCone(dm, face, &cone));
@@ -1746,7 +1746,7 @@ PetscErrorCode DMPlexCopyCoordinates(DM dmA, DM dmB)
   PetscCall(PetscSectionGetNumFields(coordSectionA, &Nf));
   if (!Nf) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(Nf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "The number of coordinate fields must be 1, not %" PetscInt_FMT, Nf);
-  if (!coordSectionB) {
+  if (coordSectionB == NULL) {
     PetscInt dim;
 
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)coordSectionA), &coordSectionB));
@@ -2009,7 +2009,7 @@ PetscErrorCode DMPlexIsInterpolated(DM dm, DMPlexInterpolatedFlag *interpolated)
     DMPlexInterpolatedFlag flg;
 
     PetscCall(DMPlexIsInterpolated_Internal(dm, &flg));
-    PetscCheck(plex->tr || flg == plex->interpolated, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stashed DMPlexInterpolatedFlag %s is inconsistent with current %s", DMPlexInterpolatedFlags[plex->interpolated], DMPlexInterpolatedFlags[flg]);
+    PetscCheck(plex->tr != NULL || flg == plex->interpolated, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stashed DMPlexInterpolatedFlag %s is inconsistent with current %s", DMPlexInterpolatedFlags[plex->interpolated], DMPlexInterpolatedFlags[flg]);
   }
   *interpolated = plex->interpolated;
   PetscFunctionReturn(PETSC_SUCCESS);

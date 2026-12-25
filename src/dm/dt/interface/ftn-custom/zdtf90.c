@@ -21,9 +21,9 @@ PETSC_EXTERN void petscquadraturegetdata_(PetscQuadrature *q, PetscInt *dim, Pet
   CHKFORTRANNULLINTEGER(npoints);
   *ierr = PetscQuadratureGetData(*q, &dim_, &Nc_, &npoints_, &points, &weights);
   if (*ierr) return;
-  if (dim) *dim = dim_;
-  if (Nc) *Nc = Nc_;
-  if (npoints) *npoints = npoints_;
+  if (dim != NULL) *dim = dim_;
+  if (Nc != NULL) *Nc = Nc_;
+  if (npoints != NULL) *npoints = npoints_;
   if (!FORTRANNULLREALPOINTER(ptrP)) {
     *ierr = F90Array1dCreate((void *)points, MPIU_REAL, 1, npoints_ * dim_, ptrP PETSC_F90_2PTR_PARAM(ptrp));
     if (*ierr) return;

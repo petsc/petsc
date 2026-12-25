@@ -157,7 +157,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecAXPY(th->V0, -1 / time_step, X2));
 
   /* Rough, lower-order estimate LTE of the initial step */
-  if (th->vec_lte_work) {
+  if (th->vec_lte_work != NULL) {
     PetscCall(VecZeroEntries(th->vec_lte_work));
     PetscCall(VecAXPY(th->vec_lte_work, +2, X2));
     PetscCall(VecAXPY(th->vec_lte_work, -4, X1));
@@ -167,7 +167,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
 finally:
   /* Revert TSAlpha to the initial state (t0,X0), but retain
      potential time step reduction by factor after failed solve. */
-  if (initok) *initok = stageok;
+  if (initok != NULL) *initok = stageok;
   PetscCall(TSSetTimeStep(ts, 2 * ts->time_step));
   PetscCall(TSAlphaSetParams(ts, alpha_m, alpha_f, gamma));
   PetscCall(VecCopy(ts->vec_sol, th->X0));
@@ -187,7 +187,7 @@ static PetscErrorCode TSStep_Alpha(TS ts)
   PetscCall(PetscCitationsRegister(citation, &cited));
 
   if (ts->steprollback == PETSC_FALSE) {
-    if (th->vec_sol_prev) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
+    if (th->vec_sol_prev != NULL) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
     PetscCall(VecCopy(ts->vec_sol, th->X0));
     PetscCall(VecCopy(th->V1, th->V0));
   }
@@ -240,11 +240,11 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
   PetscReal wltea, wlter;
 
   PetscFunctionBegin;
-  if (!th->vec_sol_prev) {
+  if (th->vec_sol_prev == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!th->vec_lte_work) {
+  if (th->vec_lte_work == NULL) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -267,7 +267,7 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
     PetscCall(VecMAXPY(Y, 3, scal, vecs));
   }
   PetscCall(TSErrorWeightedNorm(ts, X, Y, wnormtype, wlte, &wltea, &wlter));
-  if (order) *order = 2;
+  if (order != NULL) *order = 2;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -349,7 +349,7 @@ static PetscErrorCode TSSetUp_Alpha(TS ts)
   PetscBool match;
 
   PetscFunctionBegin;
-  if (!th->X0) PetscCall(VecDuplicate(ts->vec_sol, &th->X0));
+  if (th->X0 == NULL) PetscCall(VecDuplicate(ts->vec_sol, &th->X0));
   PetscCall(VecDuplicate(ts->vec_sol, &th->Xa));
   PetscCall(VecDuplicate(ts->vec_sol, &th->X1));
   PetscCall(VecDuplicate(ts->vec_sol, &th->V0));
@@ -360,8 +360,8 @@ static PetscErrorCode TSSetUp_Alpha(TS ts)
   PetscCall(TSAdaptCandidatesClear(ts->adapt));
   PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &match));
   if (match == PETSC_FALSE) {
-    if (!th->vec_sol_prev) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_sol_prev));
-    if (!th->vec_lte_work) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_lte_work));
+    if (th->vec_sol_prev == NULL) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_sol_prev));
+    if (th->vec_lte_work == NULL) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_lte_work));
   }
 
   PetscCall(TSGetSNES(ts, &ts->snes));
@@ -431,9 +431,9 @@ static PetscErrorCode TSAlphaGetParams_Alpha(TS ts, PetscReal *alpha_m, PetscRea
   TS_Alpha *th = (TS_Alpha *)ts->data;
 
   PetscFunctionBegin;
-  if (alpha_m) *alpha_m = th->Alpha_m;
-  if (alpha_f) *alpha_f = th->Alpha_f;
-  if (gamma) *gamma = th->Gamma;
+  if (alpha_m != NULL) *alpha_m = th->Alpha_m;
+  if (alpha_f != NULL) *alpha_f = th->Alpha_f;
+  if (gamma != NULL) *gamma = th->Gamma;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -586,9 +586,9 @@ PetscErrorCode TSAlphaGetParams(TS ts, PetscReal *alpha_m, PetscReal *alpha_f, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (alpha_m) PetscAssertPointer(alpha_m, 2);
-  if (alpha_f) PetscAssertPointer(alpha_f, 3);
-  if (gamma) PetscAssertPointer(gamma, 4);
+  if (alpha_m != NULL) PetscAssertPointer(alpha_m, 2);
+  if (alpha_f != NULL) PetscAssertPointer(alpha_f, 3);
+  if (gamma != NULL) PetscAssertPointer(gamma, 4);
   PetscUseMethod(ts, "TSAlphaGetParams_C", (TS, PetscReal *, PetscReal *, PetscReal *), (ts, alpha_m, alpha_f, gamma));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

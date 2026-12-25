@@ -56,7 +56,7 @@ PetscErrorCode PCSetType(PC pc, PCType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PCList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PC type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PC type %s", type);
   /* Destroy the previous private PC context */
   PetscTryTypeMethod(pc, destroy);
   PetscCall(PCMatWorkReset(pc));
@@ -138,7 +138,7 @@ PetscErrorCode PCSetFromOptions(PC pc)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
 
   PetscCall(PCRegisterAll());
-  if (!((PetscObject)pc)->type_name) {
+  if (((PetscObject)pc)->type_name == NULL) {
     PetscCall(PCGetDefaultType_Private(pc, &def));
   } else {
     def = ((PetscObject)pc)->type_name;
@@ -147,7 +147,7 @@ PetscErrorCode PCSetFromOptions(PC pc)
 
   PetscCall(PetscOptionsFList("-pc_type", "Preconditioner", "PCSetType", PCList, def, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(PCSetType(pc, type));
-  else if (!((PetscObject)pc)->type_name && def) PetscCall(PCSetType(pc, def));
+  else if (((PetscObject)pc)->type_name == NULL && def != NULL) PetscCall(PCSetType(pc, def));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &flg));
   if (flg == PETSC_TRUE) goto skipoptions;

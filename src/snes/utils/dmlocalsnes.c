@@ -25,7 +25,7 @@ static PetscErrorCode DMSNESDuplicate_DMLocal(DMSNES oldsdm, DMSNES sdm)
   if (sdm->data != oldsdm->data) {
     PetscCall(PetscFree(sdm->data));
     PetscCall(PetscNew((DMSNES_Local **)&sdm->data));
-    if (oldsdm->data) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMSNES_Local)));
+    if (oldsdm->data != NULL) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMSNES_Local)));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -34,7 +34,7 @@ static PetscErrorCode DMLocalSNESGetContext(DM dm, DMSNES sdm, DMSNES_Local **dm
 {
   PetscFunctionBegin;
   *dmlocalsnes = NULL;
-  if (!sdm->data) {
+  if (sdm->data == NULL) {
     PetscCall(PetscNew((DMSNES_Local **)&sdm->data));
 
     sdm->ops->destroy   = DMSNESDestroy_DMLocal;
@@ -58,12 +58,12 @@ static PetscErrorCode SNESComputeObjective_DMLocal(SNES snes, Vec X, PetscReal *
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(VecZeroEntries(Xloc));
   /* Non-conforming routines needs boundary values before G2L */
-  if (dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+  if (dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   /* Need to reset boundary values if we transformed */
   PetscCall(DMHasBasisTransform(dm, &transform));
-  if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+  if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
   CHKMEMQ;
   PetscCall((*dmlocalsnes->objectivelocal)(dm, Xloc, obj, dmlocalsnes->objectivelocalctx));
   CHKMEMQ;
@@ -89,12 +89,12 @@ static PetscErrorCode SNESComputeFunction_DMLocal(SNES snes, Vec X, Vec F, Petsc
   PetscCall(VecZeroEntries(Xloc));
   PetscCall(VecZeroEntries(Floc));
   /* Non-conforming routines needs boundary values before G2L */
-  if (dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+  if (dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   /* Need to reset boundary values if we transformed */
   PetscCall(DMHasBasisTransform(dm, &transform));
-  if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+  if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
   CHKMEMQ;
   PetscCall((*dmlocalsnes->residuallocal)(dm, Xloc, Floc, dmlocalsnes->residuallocalctx));
   CHKMEMQ;
@@ -132,16 +132,16 @@ static PetscErrorCode SNESComputeJacobian_DMLocal(SNES snes, Vec X, Mat A, Mat B
 
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
-  if (dmlocalsnes->jacobianlocal) {
+  if (dmlocalsnes->jacobianlocal != NULL) {
     PetscCall(DMGetLocalVector(dm, &Xloc));
     PetscCall(VecZeroEntries(Xloc));
     /* Non-conforming routines needs boundary values before G2L */
-    if (dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+    if (dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
     PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
     PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
     /* Need to reset boundary values if we transformed */
     PetscCall(DMHasBasisTransform(dm, &transform));
-    if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
+    if (transform == PETSC_TRUE && dmlocalsnes->boundarylocal != NULL) PetscCall((*dmlocalsnes->boundarylocal)(dm, Xloc, dmlocalsnes->boundarylocalctx));
     CHKMEMQ;
     PetscCall((*dmlocalsnes->jacobianlocal)(dm, Xloc, A, B, dmlocalsnes->jacobianlocalctx));
     CHKMEMQ;
@@ -149,7 +149,7 @@ static PetscErrorCode SNESComputeJacobian_DMLocal(SNES snes, Vec X, Mat A, Mat B
   } else {
     MatFDColoring fdcoloring;
     PetscCall(PetscObjectQuery((PetscObject)dm, "DMDASNES_FDCOLORING", (PetscObject *)&fdcoloring));
-    if (!fdcoloring) {
+    if (fdcoloring == NULL) {
       ISColoring coloring;
 
       PetscCall(DMCreateColoring(dm, dm->coloringtype, &coloring));
@@ -261,7 +261,7 @@ PetscErrorCode DMSNESSetFunctionLocal(DM dm, PetscErrorCode (*func)(DM dm, Vec x
   dmlocalsnes->residuallocalctx = ctx;
 
   PetscCall(DMSNESSetFunction(dm, SNESComputeFunction_DMLocal, dmlocalsnes));
-  if (!sdm->ops->computejacobian) { /* Call us for the Jacobian too, can be overridden by the user. */
+  if (sdm->ops->computejacobian == NULL) { /* Call us for the Jacobian too, can be overridden by the user. */
     PetscCall(DMSNESSetJacobian(dm, SNESComputeJacobian_DMLocal, dmlocalsnes));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -370,8 +370,8 @@ PetscErrorCode DMSNESGetObjectiveLocal(DM dm, PetscErrorCode (**func)(DM dm, Vec
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
   PetscCall(DMLocalSNESGetContext(dm, sdm, &dmlocalsnes));
-  if (func) *func = dmlocalsnes->objectivelocal;
-  if (ctx) *(void **)ctx = dmlocalsnes->objectivelocalctx;
+  if (func != NULL) *func = dmlocalsnes->objectivelocal;
+  if (ctx != NULL) *(void **)ctx = dmlocalsnes->objectivelocalctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -406,8 +406,8 @@ PetscErrorCode DMSNESGetFunctionLocal(DM dm, PetscErrorCode (**func)(DM dm, Vec 
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
   PetscCall(DMLocalSNESGetContext(dm, sdm, &dmlocalsnes));
-  if (func) *func = dmlocalsnes->residuallocal;
-  if (ctx) *(void **)ctx = dmlocalsnes->residuallocalctx;
+  if (func != NULL) *func = dmlocalsnes->residuallocal;
+  if (ctx != NULL) *(void **)ctx = dmlocalsnes->residuallocalctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -441,8 +441,8 @@ PetscErrorCode DMSNESGetBoundaryLocal(DM dm, PetscErrorCode (**func)(DM dm, Vec 
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
   PetscCall(DMLocalSNESGetContext(dm, sdm, &dmlocalsnes));
-  if (func) *func = dmlocalsnes->boundarylocal;
-  if (ctx) *(void **)ctx = dmlocalsnes->boundarylocalctx;
+  if (func != NULL) *func = dmlocalsnes->boundarylocal;
+  if (ctx != NULL) *(void **)ctx = dmlocalsnes->boundarylocalctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -478,7 +478,7 @@ PetscErrorCode DMSNESGetJacobianLocal(DM dm, PetscErrorCode (**func)(DM dm, Vec 
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
   PetscCall(DMLocalSNESGetContext(dm, sdm, &dmlocalsnes));
-  if (func) *func = dmlocalsnes->jacobianlocal;
-  if (ctx) *(void **)ctx = dmlocalsnes->jacobianlocalctx;
+  if (func != NULL) *func = dmlocalsnes->jacobianlocal;
+  if (ctx != NULL) *(void **)ctx = dmlocalsnes->jacobianlocalctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

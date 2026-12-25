@@ -11,7 +11,7 @@ PetscErrorCode TestRenumber(IS is, IS mult)
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)is), "\n-----------------\n"));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)is), "\nInitial\n"));
   PetscCall(ISView(is, NULL));
-  if (mult) {
+  if (mult != NULL) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)is), "\nMult\n"));
     PetscCall(ISView(mult, NULL));
   }

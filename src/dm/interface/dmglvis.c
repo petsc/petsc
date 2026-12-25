@@ -19,7 +19,7 @@ PetscErrorCode DMView_GLVis(DM dm, PetscViewer viewer, PetscErrorCode (*DMView_G
 
     PetscCall(PetscViewerGLVisGetType_Internal(viewer, &type));
     PetscCall(PetscViewerGLVisGetDMWindow_Internal(viewer, &view));
-    if (!view) PetscFunctionReturn(PETSC_SUCCESS); /* socket window has been closed */
+    if (view == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* socket window has been closed */
     if (type == PETSC_VIEWER_GLVIS_SOCKET) {
       PetscMPIInt size, rank;
       PetscInt    sdim;

@@ -136,8 +136,8 @@ PetscErrorCode VecStashScatterEnd_Private(VecStash *stash)
 PetscErrorCode VecStashGetInfo_Private(VecStash *stash, PetscInt *nstash, PetscInt *reallocs)
 {
   PetscFunctionBegin;
-  if (nstash) *nstash = stash->n * stash->bs;
-  if (reallocs) {
+  if (nstash != NULL) *nstash = stash->n * stash->bs;
+  if (reallocs != NULL) {
     if (stash->reallocs < 0) *reallocs = 0;
     else *reallocs = stash->reallocs;
   }

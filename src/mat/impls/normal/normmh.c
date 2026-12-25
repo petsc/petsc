@@ -237,7 +237,7 @@ static PetscErrorCode MatConvert_NormalHermitian_AIJ(Mat A, MatType newtype, Mat
   PetscCall(MatDiagonalScale(*newmat, left, right));
   PetscCall(MatScale(*newmat, scale));
   PetscCall(MatShift(*newmat, shift));
-  if (dshift) PetscCall(MatDiagonalSet(*newmat, dshift, ADD_VALUES));
+  if (dshift != NULL) PetscCall(MatDiagonalSet(*newmat, dshift, ADD_VALUES));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

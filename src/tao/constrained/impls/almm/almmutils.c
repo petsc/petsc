@@ -304,8 +304,8 @@ PetscErrorCode TaoALMMGetPrimalIS_Private(Tao tao, IS *opt_is, IS *slack_is)
   PetscFunctionBegin;
   PetscCheck(tao->ineq_constrained == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Primal space has index sets only for inequality constrained problems");
   PetscCheck(tao->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
-  if (opt_is) *opt_is = auglag->Pis[0];
-  if (slack_is) *slack_is = auglag->Pis[1];
+  if (opt_is != NULL) *opt_is = auglag->Pis[0];
+  if (slack_is != NULL) *slack_is = auglag->Pis[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -341,7 +341,7 @@ PetscErrorCode TaoALMMGetDualIS_Private(Tao tao, IS *eq_is, IS *ineq_is)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCheck(tao->ineq_constrained == PETSC_TRUE && tao->ineq_constrained == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Dual space has index sets only when problem has both equality and inequality constraints");
   PetscCheck(tao->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetUp() must be called first for index sets to be constructed");
-  if (eq_is) *eq_is = auglag->Yis[0];
-  if (ineq_is) *ineq_is = auglag->Yis[1];
+  if (eq_is != NULL) *eq_is = auglag->Yis[0];
+  if (ineq_is != NULL) *ineq_is = auglag->Yis[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

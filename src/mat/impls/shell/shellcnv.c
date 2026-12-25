@@ -46,7 +46,7 @@ PetscErrorCode MatConvert_Shell(Mat oldmat, MatType newtype, MatReuse reuse, Mat
     PetscInt j;
 
     PetscCall(VecZeroEntries(in));
-    if (in->ops->setvalues) PetscCall(VecSetValue(in, i, 1., INSERT_VALUES));
+    if (in->ops->setvalues != NULL) PetscCall(VecSetValue(in, i, 1., INSERT_VALUES));
     else {
       if (i >= cst && i < cen) {
         PetscCall(VecGetArray(in, &array));
@@ -86,7 +86,7 @@ static PetscErrorCode MatGetDiagonal_CF(Mat A, Vec X)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &B));
-  PetscCheck(B, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
   PetscCall(MatGetDiagonal(B, X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -97,7 +97,7 @@ static PetscErrorCode MatMult_CF(Mat A, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &B));
-  PetscCheck(B, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
   PetscCall(MatMult(B, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -108,7 +108,7 @@ static PetscErrorCode MatMultTranspose_CF(Mat A, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &B));
-  PetscCheck(B, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
   PetscCall(MatMultTranspose(B, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -119,7 +119,7 @@ static PetscErrorCode MatDestroy_CF(Mat A)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &B));
-  PetscCheck(B, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing user matrix");
   PetscCall(MatDestroy(&B));
   PetscCall(MatShellSetContext(A, NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatProductSetFromOptions_anytype_C", NULL));
@@ -139,7 +139,7 @@ static PetscErrorCode MatProductDestroy_CF(PetscCtxRt data)
   MatProductCtx_MatMatCF *mmcfdata = *(MatProductCtx_MatMatCF **)data;
 
   PetscFunctionBegin;
-  if (mmcfdata->destroy) PetscCall((*mmcfdata->destroy)(&mmcfdata->ctx));
+  if (mmcfdata->destroy != NULL) PetscCall((*mmcfdata->destroy)(&mmcfdata->ctx));
   PetscCall(MatDestroy(&mmcfdata->Dwork));
   PetscCall(PetscFree(mmcfdata));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -150,8 +150,8 @@ static PetscErrorCode MatProductNumericPhase_CF(Mat A, Mat B, Mat C, void *data)
   MatProductCtx_MatMatCF *mmcfdata = (MatProductCtx_MatMatCF *)data;
 
   PetscFunctionBegin;
-  PetscCheck(mmcfdata, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data");
-  PetscCheck(mmcfdata->numeric, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
+  PetscCheck(mmcfdata != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data");
+  PetscCheck(mmcfdata->numeric != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
   /* the MATSHELL interface allows us to play with the product data */
   PetscCall(PetscNew(&C->product));
   C->product->type  = mmcfdata->ptype;
@@ -210,7 +210,7 @@ static PetscErrorCode MatProductSetFromOptions_CF(Mat D)
   D->product->A = Ain;
   PetscCall(MatProductSetFromOptions(D));
   D->product->A = A;
-  if (D->ops->productsymbolic) { /* we have a symbolic match, now populate the MATSHELL operations */
+  if (D->ops->productsymbolic != NULL) { /* we have a symbolic match, now populate the MATSHELL operations */
     PetscCall(MatShellSetMatProductOperation(A, D->product->type, MatProductSymbolicPhase_CF, MatProductNumericPhase_CF, MatProductDestroy_CF, ((PetscObject)B)->type_name, NULL));
     PetscCall(MatProductSetFromOptions(D));
   }

@@ -82,10 +82,10 @@ PetscErrorCode SNESNGSGetTolerances(SNES snes, PetscReal *atol, PetscReal *rtol,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (atol) *atol = gs->abstol;
-  if (rtol) *rtol = gs->rtol;
-  if (stol) *stol = gs->stol;
-  if (maxit) *maxit = gs->max_its;
+  if (atol != NULL) *atol = gs->abstol;
+  if (rtol != NULL) *rtol = gs->rtol;
+  if (stol != NULL) *stol = gs->stol;
+  if (maxit != NULL) *maxit = gs->max_its;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -161,7 +161,7 @@ static PetscErrorCode SNESSetUp_NGS(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESGetNGS(snes, &f, NULL));
-  if (!f) PetscCall(SNESSetNGS(snes, SNESComputeNGSDefaultSecant, NULL));
+  if (f == NULL) PetscCall(SNESSetNGS(snes, SNESComputeNGSDefaultSecant, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -219,7 +219,7 @@ static PetscErrorCode SNESSolve_NGS(SNES snes)
   SNESNormSchedule normschedule;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   X = snes->vec_sol;

@@ -32,13 +32,13 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
   PetscCall(SNESNGSGetTolerances(snes, &atol, &rtol, &stol, &its));
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(SNESGetFunction(snes, NULL, &func, &fctx));
-  if (!coloring) {
+  if (coloring == NULL) {
     /* create the coloring */
     PetscCall(DMHasColoring(dm, &flg));
     if (flg == PETSC_TRUE && mat == PETSC_FALSE) {
       PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &coloring));
     } else {
-      if (!snes->jacobian) PetscCall(SNESSetUpMatrices(snes));
+      if (snes->jacobian == NULL) PetscCall(SNESSetUpMatrices(snes));
       PetscCall(MatColoringCreate(snes->jacobian, &mc));
       PetscCall(MatColoringSetDistance(mc, 1));
       PetscCall(MatColoringSetFromOptions(mc));
@@ -56,7 +56,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
     PetscCall(PetscLogEventBegin(SNES_NGSFuncEval, snes, X, B, 0));
     PetscCall((*func)(snes, X, F, fctx));
     PetscCall(PetscLogEventEnd(SNES_NGSFuncEval, snes, X, B, 0));
-    if (B) PetscCall(VecAXPY(F, -1.0, B));
+    if (B != NULL) PetscCall(VecAXPY(F, -1.0, B));
   }
   for (i = 0; i < ncolors; i++) {
     PetscCall(ISGetIndices(coloris[i], &idx));
@@ -68,7 +68,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
     PetscCall(PetscLogEventBegin(SNES_NGSFuncEval, snes, X, B, 0));
     PetscCall((*func)(snes, W, G, fctx));
     PetscCall(PetscLogEventEnd(SNES_NGSFuncEval, snes, X, B, 0));
-    if (B) PetscCall(VecAXPY(G, -1.0, B));
+    if (B != NULL) PetscCall(VecAXPY(G, -1.0, B));
     for (k = 0; k < its; k++) {
       dxt = 0.;
       xt  = 0.;
@@ -111,7 +111,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
         PetscCall(PetscLogEventBegin(SNES_NGSFuncEval, snes, X, B, 0));
         PetscCall((*func)(snes, X, F, fctx));
         PetscCall(PetscLogEventEnd(SNES_NGSFuncEval, snes, X, B, 0));
-        if (B) PetscCall(VecAXPY(F, -1.0, B));
+        if (B != NULL) PetscCall(VecAXPY(F, -1.0, B));
       }
       if (k < its - 1) {
         PetscCall(VecSwap(X, W));

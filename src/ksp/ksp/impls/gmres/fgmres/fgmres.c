@@ -87,7 +87,7 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
   /* check for the convergence - maybe the current guess is good enough */
   PetscCall((*ksp->converged)(ksp, ksp->its, res_norm, &ksp->reason, ksp->cnvP));
   if (ksp->reason) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -182,7 +182,7 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
   }
   /* END OF ITERATION LOOP */
 
-  if (itcount) *itcount = loc_it;
+  if (itcount != NULL) *itcount = loc_it;
 
   /*
     Down here we have to solve for the "best" coefficients of the Krylov
@@ -396,17 +396,17 @@ static PetscErrorCode KSPBuildSolution_FGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!fgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &fgmres->sol_temp));
+  if (ptr == NULL) {
+    if (fgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &fgmres->sol_temp));
     ptr = fgmres->sol_temp;
   }
-  if (!fgmres->nrs) {
+  if (fgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(fgmres->restart_size, &fgmres->nrs));
   }
 
   PetscCall(KSPFGMRESBuildSoln(fgmres->nrs, ksp->vec_sol, ptr, ksp, fgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -449,7 +449,7 @@ PetscErrorCode KSPReset_FGMRES(KSP ksp)
     for (i = 1; i < fgmres->nwork_alloc; i++) PetscCall(VecDestroyVecs(fgmres->mwork_alloc[i], &fgmres->prevecs_user_work[i]));
   }
   PetscCall(PetscFree(fgmres->prevecs_user_work));
-  if (fgmres->modifydestroy) PetscCall((*fgmres->modifydestroy)(&fgmres->modifyctx));
+  if (fgmres->modifydestroy != NULL) PetscCall((*fgmres->modifydestroy)(&fgmres->modifyctx));
   PetscCall(KSPReset_GMRES(ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

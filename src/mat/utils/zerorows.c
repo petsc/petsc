@@ -43,7 +43,7 @@ PETSC_INTERN PetscErrorCode MatZeroRowsMapLocal_Private(Mat A, PetscInt N, const
     for (r = 0; r < n; ++r)
       if (lrows[r] >= 0) lrows[len++] = r;
   }
-  if (nr) *nr = len;
-  if (olrows) *olrows = lrows;
+  if (nr != NULL) *nr = len;
+  if (olrows != NULL) *olrows = lrows;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

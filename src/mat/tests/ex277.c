@@ -177,7 +177,7 @@ int main(int argc, char **argv)
   // Replacing B with the identity after setup must take effect
   PetscCall(MatKAIJSetB(K2, NULL));
   PetscCall(MatKAIJGetB(K2, &Bget));
-  PetscCheck(!Bget, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not report the identity after MatKAIJSetB(K, NULL)");
+  PetscCheck(Bget == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatKAIJGetB() did not report the identity after MatKAIJSetB(K, NULL)");
   PetscCall(MatDestroy(&KBS));
   PetscCall(MatCreateKAIJ(A, p, q, S, NULL, &KBS)); // I \otimes S
   PetscCall(CheckMult(K2, KAT, KBS, x, y2, yr, ytmp, "after MatKAIJSetB(K, NULL)"));

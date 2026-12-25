@@ -121,7 +121,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscPartitionerSetFromOptions(part));
   }
   PetscCall(DMPlexDistribute(*dm, overlap, NULL, &pdm));
-  if (pdm) {
+  if (pdm != NULL) {
     PetscCall(DMDestroy(dm));
     *dm = pdm;
   }

@@ -96,7 +96,7 @@ static PetscErrorCode SetMaxwellians(DM dm, Vec X, PetscReal time, PetscReal tem
   MaxwellianCtx *mctxs[LANDAU_MAX_SPECIES], data[LANDAU_MAX_SPECIES];
 
   PetscFunctionBegin;
-  if (!ctx) PetscCall(DMGetApplicationContext(dm, &ctx));
+  if (ctx == NULL) PetscCall(DMGetApplicationContext(dm, &ctx));
   for (PetscInt ii = ctx->species_offset[grid], i0 = 0; ii < ctx->species_offset[grid + 1]; ii++, i0++) {
     mctxs[i0]        = &data[i0];
     data[i0].v_0     = ctx->v_0;                             // v_0 same for all grids
@@ -296,11 +296,11 @@ PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void *actx)
     }
   }
   /* evolve NRL data, end line */
-  if (n_cm3[NUM_TEMPS / 2 - 1] < 0 && ts_nrl) {
+  if (n_cm3[NUM_TEMPS / 2 - 1] < 0 && ts_nrl != NULL) {
     PetscCall(TSDestroy(&ts_nrl));
     ctx->data = NULL;
     if (printing) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nSTOP printing NRL Ts\n"));
-  } else if (ts_nrl) {
+  } else if (ts_nrl != NULL) {
     const PetscScalar *x;
     PetscReal          dt_real, dt;
     Vec                U;

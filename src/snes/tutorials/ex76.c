@@ -444,7 +444,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
   PetscCall(PetscBagGetData(user->bag, &param));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMPlexCreateBasisRotation(cdm, param->theta, 0.0, 0.0));
     PetscCall(DMGetCoarseDM(cdm, &cdm));

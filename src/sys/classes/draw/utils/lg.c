@@ -89,7 +89,7 @@ PetscErrorCode PetscDrawLGAddPoint(PetscDrawLG lg, const PetscReal *x, const Pet
     lg->len += lg->dim * PETSC_DRAW_LG_CHUNK_SIZE;
   }
   for (i = 0; i < lg->dim; i++) {
-    if (!x) {
+    if (x == NULL) {
       xx = (PetscReal)lg->nopts;
     } else {
       xx = x[i];

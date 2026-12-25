@@ -20,7 +20,7 @@ static PetscBool PetscViewerMathematicaPackageInitialized = PETSC_FALSE;
 PetscErrorCode PetscViewerMathematicaFinalizePackage(void)
 {
   PetscFunctionBegin;
-  if (mathematicaEnv) MLDeinitialize((MLEnvironment)mathematicaEnv);
+  if (mathematicaEnv != NULL) MLDeinitialize((MLEnvironment)mathematicaEnv);
   PetscViewerMathematicaPackageInitialized = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -50,7 +50,7 @@ PetscErrorCode PetscViewerMathematicaInitializePackage(void)
 static PetscErrorCode PetscViewerInitializeMathematicaWorld_Private()
 {
   PetscFunctionBegin;
-  if (PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerMathematicaOpen(PETSC_COMM_WORLD, PETSC_DECIDE, NULL, NULL, &PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -70,7 +70,7 @@ static PetscErrorCode PetscViewerDestroy_Mathematica(PetscViewer viewer)
 static PetscErrorCode PetscViewerDestroyMathematica_Private(void)
 {
   PetscFunctionBegin;
-  if (PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE) PetscCall(PetscViewerDestroy(PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE));
+  if (PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE != NULL) PetscCall(PetscViewerDestroy(PETSC_VIEWER_MATHEMATICA_WORLD_PRIVATE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -90,12 +90,12 @@ static PetscErrorCode PetscViewerMathematicaSetupConnection_Private(PetscViewer 
   PetscFunctionBegin;
   /* Link name */
   argv[0] = "-linkname";
-  if (!vmath->linkname) argv[1] = "math -mathlink";
+  if (vmath->linkname == NULL) argv[1] = "math -mathlink";
   else argv[1] = vmath->linkname;
 
   /* Link host */
   argv[2] = "-linkhost";
-  if (!vmath->linkhost) {
+  if (vmath->linkhost == NULL) {
     PetscCall(PetscGetHostName(hostname, sizeof(hostname)));
     argv[3] = hostname;
   } else argv[3] = vmath->linkhost;
@@ -489,7 +489,7 @@ PetscErrorCode PetscViewerMathematicaPutMatrix(PetscViewer viewer, int m, int n,
 
   PetscFunctionBegin;
   /* Determine the object name */
-  if (!vmath->objName) name = "mat";
+  if (vmath->objName == NULL) name = "mat";
   else name = (char *)vmath->objName;
 
   /* Send the dense matrix object */
@@ -539,7 +539,7 @@ PetscErrorCode PetscViewerMathematicaPutCSRMatrix(PetscViewer viewer, int m, int
 
   PetscFunctionBegin;
   /* Determine the object name */
-  if (!vmath->objName) name = "mat";
+  if (vmath->objName == NULL) name = "mat";
   else name = (char *)vmath->objName;
 
   /* Make sure Mathematica recognizes sparse matrices */

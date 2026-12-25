@@ -162,7 +162,7 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
   DM_DA *da = (DM_DA *)dm->data;
 
   PetscFunctionBegin;
-  if (subdm) {
+  if (subdm != NULL) {
     PetscSF sf;
     Vec     coords;
     void   *ctx;
@@ -174,11 +174,11 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMGetApplicationContext(dm, &ctx));
     PetscCall(DMSetApplicationContext(*subdm, ctx));
     PetscCall(DMGetCoordinatesLocal(dm, &coords));
-    if (coords) {
+    if (coords != NULL) {
       PetscCall(DMSetCoordinatesLocal(*subdm, coords));
     } else {
       PetscCall(DMGetCoordinates(dm, &coords));
-      if (coords) PetscCall(DMSetCoordinates(*subdm, coords));
+      if (coords != NULL) PetscCall(DMSetCoordinates(*subdm, coords));
     }
 
     PetscCall(DMSetType(*subdm, DMDA));
@@ -191,7 +191,7 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMDASetStencilWidth(*subdm, da->s));
     PetscCall(DMDASetOwnershipRanges(*subdm, da->lx, da->ly, da->lz));
   }
-  if (is) {
+  if (is != NULL) {
     PetscInt *indices, cnt = 0, dof = da->w, i, j;
 
     PetscCall(PetscMalloc1(da->Nlocal * numFields / dof, &indices));
@@ -210,8 +210,8 @@ static PetscErrorCode DMCreateFieldDecomposition_DA(DM dm, PetscInt *len, char *
   PetscInt dof = dd->w;
 
   PetscFunctionBegin;
-  if (len) *len = dof;
-  if (islist) {
+  if (len != NULL) *len = dof;
+  if (islist != NULL) {
     Vec      v;
     PetscInt rstart, n;
 
@@ -222,12 +222,12 @@ static PetscErrorCode DMCreateFieldDecomposition_DA(DM dm, PetscInt *len, char *
     PetscCall(PetscMalloc1(dof, islist));
     for (PetscInt i = 0; i < dof; i++) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), n / dof, rstart + i, dof, &(*islist)[i]));
   }
-  if (namelist) {
+  if (namelist != NULL) {
     PetscCall(PetscMalloc1(dof, namelist));
-    PetscCheck(dd->fieldname, PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently DMDA must have fieldnames");
+    PetscCheck(dd->fieldname != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently DMDA must have fieldnames");
     for (PetscInt i = 0; i < dof; i++) PetscCall(PetscStrallocpy(dd->fieldname[i], &(*namelist)[i]));
   }
-  if (dmlist) {
+  if (dmlist != NULL) {
     DM da;
 
     PetscCall(DMDACreate(PetscObjectComm((PetscObject)dm), &da));

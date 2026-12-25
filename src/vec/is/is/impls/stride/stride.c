@@ -90,14 +90,14 @@ PetscErrorCode ISStrideGetInfo(IS is, PetscInt *first, PetscInt *step)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
-  if (first) PetscAssertPointer(first, 2);
-  if (step) PetscAssertPointer(step, 3);
+  if (first != NULL) PetscAssertPointer(first, 2);
+  if (step != NULL) PetscAssertPointer(step, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &flg));
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_WRONG, "IS must be of type ISSTRIDE");
 
   sub = (IS_Stride *)is->data;
-  if (first) *first = sub->first;
-  if (step) *step = sub->step;
+  if (first != NULL) *first = sub->first;
+  if (step != NULL) *step = sub->step;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

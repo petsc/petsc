@@ -373,7 +373,7 @@ static inline PetscErrorCode PetscDTEnumPerm(PetscInt n, PetscInt k, PetscInt *p
   PetscInt *w;
 
   PetscFunctionBegin;
-  if (isOdd) *isOdd = PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = PETSC_FALSE;
   PetscCheck(n >= 0 && n <= PETSC_FACTORIAL_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of elements %" PetscInt_FMT " is not in supported range [0,%d]", n, PETSC_FACTORIAL_MAX);
   if (n >= 2) {
     w = &work[n - 2];
@@ -391,7 +391,7 @@ static inline PetscErrorCode PetscDTEnumPerm(PetscInt n, PetscInt k, PetscInt *p
     perm[i + s] = swap;
     odd ^= (!!s);
   }
-  if (isOdd) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -424,7 +424,7 @@ static inline PetscErrorCode PetscDTPermIndex(PetscInt n, const PetscInt *perm, 
 
   PetscFunctionBeginHot;
   *k = -1;
-  if (isOdd) *isOdd = PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = PETSC_FALSE;
   PetscCheck(n >= 0 && n <= PETSC_FACTORIAL_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of elements %" PetscInt_FMT " is not in supported range [0,%d]", n, PETSC_FACTORIAL_MAX);
   for (i = 0; i < n; i++) work[i] = i;  /* partial permutation */
   for (i = 0; i < n; i++) iwork[i] = i; /* partial permutation inverse */
@@ -443,7 +443,7 @@ static inline PetscErrorCode PetscDTPermIndex(PetscInt n, const PetscInt *perm, 
     odd ^= (!!diff);
   }
   *k = idx;
-  if (isOdd) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -561,7 +561,7 @@ static inline PetscErrorCode PetscDTEnumSplit(PetscInt n, PetscInt k, PetscInt j
   PetscInt *subcomp = PetscSafePointerPlusOffset(perm, k);
 
   PetscFunctionBegin;
-  if (isOdd) *isOdd = PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = PETSC_FALSE;
   PetscCall(PetscDTBinomialInt(n, k, &Nk));
   for (i = 0, l = 0, m = 0; i < n && l < k; i++) {
     PetscInt Nminuskminus = (Nk * (k - l)) / (n - i);
@@ -578,7 +578,7 @@ static inline PetscErrorCode PetscDTEnumSplit(PetscInt n, PetscInt k, PetscInt j
     }
   }
   for (; i < n; i++) subcomp[m++] = i;
-  if (isOdd) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
+  if (isOdd != NULL) *isOdd = odd ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

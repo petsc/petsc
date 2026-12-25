@@ -11,7 +11,7 @@ PetscInt VecGetSubVectorSavedStateId = -1;
 PetscErrorCode VecValidValues_Internal(Vec vec, PetscInt argnum, PetscBool begin)
 {
   PetscFunctionBegin;
-  if (vec->petscnative == PETSC_TRUE || vec->ops->getarray) {
+  if (vec->petscnative == PETSC_TRUE || vec->ops->getarray != NULL) {
     PetscInt           n;
     const PetscScalar *x;
     PetscOffloadMask   mask;
@@ -294,7 +294,7 @@ PetscErrorCode VecNormalize(Vec x, PetscReal *val)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (val) PetscAssertPointer(val, 2);
+  if (val != NULL) PetscAssertPointer(val, 2);
   PetscCall(PetscLogEventBegin(VEC_Normalize, x, 0, 0, 0));
   PetscCall(VecNorm(x, NORM_2, &norm));
   if (norm == 0.0) PetscCall(PetscInfo(x, "Vector of zero norm can not be normalized; Returning only the zero norm\n"));
@@ -304,7 +304,7 @@ PetscErrorCode VecNormalize(Vec x, PetscReal *val)
     PetscCall(VecScale(x, s));
   }
   PetscCall(PetscLogEventEnd(VEC_Normalize, x, 0, 0, 0));
-  if (val) *val = norm;
+  if (val != NULL) *val = norm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -338,7 +338,7 @@ PetscErrorCode VecMax(Vec x, PetscInt *p, PetscReal *val)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   VecCheckAssembled(x);
-  if (p) PetscAssertPointer(p, 2);
+  if (p != NULL) PetscAssertPointer(p, 2);
   PetscAssertPointer(val, 3);
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(VEC_Max, x, 0, 0, 0));
@@ -378,7 +378,7 @@ PetscErrorCode VecMin(Vec x, PetscInt *p, PetscReal *val)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   VecCheckAssembled(x);
-  if (p) PetscAssertPointer(p, 2);
+  if (p != NULL) PetscAssertPointer(p, 2);
   PetscAssertPointer(val, 3);
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(VEC_Min, x, 0, 0, 0));
@@ -591,7 +591,7 @@ PetscErrorCode VecSetStdBasis(Vec x, PetscInt i)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidLogicalCollectiveInt(x, i, 2);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (x->ops->setstdbasis) PetscUseTypeMethod(x, setstdbasis, i);
+  if (x->ops->setstdbasis != NULL) PetscUseTypeMethod(x, setstdbasis, i);
   else {
     PetscInt st, en;
 
@@ -990,7 +990,7 @@ PetscErrorCode VecSetValues(Vec x, PetscInt ni, const PetscInt ix[], const Petsc
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   if (!ni) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ix, 3);
-  if (y) PetscAssertPointer(y, 4);
+  if (y != NULL) PetscAssertPointer(y, 4);
   PetscValidType(x, 1);
 
   PetscCall(PetscLogEventBegin(VEC_SetValues, x, 0, 0, 0));
@@ -1091,7 +1091,7 @@ PetscErrorCode VecSetValuesBlocked(Vec x, PetscInt ni, const PetscInt ix[], cons
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   if (!ni) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ix, 3);
-  if (y) PetscAssertPointer(y, 4);
+  if (y != NULL) PetscAssertPointer(y, 4);
   PetscValidType(x, 1);
 
   PetscCall(PetscLogEventBegin(VEC_SetValues, x, 0, 0, 0));
@@ -1145,12 +1145,12 @@ PetscErrorCode VecSetValuesLocal(Vec x, PetscInt ni, const PetscInt ix[], const 
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   if (!ni) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ix, 3);
-  if (y) PetscAssertPointer(y, 4);
+  if (y != NULL) PetscAssertPointer(y, 4);
   PetscValidType(x, 1);
 
   PetscCall(PetscLogEventBegin(VEC_SetValues, x, 0, 0, 0));
-  if (PetscUnlikely(!x->map->mapping && x->ops->getlocaltoglobalmapping)) PetscUseTypeMethod(x, getlocaltoglobalmapping, &x->map->mapping);
-  if (x->map->mapping) {
+  if (PetscUnlikely(x->map->mapping == NULL && x->ops->getlocaltoglobalmapping != NULL)) PetscUseTypeMethod(x, getlocaltoglobalmapping, &x->map->mapping);
+  if (x->map->mapping != NULL) {
     if (ni > 128) PetscCall(PetscMalloc1(ni, &lix));
     PetscCall(ISLocalToGlobalMappingApply(x->map->mapping, ni, (PetscInt *)ix, lix));
     PetscUseTypeMethod(x, setvalues, ni, lix, y, iora);
@@ -1206,11 +1206,11 @@ PetscErrorCode VecSetValuesBlockedLocal(Vec x, PetscInt ni, const PetscInt ix[],
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   if (!ni) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(ix, 3);
-  if (y) PetscAssertPointer(y, 4);
+  if (y != NULL) PetscAssertPointer(y, 4);
   PetscValidType(x, 1);
   PetscCall(PetscLogEventBegin(VEC_SetValues, x, 0, 0, 0));
-  if (PetscUnlikely(!x->map->mapping && x->ops->getlocaltoglobalmapping)) PetscUseTypeMethod(x, getlocaltoglobalmapping, &x->map->mapping);
-  if (x->map->mapping) {
+  if (PetscUnlikely(x->map->mapping == NULL && x->ops->getlocaltoglobalmapping != NULL)) PetscUseTypeMethod(x, getlocaltoglobalmapping, &x->map->mapping);
+  if (x->map->mapping != NULL) {
     if (ni > (PetscInt)PETSC_STATIC_ARRAY_LENGTH(lixp)) PetscCall(PetscMalloc1(ni, &lix));
     PetscCall(ISLocalToGlobalMappingApplyBlock(x->map->mapping, ni, (PetscInt *)ix, lix));
     PetscUseTypeMethod(x, setvaluesblocked, ni, lix, y, iora);
@@ -1428,7 +1428,7 @@ PetscErrorCode VecMAXPBY(Vec y, PetscInt nv, const PetscScalar alpha[], PetscSca
   PetscCheck(nv >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vectors (given %" PetscInt_FMT ") cannot be negative", nv);
 
   PetscValidLogicalCollectiveScalar(y, beta, 4);
-  if (y->ops->maxpby) {
+  if (y->ops->maxpby != NULL) {
     PetscInt zeros = 0;
 
     if (nv) {
@@ -1509,7 +1509,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
   PetscValidType(*X, 2);
   PetscAssertPointer(Y, 3);
 
-  if ((*X)->ops->concatenate) {
+  if ((*X)->ops->concatenate != NULL) {
     /* use the dedicated concatenation function if available */
     PetscCall((*(*X)->ops->concatenate)(nx, X, Y, x_is));
   } else {
@@ -1536,7 +1536,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
       PetscCall(VecRestoreSubVector(Ytmp, is_tmp[i], &Xtmp));
     }
     *Y = Ytmp;
-    if (x_is) {
+    if (x_is != NULL) {
       *x_is = is_tmp;
     } else {
       for (i = 0; i < nx; i++) PetscCall(ISDestroy(&is_tmp[i]));
@@ -1656,7 +1656,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
   PetscValidHeaderSpecific(is, IS_CLASSID, 2);
   PetscCheckSameComm(X, 1, is, 2);
   PetscAssertPointer(Y, 3);
-  if (X->ops->getsubvector) {
+  if (X->ops->getsubvector != NULL) {
     PetscUseTypeMethod(X, getsubvector, is, &Z);
   } else { /* Default implementation currently does no caching */
     PetscBool contig;
@@ -1681,9 +1681,9 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
 
         PetscCall(VecCUDAGetArrays_Private(X, &x, &x_d, &flg));
         PetscCheck(flg != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not for PETSC_OFFLOAD_UNALLOCATED");
-        PetscCheck(!n || x || x_d, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing vector data");
-        if (x) x += start;
-        if (x_d) x_d += start;
+        PetscCheck(!n || x != NULL || x_d != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing vector data");
+        if (x != NULL) x += start;
+        if (x_d != NULL) x_d += start;
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)X), &size));
         if (size == 1) {
           PetscCall(VecCreateSeqCUDAWithArrays(PetscObjectComm((PetscObject)X), bs, n, x, x_d, &Z));
@@ -1700,9 +1700,9 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
 
         PetscCall(VecHIPGetArrays_Private(X, &x, &x_d, &flg));
         PetscCheck(flg != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not for PETSC_OFFLOAD_UNALLOCATED");
-        PetscCheck(!n || x || x_d, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing vector data");
-        if (x) x += start;
-        if (x_d) x_d += start;
+        PetscCheck(!n || x != NULL || x_d != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Missing vector data");
+        if (x != NULL) x += start;
+        if (x_d != NULL) x_d += start;
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)X), &size));
         if (size == 1) {
           PetscCall(VecCreateSeqHIPWithArrays(PetscObjectComm((PetscObject)X), bs, n, x, x_d, &Z));
@@ -1716,7 +1716,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
 
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)X), &size));
         PetscCall(VecGetArrayRead(X, &x));
-        if (x) x += start;
+        if (x != NULL) x += start;
         if (size == 1) {
           PetscCall(VecCreateSeqWithArray(PetscObjectComm((PetscObject)X), bs, n, x, &Z));
         } else {
@@ -1775,7 +1775,7 @@ PetscErrorCode VecRestoreSubVector(Vec X, IS is, Vec *Y)
   PetscAssertPointer(Y, 3);
   PetscValidHeaderSpecific(*Y, VEC_CLASSID, 3);
 
-  if (X->ops->restoresubvector) PetscUseTypeMethod(X, restoresubvector, is, Y);
+  if (X->ops->restoresubvector != NULL) PetscUseTypeMethod(X, restoresubvector, is, Y);
   else {
     PetscCall(PetscObjectComposedDataGetInt((PetscObject)*Y, VecGetSubVectorSavedStateId, dummystate, unchanged));
     if (unchanged == PETSC_FALSE) { /* If Y's state has not changed since VecGetSubVector(), we only need to destroy Y */
@@ -1786,7 +1786,7 @@ PetscErrorCode VecRestoreSubVector(Vec X, IS is, Vec *Y)
       PetscCheck(state == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Vec X is locked for read-only or read/write access");
 
       PetscCall(PetscObjectQuery((PetscObject)*Y, "VecGetSubVector_Scatter", (PetscObject *)&scatter));
-      if (scatter) {
+      if (scatter != NULL) {
         PetscCall(VecScatterBegin(scatter, *Y, X, INSERT_VALUES, SCATTER_REVERSE));
         PetscCall(VecScatterEnd(scatter, *Y, X, INSERT_VALUES, SCATTER_REVERSE));
       } else {
@@ -1882,7 +1882,7 @@ PetscErrorCode VecCreateLocalVector(Vec v, Vec *w)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(w, 2);
-  if (v->ops->createlocalvector) {
+  if (v->ops->createlocalvector != NULL) {
     PetscUseTypeMethod(v, createlocalvector, w);
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1935,7 +1935,7 @@ PetscErrorCode VecGetLocalVectorRead(Vec v, Vec w)
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(w, VEC_CLASSID, 2);
   VecCheckSameLocalSize(v, 1, w, 2);
-  if (v->ops->getlocalvectorread) {
+  if (v->ops->getlocalvectorread != NULL) {
     PetscUseTypeMethod(v, getlocalvectorread, w);
   } else {
     PetscScalar *a;
@@ -1968,7 +1968,7 @@ PetscErrorCode VecRestoreLocalVectorRead(Vec v, Vec w)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(w, VEC_CLASSID, 2);
-  if (v->ops->restorelocalvectorread) {
+  if (v->ops->restorelocalvectorread != NULL) {
     PetscUseTypeMethod(v, restorelocalvectorread, w);
   } else {
     const PetscScalar *a;
@@ -2019,7 +2019,7 @@ PetscErrorCode VecGetLocalVector(Vec v, Vec w)
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(w, VEC_CLASSID, 2);
   VecCheckSameLocalSize(v, 1, w, 2);
-  if (v->ops->getlocalvector) {
+  if (v->ops->getlocalvector != NULL) {
     PetscUseTypeMethod(v, getlocalvector, w);
   } else {
     PetscScalar *a;
@@ -2050,7 +2050,7 @@ PetscErrorCode VecRestoreLocalVector(Vec v, Vec w)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(w, VEC_CLASSID, 2);
-  if (v->ops->restorelocalvector) {
+  if (v->ops->restorelocalvector != NULL) {
     PetscUseTypeMethod(v, restorelocalvector, w);
   } else {
     PetscScalar *a;
@@ -2099,7 +2099,7 @@ PetscErrorCode VecGetArray(Vec x, PetscScalar *a[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (x->ops->getarray) { /* The if-else order matters! VECNEST, VECCUDA etc should have ops->getarray while VECCUDA etc are petscnative */
+  if (x->ops->getarray != NULL) { /* The if-else order matters! VECNEST, VECCUDA etc should have ops->getarray while VECCUDA etc are petscnative */
     PetscUseTypeMethod(x, getarray, a);
   } else if (x->petscnative == PETSC_TRUE) { /* VECSTANDARD */
     *a = *((PetscScalar **)x->data);
@@ -2125,11 +2125,11 @@ PetscErrorCode VecRestoreArray(Vec x, PetscScalar *a[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (x->ops->restorearray) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (x->ops->restorearray != NULL) {
     PetscUseTypeMethod(x, restorearray, a);
   } else PetscCheck(x->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot restore array for vector type \"%s\"", ((PetscObject)x)->type_name);
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2166,9 +2166,9 @@ PetscErrorCode VecGetArrayRead(Vec x, const PetscScalar *a[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscAssertPointer(a, 2);
-  if (x->ops->getarrayread) {
+  if (x->ops->getarrayread != NULL) {
     PetscUseTypeMethod(x, getarrayread, a);
-  } else if (x->ops->getarray) {
+  } else if (x->ops->getarray != NULL) {
     PetscObjectState state;
 
     /* VECNEST, VECCUDA, VECKOKKOS etc */
@@ -2201,10 +2201,10 @@ PetscErrorCode VecRestoreArrayRead(Vec x, const PetscScalar *a[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (a) PetscAssertPointer(a, 2);
+  if (a != NULL) PetscAssertPointer(a, 2);
   if (x->petscnative == PETSC_TRUE) { /* VECSTANDARD, VECCUDA, VECKOKKOS etc */
     /* nothing */
-  } else if (x->ops->restorearrayread) { /* VECNEST */
+  } else if (x->ops->restorearrayread != NULL) { /* VECNEST */
     PetscUseTypeMethod(x, restorearrayread, a);
   } else { /* No one? */
     PetscObjectState state;
@@ -2215,7 +2215,7 @@ PetscErrorCode VecRestoreArrayRead(Vec x, const PetscScalar *a[])
     PetscUseTypeMethod(x, restorearray, (PetscScalar **)a);
     PetscCall(PetscObjectStateSet((PetscObject)x, state));
   }
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2251,7 +2251,7 @@ PetscErrorCode VecGetArrayWrite(Vec x, PetscScalar *a[])
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscAssertPointer(a, 2);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (x->ops->getarraywrite) {
+  if (x->ops->getarraywrite != NULL) {
     PetscUseTypeMethod(x, getarraywrite, a);
   } else {
     PetscCall(VecGetArray(x, a));
@@ -2277,13 +2277,13 @@ PetscErrorCode VecRestoreArrayWrite(Vec x, PetscScalar *a[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (x->ops->restorearraywrite) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (x->ops->restorearraywrite != NULL) {
     PetscUseTypeMethod(x, restorearraywrite, a);
-  } else if (x->ops->restorearray) {
+  } else if (x->ops->restorearray != NULL) {
     PetscUseTypeMethod(x, restorearray, a);
   }
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2394,16 +2394,16 @@ PetscErrorCode VecGetArrayAndMemType(Vec x, PetscScalar *a[], PetscMemType *mtyp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (mtype) PetscAssertPointer(mtype, 3);
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (mtype != NULL) PetscAssertPointer(mtype, 3);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (x->ops->getarrayandmemtype) {
+  if (x->ops->getarrayandmemtype != NULL) {
     /* VECCUDA, VECKOKKOS etc */
     PetscUseTypeMethod(x, getarrayandmemtype, a, mtype);
   } else {
     /* VECSTANDARD, VECNEST, VECVIENNACL */
     PetscCall(VecGetArray(x, a));
-    if (mtype) *mtype = PETSC_MEMTYPE_HOST;
+    if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2414,9 +2414,9 @@ static PetscErrorCode VecGetArrayAndMemTypeAsync_Private(Vec x, PetscScalar *a[]
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   PetscAssertPointer(a, 2);
-  if (mtype) PetscAssertPointer(mtype, 3);
+  if (mtype != NULL) PetscAssertPointer(mtype, 3);
   if (PetscMemoryAccessWrite(access) == PETSC_TRUE) PetscCall(VecSetErrorIfLocked(x, 1));
-  if (x->ops->getarrayandmemtypeasync) PetscUseTypeMethod(x, getarrayandmemtypeasync, access, a, mtype);
+  if (x->ops->getarrayandmemtypeasync != NULL) PetscUseTypeMethod(x, getarrayandmemtypeasync, access, a, mtype);
   else if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecGetArrayReadAndMemType(x, (const PetscScalar **)a, mtype));
   else if (access == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecGetArrayWriteAndMemType(x, a, mtype));
   else PetscCall(VecGetArrayAndMemType(x, a, mtype));
@@ -2563,15 +2563,15 @@ PetscErrorCode VecRestoreArrayAndMemType(Vec x, PetscScalar *a[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (x->ops->restorearrayandmemtype) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (x->ops->restorearrayandmemtype != NULL) {
     /* VECCUDA, VECKOKKOS etc */
     PetscUseTypeMethod(x, restorearrayandmemtype, a);
   } else {
     /* VECNEST, VECVIENNACL */
     PetscCall(VecRestoreArray(x, a));
   } /* VECSTANDARD does nothing */
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2602,11 +2602,11 @@ PetscErrorCode VecGetArrayReadAndMemType(Vec x, const PetscScalar *a[], PetscMem
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   PetscAssertPointer(a, 2);
-  if (mtype) PetscAssertPointer(mtype, 3);
-  if (x->ops->getarrayreadandmemtype) {
+  if (mtype != NULL) PetscAssertPointer(mtype, 3);
+  if (x->ops->getarrayreadandmemtype != NULL) {
     /* VECCUDA/VECHIP though they are also petscnative */
     PetscUseTypeMethod(x, getarrayreadandmemtype, a, mtype);
-  } else if (x->ops->getarrayandmemtype) {
+  } else if (x->ops->getarrayandmemtype != NULL) {
     /* VECKOKKOS */
     PetscObjectState state;
 
@@ -2616,7 +2616,7 @@ PetscErrorCode VecGetArrayReadAndMemType(Vec x, const PetscScalar *a[], PetscMem
     PetscCall(PetscObjectStateSet((PetscObject)x, state));
   } else {
     PetscCall(VecGetArrayRead(x, a));
-    if (mtype) *mtype = PETSC_MEMTYPE_HOST;
+    if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2639,15 +2639,15 @@ PetscErrorCode VecRestoreArrayReadAndMemType(Vec x, const PetscScalar *a[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (x->ops->restorearrayreadandmemtype) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (x->ops->restorearrayreadandmemtype != NULL) {
     /* VECCUDA/VECHIP */
     PetscUseTypeMethod(x, restorearrayreadandmemtype, a);
   } else if (x->petscnative == PETSC_FALSE) {
     /* VECNEST */
     PetscCall(VecRestoreArrayRead(x, a));
   }
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2678,16 +2678,16 @@ PetscErrorCode VecGetArrayWriteAndMemType(Vec x, PetscScalar *a[], PetscMemType 
   PetscValidType(x, 1);
   PetscCall(VecSetErrorIfLocked(x, 1));
   PetscAssertPointer(a, 2);
-  if (mtype) PetscAssertPointer(mtype, 3);
-  if (x->ops->getarraywriteandmemtype) {
+  if (mtype != NULL) PetscAssertPointer(mtype, 3);
+  if (x->ops->getarraywriteandmemtype != NULL) {
     /* VECCUDA, VECHIP, VECKOKKOS etc, though they are also petscnative */
     PetscUseTypeMethod(x, getarraywriteandmemtype, a, mtype);
-  } else if (x->ops->getarrayandmemtype) {
+  } else if (x->ops->getarrayandmemtype != NULL) {
     PetscCall(VecGetArrayAndMemType(x, a, mtype));
   } else {
     /* VECNEST, VECVIENNACL */
     PetscCall(VecGetArrayWrite(x, a));
-    if (mtype) *mtype = PETSC_MEMTYPE_HOST;
+    if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2711,17 +2711,17 @@ PetscErrorCode VecRestoreArrayWriteAndMemType(Vec x, PetscScalar *a[])
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscValidType(x, 1);
   PetscCall(VecSetErrorIfLocked(x, 1));
-  if (a) PetscAssertPointer(a, 2);
-  if (x->ops->restorearraywriteandmemtype) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (x->ops->restorearraywriteandmemtype != NULL) {
     /* VECCUDA/VECHIP */
     PetscMemType PETSC_UNUSED mtype; // since this function doesn't accept a memtype?
     PetscUseTypeMethod(x, restorearraywriteandmemtype, a, &mtype);
-  } else if (x->ops->restorearrayandmemtype) {
+  } else if (x->ops->restorearrayandmemtype != NULL) {
     PetscCall(VecRestoreArrayAndMemType(x, a));
   } else {
     PetscCall(VecRestoreArray(x, a));
   }
-  if (a) *a = NULL;
+  if (a != NULL) *a = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2758,7 +2758,7 @@ PetscErrorCode VecPlaceArray(Vec vec, const PetscScalar array[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
   PetscValidType(vec, 1);
-  if (array) PetscAssertPointer(array, 2);
+  if (array != NULL) PetscAssertPointer(array, 2);
   PetscUseTypeMethod(vec, placearray, array);
   PetscCall(PetscObjectStateIncrease((PetscObject)vec));
   PetscFunctionReturn(PETSC_SUCCESS);

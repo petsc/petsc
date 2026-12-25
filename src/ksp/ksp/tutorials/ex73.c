@@ -99,7 +99,7 @@ PetscErrorCode CommHierarchyCreate(MPI_Comm comm, PetscInt n, PetscInt number[],
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCall(PetscPrintf(comm, "level[%" PetscInt_FMT "] size %d\n", n, (int)size));
     for (k = n - 1; k >= 0; k--) {
-      if (pscommlist[k]) {
+      if (pscommlist[k] != NULL) {
         MPI_Comm comm_k = PetscSubcommChild(pscommlist[k]);
 
         if (pscommlist[k]->color == 0) {
@@ -120,7 +120,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJ_2d(PetscInt i, PetscInt j, 
   PetscFunctionBeginUser;
   *rank_re = -1;
   pi = pj = -1;
-  if (_pi) {
+  if (_pi != NULL) {
     for (n = 0; n < Mp; n++) {
       if (i >= start_i[n] && i < start_i[n] + span_i[n]) {
         pi = n;
@@ -131,7 +131,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJ_2d(PetscInt i, PetscInt j, 
     *_pi = (PetscMPIInt)pi;
   }
 
-  if (_pj) {
+  if (_pj != NULL) {
     for (n = 0; n < Np; n++) {
       if (j >= start_j[n] && j < start_j[n] + span_j[n]) {
         pj = n;
@@ -183,7 +183,7 @@ static PetscErrorCode DMDACreatePermutation_2d(DM dmrepart, DM dmf, Mat *mat)
 
   _range_i_re = _range_j_re = NULL;
   /* Create DMDA on the child communicator */
-  if (dmrepart) {
+  if (dmrepart != NULL) {
     PetscCall(DMDAGetInfo(dmrepart, NULL, NULL, NULL, NULL, &Mp_re, &Np_re, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
     PetscCall(DMDAGetOwnershipRanges(dmrepart, &_range_i_re, &_range_j_re, NULL));
   }
@@ -195,8 +195,8 @@ static PetscErrorCode DMDACreatePermutation_2d(DM dmrepart, DM dmf, Mat *mat)
   PetscCall(PetscCalloc1(Mp_re, &range_i_re));
   PetscCall(PetscCalloc1(Np_re, &range_j_re));
 
-  if (_range_i_re) PetscCall(PetscArraycpy(range_i_re, _range_i_re, Mp_re));
-  if (_range_j_re) PetscCall(PetscArraycpy(range_j_re, _range_j_re, Np_re));
+  if (_range_i_re != NULL) PetscCall(PetscArraycpy(range_i_re, _range_i_re, Mp_re));
+  if (_range_j_re != NULL) PetscCall(PetscArraycpy(range_j_re, _range_j_re, Np_re));
 
   PetscCallMPI(MPI_Bcast(range_i_re, (PetscMPIInt)Mp_re, MPIU_INT, 0, comm));
   PetscCallMPI(MPI_Bcast(range_j_re, (PetscMPIInt)Np_re, MPIU_INT, 0, comm));
@@ -305,7 +305,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_scatters(DM dmf, DM dmc)
   m    = 0;
   xred = NULL;
   yred = NULL;
-  if (dmc) {
+  if (dmc != NULL) {
     PetscCall(DMCreateGlobalVector(dmc, &xred));
     PetscCall(VecDuplicate(xred, &yred));
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
@@ -355,7 +355,7 @@ PetscErrorCode DMCreateMatrix_ShellDA(DM dm, Mat *A)
     PetscCall(PetscPrintf(comm, "[size %" PetscInt_FMT "] DMCreateMatrix_ShellDA: using neumann bcs\n", (PetscInt)size));
 
     PetscCall(MatGetNullSpace(*A, &nullspace));
-    if (!nullspace) {
+    if (nullspace == NULL) {
       PetscCall(PetscPrintf(comm, "[size %" PetscInt_FMT "] DMCreateMatrix_ShellDA: operator does not have nullspace - attaching\n", (PetscInt)size));
       PetscCall(MatNullSpaceCreate(comm, PETSC_TRUE, 0, NULL, &nullspace));
       PetscCall(MatSetNullSpace(*A, nullspace));
@@ -394,7 +394,7 @@ PetscErrorCode DMCoarsen_ShellDA(DM dm, MPI_Comm comm, DM *dmc)
   PetscFunctionBeginUser;
   *dmc = NULL;
   PetscCall(DMGetCoarseDM(dm, dmc));
-  if (!*dmc) {
+  if (*dmc == NULL) {
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "The coarse DM should never be NULL. The DM hierarchy should have already been defined");
   } else {
     PetscCall(PetscObjectReference((PetscObject)*dmc));
@@ -420,7 +420,7 @@ PetscErrorCode DMShellDASetUp_TelescopeDMScatter(DM dmf_shell, DM dmc_shell)
 
   PetscFunctionBeginUser;
   PetscCall(DMShellGetContext(dmf_shell, &dmf));
-  if (dmc_shell) PetscCall(DMShellGetContext(dmc_shell, &dmc));
+  if (dmc_shell != NULL) PetscCall(DMShellGetContext(dmc_shell, &dmc));
   PetscCall(DMDACreatePermutation_2d(dmc, dmf, &P));
   PetscCall(PetscObjectCompose((PetscObject)dmf, "P", (PetscObject)P));
   PetscCall(PCTelescopeSetUp_dmda_scatters(dmf, dmc));
@@ -442,10 +442,10 @@ PetscErrorCode DMShellDAFieldScatter_Forward(DM dmf, Vec x, DM dmc, Vec xc)
   PetscCall(PetscObjectQuery((PetscObject)dmf, "xp", (PetscObject *)&xp));
   PetscCall(PetscObjectQuery((PetscObject)dmf, "scatter", (PetscObject *)&scatter));
   PetscCall(PetscObjectQuery((PetscObject)dmf, "xtmp", (PetscObject *)&xtmp));
-  PetscCheck(P, PETSC_COMM_SELF, PETSC_ERR_USER, "Require a permutation matrix (\"P\")to be composed with the parent (fine) DM");
-  PetscCheck(xp, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xp\" to be composed with the parent (fine) DM");
-  PetscCheck(scatter, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"scatter\" to be composed with the parent (fine) DM");
-  PetscCheck(xtmp, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xtmp\" to be composed with the parent (fine) DM");
+  PetscCheck(P != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require a permutation matrix (\"P\")to be composed with the parent (fine) DM");
+  PetscCheck(xp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xp\" to be composed with the parent (fine) DM");
+  PetscCheck(scatter != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"scatter\" to be composed with the parent (fine) DM");
+  PetscCheck(xtmp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xtmp\" to be composed with the parent (fine) DM");
 
   PetscCall(MatMultTranspose(P, x, xp));
 
@@ -455,7 +455,7 @@ PetscErrorCode DMShellDAFieldScatter_Forward(DM dmf, Vec x, DM dmc, Vec xc)
 
   /* copy vector entries into xred */
   PetscCall(VecGetArrayRead(xtmp, &x_array));
-  if (xc) {
+  if (xc != NULL) {
     PetscScalar *LA_xred;
     PetscCall(VecGetOwnershipRange(xc, &st, &ed));
 
@@ -481,14 +481,14 @@ PetscErrorCode DMShellDAFieldScatter_Reverse(DM dmf, Vec y, DM dmc, Vec yc)
   PetscCall(PetscObjectQuery((PetscObject)dmf, "scatter", (PetscObject *)&scatter));
   PetscCall(PetscObjectQuery((PetscObject)dmf, "xtmp", (PetscObject *)&xtmp));
 
-  PetscCheck(P, PETSC_COMM_SELF, PETSC_ERR_USER, "Require a permutation matrix (\"P\")to be composed with the parent (fine) DM");
-  PetscCheck(xp, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xp\" to be composed with the parent (fine) DM");
-  PetscCheck(scatter, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"scatter\" to be composed with the parent (fine) DM");
-  PetscCheck(xtmp, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xtmp\" to be composed with the parent (fine) DM");
+  PetscCheck(P != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require a permutation matrix (\"P\")to be composed with the parent (fine) DM");
+  PetscCheck(xp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xp\" to be composed with the parent (fine) DM");
+  PetscCheck(scatter != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"scatter\" to be composed with the parent (fine) DM");
+  PetscCheck(xtmp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Require \"xtmp\" to be composed with the parent (fine) DM");
 
   /* return vector */
   PetscCall(VecGetArray(xtmp, &array));
-  if (yc) {
+  if (yc != NULL) {
     const PetscScalar *LA_yred;
     PetscCall(VecGetOwnershipRange(yc, &st, &ed));
     PetscCall(VecGetArrayRead(yc, &LA_yred));
@@ -508,7 +508,7 @@ PetscErrorCode DMFieldScatter_ShellDA(DM dmf_shell, Vec x, ScatterMode mode, DM 
 
   PetscFunctionBeginUser;
   PetscCall(DMShellGetContext(dmf_shell, &dmf));
-  if (dmc_shell) PetscCall(DMShellGetContext(dmc_shell, &dmc));
+  if (dmc_shell != NULL) PetscCall(DMShellGetContext(dmc_shell, &dmc));
   if (mode == SCATTER_FORWARD) {
     PetscCall(DMShellDAFieldScatter_Forward(dmf, x, dmc, xc));
   } else if (mode == SCATTER_REVERSE) {
@@ -523,7 +523,7 @@ PetscErrorCode DMStateScatter_ShellDA(DM dmf_shell, ScatterMode mode, DM dmc_she
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmf_shell), &size_f));
-  if (dmc_shell) PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmc_shell), &size_c));
+  if (dmc_shell != NULL) PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmc_shell), &size_c));
   if (mode == SCATTER_FORWARD) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dmf_shell), "User supplied state scatter (fine [size %d]-> coarse [size %d])\n", (int)size_f, (int)size_c));
   } else if (mode == SCATTER_REVERSE) {
@@ -534,7 +534,7 @@ PetscErrorCode DMStateScatter_ShellDA(DM dmf_shell, ScatterMode mode, DM dmc_she
 PetscErrorCode DMShellCreate_ShellDA(DM da, DM *dms)
 {
   PetscFunctionBeginUser;
-  if (da) {
+  if (da != NULL) {
     PetscCall(DMShellCreate(PetscObjectComm((PetscObject)da), dms));
     PetscCall(DMShellSetContext(*dms, da));
     PetscCall(DMShellSetCreateGlobalVector(*dms, DMCreateGlobalVector_ShellDA));
@@ -553,12 +553,12 @@ PetscErrorCode DMDestroyShellDMDA(DM *_dm)
   DM dm, da = NULL;
 
   PetscFunctionBeginUser;
-  if (!_dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (_dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   dm = *_dm;
-  if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMShellGetContext(dm, &da));
-  if (da) {
+  if (da != NULL) {
     Vec        vec;
     VecScatter scatter = NULL;
     IS         is      = NULL;
@@ -662,7 +662,7 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
 
   PetscCall(CommHierarchyCreate(PETSC_COMM_WORLD, ncoarsen, number, pscommlist));
   for (k = 0; k < ncoarsen; k++) {
-    if (pscommlist[k]) {
+    if (pscommlist[k] != NULL) {
       MPI_Comm comm_k = PetscSubcommChild(pscommlist[k]);
       if (pscommlist[k]->color == 0) PetscCall(PetscCommDuplicate(comm_k, &commlist[k], NULL));
     }
@@ -725,7 +725,7 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
 
     dmfine   = dmlist[k];
     dmcoarse = dmlist[k - 1];
-    if (dmfine) PetscCall(DMSetCoarseDM(dmfine, dmcoarse));
+    if (dmfine != NULL) PetscCall(DMSetCoarseDM(dmfine, dmcoarse));
   }
 
   /* do special setup on the fine DM coupling different decompositions */
@@ -734,16 +734,16 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
 
     dmfine   = dmlist[d * levelrefs + 0];
     dmcoarse = dmlist[(d - 1) * levelrefs + (levelrefs - 1)];
-    if (dmfine) PetscCall(DMShellDASetUp_TelescopeDMScatter(dmfine, dmcoarse));
+    if (dmfine != NULL) PetscCall(DMShellDASetUp_TelescopeDMScatter(dmfine, dmcoarse));
   }
 
   PetscCall(PetscFree(number));
   for (k = 0; k < ncoarsen; k++) PetscCall(PetscSubcommDestroy(&pscommlist[k]));
   PetscCall(PetscFree(pscommlist));
 
-  if (_nd) *_nd = ndecomps;
-  if (_nref) *_nref = levelrefs;
-  if (_cl) {
+  if (_nd != NULL) *_nd = ndecomps;
+  if (_nref != NULL) *_nref = levelrefs;
+  if (_cl != NULL) {
     *_cl = commlist;
   } else {
     for (k = 0; k < ndecomps; k++) {
@@ -751,7 +751,7 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
     }
     PetscCall(PetscFree(commlist));
   }
-  if (_dl) {
+  if (_dl != NULL) {
     *_dl = dmlist;
     PetscCall(PetscFree(dalist));
   } else {
@@ -778,7 +778,7 @@ PetscErrorCode test_hierarchy(void)
   for (d = 0; d < nd; d++) {
     DM first = dms[d * nref + 0];
 
-    if (first) {
+    if (first != NULL) {
       UserContext *ctx = NULL;
 
       PetscCall(DMGetApplicationContext(first, &ctx));
@@ -787,13 +787,13 @@ PetscErrorCode test_hierarchy(void)
     }
     for (k = 1; k < nref; k++) {
       DM dm = dms[d * nref + k];
-      if (dm) PetscCall(DMSetApplicationContext(dm, NULL));
+      if (dm != NULL) PetscCall(DMSetApplicationContext(dm, NULL));
     }
   }
 
   /* destroy DMs */
   for (k = 0; k < nd * nref; k++) {
-    if (dms[k]) PetscCall(DMDestroyShellDMDA(&dms[k]));
+    if (dms[k] != NULL) PetscCall(DMDestroyShellDMDA(&dms[k]));
   }
   PetscCall(PetscFree(dms));
 
@@ -835,7 +835,7 @@ PetscErrorCode test_basic(void)
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (dmC) PetscCall(DMDestroyShellDMDA(&dmC));
+  if (dmC != NULL) PetscCall(DMDestroyShellDMDA(&dmC));
   PetscCall(DMDestroyShellDMDA(&dmF));
   PetscCall(KSPDestroy(&ksp));
   PetscCall(MatDestroy(&A));
@@ -879,7 +879,7 @@ PetscErrorCode test_mg(void)
   for (d = 0; d < nd; d++) {
     DM first = dms[d * nref + 0];
 
-    if (first) {
+    if (first != NULL) {
       UserContext *ctx = NULL;
 
       PetscCall(DMGetApplicationContext(first, &ctx));
@@ -888,12 +888,12 @@ PetscErrorCode test_mg(void)
     }
     for (k = 1; k < nref; k++) {
       DM dm = dms[d * nref + k];
-      if (dm) PetscCall(DMSetApplicationContext(dm, NULL));
+      if (dm != NULL) PetscCall(DMSetApplicationContext(dm, NULL));
     }
   }
 
   for (k = 0; k < nd * nref; k++) {
-    if (dms[k]) PetscCall(DMDestroyShellDMDA(&dms[k]));
+    if (dms[k] != NULL) PetscCall(DMDestroyShellDMDA(&dms[k]));
   }
   PetscCall(PetscFree(dms));
 

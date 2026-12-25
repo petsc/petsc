@@ -93,11 +93,11 @@ PetscErrorCode SNESComputeObjective(SNES snes, Vec X, PetscReal *ob)
   PetscAssertPointer(ob, 3);
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  PetscCheck(sdm->ops->computeobjective, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetObjective() before SNESComputeObjective().");
+  PetscCheck(sdm->ops->computeobjective != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetObjective() before SNESComputeObjective().");
   PetscCall(PetscLogEventBegin(SNES_ObjectiveEval, snes, X, 0, 0));
   PetscCall(sdm->ops->computeobjective(snes, X, ob, sdm->objectivectx));
   PetscCall(PetscLogEventEnd(SNES_ObjectiveEval, snes, X, 0, 0));
-  if (snes->vec_rhs) {
+  if (snes->vec_rhs != NULL) {
     PetscScalar dot;
 
     PetscCall(VecDot(snes->vec_rhs, X, &dot));

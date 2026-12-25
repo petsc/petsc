@@ -101,7 +101,7 @@ static PetscErrorCode SNESSolve_Shell(SNES snes)
   SNES_Shell *shell = (SNES_Shell *)snes->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->solve, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESShellSetSolve() first");
+  PetscCheck(shell->solve != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESShellSetSolve() first");
   snes->reason = SNES_CONVERGED_ITS;
   PetscCall((*shell->solve)(snes, snes->vec_sol));
   PetscFunctionReturn(PETSC_SUCCESS);

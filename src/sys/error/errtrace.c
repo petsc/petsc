@@ -201,10 +201,10 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
       else {
         const char *text;
         (void)PetscErrorMessage(n, &text, NULL);
-        if (text) (void)(*PetscErrorPrintf)("%s\n", text);
+        if (text != NULL) (void)(*PetscErrorPrintf)("%s\n", text);
       }
       if (python == PETSC_TRUE) (void)PetscPythonPrintError();
-      else if (mess) (void)(*PetscErrorPrintf)("%s\n", mess);
+      else if (mess != NULL) (void)(*PetscErrorPrintf)("%s\n", mess);
 #if defined(PETSC_PKG_CUDA_MIN_ARCH)
       int confCudaArch = PETSC_PKG_CUDA_MIN_ARCH;    // if PETSc was configured with numbered CUDA arches, get the min arch.
       int runCudaArch  = PetscDeviceCUPMRuntimeArch; // 0 indicates the code has never initialized a cuda device.
@@ -225,9 +225,9 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
       }
     }
     /* print line of stack trace */
-    if (fun) (void)(*PetscErrorPrintf)("#%d %s() at %s:%d\n", cnt++, fun, PetscCIFilename(file), PetscCILinenumber(line));
-    else if (file) (void)(*PetscErrorPrintf)("#%d %s:%d\n", cnt++, PetscCIFilename(file), PetscCILinenumber(line));
-    if (fun) {
+    if (fun != NULL) (void)(*PetscErrorPrintf)("#%d %s() at %s:%d\n", cnt++, fun, PetscCIFilename(file), PetscCILinenumber(line));
+    else if (file != NULL) (void)(*PetscErrorPrintf)("#%d %s:%d\n", cnt++, PetscCIFilename(file), PetscCILinenumber(line));
+    if (fun != NULL) {
       PetscBool ismain = PETSC_FALSE;
 
       (void)PetscStrncmp(fun, "main", 4, &ismain);
@@ -242,7 +242,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
   } else {
     // silence this process's stacktrace if it is not the root of an originating error
     if (p != PETSC_ERROR_REPEAT && rank) petsc_traceback_error_silent = PETSC_TRUE;
-    if (fun) {
+    if (fun != NULL) {
       PetscBool ismain = PETSC_FALSE;
 
       (void)PetscStrncmp(fun, "main", 4, &ismain);

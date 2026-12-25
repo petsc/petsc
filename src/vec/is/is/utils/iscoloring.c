@@ -89,14 +89,14 @@ PetscErrorCode ISColoringDestroy(ISColoring *iscoloring)
   PetscInt i;
 
   PetscFunctionBegin;
-  if (!*iscoloring) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*iscoloring == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(*iscoloring, 1);
   if (--(*iscoloring)->refct > 0) {
     *iscoloring = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if ((*iscoloring)->is) {
+  if ((*iscoloring)->is != NULL) {
     for (i = 0; i < (*iscoloring)->n; i++) PetscCall(ISDestroy(&(*iscoloring)->is[i]));
     PetscCall(PetscFree((*iscoloring)->is));
   }
@@ -138,7 +138,7 @@ PetscErrorCode ISColoringViewFromOptions(ISColoring obj, PetscObject bobj, const
   char             *prefix;
 
   PetscFunctionBegin;
-  prefix = bobj ? bobj->prefix : NULL;
+  prefix = bobj != NULL ? bobj->prefix : NULL;
   PetscCall(PetscOptionsCreateViewer(obj->comm, NULL, prefix, name, &viewer, &format, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
@@ -170,7 +170,7 @@ PetscErrorCode ISColoringView(ISColoring iscoloring, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscAssertPointer(iscoloring, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(iscoloring->comm, &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(iscoloring->comm, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -222,9 +222,9 @@ PetscErrorCode ISColoringGetColors(ISColoring iscoloring, PetscInt *n, PetscInt 
   PetscFunctionBegin;
   PetscAssertPointer(iscoloring, 1);
 
-  if (n) *n = iscoloring->N;
-  if (nc) *nc = iscoloring->n;
-  if (colors) *colors = iscoloring->colors;
+  if (n != NULL) *n = iscoloring->N;
+  if (nc != NULL) *nc = iscoloring->n;
+  if (colors != NULL) *colors = iscoloring->colors;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -253,9 +253,9 @@ PetscErrorCode ISColoringGetIS(ISColoring iscoloring, PetscCopyMode mode, PetscI
   PetscFunctionBegin;
   PetscAssertPointer(iscoloring, 1);
 
-  if (nn) *nn = iscoloring->n;
-  if (isis) {
-    if (!iscoloring->is) {
+  if (nn != NULL) *nn = iscoloring->n;
+  if (isis != NULL) {
+    if (iscoloring->is == NULL) {
       PetscInt        *mcolors, **ii, nc = iscoloring->n, i, base, n = iscoloring->N;
       ISColoringValue *colors = iscoloring->colors;
       IS              *is;
@@ -465,14 +465,14 @@ PetscErrorCode ISBuildTwoSided(IS ito, IS toindx, IS *rows)
   }
   nsends = tooffsets_tmp[size];
   PetscCall(PetscCalloc1(nsends, &send_indices));
-  if (toindx) PetscCall(ISGetIndices(toindx, &toindx_indices));
+  if (toindx != NULL) PetscCall(ISGetIndices(toindx, &toindx_indices));
   for (PetscInt i = 0; i < ito_ln; i++) {
     if (ito_indices[i] < 0) continue;
     PetscCall(PetscMPIIntCast(ito_indices[i], &target_rank));
-    send_indices[tooffsets_tmp[target_rank]] = toindx ? toindx_indices[i] : (i + rstart);
+    send_indices[tooffsets_tmp[target_rank]] = toindx != NULL ? toindx_indices[i] : (i + rstart);
     tooffsets_tmp[target_rank]++;
   }
-  if (toindx) PetscCall(ISRestoreIndices(toindx, &toindx_indices));
+  if (toindx != NULL) PetscCall(ISRestoreIndices(toindx, &toindx_indices));
   PetscCall(ISRestoreIndices(ito, &ito_indices));
   PetscCall(PetscFree2(tosizes_tmp, tooffsets_tmp));
   PetscCall(PetscCommBuildTwoSided(comm, 2, MPIU_INT, nto, toranks, tosizes, &nfrom, &fromranks, &fromsizes));
@@ -503,7 +503,7 @@ PetscErrorCode ISBuildTwoSided(IS ito, IS toindx, IS *rows)
   PetscCall(PetscFree(fromsizes));
   PetscCall(PetscFree(fromperm_newtoold));
   PetscCall(PetscFree(send_indices));
-  if (rows) {
+  if (rows != NULL) {
     PetscCall(PetscSortInt(nrecvs, recv_indices));
     PetscCall(ISCreateGeneral(comm, nrecvs, recv_indices, PETSC_OWN_POINTER, rows));
   } else {
@@ -546,7 +546,7 @@ PetscErrorCode ISPartitioningToNumbering(IS part, IS *is)
   PetscAssertPointer(is, 2);
   /* see if the partitioning comes from nested dissection */
   PetscCall(PetscObjectQuery((PetscObject)part, "_petsc_matpartitioning_ndorder", (PetscObject *)&ndorder));
-  if (ndorder) {
+  if (ndorder != NULL) {
     PetscCall(PetscObjectReference((PetscObject)ndorder));
     *is = ndorder;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -772,7 +772,7 @@ PetscErrorCode ISAllGatherColors(MPI_Comm comm, PetscInt n, ISColoringValue lind
   PetscCallMPI(MPI_Allgatherv(lindices, nn, MPIU_COLORING_VALUE, indices, sizes, offsets, MPIU_COLORING_VALUE, comm));
 
   *outindices = indices;
-  if (outN) *outN = N;
+  if (outN != NULL) *outN = N;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

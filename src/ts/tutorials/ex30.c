@@ -1029,7 +1029,7 @@ static PetscErrorCode SaveToFile(DM dm, Vec u, const char *filename)
   PetscInt          numlevels = 0;
 
   PetscFunctionBeginUser;
-  while (cdm) {
+  while (cdm != NULL) {
     numlevels++;
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -1228,13 +1228,13 @@ static PetscErrorCode LoadFromFile(MPI_Comm comm, const char *filename, DM *odm)
     }
     PetscCall(PetscSFDestroy(&sfXC));
     PetscCall(DMPlexDistribute(dm, 0, &sfBC, odm));
-    if (*odm) {
+    if (*odm != NULL) {
       PetscCall(DMDestroy(&dm));
       dm   = *odm;
       *odm = NULL;
       PetscCall(PetscObjectSetName((PetscObject)dm, dmname));
     }
-    if (sfBC) PetscCall(PetscSFCompose(sfXB, sfBC, &sfXC));
+    if (sfBC != NULL) PetscCall(PetscSFCompose(sfXB, sfBC, &sfXC));
     else {
       PetscCall(PetscObjectReference((PetscObject)sfXB));
       sfXC = sfXB;
@@ -1288,7 +1288,7 @@ static PetscErrorCode ProjectAuxDM(DM dm, PetscReal time, Vec u, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &la));
-  if (!la) {
+  if (la == NULL) {
     PetscFE  field;
     PetscInt fields[NUM_FIELDS];
     IS       is;
@@ -1342,9 +1342,9 @@ static PetscErrorCode ProjectAuxDM(DM dm, PetscReal time, Vec u, AppCtx *ctx)
   PetscCall(PetscDSSetObjective(ds, NUM_FIELDS, average));
   PetscCall(DMPlexComputeIntegralFEM(dmAux, a, vals, NULL));
   PetscCall(VecShift(a, -vals[NUM_FIELDS] / ctx->domain_volume));
-  if (u) {
+  if (u != NULL) {
     PetscCall(PetscObjectQuery((PetscObject)dmAux, "scatterAux", (PetscObject *)&sctAux));
-    PetscCheck(sctAux, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing scatterAux");
+    PetscCheck(sctAux != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing scatterAux");
     PetscCall(VecScatterBegin(sctAux, u, a, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(sctAux, u, a, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -1389,7 +1389,7 @@ static PetscErrorCode DMGetLumpedMass(DM dm, PetscBool local, Vec *lumped_mass)
     IS  is;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&is));
-    PetscCheck(is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
+    PetscCheck(is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
     if (local == PETSC_TRUE) {
       Vec w2, wg;
 
@@ -1592,7 +1592,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   PetscCall(PetscFEDestroy(&feC));
   PetscCall(PetscFEDestroy(&feP));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(SetupProblem(cdm, ctx));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -1662,7 +1662,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
       if (flg == PETSC_TRUE) {
         DM dmConv;
         PetscCall(DMConvert(*dm, convType, &dmConv));
-        if (dmConv) {
+        if (dmConv != NULL) {
           PetscCall(DMDestroy(dm));
           *dm = dmConv;
           PetscCall(DMSetFromOptions(*dm));
@@ -1694,7 +1694,7 @@ static PetscErrorCode ZeroMeanPotential(DM dm, Vec u, PetscScalar domain_volume)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&is));
-  PetscCheck(is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
+  PetscCheck(is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSSetObjective(ds, P_FIELD_ID, average));
   PetscCall(DMPlexComputeIntegralFEM(dm, u, vals, NULL));
@@ -1728,7 +1728,7 @@ static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec 
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(TSGetApplicationContext(ts, &ctx));
   PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&isp));
-  PetscCheck(isp, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
+  PetscCheck(isp != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
   if (valid == PETSC_TRUE) {
     if (ctx->exclude_potential_lte == PETSC_TRUE) {
       PetscCall(DMCreateGlobalVector(dm, &vatol));
@@ -1810,7 +1810,7 @@ static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec 
     PetscCall(DMSetAuxiliaryVec(dmp, NULL, 0, 0, subaux));
 
     /* solve the subproblem */
-    if (!sctp) PetscCall(VecScatterCreate(u, isp, p, NULL, &sctp));
+    if (sctp == NULL) PetscCall(VecScatterCreate(u, isp, p, NULL, &sctp));
     PetscCall(VecScatterBegin(sctp, u, p, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(sctp, u, p, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(SNESSolve(snes, NULL, p));
@@ -1877,7 +1877,7 @@ static PetscErrorCode ResizeSetUp(TS ts, PetscInt nstep, PetscReal time, Vec u, 
     IS refineIS;
 
     *resize = PETSC_TRUE;
-    if (!ctx->refineTag) {
+    if (ctx->refineTag == NULL) {
       VecTaggerBox refineBox;
       refineBox.min = PETSC_MACHINE_EPSILON;
       refineBox.max = PETSC_MAX_REAL;
@@ -1926,9 +1926,9 @@ static PetscErrorCode ResizeTransfer(TS ts, PetscInt nv, Vec vecsin[], Vec vecso
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
-  PetscCheck(actx->adaptLabel, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adaptLabel");
+  PetscCheck(actx->adaptLabel != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adaptLabel");
   PetscCall(DMAdaptLabel(dm, actx->adaptLabel, &adm));
-  PetscCheck(adm, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adapted DM");
+  PetscCheck(adm != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Missing adapted DM");
   PetscCall(TSGetTime(ts, &time));
   PetscCall(DMLabelDestroy(&actx->adaptLabel));
   for (PetscInt i = 0; i < nv; i++) {
@@ -1974,7 +1974,7 @@ static PetscErrorCode ComputeDiagnostic(Vec u, AppCtx *ctx, Vec *out)
   void (*funcs[])(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[]) = {normc, eigsc, flux};
 
   PetscFunctionBeginUser;
-  if (!ctx->view_dm) {
+  if (ctx->view_dm == NULL) {
     PetscFE  feP;
     PetscInt nf = PetscMax(PetscMin(ctx->diagnostic_num, 3), 1);
 
@@ -2066,16 +2066,16 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepnum, PetscReal time, Vec u, vo
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%4" PetscInt_FMT " TS: time %g, energy %g, intp %g, ell %g\n", stepnum, (double)time, (double)PetscRealPart(vals[C_FIELD_ID]), (double)PetscRealPart(vals[P_FIELD_ID]), (double)PetscRealPart(vals[NUM_FIELDS + C_FIELD_ID])));
 
   /* monitor diagnostic */
-  need_hdf5 = (PetscBool)(ctx->view_hdf5_ctx && ((ctx->view_hdf5_ctx->view_interval > 0 && !(stepnum % ctx->view_hdf5_ctx->view_interval)) || (ctx->view_hdf5_ctx->view_interval && ts->reason)));
-  need_vtk  = (PetscBool)(ctx->view_vtk_ctx && ((ctx->view_vtk_ctx->interval > 0 && !(stepnum % ctx->view_vtk_ctx->interval)) || (ctx->view_vtk_ctx->interval && ts->reason)));
+  need_hdf5 = (PetscBool)(ctx->view_hdf5_ctx != NULL && ((ctx->view_hdf5_ctx->view_interval > 0 && !(stepnum % ctx->view_hdf5_ctx->view_interval)) || (ctx->view_hdf5_ctx->view_interval && ts->reason)));
+  need_vtk  = (PetscBool)(ctx->view_vtk_ctx != NULL && ((ctx->view_vtk_ctx->interval > 0 && !(stepnum % ctx->view_vtk_ctx->interval)) || (ctx->view_vtk_ctx->interval && ts->reason)));
   if (ctx->view_times_k < ctx->view_times_n && time >= ctx->view_times[ctx->view_times_k] && time < ctx->view_times[ctx->view_times_k + 1]) {
-    if (ctx->view_hdf5_ctx) need_hdf5 = PETSC_TRUE;
-    if (ctx->view_vtk_ctx) need_vtk = PETSC_TRUE;
+    if (ctx->view_hdf5_ctx != NULL) need_hdf5 = PETSC_TRUE;
+    if (ctx->view_vtk_ctx != NULL) need_vtk = PETSC_TRUE;
     ctx->view_times_k++;
   }
   if (need_vtk == PETSC_TRUE || need_hdf5 == PETSC_TRUE) {
     Vec       diagnostic;
-    PetscBool dump_dm = (PetscBool)(!!ctx->view_dm);
+    PetscBool dump_dm = (PetscBool)(ctx->view_dm != NULL);
 
     PetscCall(ComputeDiagnostic(u, ctx, &diagnostic));
     if (need_vtk == PETSC_TRUE) {
@@ -2214,18 +2214,18 @@ PetscErrorCode MonitorNorms(SNES snes, PetscInt its, PetscReal f, void *vctx)
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(SNESGetFunction(snes, &F, NULL, NULL));
-  if (!ctx->subsct[C_FIELD_ID]) {
+  if (ctx->subsct[C_FIELD_ID] == NULL) {
     IS is;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "IS conductivity", (PetscObject *)&is));
-    PetscCheck(is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing conductivity IS");
+    PetscCheck(is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing conductivity IS");
     PetscCall(MakeScatterAndVec(F, is, &ctx->subvec[C_FIELD_ID], &ctx->subsct[C_FIELD_ID]));
   }
-  if (!ctx->subsct[P_FIELD_ID]) {
+  if (ctx->subsct[P_FIELD_ID] == NULL) {
     IS is;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&is));
-    PetscCheck(is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
+    PetscCheck(is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
     PetscCall(MakeScatterAndVec(F, is, &ctx->subvec[P_FIELD_ID], &ctx->subsct[P_FIELD_ID]));
   }
   PetscCall(VecScatterBegin(ctx->subsct[C_FIELD_ID], F, ctx->subvec[C_FIELD_ID], INSERT_VALUES, SCATTER_FORWARD));

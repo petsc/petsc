@@ -208,9 +208,9 @@ int main(int argc, char **argv)
     const PetscReal   *bmax;
 
     PetscCall(TSMonitorEnvelopeGetBounds(ts, &max, NULL));
-    if (max) {
+    if (max != NULL) {
       PetscCall(TSMonitorLGGetVariableNames(ts, &names));
-      if (names) {
+      if (names != NULL) {
         PetscCall(VecGetArrayRead(max, &bmax));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "Species - maximum mass fraction\n"));
         for (PetscInt i = 1; i < user.Nspec; i++) {

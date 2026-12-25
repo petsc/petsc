@@ -100,7 +100,7 @@ static PetscErrorCode MatMPIAIJGetLocalMatMerge_MPIAIJKokkos(Mat mat, MatReuse r
   PetscFunctionBegin;
   PetscCall(MatMPIAIJGetSeqAIJ(mat, &Ad, &Ao, &cmap));
   PetscCall(MatSeqAIJKokkosMergeMats(Ad, Ao, reuse, C));
-  if (glob) {
+  if (glob != nullptr) {
     PetscInt cst, i, dn, on, *gidx;
     PetscCall(MatGetLocalSize(Ad, NULL, &dn));
     PetscCall(MatGetLocalSize(Ao, NULL, &on));
@@ -1312,7 +1312,7 @@ static PetscErrorCode MatProductSymbolic_MPIAIJKokkos(Mat C)
   PetscCall(PetscObjectGetComm((PetscObject)C, &comm));
   MatCheckProduct(C, 1);
   product = C->product;
-  PetscCheck(!product->data, comm, PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(product->data == nullptr, comm, PETSC_ERR_PLIB, "Product data not empty");
   ptype = product->type;
   A     = product->A;
   B     = product->B;
@@ -1483,7 +1483,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
     }
   }
   /* fallback to MPIAIJ ops */
-  if (!mat->ops->productsymbolic) PetscCall(MatProductSetFromOptions_MPIAIJ(mat));
+  if (mat->ops->productsymbolic == nullptr) PetscCall(MatProductSetFromOptions_MPIAIJ(mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1799,9 +1799,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJKokkos(Mat A, MatType, MatRe
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIAIJKOKKOS));
 
   b = static_cast<Mat_MPIAIJ *>(B->data);
-  if (b->A) PetscCall(MatSetType(b->A, MATSEQAIJKOKKOS));
-  if (b->B) PetscCall(MatSetType(b->B, MATSEQAIJKOKKOS));
-  if (b->lvec) PetscCall(VecSetType(b->lvec, VECSEQKOKKOS));
+  if (b->A != nullptr) PetscCall(MatSetType(b->A, MATSEQAIJKOKKOS));
+  if (b->B != nullptr) PetscCall(MatSetType(b->B, MATSEQAIJKOKKOS));
+  if (b->lvec != nullptr) PetscCall(VecSetType(b->lvec, VECSEQKOKKOS));
   PetscCall(MatSetOps_MPIAIJKokkos(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -104,8 +104,8 @@ PetscErrorCode DMPlexReconstructGradients_Internal(DM dm, PetscFV fvm, PetscInt 
       PetscScalar delta = cx[1][pd] - cx[0][pd];
 
       for (d = 0; d < dim; ++d) {
-        if (cgrad[0]) cgrad[0][pd * dim + d] += fg->grad[0][d] * delta;
-        if (cgrad[1]) cgrad[1][pd * dim + d] -= fg->grad[1][d] * delta;
+        if (cgrad[0] != NULL) cgrad[0][pd * dim + d] += fg->grad[0][d] * delta;
+        if (cgrad[1] != NULL) cgrad[1][pd * dim + d] -= fg->grad[1][d] * delta;
       }
     }
   }
@@ -113,7 +113,7 @@ PetscErrorCode DMPlexReconstructGradients_Internal(DM dm, PetscFV fvm, PetscInt 
   PetscCall(PetscLimiterGetType(lim, &limType));
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
   PetscCall(DMGetWorkArray(dm, dof, MPIU_REAL, &cellPhi));
-  for (cell = (dmGrad && lim) ? cStart : cEnd; cell < cEnd; ++cell) {
+  for (cell = (dmGrad != NULL && lim != NULL) ? cStart : cEnd; cell < cEnd; ++cell) {
     const PetscInt  *faces;
     PetscScalar     *cx;
     PetscFVCellGeom *cg;
@@ -126,8 +126,8 @@ PetscErrorCode DMPlexReconstructGradients_Internal(DM dm, PetscFV fvm, PetscInt 
     else PetscCall(DMPlexPointLocalRead(dm, cell, x, &cx));
     PetscCall(DMPlexPointLocalRead(dmCell, cell, cellgeom, &cg));
     PetscCall(DMPlexPointGlobalRef(dmGrad, cell, gr, &cgrad));
-    if (!cgrad) continue; /* Unowned overlap cell, we do not compute */
-    if (limType) {
+    if (cgrad == NULL) continue; /* Unowned overlap cell, we do not compute */
+    if (limType != NULL) {
       /* Limiter will be minimum value over all neighbors */
       for (d = 0; d < dof; ++d) cellPhi[d] = PETSC_MAX_REAL;
       for (f = 0; f < coneSize; ++f) PetscCall(DMPlexApplyLimiter_Internal(dm, dmCell, lim, dim, dof, cell, nFields > 1 ? field : -1, faces[f], fStart, fEnd, cellPhi, x, cellgeom, cg, cx, cgrad));
@@ -187,7 +187,7 @@ PetscErrorCode DMPlexReconstructGradientsFVM(DM dm, Vec locX, Vec grad)
   }
   PetscCheck(useFVM == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm does not have a finite volume discretization");
   PetscCall(DMPlexGetDataFVM(dm, fvm, &cellGeometryFVM, &faceGeometryFVM, &dmGrad));
-  PetscCheck(dmGrad, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm's finite volume discretization does not reconstruct gradients");
+  PetscCheck(dmGrad != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm's finite volume discretization does not reconstruct gradients");
   PetscCall(VecGetArrayRead(faceGeometryFVM, (const PetscScalar **)&fgeomFVM));
   PetscCall(VecGetArrayRead(cellGeometryFVM, (const PetscScalar **)&cgeomFVM));
   PetscCall(DMPlexGetHeightStratum(dm, 1, &fStart, &fEnd));

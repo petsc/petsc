@@ -309,7 +309,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(VecGetBlockSize(xin, &vdim));
     PetscCall(PetscViewerASCIIPrintf(viewer, "FiniteElementSpace\n"));
     PetscCall(PetscObjectQuery((PetscObject)xin, "_glvis_info_container", (PetscObject *)&glvis_container));
-    PetscCheck(glvis_container, PetscObjectComm((PetscObject)xin), PETSC_ERR_PLIB, "Missing GLVis container");
+    PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)xin), PETSC_ERR_PLIB, "Missing GLVis container");
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_vec_info));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s\n", glvis_vec_info->fec_type));
     PetscCall(PetscViewerASCIIPrintf(viewer, "VDim: %" PetscInt_FMT "\n", vdim));
@@ -317,7 +317,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     /* mfem::Vector::Print() */
     PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
-    PetscCheck(glvis_container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
+    PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
     if (glvis_info->enabled == PETSC_TRUE) {
       PetscCall(VecGetLocalSize(xin, &n));
@@ -515,7 +515,7 @@ PetscErrorCode VecSetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], const
   PetscCall(VecGetArray(xin, &xx));
   for (PetscInt i = 0; i < ni; i++) {
     if (ignorenegidx == PETSC_TRUE && (ix[i] < 0)) continue;
-    PetscScalar yv = y ? y[i] : 0.0;
+    PetscScalar yv = y != NULL ? y[i] : 0.0;
     if (PetscDefined(USE_DEBUG)) {
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
       PetscCheck(ix[i] < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->n);
@@ -546,9 +546,9 @@ PetscErrorCode VecSetValuesBlocked_Seq(Vec xin, PetscInt ni, const PetscInt ix[]
     PetscCheck(start < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, start, xin->map->n);
     for (PetscInt j = 0; j < bs; j++) {
       if (m == INSERT_VALUES) {
-        xx[start + j] = yin ? yin[j] : 0.0;
+        xx[start + j] = yin != NULL ? yin[j] : 0.0;
       } else {
-        xx[start + j] += yin ? yin[j] : 0.0;
+        xx[start + j] += yin != NULL ? yin[j] : 0.0;
       }
     }
   }
@@ -561,7 +561,7 @@ static PetscErrorCode VecResetPreallocationCOO_Seq(Vec x)
   Vec_Seq *vs = (Vec_Seq *)x->data;
 
   PetscFunctionBegin;
-  if (vs) {
+  if (vs != NULL) {
     PetscCall(PetscFree(vs->jmap1)); /* Destroy old stuff */
     PetscCall(PetscFree(vs->perm1));
   }
@@ -637,7 +637,7 @@ PetscErrorCode VecDestroy_Seq(Vec v)
 
   PetscFunctionBegin;
   PetscCall(PetscLogObjectState((PetscObject)v, "Length=%" PetscInt_FMT, v->map->n));
-  if (vs) PetscCall(PetscShmgetDeallocateArray((void **)&vs->array_allocated));
+  if (vs != NULL) PetscCall(PetscShmgetDeallocateArray((void **)&vs->array_allocated));
   PetscCall(VecResetPreallocationCOO_Seq(v));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscMatlabEnginePut_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)v, "PetscMatlabEngineGet_C", NULL));
@@ -859,7 +859,7 @@ PetscErrorCode VecCreate_Seq_Private(Vec v, const PetscScalar array[])
   v->petscnative     = PETSC_TRUE;
   s->array           = (PetscScalar *)array;
   s->array_allocated = NULL;
-  if (array) v->offloadmask = PETSC_OFFLOAD_CPU;
+  if (array != NULL) v->offloadmask = PETSC_OFFLOAD_CPU;
 
   PetscCall(PetscLayoutSetUp(v->map));
   PetscCall(PetscObjectChangeTypeName((PetscObject)v, VECSEQ));

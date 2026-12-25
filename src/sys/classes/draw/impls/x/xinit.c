@@ -21,7 +21,7 @@ static PetscErrorCode PetscDrawXiOpenDisplay(PetscDraw_X *XiWin, const char disp
 {
   PetscFunctionBegin;
   XiWin->disp = XOpenDisplay(display);
-  if (!XiWin->disp) {
+  if (XiWin->disp == NULL) {
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to open display on %s\n\
     Make sure your COMPUTE NODES are authorized to connect \n\
     to this X server and either your DISPLAY variable\n\
@@ -40,9 +40,9 @@ static PetscErrorCode PetscDrawXiOpenDisplay(PetscDraw_X *XiWin, const char disp
 PetscErrorCode PetscDrawXiClose(PetscDraw_X *XiWin)
 {
   PetscFunctionBegin;
-  if (!XiWin) PetscFunctionReturn(PETSC_SUCCESS);
+  if (XiWin == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree(XiWin->font));
-  if (XiWin->disp) {
+  if (XiWin->disp != NULL) {
 #if PetscDefined(HAVE_SETJMP_H)
     jmp_buf                 jmpbuf;
     PetscXIOErrorHandlerFn *xioerrhdl;
@@ -78,7 +78,7 @@ static PetscErrorCode PetscDrawXiCreateGC(PetscDraw_X *XiWin, PetscDrawXiPixVal 
   gcvalues.foreground = fg;
   XiWin->gc.cur_pix   = fg;
   XiWin->gc.set       = XCreateGC(XiWin->disp, RootWindow(XiWin->disp, XiWin->screen), GCFunction | GCForeground, &gcvalues);
-  PetscCheck(XiWin->gc.set, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to create X graphics context");
+  PetscCheck(XiWin->gc.set != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to create X graphics context");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -183,9 +183,9 @@ static PetscErrorCode PetscDrawXiDisplayWindow(PetscDraw_X *XiWin, char *label, 
     XClassHint    class_hints;
     XTextProperty windowname, iconname;
 
-    if (label) XStringListToTextProperty(&label, 1, &windowname);
+    if (label != NULL) XStringListToTextProperty(&label, 1, &windowname);
     else XStringListToTextProperty(&label, 0, &windowname);
-    if (label) XStringListToTextProperty(&label, 1, &iconname);
+    if (label != NULL) XStringListToTextProperty(&label, 1, &iconname);
     else XStringListToTextProperty(&label, 0, &iconname);
 
     wm_hints.initial_state = NormalState;
@@ -285,9 +285,9 @@ PetscErrorCode PetscDrawXiGetGeometry(PetscDraw_X *XiWin, int *x, int *y, int *w
   } else if (XiWin->drw) {
     XGetGeometry(XiWin->disp, XiWin->drw, &root, &xx, &yy, &ww, &hh, &dummy, &dummy);
   }
-  if (x) *x = xx;
-  if (y) *y = yy;
-  if (w) *w = (int)ww;
-  if (h) *h = (int)hh;
+  if (x != NULL) *x = xx;
+  if (y != NULL) *y = yy;
+  if (w != NULL) *w = (int)ww;
+  if (h != NULL) *h = (int)hh;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

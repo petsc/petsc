@@ -243,7 +243,7 @@ static PetscErrorCode DMCreateInterpolation_Redundant(DM dmc, DM dmf, Mat *P, Ve
   for (i = rstart; i < rend; i++) PetscCall(MatSetValue(*P, i, i, 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(*P, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*P, MAT_FINAL_ASSEMBLY));
-  if (scale) PetscCall(DMCreateInterpolationScale(dmc, dmf, *P, scale));
+  if (scale != NULL) PetscCall(DMCreateInterpolationScale(dmc, dmf, *P, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -322,8 +322,8 @@ static PetscErrorCode DMRedundantGetSize_Redundant(DM dm, PetscInt *rank, PetscI
   DM_Redundant *red = (DM_Redundant *)dm->data;
 
   PetscFunctionBegin;
-  if (rank) *rank = red->rank;
-  if (N) *N = red->N;
+  if (rank != NULL) *rank = red->rank;
+  if (N != NULL) *N = red->N;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

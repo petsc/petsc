@@ -70,7 +70,7 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
       *p   = 0;
       rest = p + 1;
       pwde = getpwnam(name);
-      if (!pwde) PetscFunctionReturn(PETSC_SUCCESS);
+      if (pwde == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
       PetscCall(PetscStrncpy(tmppath, pwde->pw_dir, sizeof(tmppath)));
 #else

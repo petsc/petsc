@@ -315,7 +315,7 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
   PetscCall(DMGetCoordinateDM(dmda, &dmdaCoord));
   daCoord = NULL;
   PetscCall(DMGetCoordinates(dmda, &daCoord));
-  if (!daCoord) {
+  if (daCoord == NULL) {
     PetscCall(DMCreateGlobalVector(dmdaCoord, &daCoord));
     PetscCall(DMSetCoordinates(dmda, daCoord));
     PetscCall(VecDestroy(&daCoord));

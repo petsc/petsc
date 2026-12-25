@@ -24,7 +24,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   /* If no label is given, split all tensor cells */
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     IS              refineIS;
     const PetscInt *refineCells;
     PetscInt        pStart, pEnd, p, c;
@@ -32,7 +32,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
     PetscCall(DMLabelGetStratumIS(active, DM_ADAPT_REFINE, &refineIS));
     PetscCall(DMLabelGetStratumSize(active, DM_ADAPT_REFINE, &Nc));
-    if (refineIS) PetscCall(ISGetIndices(refineIS, &refineCells));
+    if (refineIS != NULL) PetscCall(ISGetIndices(refineIS, &refineCells));
     for (c = 0; c < Nc; ++c) {
       const PetscInt cell    = refineCells[c];
       PetscInt      *closure = NULL;
@@ -62,7 +62,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
     }
-    if (refineIS) PetscCall(ISRestoreIndices(refineIS, &refineCells));
+    if (refineIS != NULL) PetscCall(ISRestoreIndices(refineIS, &refineCells));
     PetscCall(ISDestroy(&refineIS));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
     for (p = pStart; p < pEnd; ++p) {
@@ -411,7 +411,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_BL(DMPlexTransform tr
   PetscFunctionBeginHot;
   *rnew = r;
   *onew = o;
-  if (tr->trType) {
+  if (tr->trType != NULL) {
     PetscInt rt;
 
     PetscCall(DMLabelGetValue(tr->trType, sp, &rt));
@@ -463,12 +463,12 @@ static PetscErrorCode DMPlexTransformCellTransform_BL(DMPlexTransform tr, DMPoly
   DMPlexRefine_BL *bl = (DMPlexRefine_BL *)tr->data;
 
   PetscFunctionBeginHot;
-  if (rt) *rt = -1;
-  if (tr->trType && p >= 0) {
+  if (rt != NULL) *rt = -1;
+  if (tr->trType != NULL && p >= 0) {
     PetscInt val;
 
     PetscCall(DMLabelGetValue(tr->trType, p, &val));
-    if (rt) *rt = val;
+    if (rt != NULL) *rt = val;
     if ((val != DM_POLYTOPE_POINT_PRISM_TENSOR + 1) && (val != DM_POLYTOPE_SEG_PRISM_TENSOR + 2) && (val != DM_POLYTOPE_TRI_PRISM_TENSOR + 3) && (val != DM_POLYTOPE_QUAD_PRISM_TENSOR + 4)) {
       PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -540,7 +540,7 @@ static PetscErrorCode DMPlexTransformView_BL(DMPlexTransform tr, PetscViewer vie
     const char       *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary Layer refinement %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary Layer refinement %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
   } else {

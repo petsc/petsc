@@ -15,7 +15,7 @@ PetscErrorCode PetscFreeSpaceGet(PetscInt n, PetscFreeSpaceList *list)
   a->total_array_size = 0;
   a->more_space       = NULL;
 
-  if (*list) {
+  if (*list != NULL) {
     (*list)->more_space = a;
     a->total_array_size = (*list)->total_array_size;
   }
@@ -30,7 +30,7 @@ PetscErrorCode PetscFreeSpaceContiguous(PetscFreeSpaceList *head, PetscInt *spac
   PetscFreeSpaceList a;
 
   PetscFunctionBegin;
-  while (*head) {
+  while (*head != NULL) {
     a = (*head)->more_space;
     PetscCall(PetscArraycpy(space, (*head)->array_head, (*head)->local_used));
     space = PetscSafePointerPlusOffset(space, (*head)->local_used);
@@ -69,7 +69,7 @@ PetscErrorCode PetscFreeSpaceContiguous_LU(PetscFreeSpaceList *head, PetscInt *s
   row     = 0;
   total   = 0;
   nnzL    = bdiag[0];
-  while (*head) {
+  while (*head != NULL) {
     total += (*head)->local_used;
     array = (*head)->array_head;
 
@@ -142,7 +142,7 @@ PetscErrorCode PetscFreeSpaceContiguous_Cholesky(PetscFreeSpaceList *head, Petsc
   PetscFunctionBegin;
   row   = 0;
   total = 0;
-  while (*head) {
+  while (*head != NULL) {
     total += (*head)->local_used;
     array = (*head)->array_head;
 
@@ -170,7 +170,7 @@ PetscErrorCode PetscFreeSpaceDestroy(PetscFreeSpaceList head)
   PetscFreeSpaceList a;
 
   PetscFunctionBegin;
-  while (head) {
+  while (head != NULL) {
     a = head->more_space;
     PetscCall(PetscFree((head)->array_head));
     PetscCall(PetscFree(head));

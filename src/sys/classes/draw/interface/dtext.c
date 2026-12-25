@@ -53,7 +53,7 @@ PetscErrorCode PetscDrawStringVertical(PetscDraw draw, PetscReal xl, PetscReal y
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscAssertPointer(text, 5);
 
-  if (draw->ops->stringvertical) PetscUseTypeMethod(draw, stringvertical, xl, yl, cl, text);
+  if (draw->ops->stringvertical != NULL) PetscUseTypeMethod(draw, stringvertical, xl, yl, cl, text);
   else {
     PetscCall(PetscDrawStringGetSize(draw, &tw, &th));
     for (int i = 0; (chr[0] = text[i]); i++) PetscCall(PetscDrawString(draw, xl, yl - th * ((PetscReal)i + 1), cl, chr));
@@ -127,7 +127,7 @@ PetscErrorCode PetscDrawStringBoxed(PetscDraw draw, PetscReal sxl, PetscReal syl
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscAssertPointer(text, 6);
 
-  if (draw->ops->boxedstring) {
+  if (draw->ops->boxedstring != NULL) {
     PetscUseTypeMethod(draw, boxedstring, sxl, syl, sc, bc, text, w, h);
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -144,8 +144,8 @@ PetscErrorCode PetscDrawStringBoxed(PetscDraw draw, PetscReal sxl, PetscReal syl
   left   = sxl - .5 * ((PetscReal)mlen + 2) * tw;
   right  = sxl + .5 * ((PetscReal)mlen + 2) * tw;
   bottom = syl - (1.0 + (PetscReal)cnt) * th;
-  if (w) *w = right - left;
-  if (h) *h = top - bottom;
+  if (w != NULL) *w = right - left;
+  if (h != NULL) *h = top - bottom;
 
   /* compute new bounding box */
   draw->boundbox_xl = PetscMin(draw->boundbox_xl, left);

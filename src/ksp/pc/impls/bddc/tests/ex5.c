@@ -71,11 +71,11 @@ int main(int argc, char **args)
     PetscCall(VecNorm(x, NORM_INFINITY, &error));
     PetscCheck(error < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Solution error after changing the coarse space: %g", (double)error);
     PetscCheck(bddc->coarse_size == counts[step], PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected coarse size: %" PetscInt_FMT, bddc->coarse_size);
-    participating = (PetscInt)!!bddc->coarse_ksp;
+    participating = (PetscInt)(bddc->coarse_ksp != NULL);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &participating, 1, MPIU_INT, MPI_SUM, PETSC_COMM_WORLD));
     if (step && participating != previous) changed = PETSC_TRUE;
     previous = participating;
-    if (bddc->coarse_ksp) {
+    if (bddc->coarse_ksp != NULL) {
       PetscCall(PetscObjectGetId((PetscObject)bddc->coarse_ksp, &id));
       PetscCheck(reset == PETSC_TRUE || !step || counts[step] != counts[step - 1] || id == previous_id, PETSC_COMM_SELF, PETSC_ERR_PLIB, "The coarse KSP was replaced despite unchanged participation");
       previous_id = id;

@@ -244,7 +244,7 @@ int main(int argc, char **args)
     if (run_type == 0) {
       PetscCall(DMGetStratumIS(dm, "boundary", 1, &is));
       PetscCall(DMCreateLabel(dm, "Faces"));
-      if (is) {
+      if (is != NULL) {
         PetscInt        d, f, Nf;
         const PetscInt *faces;
         PetscInt        csize;

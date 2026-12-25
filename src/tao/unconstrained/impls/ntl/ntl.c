@@ -53,7 +53,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
   PetscInt tr_reject;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by ntl algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by ntl algorithm\n"));
 
   PetscCall(KSPGetType(tao->ksp, &ksp_type));
   PetscCall(PetscStrcmp(ksp_type, KSPNASH, &is_nash));
@@ -224,7 +224,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
   /* Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
@@ -233,7 +233,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
     /* Compute the Hessian */
     if (needH) PetscCall(TaoComputeHessian(tao, tao->solution, tao->hessian, tao->hessian_pre));
 
-    if (tl->bfgs_pre) {
+    if (tl->bfgs_pre != NULL) {
       /* Update the limited memory preconditioner */
       PetscCall(MatLMVMUpdate(tl->M, tao->solution, tao->gradient));
       ++bfgsUpdates;
@@ -277,7 +277,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
 
     PetscCall(VecScale(tao->stepdirection, -1.0));
     PetscCall(KSPGetConvergedReason(tao->ksp, &ksp_reason));
-    if ((KSP_DIVERGED_INDEFINITE_PC == ksp_reason) && tl->bfgs_pre) {
+    if ((KSP_DIVERGED_INDEFINITE_PC == ksp_reason) && tl->bfgs_pre != NULL) {
       /* Preconditioner is numerically indefinite; reset the
          approximate if using BFGS preconditioning. */
       PetscCall(MatLMVMReset(tl->M, PETSC_FALSE));
@@ -419,7 +419,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
       if ((gdx >= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
         /* Newton step is not descent or direction produced infinity or NaN */
 
-        if (!tl->bfgs_pre) {
+        if (tl->bfgs_pre == NULL) {
           /* We don't have the bfgs matrix around and updated
              Must use gradient direction in this case */
           PetscCall(VecCopy(tao->gradient, tao->stepdirection));
@@ -485,7 +485,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
         case NTL_NEWTON:
           /* Failed to obtain acceptable iterate with Newton step */
 
-          if (tl->bfgs_pre) {
+          if (tl->bfgs_pre != NULL) {
             /* We don't have the bfgs matrix around and being updated
                Must use gradient direction in this case */
             PetscCall(VecCopy(tao->gradient, tao->stepdirection));
@@ -606,11 +606,11 @@ static PetscErrorCode TaoSetUp_NTL(Tao tao)
   TAO_NTL *tl = (TAO_NTL *)tao->data;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!tl->W) PetscCall(VecDuplicate(tao->solution, &tl->W));
-  if (!tl->Xold) PetscCall(VecDuplicate(tao->solution, &tl->Xold));
-  if (!tl->Gold) PetscCall(VecDuplicate(tao->solution, &tl->Gold));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tl->W == NULL) PetscCall(VecDuplicate(tao->solution, &tl->W));
+  if (tl->Xold == NULL) PetscCall(VecDuplicate(tao->solution, &tl->Xold));
+  if (tl->Gold == NULL) PetscCall(VecDuplicate(tao->solution, &tl->Gold));
   tl->bfgs_pre = NULL;
   tl->M        = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);

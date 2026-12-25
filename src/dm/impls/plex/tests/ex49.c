@@ -77,7 +77,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
     PetscCall(DMGetLabel(dm, "marker", &label));
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, NULL, NULL, NULL, NULL));
   }
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -93,9 +93,9 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
   ISLocalToGlobalMapping ltog;
 
   PetscFunctionBeginUser;
-  if (domain_name) PetscCall(DMGetLabel(dm, domain_name, &domain_label));
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "## %s: '%s' {%" PetscInt_FMT "}%s\n", height_name[height], domain_name ? domain_name : "default", label_value, domain_name && !domain_label ? " (null label)" : ""));
-  if (domain_name && !domain_label) PetscFunctionReturn(PETSC_SUCCESS);
+  if (domain_name != NULL) PetscCall(DMGetLabel(dm, domain_name, &domain_label));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "## %s: '%s' {%" PetscInt_FMT "}%s\n", height_name[height], domain_name != NULL ? domain_name : "default", label_value, domain_name != NULL && domain_label == NULL ? " (null label)" : ""));
+  if (domain_name != NULL && domain_label == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (user->closure_tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
   // Offsets for cell closures
   PetscCall(DMGetNumFields(dm, &Nf));
@@ -149,7 +149,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
     PetscBool          isDG = PETSC_FALSE;
 
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-    if (!cdm) {
+    if (cdm == NULL) {
       PetscCall(DMGetCoordinateDM(dm, &cdm));
       cname = "Coordinates";
       PetscCall(DMGetCoordinatesLocal(dm, &X));
@@ -159,7 +159,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(DMGetCellCoordinatesLocal(dm, &X));
     }
     if (isDG == PETSC_TRUE && height) PetscFunctionReturn(PETSC_SUCCESS);
-    if (domain_name) PetscCall(DMGetLabel(cdm, domain_name, &domain_label));
+    if (domain_name != NULL) PetscCall(DMGetLabel(cdm, domain_name, &domain_label));
     if (user->closure_tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
     PetscCall(DMPlexGetLocalOffsets(cdm, domain_label, label_value, height, 0, &Ncell, &Ncl, &Nc, &n, &offsets));
     PetscCall(DMGetCoordinateDim(dm, &cdim));

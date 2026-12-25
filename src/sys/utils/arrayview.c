@@ -31,7 +31,7 @@ PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt 
   MPI_Comm    comm;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   if (N) PetscAssertPointer(idx, 3);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
@@ -131,7 +131,7 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
   MPI_Comm    comm;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   if (N) PetscAssertPointer(idx, 3);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
@@ -239,7 +239,7 @@ PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscS
   MPI_Comm    comm;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   if (N) PetscAssertPointer(idx, 3);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
@@ -380,7 +380,7 @@ PetscErrorCode PetscIntCSRView(PetscInt N, const PetscInt ia[], const PetscInt j
 
   PetscFunctionBegin;
   PetscCheck(N >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of rows must be non-negative");
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_SELF;
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_SELF;
   if (N) {
     PetscAssertPointer(ia, 2);
     PetscCheck(!ia[0], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "First row offset must be zero, got %" PetscInt_FMT, ia[0]);

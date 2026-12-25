@@ -272,7 +272,7 @@ PetscErrorCode ex1_3(void)
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "c-rank%d.gp", rank));
     fp = fopen(name, "w");
-    PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+    PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
     PetscCall(DMSwarmGetLocalSize(dms, &npoints));
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));
@@ -462,7 +462,7 @@ PetscErrorCode ex1_4(void)
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "c-rank%d.gp", rank));
     fp = fopen(name, "w");
-    PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+    PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
     PetscCall(DMSwarmGetLocalSize(dms, &npoints));
     PetscCall(DMSwarmGetField(dms, "coorx", NULL, NULL, (void **)&array_x));
     PetscCall(DMSwarmGetField(dms, "coory", NULL, NULL, (void **)&array_y));

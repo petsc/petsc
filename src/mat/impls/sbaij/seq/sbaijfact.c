@@ -14,7 +14,7 @@ PetscErrorCode MatGetInertia_SeqSBAIJ(Mat F, PetscInt *nneg, PetscInt *nzero, Pe
 
   nneg_tmp = 0;
   npos_tmp = 0;
-  if (fi) {
+  if (fi != NULL) {
     for (i = 0; i < mbs; i++) {
       if (PetscRealPart(dd[*fi]) > 0.0) npos_tmp++;
       else if (PetscRealPart(dd[*fi]) < 0.0) nneg_tmp++;
@@ -26,9 +26,9 @@ PetscErrorCode MatGetInertia_SeqSBAIJ(Mat F, PetscInt *nneg, PetscInt *nzero, Pe
       else if (PetscRealPart(dd[fact->i[i]]) < 0.0) nneg_tmp++;
     }
   }
-  if (nneg) *nneg = nneg_tmp;
-  if (npos) *npos = npos_tmp;
-  if (nzero) *nzero = mbs - nneg_tmp - npos_tmp;
+  if (nneg != NULL) *nneg = nneg_tmp;
+  if (npos != NULL) *npos = npos_tmp;
+  if (nzero != NULL) *nzero = mbs - nneg_tmp - npos_tmp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

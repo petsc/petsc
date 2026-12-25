@@ -29,7 +29,7 @@ static PetscErrorCode PetscConvEstComputeErrorTS_Private(PetscConvEst ce, PetscI
 
   PetscFunctionBegin;
   PetscCall(TSGetComputeExactError(ts, &exactError));
-  if (exactError) {
+  if (exactError != NULL) {
     Vec      e;
     PetscInt f;
 
@@ -185,9 +185,9 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
       PetscCall(DMTSGetIFunctionLocal(dm[r - 1], &ifunc, &fctx));
       PetscCall(DMTSGetIJacobianLocal(dm[r - 1], &ijac, &jctx));
       PetscCall(DMTSGetRHSFunctionLocal(dm[r - 1], &rhsfunc, &rctx));
-      if (ifunc) PetscCall(DMTSSetIFunctionLocal(dm[r], ifunc, fctx));
-      if (ijac) PetscCall(DMTSSetIJacobianLocal(dm[r], ijac, jctx));
-      if (rhsfunc) PetscCall(DMTSSetRHSFunctionLocal(dm[r], rhsfunc, rctx));
+      if (ifunc != NULL) PetscCall(DMTSSetIFunctionLocal(dm[r], ifunc, fctx));
+      if (ijac != NULL) PetscCall(DMTSSetIJacobianLocal(dm[r], ijac, jctx));
+      if (rhsfunc != NULL) PetscCall(DMTSSetRHSFunctionLocal(dm[r], rhsfunc, rctx));
     }
     PetscCall(TSSetTime(ts, 0.0));
     PetscCall(TSSetStepNumber(ts, 0));
@@ -261,9 +261,9 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
   }
   PetscCall(TSSetDM(ts, ce->idm));
   PetscCall(DMTSSetBoundaryLocal(ce->idm, DMPlexTSComputeBoundary, ctx));
-  if (ifunc) PetscCall(DMTSSetIFunctionLocal(ce->idm, ifunc, fctx));
-  if (ijac) PetscCall(DMTSSetIJacobianLocal(ce->idm, ijac, jctx));
-  if (rhsfunc) PetscCall(DMTSSetRHSFunctionLocal(ce->idm, rhsfunc, rctx));
+  if (ifunc != NULL) PetscCall(DMTSSetIFunctionLocal(ce->idm, ifunc, fctx));
+  if (ijac != NULL) PetscCall(DMTSSetIJacobianLocal(ce->idm, ijac, jctx));
+  if (rhsfunc != NULL) PetscCall(DMTSSetRHSFunctionLocal(ce->idm, rhsfunc, rctx));
   PetscCall(TSSetConvergedReason(ts, TS_CONVERGED_ITERATING));
   PetscCall(TSSetTime(ts, 0.0));
   PetscCall(TSSetStepNumber(ts, 0));

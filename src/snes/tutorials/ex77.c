@@ -275,7 +275,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMGetLabel(*dm, "boundary", &label));
     PetscCall(DMPlexMarkBoundaryFaces(*dm, 1, label));
     PetscCall(DMGetStratumIS(*dm, "boundary", 1, &is));
-    if (is) {
+    if (is != NULL) {
       PetscReal faceCoord;
 
       PetscCall(ISGetLocalSize(is, &Nf));
@@ -374,7 +374,7 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscInt NfAux, PetscFE feAux[], AppCtx 
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
-  if (!feAux) PetscFunctionReturn(PETSC_SUCCESS);
+  if (feAux == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMClone(dm, &dmAux));
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   for (PetscInt f = 0; f < NfAux; ++f) PetscCall(DMSetField(dmAux, f, NULL, (PetscObject)feAux[f]));
@@ -417,7 +417,7 @@ PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, dim, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(SetupAuxDM(cdm, 2, feAux, user));
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));

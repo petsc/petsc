@@ -256,7 +256,7 @@ PetscErrorCode Device<T>::finalize_() noexcept
   defaultDeviceSet_ = PETSC_FALSE;
   if (PetscUnlikely(!initialized_)) PetscFunctionReturn(PETSC_SUCCESS);
   for (auto &&device : devices_) {
-    if (device) PetscCall(device->shutdown());
+    if (device != nullptr) PetscCall(device->shutdown());
     device.reset();
   }
   initialized_ = false;
@@ -285,7 +285,7 @@ PetscErrorCode Device<T>::select_device_petsc_decide_(MPI_Comm comm, PetscInt nd
     char *pytorch_exists = (char *)getenv("TORCHELASTIC_RUN_ID");
     char *pytorch_rank   = (char *)getenv("LOCAL_RANK");
 
-    if (pytorch_exists && pytorch_rank) {
+    if (pytorch_exists != nullptr && pytorch_rank != nullptr) {
       char *endptr;
 
       *initId = (int)strtol(pytorch_rank, &endptr, 10);
@@ -577,7 +577,7 @@ PetscErrorCode Device<T>::init_device_id_(PetscInt *inid) const noexcept
     PetscCheck(id >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported %s device selection strategy %" PetscInt_FMT "; pass " PetscStringize(PETSC_DECIDE) " to have PETSc decide", cupmName(), *inid);
   }
   PetscAssert(static_cast<decltype(devices_.size())>(id) < devices_.size(), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Only supports %zu number of devices but trying to get device with id %d", devices_.size(), id);
-  if (!devices_[id]) devices_[id] = util::make_unique<DeviceInternal>(id);
+  if (devices_[id] == nullptr) devices_[id] = util::make_unique<DeviceInternal>(id);
   PetscAssert(id == devices_[id]->id(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry %d contains device with mismatching id %d", id, devices_[id]->id());
   PetscCall(devices_[id]->initialize());
   *inid        = id;

@@ -19,11 +19,11 @@ PetscErrorCode VecTaggerGetSubs_AndOr(VecTagger tagger, PetscInt *nsubs, VecTagg
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (nsubs) {
+  if (nsubs != NULL) {
     PetscAssertPointer(nsubs, 2);
     *nsubs = andOr->nsubs;
   }
-  if (subs) {
+  if (subs != NULL) {
     PetscAssertPointer(subs, 3);
     *subs = andOr->subs;
   }
@@ -37,15 +37,15 @@ PetscErrorCode VecTaggerSetSubs_AndOr(VecTagger tagger, PetscInt nsubs, VecTagge
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
-  if (subs) PetscAssertPointer(subs, 3);
+  if (subs != NULL) PetscAssertPointer(subs, 3);
   if (nsubs == andOr->nsubs && subs == andOr->subs && mode != PETSC_COPY_VALUES) PetscFunctionReturn(PETSC_SUCCESS);
-  if (subs) {
+  if (subs != NULL) {
     for (i = 0; i < nsubs; i++) PetscCall(PetscObjectReference((PetscObject)subs[i]));
   }
   for (i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
   if (andOr->mode == PETSC_OWN_POINTER && andOr->subs != subs) PetscCall(PetscFree(andOr->subs));
   andOr->nsubs = nsubs;
-  if (subs) {
+  if (subs != NULL) {
     if (mode == PETSC_COPY_VALUES) {
       andOr->mode = PETSC_OWN_POINTER;
       PetscCall(PetscMalloc1(nsubs, &andOr->subs));

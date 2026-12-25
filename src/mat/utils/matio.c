@@ -13,7 +13,7 @@ PetscErrorCode MatView_Binary_BlockSizes(Mat mat, PetscViewer viewer)
   PetscCall(MatGetBlockSizes(mat, &rbs, &cbs));
   PetscCall(PetscViewerBinaryGetInfoPointer(viewer, &info));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
-  if (rank == 0 && info) {
+  if (rank == 0 && info != NULL) {
     if (rbs != cbs) PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-matload_block_size %" PetscInt_FMT ",%" PetscInt_FMT "\n", rbs, cbs));
     else PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-matload_block_size %" PetscInt_FMT "\n", rbs));
   }

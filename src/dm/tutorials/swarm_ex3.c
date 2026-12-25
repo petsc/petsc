@@ -108,7 +108,7 @@ PetscErrorCode SwarmViewGP(DM dms, const char prefix[])
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "%s-rank%d.gp", prefix, rank));
   fp = fopen(name, "w");
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file %s", name);
   PetscCall(DMSwarmGetLocalSize(dms, &npoints));
   PetscCall(DMSwarmGetField(dms, DMSwarmPICField_coor, &bs, NULL, (void **)&array));
   PetscCall(DMSwarmGetField(dms, "itag", NULL, NULL, (void **)&iarray));

@@ -212,9 +212,9 @@ static PetscErrorCode ISFindRun_Private(const PetscInt indices[], PetscInt len, 
     ++l;
     ++o;
   }
-  if (runLen) *runLen = l;
-  if (step) *step = s;
-  if (val) *val = indices[off];
+  if (runLen != NULL) *runLen = l;
+  if (step != NULL) *step = s;
+  if (val != NULL) *val = indices[off];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

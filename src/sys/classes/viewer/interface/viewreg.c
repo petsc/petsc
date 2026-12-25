@@ -28,7 +28,7 @@ struct _n_PetscOptionsHelpPrinted {
 PetscErrorCode PetscOptionsHelpPrintedDestroy(PetscOptionsHelpPrinted *hp)
 {
   PetscFunctionBegin;
-  if (!*hp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*hp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   kh_destroy(HTPrinted, (*hp)->printed);
   PetscCall(PetscSegBufferDestroy(&(*hp)->strings));
   PetscCall(PetscFree(*hp));
@@ -189,8 +189,8 @@ static PetscErrorCode PetscOptionsCreateViewers_Single(MPI_Comm comm, const char
   PetscFunctionBegin;
   PetscCall(PetscStrlen(value, &viewer_string_length));
   if (!viewer_string_length) {
-    if (format) *format = PETSC_VIEWER_DEFAULT;
-    if (viewer) {
+    if (format != NULL) *format = PETSC_VIEWER_DEFAULT;
+    if (viewer != NULL) {
       PetscCall(PetscViewerASCIIGetStdout(comm, viewer));
       PetscCall(PetscObjectReference((PetscObject)*viewer));
     }
@@ -199,82 +199,82 @@ static PetscErrorCode PetscOptionsCreateViewers_Single(MPI_Comm comm, const char
 
   PetscCall(PetscStrallocpy(value, &loc0_vtype));
   PetscCall(PetscStrchr(loc0_vtype, ':', &loc1_fname));
-  if (loc1_fname) {
+  if (loc1_fname != NULL) {
     PetscBool is_daos;
     *loc1_fname++ = 0;
     // When using DAOS, the filename will have the form "daos:/path/to/file.h5", so capture the rest of it.
     PetscCall(PetscStrncmp(loc1_fname, "daos:", 5, &is_daos));
     PetscCall(PetscStrchr(loc1_fname + (is_daos == PETSC_TRUE ? 5 : 0), ':', &loc2_fmt));
   }
-  if (loc2_fmt) {
+  if (loc2_fmt != NULL) {
     *loc2_fmt++ = 0;
     PetscCall(PetscStrchr(loc2_fmt, ':', &loc3_fmode));
   }
-  if (loc3_fmode) *loc3_fmode++ = 0;
+  if (loc3_fmode != NULL) *loc3_fmode++ = 0;
   PetscCall(PetscStrendswithwhich(*loc0_vtype ? loc0_vtype : "ascii", viewers, &cnt));
   PetscCheck(cnt <= (PetscInt)sizeof(viewers) - 1, comm, PETSC_ERR_ARG_OUTOFRANGE, "Unknown viewer type: %s", loc0_vtype);
-  if (viewer) {
-    if (!loc1_fname) {
+  if (viewer != NULL) {
+    if (loc1_fname == NULL) {
       switch (cnt) {
       case 0:
         PetscCall(PetscViewerASCIIGetStdout(comm, viewer));
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
       case 1:
-        if (!(*viewer = PETSC_VIEWER_BINARY_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_BINARY_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
       case 2:
-        if (!(*viewer = PETSC_VIEWER_DRAW_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_DRAW_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #if PetscDefined(USE_SOCKET_VIEWER)
       case 3:
-        if (!(*viewer = PETSC_VIEWER_SOCKET_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_SOCKET_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #endif
 #if PetscDefined(HAVE_MATLAB)
       case 4:
-        if (!(*viewer = PETSC_VIEWER_MATLAB_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_MATLAB_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #endif
 #if PetscDefined(HAVE_SAWS)
       case 5:
-        if (!(*viewer = PETSC_VIEWER_SAWS_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_SAWS_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #endif
 #if PetscDefined(HAVE_HDF5)
       case 7:
-        if (!(*viewer = PETSC_VIEWER_HDF5_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_HDF5_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #endif
       case 8:
-        if (!(*viewer = PETSC_VIEWER_GLVIS_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_GLVIS_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #if PetscDefined(HAVE_EXODUSII)
       case 9:
-        if (!(*viewer = PETSC_VIEWER_EXODUSII_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_EXODUSII_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
 #endif
       case 10:
-        if (!(*viewer = PETSC_VIEWER_PYTHON_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_PYTHON_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
       case 11:
-        if (!(*viewer = PETSC_VIEWER_PYVISTA_(comm))) PetscCall(PETSC_ERR_PLIB);
+        if ((*viewer = PETSC_VIEWER_PYVISTA_(comm)) == NULL) PetscCall(PETSC_ERR_PLIB);
         PetscCall(PetscObjectReference((PetscObject)*viewer));
         break;
       default:
         SETERRQ(comm, PETSC_ERR_SUP, "Unsupported viewer %s", loc0_vtype);
       }
     } else {
-      if (loc2_fmt && !*loc1_fname && (cnt == 0)) { /* ASCII format without file name */
+      if (loc2_fmt != NULL && !*loc1_fname && (cnt == 0)) { /* ASCII format without file name */
         PetscCall(PetscViewerASCIIGetStdout(comm, viewer));
         PetscCall(PetscObjectReference((PetscObject)*viewer));
       } else {
@@ -284,11 +284,11 @@ static PetscErrorCode PetscOptionsCreateViewers_Single(MPI_Comm comm, const char
         PetscCall(PetscViewerCreate(comm, viewer));
         PetscCall(PetscViewerSetType(*viewer, *loc0_vtype ? loc0_vtype : "ascii"));
         fmode = FILE_MODE_WRITE;
-        if (loc3_fmode && *loc3_fmode) { /* Has non-empty file mode ("write" or "append") */
+        if (loc3_fmode != NULL && *loc3_fmode) { /* Has non-empty file mode ("write" or "append") */
           PetscCall(PetscEnumFind(PetscFileModes, loc3_fmode, (PetscEnum *)&fmode, &flag));
           PetscCheck(flag == PETSC_TRUE, comm, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown file mode: %s", loc3_fmode);
         }
-        if (loc2_fmt) {
+        if (loc2_fmt != NULL) {
           PetscBool tk, im;
           PetscCall(PetscStrcmp(loc1_fname, "tikz", &tk));
           PetscCall(PetscStrcmp(loc1_fname, "image", &im));
@@ -304,15 +304,15 @@ static PetscErrorCode PetscOptionsCreateViewers_Single(MPI_Comm comm, const char
       }
     }
   }
-  if (viewer) PetscCall(PetscViewerSetUp(*viewer));
-  if (loc2_fmt && *loc2_fmt) {
+  if (viewer != NULL) PetscCall(PetscViewerSetUp(*viewer));
+  if (loc2_fmt != NULL && *loc2_fmt) {
     PetscViewerFormat tfmt;
     PetscBool         flag;
 
     PetscCall(PetscEnumFind(PetscViewerFormats, loc2_fmt, (PetscEnum *)&tfmt, &flag));
-    if (format) *format = tfmt;
+    if (format != NULL) *format = tfmt;
     PetscCheck(flag == PETSC_TRUE, comm, PETSC_ERR_SUP, "Unknown viewer format %s", loc2_fmt);
-  } else if (viewer && (cnt == 6) && format) { /* Get format from VTK viewer */
+  } else if (viewer != NULL && (cnt == 6) && format != NULL) { /* Get format from VTK viewer */
     PetscCall(PetscViewerGetFormat(*viewer, format));
   }
   PetscCall(PetscFree(loc0_vtype));
@@ -332,7 +332,7 @@ static PetscErrorCode PetscOptionsCreateViewers_Internal(MPI_Comm comm, PetscOpt
   PetscCheck(n_max >= 0, comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid size %" PetscInt_FMT " of passed arrays", *n_max_p);
   *n_max_p = 0;
 
-  if (set) *set = PETSC_FALSE;
+  if (set != NULL) *set = PETSC_FALSE;
   PetscCall(PetscOptionsGetCreateViewerOff(&flag));
   if (flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -343,26 +343,26 @@ static PetscErrorCode PetscOptionsCreateViewers_Internal(MPI_Comm comm, PetscOpt
   if (hashelp == PETSC_TRUE) {
     PetscBool found;
 
-    if (!PetscOptionsHelpPrintedSingleton) PetscCall(PetscOptionsHelpPrintedCreate(&PetscOptionsHelpPrintedSingleton));
+    if (PetscOptionsHelpPrintedSingleton == NULL) PetscCall(PetscOptionsHelpPrintedCreate(&PetscOptionsHelpPrintedSingleton));
     PetscCall(PetscOptionsHelpPrintedCheck(PetscOptionsHelpPrintedSingleton, pre, name, &found));
-    if (found == PETSC_FALSE && viewer) {
-      PetscCall((*PetscHelpPrintf)(comm, "----------------------------------------\nViewer (-%s%s) options:\n", pre ? pre : "", name + 1));
-      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s ascii[:[filename][:[format][:filemode]]]: %s (%s)\n", pre ? pre : "", name + 1, "Prints object to stdout or ASCII file", func_name));
-      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s binary[:[filename][:[format][:filemode]]]: %s (%s)\n", pre ? pre : "", name + 1, "Saves object to a binary file", func_name));
-      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s draw[:[drawtype][:filename|format]] %s (%s)\n", pre ? pre : "", name + 1, "Draws object", func_name));
-      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s socket[:port]: %s (%s)\n", pre ? pre : "", name + 1, "Pushes object to a Unix socket", func_name));
-      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s saws[:communicatorname]: %s (%s)\n", pre ? pre : "", name + 1, "Publishes object to SAWs", func_name));
-      if (allow_multiple == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(comm, "  -%s%s v1[,v2,...]: %s (%s)\n", pre ? pre : "", name + 1, "Multiple viewers", func_name));
+    if (found == PETSC_FALSE && viewer != NULL) {
+      PetscCall((*PetscHelpPrintf)(comm, "----------------------------------------\nViewer (-%s%s) options:\n", pre != NULL ? pre : "", name + 1));
+      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s ascii[:[filename][:[format][:filemode]]]: %s (%s)\n", pre != NULL ? pre : "", name + 1, "Prints object to stdout or ASCII file", func_name));
+      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s binary[:[filename][:[format][:filemode]]]: %s (%s)\n", pre != NULL ? pre : "", name + 1, "Saves object to a binary file", func_name));
+      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s draw[:[drawtype][:filename|format]] %s (%s)\n", pre != NULL ? pre : "", name + 1, "Draws object", func_name));
+      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s socket[:port]: %s (%s)\n", pre != NULL ? pre : "", name + 1, "Pushes object to a Unix socket", func_name));
+      PetscCall((*PetscHelpPrintf)(comm, "  -%s%s saws[:communicatorname]: %s (%s)\n", pre != NULL ? pre : "", name + 1, "Publishes object to SAWs", func_name));
+      if (allow_multiple == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(comm, "  -%s%s v1[,v2,...]: %s (%s)\n", pre != NULL ? pre : "", name + 1, "Multiple viewers", func_name));
     }
   }
 
   PetscCall(PetscOptionsFindPair(options, pre, name, &value, &flag));
   if (flag == PETSC_TRUE) {
-    if (set) *set = PETSC_TRUE;
-    if (!value) {
+    if (set != NULL) *set = PETSC_TRUE;
+    if (value == NULL) {
       PetscCheck(n_max > 0, comm, PETSC_ERR_ARG_SIZ, "More viewers (1) than max available (0)");
-      if (format) *format = PETSC_VIEWER_DEFAULT;
-      if (viewer) {
+      if (format != NULL) *format = PETSC_VIEWER_DEFAULT;
+      if (viewer != NULL) {
         PetscCall(PetscViewerASCIIGetStdout(comm, viewer));
         PetscCall(PetscObjectReference((PetscObject)*viewer));
       }
@@ -385,19 +385,19 @@ static PetscErrorCode PetscOptionsCreateViewers_Internal(MPI_Comm comm, PetscOpt
         PetscCheck(n < n_max, comm, PETSC_ERR_PLIB, "More viewers than max available (%" PetscInt_FMT ")", n_max);
 
         PetscCall(PetscStrchr(this_viewer_string, ',', &comma_separator));
-        if (comma_separator) {
+        if (comma_separator != NULL) {
           PetscCheck(allow_multiple == PETSC_TRUE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Trying to pass multiple viewers to %s: only one allowed.  Use PetscOptionsCreateViewers() instead", func_name);
           *comma_separator   = 0;
           next_viewer_string = comma_separator + 1;
         }
         this_viewer = PetscSafePointerPlusOffset(viewer, n);
-        if (this_viewer) *this_viewer = NULL;
+        if (this_viewer != NULL) *this_viewer = NULL;
         this_viewer_format = PetscSafePointerPlusOffset(format, n);
-        if (this_viewer_format) *this_viewer_format = PETSC_VIEWER_DEFAULT;
+        if (this_viewer_format != NULL) *this_viewer_format = PETSC_VIEWER_DEFAULT;
         PetscCall(PetscOptionsCreateViewers_Single(comm, this_viewer_string, this_viewer, this_viewer_format));
         this_viewer_string = next_viewer_string;
         (*n_max_p)++;
-      } while (this_viewer_string);
+      } while (this_viewer_string != NULL);
       PetscCall(PetscFree(loc0_viewer_string));
     }
   }
@@ -478,11 +478,11 @@ PetscErrorCode PetscOptionsCreateViewer(MPI_Comm comm, PetscOptions options, con
   PetscBool set_internal;
 
   PetscFunctionBegin;
-  if (viewer) *viewer = NULL;
-  if (format) *format = PETSC_VIEWER_DEFAULT;
+  if (viewer != NULL) *viewer = NULL;
+  if (format != NULL) *format = PETSC_VIEWER_DEFAULT;
   PetscCall(PetscOptionsCreateViewers_Internal(comm, options, prefix, name, &n_max, viewer, format, &set_internal, PETSC_FUNCTION_NAME, PETSC_FALSE));
   if (set_internal == PETSC_TRUE) PetscAssert(n_max == 1, comm, PETSC_ERR_PLIB, "Unexpected: %" PetscInt_FMT " != 1 viewers set", n_max);
-  if (set) *set = set_internal;
+  if (set != NULL) *set = set_internal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -587,7 +587,7 @@ PetscErrorCode PetscViewerSetType(PetscViewer viewer, PetscViewerType type)
   PetscCall(PetscMemzero(viewer->ops, sizeof(struct _PetscViewerOps)));
 
   PetscCall(PetscFunctionListFind(PetscViewerList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscViewer type given: %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscViewer type given: %s", type);
 
   PetscCall(PetscObjectChangeTypeName((PetscObject)viewer, type));
   PetscCall((*r)(viewer));
@@ -655,12 +655,12 @@ PetscErrorCode PetscViewerSetFromOptions(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
 
-  if (!PetscViewerList) PetscCall(PetscViewerRegisterAll());
+  if (PetscViewerList == NULL) PetscCall(PetscViewerRegisterAll());
   PetscObjectOptionsBegin((PetscObject)viewer);
-  PetscCall(PetscOptionsFList("-viewer_type", "Type of PetscViewer", "None", PetscViewerList, (char *)(((PetscObject)viewer)->type_name ? ((PetscObject)viewer)->type_name : PETSCVIEWERASCII), vtype, sizeof(vtype), &flg));
+  PetscCall(PetscOptionsFList("-viewer_type", "Type of PetscViewer", "None", PetscViewerList, (char *)(((PetscObject)viewer)->type_name != NULL ? ((PetscObject)viewer)->type_name : PETSCVIEWERASCII), vtype, sizeof(vtype), &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscViewerSetType(viewer, vtype));
   /* type has not been set? */
-  if (!((PetscObject)viewer)->type_name) PetscCall(PetscViewerSetType(viewer, PETSCVIEWERASCII));
+  if (((PetscObject)viewer)->type_name == NULL) PetscCall(PetscViewerSetType(viewer, PETSCVIEWERASCII));
   PetscTryTypeMethod(viewer, setfromoptions, PetscOptionsObject);
 
   /* process any options handlers added with PetscObjectAddOptionsHandler() */

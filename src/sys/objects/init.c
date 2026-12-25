@@ -104,7 +104,7 @@ static PetscErrorCode PetscOpenHistoryFile(const char filename[], FILE **fd)
     PetscCall(PetscGetDate(date, 64));
     PetscCall(PetscGetVersion(version, 256));
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
-    if (filename) PetscCall(PetscFixFilename(filename, fname));
+    if (filename != NULL) PetscCall(PetscFixFilename(filename, fname));
     else {
       PetscCall(PetscGetHomeDirectory(pfile, sizeof(pfile)));
       PetscCall(PetscStrlcat(pfile, "/.petschistory", sizeof(pfile)));
@@ -112,7 +112,7 @@ static PetscErrorCode PetscOpenHistoryFile(const char filename[], FILE **fd)
     }
 
     *fd = fopen(fname, "a");
-    PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
+    PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file: %s", fname);
 
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, *fd, "----------------------------------------\n"));
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, *fd, "%s %s\n", version, date));
@@ -323,7 +323,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   /* in "-help mansec" mode the list of options common to all PETSc programs, and the separator that
      precedes it, are suppressed; the example description and the version banner are still printed */
   PetscCall(PetscOptionsHelpManSecs_Internal(NULL, &nHelpManSecs, NULL));
-  if (help && hasHelp == PETSC_TRUE) {
+  if (help != NULL && hasHelp == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s", help));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "----------------------------------------\n"));
   }
@@ -336,7 +336,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     /*
        Print "higher-level" package version message
     */
-    if (PetscExternalVersionFunction) PetscCall((*PetscExternalVersionFunction)(PETSC_COMM_WORLD));
+    if (PetscExternalVersionFunction != NULL) PetscCall((*PetscExternalVersionFunction)(PETSC_COMM_WORLD));
 
     PetscCall(PetscGetVersion(version, 256));
     if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "%s\n", version));
@@ -355,7 +355,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   if (hasHelp == PETSC_TRUE) {
     PetscBool hasHelpIntro;
 
-    if (PetscExternalHelpFunction) PetscCall((*PetscExternalHelpFunction)(PETSC_COMM_WORLD));
+    if (PetscExternalHelpFunction != NULL) PetscCall((*PetscExternalHelpFunction)(PETSC_COMM_WORLD));
     PetscCall(PetscOptionsHasHelpIntro_Internal(NULL, &hasHelpIntro));
     if (hasHelpIntro == PETSC_TRUE) {
       PetscCall(PetscOptionsDestroyDefault());
@@ -527,7 +527,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       char     *tau_exec_path       = getenv("TAU_EXEC_PATH");
       PetscBool start_log_perfstubs = (tau_exec_path != NULL) ? PETSC_TRUE : PETSC_FALSE;
 
-      if (tau_exec_path && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected tau_exec path %s\n", tau_exec_path));
+      if (tau_exec_path != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected tau_exec path %s\n", tau_exec_path));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_perfstubs", &start_log_perfstubs, NULL));
       if (start_log_perfstubs == PETSC_TRUE) PetscCall(PetscLogPerfstubsBegin());
     }
@@ -536,8 +536,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       char     *nvprof_id                 = getenv("NVPROF_ID");
       PetscBool start_log_nvtx            = ((nsys_profiling_session_id != NULL) || (nvprof_id != NULL)) ? PETSC_TRUE : PETSC_FALSE;
 
-      if (nsys_profiling_session_id && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nsys profiling session id %s\n", nsys_profiling_session_id));
-      if (nvprof_id && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nvprof session id %s\n", nvprof_id));
+      if (nsys_profiling_session_id != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nsys profiling session id %s\n", nsys_profiling_session_id));
+      if (nvprof_id != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nvprof session id %s\n", nvprof_id));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_nvtx", &start_log_nvtx, NULL));
       if (start_log_nvtx == PETSC_TRUE) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERNVTX));
     }
@@ -546,8 +546,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       char     *rocprof_marker_trace = getenv("ROCPROF_MARKER_API_TRACE");
       PetscBool start_log_roctx      = ((rocprof_roctx_trace != NULL) || (rocprof_marker_trace != NULL)) ? PETSC_TRUE : PETSC_FALSE;
 
-      if (rocprof_roctx_trace && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv2 profiling session\n"));
-      if (rocprof_marker_trace && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv3 profiling session\n"));
+      if (rocprof_roctx_trace != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv2 profiling session\n"));
+      if (rocprof_marker_trace != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv3 profiling session\n"));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_roctx", &start_log_roctx, NULL));
       if (start_log_roctx == PETSC_TRUE) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERROCTX));
     }
@@ -563,7 +563,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
         PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN, "%s.%d", mname, rank));
         PetscCall(PetscFixFilename(name, fname));
         file = fopen(fname, "w");
-        PetscCheck(file, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open trace file: %s", fname);
+        PetscCheck(file != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open trace file: %s", fname);
       } else file = PETSC_STDOUT;
       PetscCall(PetscLogTraceBegin(file));
     }

@@ -56,7 +56,7 @@ PetscErrorCode DMSetUpGLVisViewer_Plex(PetscObject odm, PetscViewer viewer)
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(PetscObjectQuery((PetscObject)dm, "_glvis_plex_gnum", (PetscObject *)&globalNum));
-  if (!globalNum) {
+  if (globalNum == NULL) {
     PetscCall(DMPlexCreateCellNumbering(dm, PETSC_TRUE, &globalNum));
     PetscCall(PetscObjectCompose((PetscObject)dm, "_glvis_plex_gnum", (PetscObject)globalNum));
     PetscCall(PetscObjectDereference((PetscObject)globalNum));
@@ -92,7 +92,7 @@ PetscErrorCode DMSetUpGLVisViewer_Plex(PetscObject odm, PetscViewer viewer)
   PetscCall(PetscNew(&ctx));
   PetscCall(PetscCalloc1(maxfields, &ctx->scctx));
   PetscCall(DMGetDS(dm, &ds));
-  if (ds) {
+  if (ds != NULL) {
     for (f = 0; f < nfields; f++) {
       const char *fname;
       char        name[256];
@@ -107,7 +107,7 @@ PetscErrorCode DMSetUpGLVisViewer_Plex(PetscObject odm, PetscViewer viewer)
         PetscCall(PetscSNPrintf(name, 256, "Field%" PetscInt_FMT, f));
       }
       PetscCall(PetscDSGetDiscretization(ds, f, &disc));
-      if (disc) {
+      if (disc != NULL) {
         PetscClassId id;
         PetscInt     Nc;
         char         fec[64];
@@ -254,7 +254,7 @@ static PetscErrorCode DMPlexGetPointMFEMCellID_Internal(DM dm, DMLabel label, Pe
   PetscCall(DMPlexGetConeSize(dm, p, &csize));
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMGetDimension(dm, &dim));
-  if (label) {
+  if (label != NULL) {
     PetscCall(DMLabelGetValue(label, p, mid));
     *mid = *mid - minl + 1; /* MFEM does not like negative markers */
   } else *mid = 1;
@@ -279,7 +279,7 @@ static PetscErrorCode DMPlexGetPointMFEMVertexIDs_Internal(DM dm, PetscInt p, Pe
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(DMGetDimension(dm, &dim));
   sdim = dim;
-  if (csec) {
+  if (csec != NULL) {
     PetscInt sStart, sEnd;
 
     PetscCall(DMGetCoordinateDim(dm, &sdim));
@@ -474,7 +474,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
   /* get container: determines if a process visualizes is portion of the data or not */
   PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
-  PetscCheck(glvis_container, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis container");
+  PetscCheck(glvis_container != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing GLVis container");
   {
     PetscViewerGLVisInfo glvis_info;
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
@@ -485,7 +485,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   /* Users can attach a coordinate vector to the DM in case they have a higher-order mesh */
   PetscCall(PetscObjectQuery((PetscObject)dm, "_glvis_mesh_coords", (PetscObject *)&hovec));
   PetscCall(PetscObjectReference((PetscObject)hovec));
-  if (!hovec) {
+  if (hovec == NULL) {
     DM           cdm;
     PetscFE      disc;
     PetscClassId classid;
@@ -539,7 +539,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscCall(DMGetCoordinateSection(dm, &coordSection));
   PetscCall(DMGetCoordinateDim(dm, &sdim));
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
-  PetscCheck(coordinates || hovec, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing local coordinates vector");
+  PetscCheck(coordinates != NULL || hovec != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing local coordinates vector");
 
   /*
      a couple of sections of the mesh specification are disabled
@@ -585,7 +585,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     PetscBool       ovl = PETSC_FALSE;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "_glvis_plex_gnum", (PetscObject *)&globalNum));
-    if (!globalNum) {
+    if (globalNum == NULL) {
       if (view_ovl == PETSC_TRUE) {
         PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), cEnd - cStart, 0, 1, &globalNum));
       } else {
@@ -617,7 +617,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   parentSection = NULL;
   if (enable_ncmesh == PETSC_TRUE) {
     PetscCall(DMPlexGetTree(dm, &parentSection, NULL, NULL, NULL, NULL));
-    enable_ncmesh = (PetscBool)(enable_ncmesh == PETSC_TRUE && parentSection);
+    enable_ncmesh = (PetscBool)(enable_ncmesh == PETSC_TRUE && parentSection != NULL);
   }
   /* return if this process is disabled */
   if (enabled == PETSC_FALSE) {
@@ -637,7 +637,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   }
 
   if (enable_mfem == PETSC_TRUE) {
-    if (localized == PETSC_TRUE && !hovec) { /* we need to generate a vector of L2 coordinates, as this is how MFEM handles periodic meshes */
+    if (localized == PETSC_TRUE && hovec == NULL) { /* we need to generate a vector of L2 coordinates, as this is how MFEM handles periodic meshes */
       PetscInt     vpc = 0;
       char         fec[64];
       PetscInt     vids[8]  = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -693,7 +693,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
         }
         PetscCall(DMPlexReorderCell(dm, cStart, vids));
       }
-      PetscCheck(dof, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing dofs");
+      PetscCheck(dof != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing dofs");
       PetscCall(VecCreateSeq(PETSC_COMM_SELF, (cEnd - cStart - novl) * vpc * sdim, &hovec));
       PetscCall(PetscObjectSetName((PetscObject)hovec, fec));
       PetscCall(VecGetArray(hovec, &array));
@@ -702,7 +702,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
         PetscInt     csize, v, d;
         PetscScalar *vals = NULL;
 
-        if (PetscUnlikely(pown && !PetscBTLookup(pown, p - cStart))) continue;
+        if (PetscUnlikely(pown != NULL && !PetscBTLookup(pown, p - cStart))) continue;
         PetscCall(DMPlexVecGetClosure(dm, coordSection, coordinates, p, &csize, &vals));
         PetscCheck(csize == vpc * sdim || csize == vpc * sdim * 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported closure size %" PetscInt_FMT " (vpc %" PetscInt_FMT ", sdim %" PetscInt_FMT ")", csize, vpc, sdim);
         for (v = 0; v < vpc; v++) {
@@ -715,7 +715,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
   }
   /* if we have high-order coordinates in 3D, we need to specify the boundary */
-  if (hovec && dim == 3) enable_boundary = PETSC_TRUE;
+  if (hovec != NULL && dim == 3) enable_boundary = PETSC_TRUE;
 
   /* header */
   PetscCall(PetscViewerASCIIPrintf(viewer, "MFEM mesh %s\n", enable_ncmesh == PETSC_TRUE ? "v1.1" : "v1.0"));
@@ -730,7 +730,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   if (enable_emark == PETSC_TRUE) {
     minl = PETSC_INT_MAX;
     PetscCall(DMGetLabel(dm, emark, &label));
-    if (label) {
+    if (label != NULL) {
       IS       vals;
       PetscInt ldef;
 
@@ -749,9 +749,9 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     PetscInt vids[8];
     PetscInt i, nv = 0, cid = -1, mid = 1;
 
-    if (PetscUnlikely(pown && !PetscBTLookup(pown, p - cStart))) continue;
+    if (PetscUnlikely(pown != NULL && !PetscBTLookup(pown, p - cStart))) continue;
     PetscCall(DMPlexGetPointMFEMCellID_Internal(dm, label, minl, p, &mid, &cid));
-    PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, p, (localized == PETSC_TRUE && !hovec) ? coordSection : NULL, &nv, vids));
+    PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, p, (localized == PETSC_TRUE && hovec == NULL) ? coordSection : NULL, &nv, vids));
     PetscCall(DMPlexReorderCell(dm, p, vids));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT, mid, cid));
     for (i = 0; i < nv; i++) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, vids[i]));
@@ -772,7 +772,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     PetscCall(DMPlexGetMaxSizes(dm, NULL, &p));
     PetscCall(PetscMalloc1(p, &fcells));
     PetscCall(DMGetLabel(dm, "glvis_periodic_cut", &perLabel));
-    if (!perLabel && localized == PETSC_TRUE) { /* this periodic cut can be moved up to DMPlex setup */
+    if (perLabel == NULL && localized == PETSC_TRUE) { /* this periodic cut can be moved up to DMPlex setup */
       PetscCall(DMCreateLabel(dm, "glvis_periodic_cut"));
       PetscCall(DMGetLabel(dm, "glvis_periodic_cut", &perLabel));
       PetscCall(DMLabelSetDefaultValue(perLabel, 1));
@@ -799,7 +799,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
               vidxs = cellClosure + 2 * v;
               break;
             }
-          PetscCheck(vidxs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing vertices");
+          PetscCheck(vidxs != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing vertices");
           for (v = 0; v < uvpc; v++) {
             for (PetscInt s = 0; s < sdim; s++) {
               if (PetscAbsScalar(vals[v * sdim + s] - valsCell[v * sdim + s]) > PETSC_MACHINE_EPSILON) PetscCall(DMLabelSetValue(perLabel, vidxs[2 * v], 2));
@@ -868,7 +868,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
       PetscBool       isbf = PETSC_FALSE;
 
       PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
-      if (pown) {
+      if (pown != NULL) {
         PetscBool has_owned = PETSC_FALSE, has_ghost = PETSC_FALSE;
         PetscInt  i;
 
@@ -881,7 +881,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
       } else {
         isbf = (PetscBool)(supportSize == 1);
       }
-      if (isbf == PETSC_FALSE && perLabel) {
+      if (isbf == PETSC_FALSE && perLabel != NULL) {
         const PetscInt *cone;
         PetscInt        coneSize;
 
@@ -911,7 +911,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
           PetscInt        cell, cl, coneSize;
 
           cell = support[c];
-          if (pown && PetscUnlikely(!PetscBTLookup(pown, cell - cStart))) continue;
+          if (pown != NULL && PetscUnlikely(!PetscBTLookup(pown, cell - cStart))) continue;
           PetscCall(DMPlexGetCone(dm, cell, &cone));
           PetscCall(DMPlexGetConeSize(dm, cell, &coneSize));
           for (cl = 0; cl < coneSize; cl++) {
@@ -928,7 +928,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     if (enable_bmark == PETSC_TRUE) {
       minl = PETSC_INT_MAX;
       PetscCall(DMGetLabel(dm, bmark, &label));
-      if (label) {
+      if (label != NULL) {
         IS       vals;
         PetscInt ldef;
 
@@ -949,7 +949,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
         PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
         PetscCall(DMPlexGetSupport(dm, p, &support));
-        if (pown) {
+        if (pown != NULL) {
           for (c = 0; c < supportSize; c++) {
             if (PetscLikely(PetscBTLookup(pown, support[c] - cStart))) fcells[nc++] = support[c];
           }
@@ -973,7 +973,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
           PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT, mid, cid));
           /* vertex ids */
           PetscCall(DMPlexGetCellType(dm, cell, &cellType));
-          PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, cell, (localized == PETSC_TRUE && !hovec) ? coordSection : NULL, &nv, vids));
+          PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, cell, (localized == PETSC_TRUE && hovec == NULL) ? coordSection : NULL, &nv, vids));
           PetscCall(DMPlexGetRawFaces_Internal(dm, cellType, vids, nv, NULL, &faceTypes, &faceSizes, (const PetscInt **)&faces));
           st = 0;
           for (i = 0; i < cl; i++) st += faceSizes[i];
@@ -992,7 +992,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
   /* mark owned vertices */
   vown = NULL;
-  if (pown) {
+  if (pown != NULL) {
     PetscCall(PetscBTCreate(vEnd - vStart, &vown));
     for (p = cStart; p < cEnd; p++) {
       PetscInt i, closureSize, *closure = NULL;
@@ -1008,14 +1008,14 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
   }
 
-  if (parentSection) {
+  if (parentSection != NULL) {
     PetscInt vp, gvp;
 
     for (vp = 0, p = vStart; p < vEnd; p++) {
       DMLabel  dlabel;
       PetscInt parent, depth;
 
-      if (PetscUnlikely(vown && !PetscBTLookup(vown, p - vStart))) continue;
+      if (PetscUnlikely(vown != NULL && !PetscBTLookup(vown, p - vStart))) continue;
       PetscCall(DMPlexGetDepthLabel(dm, &dlabel));
       PetscCall(DMLabelGetValue(dlabel, p, &depth));
       PetscCall(DMPlexGetTreeParent(dm, p, &parent, NULL));
@@ -1034,7 +1034,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
         DMLabel  dlabel;
         PetscInt parent;
 
-        if (PetscUnlikely(vown && !PetscBTLookup(vown, p - vStart))) continue;
+        if (PetscUnlikely(vown != NULL && !PetscBTLookup(vown, p - vStart))) continue;
         PetscCall(DMPlexGetDepthLabel(dm, &dlabel));
         PetscCall(DMPlexGetTreeParent(dm, p, &parent, NULL));
         if (parent != p) {
@@ -1115,7 +1115,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscCall(PetscBTDestroy(&vown));
 
   /* vertices */
-  if (hovec) { /* higher-order meshes */
+  if (hovec != NULL) { /* higher-order meshes */
     const char *fec;
     PetscInt    i, n, s;
     PetscCall(PetscViewerASCIIPrintf(viewer, "\nvertices\n"));
@@ -1126,7 +1126,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s\n", fec));
     PetscCall(PetscViewerASCIIPrintf(viewer, "VDim: %" PetscInt_FMT "\n", sdim));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Ordering: 1\n\n")); /*Ordering::byVDIM*/
-    if (hoSection) {
+    if (hoSection != NULL) {
       DM cdm;
 
       PetscCall(VecGetDM(hovec, &cdm));
@@ -1134,7 +1134,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
         PetscScalar *vals = NULL;
         PetscInt     csize;
 
-        if (PetscUnlikely(pown && !PetscBTLookup(pown, p - cStart))) continue;
+        if (PetscUnlikely(pown != NULL && !PetscBTLookup(pown, p - cStart))) continue;
         PetscCall(DMPlexVecGetClosure(cdm, hoSection, hovec, p, &csize, &vals));
         PetscCheck(csize % sdim == 0, PETSC_COMM_SELF, PETSC_ERR_USER, "Size of closure %" PetscInt_FMT " incompatible with space dimension %" PetscInt_FMT, csize, sdim);
         for (i = 0; i < csize / sdim; i++) {

@@ -12,7 +12,7 @@ static inline PetscErrorCode VecTypeCompareAny_Private(VecType srcType, PetscBoo
   PetscAssertPointer(match, 2);
   *match = PETSC_FALSE;
   va_start(Argp, tgtTypes);
-  while (tgtTypes && tgtTypes[0]) {
+  while (tgtTypes != NULL && tgtTypes[0]) {
     PetscCall(PetscStrcmp(srcType, tgtTypes, &flg));
     if (flg == PETSC_TRUE) {
       *match = PETSC_TRUE;
@@ -65,7 +65,7 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
 
   PetscCall(VecGetType(vec, &curType));
-  if (!curType) goto newvec; // vec's type is not set yet
+  if (curType == NULL) goto newvec; // vec's type is not set yet
 
   /* return if exactly the same type */
   PetscCall(PetscObjectTypeCompare((PetscObject)vec, newType, &match));
@@ -136,11 +136,11 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   /* Other conversion scenarios: create a new vector but retain old value */
 newvec:
   PetscCall(PetscFunctionListFind(VecList, newType, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown vector type: %s", newType);
-  if (curType) { /* no need to destroy a vec without type */
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown vector type: %s", newType);
+  if (curType != NULL) { /* no need to destroy a vec without type */
     const PetscScalar *array;
     PetscCall(VecGetArrayRead(vec, &array));
-    if (array) {                                       /* record the old value if any before destroy */
+    if (array != NULL) {                               /* record the old value if any before destroy */
       PetscCall(PetscMalloc1(vec->map->n, &oldValue)); /* no need to free since we'll drop it into vec */
       PetscCall(PetscArraycpy(oldValue, array, vec->map->n));
     } else {
@@ -161,7 +161,7 @@ newvec:
   }
 
   /* drop in the old value */
-  if (curType && vec->map->n) PetscCall(VecReplaceArray(vec, oldValue));
+  if (curType != NULL && vec->map->n) PetscCall(VecReplaceArray(vec, oldValue));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

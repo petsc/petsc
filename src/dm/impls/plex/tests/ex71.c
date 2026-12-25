@@ -115,7 +115,7 @@ int main(int argc, char **argv)
     }
     PetscCall(DMSetAdjacency(dm, -1, PETSC_FALSE, PETSC_TRUE));
     PetscCall(DMPlexDistribute(dm, overlap, NULL, &pdm));
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(&dm));
       dm = pdm;
     }

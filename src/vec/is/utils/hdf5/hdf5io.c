@@ -80,7 +80,7 @@ static PetscErrorCode PetscViewerHDF5ReadSizes_Private(PetscViewer viewer, HDF5R
   PetscBool         compressed;
 
   PetscFunctionBegin;
-  if (!*map_) PetscCall(PetscLayoutCreate(PetscObjectComm((PetscObject)viewer), map_));
+  if (*map_ == NULL) PetscCall(PetscLayoutCreate(PetscObjectComm((PetscObject)viewer), map_));
   map = *map_;
 
   PetscCall(PetscViewerHDF5HasAttribute(viewer, ctx->name, "compressed", &compressed));
@@ -244,7 +244,7 @@ static PetscErrorCode PetscViewerHDF5Load_Internal(PetscViewer viewer, const cha
 #if PetscDefined(USE_COMPLEX)
   if (h->complexVal == PETSC_FALSE) {
     H5T_class_t clazz = H5Tget_class(datatype);
-    PetscCheck(clazz != H5T_FLOAT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as real but PETSc is configured for complex scalars. The conversion is not yet implemented. Configure with --with-scalar-type=real to read this dataset", group ? group : "", name);
+    PetscCheck(clazz != H5T_FLOAT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as real but PETSc is configured for complex scalars. The conversion is not yet implemented. Configure with --with-scalar-type=real to read this dataset", group != NULL ? group : "", name);
   }
 #else
   PetscCheck(h->complexVal == PETSC_FALSE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as complex but PETSc is configured for real scalars. Configure with --with-scalar-type=complex to read this dataset", group, name);
@@ -355,8 +355,8 @@ PetscErrorCode PetscViewerHDF5ReadSizes(PetscViewer viewer, const char name[], P
   PetscCall(PetscViewerHDF5ReadInitialize_Private(viewer, name, &h));
   PetscCall(PetscViewerHDF5ReadSizes_Private(viewer, h, PETSC_TRUE, PETSC_FALSE, &map));
   PetscCall(PetscViewerHDF5ReadFinalize_Private(viewer, &h));
-  if (bs) *bs = map->bs;
-  if (N) *N = map->N;
+  if (bs != NULL) *bs = map->bs;
+  if (N != NULL) *N = map->N;
   PetscCall(PetscLayoutDestroy(&map));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

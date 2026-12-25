@@ -139,8 +139,8 @@ static PetscErrorCode FormHessian(TaoTerm term, Vec X, Vec params, Mat H, Mat Hp
   PetscFunctionBeginUser;
   PetscCheck(params == NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Rosenbrock function does not take a parameter vector");
   PetscCall(TaoTermShellGetContext(term, &user));
-  if (H) PetscCall(AppCtxFormHessian(user, X, H));
-  if (Hpre && Hpre != H) {
+  if (H != NULL) PetscCall(AppCtxFormHessian(user, X, H));
+  if (Hpre != NULL && Hpre != H) {
     if (user->jacobi_pc == PETSC_TRUE) {
       Vec v;
 
@@ -150,7 +150,7 @@ static PetscErrorCode FormHessian(TaoTerm term, Vec X, Vec params, Mat H, Mat Hp
       PetscCall(MatDiagonalSet(Hpre, v, INSERT_VALUES));
       PetscCall(VecDestroy(&v));
     } else {
-      if (H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
+      if (H != NULL) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
       else PetscCall(AppCtxFormHessian(user, X, Hpre));
     }
   }

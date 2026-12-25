@@ -241,7 +241,7 @@ int main(int argc, char **args)
       }
       PetscCall(ISDestroy(&zr));
 
-      if (b1) {
+      if (b1 != NULL) {
         Vec b;
 
         PetscCall(VecViewFromOptions(b1, NULL, "-view_b"));

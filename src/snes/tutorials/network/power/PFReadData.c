@@ -25,13 +25,13 @@ PetscErrorCode PFReadMatPowerData(PFDATA *pf, char *filename)
   PetscFunctionBegin;
   fp = fopen(filename, "r");
   /* Check for valid file */
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Can't open Matpower data file %s", filename);
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Can't open Matpower data file %s", filename);
   pf->nload = 0;
-  while (fgets(line, MAXLINE, fp)) {
-    if (strstr(line, "mpc.bus = [")) bus_start_line = line_counter + 1;                     /* Bus data starts from next line */
-    if (strstr(line, "mpc.gen") && gen_start_line == -1) gen_start_line = line_counter + 1; /* Generator data starts from next line */
-    if (strstr(line, "mpc.branch")) br_start_line = line_counter + 1;                       /* Branch data starts from next line */
-    if (strstr(line, "];")) {
+  while (fgets(line, MAXLINE, fp) != NULL) {
+    if (strstr(line, "mpc.bus = [") != NULL) bus_start_line = line_counter + 1;                     /* Bus data starts from next line */
+    if (strstr(line, "mpc.gen") != NULL && gen_start_line == -1) gen_start_line = line_counter + 1; /* Generator data starts from next line */
+    if (strstr(line, "mpc.branch") != NULL) br_start_line = line_counter + 1;                       /* Branch data starts from next line */
+    if (strstr(line, "];") != NULL) {
       if (bus_start_line != -1 && bus_end_line == -1) bus_end_line = line_counter;
       if (gen_start_line != -1 && gen_end_line == -1) gen_end_line = line_counter;
       if (br_start_line != -1 && br_end_line == -1) br_end_line = line_counter;
@@ -69,7 +69,7 @@ PetscErrorCode PFReadMatPowerData(PFDATA *pf, char *filename)
   fp = fopen(filename, "r");
   /* Reading data */
   for (i = 0; i < line_counter; i++) {
-    PetscCheck(fgets(line, MAXLINE, fp), PETSC_COMM_SELF, PETSC_ERR_SUP, "File is incorrectly formatted");
+    PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "File is incorrectly formatted");
 
     if (i >= bus_start_line && i < bus_end_line) {
       double gl, bl, vm, va, basekV;

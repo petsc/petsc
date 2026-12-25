@@ -31,7 +31,7 @@ const char *const TaoTermParametersModes[] = {"optional", "none", "required", "T
 PetscErrorCode TaoTermDestroy(TaoTerm *term)
 {
   PetscFunctionBegin;
-  if (!*term) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*term == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*term, TAOTERM_CLASSID, 1);
   if (--((PetscObject)*term)->refct > 0) {
     *term = NULL;
@@ -74,7 +74,7 @@ PetscErrorCode TaoTermView(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)term), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)term), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(term, 1, viewer, 2);
 
@@ -119,27 +119,27 @@ PetscErrorCode TaoTermView(TaoTerm term, PetscViewer viewer)
       if (is_fdpossible == PETSC_BOOL3_FALSE) {
         if (term->fd_hessian == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Finite differences for Hessian computation was requested, but ignored.\n"));
         if (term->ops->createhessianmatrices == TaoTermCreateHessianMatricesDefault) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype ? term->H_mattype : "(undefined)"));
-          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype ? term->Hpre_mattype : "(undefined)"));
+          PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype != NULL ? term->H_mattype : "(undefined)"));
+          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype != NULL ? term->Hpre_mattype : "(undefined)"));
         } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype ? term->H_mattype : "(undefined)"));
-          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype ? term->Hpre_mattype : "(undefined)"));
+          PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype != NULL ? term->H_mattype : "(undefined)"));
+          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype != NULL ? term->Hpre_mattype : "(undefined)"));
         }
       } else {
         if (term->fd_hessian == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Using finite differences for Hessian computation\n"));
         else if (term->ops->createhessianmatrices == TaoTermCreateHessianMatricesDefault) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype ? term->H_mattype : "(undefined)"));
-          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype ? term->Hpre_mattype : "(undefined)"));
+          PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype != NULL ? term->H_mattype : "(undefined)"));
+          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype != NULL ? term->Hpre_mattype : "(undefined)"));
         } else {
           PetscBool is_h_mffd    = PETSC_FALSE;
           PetscBool is_hpre_mffd = PETSC_FALSE;
 
-          if (term->H_mattype) PetscCall(PetscStrcmp(term->H_mattype, MATMFFD, &is_h_mffd));
-          if (term->Hpre_mattype) PetscCall(PetscStrcmp(term->Hpre_mattype, MATMFFD, &is_hpre_mffd));
+          if (term->H_mattype != NULL) PetscCall(PetscStrcmp(term->H_mattype, MATMFFD, &is_h_mffd));
+          if (term->Hpre_mattype != NULL) PetscCall(PetscStrcmp(term->Hpre_mattype, MATMFFD, &is_hpre_mffd));
 
-          PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype ? term->H_mattype : "(undefined)"));
+          PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype != NULL ? term->H_mattype : "(undefined)"));
           if (is_h_mffd == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "total number of gradient evaluations used by MFFD=%" PetscInt_FMT "\n", term->ngrad_mffd));
-          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype ? term->Hpre_mattype : "(undefined)"));
+          if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype != NULL ? term->Hpre_mattype : "(undefined)"));
         }
       }
     }
@@ -187,9 +187,9 @@ PetscErrorCode TaoTermSetUp(TaoTerm term)
 
     PetscCall(PetscObjectTypeCompare((PetscObject)term, TAOTERMSHELL, &is_shell));
     if (is_shell == PETSC_TRUE)
-      PetscCheck(term->ops->createsolutionvec, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm solution space not known. You should have called TaoTermSetSolutionSizes(), TaoTermSetSolutionTemplate(), TaoTermSetSolutionLayout(), or TaoTermShellSetCreateSolutionVec()");
+      PetscCheck(term->ops->createsolutionvec != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm solution space not known. You should have called TaoTermSetSolutionSizes(), TaoTermSetSolutionTemplate(), TaoTermSetSolutionLayout(), or TaoTermShellSetCreateSolutionVec()");
     else
-      PetscCheck(term->ops->createsolutionvec, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm solution space not known. You should have called TaoTermSetSolutionSizes(), TaoTermSetSolutionTemplate(), or TaoTermSetSolutionLayout()");
+      PetscCheck(term->ops->createsolutionvec != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm solution space not known. You should have called TaoTermSetSolutionSizes(), TaoTermSetSolutionTemplate(), or TaoTermSetSolutionLayout()");
 
     PetscCall(TaoTermCreateSolutionVec(term, &sol_template));
     PetscCall(TaoTermSetSolutionTemplate(term, sol_template));
@@ -206,9 +206,9 @@ PetscErrorCode TaoTermSetUp(TaoTerm term)
 
       PetscCall(PetscObjectTypeCompare((PetscObject)term, TAOTERMSHELL, &is_shell));
       if (is_shell == PETSC_TRUE)
-        PetscCheck(term->ops->createparametersvec, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm parameters space not known. You should have called TaoTermSetParametersSizes(), TaoTermSetParametersTemplate(), TaoTermSetParametersLayout(), or TaoTermShellSetCreateParametersVec()");
+        PetscCheck(term->ops->createparametersvec != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm parameters space not known. You should have called TaoTermSetParametersSizes(), TaoTermSetParametersTemplate(), TaoTermSetParametersLayout(), or TaoTermShellSetCreateParametersVec()");
       else
-        PetscCheck(term->ops->createparametersvec, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm parameters space not known. You should have called TaoTermSetParametersSizes(), TaoTermSetParametersTemplate(), or TaoTermSetParametersLayout()");
+        PetscCheck(term->ops->createparametersvec != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm parameters space not known. You should have called TaoTermSetParametersSizes(), TaoTermSetParametersTemplate(), or TaoTermSetParametersLayout()");
 
       PetscCall(TaoTermCreateParametersVec(term, &params_template));
       PetscCall(TaoTermSetParametersTemplate(term, params_template));
@@ -261,7 +261,7 @@ PetscErrorCode TaoTermSetFromOptions(TaoTerm term)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (((PetscObject)term)->type_name) deft = ((PetscObject)term)->type_name;
+  if (((PetscObject)term)->type_name != NULL) deft = ((PetscObject)term)->type_name;
   PetscObjectOptionsBegin((PetscObject)term);
   PetscCall(PetscOptionsFList("-tao_term_type", "TaoTerm type", "TaoTermType", TaoTermList, deft, typeName, sizeof(typeName), &flg));
   if (flg == PETSC_TRUE) PetscCall(TaoTermSetType(term, typeName));
@@ -276,7 +276,7 @@ PetscErrorCode TaoTermSetFromOptions(TaoTerm term)
   PetscCall(PetscOptionsBool("-tao_term_hessian_pre_is_hessian", "If the Hessian and its preconditioning matrix should be the same", "TaoTermSetCreateHessianMode", term->Hpre_is_H, &term->Hpre_is_H, NULL));
 
   deft = MATAIJ;
-  if (term->H_mattype) deft = term->H_mattype;
+  if (term->H_mattype != NULL) deft = term->H_mattype;
   PetscCall(PetscOptionsFList("-tao_term_hessian_mat_type", "Hessian mat type", "TaoTermSetCreateHessianMode", MatList, deft, typeName, sizeof(typeName), &opt));
   if (opt == PETSC_TRUE) {
     PetscBool is_mffd, is_shell, is_callbacks;
@@ -297,7 +297,7 @@ PetscErrorCode TaoTermSetFromOptions(TaoTerm term)
   }
 
   deft = MATAIJ;
-  if (term->Hpre_mattype) deft = term->Hpre_mattype;
+  if (term->Hpre_mattype != NULL) deft = term->Hpre_mattype;
   PetscCall(PetscOptionsFList("-tao_term_hessian_pre_mat_type", "Hessian preconditioning mat type", "TaoTermSetCreateHessianMode", MatList, deft, typeName, sizeof(typeName), &opt));
   if (opt == PETSC_TRUE) {
     PetscCall(PetscFree(term->Hpre_mattype));
@@ -372,7 +372,7 @@ PetscErrorCode TaoTermSetType(TaoTerm term, TaoTermType type)
   if (issame == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(TaoTermList, type, (void (**)(void))&create));
-  PetscCheck(create, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested TaoTerm type %s", type);
+  PetscCheck(create != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested TaoTerm type %s", type);
 
   /* Destroy the existing term information */
   PetscTryTypeMethod(term, destroy);
@@ -504,8 +504,8 @@ PetscErrorCode TaoTermComputeObjective(TaoTerm term, Vec x, Vec params, PetscRea
   PetscCheckSameComm(term, 1, x, 2);
   PetscAssertPointer(value, 4);
   PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_NONE || params == NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters passed to a TaoTerm with TAOTERM_PARAMETERS_NONE");
-  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
-  if (params) {
+  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
+  if (params != NULL) {
     PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
     PetscCheckSameComm(term, 1, params, 3);
     PetscCall(VecLockReadPush(params));
@@ -529,7 +529,7 @@ PetscErrorCode TaoTermComputeObjective(TaoTerm term, Vec x, Vec params, PetscRea
     PetscCall(VecDestroy(&temp));
     term->nobjgrad++;
   } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm does not have an objective function");
-  if (params) PetscCall(VecLockReadPop(params));
+  if (params != NULL) PetscCall(VecLockReadPop(params));
   PetscCall(VecLockReadPop(x));
   PetscCall(PetscInfo(term, "%s: TaoTerm value: %20.19e\n", ((PetscObject)term)->prefix, (double)(*value)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -569,8 +569,8 @@ PetscErrorCode TaoTermComputeGradient(TaoTerm term, Vec x, Vec params, Vec g)
   PetscCheckSameComm(term, 1, g, 4);
   VecCheckSameSize(x, 2, g, 4);
   PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_NONE || params == NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters passed to a TaoTerm with TAOTERM_PARAMETERS_NONE");
-  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
-  if (params) {
+  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
+  if (params != NULL) {
     PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
     PetscCheckSameComm(term, 1, params, 3);
     PetscCall(VecLockReadPush(params));
@@ -596,7 +596,7 @@ PetscErrorCode TaoTermComputeGradient(TaoTerm term, Vec x, Vec params, Vec g)
     PetscCall(PetscLogEventEnd(TAOTERM_ObjGradEval, term, NULL, NULL, NULL));
     term->nobjgrad++;
   } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm does not have a gradient function");
-  if (params) PetscCall(VecLockReadPop(params));
+  if (params != NULL) PetscCall(VecLockReadPop(params));
   PetscCall(VecLockReadPop(x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -638,8 +638,8 @@ PetscErrorCode TaoTermComputeObjectiveAndGradient(TaoTerm term, Vec x, Vec param
   PetscCheckSameComm(term, 1, g, 5);
   VecCheckSameSize(x, 2, g, 5);
   PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_NONE || params == NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters passed to a TaoTerm with TAOTERM_PARAMETERS_NONE");
-  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
-  if (params) {
+  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
+  if (params != NULL) {
     PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
     PetscCheckSameComm(term, 1, params, 3);
     PetscCall(VecLockReadPush(params));
@@ -669,7 +669,7 @@ PetscErrorCode TaoTermComputeObjectiveAndGradient(TaoTerm term, Vec x, Vec param
     PetscCall(PetscLogEventEnd(TAOTERM_GradientEval, term, NULL, NULL, NULL));
     term->ngrad++;
   } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm does not have objective and gradient function");
-  if (params) PetscCall(VecLockReadPop(params));
+  if (params != NULL) PetscCall(VecLockReadPop(params));
   PetscCall(VecLockReadPop(x));
   PetscCall(PetscInfo(term, "%s: TaoTerm value: %20.19e\n", ((PetscObject)term)->prefix, (double)(*value)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -713,22 +713,22 @@ PetscErrorCode TaoTermComputeHessian(TaoTerm term, Vec x, Vec params, Mat H, Mat
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscCheckSameComm(term, 1, x, 2);
   PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_NONE || params == NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters passed to a TaoTerm with TAOTERM_PARAMETERS_NONE");
-  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
-  if (params) {
+  PetscCheck(term->parameters_mode != TAOTERM_PARAMETERS_REQUIRED || params != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "Parameters required but not provided for a TaoTerm with TAOTERM_PARAMETERS_REQUIRED");
+  if (params != NULL) {
     PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
     PetscCheckSameComm(term, 1, params, 3);
     PetscCall(VecLockReadPush(params));
   }
   PetscCall(VecLockReadPush(x));
-  if (H) {
+  if (H != NULL) {
     PetscValidHeaderSpecific(H, MAT_CLASSID, 4);
     PetscCheckSameComm(term, 1, H, 4);
   }
-  if (Hpre) {
+  if (Hpre != NULL) {
     PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 5);
     PetscCheckSameComm(term, 1, Hpre, 5);
   }
-  if (H) PetscCall(PetscObjectTypeCompare((PetscObject)H, MATMFFD, &is_mffd));
+  if (H != NULL) PetscCall(PetscObjectTypeCompare((PetscObject)H, MATMFFD, &is_mffd));
   PetscCall(TaoTermIsComputeHessianFDPossible(term, &is_fdpossible));
   PetscCall(PetscLogEventBegin(TAOTERM_HessianEval, term, NULL, NULL, NULL));
   if (is_fdpossible == PETSC_BOOL3_FALSE) {
@@ -740,13 +740,13 @@ PetscErrorCode TaoTermComputeHessian(TaoTerm term, Vec x, Vec params, Mat H, Mat
     if (is_fdpossible == PETSC_BOOL3_UNKNOWN) PetscCall(PetscInfo(term, "%s: Whether TaoTermComputeHessianMFFD is possible is unknown. Trying anyway.\n", ((PetscObject)term)->prefix));
     PetscCall(TaoTermComputeHessianMFFD(term, x, params, H, Hpre));
   } else {
-    if (term->ops->hessian) PetscUseTypeMethod(term, hessian, x, params, H, Hpre);
+    if (term->ops->hessian != NULL) PetscUseTypeMethod(term, hessian, x, params, H, Hpre);
     else
       SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "TaoTerm does not have TaoTermComputeHessian routine, and cannot use finite differences for Hessian computation. Either set Hessian MatType to MATMFFD, or call TaoTermComputeHessianSetUseFD()");
   }
   PetscCall(PetscLogEventEnd(TAOTERM_HessianEval, term, NULL, NULL, NULL));
   term->nhess++;
-  if (params) PetscCall(VecLockReadPop(params));
+  if (params != NULL) PetscCall(VecLockReadPop(params));
   PetscCall(VecLockReadPop(x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -778,7 +778,7 @@ PetscErrorCode TaoTermIsComputeHessianFDPossible(TaoTerm term, PetscBool3 *is_fd
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_fdpossible, 2);
-  if (term->ops->iscomputehessianfdpossible) PetscUseTypeMethod(term, iscomputehessianfdpossible, is_fdpossible);
+  if (term->ops->iscomputehessianfdpossible != NULL) PetscUseTypeMethod(term, iscomputehessianfdpossible, is_fdpossible);
   else *is_fdpossible = PETSC_BOOL3_UNKNOWN;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -814,7 +814,7 @@ PetscErrorCode TaoTermIsObjectiveDefined(TaoTerm term, PetscBool *is_defined)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_defined, 2);
-  if (term->ops->isobjectivedefined) PetscUseTypeMethod(term, isobjectivedefined, is_defined);
+  if (term->ops->isobjectivedefined != NULL) PetscUseTypeMethod(term, isobjectivedefined, is_defined);
   else *is_defined = (term->ops->objective != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -851,7 +851,7 @@ PetscErrorCode TaoTermIsGradientDefined(TaoTerm term, PetscBool *is_defined)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_defined, 2);
-  if (term->ops->isgradientdefined) PetscUseTypeMethod(term, isgradientdefined, is_defined);
+  if (term->ops->isgradientdefined != NULL) PetscUseTypeMethod(term, isgradientdefined, is_defined);
   else *is_defined = (term->ops->gradient != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -888,7 +888,7 @@ PetscErrorCode TaoTermIsObjectiveAndGradientDefined(TaoTerm term, PetscBool *is_
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_defined, 2);
-  if (term->ops->isobjectiveandgradientdefined) PetscUseTypeMethod(term, isobjectiveandgradientdefined, is_defined);
+  if (term->ops->isobjectiveandgradientdefined != NULL) PetscUseTypeMethod(term, isobjectiveandgradientdefined, is_defined);
   else *is_defined = (term->ops->objectiveandgradient != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -924,7 +924,7 @@ PetscErrorCode TaoTermIsHessianDefined(TaoTerm term, PetscBool *is_defined)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_defined, 2);
-  if (term->ops->ishessiandefined) PetscUseTypeMethod(term, ishessiandefined, is_defined);
+  if (term->ops->ishessiandefined != NULL) PetscUseTypeMethod(term, ishessiandefined, is_defined);
   else *is_defined = (term->ops->hessian != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -956,7 +956,7 @@ PetscErrorCode TaoTermIsCreateHessianMatricesDefined(TaoTerm term, PetscBool *is
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(is_defined, 2);
-  if (term->ops->iscreatehessianmatricesdefined) PetscUseTypeMethod(term, iscreatehessianmatricesdefined, is_defined);
+  if (term->ops->iscreatehessianmatricesdefined != NULL) PetscUseTypeMethod(term, iscreatehessianmatricesdefined, is_defined);
   else *is_defined = (term->ops->createhessianmatrices != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1040,9 +1040,9 @@ PetscErrorCode TaoTermGetSolutionSizes(TaoTerm term, PetscInt *n, PetscInt *N, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (n) PetscCall(MatGetLocalSize(term->solution_factory, n, NULL));
-  if (N) PetscCall(MatGetSize(term->solution_factory, N, NULL));
-  if (bs) PetscCall(MatGetBlockSizes(term->solution_factory, bs, NULL));
+  if (n != NULL) PetscCall(MatGetLocalSize(term->solution_factory, n, NULL));
+  if (N != NULL) PetscCall(MatGetSize(term->solution_factory, N, NULL));
+  if (bs != NULL) PetscCall(MatGetBlockSizes(term->solution_factory, bs, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1120,9 +1120,9 @@ PetscErrorCode TaoTermGetParametersSizes(TaoTerm term, PetscInt *k, PetscInt *K,
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (k) PetscCall(MatGetLocalSize(term->parameters_factory, k, NULL));
-  if (K) PetscCall(MatGetSize(term->parameters_factory, K, NULL));
-  if (bs) PetscCall(MatGetBlockSizes(term->parameters_factory, bs, NULL));
+  if (k != NULL) PetscCall(MatGetLocalSize(term->parameters_factory, k, NULL));
+  if (K != NULL) PetscCall(MatGetSize(term->parameters_factory, K, NULL));
+  if (bs != NULL) PetscCall(MatGetBlockSizes(term->parameters_factory, bs, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1397,7 +1397,7 @@ PetscErrorCode TaoTermSetSolutionVecType(TaoTerm term, VecType solution_type)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (solution_type) PetscCall(MatSetVecType(term->solution_factory, solution_type));
+  if (solution_type != NULL) PetscCall(MatSetVecType(term->solution_factory, solution_type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1427,7 +1427,7 @@ PetscErrorCode TaoTermSetParametersVecType(TaoTerm term, VecType parameters_type
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (parameters_type) PetscCall(MatSetVecType(term->parameters_factory, parameters_type));
+  if (parameters_type != NULL) PetscCall(MatSetVecType(term->parameters_factory, parameters_type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1534,7 +1534,7 @@ PetscErrorCode TaoTermCreateSolutionVec(TaoTerm term, Vec *solution)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(solution, 2);
-  if (term->ops->createsolutionvec) {
+  if (term->ops->createsolutionvec != NULL) {
     PetscUseTypeMethod(term, createsolutionvec, solution);
   } else {
     PetscCall(MatCreateVecs(term->solution_factory, NULL, solution));
@@ -1583,7 +1583,7 @@ PetscErrorCode TaoTermCreateParametersVec(TaoTerm term, Vec *parameters)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(parameters, 2);
-  if (term->ops->createparametersvec) {
+  if (term->ops->createparametersvec != NULL) {
     PetscUseTypeMethod(term, createparametersvec, parameters);
   } else {
     PetscCall(MatCreateVecs(term->parameters_factory, NULL, parameters));
@@ -1627,8 +1627,8 @@ PetscErrorCode TaoTermCreateHessianMatrices(TaoTerm term, Mat *H, Mat *Hpre)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (H) PetscAssertPointer(H, 2);
-  if (Hpre) PetscAssertPointer(Hpre, 3);
+  if (H != NULL) PetscAssertPointer(H, 2);
+  if (Hpre != NULL) PetscAssertPointer(Hpre, 3);
   PetscUseTypeMethod(term, createhessianmatrices, H, Hpre);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1670,8 +1670,8 @@ PetscErrorCode TaoTermCreateHessianMatricesDefault(TaoTerm term, Mat *H, Mat *Hp
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscCall(TaoTermGetCreateHessianMode(term, &Hpre_is_H, &H_mattype, &Hpre_mattype));
 
-  if (H || (Hpre && Hpre_is_H == PETSC_TRUE)) PetscCall(TaoTermCreateHessianMatricesDefault_H_Internal(term, H, Hpre, Hpre_is_H, H_mattype));
-  if (Hpre && Hpre_is_H == PETSC_FALSE) PetscCall(TaoTermCreateHessianMatricesDefault_Hpre_Internal(term, H, Hpre, Hpre_is_H, Hpre_mattype));
+  if (H != NULL || (Hpre != NULL && Hpre_is_H == PETSC_TRUE)) PetscCall(TaoTermCreateHessianMatricesDefault_H_Internal(term, H, Hpre, Hpre_is_H, H_mattype));
+  if (Hpre != NULL && Hpre_is_H == PETSC_FALSE) PetscCall(TaoTermCreateHessianMatricesDefault_Hpre_Internal(term, H, Hpre, Hpre_is_H, Hpre_mattype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1711,11 +1711,11 @@ PetscErrorCode TaoTermSetCreateHessianMode(TaoTerm term, PetscBool Hpre_is_H, Ma
   PetscCall(PetscStrcmp(term->Hpre_mattype, Hpre_mattype, &is_hpresame));
   if (is_hsame == PETSC_FALSE) {
     PetscCall(PetscFree(term->H_mattype));
-    if (H_mattype) PetscCall(PetscStrallocpy(H_mattype, (char **)&term->H_mattype));
+    if (H_mattype != NULL) PetscCall(PetscStrallocpy(H_mattype, (char **)&term->H_mattype));
   }
   if (is_hpresame == PETSC_FALSE) {
     PetscCall(PetscFree(term->Hpre_mattype));
-    if (Hpre_mattype) PetscCall(PetscStrallocpy(Hpre_mattype, (char **)&term->Hpre_mattype));
+    if (Hpre_mattype != NULL) PetscCall(PetscStrallocpy(Hpre_mattype, (char **)&term->Hpre_mattype));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1746,9 +1746,9 @@ PetscErrorCode TaoTermGetCreateHessianMode(TaoTerm term, PetscBool *Hpre_is_H, M
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (Hpre_is_H) *Hpre_is_H = term->Hpre_is_H;
-  if (H_mattype) *H_mattype = term->fd_hessian == PETSC_TRUE ? MATAIJ : term->H_mattype;
-  if (Hpre_mattype) *Hpre_mattype = term->fd_hessian == PETSC_TRUE ? MATAIJ : term->Hpre_mattype;
+  if (Hpre_is_H != NULL) *Hpre_is_H = term->Hpre_is_H;
+  if (H_mattype != NULL) *H_mattype = term->fd_hessian == PETSC_TRUE ? MATAIJ : term->H_mattype;
+  if (Hpre_mattype != NULL) *Hpre_mattype = term->fd_hessian == PETSC_TRUE ? MATAIJ : term->Hpre_mattype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1791,7 +1791,7 @@ PetscErrorCode TaoTermDuplicate(TaoTerm term, TaoTermDuplicateOption opt, TaoTer
   PetscCall(TaoTermCreate(PetscObjectComm((PetscObject)term), newterm));
   PetscCall(PetscObjectTypeCompare((PetscObject)term, TAOTERMSHELL, &is_shell));
   // Check if createsolutionvec is available first (for TaoTermShell)
-  if (is_shell == PETSC_TRUE && term->ops->createsolutionvec) {
+  if (is_shell == PETSC_TRUE && term->ops->createsolutionvec != NULL) {
     Vec sol_template;
 
     PetscCall(TaoTermCreateSolutionVec(term, &sol_template));

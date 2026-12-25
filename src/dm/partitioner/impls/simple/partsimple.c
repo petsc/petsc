@@ -52,8 +52,8 @@ static PetscErrorCode PetscPartitionerPartition_Simple_Grid(PetscPartitioner par
   PetscMPIInt              size;
 
   PetscFunctionBegin;
-  if (vertSection) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores vertex weights when using grid partition\n"));
-  if (targetSection) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores partition weights when using grid partition\n"));
+  if (vertSection != NULL) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores vertex weights when using grid partition\n"));
+  if (targetSection != NULL) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores partition weights when using grid partition\n"));
   PetscCall(PetscObjectGetComm((PetscObject)part, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   /* Check grid */
@@ -126,10 +126,10 @@ static PetscErrorCode PetscPartitionerPartition_Simple(PetscPartitioner part, Pe
     PetscCall(PetscPartitionerPartition_Simple_Grid(part, nparts, numVertices, start, adjacency, vertSection, targetSection, partSection, partition));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (vertSection) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores vertex weights\n"));
+  if (vertSection != NULL) PetscCall(PetscInfo(part, "PETSCPARTITIONERSIMPLE ignores vertex weights\n"));
   PetscCall(PetscObjectGetComm((PetscObject)part, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscCallMPI(MPIU_Allreduce(&numVertices, &numVerticesGlobal, 1, MPIU_INT, MPI_SUM, comm));
     PetscCall(PetscCalloc1(nparts, &tpwgts));
     for (np = 0; np < nparts; ++np) {
@@ -153,13 +153,13 @@ static PetscErrorCode PetscPartitionerPartition_Simple(PetscPartitioner part, Pe
 
   PetscCall(ISCreateStride(PETSC_COMM_SELF, numVertices, 0, 1, partition));
   if (size == 1) {
-    if (tpwgts) {
+    if (tpwgts != NULL) {
       for (np = 0; np < nparts; ++np) PetscCall(PetscSectionSetDof(partSection, np, tpwgts[np]));
     } else {
       for (np = 0; np < nparts; ++np) PetscCall(PetscSectionSetDof(partSection, np, numVertices / nparts + ((numVertices % nparts) > np)));
     }
   } else {
-    if (tpwgts) {
+    if (tpwgts != NULL) {
       Vec          v;
       PetscScalar *array;
       PetscInt     st;

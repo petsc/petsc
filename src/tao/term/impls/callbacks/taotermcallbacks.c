@@ -61,9 +61,9 @@ static PetscErrorCode TaoTermComputeObjective_Callbacks(TaoTerm term, Vec x, Vec
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->objective) {
+  if (tt->objective != NULL) {
     PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
-  } else if (tt->objectiveandgradient) {
+  } else if (tt->objectiveandgradient != NULL) {
     Vec dummy;
 
     PetscCall(PetscInfo(term, "%s: Duplicating variable vector in order to call func/grad routine\n", ((PetscObject)term)->prefix));
@@ -80,9 +80,9 @@ static PetscErrorCode TaoTermComputeGradient_Callbacks(TaoTerm term, Vec x, Vec 
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->gradient) {
+  if (tt->gradient != NULL) {
     PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
-  } else if (tt->objectiveandgradient) {
+  } else if (tt->objectiveandgradient != NULL) {
     PetscReal dummy;
 
     PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, &dummy, g, tt->objgrad_ctx));
@@ -96,9 +96,9 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Callbacks(TaoTerm term,
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->objectiveandgradient) {
+  if (tt->objectiveandgradient != NULL) {
     PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, value, g, tt->objgrad_ctx));
-  } else if (tt->objective && tt->gradient) {
+  } else if (tt->objective != NULL && tt->gradient != NULL) {
     PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
     PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
   } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective/gradient routine not set: call %s", tt->set_objgrad_name);
@@ -111,7 +111,7 @@ static PetscErrorCode TaoTermComputeHessian_Callbacks(TaoTerm term, Vec x, Vec p
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  PetscCheck(tt->hessian, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Hessian routine not set: call %s", tt->set_hess_name);
+  PetscCheck(tt->hessian != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Hessian routine not set: call %s", tt->set_hess_name);
   PetscCallBack(tt->hess_name, (*tt->hessian)(tt->tao, x, H, Hpre, tt->hess_ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -131,9 +131,9 @@ static PetscErrorCode TaoTermView_Callbacks(TaoTerm term, PetscViewer viewer)
       const char *prefix;
 
       if (PetscCIEnabled == PETSC_FALSE) PetscCall(PetscObjectGetName((PetscObject)tt->tao, &name));
-      else if (tt->tao->hdr.name) name = tt->tao->hdr.name;
+      else if (tt->tao->hdr.name != NULL) name = tt->tao->hdr.name;
       PetscCall(PetscObjectGetOptionsPrefix((PetscObject)tt->tao, &prefix));
-      if (prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "attached to Tao %s (%s)\n", name, prefix));
+      if (prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "attached to Tao %s (%s)\n", name, prefix));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "attached to Tao %s\n", name));
     }
   }
@@ -162,8 +162,8 @@ PETSC_INTERN PetscErrorCode TaoTermCallbacksGetObjective(TaoTerm term, PetscErro
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (tao_obj) *tao_obj = NULL;
-  if (ctx) *(void **)ctx = NULL;
+  if (tao_obj != NULL) *tao_obj = NULL;
+  if (ctx != NULL) *(void **)ctx = NULL;
   PetscTryMethod(term, "TaoTermCallbacksGetObjective_C", (TaoTerm, PetscErrorCode (**)(Tao, Vec, PetscReal *, PetscCtx), PetscCtxRt), (term, tao_obj, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -173,8 +173,8 @@ static PetscErrorCode TaoTermCallbacksGetObjective_Callbacks(TaoTerm term, Petsc
   TaoTerm_Callbacks *tt = (TaoTerm_Callbacks *)term->data;
 
   PetscFunctionBegin;
-  if (tao_obj) *tao_obj = tt->objective;
-  if (ctx) *(void **)ctx = tt->obj_ctx;
+  if (tao_obj != NULL) *tao_obj = tt->objective;
+  if (ctx != NULL) *(void **)ctx = tt->obj_ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -200,8 +200,8 @@ PETSC_INTERN PetscErrorCode TaoTermCallbacksGetGradient(TaoTerm term, PetscError
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (tao_grad) *tao_grad = NULL;
-  if (ctx) *(void **)ctx = NULL;
+  if (tao_grad != NULL) *tao_grad = NULL;
+  if (ctx != NULL) *(void **)ctx = NULL;
   PetscTryMethod(term, "TaoTermCallbacksGetGradient_C", (TaoTerm, PetscErrorCode (**)(Tao, Vec, Vec, PetscCtx), PetscCtxRt), (term, tao_grad, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -211,8 +211,8 @@ static PetscErrorCode TaoTermCallbacksGetGradient_Callbacks(TaoTerm term, PetscE
   TaoTerm_Callbacks *tt = (TaoTerm_Callbacks *)term->data;
 
   PetscFunctionBegin;
-  if (tao_grad) *tao_grad = tt->gradient;
-  if (ctx) *(void **)ctx = tt->grad_ctx;
+  if (tao_grad != NULL) *tao_grad = tt->gradient;
+  if (ctx != NULL) *(void **)ctx = tt->grad_ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -238,8 +238,8 @@ PETSC_INTERN PetscErrorCode TaoTermCallbacksGetObjectiveAndGradient(TaoTerm term
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (tao_objgrad) *tao_objgrad = NULL;
-  if (ctx) *(void **)ctx = NULL;
+  if (tao_objgrad != NULL) *tao_objgrad = NULL;
+  if (ctx != NULL) *(void **)ctx = NULL;
   PetscTryMethod(term, "TaoTermCallbacksGetObjectiveAndGradient_C", (TaoTerm, PetscErrorCode (**)(Tao, Vec, PetscReal *, Vec, PetscCtx), PetscCtxRt), (term, tao_objgrad, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -249,8 +249,8 @@ static PetscErrorCode TaoTermCallbacksGetObjectiveAndGradient_Callbacks(TaoTerm 
   TaoTerm_Callbacks *tt = (TaoTerm_Callbacks *)term->data;
 
   PetscFunctionBegin;
-  if (tao_objgrad) *tao_objgrad = tt->objectiveandgradient;
-  if (ctx) *(void **)ctx = tt->objgrad_ctx;
+  if (tao_objgrad != NULL) *tao_objgrad = tt->objectiveandgradient;
+  if (ctx != NULL) *(void **)ctx = tt->objgrad_ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -276,8 +276,8 @@ PETSC_INTERN PetscErrorCode TaoTermCallbacksGetHessian(TaoTerm term, PetscErrorC
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
-  if (tao_hess) *tao_hess = NULL;
-  if (ctx) *(void **)ctx = NULL;
+  if (tao_hess != NULL) *tao_hess = NULL;
+  if (ctx != NULL) *(void **)ctx = NULL;
   PetscTryMethod(term, "TaoTermCallbacksGetHessian_C", (TaoTerm, PetscErrorCode (**)(Tao, Vec, Mat, Mat, PetscCtx), PetscCtxRt), (term, tao_hess, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -287,8 +287,8 @@ static PetscErrorCode TaoTermCallbacksGetHessian_Callbacks(TaoTerm term, PetscEr
   TaoTerm_Callbacks *tt = (TaoTerm_Callbacks *)term->data;
 
   PetscFunctionBegin;
-  if (tao_hess) *tao_hess = tt->hessian;
-  if (ctx) *(void **)ctx = tt->hess_ctx;
+  if (tao_hess != NULL) *tao_hess = tt->hessian;
+  if (ctx != NULL) *(void **)ctx = tt->hess_ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -331,8 +331,8 @@ static PetscErrorCode TaoTermIsHessianDefined_Callbacks(TaoTerm term, PetscBool 
 static PetscErrorCode TaoTermCreateHessianMatrices_Callbacks(TaoTerm term, Mat *H, Mat *Hpre)
 {
   PetscFunctionBegin;
-  if (H) *H = NULL;
-  if (Hpre) *Hpre = NULL;
+  if (H != NULL) *H = NULL;
+  if (Hpre != NULL) *Hpre = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -368,19 +368,19 @@ static PetscErrorCode TaoTermCreate_Callbacks_Internal(TaoTerm term, const char 
   PetscCall(PetscObjectComposeFunction((PetscObject)term, "TaoTermCallbacksSetHessian_C", TaoTermCallbacksSetHessian_Callbacks));
   PetscCall(PetscObjectComposeFunction((PetscObject)term, "TaoTermCallbacksGetHessian_C", TaoTermCallbacksGetHessian_Callbacks));
 
-  PetscCall(PetscSNPrintf(buf, len, "%s callback", obj ? obj : "unknown objective"));
+  PetscCall(PetscSNPrintf(buf, len, "%s callback", obj != NULL ? obj : "unknown objective"));
   PetscCall(PetscStrallocpy(buf, &tt->obj_name));
   PetscCall(PetscStrallocpy(set_obj, &tt->set_obj_name));
 
-  PetscCall(PetscSNPrintf(buf, len, "%s callback", grad ? grad : "unknown gradient"));
+  PetscCall(PetscSNPrintf(buf, len, "%s callback", grad != NULL ? grad : "unknown gradient"));
   PetscCall(PetscStrallocpy(buf, &tt->grad_name));
   PetscCall(PetscStrallocpy(set_grad, &tt->set_grad_name));
 
-  PetscCall(PetscSNPrintf(buf, len, "%s callback", objgrad ? objgrad : "unknown objective/gradient"));
+  PetscCall(PetscSNPrintf(buf, len, "%s callback", objgrad != NULL ? objgrad : "unknown objective/gradient"));
   PetscCall(PetscStrallocpy(buf, &tt->objgrad_name));
   PetscCall(PetscStrallocpy(set_objgrad, &tt->set_objgrad_name));
 
-  PetscCall(PetscSNPrintf(buf, len, "%s callback", hess ? hess : "unknown hessian"));
+  PetscCall(PetscSNPrintf(buf, len, "%s callback", hess != NULL ? hess : "unknown hessian"));
   PetscCall(PetscStrallocpy(buf, &tt->hess_name));
   PetscCall(PetscStrallocpy(set_hess, &tt->set_hess_name));
   PetscFunctionReturn(PETSC_SUCCESS);

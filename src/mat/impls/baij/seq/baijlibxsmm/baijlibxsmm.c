@@ -39,7 +39,7 @@ static PetscErrorCode MatProductNumeric_SeqBAIJLIBXSMM_SeqDense(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(data && (data->kernel || !data->n), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing LIBXSMM product data");
+  PetscCheck(data != NULL && (data->kernel != NULL || !data->n), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing LIBXSMM product data");
   PetscCall(MatDenseGetLDA(B, &ldb));
   PetscCall(MatDenseGetLDA(C, &ldc));
   PetscCheck(ldb == data->ldb && ldc == data->ldc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot reuse dense matrices with leading dimensions (%" PetscInt_FMT ",%" PetscInt_FMT ") instead of (%" PetscInt_FMT ",%" PetscInt_FMT ")", ldb, ldc, data->ldb,
@@ -93,7 +93,7 @@ static PetscErrorCode MatProductSymbolic_SeqBAIJLIBXSMM_SeqDense(Mat C)
   if (n) {
     PetscCallExternalVoid("libxsmm_create_gemm_shape", shape = libxsmm_create_gemm_shape(bbs, bn, bbs, bbs, bldb, bldc, datatype, datatype, datatype, datatype));
     PetscCallExternalVoid("libxsmm_dispatch_gemm", data->kernel = libxsmm_dispatch_gemm(shape, LIBXSMM_GEMM_FLAG_NONE, LIBXSMM_GEMM_PREFETCH_NONE));
-    PetscCheck(data->kernel, PETSC_COMM_SELF, PETSC_ERR_SUP, "LIBXSMM cannot generate a kernel for block size %" PetscInt_FMT " and %" PetscInt_FMT " dense columns", bs, n);
+    PetscCheck(data->kernel != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "LIBXSMM cannot generate a kernel for block size %" PetscInt_FMT " and %" PetscInt_FMT " dense columns", bs, n);
   }
   C->product->data       = data;
   C->product->destroy    = MatProductDataDestroy_SeqBAIJLIBXSMM;

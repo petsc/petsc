@@ -236,7 +236,7 @@ PetscErrorCode MatCreateSNESMFMore(SNES snes, Vec x, Mat *J)
      their manual section from the SNES, as the blocks opened with PetscObjectOptionsBegin() do */
   PetscCall(PetscOptionsHelpPrintable_Internal(((PetscObject)snes)->options, ((PetscObject)snes)->mansec, &flg));
   PetscCall(PetscStrncpy(p, "-", sizeof(p)));
-  if (((PetscObject)snes)->prefix) PetscCall(PetscStrlcat(p, ((PetscObject)snes)->prefix, sizeof(p)));
+  if (((PetscObject)snes)->prefix != NULL) PetscCall(PetscStrlcat(p, ((PetscObject)snes)->prefix, sizeof(p)));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), " Matrix-free Options (via SNES):\n"));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "   %ssnes_mf_err <err>: set sqrt of relative error in function (default %g)\n", p, (double)mfctx->error_rel));
@@ -292,7 +292,7 @@ PetscErrorCode MatSNESMFMoreSetParameters(Mat mat, PetscReal error, PetscReal um
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (ctx) {
+  if (ctx != NULL) {
     if (error != (PetscReal)PETSC_DEFAULT) ctx->error_rel = error;
     if (umin != (PetscReal)PETSC_DEFAULT) ctx->umin = umin;
     if (h != (PetscReal)PETSC_DEFAULT) {
@@ -311,6 +311,6 @@ PetscErrorCode SNESUnSetMatrixFreeParameter(SNES snes)
   PetscFunctionBegin;
   PetscCall(SNESGetJacobian(snes, &mat, NULL, NULL, NULL));
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (ctx) ctx->need_h = PETSC_TRUE;
+  if (ctx != NULL) ctx->need_h = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

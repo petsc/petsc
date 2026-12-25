@@ -33,10 +33,10 @@ static PetscErrorCode pounders_feval(Tao tao, Vec x, Vec F, PetscReal *fsum)
 
   PetscFunctionBegin;
   PetscCall(TaoComputeResidual(tao, x, F));
-  if (tao->res_weights_v) {
+  if (tao->res_weights_v != NULL) {
     PetscCall(VecPointwiseMult(mfqP->workfvec, tao->res_weights_v, F));
     PetscCall(VecDot(mfqP->workfvec, mfqP->workfvec, fsum));
-  } else if (tao->res_weights_w) {
+  } else if (tao->res_weights_w != NULL) {
     *fsum = 0;
     for (i = 0; i < tao->res_weights_n; i++) {
       row = tao->res_weights_rows[i];
@@ -84,7 +84,7 @@ static PetscErrorCode gqtwrap(Tao tao, PetscReal *gnorm, PetscReal *qmin)
     PetscCall(TaoResetStatistics(mfqP->subtao));
     /* PetscCall(TaoSetTolerances(mfqP->subtao,*gnorm,*gnorm,PETSC_CURRENT)); */
     /* enforce bound constraints -- experimental */
-    if (tao->XU && tao->XL) {
+    if (tao->XU != NULL && tao->XL != NULL) {
       PetscCall(VecCopy(tao->XU, mfqP->subxu));
       PetscCall(VecAXPY(mfqP->subxu, -1.0, tao->solution));
       PetscCall(VecScale(mfqP->subxu, 1.0 / mfqP->delta));
@@ -155,7 +155,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
   for (i = 0; i < mfqP->n * mfqP->n; i++) mfqP->Hres[i] = 0;
 
   /* Compute Gres= sum_ij[wij * (cjgi + cigj)] */
-  if (tao->res_weights_v) {
+  if (tao->res_weights_v != NULL) {
     /* Vector(diagonal) weights: gres = sum_i(wii*ci*gi) */
     for (i = 0; i < mfqP->m; i++) {
       PetscCall(VecGetValues(tao->res_weights_v, 1, &i, &factor));
@@ -175,7 +175,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
       /* add wii * gi * gi' */
       PetscCallBLAS("BLASgemm", BLASgemm_("N", "T", &blasn, &blasn, &ione, &wii, &mfqP->Fdiff[blasn * i], &blasn, &mfqP->Fdiff[blasn * i], &blasn, &one, mfqP->Hres, &blasn));
     }
-  } else if (tao->res_weights_w) {
+  } else if (tao->res_weights_w != NULL) {
     /* General case: .5 * Gres= sum_ij[wij * (cjgi + cigj)] */
     for (i = 0; i < tao->res_weights_n; i++) {
       row = tao->res_weights_rows[i];
@@ -456,7 +456,7 @@ static PetscErrorCode addpoint(Tao tao, TAO_POUNDERS *mfqP, PetscInt index)
   PetscCall(VecAYPX(mfqP->Xhist[mfqP->nHist], mfqP->delta, mfqP->Xhist[mfqP->minindex]));
 
   /* Project into feasible region */
-  if (tao->XU && tao->XL) PetscCall(VecMedian(mfqP->Xhist[mfqP->nHist], tao->XL, tao->XU, mfqP->Xhist[mfqP->nHist]));
+  if (tao->XU != NULL && tao->XL != NULL) PetscCall(VecMedian(mfqP->Xhist[mfqP->nHist], tao->XL, tao->XU, mfqP->Xhist[mfqP->nHist]));
 
   /* Compute value of new vector */
   PetscCall(VecDuplicate(mfqP->Fhist[0], &mfqP->Fhist[mfqP->nHist]));
@@ -591,7 +591,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
                                    "doi = {10.1103/PhysRevC.82.024313}\n}\n",
                                    &set));
   tao->niter = 0;
-  if (tao->XL && tao->XU) {
+  if (tao->XL != NULL && tao->XU != NULL) {
     /* Check x0 <= XU */
     PetscReal val;
 
@@ -909,8 +909,8 @@ static PetscErrorCode TaoSetUp_POUNDERS(Tao tao)
   IS            isfloc, isfglob, isxloc, isxglob;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
   PetscCall(VecGetSize(tao->solution, &mfqP->n));
   PetscCall(VecGetSize(tao->ls_res, &mfqP->m));
   mfqP->c1 = PetscSqrtReal((PetscReal)mfqP->n);
@@ -1015,7 +1015,7 @@ static PetscErrorCode TaoSetUp_POUNDERS(Tao tao)
     PetscCall(TaoSetMaximumIterations(mfqP->subtao, mfqP->gqt_maxits));
     PetscCall(TaoSetFromOptions(mfqP->subtao));
     PetscCall(TaoGetKSP(mfqP->subtao, &ksp));
-    if (ksp) {
+    if (ksp != NULL) {
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCSetType(pc, PCNONE));
     }

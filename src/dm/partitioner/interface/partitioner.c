@@ -37,7 +37,7 @@ PetscErrorCode PetscPartitionerSetType(PetscPartitioner part, PetscPartitionerTy
 
   PetscCall(PetscPartitionerRegisterAll());
   PetscCall(PetscFunctionListFind(PetscPartitionerList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscPartitioner type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscPartitioner type: %s", name);
 
   PetscTryTypeMethod(part, destroy);
   part->noGraph = PETSC_FALSE;
@@ -120,7 +120,7 @@ PetscErrorCode PetscPartitionerView(PetscPartitioner part, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)part), &v));
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)part), &v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE && part->printHeader == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)part), &size));
@@ -254,7 +254,7 @@ PetscErrorCode PetscPartitionerReset(PetscPartitioner part)
 PetscErrorCode PetscPartitionerDestroy(PetscPartitioner *part)
 {
   PetscFunctionBegin;
-  if (!*part) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*part == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*part, PETSCPARTITIONER_CLASSID, 1);
 
   if (--((PetscObject)*part)->refct > 0) {
@@ -318,21 +318,21 @@ PetscErrorCode PetscPartitionerPartition(PetscPartitioner part, PetscInt nparts,
     PetscAssertPointer(start + numVertices, 4);
     if (start[numVertices]) PetscAssertPointer(adjacency, 5);
   }
-  if (vertexSection) {
+  if (vertexSection != NULL) {
     PetscInt s, e;
 
     PetscValidHeaderSpecific(vertexSection, PETSC_SECTION_CLASSID, 6);
     PetscCall(PetscSectionGetChart(vertexSection, &s, &e));
     PetscCheck(s <= 0 && e >= numVertices, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid vertexSection chart [%" PetscInt_FMT ",%" PetscInt_FMT ")", s, e);
   }
-  if (edgeSection) {
+  if (edgeSection != NULL) {
     PetscInt s, e;
 
     PetscValidHeaderSpecific(edgeSection, PETSC_SECTION_CLASSID, 7);
     PetscCall(PetscSectionGetChart(edgeSection, &s, &e));
     PetscCheck(s <= 0 && e >= start[numVertices], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid edgeSection chart [%" PetscInt_FMT ",%" PetscInt_FMT ")", s, e);
   }
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscInt s, e;
 
     PetscValidHeaderSpecific(targetSection, PETSC_SECTION_CLASSID, 8);
@@ -349,13 +349,13 @@ PetscErrorCode PetscPartitionerPartition(PetscPartitioner part, PetscInt nparts,
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)part), numVertices, 0, 1, partition));
   } else PetscUseTypeMethod(part, partition, nparts, numVertices, start, adjacency, vertexSection, edgeSection, targetSection, partSection, partition);
   PetscCall(PetscSectionSetUp(partSection));
-  if (part->viewerGraph) {
+  if (part->viewerGraph != NULL) {
     PetscBool isascii;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)part->viewerGraph, PETSCVIEWERASCII, &isascii));
     if (isascii == PETSC_TRUE) PetscCall(PetscIntCSRView(numVertices, start, adjacency, part->viewerGraph));
   }
-  if (part->viewer) {
+  if (part->viewer != NULL) {
     PetscCall(PetscViewerPushFormat(part->viewer, part->viewerFmt));
     PetscCall(PetscPartitionerView(part, part->viewer));
     PetscCall(PetscViewerPopFormat(part->viewer));

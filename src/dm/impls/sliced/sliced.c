@@ -36,15 +36,15 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
     if (bs == 1) {
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz, slice->o_nz, slice->o_nnz));
-    } else if (!slice->d_nnz) {
+    } else if (slice->d_nnz == NULL) {
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz * bs, NULL));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz * bs, NULL, slice->o_nz * bs, NULL));
     } else {
       /* The user has provided preallocation per block-row, convert it to per scalar-row respecting DMSlicedSetBlockFills() if applicable */
-      PetscCall(PetscMalloc2(slice->n * bs, &sd_nnz, (!!slice->o_nnz) * slice->n * bs, &so_nnz));
+      PetscCall(PetscMalloc2(slice->n * bs, &sd_nnz, (slice->o_nnz != NULL) * slice->n * bs, &so_nnz));
       for (i = 0; i < slice->n * bs; i++) {
-        sd_nnz[i] = (slice->d_nnz[i / bs] - 1) * (slice->ofill ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs) + (slice->dfill ? slice->dfill->i[i % bs + 1] - slice->dfill->i[i % bs] : bs);
-        if (so_nnz) so_nnz[i] = slice->o_nnz[i / bs] * (slice->ofill ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs);
+        sd_nnz[i] = (slice->d_nnz[i / bs] - 1) * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs) + (slice->dfill != NULL ? slice->dfill->i[i % bs + 1] - slice->dfill->i[i % bs] : bs);
+        if (so_nnz != NULL) so_nnz[i] = slice->o_nnz[i / bs] * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs);
       }
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz * bs, sd_nnz));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz * bs, sd_nnz, slice->o_nz * bs, so_nnz));
@@ -144,8 +144,8 @@ static PetscErrorCode DMSlicedSetBlockFills_Private(PetscInt bs, const PetscInt 
 
   PetscFunctionBegin;
   PetscAssertPointer(inf, 3);
-  if (*inf) PetscCall(PetscFree3(*inf, (*inf)->i, (*inf)->j));
-  if (!fill) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*inf != NULL) PetscCall(PetscFree3(*inf, (*inf)->i, (*inf)->j));
+  if (fill == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (i = 0, nz = 0; i < bs * bs; i++)
     if (fill[i]) nz++;
   PetscCall(PetscMalloc3(1, &f, bs + 1, &fi, nz, &fj));
@@ -199,8 +199,8 @@ static PetscErrorCode DMDestroy_Sliced(DM dm)
 
   PetscFunctionBegin;
   PetscCall(PetscFree(slice->ghosts));
-  if (slice->dfill) PetscCall(PetscFree3(slice->dfill, slice->dfill->i, slice->dfill->j));
-  if (slice->ofill) PetscCall(PetscFree3(slice->ofill, slice->ofill->i, slice->ofill->j));
+  if (slice->dfill != NULL) PetscCall(PetscFree3(slice->dfill, slice->dfill->i, slice->dfill->j));
+  if (slice->ofill != NULL) PetscCall(PetscFree3(slice->ofill, slice->ofill->i, slice->ofill->j));
   /* This was originally freed in DMDestroy(), but that prevents reference counting of backend objects */
   PetscCall(PetscFree(slice));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -305,6 +305,6 @@ PetscErrorCode DMSlicedCreate(MPI_Comm comm, PetscInt bs, PetscInt nlocal, Petsc
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMSLICED));
   PetscCall(DMSlicedSetGhosts(*dm, bs, nlocal, Nghosts, ghosts));
-  if (d_nnz) PetscCall(DMSlicedSetPreallocation(*dm, 0, d_nnz, 0, o_nnz));
+  if (d_nnz != NULL) PetscCall(DMSlicedSetPreallocation(*dm, 0, d_nnz, 0, o_nnz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

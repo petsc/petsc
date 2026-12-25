@@ -161,10 +161,10 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   l2gmap_p = NULL;
   play     = NULL;
   PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_pP", (PetscObject *)&pP));
-  if (pP) { /* saddle point */
+  if (pP != NULL) { /* saddle point */
     /* subdomain pressures in global numbering */
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_gP", (PetscObject *)&gP));
-    PetscCheck(gP, PETSC_COMM_SELF, PETSC_ERR_PLIB, "gP not present");
+    PetscCheck(gP != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "gP not present");
     PetscCall(ISGetLocalSize(gP, &nPl));
     PetscCall(VecCreate(PETSC_COMM_SELF, &fetidpmat_ctx->vP));
     PetscCall(VecSetSizes(fetidpmat_ctx->vP, nPl, nPl));
@@ -173,7 +173,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
 
     /* pressure matrix */
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_C", (PetscObject *)&fetidpmat_ctx->C));
-    if (!fetidpmat_ctx->C) { /* null pressure block, compute layout and global numbering for pressures */
+    if (fetidpmat_ctx->C == NULL) { /* null pressure block, compute layout and global numbering for pressures */
       IS Pg;
 
       PetscCall(ISRenumber(gP, NULL, &nPg, &Pg));
@@ -199,30 +199,30 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
 
     /* import matrices for pressures coupling */
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_B_BI", (PetscObject *)&fetidpmat_ctx->B_BI));
-    PetscCheck(fetidpmat_ctx->B_BI, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B_BI not present");
+    PetscCheck(fetidpmat_ctx->B_BI != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B_BI not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->B_BI));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_B_BB", (PetscObject *)&fetidpmat_ctx->B_BB));
-    PetscCheck(fetidpmat_ctx->B_BB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B_BB not present");
+    PetscCheck(fetidpmat_ctx->B_BB != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B_BB not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->B_BB));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_Bt_BI", (PetscObject *)&fetidpmat_ctx->Bt_BI));
-    PetscCheck(fetidpmat_ctx->Bt_BI, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bt_BI not present");
+    PetscCheck(fetidpmat_ctx->Bt_BI != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bt_BI not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->Bt_BI));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_Bt_BB", (PetscObject *)&fetidpmat_ctx->Bt_BB));
-    PetscCheck(fetidpmat_ctx->Bt_BB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bt_BB not present");
+    PetscCheck(fetidpmat_ctx->Bt_BB != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Bt_BB not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->Bt_BB));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_flip", (PetscObject *)&fetidpmat_ctx->rhs_flip));
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->rhs_flip));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_lP_I", (PetscObject *)&fetidpmat_ctx->lP_I));
-    PetscCheck(fetidpmat_ctx->lP_I, PETSC_COMM_SELF, PETSC_ERR_PLIB, "lP_I not present");
+    PetscCheck(fetidpmat_ctx->lP_I != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "lP_I not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->lP_I));
 
     PetscCall(PetscObjectQuery((PetscObject)fetidpmat_ctx->pc, "__KSPFETIDP_lP_B", (PetscObject *)&fetidpmat_ctx->lP_B));
-    PetscCheck(fetidpmat_ctx->lP_B, PETSC_COMM_SELF, PETSC_ERR_PLIB, "lP_B not present");
+    PetscCheck(fetidpmat_ctx->lP_B != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "lP_B not present");
     PetscCall(PetscObjectReference((PetscObject)fetidpmat_ctx->lP_B));
   }
 
@@ -392,7 +392,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
     j               = count[aux_local_numbering_1[i]];
     aux_sums[0]     = 0;
     for (s = 1; s < j; s++) aux_sums[s] = aux_sums[s - 1] + j - s + 1;
-    if (all_factors) array = all_factors[aux_local_numbering_1[i]];
+    if (all_factors != NULL) array = all_factors[aux_local_numbering_1[i]];
     n_neg_values = 0;
     while (n_neg_values < j && neighbours_set[aux_local_numbering_1[i]][n_neg_values] < rank) n_neg_values++;
     n_pos_values = j - n_neg_values;
@@ -447,7 +447,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   PetscCall(PetscFree(aux_sums));
   PetscCall(PetscFree(aux_local_numbering_1));
   PetscCall(PetscFree(dual_dofs_boundary_indices));
-  if (all_factors) {
+  if (all_factors != NULL) {
     PetscCall(PetscFree(all_factors[0]));
     PetscCall(PetscFree(all_factors));
   }
@@ -481,7 +481,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   } else {
     PetscCall(MatCreate(PETSC_COMM_SELF, &fetidpmat_ctx->B_Ddelta));
     PetscCall(MatSetSizes(fetidpmat_ctx->B_Ddelta, n_local_lambda, pcis->n_B, n_local_lambda, pcis->n_B));
-    if (pcbddc->use_deluxe_scaling == PETSC_FALSE || !pcbddc->sub_schurs) {
+    if (pcbddc->use_deluxe_scaling == PETSC_FALSE || pcbddc->sub_schurs == NULL) {
       PetscCall(MatSetType(fetidpmat_ctx->B_Ddelta, MATSEQAIJ));
       PetscCall(MatSeqAIJSetPreallocation(fetidpmat_ctx->B_Ddelta, 1, NULL));
       for (i = 0; i < n_local_lambda; i++) PetscCall(MatSetValue(fetidpmat_ctx->B_Ddelta, i, cols_B_delta[i], scaling_factors[i], INSERT_VALUES));
@@ -500,7 +500,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
       PetscCheck(pcbddc->deluxe_singlemat == PETSC_TRUE, comm, PETSC_ERR_USER, "Cannot compute B_Ddelta! rerun with -pc_bddc_deluxe_singlemat");
       mss = 0;
       PetscCall(PetscCalloc1(pcis->n_B, &nnz));
-      if (sub_schurs->is_Ej_all) {
+      if (sub_schurs->is_Ej_all != NULL) {
         PetscCall(ISGetIndices(sub_schurs->is_Ej_all, &idxs));
         for (i = 0, cum = 0; i < sub_schurs->n_subs; i++) {
           PetscInt subset_size;
@@ -545,7 +545,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
         PetscCallLAPACKInfo("LAPACKgetri", LAPACKgetri_(&B_N, W, &B_N, pivots, Bwork, &B_lwork, &info));
         PetscCall(PetscFPTrapPop());
         /* silent static analyzer */
-        PetscCheck(idxs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "IDXS not present");
+        PetscCheck(idxs != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "IDXS not present");
         PetscCall(MatSetValues(T, subset_size, idxs + cum, subset_size, idxs + cum, W, INSERT_VALUES));
         cum += subset_size;
       }
@@ -555,7 +555,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
       PetscCall(MatMatMult(fetidpmat_ctx->B_delta, BD1, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &BD2));
       PetscCall(MatDestroy(&T));
       PetscCall(PetscFree3(W, pivots, Bwork));
-      if (sub_schurs->is_Ej_all) PetscCall(ISRestoreIndices(sub_schurs->is_Ej_all, &idxs));
+      if (sub_schurs->is_Ej_all != NULL) PetscCall(ISRestoreIndices(sub_schurs->is_Ej_all, &idxs));
     }
   }
   PetscCall(PetscFree(scaling_factors));
@@ -573,7 +573,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   PetscCall(VecSetSizes(fetidpmat_ctx->lambda_local, n_local_lambda, n_local_lambda));
   PetscCall(VecSetType(fetidpmat_ctx->lambda_local, VECSEQ));
 
-  if (BD2) {
+  if (BD2 != NULL) {
     ISLocalToGlobalMapping l2g;
     Mat                    T, TA, *pT;
     IS                     is;
@@ -736,14 +736,14 @@ PetscErrorCode PCBDDCSetupFETIDPPCContext(Mat fetimat, FETIDPPC_ctx fetidppc_ctx
     PetscCall(KSPGetPC(pcbddc->ksp_D, &pc));
     PetscCall(PCSetType(mpc, PCLU));
     PetscCall(PCFactorGetMatSolverType(pc, &solver));
-    if (solver) PetscCall(PCFactorSetMatSolverType(mpc, solver));
+    if (solver != NULL) PetscCall(PCFactorSetMatSolverType(mpc, solver));
     PetscCall(MatGetOptionsPrefix(fetimat, &prefix));
     PetscCall(KSPSetOptionsPrefix(ctx->kBD, prefix));
     PetscCall(KSPAppendOptionsPrefix(ctx->kBD, "bddelta_"));
     PetscCall(KSPSetFromOptions(ctx->kBD));
   }
 
-  if (mat_ctx->l2g_lambda_only) {
+  if (mat_ctx->l2g_lambda_only != NULL) {
     PetscCall(PetscObjectReference((PetscObject)mat_ctx->l2g_lambda_only));
     fetidppc_ctx->l2g_lambda = mat_ctx->l2g_lambda_only;
   } else {
@@ -757,7 +757,7 @@ PetscErrorCode PCBDDCSetupFETIDPPCContext(Mat fetimat, FETIDPPC_ctx fetidppc_ctx
     PetscBool discrete_harmonic = PETSC_FALSE;
 
     PetscCall(PetscObjectQuery((PetscObject)fetidppc_ctx->pc, "__KSPFETIDP_iV", (PetscObject *)&iV));
-    if (iV) PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)fetimat)->prefix, "-pc_discrete_harmonic", &discrete_harmonic, NULL));
+    if (iV != NULL) PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)fetimat)->prefix, "-pc_discrete_harmonic", &discrete_harmonic, NULL));
     if (discrete_harmonic == PETSC_TRUE) {
       KSP             sksp;
       PC              pc;
@@ -781,9 +781,9 @@ PetscErrorCode PCBDDCSetupFETIDPPCContext(Mat fetimat, FETIDPPC_ctx fetidppc_ctx
         | A_DI  B^t_ID A_DD |
 
       */
-      if (sub_schurs && sub_schurs->reuse_solver) {
+      if (sub_schurs != NULL && sub_schurs->reuse_solver != NULL) {
         PetscCall(PetscObjectQuery((PetscObject)sub_schurs->A, "__KSPFETIDP_iP", (PetscObject *)&iP));
-        if (iP) reuse = PETSC_TRUE;
+        if (iP != NULL) reuse = PETSC_TRUE;
       }
       if (reuse == PETSC_FALSE) {
         IS       aB;
@@ -816,7 +816,7 @@ PetscErrorCode PCBDDCSetupFETIDPPCContext(Mat fetimat, FETIDPPC_ctx fetidppc_ctx
         PetscCall(PCFactorGetMatSolverType(pc, &solver));
         PetscCall(KSPGetPC(sksp, &pc));
         PetscCall(PCSetType(pc, pctype));
-        if (solver) PetscCall(PCFactorSetMatSolverType(pc, solver));
+        if (solver != NULL) PetscCall(PCFactorSetMatSolverType(pc, solver));
       } else {
         PetscCall(KSPGetPC(sksp, &pc));
         PetscCall(PCSetType(pc, PCLU));
@@ -841,7 +841,7 @@ PetscErrorCode PCBDDCSetupFETIDPPCContext(Mat fetimat, FETIDPPC_ctx fetidppc_ctx
     fetidppc_ctx->S_j = pcis->A_BB;
   }
   /* saddle-point */
-  if (mat_ctx->xPg) {
+  if (mat_ctx->xPg != NULL) {
     PetscCall(PetscObjectReference((PetscObject)mat_ctx->xPg));
     fetidppc_ctx->xPg = mat_ctx->xPg;
     PetscCall(PetscObjectReference((PetscObject)mat_ctx->yPg));
@@ -867,7 +867,7 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
   PetscCall(MatMultTranspose(mat_ctx->B_delta, mat_ctx->lambda_local, pcis->vec1_B));
 
   /* Add contribution from saddle point */
-  if (mat_ctx->l2g_p) {
+  if (mat_ctx->l2g_p != NULL) {
     PetscCall(VecScatterBegin(mat_ctx->l2g_p, x, mat_ctx->vP, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(mat_ctx->l2g_p, x, mat_ctx->vP, INSERT_VALUES, SCATTER_REVERSE));
     if (pcbddc->switch_static == PETSC_TRUE) {
@@ -893,7 +893,7 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
   /* Application of B_delta */
   PetscCall(MatMult(mat_ctx->B_delta, pcis->vec1_B, mat_ctx->lambda_local));
   /* Contribution from boundary pressures */
-  if (mat_ctx->C) {
+  if (mat_ctx->C != NULL) {
     const PetscScalar *lx;
     PetscScalar       *ly;
 
@@ -913,7 +913,7 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
     PetscCall(VecRestoreArray(y, &ly));
   }
   /* Add contribution from saddle point */
-  if (mat_ctx->l2g_p) {
+  if (mat_ctx->l2g_p != NULL) {
     PetscCall(VecISSet(pcis->vec1_B, mat_ctx->lP_B, 0));
     if (trans == PETSC_TRUE) {
       PetscCall(MatMultTranspose(mat_ctx->Bt_BB, pcis->vec1_B, mat_ctx->vP));

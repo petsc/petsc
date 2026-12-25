@@ -154,7 +154,7 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
   for (p = 0; p < npoints; ++p) {
     const PetscInt s = subpoints[p];
 
-    if (B) {
+    if (B != NULL) {
       /* Multiply by V^{-1} (spdim x spdim) */
       for (j = 0; j < spdim; ++j) {
         const PetscInt i = (p * pdim + cmp->embedding[s * spdim + j]) * comp;
@@ -163,7 +163,7 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
         for (k = 0; k < spdim; ++k) B[i] += fem->invV[(s * spdim + k) * spdim + j] * tmpB[p * spdim + k];
       }
     }
-    if (D) {
+    if (D != NULL) {
       /* Multiply by V^{-1} (spdim x spdim) */
       for (j = 0; j < spdim; ++j) {
         for (d = 0; d < dim; ++d) {
@@ -174,7 +174,7 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
         }
       }
     }
-    if (H) {
+    if (H != NULL) {
       /* Multiply by V^{-1} (pdim x pdim) */
       for (j = 0; j < spdim; ++j) {
         for (d = 0; d < dim * dim; ++d) {
@@ -260,19 +260,19 @@ PetscErrorCode PetscFECompositeGetMapping(PetscFE fem, PeOp PetscInt *numSubelem
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (numSubelements) {
+  if (numSubelements != NULL) {
     PetscAssertPointer(numSubelements, 2);
     *numSubelements = cmp->numSubelements;
   }
-  if (v0) {
+  if (v0 != NULL) {
     PetscAssertPointer(v0, 3);
     *v0 = cmp->v0;
   }
-  if (jac) {
+  if (jac != NULL) {
     PetscAssertPointer(jac, 4);
     *jac = cmp->jac;
   }
-  if (invjac) {
+  if (invjac != NULL) {
     PetscAssertPointer(invjac, 5);
     *invjac = cmp->invjac;
   }

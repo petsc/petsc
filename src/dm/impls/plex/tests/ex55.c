@@ -147,7 +147,7 @@ static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename
     PetscCall(DMPlexLabelsView(dm, v));
   } else {
     PetscCall(DMView(dm, v));
-    if (vec) PetscCall(VecView(vec, v));
+    if (vec != NULL) PetscCall(VecView(vec, v));
   }
   PetscCall(PetscViewerFileSetMode(v, FILE_MODE_READ));
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dmnew));
@@ -164,7 +164,7 @@ static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename
     PetscCall(PetscSFDestroy(&sfXC));
   } else {
     PetscCall(DMLoad(dmnew, v));
-    if (vec) {
+    if (vec != NULL) {
       PetscCall(CreateDiscretization(dmnew));
       PetscCall(DMCreateGlobalVector(dmnew, &vnew));
       PetscCall(PetscObjectSetName((PetscObject)vnew, "solution"));
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
     PetscCall(PetscPartitionerSetType(part, PETSCPARTITIONERSIMPLE));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, 0, NULL, &dmdist));
-    if (dmdist) {
+    if (dmdist != NULL) {
       PetscCall(DMDestroy(&dm));
       dm = dmdist;
       PetscCall(CheckDistributed(dm, PETSC_TRUE));
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
     PetscCall(DMPlexEqual(dmnew, dm, &flg));
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "DMs are not equal");
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "DMs equal\n"));
-    if (v) {
+    if (v != NULL) {
       PetscCall(VecEqual(vnew, v, &flg));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vecs %s\n", flg == PETSC_TRUE ? "equal" : "are not equal"));
       PetscCall(VecViewFromOptions(v, NULL, "-old_vec_view"));

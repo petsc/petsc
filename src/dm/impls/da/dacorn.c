@@ -43,7 +43,7 @@ PetscErrorCode DMDASetFieldName(DM da, PetscInt nf, const char name[])
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscCheck(nf >= 0 && nf < dd->w, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid field number: %" PetscInt_FMT, nf);
-  PetscCheck(dd->fieldname, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
+  PetscCheck(dd->fieldname != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
   PetscCall(PetscFree(dd->fieldname[nf]));
   PetscCall(PetscStrallocpy(name, &dd->fieldname[nf]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -102,8 +102,8 @@ PetscErrorCode DMDASetFieldNames(DM da, const char *const names[])
   PetscInt nf = 0;
 
   PetscFunctionBegin;
-  PetscCheck(dd->fieldname, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
-  while (names[nf++]) { }
+  PetscCheck(dd->fieldname != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
+  while (names[nf++] != NULL) { }
   PetscCheck(nf == dd->w + 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid number of fields %" PetscInt_FMT, nf - 1);
   PetscCall(PetscStrArrayallocpy(names, &fieldname));
   PetscCall(PetscStrArrayDestroy(&dd->fieldname));
@@ -140,7 +140,7 @@ PetscErrorCode DMDAGetFieldName(DM da, PetscInt nf, const char *name[])
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(name, 3);
   PetscCheck(nf >= 0 && nf < dd->w, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid field number: %" PetscInt_FMT, nf);
-  PetscCheck(dd->fieldname, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
+  PetscCheck(dd->fieldname != NULL, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "You should call DMSetUp() first");
   *name = dd->fieldname[nf];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -169,7 +169,7 @@ PetscErrorCode DMDASetCoordinateName(DM dm, PetscInt nf, const char name[])
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
   PetscCheck(nf >= 0 && nf < dm->dim, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid coordinate number: %" PetscInt_FMT, nf);
-  PetscCheck(dd->coordinatename, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "You should call DMSetUp() first");
+  PetscCheck(dd->coordinatename != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "You should call DMSetUp() first");
   PetscCall(PetscFree(dd->coordinatename[nf]));
   PetscCall(PetscStrallocpy(name, &dd->coordinatename[nf]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -202,7 +202,7 @@ PetscErrorCode DMDAGetCoordinateName(DM dm, PetscInt nf, const char *name[])
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(name, 3);
   PetscCheck(nf >= 0 && nf < dm->dim, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid coordinate number: %" PetscInt_FMT, nf);
-  PetscCheck(dd->coordinatename, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "You should call DMSetUp() first");
+  PetscCheck(dd->coordinatename != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ORDER, "You should call DMSetUp() first");
   *name = dd->coordinatename[nf];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -246,13 +246,13 @@ PetscErrorCode DMDAGetCorners(DM da, PeOp PetscInt *x, PeOp PetscInt *y, PeOp Pe
   /* since the xs, xe ... have all been multiplied by the number of degrees
      of freedom per cell, w = dd->w, we divide that out before returning.*/
   w = dd->w;
-  if (x) *x = dd->xs / w + dd->xo;
+  if (x != NULL) *x = dd->xs / w + dd->xo;
   /* the y and z have NOT been multiplied by w */
-  if (y) *y = dd->ys + dd->yo;
-  if (z) *z = dd->zs + dd->zo;
-  if (m) *m = (dd->xe - dd->xs) / w;
-  if (n) *n = (dd->ye - dd->ys);
-  if (p) *p = (dd->ze - dd->zs);
+  if (y != NULL) *y = dd->ys + dd->yo;
+  if (z != NULL) *z = dd->zs + dd->zo;
+  if (m != NULL) *m = (dd->xe - dd->xs) / w;
+  if (n != NULL) *n = (dd->ye - dd->ys);
+  if (p != NULL) *p = (dd->ze - dd->zs);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

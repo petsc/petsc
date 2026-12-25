@@ -120,7 +120,7 @@ static PetscErrorCode SetupDiscretization(DM dm)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscBool hasLabel;
 
     PetscCall(DMHasLabel(cdm, "marker", &hasLabel));

@@ -107,10 +107,10 @@ PetscErrorCode DMGenerateRegister(const char sname[], PetscErrorCode (*fnc)(DM, 
   entry->adapt    = alfnc;
   entry->dim      = dim;
   entry->next     = NULL;
-  if (!DMGenerateList) DMGenerateList = entry;
+  if (DMGenerateList == NULL) DMGenerateList = entry;
   else {
     DMGeneratorFunctionList fl = DMGenerateList;
-    while (fl->next) fl = fl->next;
+    while (fl->next != NULL) fl = fl->next;
     fl->next = entry;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -131,9 +131,9 @@ PetscErrorCode DMGenerateRegisterDestroy(void)
 
   PetscFunctionBegin;
   next = fl = DMGenerateList;
-  while (next) {
-    next = fl ? fl->next : NULL;
-    if (fl) PetscCall(PetscFree(fl->name));
+  while (next != NULL) {
+    next = fl != NULL ? fl->next : NULL;
+    if (fl != NULL) PetscCall(PetscFree(fl->name));
     PetscCall(PetscFree(fl));
     fl = next;
   }
@@ -170,7 +170,7 @@ PetscErrorCode DMAdaptLabel(DM dm, DMLabel label, DM *dmAdapt)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (label) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
+  if (label != NULL) PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 2);
   PetscAssertPointer(dmAdapt, 3);
   *dmAdapt = NULL;
   PetscCall(DMGetDimension(dm, &dim));
@@ -180,7 +180,7 @@ PetscErrorCode DMAdaptLabel(DM dm, DMLabel label, DM *dmAdapt)
   if (flg == PETSC_TRUE) name = adaptname;
 
   fl = DMGenerateList;
-  while (fl) {
+  while (fl != NULL) {
     PetscCall(PetscStrcmp(fl->name, name, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall((*fl->adapt)(dm, NULL, label, NULL, dmAdapt));
@@ -189,7 +189,7 @@ PetscErrorCode DMAdaptLabel(DM dm, DMLabel label, DM *dmAdapt)
     fl = fl->next;
   }
   PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
-  if (*dmAdapt) {
+  if (*dmAdapt != NULL) {
     PetscCtx ctx;
 
     (*dmAdapt)->prealloc_only = dm->prealloc_only; /* maybe this should go .... */
@@ -234,8 +234,8 @@ PetscErrorCode DMAdaptMetric(DM dm, Vec metric, DMLabel bdLabel, DMLabel rgLabel
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(metric, VEC_CLASSID, 2);
-  if (bdLabel) PetscValidHeaderSpecific(bdLabel, DMLABEL_CLASSID, 3);
-  if (rgLabel) PetscValidHeaderSpecific(rgLabel, DMLABEL_CLASSID, 4);
+  if (bdLabel != NULL) PetscValidHeaderSpecific(bdLabel, DMLABEL_CLASSID, 3);
+  if (rgLabel != NULL) PetscValidHeaderSpecific(rgLabel, DMLABEL_CLASSID, 4);
   PetscAssertPointer(dmAdapt, 5);
   *dmAdapt = NULL;
   PetscCall(DMGetDimension(dm, &dim));
@@ -254,7 +254,7 @@ PetscErrorCode DMAdaptMetric(DM dm, Vec metric, DMLabel bdLabel, DMLabel rgLabel
   }
 
   fl = DMGenerateList;
-  while (fl) {
+  while (fl != NULL) {
     PetscCall(PetscStrcmp(fl->name, name, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall((*fl->adapt)(dm, metric, bdLabel, rgLabel, dmAdapt));
@@ -263,7 +263,7 @@ PetscErrorCode DMAdaptMetric(DM dm, Vec metric, DMLabel bdLabel, DMLabel rgLabel
     fl = fl->next;
   }
   PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
-  if (*dmAdapt) {
+  if (*dmAdapt != NULL) {
     (*dmAdapt)->prealloc_only = dm->prealloc_only; /* maybe this should go .... */
     PetscCall(PetscFree((*dmAdapt)->vectype));
     PetscCall(PetscStrallocpy(dm->vectype, (char **)&(*dmAdapt)->vectype));

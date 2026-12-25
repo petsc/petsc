@@ -32,7 +32,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
     PetscObject dm;
 
     PetscCall(PetscObjectQuery((PetscObject)U, "__PETSc_dm", &dm));
-    PetscCheck(dm, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "You need to provide a DM or use PetscViewerGLVisSetFields()");
+    PetscCheck(dm != NULL, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "You need to provide a DM or use PetscViewerGLVisSetFields()");
     PetscCall(PetscViewerGLVisSetDM_Internal(viewer, dm));
   }
   PetscCall(PetscViewerGLVisGetFields_Internal(viewer, &nfields, &fec_type, &spacedim, &g2lfields, (PetscObject **)&Ufield, &ctx));
@@ -46,7 +46,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
 
     /* attach visualization info to the vector */
     PetscCall(PetscObjectQuery((PetscObject)Ufield[i], "_glvis_info_container", (PetscObject *)&container));
-    if (!container) {
+    if (container == NULL) {
       PetscViewerGLVisVecInfo info;
 
       PetscCall(PetscNew(&info));
@@ -55,18 +55,18 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
     }
     /* attach the mesh to the viz vectors */
     PetscCall(PetscObjectQuery((PetscObject)Ufield[i], "__PETSc_dm", &fdm));
-    if (!fdm) {
+    if (fdm == NULL) {
       PetscObject dm;
 
       PetscCall(PetscViewerGLVisGetDM_Internal(viewer, &dm));
-      if (!dm) PetscCall(PetscObjectQuery((PetscObject)U, "__PETSc_dm", &dm));
-      PetscCheck(dm, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Mesh not present");
+      if (dm == NULL) PetscCall(PetscObjectQuery((PetscObject)U, "__PETSc_dm", &dm));
+      PetscCheck(dm != NULL, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Mesh not present");
       PetscCall(PetscObjectCompose((PetscObject)Ufield[i], "__PETSc_dm", dm));
     }
   }
 
   /* user-provided sampling */
-  if (g2lfields) PetscCall((*g2lfields)((PetscObject)U, nfields, (PetscObject *)Ufield, ctx));
+  if (g2lfields != NULL) PetscCall((*g2lfields)((PetscObject)U, nfields, (PetscObject *)Ufield, ctx));
   else {
     PetscCheck(nfields <= 1, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Don't know how to sample %" PetscInt_FMT " fields", nfields);
     PetscCall(VecCopy(U, Ufield[0]));
@@ -79,7 +79,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
 
     PetscCall(PetscObjectQuery((PetscObject)Ufield[i], "__PETSc_dm", &dm));
     PetscCall(PetscViewerGLVisGetWindow_Internal(viewer, i, &view));
-    if (!view) continue; /* socket window has been closed */
+    if (view == NULL) continue; /* socket window has been closed */
     if (socktype == PETSC_VIEWER_GLVIS_SOCKET) {
       PetscMPIInt size, rank;
       const char *name;
@@ -94,7 +94,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
       PetscCall(VecView(Ufield[i], view));
       PetscCall(PetscViewerGLVisInitWindow_Internal(view, PETSC_FALSE, spacedim[i], name));
       PetscCall(PetscGLVisCollectiveEnd(PetscObjectComm(dm), &view));
-      if (view) pause = PETSC_TRUE; /* at least one window is connected */
+      if (view != NULL) pause = PETSC_TRUE; /* at least one window is connected */
     } else {
       PetscCall(PetscObjectView(dm, view));
       PetscCall(VecView(Ufield[i], view));

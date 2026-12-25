@@ -121,7 +121,7 @@ PetscErrorCode PetscFESetType(PetscFE fem, PetscFEType name)
 
   if (PetscFERegisterAllCalled == PETSC_FALSE) PetscCall(PetscFERegisterAll());
   PetscCall(PetscFunctionListFind(PetscFEList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscFE type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscFE type: %s", name);
 
   PetscTryTypeMethod(fem, destroy);
   fem->ops->destroy = NULL;
@@ -204,8 +204,8 @@ PetscErrorCode PetscFEView(PetscFE fem, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (viewer) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)fem), &viewer));
+  if (viewer != NULL) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)fem), &viewer));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)fem, viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscTryTypeMethod(fem, view, viewer);
@@ -236,14 +236,14 @@ PetscErrorCode PetscFESetFromOptions(PetscFE fem)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (!((PetscObject)fem)->type_name) defaultType = PETSCFEBASIC;
+  if (((PetscObject)fem)->type_name == NULL) defaultType = PETSCFEBASIC;
   else defaultType = ((PetscObject)fem)->type_name;
   if (PetscFERegisterAllCalled == PETSC_FALSE) PetscCall(PetscFERegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)fem);
   PetscCall(PetscOptionsFList("-petscfe_type", "Finite element space", "PetscFESetType", PetscFEList, defaultType, name, sizeof(name), &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscFESetType(fem, name));
-  else if (!((PetscObject)fem)->type_name) PetscCall(PetscFESetType(fem, defaultType));
+  else if (((PetscObject)fem)->type_name == NULL) PetscCall(PetscFESetType(fem, defaultType));
   PetscCall(PetscOptionsBoundedInt("-petscfe_num_blocks", "The number of cell blocks to integrate concurrently", "PetscSpaceSetTileSizes", fem->numBlocks, &fem->numBlocks, NULL, 1));
   PetscCall(PetscOptionsBoundedInt("-petscfe_num_batches", "The number of cell batches to integrate serially", "PetscSpaceSetTileSizes", fem->numBatches, &fem->numBatches, NULL, 1));
   PetscTryTypeMethod(fem, setfromoptions, PetscOptionsObject);
@@ -293,7 +293,7 @@ PetscErrorCode PetscFESetUp(PetscFE fem)
 PetscErrorCode PetscFEDestroy(PetscFE *fem)
 {
   PetscFunctionBegin;
-  if (!*fem) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fem == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*fem, PETSCFE_CLASSID, 1);
 
   if (--((PetscObject)*fem)->refct > 0) {
@@ -302,7 +302,7 @@ PetscErrorCode PetscFEDestroy(PetscFE *fem)
   }
   ((PetscObject)*fem)->refct = 0;
 
-  if ((*fem)->subspaces) {
+  if ((*fem)->subspaces != NULL) {
     PetscInt dim;
 
     PetscCall(PetscDualSpaceGetDimension((*fem)->dualSpace, &dim));
@@ -495,14 +495,14 @@ PetscErrorCode PetscFEGetTileSizes(PetscFE fem, PeOp PetscInt *blockSize, PeOp P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (blockSize) PetscAssertPointer(blockSize, 2);
-  if (numBlocks) PetscAssertPointer(numBlocks, 3);
-  if (batchSize) PetscAssertPointer(batchSize, 4);
-  if (numBatches) PetscAssertPointer(numBatches, 5);
-  if (blockSize) *blockSize = fem->blockSize;
-  if (numBlocks) *numBlocks = fem->numBlocks;
-  if (batchSize) *batchSize = fem->batchSize;
-  if (numBatches) *numBatches = fem->numBatches;
+  if (blockSize != NULL) PetscAssertPointer(blockSize, 2);
+  if (numBlocks != NULL) PetscAssertPointer(numBlocks, 3);
+  if (batchSize != NULL) PetscAssertPointer(batchSize, 4);
+  if (numBatches != NULL) PetscAssertPointer(numBatches, 5);
+  if (blockSize != NULL) *blockSize = fem->blockSize;
+  if (numBlocks != NULL) *numBlocks = fem->numBlocks;
+  if (batchSize != NULL) *batchSize = fem->batchSize;
+  if (numBatches != NULL) *numBatches = fem->numBatches;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -797,8 +797,8 @@ PetscErrorCode PetscFEGetCellTabulation(PetscFE fem, PetscInt k, PetscTabulation
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscAssertPointer(T, 3);
   PetscCall(PetscQuadratureGetData(fem->quadrature, NULL, NULL, &npoints, &points, NULL));
-  if (!fem->T) PetscCall(PetscFECreateTabulation(fem, 1, npoints, points, k, &fem->T));
-  PetscCheck(!fem->T || k <= fem->T->K || (!fem->T->cdim && !fem->T->K), PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_OUTOFRANGE, "Requested %" PetscInt_FMT " derivatives, but only tabulated %" PetscInt_FMT, k, fem->T->K);
+  if (fem->T == NULL) PetscCall(PetscFECreateTabulation(fem, 1, npoints, points, k, &fem->T));
+  PetscCheck(fem->T == NULL || k <= fem->T->K || (!fem->T->cdim && !fem->T->K), PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_OUTOFRANGE, "Requested %" PetscInt_FMT " derivatives, but only tabulated %" PetscInt_FMT, k, fem->T->K);
   *T = fem->T;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -887,11 +887,11 @@ PetscErrorCode PetscFEGetFaceTabulation(PetscFE fem, PetscInt k, PetscTabulation
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscAssertPointer(Tf, 3);
-  if (!fem->Tf) {
+  if (fem->Tf == NULL) {
     PetscQuadrature fq;
 
     PetscCall(PetscFEGetFaceQuadrature(fem, &fq));
-    if (fq) {
+    if (fq != NULL) {
       PetscQuadrature  efq;
       const PetscReal *facePoints;
       PetscInt         Np, eNp;
@@ -914,7 +914,7 @@ PetscErrorCode PetscFEGetFaceTabulation(PetscFE fem, PetscInt k, PetscTabulation
       PetscCall(PetscQuadratureDestroy(&efq));
     }
   }
-  PetscCheck(!fem->Tf || k <= fem->Tf->K, PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_OUTOFRANGE, "Requested %" PetscInt_FMT " derivatives, but only tabulated %" PetscInt_FMT, k, fem->Tf->K);
+  PetscCheck(fem->Tf == NULL || k <= fem->Tf->K, PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_OUTOFRANGE, "Requested %" PetscInt_FMT " derivatives, but only tabulated %" PetscInt_FMT, k, fem->Tf->K);
   *Tf = fem->Tf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -944,7 +944,7 @@ PetscErrorCode PetscFEGetFaceCentroidTabulation(PetscFE fem, PetscTabulation *Tc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscAssertPointer(Tc, 2);
-  if (!fem->Tc) {
+  if (fem->Tc == NULL) {
     PetscDualSpace  sp;
     DM              dm;
     const PetscInt *cone;
@@ -993,7 +993,7 @@ PetscErrorCode PetscFECreateTabulation(PetscFE fem, PetscInt nrepl, PetscInt npo
   PetscInt       cdim; /* Reference coordinate dimension */
 
   PetscFunctionBegin;
-  if (!npoints || !fem->dualSpace || K < 0) {
+  if (!npoints || fem->dualSpace == NULL || K < 0) {
     *T = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1055,7 +1055,7 @@ PetscErrorCode PetscFECreateTabulation(PetscFE fem, PetscInt nrepl, PetscInt npo
 PetscErrorCode PetscFEComputeTabulation(PetscFE fem, PetscInt npoints, const PetscReal points[], PetscInt K, PetscTabulation T)
 {
   PetscFunctionBeginHot;
-  if (!npoints || !fem->dualSpace || K < 0) PetscFunctionReturn(PETSC_SUCCESS);
+  if (!npoints || fem->dualSpace == NULL || K < 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscAssertPointer(points, 3);
   PetscAssertPointer(T, 5);
@@ -1098,7 +1098,7 @@ PetscErrorCode PetscTabulationDestroy(PetscTabulation *T)
 {
   PetscFunctionBegin;
   PetscAssertPointer(T, 1);
-  if (!T || !*T) PetscFunctionReturn(PETSC_SUCCESS);
+  if (T == NULL || *T == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt k = 0; k <= (*T)->K; ++k) PetscCall(PetscFree((*T)->T[k]));
   PetscCall(PetscFree((*T)->T));
   PetscCall(PetscFree(*T));
@@ -1145,7 +1145,7 @@ static PetscErrorCode PetscFECreatePointTraceDefault_Internal(PetscFE fe, PetscI
   PetscCall(PetscFESetBasisSpace(*trFE, bsubsp));
   PetscCall(PetscFESetDualSpace(*trFE, dsubsp));
   PetscCall(PetscObjectGetName((PetscObject)fe, &name));
-  if (name) PetscCall(PetscFESetName(*trFE, name));
+  if (name != NULL) PetscCall(PetscFESetName(*trFE, name));
   PetscCall(PetscFEGetQuadrature(fe, &fullQuad));
   PetscCall(PetscQuadratureGetOrder(fullQuad, &order));
   PetscCall(DMPlexGetConeSize(dm, refPoint, &coneSize));
@@ -1163,7 +1163,7 @@ PETSC_EXTERN PetscErrorCode PetscFECreatePointTrace(PetscFE fe, PetscInt refPoin
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fe, PETSCFE_CLASSID, 1);
   PetscAssertPointer(trFE, 3);
-  if (fe->ops->createpointtrace) PetscUseTypeMethod(fe, createpointtrace, refPoint, trFE);
+  if (fe->ops->createpointtrace != NULL) PetscUseTypeMethod(fe, createpointtrace, refPoint, trFE);
   else PetscCall(PetscFECreatePointTraceDefault_Internal(fe, refPoint, trFE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1429,7 +1429,7 @@ PetscErrorCode PetscFEIntegrate(PetscDS prob, PetscInt field, PetscInt Ne, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetDiscretization(prob, field, (PetscObject *)&fe));
-  if (fe->ops->integrate) PetscCall((*fe->ops->integrate)(prob, field, Ne, cgeom, coefficients, probAux, coefficientsAux, integral));
+  if (fe->ops->integrate != NULL) PetscCall((*fe->ops->integrate)(prob, field, Ne, cgeom, coefficients, probAux, coefficientsAux, integral));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1462,7 +1462,7 @@ PetscErrorCode PetscFEIntegrateBd(PetscDS prob, PetscInt field, void (*obj_func)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetDiscretization(prob, field, (PetscObject *)&fe));
-  if (fe->ops->integratebd) PetscCall((*fe->ops->integratebd)(prob, field, obj_func, Ne, geom, coefficients, probAux, coefficientsAux, integral));
+  if (fe->ops->integratebd != NULL) PetscCall((*fe->ops->integratebd)(prob, field, obj_func, Ne, geom, coefficients, probAux, coefficientsAux, integral));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1506,7 +1506,7 @@ PetscErrorCode PetscFEIntegrateResidual(PetscDS ds, PetscFormKey key, PetscInt N
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetDiscretization(ds, key.field, (PetscObject *)&fe));
-  if (fe->ops->integrateresidual) PetscCall((*fe->ops->integrateresidual)(ds, key, Ne, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
+  if (fe->ops->integrateresidual != NULL) PetscCall((*fe->ops->integrateresidual)(ds, key, Ne, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1541,7 +1541,7 @@ PetscErrorCode PetscFEIntegrateBdResidual(PetscDS ds, PetscWeakForm wf, PetscFor
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetDiscretization(ds, key.field, (PetscObject *)&fe));
-  if (fe->ops->integratebdresidual) PetscCall((*fe->ops->integratebdresidual)(ds, wf, key, Ne, fgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
+  if (fe->ops->integratebdresidual != NULL) PetscCall((*fe->ops->integratebdresidual)(ds, wf, key, Ne, fgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1579,7 +1579,7 @@ PetscErrorCode PetscFEIntegrateHybridResidual(PetscDS ds, PetscDS dsIn, PetscFor
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetDiscretization(ds, key.field, (PetscObject *)&fe));
-  if (fe->ops->integratehybridresidual) PetscCall((*fe->ops->integratehybridresidual)(ds, dsIn, key, s, Ne, fgeom, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
+  if (fe->ops->integratehybridresidual != NULL) PetscCall((*fe->ops->integratehybridresidual)(ds, dsIn, key, s, Ne, fgeom, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, elemVec));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1631,7 +1631,7 @@ PetscErrorCode PetscFEIntegrateJacobian(PetscDS rds, PetscDS cds, PetscFEJacobia
   PetscValidHeaderSpecific(cds, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetNumFields(rds, &Nf));
   PetscCall(PetscDSGetDiscretization(rds, key.field / Nf, (PetscObject *)&fe));
-  if (fe->ops->integratejacobian) PetscCall((*fe->ops->integratejacobian)(rds, cds, jtype, key, Ne, cgeom, coefficients, coefficients_t, dsAux, coefficientsAux, t, u_tshift, elemMat));
+  if (fe->ops->integratejacobian != NULL) PetscCall((*fe->ops->integratejacobian)(rds, cds, jtype, key, Ne, cgeom, coefficients, coefficients_t, dsAux, coefficientsAux, t, u_tshift, elemMat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1682,7 +1682,7 @@ PetscErrorCode PetscFEIntegrateBdJacobian(PetscDS ds, PetscWeakForm wf, PetscFEJ
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
   PetscCall(PetscDSGetDiscretization(ds, key.field / Nf, (PetscObject *)&fe));
-  if (fe->ops->integratebdjacobian) PetscCall((*fe->ops->integratebdjacobian)(ds, wf, jtype, key, Ne, fgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, u_tshift, elemMat));
+  if (fe->ops->integratebdjacobian != NULL) PetscCall((*fe->ops->integratebdjacobian)(ds, wf, jtype, key, Ne, fgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, u_tshift, elemMat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1735,7 +1735,7 @@ PetscErrorCode PetscFEIntegrateHybridJacobian(PetscDS ds, PetscDS dsIn, PetscFEJ
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
   PetscCall(PetscDSGetDiscretization(ds, key.field / Nf, (PetscObject *)&fe));
-  if (fe->ops->integratehybridjacobian) PetscCall((*fe->ops->integratehybridjacobian)(ds, dsIn, jtype, key, s, Ne, fgeom, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, u_tshift, elemMat));
+  if (fe->ops->integratehybridjacobian != NULL) PetscCall((*fe->ops->integratehybridjacobian)(ds, dsIn, jtype, key, s, Ne, fgeom, cgeom, coefficients, coefficients_t, probAux, coefficientsAux, t, u_tshift, elemMat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1776,23 +1776,23 @@ PetscErrorCode PetscFEGetHeightSubspace(PetscFE fe, PetscInt height, PetscFE *su
   PetscCall(PetscFEGetFaceQuadrature(fe, &subq));
   PetscCall(PetscDualSpaceGetDimension(Q, &dim));
   PetscCheck(height <= dim && height >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Asked for space at height %" PetscInt_FMT " for dimension %" PetscInt_FMT " space", height, dim);
-  if (!fe->subspaces) PetscCall(PetscCalloc1(dim, &fe->subspaces));
+  if (fe->subspaces == NULL) PetscCall(PetscCalloc1(dim, &fe->subspaces));
   if (height <= dim) {
-    if (!fe->subspaces[height - 1]) {
+    if (fe->subspaces[height - 1] == NULL) {
       PetscFE     sub = NULL;
       const char *name;
 
       PetscCall(PetscSpaceGetHeightSubspace(P, height, &subP));
       PetscCall(PetscDualSpaceGetHeightSubspace(Q, height, &subQ));
-      if (subQ) {
+      if (subQ != NULL) {
         PetscCall(PetscObjectReference((PetscObject)subP));
         PetscCall(PetscObjectReference((PetscObject)subQ));
         PetscCall(PetscObjectReference((PetscObject)subq));
         PetscCall(PetscFECreateFromSpaces(subP, subQ, subq, NULL, &sub));
       }
-      if (sub) {
+      if (sub != NULL) {
         PetscCall(PetscObjectGetName((PetscObject)fe, &name));
-        if (name) PetscCall(PetscFESetName(sub, name));
+        if (name != NULL) PetscCall(PetscFESetName(sub, name));
       }
       fe->subspaces[height - 1] = sub;
     }
@@ -2027,7 +2027,7 @@ static PetscErrorCode PetscFECreate_Internal(MPI_Comm comm, PetscInt dim, PetscI
   PetscDTSimplexQuadratureType qtype = PETSCDTSIMPLEXQUAD_DEFAULT;
 
   PetscFunctionBegin;
-  if (prefix) PetscAssertPointer(prefix, 5);
+  if (prefix != NULL) PetscAssertPointer(prefix, 5);
   PetscAssertPointer(fem, 9);
   switch (ct) {
   case DM_POLYTOPE_SEGMENT:
@@ -2437,7 +2437,7 @@ PetscErrorCode PetscFEEvaluateFieldJets_Internal(PetscDS ds, PetscInt Nf, PetscI
     }
     PetscCall(PetscFEPushforward(fe, fegeom, 1, &u[fOffset]));
     PetscCall(PetscFEPushforwardGradient(fe, fegeom, 1, &u_x[fOffset * dE]));
-    if (u_t) {
+    if (u_t != NULL) {
       for (c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
       for (b = 0; b < Nbf; ++b) {
         for (c = 0; c < Ncf; ++c) {
@@ -2463,7 +2463,7 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
     PetscBool isCohesive;
     PetscInt  Ns;
 
-    if (!Tab[f]) continue;
+    if (Tab[f] == NULL) continue;
     PetscCall(PetscDSGetCohesive(ds, f, &isCohesive));
     Ns = isCohesive == PETSC_TRUE ? 1 : 2;
     {
@@ -2496,7 +2496,7 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
         }
         PetscCall(PetscFEPushforward(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u[fOffset]));
         PetscCall(PetscFEPushforwardGradient(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u_x[fOffset * dE]));
-        if (u_t) {
+        if (u_t != NULL) {
           for (c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
           for (b = 0; b < Nbf; ++b) {
             for (c = 0; c < Ncf; ++c) {
@@ -2521,7 +2521,7 @@ PetscErrorCode PetscFEEvaluateFaceFields_Internal(PetscDS prob, PetscInt field, 
   PetscTabulation Tc;
   PetscInt        b, c;
 
-  if (!prob) return PETSC_SUCCESS;
+  if (prob == NULL) return PETSC_SUCCESS;
   PetscCall(PetscDSGetDiscretization(prob, field, (PetscObject *)&fe));
   PetscCall(PetscFEGetFaceCentroidTabulation(fe, &Tc));
   {
@@ -2770,7 +2770,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
     PetscFEUpdateElementMat_Blocked_Private(NbI, NcI, NbJ, NcJ, dE, tmpBasisI, tmpBasisDerI, tmpBasisJ, tmpBasisDerJ, g0, g1, g2, g3, totDim, offsetI, offsetJ, elemMat);
     return PETSC_SUCCESS;
   }
-  if (PetscUnlikely(g0)) {
+  if (PetscUnlikely(g0 != NULL)) {
     for (PetscInt f = 0; f < NbI; ++f) {
       const PetscInt i = offsetI + f; /* Element matrix row */
 
@@ -2786,7 +2786,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
       }
     }
   }
-  if (PetscUnlikely(g1)) {
+  if (PetscUnlikely(g1 != NULL)) {
 #if 1
     if (dE == 2) {
       petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, 2);
@@ -2816,7 +2816,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
     }
 #endif
   }
-  if (PetscUnlikely(g2)) {
+  if (PetscUnlikely(g2 != NULL)) {
 #if 1
     if (dE == 2) {
       petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, 2);
@@ -2846,7 +2846,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
     }
 #endif
   }
-  if (PetscUnlikely(g3)) {
+  if (PetscUnlikely(g3 != NULL)) {
 #if 1
     if (dE == 2) {
       petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, 2);
@@ -2980,7 +2980,7 @@ PetscErrorCode PetscFECreateCellGeometry(PetscFE fe, PetscQuadrature quad, Petsc
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(PetscFEGetQuadrature(fe, &quadDef));
-  quad = quad ? quad : quadDef;
+  quad = quad != NULL ? quad : quadDef;
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, NULL, NULL));
   PetscCall(PetscMalloc1(Nq * cdim, &cgeom->v));
   PetscCall(PetscMalloc1(Nq * cdim * cdim, &cgeom->J));
@@ -3025,10 +3025,10 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
   const PetscInt NcI     = TI->Nc;
   const PetscInt NbJ     = TJ->Nb;
   const PetscInt NcJ     = TJ->Nc;
-  PetscBool      has_g0  = g0 ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g1  = g1 ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g2  = g2 ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g3  = g3 ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool      has_g0  = g0 != NULL ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool      has_g1  = g1 != NULL ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool      has_g2  = g2 != NULL ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool      has_g3  = g3 != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscInt      *g0_idxs = NULL, *g1_idxs = NULL, *g2_idxs = NULL, *g3_idxs = NULL;
   PetscInt       g0_i, g1_i, g2_i, g3_i;
 

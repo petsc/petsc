@@ -168,7 +168,7 @@ int main(int argc, char **args)
     KSP kspest;
 
     PetscCall(KSPChebyshevEstEigGetKSP(ksp, &kspest));
-    if (kspest) PetscCall(KSPView(kspest, PETSC_VIEWER_STDOUT_WORLD));
+    if (kspest != NULL) PetscCall(KSPView(kspest, PETSC_VIEWER_STDOUT_WORLD));
   }
 
   /* Check error */

@@ -147,7 +147,7 @@ PetscErrorCode DMInterpolationAddPoints(DMInterpolationInfo ctx, PetscInt n, Pet
 {
   PetscFunctionBegin;
   PetscCheck(ctx->dim >= 0, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The spatial dimension has not been set");
-  PetscCheck(!ctx->points, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot add points multiple times yet");
+  PetscCheck(ctx->points == NULL, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot add points multiple times yet");
   ctx->nInput = n;
 
   PetscCall(PetscMalloc1(n * ctx->dim, &ctx->points));
@@ -234,7 +234,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
   PetscCall(PetscSFGetGraph(cellSF, NULL, &numFound, &foundPoints, &foundCells));
 #endif
   for (p = 0; p < numFound; ++p) {
-    if (foundCells[p].index >= 0) globalProcs[foundPoints ? foundPoints[p] : p] = rank;
+    if (foundCells[p].index >= 0) globalProcs[foundPoints != NULL ? foundPoints[p] : p] = rank;
   }
   /* Let the lowest rank process own each point */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, globalProcs, N, MPI_INT, MPI_MIN, comm));
@@ -302,7 +302,7 @@ PetscErrorCode DMInterpolationGetCoordinates(DMInterpolationInfo ctx, Vec *coord
 {
   PetscFunctionBegin;
   PetscAssertPointer(coordinates, 2);
-  PetscCheck(ctx->coords, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
+  PetscCheck(ctx->coords != NULL, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
   *coordinates = ctx->coords;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -329,7 +329,7 @@ PetscErrorCode DMInterpolationGetVector(DMInterpolationInfo ctx, Vec *v)
 {
   PetscFunctionBegin;
   PetscAssertPointer(v, 2);
-  PetscCheck(ctx->coords, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
+  PetscCheck(ctx->coords != NULL, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
   PetscCall(VecCreate(ctx->comm, v));
   PetscCall(VecSetSizes(*v, ctx->n * ctx->dof, PETSC_DECIDE));
   PetscCall(VecSetBlockSize(*v, ctx->dof));
@@ -354,7 +354,7 @@ PetscErrorCode DMInterpolationRestoreVector(DMInterpolationInfo ctx, Vec *v)
 {
   PetscFunctionBegin;
   PetscAssertPointer(v, 2);
-  PetscCheck(ctx->coords, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
+  PetscCheck(ctx->coords != NULL, ctx->comm, PETSC_ERR_ARG_WRONGSTATE, "The interpolation context has not been setup.");
   PetscCall(VecDestroy(v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -592,7 +592,7 @@ static inline PetscErrorCode DMInterpolate_Quad_Private(DMInterpolationInfo ctx,
   } else if (dof == xSize) {
     for (PetscInt comp = 0; comp < dof; ++comp) a[p * dof + comp] = x[0 * dof + comp];
   } else {
-    PetscCheck(fem, ctx->comm, PETSC_ERR_ARG_WRONG, "Cannot have a higher order interpolant if the discretization is not PetscFE");
+    PetscCheck(fem != NULL, ctx->comm, PETSC_ERR_ARG_WRONG, "Cannot have a higher order interpolant if the discretization is not PetscFE");
     xir[0] = 2.0 * xir[0] - 1.0;
     xir[1] = 2.0 * xir[1] - 1.0;
     PetscCall(PetscFEComputeTabulation(fem, 1, xir, 0, T));
@@ -860,7 +860,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
   PetscCheck(n == ctx->n * ctx->dof, ctx->comm, PETSC_ERR_ARG_SIZ, "Invalid input vector size %" PetscInt_FMT " should be %" PetscInt_FMT, n, ctx->n * ctx->dof);
   if (!n) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetDS(dm, &ds));
-  if (ds) {
+  if (ds != NULL) {
     useDS = PETSC_TRUE;
     PetscCall(PetscDSGetNumFields(ds, &Nf));
     for (field = 0; field < Nf; ++field) {

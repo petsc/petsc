@@ -461,7 +461,7 @@ PetscErrorCode RiemannListFind(PetscFunctionList flist, const char *name, Rieman
 {
   PetscFunctionBeginUser;
   PetscCall(PetscFunctionListFind(flist, name, rsolve));
-  PetscCheck(*rsolve, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Riemann solver \"%s\" could not be found", name);
+  PetscCheck(*rsolve != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Riemann solver \"%s\" could not be found", name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -476,7 +476,7 @@ PetscErrorCode ReconstructListFind(PetscFunctionList flist, const char *name, Re
 {
   PetscFunctionBeginUser;
   PetscCall(PetscFunctionListFind(flist, name, r));
-  PetscCheck(*r, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Reconstruction \"%s\" could not be found", name);
+  PetscCheck(*r != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Reconstruction \"%s\" could not be found", name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -491,7 +491,7 @@ PetscErrorCode RiemannListFind_2WaySplit(PetscFunctionList flist, const char *na
 {
   PetscFunctionBeginUser;
   PetscCall(PetscFunctionListFind(flist, name, rsolve));
-  PetscCheck(*rsolve, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Riemann solver \"%s\" could not be found", name);
+  PetscCheck(*rsolve != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Riemann solver \"%s\" could not be found", name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -506,7 +506,7 @@ PetscErrorCode ReconstructListFind_2WaySplit(PetscFunctionList flist, const char
 {
   PetscFunctionBeginUser;
   PetscCall(PetscFunctionListFind(flist, name, r));
-  PetscCheck(*r, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Reconstruction \"%s\" could not be found", name);
+  PetscCheck(*r != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Reconstruction \"%s\" could not be found", name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -623,7 +623,7 @@ PetscErrorCode FVSample(FVCtx *ctx, DM da, PetscReal time, Vec U)
   PetscInt     i, j, k, dof, xs, xm, Mx;
 
   PetscFunctionBeginUser;
-  PetscCheck(ctx->physics.sample, PETSC_COMM_SELF, PETSC_ERR_SUP, "Physics has not provided a sampling function");
+  PetscCheck(ctx->physics.sample != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Physics has not provided a sampling function");
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, U, &u));

@@ -76,7 +76,7 @@ PetscErrorCode MatScaleUserImpl(Mat mat, PetscScalar a)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQueryFunction((PetscObject)mat, "MatScaleUserImpl_C", &f));
-  if (f) PetscCall((*f)(mat, a));
+  if (f != NULL) PetscCall((*f)(mat, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

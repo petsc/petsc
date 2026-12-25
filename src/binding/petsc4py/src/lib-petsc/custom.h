@@ -40,7 +40,7 @@ PetscErrorCode PetscLogStageFindId(const char name[], PetscLogStage *stageid)
   PetscAssertPointer(name,1);
   PetscAssertPointer(stageid,2);
   *stageid = -1;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogStageGetId(name, stageid));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -54,7 +54,7 @@ PetscErrorCode PetscLogClassFindId(const char name[], PetscClassId *classid)
   PetscAssertPointer(name,1);
   PetscAssertPointer(classid,2);
   *classid = -1;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogClassGetClassId(name, classid));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -68,7 +68,7 @@ PetscErrorCode PetscLogEventFindId(const char name[], PetscLogEvent *eventid)
   PetscAssertPointer(name,1);
   PetscAssertPointer(eventid,2);
   *eventid = -1;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogEventGetId(name, eventid));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -81,7 +81,7 @@ PetscErrorCode PetscLogStageFindName(PetscLogStage stageid, const char *name[])
   PetscFunctionBegin;
   PetscAssertPointer(name,3);
   *name = NULL;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogStageGetName(stageid, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -94,7 +94,7 @@ PetscErrorCode PetscLogClassFindName(PetscClassId classid, const char *name[])
   PetscFunctionBegin;
   PetscAssertPointer(name,3);
   *name = 0;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogClassIdGetName(classid, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -107,7 +107,7 @@ PetscErrorCode PetscLogEventFindName(PetscLogEvent eventid, const char *name[])
   PetscFunctionBegin;
   PetscAssertPointer(name,3);
   *name = 0;
-  if (!(log_state = petsc_log_state)) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
+  if ((log_state = petsc_log_state) == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* logging is off ? */
   PetscCall(PetscLogEventGetName(eventid, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -158,9 +158,9 @@ PetscErrorCode VecGetCurrentMemType(Vec v, PetscMemType *m)
     PetscCall(PetscStrstr(rtype,"cuda",&iscuda));
     PetscCall(PetscStrstr(rtype,"hip",&iship));
     PetscCall(PetscStrstr(rtype,"kokkos",&iskok));
-    if (iscuda)     *m = PETSC_MEMTYPE_CUDA;
-    else if (iship) *m = PETSC_MEMTYPE_HIP;
-    else if (iskok) *m = PETSC_MEMTYPE_KOKKOS;
+    if (iscuda != NULL)     *m = PETSC_MEMTYPE_CUDA;
+    else if (iship != NULL) *m = PETSC_MEMTYPE_HIP;
+    else if (iskok != NULL) *m = PETSC_MEMTYPE_KOKKOS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -190,17 +190,17 @@ PetscErrorCode MatHasPreallocationAIJ(Mat A,PetscBool *aij,PetscBool *baij,Petsc
   PetscAssertPointer(sbaij,4);
   PetscAssertPointer(is,5);
   *aij = *baij = *sbaij = *is = PETSC_FALSE;
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPIAIJSetPreallocation_C",&f));
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqAIJSetPreallocation_C",&f));
-  if (f)  {*aij = PETSC_TRUE; goto done;}
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPIBAIJSetPreallocation_C",&f));
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqBAIJSetPreallocation_C",&f));
-  if (f)  {*baij = PETSC_TRUE; goto done;}
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPISBAIJSetPreallocation_C",&f));
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqSBAIJSetPreallocation_C",&f));
-  if (f)  {*sbaij = PETSC_TRUE; goto done;}
-  if (!f) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatISSetPreallocation_C",&f));
-  if (f)  {*is = PETSC_TRUE; goto done;}
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPIAIJSetPreallocation_C",&f));
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqAIJSetPreallocation_C",&f));
+  if (f != NULL)  {*aij = PETSC_TRUE; goto done;}
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPIBAIJSetPreallocation_C",&f));
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqBAIJSetPreallocation_C",&f));
+  if (f != NULL)  {*baij = PETSC_TRUE; goto done;}
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatMPISBAIJSetPreallocation_C",&f));
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatSeqSBAIJSetPreallocation_C",&f));
+  if (f != NULL)  {*sbaij = PETSC_TRUE; goto done;}
+  if (f == NULL) PetscCall(PetscObjectQueryFunction((PetscObject)A,"MatISSetPreallocation_C",&f));
+  if (f != NULL)  {*is = PETSC_TRUE; goto done;}
  done:
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -294,20 +294,20 @@ PetscErrorCode KSPConverged(KSP ksp,PetscInt iter,PetscReal rnorm,KSPConvergedRe
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp,KSP_CLASSID,1);
-  if (reason) PetscAssertPointer(reason,2);
+  if (reason != NULL) PetscAssertPointer(reason,2);
   if (!iter) ksp->rnorm0 = rnorm;
   if (!iter) {
     ksp->reason = KSP_CONVERGED_ITERATING;
     ksp->ttol = PetscMax(rnorm*ksp->rtol,ksp->abstol);
   }
-  if (ksp->converged) {
+  if (ksp->converged != NULL) {
     PetscCall(ksp->converged(ksp,iter,rnorm,&ksp->reason,ksp->cnvP));
   } else {
     PetscCall(KSPConvergedSkip(ksp,iter,rnorm,&ksp->reason,NULL));
     /*PetscCall(KSPConvergedDefault(ksp,iter,rnorm,&ksp->reason,NULL));*/
   }
   ksp->rnorm = rnorm;
-  if (reason) *reason = ksp->reason;
+  if (reason != NULL) *reason = ksp->reason;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -350,8 +350,8 @@ static PetscErrorCode KSPConvergedNative_Destroy(PetscCtxRt cctx)
   KSPConvergedNativeCtx *ctx = *(KSPConvergedNativeCtx **)cctx;
 
   PetscFunctionBegin;
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing context");
-  if (ctx->convdestroy) PetscCall((*ctx->convdestroy)(&ctx->convctx));
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing context");
+  if (ctx->convdestroy != NULL) PetscCall((*ctx->convdestroy)(&ctx->convctx));
   PetscCall(PetscFree(ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -417,7 +417,7 @@ PetscErrorCode SNESGetUseMFFD(SNES snes,PetscBool *flag)
   PetscAssertPointer(flag,2);
   *flag = PETSC_FALSE;
   PetscCall(SNESGetJacobian(snes,&J,0,&jac,0));
-  if (J) PetscCall(PetscObjectTypeCompare((PetscObject)J,MATMFFD,flag));
+  if (J != NULL) PetscCall(PetscObjectTypeCompare((PetscObject)J,MATMFFD,flag));
   else if (jac == MatMFFDComputeJacobian) *flag = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -447,7 +447,7 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
   PetscCall(SNESGetOptionsPrefix(snes,&prefix));
   PetscCall(SNESGetFunction(snes,&r,0,&funP));
   PetscCall(SNESGetJacobian(snes,&A,&B,0,&jacP));
-  if (!r) {
+  if (r == NULL) {
     SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,"SNESSetFunction() must be called first");
     PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
   }
@@ -464,7 +464,7 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
     PetscCall(MatGetTransposeNullSpace(A,&nullsp));
     if (nullsp != NULL) PetscCall(MatSetTransposeNullSpace(J,nullsp));
   }
-  if (!B) {
+  if (B == NULL) {
     KSP       ksp;
     PC        pc;
     PetscBool shell,python;
@@ -565,7 +565,7 @@ PetscErrorCode TaoConverged(Tao tao, TaoConvergedReason *reason)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao,TAO_CLASSID,1);
   PetscAssertPointer(reason,2);
-  if (tao->ops->convergencetest) {
+  if (tao->ops->convergencetest != NULL) {
     PetscUseTypeMethod(tao,convergencetest,tao->cnvP);
   } else {
     PetscCall(TaoDefaultConvergenceTest(tao,tao->cnvP));
@@ -639,7 +639,7 @@ PetscErrorCode TaoComputeUpdate(Tao tao, PetscReal *f)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao,TAO_CLASSID,1);
-  if (tao->ops->update) {
+  if (tao->ops->update != NULL) {
     PetscUseTypeMethod(tao,update,tao->niter,tao->user_update);
     PetscCall(TaoComputeObjective(tao,tao->solution,f));
   }
@@ -654,13 +654,13 @@ PetscErrorCode TaoGetVecs(Tao tao, Vec *X, Vec *G, Vec *S)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao,TAO_CLASSID,1);
   PetscCall(TaoHasGradientRoutine(tao,&has_g));
-  if (X) *X = tao->solution;
-  if (G) {
-    if (has_g == PETSC_TRUE && !tao->gradient) PetscCall(VecDuplicate(tao->solution,&tao->gradient));
+  if (X != NULL) *X = tao->solution;
+  if (G != NULL) {
+    if (has_g == PETSC_TRUE && tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution,&tao->gradient));
     *G = has_g == PETSC_TRUE ? tao->gradient : NULL;
   }
-  if (S) {
-    if (has_g == PETSC_TRUE && !tao->stepdirection) PetscCall(VecDuplicate(tao->solution,&tao->stepdirection));
+  if (S != NULL) {
+    if (has_g == PETSC_TRUE && tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution,&tao->stepdirection));
     *S = has_g == PETSC_TRUE ? tao->stepdirection : NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

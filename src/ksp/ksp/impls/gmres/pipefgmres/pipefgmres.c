@@ -59,7 +59,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
   Vec            *redux = pipefgmres->redux; /* workspace for single reduction */
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
 
   /* Assign simpler names to these vectors, allocated as pipelining workspace */
   Q = VEC_Q;
@@ -100,7 +100,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
   /* check for the convergence - maybe the current guess is good enough */
   PetscCall((*ksp->converged)(ksp, ksp->its, ksp->rnorm, &ksp->reason, ksp->cnvP));
   if (ksp->reason) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -279,7 +279,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
   }
   /* END OF ITERATION LOOP */
 
-  if (itcount) *itcount = loc_it;
+  if (itcount != NULL) *itcount = loc_it;
 
   /*
     Solve for the "best" coefficients of the Krylov
@@ -315,7 +315,7 @@ static PetscErrorCode KSPSolve_PIPEFGMRES(KSP ksp)
 
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  PetscCheck(ksp->calc_sings == PETSC_FALSE || pipefgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || pipefgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
@@ -450,17 +450,17 @@ static PetscErrorCode KSPBuildSolution_PIPEFGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_PIPEFGMRES *pipefgmres = (KSP_PIPEFGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!pipefgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &pipefgmres->sol_temp));
+  if (ptr == NULL) {
+    if (pipefgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &pipefgmres->sol_temp));
     ptr = pipefgmres->sol_temp;
   }
-  if (!pipefgmres->nrs) {
+  if (pipefgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(pipefgmres->restart_size, &pipefgmres->nrs));
   }
 
   PetscCall(KSPPIPEFGMRESBuildSoln(pipefgmres->nrs, ksp->vec_sol, ptr, ksp, pipefgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

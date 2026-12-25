@@ -163,16 +163,16 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
     for (i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
         err = fclose(fd);
         PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
       }
       PetscCallMPI(MPI_Barrier(comm));
       if (rank >= i) {
         fd = fopen(filename, "r");
-        if (fd) sum = 1;
+        if (fd != NULL) sum = 1;
         else sum = 0;
-        if (fd) {
+        if (fd != NULL) {
           err = fclose(fd);
           PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
         }
@@ -276,16 +276,16 @@ PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
     for (i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
         err = fclose(fd);
         PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
       }
       PetscCallMPI(MPI_Barrier(comm));
       if (rank >= i) {
         fd = fopen(filename, "r");
-        if (fd) sum = 1;
+        if (fd != NULL) sum = 1;
         else sum = 0;
-        if (fd) {
+        if (fd != NULL) {
           err = fclose(fd);
           PetscCheck(!err, PETSC_COMM_SELF, PETSC_ERR_SYS, "fclose() failed on file");
         }
@@ -341,7 +341,7 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
     *found = PETSC_FALSE;
 
     PetscCall(PetscStrstr(url, ".gz", &par));
-    if (par) {
+    if (par != NULL) {
       PetscCall(PetscStrlen(par, &len));
       if (len == 3) compressed = PETSC_TRUE;
     }
@@ -402,13 +402,13 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
 
         /* check if the file didn't exist so it downloaded an HTML message instead */
         fd = fopen(localname, "r");
-        PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscTestFile() indicates %s exists but fopen() cannot open it", localname);
+        PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscTestFile() indicates %s exists but fopen() cannot open it", localname);
         str = fgets(buf, sizeof(buf) - 1, fd);
-        while (str) {
+        while (str != NULL) {
           PetscCall(PetscStrstr(buf, "<!DOCTYPE html>", &substring));
-          PetscCheck(!substring, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
+          PetscCheck(substring == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
           PetscCall(PetscStrstr(buf, "Not Found", &substring));
-          PetscCheck(!substring, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
+          PetscCheck(substring == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to download %s it does not appear to exist at this URL, dummy HTML file was downloaded", url);
           str = fgets(buf, sizeof(buf) - 1, fd);
         }
         fclose(fd);

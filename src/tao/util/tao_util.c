@@ -54,11 +54,11 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 2);
-  if (L) PetscValidHeaderSpecific(L, VEC_CLASSID, 3);
-  if (U) PetscValidHeaderSpecific(U, VEC_CLASSID, 4);
+  if (L != NULL) PetscValidHeaderSpecific(L, VEC_CLASSID, 3);
+  if (U != NULL) PetscValidHeaderSpecific(U, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(FB, VEC_CLASSID, 5);
 
-  if (!L && !U) {
+  if (L == NULL && U == NULL) {
     PetscCall(VecAXPBY(FB, -1.0, 0.0, F));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

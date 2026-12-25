@@ -345,7 +345,7 @@ PetscErrorCode VecDotBegin(Vec x, Vec y, PetscScalar *result)
   PetscValidHeaderSpecific(y, VEC_CLASSID, 2);
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecDot(x, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -388,7 +388,7 @@ PetscErrorCode VecDotEnd(Vec x, Vec y, PetscScalar *result)
   PetscCall(PetscSplitReductionEnd(sr));
 
   PetscCheck(sr->numopsend < sr->numopsbegin, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() more times then VecxxxBegin()");
-  PetscCheck(!x || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
+  PetscCheck(x == NULL || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
   PetscCheck(sr->reducetype[sr->numopsend] == PETSC_SR_REDUCE_SUM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecDotEnd() on a reduction started with VecNormBegin()");
   *result = sr->gvalues[sr->numopsend++];
 
@@ -428,7 +428,7 @@ PetscErrorCode VecTDotBegin(Vec x, Vec y, PetscScalar *result)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecTDot(x, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -494,7 +494,7 @@ PetscErrorCode VecNormBegin(Vec x, NormType ntype, PetscReal *result)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(PetscObjectStateIncrease((PetscObject)x)); // increase PetscObjectState to invalidate cached norms
     PetscCall(VecNorm(x, ntype, result));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -602,7 +602,7 @@ PetscErrorCode VecMDotBegin(Vec x, PetscInt nv, const Vec y[], PetscScalar resul
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecMDot(x, nv, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -651,7 +651,7 @@ PetscErrorCode VecMDotEnd(Vec x, PetscInt nv, const Vec y[], PetscScalar result[
   PetscCall(PetscSplitReductionEnd(sr));
 
   PetscCheck(sr->numopsend < sr->numopsbegin, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() more times then VecxxxBegin()");
-  PetscCheck(!x || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
+  PetscCheck(x == NULL || (void *)x == sr->invecs[sr->numopsend], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecxxxEnd() in a different order or with a different vector than VecxxxBegin()");
   PetscCheck(sr->reducetype[sr->numopsend] == PETSC_SR_REDUCE_SUM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Called VecDotEnd() on a reduction started with VecNormBegin()");
   for (PetscInt i = 0; i < nv; i++) result[i] = sr->gvalues[sr->numopsend++];
 
@@ -691,7 +691,7 @@ PetscErrorCode VecMTDotBegin(Vec x, PetscInt nv, const Vec y[], PetscScalar resu
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)x, &comm));
   if (PetscDefined(HAVE_THREADSAFETY)) {
-    PetscCheck(result, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
+    PetscCheck(result != NULL, comm, PETSC_ERR_ARG_NULL, "result cannot be NULL when configuring --with-threadsafety");
     PetscCall(VecMTDot(x, nv, y, result));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

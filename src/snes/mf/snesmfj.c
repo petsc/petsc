@@ -316,7 +316,7 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
   mf->ctx              = snes;
   mf->checkdomainerror = MatMFFDCheckDomainError_SNESMF;
 
-  if (snes->npc && snes->npcside == PC_LEFT) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunctionDefaultNPC, snes));
   } else {
     DM     dm;
@@ -324,7 +324,7 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
 
     PetscCall(SNESGetDM(snes, &dm));
     PetscCall(DMGetDMSNES(dm, &dms));
-    PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))(dms->ops->computemffunction ? SNESComputeMFFunction : SNESComputeFunction), snes));
+    PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))(dms->ops->computemffunction != NULL ? SNESComputeMFFunction : SNESComputeFunction), snes));
   }
   (*J)->ops->assemblyend = MatAssemblyEnd_SNESMF;
   (*J)->ops->getvecs     = MatCreateVecs_SNESMF;

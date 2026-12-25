@@ -85,7 +85,7 @@ static void PetscSignalHandler_Private(int sig)
 {
   PetscErrorCode ierr;
 
-  if (!sh || !sh->handler) ierr = PetscSignalHandlerDefault(sig, NULL);
+  if (sh == NULL || sh->handler == NULL) ierr = PetscSignalHandlerDefault(sig, NULL);
   else {
     if (sh->classid != SIGNAL_CLASSID) SETERRABORT(PETSC_COMM_WORLD, PETSC_ERR_COR, "Signal object has been corrupted");
     ierr = (*sh->handler)(sig, sh->ctx);
@@ -317,7 +317,7 @@ PetscErrorCode PetscPopSignalHandler(void)
   struct SH *tmp;
 
   PetscFunctionBegin;
-  if (!sh) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sh == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(sh->classid == SIGNAL_CLASSID, PETSC_COMM_SELF, PETSC_ERR_COR, "Signal object has been corrupted");
   if (sh->installed == PETSC_TRUE)
     for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(PetscCaughtSignals); i++) PetscCall(PetscSignalRestore_Private(PetscCaughtSignals[i], &sh->replaced[i]));

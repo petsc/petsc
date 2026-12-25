@@ -161,7 +161,7 @@ static PetscErrorCode FormJacobianLocal_UK(User user, DMDALocalInfo *info, DMDAL
   PetscScalar vals[2];
 
   PetscFunctionBeginUser;
-  if (!Buk) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
+  if (Buk == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
   for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     if (i == 0 || i == info->mx - 1) continue;
     row     = i - info->gxs;
@@ -179,7 +179,7 @@ static PetscErrorCode FormJacobianLocal_KU(User user, DMDALocalInfo *info, DMDAL
   PetscReal hx = 1. / (info->mx - 1);
 
   PetscFunctionBeginUser;
-  if (!Bku) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
+  if (Bku == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* Not assembling this block */
   for (PetscInt i = infok->xs; i < infok->xs + infok->xm; i++) {
     PetscInt    row = i - infok->gxs, cols[2];
     PetscScalar vals[2];

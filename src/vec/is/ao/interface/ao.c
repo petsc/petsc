@@ -39,7 +39,7 @@ PetscErrorCode AOView(AO ao, PetscViewer viewer)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ao, AO_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)ao), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)ao), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)ao, viewer));
@@ -91,7 +91,7 @@ PetscErrorCode AOViewFromOptions(AO ao, PetscObject obj, const char name[])
 PetscErrorCode AODestroy(AO *ao)
 {
   PetscFunctionBegin;
-  if (!*ao) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ao == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*ao, AO_CLASSID, 1);
   if (--((PetscObject)*ao)->refct > 0) {
     *ao = NULL;
@@ -435,7 +435,7 @@ PetscErrorCode AOSetFromOptions(AO ao)
   PetscObjectOptionsBegin((PetscObject)ao);
   PetscCall(PetscOptionsFList("-ao_type", "AO type", "AOSetType", AOList, def, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(AOSetType(ao, type));
-  else if (!((PetscObject)ao)->type_name) PetscCall(AOSetType(ao, def));
+  else if (((PetscObject)ao)->type_name == NULL) PetscCall(AOSetType(ao, def));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -461,8 +461,8 @@ PetscErrorCode AOSetFromOptions(AO ao)
 PetscErrorCode AOSetIS(AO ao, IS isapp, IS ispetsc)
 {
   PetscFunctionBegin;
-  if (isapp) PetscValidHeaderSpecific(isapp, IS_CLASSID, 2);
-  if (ispetsc) {
+  if (isapp != NULL) PetscValidHeaderSpecific(isapp, IS_CLASSID, 2);
+  if (ispetsc != NULL) {
     PetscInt napp, npetsc;
 
     PetscValidHeaderSpecific(ispetsc, IS_CLASSID, 3);

@@ -48,7 +48,7 @@ static PetscErrorCode TestDeepStack(PetscDeviceContext dctx, PetscContainer cont
 static PetscErrorCode MarkedObjectMapView(PetscViewer vwr, std::size_t nkeys, const PetscObjectId *keys, const PetscMemoryAccessMode *modes, const std::size_t *ndeps, const PetscEvent **dependencies)
 {
   PetscFunctionBegin;
-  if (!vwr) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &vwr));
+  if (vwr == nullptr) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &vwr));
   PetscCall(PetscViewerFlush(vwr));
   PetscCall(PetscViewerASCIIPushSynchronized(vwr));
   PetscCall(PetscViewerASCIISynchronizedPrintf(vwr, "Marked Object Map:\n"));
@@ -93,7 +93,7 @@ PETSC_ATTRIBUTE_FORMAT(10, 11) static PetscErrorCode CheckMarkedObjectMap_Privat
     PetscCall(PetscVSNPrintf(buf.data(), buf.size(), format, &len, argp));
     va_end(argp);
     PetscCall(PetscViewerASCIIGetStdout(comm, &vwr));
-    if (dctx) PetscCall(PetscDeviceContextView(dctx, vwr));
+    if (dctx != nullptr) PetscCall(PetscDeviceContextView(dctx, vwr));
     PetscCall(MarkedObjectMapView(vwr, nkeys, keys, modes, ndeps, dependencies));
     SETERRQ(comm, PETSC_ERR_PLIB, "Condition '%s' failed, marked object map in corrupt state: %s", cond_str, buf.data());
   }

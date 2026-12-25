@@ -36,7 +36,7 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
   PetscCheck(!fshift, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for fshift");
   PetscCheck(!((flag & SOR_BACKWARD_SWEEP || flag & SOR_LOCAL_BACKWARD_SWEEP) && !(flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP)), PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot do backward sweep without forward sweep");
 
-  if (!a->diags) {
+  if (a->diags == NULL) {
     const PetscInt *adiag;
 
     PetscCall(MatGetDiagonalMarkers_BlockMat(A, &adiag, NULL));
@@ -137,7 +137,7 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
   PetscCheck(omega == 1.0, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for omega not equal to 1.0");
   PetscCheck(!fshift, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for fshift");
 
-  if (!a->diags) {
+  if (a->diags == NULL) {
     const PetscInt *adiag;
 
     PetscCall(MatGetDiagonalMarkers_BlockMat(A, &adiag, NULL));
@@ -272,7 +272,7 @@ static PetscErrorCode MatSetValues_BlockMat(Mat A, PetscInt m, const PetscInt im
       a->nz++;
 #endif
     noinsert1:;
-      if (!*(ap + i)) PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, bs, bs, 0, NULL, ap + i));
+      if (*(ap + i) == NULL) PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, bs, bs, 0, NULL, ap + i));
       PetscCall(MatSetValues(ap[i], 1, &ridx, 1, &cidx, &value, is));
       low = i;
     }
@@ -421,10 +421,10 @@ static PetscErrorCode MatDestroy_BlockMat(Mat mat)
   PetscCall(VecDestroy(&bmat->left));
   PetscCall(VecDestroy(&bmat->middle));
   PetscCall(VecDestroy(&bmat->workb));
-  if (bmat->diags) {
+  if (bmat->diags != NULL) {
     for (i = 0; i < mat->rmap->n / mat->rmap->bs; i++) PetscCall(MatDestroy(&bmat->diags[i]));
   }
-  if (bmat->a) {
+  if (bmat->a != NULL) {
     for (i = 0; i < bmat->nz; i++) PetscCall(MatDestroy(&bmat->a[i]));
   }
   PetscCall(MatSeqXAIJFreeAIJ(mat, (PetscScalar **)&bmat->a, &bmat->j, &bmat->i));
@@ -627,7 +627,7 @@ static PetscErrorCode MatAssemblyEnd_BlockMat(Mat A, MatAssemblyType mode)
   for (i = 0; i < m; i++) ailen[i] = imax[i] = ai[i + 1] - ai[i];
   a->nz = ai[m];
   for (i = 0; i < a->nz; i++) {
-    PetscAssert(aa[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Null matrix at location %" PetscInt_FMT " column %" PetscInt_FMT " nz %" PetscInt_FMT, i, aj[i], a->nz);
+    PetscAssert(aa[i] != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Null matrix at location %" PetscInt_FMT " column %" PetscInt_FMT " nz %" PetscInt_FMT, i, aj[i], a->nz);
     PetscCall(MatAssemblyBegin(aa[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(aa[i], MAT_FINAL_ASSEMBLY));
   }
@@ -850,7 +850,7 @@ static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, P
 
   if (nz == PETSC_DEFAULT || nz == PETSC_DECIDE) nz = 5;
   PetscCheck(nz >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nz cannot be less than 0: value %" PetscInt_FMT, nz);
-  if (nnz) {
+  if (nnz != NULL) {
     for (i = 0; i < A->rmap->n / bs; i++) {
       PetscCheck(nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, nnz[i]);
       PetscCheck(nnz[i] <= A->cmap->n / bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be greater than row length: local row %" PetscInt_FMT " value %" PetscInt_FMT " rowlength %" PetscInt_FMT, i, nnz[i], A->cmap->n / bs);
@@ -862,8 +862,8 @@ static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, P
   PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, bs, NULL, &bmat->middle));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, bs, &bmat->left));
 
-  if (!bmat->imax) PetscCall(PetscMalloc2(A->rmap->n, &bmat->imax, A->rmap->n, &bmat->ilen));
-  PetscCheck(PetscLikely(nnz), PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently requires block row by row preallocation");
+  if (bmat->imax == NULL) PetscCall(PetscMalloc2(A->rmap->n, &bmat->imax, A->rmap->n, &bmat->ilen));
+  PetscCheck(PetscLikely(nnz != NULL), PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently requires block row by row preallocation");
   nz = 0;
   for (i = 0; i < A->rmap->n / A->rmap->bs; i++) {
     bmat->imax[i] = nnz[i];

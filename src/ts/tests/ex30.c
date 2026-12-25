@@ -48,7 +48,7 @@ PetscErrorCode MatMultMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMult(matshellctx->MpTrans, matshellctx->ff, yy));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -60,7 +60,7 @@ PetscErrorCode MatMultAddMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy, Vec zz)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMultAdd(matshellctx->MpTrans, matshellctx->ff, yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -222,7 +222,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
           }
           PetscCall(MatSetValue(D, i, i, dot, INSERT_VALUES));
         }
-        if (D) {
+        if (D != NULL) {
           PetscCall(MatAssemblyBegin(D, MAT_FINAL_ASSEMBLY));
           PetscCall(MatAssemblyEnd(D, MAT_FINAL_ASSEMBLY));
           PetscCall(PetscInfo(M_p, "createMtMKSP Have %" PetscInt_FMT " eqs, nzl = %" PetscInt_FMT "\n", N, nzl));

@@ -23,7 +23,7 @@
 PetscErrorCode MatFDColoringSetF(MatFDColoring fd, Vec F)
 {
   PetscFunctionBegin;
-  if (F) {
+  if (F != NULL) {
     PetscCall(VecCopy(F, fd->w1));
     fd->fset = PETSC_TRUE;
   } else {
@@ -115,7 +115,7 @@ PetscErrorCode MatFDColoringView(MatFDColoring c, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(c, MAT_FDCOLORING_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)c), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)c), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(c, 1, viewer, 2);
 
@@ -138,7 +138,7 @@ PetscErrorCode MatFDColoringView(MatFDColoring c, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, "    Number of columns %" PetscInt_FMT "\n", c->ncolumns[i]));
         for (PetscInt j = 0; j < c->ncolumns[i]; j++) PetscCall(PetscViewerASCIIPrintf(viewer, "      %" PetscInt_FMT "\n", c->columns[i][j]));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    Number of rows %" PetscInt_FMT "\n", c->nrows[i]));
-        if (c->matentry) {
+        if (c->matentry != NULL) {
           for (PetscInt j = 0; j < c->nrows[i]; j++) {
             row = c->matentry[nz].row;
             col = c->matentry[nz++].col;
@@ -272,8 +272,8 @@ PetscErrorCode MatFDColoringGetFunction(MatFDColoring matfd, MatFDColoringFn **f
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matfd, MAT_FDCOLORING_CLASSID, 1);
-  if (f) *f = matfd->f;
-  if (fctx) *fctx = matfd->fctx;
+  if (f != NULL) *f = matfd->f;
+  if (fctx != NULL) *fctx = matfd->fctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -411,7 +411,7 @@ static PetscErrorCode MatFDColoringViewFromOptions(MatFDColoring fd, const char 
   PetscViewerFormat format;
 
   PetscFunctionBegin;
-  if (prefix) {
+  if (prefix != NULL) {
     PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, prefix, optionname, &viewer, &format, &flg));
   } else {
     PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, ((PetscObject)fd)->prefix, optionname, &viewer, &format, &flg));
@@ -503,7 +503,7 @@ PetscErrorCode MatFDColoringDestroy(MatFDColoring *c)
   MatFDColoring color = *c;
 
   PetscFunctionBegin;
-  if (!*c) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*c == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--((PetscObject)color)->refct > 0) {
     *c = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -598,7 +598,7 @@ PetscErrorCode MatFDColoringApply(Mat J, MatFDColoring coloring, Vec x1, void *s
   PetscValidHeaderSpecific(x1, VEC_CLASSID, 3);
   PetscCall(PetscObjectCompareId((PetscObject)J, coloring->matid, &eq));
   PetscCheck(eq == PETSC_TRUE, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringApply() must be that used with MatFDColoringCreate()");
-  PetscCheck(coloring->f, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetFunction()");
+  PetscCheck(coloring->f != NULL, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetFunction()");
   PetscCheck(coloring->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetUp()");
 
   PetscCall(MatSetUnfactored(J));

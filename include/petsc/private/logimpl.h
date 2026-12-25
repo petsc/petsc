@@ -30,7 +30,7 @@
     a              = *a_p; \
     a->num_entries = 0; \
     a->max_entries = max_init; \
-    if (constructor) { \
+    if (constructor != NULL) { \
       PetscCall(PetscMalloc1(max_init, &a->array)); \
     } else { \
       PetscCall(PetscCalloc1(max_init, &a->array)); \
@@ -45,7 +45,7 @@
     a    = *a_p; \
     *a_p = NULL; \
     if (a == NULL) PetscFunctionReturn(PETSC_SUCCESS); \
-    if (destructor) { \
+    if (destructor != NULL) { \
       for (int i = 0; i < a->num_entries; i++) PetscCall((*destructor)(&a->array[i])); \
     } \
     PetscCall(PetscFree(a->array)); \
@@ -61,7 +61,7 @@
       int    rem_size        = PetscMax(0, new_size - 1); \
       Entry *new_array; \
       while (rem_size >>= 1) new_max_entries *= 2; \
-      if (constructor) { \
+      if (constructor != NULL) { \
         PetscCall(PetscMalloc1(new_max_entries, &new_array)); \
       } else { \
         PetscCall(PetscCalloc1(new_max_entries, &new_array)); \
@@ -78,7 +78,7 @@
     PetscErrorCode (*constructor)(Entry *) = Constructor; \
     PetscFunctionBegin; \
     PetscCall(PetscLog##Container##Recapacity(a, new_size)); \
-    if (constructor) \
+    if (constructor != NULL) \
       for (int i = a->num_entries; i < new_size; i++) PetscCall((*constructor)(&a->array[i])); \
     a->num_entries = PetscMax(a->num_entries, new_size); \
     PetscFunctionReturn(PETSC_SUCCESS); \
@@ -95,7 +95,7 @@
     PetscErrorCode (*equal)(Entry *, Key, PetscBool *) = Equal; \
     PetscFunctionBegin; \
     *idx_p = -1; \
-    if (equal) { \
+    if (equal != NULL) { \
       for (int i = 0; i < a->num_entries; i++) { \
         PetscBool is_equal; \
         PetscCall((*equal)(&a->array[i], key, &is_equal)); \
@@ -110,8 +110,8 @@
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##GetSize(PetscLog##Container a, PetscInt *num_entries, PetscInt *max_entries) \
   { \
     PetscFunctionBegin; \
-    if (num_entries) *num_entries = a->num_entries; \
-    if (max_entries) *max_entries = a->max_entries; \
+    if (num_entries != NULL) *num_entries = a->num_entries; \
+    if (max_entries != NULL) *max_entries = a->max_entries; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##Get(PetscLog##Container a, PetscInt i, Entry *entry) \

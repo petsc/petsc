@@ -52,14 +52,14 @@ PetscErrorCode TSTrajectoryRegister(const char sname[], PetscErrorCode (*functio
 PetscErrorCode TSTrajectorySet(TSTrajectory tj, TS ts, PetscInt stepnum, PetscReal time, Vec X)
 {
   PetscFunctionBegin;
-  if (!tj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (ts) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
+  if (ts != NULL) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscValidLogicalCollectiveInt(tj, stepnum, 3);
   PetscValidLogicalCollectiveReal(tj, time, 4);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 5);
   PetscCheck(tj->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tj), PETSC_ERR_ORDER, "TSTrajectorySetUp should be called first");
-  if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "TSTrajectorySet: stepnum %" PetscInt_FMT ", time %g (stages %" PetscInt_FMT ")\n", stepnum, (double)time, (PetscInt)(tj->solution_only == PETSC_FALSE)));
+  if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "TSTrajectorySet: stepnum %" PetscInt_FMT ", time %g (stages %" PetscInt_FMT ")\n", stepnum, (double)time, (PetscInt)(tj->solution_only == PETSC_FALSE)));
   PetscCall(PetscLogEventBegin(TSTrajectory_Set, tj, ts, 0, 0));
   PetscUseTypeMethod(tj, set, ts, stepnum, time, X);
   PetscCall(PetscLogEventEnd(TSTrajectory_Set, tj, ts, 0, 0));
@@ -75,10 +75,10 @@ PetscErrorCode TSTrajectorySet(TSTrajectory tj, TS ts, PetscInt stepnum, PetscRe
 PetscErrorCode TSTrajectoryResetHistory_Private(TSTrajectory tj)
 {
   PetscFunctionBegin;
-  if (!tj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSHistoryDestroy(&tj->tsh));
   PetscCall(TSHistoryCreate(PetscObjectComm((PetscObject)tj), &tj->tsh));
-  if (tj->lag.T)
+  if (tj->lag.T != NULL)
     for (PetscInt i = 0; i <= tj->lag.order; i++) tj->lag.T[i] = PETSC_MAX_REAL;
   tj->lag.Ucached.time    = PETSC_MIN_REAL;
   tj->lag.Ucached.step    = PETSC_INT_MAX;
@@ -134,14 +134,14 @@ PetscErrorCode TSTrajectoryGetNumSteps(TSTrajectory tj, PetscInt *steps)
 PetscErrorCode TSTrajectoryGet(TSTrajectory tj, TS ts, PetscInt stepnum, PetscReal *time)
 {
   PetscFunctionBegin;
-  PetscCheck(tj, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TS solver did not save trajectory");
+  PetscCheck(tj != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TS solver did not save trajectory");
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscValidLogicalCollectiveInt(tj, stepnum, 3);
   PetscAssertPointer(time, 4);
   PetscCheck(tj->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tj), PETSC_ERR_ORDER, "TSTrajectorySetUp should be called first");
   PetscCheck(stepnum >= 0, PetscObjectComm((PetscObject)tj), PETSC_ERR_PLIB, "Requesting negative step number");
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "TSTrajectoryGet: stepnum %" PetscInt_FMT ", stages %" PetscInt_FMT "\n", stepnum, (PetscInt)(tj->solution_only == PETSC_FALSE)));
     PetscCall(PetscViewerFlush(tj->monitor));
   }
@@ -177,24 +177,24 @@ PetscErrorCode TSTrajectoryGet(TSTrajectory tj, TS ts, PetscInt stepnum, PetscRe
 PetscErrorCode TSTrajectoryGetVecs(TSTrajectory tj, TS ts, PetscInt stepnum, PetscReal *time, Vec U, Vec Udot)
 {
   PetscFunctionBegin;
-  PetscCheck(tj, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TS solver did not save trajectory");
+  PetscCheck(tj != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TS solver did not save trajectory");
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (ts) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
+  if (ts != NULL) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscValidLogicalCollectiveInt(tj, stepnum, 3);
   PetscAssertPointer(time, 4);
-  if (U) PetscValidHeaderSpecific(U, VEC_CLASSID, 5);
-  if (Udot) PetscValidHeaderSpecific(Udot, VEC_CLASSID, 6);
-  if (!U && !Udot) PetscFunctionReturn(PETSC_SUCCESS);
+  if (U != NULL) PetscValidHeaderSpecific(U, VEC_CLASSID, 5);
+  if (Udot != NULL) PetscValidHeaderSpecific(Udot, VEC_CLASSID, 6);
+  if (U == NULL && Udot == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(tj->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)tj), PETSC_ERR_ORDER, "TSTrajectorySetUp should be called first");
   PetscCall(PetscLogEventBegin(TSTrajectory_GetVecs, tj, ts, 0, 0));
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscInt pU, pUdot;
-    pU    = U ? 1 : 0;
-    pUdot = Udot ? 1 : 0;
+    pU    = U != NULL ? 1 : 0;
+    pUdot = Udot != NULL ? 1 : 0;
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Requested by GetVecs %" PetscInt_FMT " %" PetscInt_FMT ": stepnum %" PetscInt_FMT ", time %g\n", pU, pUdot, stepnum, (double)*time));
     PetscCall(PetscViewerFlush(tj->monitor));
   }
-  if (U && tj->lag.caching == PETSC_TRUE) {
+  if (U != NULL && tj->lag.caching == PETSC_TRUE) {
     VecState  state;
     PetscBool same;
 
@@ -205,14 +205,14 @@ PetscErrorCode TSTrajectoryGetVecs(TSTrajectory tj, TS ts, PetscInt stepnum, Pet
     } else {
       if (same == PETSC_TRUE && stepnum == tj->lag.Ucached.step) U = NULL;
     }
-    if (tj->monitor && !U) {
+    if (tj->monitor != NULL && U == NULL) {
       PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "State vector cached\n"));
       PetscCall(PetscViewerASCIIPopTab(tj->monitor));
       PetscCall(PetscViewerFlush(tj->monitor));
     }
   }
-  if (Udot && tj->lag.caching == PETSC_TRUE) {
+  if (Udot != NULL && tj->lag.caching == PETSC_TRUE) {
     VecState  state;
     PetscBool same;
 
@@ -223,34 +223,34 @@ PetscErrorCode TSTrajectoryGetVecs(TSTrajectory tj, TS ts, PetscInt stepnum, Pet
     } else {
       if (same == PETSC_TRUE && stepnum == tj->lag.Udotcached.step) Udot = NULL;
     }
-    if (tj->monitor && !Udot) {
+    if (tj->monitor != NULL && Udot == NULL) {
       PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Derivative vector cached\n"));
       PetscCall(PetscViewerASCIIPopTab(tj->monitor));
       PetscCall(PetscViewerFlush(tj->monitor));
     }
   }
-  if (!U && !Udot) {
+  if (U == NULL && Udot == NULL) {
     PetscCall(PetscLogEventEnd(TSTrajectory_GetVecs, tj, ts, 0, 0));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (stepnum == PETSC_DECIDE || Udot) { /* reverse search for requested time in TSHistory */
-    if (tj->monitor) PetscCall(PetscViewerASCIIPushTab(tj->monitor));
+  if (stepnum == PETSC_DECIDE || Udot != NULL) { /* reverse search for requested time in TSHistory */
+    if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPushTab(tj->monitor));
     /* cached states will be updated in the function */
     PetscCall(TSTrajectoryReconstruct_Private(tj, ts, *time, U, Udot));
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIPopTab(tj->monitor));
       PetscCall(PetscViewerFlush(tj->monitor));
     }
-  } else if (U) { /* we were asked to load from stepnum, use TSTrajectoryGet */
+  } else if (U != NULL) { /* we were asked to load from stepnum, use TSTrajectoryGet */
     TS  fakets = ts;
     Vec U2;
 
     /* use a fake TS if ts is missing */
-    if (!ts) {
+    if (ts == NULL) {
       PetscCall(PetscObjectQuery((PetscObject)tj, "__fake_ts", (PetscObject *)&fakets));
-      if (!fakets) {
+      if (fakets == NULL) {
         PetscCall(TSCreate(PetscObjectComm((PetscObject)tj), &fakets));
         PetscCall(PetscObjectCompose((PetscObject)tj, "__fake_ts", (PetscObject)fakets));
         PetscCall(PetscObjectDereference((PetscObject)fakets));
@@ -332,7 +332,7 @@ PetscErrorCode TSTrajectoryView(TSTrajectory tj, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tj), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)tj), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(tj, 1, viewer, 2);
 
@@ -483,7 +483,7 @@ PetscErrorCode TSTrajectorySetType(TSTrajectory tj, TS ts, TSTrajectoryType type
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(TSTrajectoryList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSTrajectory type: %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSTrajectory type: %s", type);
   PetscTryTypeMethod(tj, destroy);
   PetscCall(PetscMemzero(tj->ops, sizeof(*tj->ops)));
 
@@ -512,7 +512,7 @@ PetscErrorCode TSTrajectoryGetType(TSTrajectory tj, TS ts, TSTrajectoryType *typ
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (type) *type = ((PetscObject)tj)->type_name;
+  if (type != NULL) *type = ((PetscObject)tj)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -558,7 +558,7 @@ PetscErrorCode TSTrajectoryRegisterAll(void)
 PetscErrorCode TSTrajectoryReset(TSTrajectory tj)
 {
   PetscFunctionBegin;
-  if (!tj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
   PetscTryTypeMethod(tj, reset);
   PetscCall(PetscFree(tj->dirfiletemplate));
@@ -583,7 +583,7 @@ PetscErrorCode TSTrajectoryReset(TSTrajectory tj)
 PetscErrorCode TSTrajectoryDestroy(TSTrajectory *tj)
 {
   PetscFunctionBegin;
-  if (!*tj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*tj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*tj, TSTRAJECTORY_CLASSID, 1);
   if (--((PetscObject)*tj)->refct > 0) {
     *tj = NULL;
@@ -597,7 +597,7 @@ PetscErrorCode TSTrajectoryDestroy(TSTrajectory *tj)
   PetscCall(VecDestroy(&(*tj)->U));
   PetscCall(VecDestroy(&(*tj)->Udot));
 
-  if ((*tj)->transformdestroy) PetscCall((*(*tj)->transformdestroy)(&(*tj)->transformctx));
+  if ((*tj)->transformdestroy != NULL) PetscCall((*(*tj)->transformdestroy)(&(*tj)->transformctx));
   PetscTryTypeMethod(*tj, destroy);
   if ((*tj)->keepfiles == PETSC_FALSE) {
     PetscMPIInt rank;
@@ -605,7 +605,7 @@ PetscErrorCode TSTrajectoryDestroy(TSTrajectory *tj)
 
     PetscCall(PetscObjectGetComm((PetscObject)*tj, &comm));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
-    if (rank == 0 && (*tj)->dirname) { /* we own the directory, so we run PetscRMTree on it */
+    if (rank == 0 && (*tj)->dirname != NULL) { /* we own the directory, so we run PetscRMTree on it */
       PetscCall(PetscRMTree((*tj)->dirname));
     }
   }
@@ -639,7 +639,7 @@ static PetscErrorCode TSTrajectorySetTypeFromOptions_Private(PetscOptionItems Pe
   char        typeName[256];
 
   PetscFunctionBegin;
-  if (((PetscObject)tj)->type_name) defaultType = ((PetscObject)tj)->type_name;
+  if (((PetscObject)tj)->type_name != NULL) defaultType = ((PetscObject)tj)->type_name;
   else defaultType = TSTRAJECTORYBASIC;
 
   PetscCall(TSTrajectoryRegisterAll());
@@ -759,7 +759,7 @@ PetscErrorCode TSTrajectorySetDirname(TSTrajectory tj, const char dirname[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
   PetscCall(PetscStrcmp(tj->dirname, dirname, &flg));
-  PetscCheck(flg == PETSC_TRUE || !tj->dirfiletemplate, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_WRONGSTATE, "Cannot set directoryname after TSTrajectory has been setup");
+  PetscCheck(flg == PETSC_TRUE || tj->dirfiletemplate == NULL, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_WRONGSTATE, "Cannot set directoryname after TSTrajectory has been setup");
   if (flg == PETSC_FALSE) tj->dircreated = PETSC_FALSE;
   PetscCall(PetscFree(tj->dirname));
   PetscCall(PetscStrallocpy(dirname, &tj->dirname));
@@ -795,16 +795,16 @@ PetscErrorCode TSTrajectorySetFiletemplate(TSTrajectory tj, const char filetempl
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
   PetscAssertPointer(filetemplate, 2);
-  PetscCheck(!tj->dirfiletemplate, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_WRONGSTATE, "Cannot set filetemplate after TSTrajectory has been setup");
+  PetscCheck(tj->dirfiletemplate == NULL, PetscObjectComm((PetscObject)tj), PETSC_ERR_ARG_WRONGSTATE, "Cannot set filetemplate after TSTrajectory has been setup");
 
   PetscCheck(filetemplate[0], PetscObjectComm((PetscObject)tj), PETSC_ERR_USER, "-ts_trajectory_file_template requires a file name template, e.g. filename-%%06" PetscInt_FMT ".bin");
   /* Do some cursory validation of the input. */
   PetscCall(PetscStrstr(filetemplate, "%", (char **)&ptr));
-  PetscCheck(ptr, PetscObjectComm((PetscObject)tj), PETSC_ERR_USER, "-ts_trajectory_file_template requires a file name template, e.g. filename-%%06" PetscInt_FMT ".bin");
-  for (ptr++; ptr && *ptr; ptr++) {
+  PetscCheck(ptr != NULL, PetscObjectComm((PetscObject)tj), PETSC_ERR_USER, "-ts_trajectory_file_template requires a file name template, e.g. filename-%%06" PetscInt_FMT ".bin");
+  for (ptr++; ptr != NULL && *ptr; ptr++) {
     PetscCall(PetscStrchr(PetscInt_FMT "DiouxX", *ptr, (char **)&ptr2));
-    PetscCheck(ptr2 || (*ptr >= '0' && *ptr <= '9'), PetscObjectComm((PetscObject)tj), PETSC_ERR_USER, "Invalid file template argument to -ts_trajectory_file_template, should look like filename-%%06" PetscInt_FMT ".bin");
-    if (ptr2) break;
+    PetscCheck(ptr2 != NULL || (*ptr >= '0' && *ptr <= '9'), PetscObjectComm((PetscObject)tj), PETSC_ERR_USER, "Invalid file template argument to -ts_trajectory_file_template, should look like filename-%%06" PetscInt_FMT ".bin");
+    if (ptr2 != NULL) break;
   }
   PetscCall(PetscFree(tj->filetemplate));
   PetscCall(PetscStrallocpy(filetemplate, &tj->filetemplate));
@@ -839,11 +839,11 @@ PetscErrorCode TSTrajectorySetFromOptions(TSTrajectory tj, TS ts)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (ts) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
+  if (ts != NULL) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscObjectOptionsBegin((PetscObject)tj);
   PetscCall(TSTrajectorySetTypeFromOptions_Private(PetscOptionsObject, tj, ts));
   PetscCall(PetscOptionsBool("-ts_trajectory_use_history", "Turn on/off usage of TSHistory", NULL, tj->usehistory, &tj->usehistory, NULL));
-  PetscCall(PetscOptionsBool("-ts_trajectory_monitor", "Print checkpointing schedules", "TSTrajectorySetMonitor", tj->monitor ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
+  PetscCall(PetscOptionsBool("-ts_trajectory_monitor", "Print checkpointing schedules", "TSTrajectorySetMonitor", tj->monitor != NULL ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
   if (set == PETSC_TRUE) PetscCall(TSTrajectorySetMonitor(tj, flg));
   PetscCall(PetscOptionsInt("-ts_trajectory_reconstruction_order", "Interpolation order for reconstruction", NULL, tj->lag.order, &tj->lag.order, NULL));
   PetscCall(PetscOptionsBool("-ts_trajectory_reconstruction_caching", "Turn on/off caching of TSTrajectoryGetVecs input", NULL, tj->lag.caching, &tj->lag.caching, NULL));
@@ -883,13 +883,13 @@ PetscErrorCode TSTrajectorySetUp(TSTrajectory tj, TS ts)
   size_t s1, s2;
 
   PetscFunctionBegin;
-  if (!tj) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (ts) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
+  if (ts != NULL) PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   if (tj->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogEventBegin(TSTrajectory_SetUp, tj, ts, 0, 0));
-  if (!((PetscObject)tj)->type_name) PetscCall(TSTrajectorySetType(tj, ts, TSTRAJECTORYBASIC));
+  if (((PetscObject)tj)->type_name == NULL) PetscCall(TSTrajectorySetType(tj, ts, TSTRAJECTORYBASIC));
   PetscTryTypeMethod(tj, setup, ts);
 
   tj->setupcalled = PETSC_TRUE;
@@ -983,26 +983,26 @@ PetscErrorCode TSTrajectoryGetUpdatedHistoryVecs(TSTrajectory tj, TS ts, PetscRe
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscValidLogicalCollectiveReal(tj, time, 3);
-  if (U) PetscAssertPointer(U, 4);
-  if (Udot) PetscAssertPointer(Udot, 5);
-  if (U && !tj->U) {
+  if (U != NULL) PetscAssertPointer(U, 4);
+  if (Udot != NULL) PetscAssertPointer(Udot, 5);
+  if (U != NULL && tj->U == NULL) {
     DM dm;
 
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMCreateGlobalVector(dm, &tj->U));
   }
-  if (Udot && !tj->Udot) {
+  if (Udot != NULL && tj->Udot == NULL) {
     DM dm;
 
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMCreateGlobalVector(dm, &tj->Udot));
   }
-  PetscCall(TSTrajectoryGetVecs(tj, ts, PETSC_DECIDE, &time, U ? tj->U : NULL, Udot ? tj->Udot : NULL));
-  if (U) {
+  PetscCall(TSTrajectoryGetVecs(tj, ts, PETSC_DECIDE, &time, U != NULL ? tj->U : NULL, Udot != NULL ? tj->Udot : NULL));
+  if (U != NULL) {
     PetscCall(VecLockReadPush(tj->U));
     *U = tj->U;
   }
-  if (Udot) {
+  if (Udot != NULL) {
     PetscCall(VecLockReadPush(tj->Udot));
     *Udot = tj->Udot;
   }
@@ -1027,15 +1027,15 @@ PetscErrorCode TSTrajectoryRestoreUpdatedHistoryVecs(TSTrajectory tj, Vec *U, Ve
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tj, TSTRAJECTORY_CLASSID, 1);
-  if (U) PetscValidHeaderSpecific(*U, VEC_CLASSID, 2);
-  if (Udot) PetscValidHeaderSpecific(*Udot, VEC_CLASSID, 3);
-  PetscCheck(!U || *U == tj->U, PetscObjectComm((PetscObject)*U), PETSC_ERR_USER, "U was not obtained from TSTrajectoryGetUpdatedHistoryVecs()");
-  PetscCheck(!Udot || *Udot == tj->Udot, PetscObjectComm((PetscObject)*Udot), PETSC_ERR_USER, "Udot was not obtained from TSTrajectoryGetUpdatedHistoryVecs()");
-  if (U) {
+  if (U != NULL) PetscValidHeaderSpecific(*U, VEC_CLASSID, 2);
+  if (Udot != NULL) PetscValidHeaderSpecific(*Udot, VEC_CLASSID, 3);
+  PetscCheck(U == NULL || *U == tj->U, PetscObjectComm((PetscObject)*U), PETSC_ERR_USER, "U was not obtained from TSTrajectoryGetUpdatedHistoryVecs()");
+  PetscCheck(Udot == NULL || *Udot == tj->Udot, PetscObjectComm((PetscObject)*Udot), PETSC_ERR_USER, "Udot was not obtained from TSTrajectoryGetUpdatedHistoryVecs()");
+  if (U != NULL) {
     PetscCall(VecLockReadPop(tj->U));
     *U = NULL;
   }
-  if (Udot) {
+  if (Udot != NULL) {
     PetscCall(VecLockReadPop(tj->Udot));
     *Udot = NULL;
   }

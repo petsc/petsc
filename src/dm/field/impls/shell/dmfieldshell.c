@@ -38,7 +38,7 @@ static PetscErrorCode DMFieldDestroy_Shell(DMField field)
   DMField_Shell *shell = (DMField_Shell *)field->data;
 
   PetscFunctionBegin;
-  if (shell->destroy) PetscCall((*shell->destroy)(field));
+  if (shell->destroy != NULL) PetscCall((*shell->destroy)(field));
   PetscCall(PetscFree(field->data));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -87,7 +87,7 @@ PetscErrorCode DMFieldShellEvaluateFEDefault(DMField field, IS pointIS, PetscQua
   PetscCall(VecCreateMPIWithArray(PetscObjectComm((PetscObject)pointIS), dimC, dimC * Nq * numPoints, PETSC_DETERMINE, pfArray, &pushforward));
   PetscCall(DMFieldEvaluate(field, pushforward, type, B, D, H));
   /* TODO: handle covariant/contravariant pullbacks */
-  if (D) {
+  if (D != NULL) {
     if (type == PETSC_SCALAR) {
       PetscScalar *sD = (PetscScalar *)D;
 
@@ -118,7 +118,7 @@ PetscErrorCode DMFieldShellEvaluateFEDefault(DMField field, IS pointIS, PetscQua
       }
     }
   }
-  if (H) {
+  if (H != NULL) {
     if (type == PETSC_SCALAR) {
       PetscScalar *sH = (PetscScalar *)H;
 
@@ -210,7 +210,7 @@ PetscErrorCode DMFieldShellEvaluateFVDefault(DMField field, IS pointIS, PetscDat
   PetscCall(DMGetCoordinateDim(dm, &dimC));
   PetscCall(DMGetCoordinateField(dm, &coordField));
   PetscCall(DMFieldGetFVQuadrature_Internal(coordField, pointIS, &quad));
-  PetscCheck(quad, comm, PETSC_ERR_ARG_WRONGSTATE, "coordinate field must have default quadrature for FV computation");
+  PetscCheck(quad != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "coordinate field must have default quadrature for FV computation");
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, NULL, NULL));
   PetscCheck(Nq == 1, comm, PETSC_ERR_ARG_WRONGSTATE, "quadrature must have only one point");
   PetscCall(DMFieldCreateFEGeom(coordField, pointIS, quad, PETSC_FEGEOM_BASIC, &geom));
@@ -447,7 +447,7 @@ PetscErrorCode DMFieldCreateShell(DM dm, PetscInt numComponents, DMFieldContinui
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (ctx) PetscAssertPointer(ctx, 4);
+  if (ctx != NULL) PetscAssertPointer(ctx, 4);
   PetscAssertPointer(field, 5);
   PetscCall(DMFieldCreate(dm, numComponents, continuity, &b));
   PetscCall(DMFieldSetType(b, DMFIELDSHELL));

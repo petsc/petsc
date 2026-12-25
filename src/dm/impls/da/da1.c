@@ -156,7 +156,7 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
      Determine locally owned region
      xs is the first local node number, x is the number of local nodes
   */
-  if (!lx) {
+  if (lx == NULL) {
     PetscCall(PetscMalloc1(m, &dd->lx));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_blockcomm", &flg1, NULL));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_nodes_at_end", &flg2, NULL));

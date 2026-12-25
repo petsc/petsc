@@ -131,7 +131,7 @@ PetscErrorCode KSPGuessSetTolerance(KSPGuess guess, PetscReal tol)
 PetscErrorCode KSPGuessDestroy(KSPGuess *guess)
 {
   PetscFunctionBegin;
-  if (!*guess) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*guess == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*guess, KSPGUESS_CLASSID, 1);
   if (--((PetscObject)*guess)->refct > 0) {
     *guess = NULL;
@@ -162,7 +162,7 @@ PetscErrorCode KSPGuessView(KSPGuess guess, PetscViewer view)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(guess, KSPGUESS_CLASSID, 1);
-  if (!view) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)guess), &view));
+  if (view == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)guess), &view));
   PetscValidHeaderSpecific(view, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(guess, 1, view, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &ascii));
@@ -239,7 +239,7 @@ PetscErrorCode KSPGuessSetType(KSPGuess guess, KSPGuessType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(KSPGuessList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)guess), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSPGuess type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)guess), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSPGuess type %s", type);
   PetscTryTypeMethod(guess, destroy);
 
   PetscCall(PetscMemzero(guess->ops, sizeof(struct _KSPGuessOps)));
@@ -342,7 +342,7 @@ PetscErrorCode KSPGuessSetUp(KSPGuess guess)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(guess, KSPGUESS_CLASSID, 1);
-  if (guess->A) {
+  if (guess->A != NULL) {
     omat = guess->A;
     PetscCall(MatGetSize(guess->A, &oM, &oN));
   }

@@ -18,7 +18,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
   PetscReal                    gd_old, gnorm2_old, f_old;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by cg algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by cg algorithm\n"));
 
   /*  Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
@@ -52,7 +52,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
 
   while (1) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
@@ -198,10 +198,10 @@ static PetscErrorCode TaoSetUp_CG(Tao tao)
   TAO_CG *cgP = (TAO_CG *)tao->data;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!cgP->X_old) PetscCall(VecDuplicate(tao->solution, &cgP->X_old));
-  if (!cgP->G_old) PetscCall(VecDuplicate(tao->gradient, &cgP->G_old));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (cgP->X_old == NULL) PetscCall(VecDuplicate(tao->solution, &cgP->X_old));
+  if (cgP->G_old == NULL) PetscCall(VecDuplicate(tao->gradient, &cgP->G_old));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

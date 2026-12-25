@@ -261,7 +261,7 @@ PETSC_INTERN PetscErrorCode PetscSFReset_Basic(PetscSF sf)
   PetscSFLink    link = bas->avail, next;
 
   PetscFunctionBegin;
-  PetscCheck(!bas->inuse, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
+  PetscCheck(bas->inuse == NULL, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
   PetscCall(PetscFree2(bas->iranks, bas->ioffset));
   PetscCall(PetscFree(bas->irootloc));
 
@@ -273,7 +273,7 @@ PETSC_INTERN PetscErrorCode PetscSFReset_Basic(PetscSF sf)
   PetscCall(PetscSFReset_Basic_NVSHMEM(sf));
 #endif
 
-  for (; link; link = next) {
+  for (; link != NULL; link = next) {
     next = link->next;
     PetscCall(PetscSFLinkDestroy(sf, link));
   }
@@ -451,10 +451,10 @@ PETSC_INTERN PetscErrorCode PetscSFGetLeafRanks_Basic(PetscSF sf, PetscMPIInt *n
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
 
   PetscFunctionBegin;
-  if (niranks) *niranks = bas->niranks;
-  if (iranks) *iranks = bas->iranks;
-  if (ioffset) *ioffset = bas->ioffset;
-  if (irootloc) *irootloc = bas->irootloc;
+  if (niranks != NULL) *niranks = bas->niranks;
+  if (iranks != NULL) *iranks = bas->iranks;
+  if (ioffset != NULL) *ioffset = bas->ioffset;
+  if (irootloc != NULL) *irootloc = bas->irootloc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

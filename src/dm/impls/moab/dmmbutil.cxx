@@ -370,7 +370,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
 
   /* partition only by the largest dimension */
   /* Total number of local elements := genCtx.blockSizeElementXYZ[0]*(genCtx.dim>1? genCtx.blockSizeElementXYZ[1]*(genCtx.dim>2 ? genCtx.blockSizeElementXYZ[2]:1) :1); */
-  if (bounds) {
+  if (bounds != nullptr) {
     for (PetscInt i = 0; i < 6; i++) genCtx.xyzbounds[i] = bounds[i];
   } else {
     genCtx.xyzbounds[0] = genCtx.xyzbounds[2] = genCtx.xyzbounds[4] = 0.0;
@@ -741,7 +741,7 @@ static PetscErrorCode DMMoab_GetReadOptions_Private(PetscBool by_rank, PetscInt 
     else PetscCall(PetscSNPrintf(ropts_dbg, PETSC_MAX_PATH_LEN, "CPUTIME;DEBUG_IO=%" PetscInt_FMT ";", dbglevel));
   }
 
-  PetscCall(PetscSNPrintf(ropts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", ropts_par, nghost ? ropts_pargh : "", ropts_dbg, extra_opts ? extra_opts : "", dm_opts ? dm_opts : ""));
+  PetscCall(PetscSNPrintf(ropts, PETSC_MAX_PATH_LEN, "%s%s%s%s%s", ropts_par, nghost ? ropts_pargh : "", ropts_dbg, extra_opts != nullptr ? extra_opts : "", dm_opts != nullptr ? dm_opts : ""));
   *read_opts = ropts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

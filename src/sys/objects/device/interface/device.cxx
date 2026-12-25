@@ -227,7 +227,7 @@ PetscErrorCode PetscDeviceDestroy(PetscDevice *device)
 {
   PetscFunctionBegin;
   PetscAssertPointer(device, 1);
-  if (!*device) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*device == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidDevice(*device, 1);
   PetscCall(PetscDeviceDereference_Internal(*device));
   if ((*device)->refcnt) {
@@ -304,7 +304,7 @@ PetscErrorCode PetscDeviceView(PetscDevice device, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidDevice(device, 1);
-  if (viewer) {
+  if (viewer != nullptr) {
     PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
   } else {
@@ -476,7 +476,7 @@ PetscErrorCode PetscDeviceInitializeDefaultDevice_Internal(PetscDeviceType type,
     auto &dev  = defaultDevices[type].first;
     auto &init = defaultDevices[type].second;
 
-    PetscAssert(!dev, PETSC_COMM_SELF, PETSC_ERR_MEM, "Trying to overwrite existing default device of type %s", PetscDeviceTypes[type]);
+    PetscAssert(dev == nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "Trying to overwrite existing default device of type %s", PetscDeviceTypes[type]);
     PetscCall(PetscDeviceCreate(type, defaultDeviceId, &dev));
     PetscCall(PetscDeviceConfigure(dev));
     init = true;
@@ -674,7 +674,7 @@ PetscErrorCode PetscDeviceFinalize_Private()
       for (auto &&device : defaultDevices) {
         const auto dev = device.first;
 
-        PetscCheck(!dev, PETSC_COMM_WORLD, PETSC_ERR_COR, "Device of type '%s' had reference count %" PetscInt_FMT " and was not fully destroyed during PetscFinalize()", PetscDeviceTypes[dev->type], dev->refcnt);
+        PetscCheck(dev == nullptr, PETSC_COMM_WORLD, PETSC_ERR_COR, "Device of type '%s' had reference count %" PetscInt_FMT " and was not fully destroyed during PetscFinalize()", PetscDeviceTypes[dev->type], dev->refcnt);
       }
       PetscFunctionReturn(PETSC_SUCCESS);
     }));

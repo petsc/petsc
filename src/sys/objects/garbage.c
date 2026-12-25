@@ -61,7 +61,7 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
   /* Don't stash NULL pointers */
   if (*obj != NULL) {
     /* Elaborate check for getting non-cyclic reference counts */
-    if (!(*obj)->non_cyclic_references) {
+    if ((*obj)->non_cyclic_references == NULL) {
       count = --(*obj)->refct;
     } else {
       PetscCall((*obj)->non_cyclic_references(*obj, &count));

@@ -209,7 +209,7 @@ int main(int argc, char **argv)
   PetscCall(MatView(tmat, PETSC_VIEWER_STDOUT_WORLD));
 
   /* ----------------- Test MatAXPY(), MatAYPX()  ----------------- */
-  if (mat && !rect) {
+  if (mat != NULL && !rect) {
     alpha = 1.0;
     PetscCall(PetscOptionsGetScalar(NULL, NULL, "-alpha", &alpha, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  B = B + alpha * A\n"));

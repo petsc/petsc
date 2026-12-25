@@ -58,8 +58,8 @@ static PetscErrorCode PetscBoxStartWebServer_Private(void)
   PetscCall(PetscMemzero(&callbacks, sizeof(callbacks)));
   callbacks.begin_request = PetscBoxWebServer_Private;
   ctx                     = mg_start(&callbacks, NULL, options);
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to start up webserver");
-  while (!result) { };
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to start up webserver");
+  while (result == NULL) { };
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -183,7 +183,7 @@ PetscErrorCode PetscBoxRefresh(MPI_Comm comm, const char refresh_token[], char a
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
-    if (!refresh_token) {
+    if (refresh_token == NULL) {
       PetscBool set;
       PetscCall(PetscMalloc1(512, &refreshtoken));
       PetscCall(PetscOptionsGetString(NULL, NULL, "-box_refresh_token", refreshtoken, sizeof(refreshtoken), &set));
@@ -205,7 +205,7 @@ PetscErrorCode PetscBoxRefresh(MPI_Comm comm, const char refresh_token[], char a
     PetscCall(PetscStrlcat(body, PETSC_BOX_CLIENT_ST, sizeof(body)));
     PetscCall(PetscStrlcat(body, "&refresh_token=", sizeof(body)));
     PetscCall(PetscStrlcat(body, refreshtoken, sizeof(body)));
-    if (!refresh_token) PetscCall(PetscFree(refreshtoken));
+    if (refresh_token == NULL) PetscCall(PetscFree(refreshtoken));
     PetscCall(PetscStrlcat(body, "&grant_type=refresh_token", sizeof(body)));
 
     PetscCall(PetscHTTPSRequest("POST", "www.box.com/api/oauth2/token", NULL, "application/x-www-form-urlencoded", body, ssl, buff, sizeof(buff)));
@@ -306,7 +306,7 @@ PetscErrorCode PetscBoxUpload(MPI_Comm comm, const char access_token[], const ch
                            len));
     PetscCall(PetscStrlen(body, &blen));
     fd = fopen(filename, "r");
-    PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file: %s", filename);
+    PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file: %s", filename);
     rd = fread(body + blen, sizeof(unsigned char), sb.st_size, fd);
     PetscCheck(rd == (size_t)sb.st_size, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to read entire file: %s %d %d", filename, (int)rd, (int)sb.st_size);
     fclose(fd);
@@ -322,7 +322,7 @@ PetscErrorCode PetscBoxUpload(MPI_Comm comm, const char access_token[], const ch
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscStrstr(buff, "\"title\"", &title));
-    PetscCheck(title, PETSC_COMM_SELF, PETSC_ERR_LIB, "Upload of file %s failed", filename);
+    PetscCheck(title != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Upload of file %s failed", filename);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

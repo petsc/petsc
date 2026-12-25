@@ -30,7 +30,7 @@ PetscErrorCode MatFinalizePackage(void)
 
   PetscFunctionBegin;
   PetscCall(MatSolverTypeDestroy());
-  while (names) {
+  while (names != NULL) {
     nnames = names->next;
     PetscCall(PetscFree(names->rname));
     PetscCall(PetscFree(names->sname));

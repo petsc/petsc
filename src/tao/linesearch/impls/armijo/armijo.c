@@ -97,7 +97,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
   PetscCall(TaoLineSearchMonitor(ls, 0, *f, 0.0));
 
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
-  if (!armP->work) {
+  if (armP->work == NULL) {
     PetscCall(VecDuplicate(x, &armP->work));
     armP->x = x;
     PetscCall(PetscObjectReference((PetscObject)armP->x));
@@ -142,7 +142,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
   /* Check to see of the memory has been allocated.  If not, allocate
      the historical array and populate it with the initial function
      values. */
-  if (!armP->memory) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
+  if (armP->memory == NULL) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
 
   if (armP->memorySetup == PETSC_FALSE) {
     for (i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);

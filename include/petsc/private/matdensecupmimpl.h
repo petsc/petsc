@@ -298,7 +298,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::SetPreallocation(Mat A, PetscDeviceCo
   PetscCheckTypeNames(A, D::MATSEQDENSECUPM(), D::MATMPIDENSECUPM());
   PetscCall(PetscLayoutSetUp(A->rmap));
   PetscCall(PetscLayoutSetUp(A->cmap));
-  if (!dctx) PetscCall(GetHandles_(&dctx));
+  if (dctx == nullptr) PetscCall(GetHandles_(&dctx));
   PetscValidDeviceContext(dctx, 2);
   PetscCall(D::SetPreallocation_(A, dctx, device_array));
   A->preallocated = PETSC_TRUE;
@@ -546,7 +546,7 @@ inline PetscErrorCode MatDenseCUPMRestoreArray_Private(Mat A, PetscScalar **arra
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  if (array) PetscAssertPointer(array, 2);
+  if (array != nullptr) PetscAssertPointer(array, 2);
   switch (access) {
   case PETSC_MEMORY_ACCESS_READ:
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMRestoreArrayRead_C(), (Mat, PetscScalar **), (A, array));
@@ -562,7 +562,7 @@ inline PetscErrorCode MatDenseCUPMRestoreArray_Private(Mat A, PetscScalar **arra
     PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
     A->offloadmask = PETSC_OFFLOAD_GPU;
   }
-  if (array) *array = nullptr;
+  if (array != nullptr) *array = nullptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

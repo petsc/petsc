@@ -75,7 +75,7 @@ void PetscSignalSegvCheckPointerOrMpi(void)
 PetscBool PetscCheckPointer(const void *ptr, PetscDataType dtype)
 {
   if (PETSC_RUNNING_ON_VALGRIND == PETSC_TRUE) return PETSC_TRUE;
-  if (!ptr) return PETSC_FALSE;
+  if (ptr == NULL) return PETSC_FALSE;
   if (petsc_checkpointer_intensity < 1) return PETSC_TRUE;
   if (PetscDefined(HAVE_SANITIZER)) return PETSC_TRUE;
 

@@ -187,7 +187,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
   PetscCall(PetscMalloc1(localsize, &touched));
   for (i = 0; i < localsize; i++) touched[i] = PETSC_FALSE;
 
-  if (dirichlet) {
+  if (dirichlet != NULL) {
     i = 0;
     /* west boundary */
     if (dd.ipx == 0) {
@@ -201,7 +201,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     PetscCall(ISCreateGeneral(dd.gcomm, i, indices, PETSC_COPY_VALUES, &temp_dirichlet));
   }
-  if (neumann) {
+  if (neumann != NULL) {
     i = 0;
     /* west boundary */
     if (dd.ipx == 0) {
@@ -277,8 +277,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     PetscCall(ISCreateGeneral(dd.gcomm, i, indices, PETSC_COPY_VALUES, &temp_neumann));
   }
-  if (dirichlet) *dirichlet = temp_dirichlet;
-  if (neumann) *neumann = temp_neumann;
+  if (dirichlet != NULL) *dirichlet = temp_dirichlet;
+  if (neumann != NULL) *neumann = temp_neumann;
   PetscCall(PetscFree(indices));
   PetscCall(PetscFree(touched));
   PetscFunctionReturn(PETSC_SUCCESS);

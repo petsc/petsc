@@ -74,7 +74,7 @@ int main(int argc, char **argv)
   PetscCall(MatView(tmat, PETSC_VIEWER_STDOUT_WORLD));
 
   /* Test MatAXPY */
-  if (mat && !rect) {
+  if (mat != NULL && !rect) {
     PetscScalar alpha = 1.0;
     PetscCall(PetscOptionsGetScalar(NULL, NULL, "-alpha", &alpha, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "matrix addition:  B = B + alpha * A\n"));

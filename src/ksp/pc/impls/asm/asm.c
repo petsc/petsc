@@ -41,10 +41,10 @@ static PetscErrorCode PCView_ASM(PC pc, PetscViewer viewer)
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format != PETSC_VIEWER_ASCII_INFO_DETAIL) {
-      if (osm->ksp) {
+      if (osm->ksp != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Local solver information for first block is in the following KSP and PC objects on rank 0:\n"));
         PetscCall(PCGetOptionsPrefix(pc, &prefix));
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%sksp_view ::ascii_info_detail to display information for all blocks\n", prefix ? prefix : ""));
+        PetscCall(PetscViewerASCIIPrintf(viewer, "  Use -%sksp_view ::ascii_info_detail to display information for all blocks\n", prefix != NULL ? prefix : ""));
         PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
         if (rank == 0) {
           PetscCall(PetscViewerASCIIPushTab(sviewer));
@@ -74,7 +74,7 @@ static PetscErrorCode PCView_ASM(PC pc, PetscViewer viewer)
   } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, " blocks=%" PetscInt_FMT ", overlap=%" PetscInt_FMT ", type=%s", osm->n, osm->overlap, PCASMTypes[osm->type]));
     PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-    if (osm->ksp) PetscCall(KSPView(osm->ksp[0], sviewer));
+    if (osm->ksp != NULL) PetscCall(KSPView(osm->ksp[0], sviewer));
     PetscCall(PetscViewerRestoreSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -117,7 +117,7 @@ static PetscErrorCode PCASMPrintSubdomains(PC pc)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
       PetscCall(PetscFree(s));
-      if (osm->is_local) {
+      if (osm->is_local != NULL) {
         /* Print to a string viewer; no more than 15 characters per index plus 512 char for the header.*/
 #define len 16 * (nidx + 1) + 512
         PetscCall(PetscMalloc1(len, &s));
@@ -142,7 +142,7 @@ static PetscErrorCode PCASMPrintSubdomains(PC pc)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
       /* Assume either all ranks have is_local or none do. */
-      if (osm->is_local) {
+      if (osm->is_local != NULL) {
         PetscCall(PetscViewerASCIIPushSynchronized(viewer));
         PetscCall(PetscViewerFlush(viewer));
         PetscCall(PetscViewerASCIIPopSynchronized(viewer));
@@ -176,7 +176,7 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
     if (osm->n_local_true == PETSC_DECIDE) {
       /* no subdomains given */
       /* try pc->dm first, if allowed */
-      if (osm->dm_subdomains == PETSC_TRUE && pc->dm) {
+      if (osm->dm_subdomains == PETSC_TRUE && pc->dm != NULL) {
         PetscInt num_domains;
         char   **domain_names;
         IS      *inner_domain_is, *outer_domain_is;
@@ -187,9 +187,9 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
                               but that is not currently supported */
         if (num_domains) PetscCall(PCASMSetLocalSubdomains(pc, num_domains, outer_domain_is, inner_domain_is));
         for (PetscInt d = 0; d < num_domains; ++d) {
-          if (domain_names) PetscCall(PetscFree(domain_names[d]));
-          if (inner_domain_is) PetscCall(ISDestroy(&inner_domain_is[d]));
-          if (outer_domain_is) PetscCall(ISDestroy(&outer_domain_is[d]));
+          if (domain_names != NULL) PetscCall(PetscFree(domain_names[d]));
+          if (inner_domain_is != NULL) PetscCall(ISDestroy(&inner_domain_is[d]));
+          if (outer_domain_is != NULL) PetscCall(ISDestroy(&outer_domain_is[d]));
         }
         PetscCall(PetscFree(domain_names));
         PetscCall(PetscFree(inner_domain_is));
@@ -218,10 +218,10 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
         PetscCall(MatSetOption(pc->pmat, MAT_SUBMAT_SINGLEIS, PETSC_TRUE));
       }
     }
-    if (!osm->is) { /* create the index sets */
+    if (osm->is == NULL) { /* create the index sets */
       PetscCall(PCASMCreateSubdomains(pc->pmat, osm->n_local_true, &osm->is));
     }
-    if (osm->n_local_true > 1 && !osm->is_local) {
+    if (osm->n_local_true > 1 && osm->is_local == NULL) {
       PetscCall(PetscMalloc1(osm->n_local_true, &osm->is_local));
       for (i = 0; i < osm->n_local_true; i++) {
         if (osm->overlap > 0) { /* With positive overlap, osm->is[i] will be modified */
@@ -241,16 +241,16 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
     if (osm->sort_indices == PETSC_TRUE) {
       for (i = 0; i < osm->n_local_true; i++) {
         PetscCall(ISSort(osm->is[i]));
-        if (osm->is_local) PetscCall(ISSort(osm->is_local[i]));
+        if (osm->is_local != NULL) PetscCall(ISSort(osm->is_local[i]));
       }
     }
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsHasName(NULL, prefix, "-pc_asm_print_subdomains", &flg));
     if (flg == PETSC_TRUE) PetscCall(PCASMPrintSubdomains(pc));
-    if (!osm->ksp) {
+    if (osm->ksp == NULL) {
       /* Create the local solvers */
       PetscCall(PetscMalloc1(osm->n_local_true, &osm->ksp));
-      if (domain_dm) PetscCall(PetscInfo(pc, "Setting up ASM subproblems using the embedded DM\n"));
+      if (domain_dm != NULL) PetscCall(PetscInfo(pc, "Setting up ASM subproblems using the embedded DM\n"));
       for (i = 0; i < osm->n_local_true; i++) {
         PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
         PetscCall(KSPSetNestLevel(ksp, pc->kspnestlevel));
@@ -261,7 +261,7 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
         PetscCall(PCGetOptionsPrefix(pc, &prefix));
         PetscCall(KSPSetOptionsPrefix(ksp, prefix));
         PetscCall(KSPAppendOptionsPrefix(ksp, "sub_"));
-        if (domain_dm) {
+        if (domain_dm != NULL) {
           PetscCall(KSPSetDM(ksp, domain_dm[i]));
           PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
           PetscCall(DMDestroy(&domain_dm[i]));
@@ -288,7 +288,7 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
   }
 
   /* Destroy previous submatrices of a different type than pc->pmat since MAT_REUSE_MATRIX won't work in that case */
-  if (scall == MAT_REUSE_MATRIX && osm->sub_mat_type) {
+  if (scall == MAT_REUSE_MATRIX && osm->sub_mat_type != NULL) {
     PetscCall(MatGetNullSpaces(osm->n_local_true, osm->pmat, &nullsp));
     if (osm->n_local_true > 0) PetscCall(MatDestroySubMatrices(osm->n_local_true, &osm->pmat));
     scall = MAT_INITIAL_MATRIX;
@@ -307,11 +307,11 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
   if (scall == MAT_INITIAL_MATRIX) {
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)pc->pmat, &pprefix));
     for (i = 0; i < osm->n_local_true; i++) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)osm->pmat[i], pprefix));
-    if (nullsp) PetscCall(MatRestoreNullSpaces(osm->n_local_true, osm->pmat, &nullsp));
+    if (nullsp != NULL) PetscCall(MatRestoreNullSpaces(osm->n_local_true, osm->pmat, &nullsp));
   }
 
   /* Convert the types of the submatrices (if needbe) */
-  if (osm->sub_mat_type) {
+  if (osm->sub_mat_type != NULL) {
     for (i = 0; i < osm->n_local_true; i++) PetscCall(MatConvert(osm->pmat[i], osm->sub_mat_type, MAT_INPLACE_MATRIX, &osm->pmat[i]));
   }
 
@@ -321,8 +321,8 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
     /* Create the local work vectors (from the local matrices) and scatter contexts */
     PetscCall(MatCreateVecs(pc->pmat, &vec, NULL));
 
-    PetscCheck(!osm->is_local || osm->n_local_true == 1 || (osm->type != PC_ASM_INTERPOLATE && osm->type != PC_ASM_NONE), PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot use interpolate or none PCASMType if is_local was provided to PCASMSetLocalSubdomains() with more than a single subdomain");
-    if (osm->is_local && osm->type != PC_ASM_BASIC && osm->type != PC_ASM_WEIGHTED && osm->loctype == PC_COMPOSITE_ADDITIVE) PetscCall(PetscMalloc1(osm->n_local_true, &osm->lprolongation));
+    PetscCheck(osm->is_local == NULL || osm->n_local_true == 1 || (osm->type != PC_ASM_INTERPOLATE && osm->type != PC_ASM_NONE), PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot use interpolate or none PCASMType if is_local was provided to PCASMSetLocalSubdomains() with more than a single subdomain");
+    if (osm->is_local != NULL && osm->type != PC_ASM_BASIC && osm->type != PC_ASM_WEIGHTED && osm->loctype == PC_COMPOSITE_ADDITIVE) PetscCall(PetscMalloc1(osm->n_local_true, &osm->lprolongation));
     PetscCall(PetscMalloc1(osm->n_local_true, &osm->lrestriction));
     PetscCall(PetscMalloc1(osm->n_local_true, &osm->x));
     PetscCall(PetscMalloc1(osm->n_local_true, &osm->y));
@@ -406,7 +406,7 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
       PetscCall(VecScatterCreate(osm->ly, isll, osm->y[i], isl, &osm->lrestriction[i]));
       PetscCall(ISDestroy(&isll));
       PetscCall(ISDestroy(&isl));
-      if (osm->lprolongation) { /* generate a scatter from y[i] to ly picking only the non-overlapping is_local[i] entries */
+      if (osm->lprolongation != NULL) { /* generate a scatter from y[i] to ly picking only the non-overlapping is_local[i] entries */
         ISLocalToGlobalMapping ltog;
         IS                     isll, isll_local;
         const PetscInt        *idx_local;
@@ -462,10 +462,10 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
     PetscCall(MatSetOptionsPrefix(osm->pmat[i], prefix));
     if (pc->setupcalled == PETSC_FALSE) PetscCall(KSPSetFromOptions(osm->ksp[i]));
   }
-  if (osm->type == PC_ASM_WEIGHTED && osm->computescaling) {
-    if (!osm->scaling) PetscCall(PetscCalloc1(osm->n_local_true, &osm->scaling));
+  if (osm->type == PC_ASM_WEIGHTED && osm->computescaling != NULL) {
+    if (osm->scaling == NULL) PetscCall(PetscCalloc1(osm->n_local_true, &osm->scaling));
     for (i = 0; i < osm->n_local_true; i++) {
-      if (!osm->scaling[i]) PetscCall(VecDuplicate(osm->x[i], &osm->scaling[i]));
+      if (osm->scaling[i] == NULL) PetscCall(VecDuplicate(osm->x[i], &osm->scaling[i]));
       PetscCallBack("PCASMWeightedComputeScalingFn", (*osm->computescaling)(pc, i, osm->scaling[i], osm->computescalingctx));
     }
   }
@@ -520,7 +520,7 @@ static PetscErrorCode PCApply_ASM(PC pc, Vec x, Vec y)
   VecScatter  restriction = osm->restriction, prolongation = osm->restriction;
 
   PetscFunctionBegin;
-  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
+  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
   if (osm->n_local == 1) {
     PetscCall(PCASMGetVecScatters_Private(pc, PETSC_FALSE, &restriction, &prolongation));
     if (restriction != osm->restriction) PetscCall(VecZeroEntries(osm->lx));
@@ -559,7 +559,7 @@ static PetscErrorCode PCApply_ASM(PC pc, Vec x, Vec y)
     if (osm->type == PC_ASM_WEIGHTED) PetscCall(VecPointwiseMult(osm->y[i], osm->scaling[i], osm->y[i]));
     if (osm->n_local == 1) break;
 
-    if (osm->lprolongation && !(type & PC_ASM_INTERPOLATE)) { /* interpolate the non-overlapping i-block solution to the local solution (only for restrictive additive) */
+    if (osm->lprolongation != NULL && !(type & PC_ASM_INTERPOLATE)) { /* interpolate the non-overlapping i-block solution to the local solution (only for restrictive additive) */
       PetscCall(VecScatterBegin(osm->lprolongation[i], osm->y[i], osm->ly, ADD_VALUES, forward));
       PetscCall(VecScatterEnd(osm->lprolongation[i], osm->y[i], osm->ly, ADD_VALUES, forward));
     } else { /* interpolate the overlapping i-block solution to the local solution */
@@ -626,7 +626,7 @@ static PetscErrorCode PCMatApply_ASM_Private(PC pc, Mat X, Mat Y, PetscBool tran
   PetscInt   N;
 
   PetscFunctionBegin;
-  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
+  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
   PetscCall(PCASMGetVecScatters_Private(pc, transpose, &restriction, &prolongation));
   PetscCall(MatGetSize(X, NULL, &N));
   PetscCall(PCMatWorkGet_ASM(pc, N, &Z, &W));
@@ -693,7 +693,7 @@ static PetscErrorCode PCApplyTranspose_ASM(PC pc, Vec x, Vec y)
 
   PetscFunctionBegin;
   PetscCheck(osm->n_local_true <= 1 || osm->loctype == PC_COMPOSITE_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not yet implemented");
-  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
+  PetscCheck(osm->type != PC_ASM_WEIGHTED || osm->scaling != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Call PCASMWeightedSetScaling() after PCSetUp() before applying PC_ASM_WEIGHTED");
   if (osm->n_local == 1) {
     PetscCall(PCASMGetVecScatters_Private(pc, PETSC_TRUE, &restriction, &prolongation));
     if (restriction != osm->restriction) PetscCall(VecZeroEntries(osm->lx));
@@ -721,7 +721,7 @@ static PetscErrorCode PCApplyTranspose_ASM(PC pc, Vec x, Vec y)
       VecScatter  scatter = osm->lrestriction[i];
       ScatterMode mode    = SCATTER_FORWARD;
 
-      if (osm->lprolongation && !(type & PC_ASM_INTERPOLATE)) {
+      if (osm->lprolongation != NULL && !(type & PC_ASM_INTERPOLATE)) {
         scatter = osm->lprolongation[i];
         mode    = SCATTER_REVERSE;
         PetscCall(VecZeroEntries(osm->x[i]));
@@ -751,21 +751,21 @@ static PetscErrorCode PCReset_ASM(PC pc)
   PC_ASM *osm = (PC_ASM *)pc->data;
 
   PetscFunctionBegin;
-  if (osm->scaling) {
+  if (osm->scaling != NULL) {
     for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(VecDestroy(&osm->scaling[i]));
     PetscCall(PetscFree(osm->scaling));
   }
-  if (osm->ksp) {
+  if (osm->ksp != NULL) {
     for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(KSPReset(osm->ksp[i]));
   }
-  if (osm->pmat) {
+  if (osm->pmat != NULL) {
     if (osm->n_local_true > 0) PetscCall(MatDestroySubMatrices(osm->n_local_true, &osm->pmat));
   }
-  if (osm->lrestriction) {
+  if (osm->lrestriction != NULL) {
     PetscCall(VecScatterDestroy(&osm->restriction));
     for (PetscInt i = 0; i < osm->n_local_true; i++) {
       PetscCall(VecScatterDestroy(&osm->lrestriction[i]));
-      if (osm->lprolongation) PetscCall(VecScatterDestroy(&osm->lprolongation[i]));
+      if (osm->lprolongation != NULL) PetscCall(VecScatterDestroy(&osm->lprolongation[i]));
       PetscCall(VecDestroy(&osm->x[i]));
       PetscCall(VecDestroy(&osm->y[i]));
     }
@@ -789,7 +789,7 @@ static PetscErrorCode PCDestroy_ASM(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCReset_ASM(pc));
-  if (osm->ksp) {
+  if (osm->ksp != NULL) {
     for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(KSPDestroy(&osm->ksp[i]));
     PetscCall(PetscFree(osm->ksp));
   }
@@ -856,33 +856,33 @@ static PetscErrorCode PCASMSetLocalSubdomains_ASM(PC pc, PetscInt n, IS is[], IS
 
   PetscFunctionBegin;
   PetscCheck(n >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Each process must have 1 or more blocks, n = %" PetscInt_FMT, n);
-  PetscCheck(pc->setupcalled == PETSC_FALSE || (n == osm->n_local_true && !is), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCASMSetLocalSubdomains() should be called before calling PCSetUp().");
+  PetscCheck(pc->setupcalled == PETSC_FALSE || (n == osm->n_local_true && is == NULL), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCASMSetLocalSubdomains() should be called before calling PCSetUp().");
 
   if (pc->setupcalled == PETSC_FALSE) {
-    if (is) {
+    if (is != NULL) {
       for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)is[i]));
     }
-    if (is_local) {
+    if (is_local != NULL) {
       for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)is_local[i]));
     }
     PetscCall(PCASMDestroySubdomains(osm->n_local_true, &osm->is, &osm->is_local));
 
-    if (osm->ksp && osm->n_local_true != n) {
+    if (osm->ksp != NULL && osm->n_local_true != n) {
       for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(KSPDestroy(&osm->ksp[i]));
       PetscCall(PetscFree(osm->ksp));
     }
 
     osm->n_local_true = n;
-    if (is) {
+    if (is != NULL) {
       PetscCall(PetscMalloc1(n, &osm->is));
       for (PetscInt i = 0; i < n; i++) osm->is[i] = is[i];
       /* Flag indicating that the user has set overlapping subdomains so PCASM should not increase their size. */
       osm->overlap = -1;
     }
-    if (is_local) {
+    if (is_local != NULL) {
       PetscCall(PetscMalloc1(n, &osm->is_local));
       for (PetscInt i = 0; i < n; i++) osm->is_local[i] = is_local[i];
-      if (!is) {
+      if (is == NULL) {
         PetscCall(PetscMalloc1(osm->n_local_true, &osm->is));
         for (PetscInt i = 0; i < osm->n_local_true; i++) {
           if (osm->overlap > 0) { /* With positive overlap, osm->is[i] will be modified */
@@ -907,7 +907,7 @@ static PetscErrorCode PCASMSetTotalSubdomains_ASM(PC pc, PetscInt N, IS *is, IS 
 
   PetscFunctionBegin;
   PetscCheck(N >= 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Number of total blocks must be > 0, N = %" PetscInt_FMT, N);
-  PetscCheck(!is && !is_local, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Use PCASMSetLocalSubdomains() to set specific index sets, they cannot be set globally yet.");
+  PetscCheck(is == NULL && is_local == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Use PCASMSetLocalSubdomains() to set specific index sets, they cannot be set globally yet.");
 
   /*
      Split the subdomains equally among all processors
@@ -976,7 +976,7 @@ static PetscErrorCode PCASMWeightedSetScaling_ASM(PC pc, PetscInt n, Vec scaling
   PetscBool   match;
 
   PetscFunctionBegin;
-  PetscCheck(osm->x, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Call PCSetUp() before PCASMWeightedSetScaling() so that the subdomain sizes and ordering are final");
+  PetscCheck(osm->x != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Call PCSetUp() before PCASMWeightedSetScaling() so that the subdomain sizes and ordering are final");
   PetscCheck(n == osm->n_local_true, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Number of scaling vectors %" PetscInt_FMT " must match number of local subdomains %" PetscInt_FMT, n, osm->n_local_true);
   for (PetscInt i = 0; i < n; i++) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)scaling[i]), &size));
@@ -993,7 +993,7 @@ static PetscErrorCode PCASMWeightedSetScaling_ASM(PC pc, PetscInt n, Vec scaling
     PetscCall(PetscObjectReference((PetscObject)scaling[i]));
     newscaling[i] = scaling[i];
   }
-  if (osm->scaling) {
+  if (osm->scaling != NULL) {
     for (PetscInt i = 0; i < n; i++) PetscCall(VecDestroy(&osm->scaling[i]));
     PetscCall(PetscFree(osm->scaling));
   }
@@ -1037,12 +1037,12 @@ static PetscErrorCode PCASMGetSubKSP_ASM(PC pc, PetscInt *n_local, PetscInt *fir
   PetscFunctionBegin;
   PetscCheck(pc->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Need to call PCSetUp() on PC (or KSPSetUp() on the outer KSP object) before calling here");
 
-  if (n_local) *n_local = osm->n_local_true;
-  if (first_local) {
+  if (n_local != NULL) *n_local = osm->n_local_true;
+  if (first_local != NULL) {
     PetscCallMPI(MPI_Scan(&osm->n_local_true, first_local, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)pc)));
     *first_local -= osm->n_local_true;
   }
-  if (ksp) *ksp = osm->ksp;
+  if (ksp != NULL) *ksp = osm->ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1371,12 +1371,12 @@ PetscErrorCode PCASMWeightedGetScaling(PC pc, PetscInt *n, Vec *scaling[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (n) PetscAssertPointer(n, 2);
-  if (scaling) PetscAssertPointer(scaling, 3);
+  if (n != NULL) PetscAssertPointer(n, 2);
+  if (scaling != NULL) PetscAssertPointer(scaling, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &match));
   PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "PC is not a PCASM");
-  if (n) *n = osm->scaling ? osm->n_local_true : 0;
-  if (scaling) *scaling = osm->scaling;
+  if (n != NULL) *n = osm->scaling != NULL ? osm->n_local_true : 0;
+  if (scaling != NULL) *scaling = osm->scaling;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1671,11 +1671,11 @@ PetscErrorCode PCASMCreateSubdomains(Mat A, PetscInt n, IS *outis[])
   /* Get diagonal block from matrix if possible */
   PetscCall(MatHasOperation(A, MATOP_GET_DIAGONAL_BLOCK, &hasop));
   if (hasop == PETSC_TRUE) PetscCall(MatGetDiagonalBlock(A, &Ad));
-  if (Ad) {
+  if (Ad != NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)Ad, MATSEQBAIJ, &isbaij));
     if (isbaij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)Ad, MATSEQSBAIJ, &isbaij));
   }
-  if (Ad && n > 1) {
+  if (Ad != NULL && n > 1) {
     PetscBool match, done;
     /* Try to setup a good matrix partitioning if available */
     PetscCall(MatPartitioningCreate(PETSC_COMM_SELF, &mpart));
@@ -1827,12 +1827,12 @@ PetscErrorCode PCASMDestroySubdomains(PetscInt n, IS *is[], IS *is_local[])
 
   PetscFunctionBegin;
   if (n <= 0) PetscFunctionReturn(PETSC_SUCCESS);
-  if (*is) {
+  if (*is != NULL) {
     PetscAssertPointer(*is, 2);
     for (i = 0; i < n; i++) PetscCall(ISDestroy(&(*is)[i]));
     PetscCall(PetscFree(*is));
   }
-  if (is_local && *is_local) {
+  if (is_local != NULL && *is_local != NULL) {
     PetscAssertPointer(*is_local, 3);
     for (i = 0; i < n; i++) PetscCall(ISDestroy(&(*is_local)[i]));
     PetscCall(PetscFree(*is_local));
@@ -1960,14 +1960,14 @@ PetscErrorCode PCASMGetLocalSubdomains(PC pc, PetscInt *n, IS *is[], IS *is_loca
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (n) PetscAssertPointer(n, 2);
-  if (is) PetscAssertPointer(is, 3);
-  if (is_local) PetscAssertPointer(is_local, 4);
+  if (n != NULL) PetscAssertPointer(n, 2);
+  if (is != NULL) PetscAssertPointer(is, 3);
+  if (is_local != NULL) PetscAssertPointer(is_local, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &match));
   PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "PC is not a PCASM");
-  if (n) *n = osm->n_local_true;
-  if (is) *is = osm->is;
-  if (is_local) *is_local = osm->is_local;
+  if (n != NULL) *n = osm->n_local_true;
+  if (is != NULL) *is = osm->is;
+  if (is_local != NULL) *is_local = osm->is_local;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2004,17 +2004,17 @@ PetscErrorCode PCASMGetLocalSubmatrices(PC pc, PetscInt *n, Mat *mat[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (n) PetscAssertPointer(n, 2);
-  if (mat) PetscAssertPointer(mat, 3);
+  if (n != NULL) PetscAssertPointer(n, 2);
+  if (mat != NULL) PetscAssertPointer(mat, 3);
   PetscCheck(pc->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must call after KSPSetUp() or PCSetUp().");
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &match));
   if (match == PETSC_FALSE) {
-    if (n) *n = 0;
-    if (mat) *mat = NULL;
+    if (n != NULL) *n = 0;
+    if (mat != NULL) *mat = NULL;
   } else {
     osm = (PC_ASM *)pc->data;
-    if (n) *n = osm->n_local_true;
-    if (mat) *mat = osm->pmat;
+    if (n != NULL) *n = osm->n_local_true;
+    if (mat != NULL) *mat = osm->pmat;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

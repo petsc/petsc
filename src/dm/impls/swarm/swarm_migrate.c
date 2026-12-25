@@ -197,7 +197,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
 
   PetscFunctionBegin;
   PetscCall(DMSwarmGetCellDM(dm, &dmcell));
-  PetscCheck(dmcell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
+  PetscCheck(dmcell != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
   PetscCall(DMSwarmGetCellDMActive(dm, &celldm));
   PetscCall(DMSwarmCellDMGetCellID(celldm, &cellid));
 
@@ -447,7 +447,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
 
   PetscCall(DMSwarmGetCellDM(dm, &dmcell));
-  PetscCheck(dmcell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
+  PetscCheck(dmcell != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
   isdmda = PETSC_FALSE;
   PetscCall(PetscObjectTypeCompare((PetscObject)dmcell, DMDA, &isdmda));
   PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only DMDA support for CollectBoundingBox");

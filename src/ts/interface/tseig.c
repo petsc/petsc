@@ -171,7 +171,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
       /* We used the positive operator to be able to reuse KSPs that require positive definiteness, now flip the spectrum as is conventional for ODEs */
       for (i = 0; i < neig; i++) r[i] = -r[i];
       for (i = 0; i < neig; i++) {
-        if (ts->ops->linearstability) {
+        if (ts->ops->linearstability != NULL) {
           PetscReal fr, fi;
           PetscCall(TSComputeLinearStability(ts, r[i], c[i], &fr, &fi));
           if ((fr * fr + fi * fi) > 1.0) PetscCall(PetscPrintf(ctx->comm, "Linearized Eigenvalue %g + %g i linear stability function %g norm indicates unstable scheme\n", (double)r[i], (double)c[i], (double)(fr * fr + fi * fi)));
@@ -184,7 +184,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
       PetscCall(PetscDrawSetPause(draw, 0.0));
       PetscCall(PetscDrawSPDraw(drawsp, PETSC_TRUE));
       PetscCall(PetscDrawSetPause(draw, pause));
-      if (ts->ops->linearstability) {
+      if (ts->ops->linearstability != NULL) {
         PetscCall(PetscDrawSPGetAxis(drawsp, &axis));
         PetscCall(PetscDrawAxisGetLimits(axis, &xmin, &xmax, &ymin, &ymax));
         PetscCall(PetscDrawIndicatorFunction(draw, xmin, xmax, ymin, ymax, PETSC_DRAW_CYAN, (PetscErrorCode (*)(void *, PetscReal, PetscReal, PetscBool *))TSLinearStabilityIndicator, ts));

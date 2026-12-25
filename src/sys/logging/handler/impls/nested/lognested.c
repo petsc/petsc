@@ -5,7 +5,7 @@ PETSC_INTERN PetscErrorCode PetscLogHandlerNestedSetThreshold(PetscLogHandler h,
   PetscLogHandler_Nested nested = (PetscLogHandler_Nested)h->data;
 
   PetscFunctionBegin;
-  if (oldThresh) *oldThresh = nested->threshold;
+  if (oldThresh != NULL) *oldThresh = nested->threshold;
   if (newThresh == (PetscLogDouble)PETSC_DECIDE) newThresh = 0.01;
   if (newThresh == (PetscLogDouble)PETSC_DEFAULT) newThresh = 0.01;
   nested->threshold = PetscMax(newThresh, 0.0);

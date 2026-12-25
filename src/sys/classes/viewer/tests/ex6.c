@@ -34,7 +34,7 @@ static PetscErrorCode TestWrite(PetscViewer viewer)
   PetscCall(PetscViewerBinaryWrite(viewer, &rdata, 1, PETSC_REAL));
 
   PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &subviewer));
-  if (subviewer) {
+  if (subviewer != NULL) {
     PetscCall(PetscViewerBinaryWrite(subviewer, &idata, 1, PETSC_INT));
     PetscCall(PetscViewerBinaryWrite(subviewer, &rdata, 1, PETSC_REAL));
   }
@@ -44,7 +44,7 @@ static PetscErrorCode TestWrite(PetscViewer viewer)
   PetscCall(PetscViewerBinaryWriteAll(viewer, &rdata, 1, s, t, PETSC_REAL));
 
   PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &subviewer));
-  if (subviewer) {
+  if (subviewer != NULL) {
     PetscCall(PetscViewerBinaryWrite(subviewer, &idata, 1, PETSC_INT));
     PetscCall(PetscViewerBinaryWrite(subviewer, &rdata, 1, PETSC_REAL));
   }
@@ -70,7 +70,7 @@ static PetscErrorCode TestRead(PetscViewer viewer)
   PetscCheck(rdata == 42, comm, PETSC_ERR_FILE_UNEXPECTED, "Unexpected rdata=%g", (double)rdata);
 
   PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &subviewer));
-  if (subviewer) {
+  if (subviewer != NULL) {
     MPI_Comm subcomm = PetscObjectComm((PetscObject)subviewer);
     PetscCall(PetscViewerBinaryRead(subviewer, &idata, 1, NULL, PETSC_INT));
     PetscCall(PetscViewerBinaryRead(subviewer, &rdata, 1, NULL, PETSC_REAL));
@@ -85,7 +85,7 @@ static PetscErrorCode TestRead(PetscViewer viewer)
   PetscCheck(rdata == 42, comm, PETSC_ERR_FILE_UNEXPECTED, "Unexpected rdata=%g", (double)rdata);
 
   PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &subviewer));
-  if (subviewer) {
+  if (subviewer != NULL) {
     MPI_Comm subcomm = PetscObjectComm((PetscObject)subviewer);
     PetscCall(PetscViewerBinaryRead(subviewer, &idata, 1, NULL, PETSC_INT));
     PetscCall(PetscViewerBinaryRead(subviewer, &rdata, 1, NULL, PETSC_REAL));
@@ -183,7 +183,7 @@ int main(int argc, char **args)
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_BINARY_MATLAB));
     PetscCall(PetscViewerBinaryGetInfoPointer(viewer, &info));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
-    PetscCheck(rank != 0 || info, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing info pointer");
+    PetscCheck(rank != 0 || info != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing info pointer");
     PetscCall(TestClose(&viewer));
   }
 

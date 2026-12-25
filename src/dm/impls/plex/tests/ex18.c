@@ -232,7 +232,7 @@ static PetscErrorCode DMPlexExpandedConesToFaces_Private(DM, IS, PetscSection, I
 static PetscErrorCode PortableBoundaryDestroy(PortableBoundary *bnd)
 {
   PetscFunctionBegin;
-  if (!*bnd) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bnd == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecDestroy(&(*bnd)->coordinates));
   for (PetscInt d = 0; d < (*bnd)->depth; d++) PetscCall(PetscSectionDestroy(&(*bnd)->sections[d]));
   PetscCall(PetscFree((*bnd)->sections));
@@ -747,7 +747,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 
   /* Set partitioner options */
   PetscCall(DMPlexGetPartitioner(*dm, &part));
-  if (part) {
+  if (part != NULL) {
     PetscCall(PetscPartitionerSetType(part, PETSCPARTITIONERSIMPLE));
     PetscCall(PetscPartitionerSetFromOptions(part));
   }
@@ -757,12 +757,12 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscBool distributed;
 
     PetscCall(DMPlexIsDistributed(*dm, &distributed));
-    if (!serialDM && distributed == PETSC_FALSE) {
+    if (serialDM == NULL && distributed == PETSC_FALSE) {
       serialDM = *dm;
       PetscCall(PetscObjectReference((PetscObject)*dm));
     }
-    if (serialDM) PetscCall(DMPlexGetExpandedBoundary_Private(serialDM, &boundary));
-    if (boundary) {
+    if (serialDM != NULL) PetscCall(DMPlexGetExpandedBoundary_Private(serialDM, &boundary));
+    if (boundary != NULL) {
       /* check DM which has been created in parallel and already interpolated */
       PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
     }
@@ -776,7 +776,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscLogStagePush(stage[1]));
     PetscCall(DMPlexDistribute(*dm, 0, NULL, &pdm));
     PetscCall(PetscLogStagePop());
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = pdm;
       PetscCall(PetscObjectSetName((PetscObject)*dm, "Redistributed Mesh"));
@@ -798,7 +798,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     }
   }
   if (testHeavy == PETSC_TRUE) {
-    if (boundary) PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
+    if (boundary != NULL) PetscCall(DMPlexCheckPointSFHeavy(*dm, boundary));
     /* Orient interface because it could be deliberately skipped above. It is idempotent. */
     PetscCall(DMPlexOrientInterface_Internal(*dm));
   }
@@ -1010,7 +1010,7 @@ static inline PetscErrorCode DMLabelGetStratumISOnComm_Private(DMLabel label, Pe
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetStratumIS(label, value, &tmpis));
-  if (!tmpis) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &tmpis));
+  if (tmpis == NULL) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 0, NULL, PETSC_USE_POINTER, &tmpis));
   PetscCall(ISOnComm(tmpis, comm, PETSC_COPY_VALUES, is));
   PetscCall(ISDestroy(&tmpis));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1064,7 +1064,7 @@ static PetscErrorCode DMPlexSetOrientInterface_Private(DM dm, PetscBool enable)
   static PetscBool wasSetTrue = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
     options = ((PetscObject)dm)->options;
   }
@@ -1396,14 +1396,14 @@ static PetscErrorCode DMPlexComparePointSFWithInterface_Private(DM ipdm, IS inte
   PetscCall(PetscObjectGetComm((PetscObject)ipdm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(DMGetPointSF(ipdm, &pointsf));
-  if (pointsf) {
+  if (pointsf != NULL) {
     PetscInt nroots;
     PetscCall(PetscSFGetGraph(pointsf, &nroots, NULL, NULL, NULL));
     if (nroots < 0) pointsf = NULL; /* uninitialized SF */
   }
-  if (!pointsf) {
+  if (pointsf == NULL) {
     PetscInt N = 0;
-    if (interface_is) PetscCall(ISGetSize(interface_is, &N));
+    if (interface_is != NULL) PetscCall(ISGetSize(interface_is, &N));
     PetscCheck(!N, comm, PETSC_ERR_PLIB, "interface_is should be NULL or empty for PointSF being NULL");
     PetscFunctionReturn(PETSC_SUCCESS);
   }

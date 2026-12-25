@@ -59,7 +59,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
   PetscInt i, j, N, n, its;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by ntr algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by ntr algorithm\n"));
 
   PetscCall(KSPGetType(tao->ksp, &ksp_type));
   PetscCall(PetscStrcmp(ksp_type, KSPNASH, &is_nash));
@@ -220,7 +220,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
   /* Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
@@ -232,7 +232,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
       needH = 0;
     }
 
-    if (tr->bfgs_pre) {
+    if (tr->bfgs_pre != NULL) {
       /* Update the limited memory preconditioner */
       PetscCall(MatLMVMUpdate(tr->M, tao->solution, tao->gradient));
     }
@@ -277,7 +277,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
       }
       PetscCall(VecScale(tao->stepdirection, -1.0));
       PetscCall(KSPGetConvergedReason(tao->ksp, &ksp_reason));
-      if ((KSP_DIVERGED_INDEFINITE_PC == ksp_reason) && tr->bfgs_pre) {
+      if ((KSP_DIVERGED_INDEFINITE_PC == ksp_reason) && tr->bfgs_pre != NULL) {
         /* Preconditioner is numerically indefinite; reset the
            approximate if using BFGS preconditioning. */
         PetscCall(MatLMVMReset(tr->M, PETSC_FALSE));
@@ -435,9 +435,9 @@ static PetscErrorCode TaoSetUp_NTR(Tao tao)
   TAO_NTR *tr = (TAO_NTR *)tao->data;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!tr->W) PetscCall(VecDuplicate(tao->solution, &tr->W));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tr->W == NULL) PetscCall(VecDuplicate(tao->solution, &tr->W));
 
   tr->bfgs_pre = NULL;
   tr->M        = NULL;

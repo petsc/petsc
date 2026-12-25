@@ -175,12 +175,12 @@ static PetscErrorCode SetupDiscretization(DM mesh, DM mesh_sum, PetscErrorCode (
   PetscCall(DMCreateDS(mesh_sum));
   PetscCall((*setup)(mesh_sum, ctx));
 
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(mesh, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
 
-  while (cdm_sum) {
+  while (cdm_sum != NULL) {
     PetscCall(DMCopyDisc(mesh_sum, cdm_sum));
     PetscCall(DMGetCoarseDM(cdm_sum, &cdm_sum));
   }

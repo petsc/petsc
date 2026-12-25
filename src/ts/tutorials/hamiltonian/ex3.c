@@ -169,7 +169,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *user)
 static PetscErrorCode DestroyContext(AppCtx *user)
 {
   PetscFunctionBeginUser;
-  if (user->landau_pack) PetscCall(DMPlexLandauDestroyVelocitySpace(&user->landau_pack));
+  if (user->landau_pack != NULL) PetscCall(DMPlexLandauDestroyVelocitySpace(&user->landau_pack));
   PetscCall(PetscDrawLGDestroy(&user->drawlgE));
   PetscCall(PetscBagDestroy(&user->bag));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -369,24 +369,24 @@ PetscErrorCode PetscPDFPertubedConstant1D(const PetscReal x[], const PetscReal d
 
 PetscErrorCode PetscPDFCosine1D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale ? scale[0] : 0.0;
-  const PetscReal k     = scale ? scale[1] : 1.;
+  const PetscReal alpha = scale != NULL ? scale[0] : 0.0;
+  const PetscReal k     = scale != NULL ? scale[1] : 1.;
   p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscPDFCosine2D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale ? scale[0] : 0.;
-  const PetscReal k     = scale ? scale[1] : 1.;
+  const PetscReal alpha = scale != NULL ? scale[0] : 0.;
+  const PetscReal k     = scale != NULL ? scale[1] : 1.;
   p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscPDFCosine3D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale ? scale[0] : 0.;
-  const PetscReal k     = scale ? scale[1] : 1.;
+  const PetscReal alpha = scale != NULL ? scale[0] : 0.;
+  const PetscReal k     = scale != NULL ? scale[1] : 1.;
   p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
@@ -827,7 +827,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscInt        cdim, cStart, cEnd;
 
   PetscCall(DMGetCoordinateField(*dm, &coordField));
-  PetscCheck(coordField, comm, PETSC_ERR_USER, "DM must have a coordinate field");
+  PetscCheck(coordField != NULL, comm, PETSC_ERR_USER, "DM must have a coordinate field");
   PetscCall(DMGetCoordinateDim(*dm, &cdim));
   PetscCall(DMPlexGetHeightStratum(*dm, 0, &cStart, &cEnd));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cStart, cStart, 1, &cellIS));

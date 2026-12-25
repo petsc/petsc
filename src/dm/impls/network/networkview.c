@@ -22,7 +22,7 @@ static PetscErrorCode DMView_Network_CSV(DM dm, PetscViewer viewer)
 
   PetscFunctionBegin;
   // Get the coordinate information from dmcoords
-  PetscCheck(dm->coordinates[0].dm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "CoordinateDM not created");
+  PetscCheck(dm->coordinates[0].dm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "CoordinateDM not created");
   PetscCall(DMGetCoordinateDM(dm, &dmcoords));
 
   PetscCall(DMGetCoordinateDim(dmcoords, &i));
@@ -208,7 +208,7 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
       PetscCall(PetscStrlcat(options, buffer, sizeof(options)));
     } else {
       // Otherwise, use the options provided in code
-      if (network->vieweroptions.viewranks) {
+      if (network->vieweroptions.viewranks != NULL) {
         const PetscInt *viewranks;
         PetscInt        viewrankssize;
         char            rankbuffer[64];

@@ -24,7 +24,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(dm));
 
   PetscCall(DMPlexDistribute(dm, 0, NULL, &pdm));
-  if (pdm) {
+  if (pdm != NULL) {
     PetscCall(DMDestroy(&dm));
     dm = pdm;
   }

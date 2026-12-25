@@ -26,7 +26,7 @@ static PetscErrorCode KSPPreSolve_TAOEW_Private(KSP ksp, Vec b, Vec x, PetscCtx 
   SNES snes_ewdummy = tao->snes_ewdummy;
 
   PetscFunctionBegin;
-  if (!snes_ewdummy) PetscFunctionReturn(PETSC_SUCCESS);
+  if (snes_ewdummy == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   /* populate snes_ewdummy struct values used in KSPPreSolve_SNESEW */
   snes_ewdummy->vec_func = b;
   snes_ewdummy->rtol     = tao->gttol;
@@ -43,7 +43,7 @@ static PetscErrorCode KSPPostSolve_TAOEW_Private(KSP ksp, Vec b, Vec x, PetscCtx
   SNES snes_ewdummy = tao->snes_ewdummy;
 
   PetscFunctionBegin;
-  if (!snes_ewdummy) PetscFunctionReturn(PETSC_SUCCESS);
+  if (snes_ewdummy == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPPostSolve_SNESEW(ksp, b, x, snes_ewdummy));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -54,9 +54,9 @@ static PetscErrorCode TaoSetUpEW_Private(Tao tao)
   const char *ewprefix;
 
   PetscFunctionBegin;
-  if (!tao->ksp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tao->ksp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (tao->ksp_ewconv == PETSC_TRUE) {
-    if (!tao->snes_ewdummy) PetscCall(SNESCreate(PetscObjectComm((PetscObject)tao), &tao->snes_ewdummy));
+    if (tao->snes_ewdummy == NULL) PetscCall(SNESCreate(PetscObjectComm((PetscObject)tao), &tao->snes_ewdummy));
     tao->snes_ewdummy->ksp_ewconv = PETSC_TRUE;
 
     tao->ksp->presolve_ew  = KSPPreSolve_TAOEW_Private;
@@ -184,7 +184,7 @@ PetscErrorCode TaoSolve(Tao tao)
   tao->header_printed = PETSC_FALSE;
   PetscCall(TaoSetUp(tao));
   PetscCall(TaoResetStatistics(tao));
-  if (tao->linesearch) PetscCall(TaoLineSearchReset(tao->linesearch));
+  if (tao->linesearch != NULL) PetscCall(TaoLineSearchReset(tao->linesearch));
 
   PetscCall(PetscLogEventBegin(TAO_Solve, tao, 0, 0, 0));
   PetscTryTypeMethod(tao, solve);
@@ -199,13 +199,13 @@ PetscErrorCode TaoSolve(Tao tao)
 
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)tao)->tablevel));
     if (tao->reason > 0) {
-      if (((PetscObject)tao)->prefix) {
+      if (((PetscObject)tao)->prefix != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve converged due to %s iterations %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
       }
     } else {
-      if (((PetscObject)tao)->prefix) {
+      if (((PetscObject)tao)->prefix != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve did not converge due to %s iteration %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve did not converge due to %s iteration %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
@@ -243,21 +243,21 @@ PetscErrorCode TaoSetUp(Tao tao)
   if (tao->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TaoSetUpEW_Private(tao));
   PetscCall(TaoTermMappingSetUp(&tao->objective_term));
-  if (!tao->solution) PetscCall(TaoTermMappingCreateSolutionVec(&tao->objective_term, &tao->solution));
-  PetscCheck(tao->solution, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetSolution()");
-  if (tao->uses_gradient == PETSC_TRUE && !tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->solution == NULL) PetscCall(TaoTermMappingCreateSolutionVec(&tao->objective_term, &tao->solution));
+  PetscCheck(tao->solution != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetSolution()");
+  if (tao->uses_gradient == PETSC_TRUE && tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   if (tao->uses_hessian_matrices == PETSC_TRUE) {
     // TaoSetHessian has been called, but as terms have been added,
     // subterms' Hessian and PtAP routines, if needed, have to be created
     // TODO Function to set TAOTERMSUM's Hessian.
-    if (!tao->hessian) {
+    if (tao->hessian == NULL) {
       PetscBool is_defined;
 
       // TAOTERMSUM's Hessian will follow layout and type of first term's Hessian
       PetscCall(TaoTermIsCreateHessianMatricesDefined(tao->objective_term.term, &is_defined));
       if (is_defined == PETSC_TRUE) PetscCall(TaoTermMappingCreateHessianMatrices(&tao->objective_term, &tao->hessian, &tao->hessian_pre));
     }
-    PetscCheck(tao->hessian, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetHessian()");
+    PetscCheck(tao->hessian != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetHessian()");
   }
   PetscTryTypeMethod(tao, setup);
   tao->setupcalled = PETSC_TRUE;
@@ -279,7 +279,7 @@ PetscErrorCode TaoSetUp(Tao tao)
 PetscErrorCode TaoDestroy(Tao *tao)
 {
   PetscFunctionBegin;
-  if (!*tao) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*tao == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*tao, TAO_CLASSID, 1);
   if (--((PetscObject)*tao)->refct > 0) {
     *tao = NULL;
@@ -295,7 +295,7 @@ PetscErrorCode TaoDestroy(Tao *tao)
   PetscCall(SNESDestroy(&(*tao)->snes_ewdummy));
   PetscCall(TaoLineSearchDestroy(&(*tao)->linesearch));
 
-  if ((*tao)->ops->convergencedestroy) {
+  if ((*tao)->ops->convergencedestroy != NULL) {
     PetscCall((*(*tao)->ops->convergencedestroy)((*tao)->cnvP));
     PetscCall(MatDestroy(&(*tao)->jacobian_state_inv));
   }
@@ -303,7 +303,7 @@ PetscErrorCode TaoDestroy(Tao *tao)
   PetscCall(VecDestroy(&(*tao)->gradient));
   PetscCall(VecDestroy(&(*tao)->ls_res));
 
-  if ((*tao)->gradient_norm) {
+  if ((*tao)->gradient_norm != NULL) {
     PetscCall(PetscObjectDereference((PetscObject)(*tao)->gradient_norm));
     PetscCall(VecDestroy(&(*tao)->gradient_norm_tmp));
   }
@@ -487,20 +487,20 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCall(PetscObjectGetComm((PetscObject)tao, &comm));
 
-  if (((PetscObject)tao)->type_name) default_type = ((PetscObject)tao)->type_name;
+  if (((PetscObject)tao)->type_name != NULL) default_type = ((PetscObject)tao)->type_name;
 
   PetscObjectOptionsBegin((PetscObject)tao);
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-tao_type", "Tao Solver type", "TaoSetType", TaoList, default_type, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(TaoSetType(tao, type));
-  else if (!((PetscObject)tao)->type_name) PetscCall(TaoSetType(tao, default_type));
+  else if (((PetscObject)tao)->type_name == NULL) PetscCall(TaoSetType(tao, default_type));
 
   /* Tao solvers do not set the prefix, set it here if not yet done
      We do it after SetType since solver may have been changed */
-  if (tao->linesearch) {
+  if (tao->linesearch != NULL) {
     const char *prefix;
     PetscCall(TaoLineSearchGetOptionsPrefix(tao->linesearch, &prefix));
-    if (!prefix) PetscCall(TaoLineSearchSetOptionsPrefix(tao->linesearch, ((PetscObject)tao)->prefix));
+    if (prefix == NULL) PetscCall(TaoLineSearchSetOptionsPrefix(tao->linesearch, ((PetscObject)tao)->prefix));
   }
 
   catol = tao->catol;
@@ -624,7 +624,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   if (found == PETSC_TRUE) PetscCall(TaoSetRecycleHistory(tao, flg));
   PetscCall(PetscOptionsEnum("-tao_subset_type", "subset type", "", TaoSubsetTypes, (PetscEnum)tao->subset_type, (PetscEnum *)&tao->subset_type, NULL));
 
-  if (tao->ksp) {
+  if (tao->ksp != NULL) {
     PetscCall(PetscOptionsBool("-tao_ksp_ew", "Use Eisentat-Walker linear system convergence test", "TaoKSPSetUseEW", tao->ksp_ewconv, &tao->ksp_ewconv, NULL));
     PetscCall(TaoKSPSetUseEW(tao, tao->ksp_ewconv));
   }
@@ -659,7 +659,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)tao, PetscOptionsObject));
   PetscOptionsEnd();
 
-  if (tao->linesearch) PetscCall(TaoLineSearchSetFromOptions(tao->linesearch));
+  if (tao->linesearch != NULL) PetscCall(TaoLineSearchSetFromOptions(tao->linesearch));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -726,7 +726,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(((PetscObject)tao)->comm, &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(((PetscObject)tao)->comm, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(tao, 1, viewer, 2);
 
@@ -748,7 +748,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(TaoTermView(tao->objective_term.term, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-      if (tao->objective_term.map) {
+      if (tao->objective_term.map != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Map:\n"));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(MatView(tao->objective_term.map, viewer));
@@ -769,7 +769,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(TaoTermView(tao->objective_term.term, viewer));
         PetscCall(PetscViewerASCIIPopTab(viewer));
-        if (tao->objective_term.map) {
+        if (tao->objective_term.map != NULL) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "Map:\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
@@ -780,13 +780,13 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPopTab(viewer));
       }
     }
-    if (tao->linesearch) PetscCall(TaoLineSearchView(tao->linesearch, viewer));
-    if (tao->ksp) {
+    if (tao->linesearch != NULL) PetscCall(TaoLineSearchView(tao->linesearch, viewer));
+    if (tao->ksp != NULL) {
       PetscCall(KSPView(tao->ksp, viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "total KSP iterations: %" PetscInt_FMT "\n", tao->ksp_tot_its));
     }
 
-    if (tao->XL || tao->XU) PetscCall(PetscViewerASCIIPrintf(viewer, "Active Set subset type: %s\n", TaoSubsetTypes[tao->subset_type]));
+    if (tao->XL != NULL || tao->XU != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Active Set subset type: %s\n", TaoSubsetTypes[tao->subset_type]));
 
     PetscCall(PetscViewerASCIIPrintf(viewer, "convergence tolerances: gatol=%g,", (double)tao->gatol));
     PetscCall(PetscViewerASCIIPrintf(viewer, " grtol=%g,", (double)tao->grtol));
@@ -1093,8 +1093,8 @@ PetscErrorCode TaoGetConstraintTolerances(Tao tao, PetscReal *catol, PetscReal *
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (catol) *catol = tao->catol;
-  if (crtol) *crtol = tao->crtol;
+  if (catol != NULL) *catol = tao->catol;
+  if (crtol != NULL) *crtol = tao->crtol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1404,9 +1404,9 @@ PetscErrorCode TaoGetTolerances(Tao tao, PetscReal *gatol, PetscReal *grtol, Pet
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (gatol) *gatol = tao->gatol;
-  if (grtol) *grtol = tao->grtol;
-  if (gttol) *gttol = tao->gttol;
+  if (gatol != NULL) *gatol = tao->gatol;
+  if (grtol != NULL) *grtol = tao->grtol;
+  if (gttol != NULL) *gttol = tao->gttol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1504,7 +1504,7 @@ PetscErrorCode TaoAddLineSearchCounts(Tao tao)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (tao->linesearch) {
+  if (tao->linesearch != NULL) {
     PetscCall(TaoLineSearchIsUsingTaoRoutines(tao->linesearch, &flg));
     if (flg == PETSC_FALSE) {
       PetscCall(TaoLineSearchGetNumberFunctionEvaluations(tao->linesearch, &nfeval, &ngeval, &nfgeval));
@@ -1719,7 +1719,7 @@ PetscErrorCode TaoMonitorCancel(Tao tao)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   for (PetscInt i = 0; i < tao->numbermonitors; i++) {
-    if (tao->monitordestroy[i]) PetscCall((*tao->monitordestroy[i])(&tao->monitorcontext[i]));
+    if (tao->monitordestroy[i] != NULL) PetscCall((*tao->monitordestroy[i])(&tao->monitorcontext[i]));
   }
   tao->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1762,7 +1762,7 @@ PetscErrorCode TaoMonitorDefault(Tao tao, PetscViewerAndFormat *vf)
     PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
 
     PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
-    if (tao->niter == 0 && ((PetscObject)tao)->prefix && tao->header_printed == PETSC_FALSE) {
+    if (tao->niter == 0 && ((PetscObject)tao)->prefix != NULL && tao->header_printed == PETSC_FALSE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Iteration information for %s solve.\n", ((PetscObject)tao)->prefix));
       tao->header_printed = PETSC_TRUE;
     }
@@ -1816,7 +1816,7 @@ PetscErrorCode TaoMonitorGlobalization(Tao tao, PetscViewerAndFormat *vf)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
     PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
-    if (tao->niter == 0 && ((PetscObject)tao)->prefix && tao->header_printed == PETSC_FALSE) {
+    if (tao->niter == 0 && ((PetscObject)tao)->prefix != NULL && tao->header_printed == PETSC_FALSE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Iteration information for %s solve.\n", ((PetscObject)tao)->prefix));
       tao->header_printed = PETSC_TRUE;
     }
@@ -2184,9 +2184,9 @@ PetscErrorCode TaoSetOptionsPrefix(Tao tao, const char p[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)tao, p));
-  if (tao->linesearch) PetscCall(TaoLineSearchSetOptionsPrefix(tao->linesearch, p));
-  if (tao->ksp) PetscCall(KSPSetOptionsPrefix(tao->ksp, p));
-  if (tao->callbacks) {
+  if (tao->linesearch != NULL) PetscCall(TaoLineSearchSetOptionsPrefix(tao->linesearch, p));
+  if (tao->ksp != NULL) PetscCall(KSPSetOptionsPrefix(tao->ksp, p));
+  if (tao->callbacks != NULL) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)tao->callbacks, p));
     PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)tao->callbacks, "callbacks_"));
   }
@@ -2215,9 +2215,9 @@ PetscErrorCode TaoAppendOptionsPrefix(Tao tao, const char p[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)tao, p));
-  if (tao->linesearch) PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)tao->linesearch, p));
-  if (tao->ksp) PetscCall(KSPAppendOptionsPrefix(tao->ksp, p));
-  if (tao->callbacks) {
+  if (tao->linesearch != NULL) PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)tao->linesearch, p));
+  if (tao->ksp != NULL) PetscCall(KSPAppendOptionsPrefix(tao->ksp, p));
+  if (tao->callbacks != NULL) {
     const char *prefix;
 
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)tao, &prefix));
@@ -2284,7 +2284,7 @@ PetscErrorCode TaoSetType(Tao tao, TaoType type)
   if (issame == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(TaoList, type, &create_xxx));
-  PetscCheck(create_xxx, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested Tao type %s", type);
+  PetscCheck(create_xxx != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested Tao type %s", type);
 
   /* Destroy the existing solver information */
   PetscTryTypeMethod(tao, destroy);
@@ -2649,12 +2649,12 @@ PetscErrorCode TaoGetSolutionStatus(Tao tao, PetscInt *its, PetscReal *f, PetscR
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (its) *its = tao->niter;
-  if (f) *f = tao->fc;
-  if (gnorm) *gnorm = tao->residual;
-  if (cnorm) *cnorm = tao->cnorm;
-  if (reason) *reason = tao->reason;
-  if (xdiff) *xdiff = tao->step;
+  if (its != NULL) *its = tao->niter;
+  if (f != NULL) *f = tao->fc;
+  if (gnorm != NULL) *gnorm = tao->residual;
+  if (cnorm != NULL) *cnorm = tao->cnorm;
+  if (reason != NULL) *reason = tao->reason;
+  if (xdiff != NULL) *xdiff = tao->step;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2760,13 +2760,13 @@ PetscErrorCode TaoSetConvergenceHistory(Tao tao, PetscReal obj[], PetscReal resi
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (obj) PetscAssertPointer(obj, 2);
-  if (resid) PetscAssertPointer(resid, 3);
-  if (cnorm) PetscAssertPointer(cnorm, 4);
-  if (lits) PetscAssertPointer(lits, 5);
+  if (obj != NULL) PetscAssertPointer(obj, 2);
+  if (resid != NULL) PetscAssertPointer(resid, 3);
+  if (cnorm != NULL) PetscAssertPointer(cnorm, 4);
+  if (lits != NULL) PetscAssertPointer(lits, 5);
 
   if (na == PETSC_DECIDE || na == PETSC_CURRENT) na = 1000;
-  if (!obj && !resid && !cnorm && !lits) {
+  if (obj == NULL && resid == NULL && cnorm == NULL && lits == NULL) {
     PetscCall(PetscCalloc4(na, &obj, na, &resid, na, &cnorm, na, &lits));
     tao->hist_malloc = PETSC_TRUE;
   }
@@ -2819,11 +2819,11 @@ PetscErrorCode TaoGetConvergenceHistory(Tao tao, PetscReal **obj, PetscReal **re
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (obj) *obj = tao->hist_obj;
-  if (cnorm) *cnorm = tao->hist_cnorm;
-  if (resid) *resid = tao->hist_resid;
-  if (lits) *lits = tao->hist_lits;
-  if (nhist) *nhist = tao->hist_len;
+  if (obj != NULL) *obj = tao->hist_obj;
+  if (cnorm != NULL) *cnorm = tao->hist_cnorm;
+  if (resid != NULL) *resid = tao->hist_resid;
+  if (lits != NULL) *lits = tao->hist_lits;
+  if (nhist != NULL) *nhist = tao->hist_len;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2967,7 +2967,7 @@ PetscErrorCode TaoGradientNorm(Tao tao, Vec gradient, NormType type, PetscReal *
   PetscValidHeaderSpecific(gradient, VEC_CLASSID, 2);
   PetscValidLogicalCollectiveEnum(tao, type, 3);
   PetscAssertPointer(gnorm, 4);
-  if (tao->gradient_norm) {
+  if (tao->gradient_norm != NULL) {
     PetscScalar gnorms;
 
     PetscCheck(type == NORM_2, PetscObjectComm((PetscObject)gradient), PETSC_ERR_ARG_WRONG, "Norm type must be NORM_2 if an inner product for the gradient norm is set.");
@@ -3074,12 +3074,12 @@ PetscErrorCode TaoGetTerm(Tao tao, PetscReal *scale, TaoTerm *term, Vec *params,
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (scale) PetscAssertPointer(scale, 2);
-  if (term) PetscAssertPointer(term, 3);
-  if (params) PetscAssertPointer(params, 4);
-  if (map) PetscAssertPointer(map, 5);
+  if (scale != NULL) PetscAssertPointer(scale, 2);
+  if (term != NULL) PetscAssertPointer(term, 3);
+  if (params != NULL) PetscAssertPointer(params, 4);
+  if (map != NULL) PetscAssertPointer(map, 5);
   PetscCall(TaoTermMappingGetData(&tao->objective_term, NULL, scale, term, map));
-  if (params) *params = tao->objective_parameters;
+  if (params != NULL) *params = tao->objective_parameters;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3129,15 +3129,15 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (prefix) PetscAssertPointer(prefix, 2);
+  if (prefix != NULL) PetscAssertPointer(prefix, 2);
   PetscValidLogicalCollectiveReal(tao, scale, 3);
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 4);
   PetscCheckSameComm(tao, 1, term, 4);
-  if (params) {
+  if (params != NULL) {
     PetscValidHeaderSpecific(params, VEC_CLASSID, 5);
     PetscCheckSameComm(tao, 1, params, 5);
   }
-  if (map) {
+  if (map != NULL) {
     PetscValidHeaderSpecific(map, MAT_CLASSID, 6);
     PetscCheckSameComm(tao, 1, map, 6);
   }
@@ -3173,7 +3173,7 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
     const char *term_prefix;
 
     PetscCall(TaoTermDuplicate(tao->objective_term.term, TAOTERM_DUPLICATE_SIZEONLY, &old_sum));
-    if (tao->objective_term.map) {
+    if (tao->objective_term.map != NULL) {
       VecType     map_vectype;
       VecType     param_vectype;
       PetscLayout cmap, param_layout;
@@ -3200,7 +3200,7 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
     PetscCall(MatDestroy(&tao->hessian_pre));
     PetscCall(TaoTermMappingReset(&tao->objective_term));
     PetscCall(TaoTermMappingSetData(&tao->objective_term, NULL, 1.0, old_sum, NULL));
-    if (tao->objective_parameters) {
+    if (tao->objective_parameters != NULL) {
       // convert the parameters to a VECNEST
       Vec subvecs[1];
 
@@ -3213,15 +3213,15 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
     tao->num_terms = 1;
   }
   PetscCall(TaoTermSumGetNumberTerms(tao->objective_term.term, &num_old_terms));
-  if (tao->objective_parameters || params) {
+  if (tao->objective_parameters != NULL || params != NULL) {
     PetscCall(PetscCalloc1(num_old_terms + 1, &vec_list));
-    if (tao->objective_parameters) PetscCall(TaoTermSumParametersUnpack(tao->objective_term.term, &tao->objective_parameters, vec_list));
+    if (tao->objective_parameters != NULL) PetscCall(TaoTermSumParametersUnpack(tao->objective_term.term, &tao->objective_parameters, vec_list));
     PetscCall(PetscObjectReference((PetscObject)params));
     vec_list[num_old_terms] = params;
   }
   PetscCall(TaoTermSumAddTerm(tao->objective_term.term, prefix, scale, term, map, NULL));
   tao->num_terms++;
-  if (vec_list) {
+  if (vec_list != NULL) {
     PetscInt num_terms = num_old_terms + 1;
     PetscCall(TaoTermSumParametersPack(tao->objective_term.term, vec_list, &tao->objective_parameters));
     for (PetscInt i = 0; i < num_terms; i++) PetscCall(VecDestroy(&vec_list[i]));
@@ -3260,7 +3260,7 @@ PetscErrorCode TaoSetDM(Tao tao, DM dm)
   tao->dm = dm;
 
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPSetDM(ksp, dm));
     PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
   }
@@ -3287,7 +3287,7 @@ PetscErrorCode TaoGetDM(Tao tao, DM *dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscAssertPointer(dm, 2);
-  if (!tao->dm) PetscCall(DMShellCreate(PetscObjectComm((PetscObject)tao), &tao->dm));
+  if (tao->dm == NULL) PetscCall(DMShellCreate(PetscObjectComm((PetscObject)tao), &tao->dm));
   *dm = tao->dm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

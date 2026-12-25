@@ -193,7 +193,7 @@ int main(int argc, char **argv)
 
   if (test == 1) {
     PetscCall(MatDenseGetArrayAndMemType(B, &aa, NULL));
-    PetscCheck(!aa, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a null pointer");
+    PetscCheck(aa == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a null pointer");
     PetscCall(MatDenseRestoreArrayAndMemType(B, &aa));
   }
 

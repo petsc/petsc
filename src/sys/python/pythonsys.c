@@ -33,7 +33,7 @@ static PetscErrorCode PetscPythonFindLibraryName(const char pythonexe[], const c
   PetscCall(PetscStrlcat(command, attempt, sizeof(command)));
 #if PetscDefined(HAVE_POPEN)
   PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, command, "r", &fp));
-  if (!fgets(pythonlib, (int)pl, fp)) {
+  if (fgets(pythonlib, (int)pl, fp) == NULL) {
     PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -43,7 +43,7 @@ static PetscErrorCode PetscPythonFindLibraryName(const char pythonexe[], const c
 #endif
   /* remove newlines */
   PetscCall(PetscStrchr(pythonlib, '\n', &eol));
-  if (eol) eol[0] = 0;
+  if (eol != NULL) eol[0] = 0;
   PetscCall(PetscTestFile(pythonlib, 'r', found));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -142,11 +142,11 @@ static PetscErrorCode PetscPythonLoadLibrary(const char pythonlib[])
   PetscCall(PetscDLPyLibSym("PyErr_Display", &PyErr_Display));
   PetscCall(PetscDLPyLibSym("PyErr_Restore", &PyErr_Restore));
   /* XXX TODO: check that ALL symbols were there !!! */
-  PetscCheck(Py_None, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
-  PetscCheck(Py_GetVersion, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
-  PetscCheck(Py_IsInitialized, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
-  PetscCheck(Py_InitializeEx, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
-  PetscCheck(Py_Finalize, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
+  PetscCheck(Py_None != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
+  PetscCheck(Py_GetVersion != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
+  PetscCheck(Py_IsInitialized != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
+  PetscCheck(Py_InitializeEx != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
+  PetscCheck(Py_Finalize != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Python: failed to load symbols from Python dynamic library %s", pythonlib);
   PetscCall(PetscInfo(NULL, "Python: all required symbols loaded from Python dynamic library %s\n", pythonlib));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -193,13 +193,13 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
   PetscFunctionBegin;
   if (PetscBeganPython == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Python executable */
-  if (pyexe && pyexe[0] != 0) {
+  if (pyexe != NULL && pyexe[0] != 0) {
     PetscCall(PetscStrncpy(PetscPythonExe, pyexe, sizeof(PetscPythonExe)));
   } else {
     PetscCall(PetscPythonFindExecutable(PetscPythonExe, sizeof(PetscPythonExe)));
   }
   /* Python dynamic library */
-  if (pylib && pylib[0] != 0) {
+  if (pylib != NULL && pylib[0] != 0) {
     PetscCall(PetscStrncpy(PetscPythonLib, pylib, sizeof(PetscPythonLib)));
   } else {
     PetscCall(PetscPythonFindLibrary(PetscPythonExe, PetscPythonLib, sizeof(PetscPythonLib)));
@@ -240,7 +240,7 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
 
     /* add PETSC_LIB_DIR in front of 'sys.path' */
     sys_path = PySys_GetObject("path");
-    if (sys_path) {
+    if (sys_path != NULL) {
       int zero = 0;
       PetscCall(PetscStrreplace(PETSC_COMM_SELF, "${PETSC_LIB_DIR}", path, sizeof(path)));
       Py_DecRef(PyObject_CallMethod(sys_path, "insert", "is", zero, (char *)path));
@@ -265,7 +265,7 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
   PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
   PetscCallExternalVoid("PyImport_ImportModule", module = PyImport_ImportModule("petsc4py.PETSc"));
   PetscCall(PetscFPTrapPop());
-  if (module) {
+  if (module != NULL) {
     PetscCall(PetscInfo(NULL, "Python: successfully imported module 'petsc4py.PETSc'\n"));
     Py_DecRef(module);
     module = NULL;
@@ -290,10 +290,10 @@ PetscErrorCode PetscPythonPrintError(void)
 
   PetscFunctionBegin;
   if (PetscBeganPython == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!PyErr_Occurred()) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PyErr_Occurred() == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PyErr_Fetch(&exc, &val, &tb);
   PyErr_NormalizeException(&exc, &val, &tb);
-  PyErr_Display(exc ? exc : Py_None, val ? val : Py_None, tb ? tb : Py_None);
+  PyErr_Display(exc != NULL ? exc : Py_None, val != NULL ? val : Py_None, tb != NULL ? tb : Py_None);
   PyErr_Restore(exc, val, tb);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -313,9 +313,9 @@ PetscErrorCode PetscPythonMonitorSet(PetscObject obj, const char url[])
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   PetscAssertPointer(url, 2);
-  if (!PetscPythonMonitorSet_C) {
+  if (PetscPythonMonitorSet_C == NULL) {
     PetscCall(PetscPythonInitialize(NULL, NULL));
-    PetscCheck(PetscPythonMonitorSet_C, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Couldn't initialize Python support for monitors");
+    PetscCheck(PetscPythonMonitorSet_C != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Couldn't initialize Python support for monitors");
   }
   PetscCall(PetscPythonMonitorSet_C(obj, url));
   PetscFunctionReturn(PETSC_SUCCESS);

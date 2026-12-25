@@ -306,7 +306,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
   char *fname = NULL;
 
   PetscFunctionBegin;
-  if (count) *count = 0;
+  if (count != NULL) *count = 0;
   PetscCheck(num >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to read a negative amount of data %" PetscCount_FMT, num);
   if (!num) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -316,7 +316,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
     fname = (char *)malloc(m * sizeof(char));
     p     = fname;
     ptmp  = (void *)fname;
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
   }
   if (type == PETSC_BIT_LOGICAL) m = PetscBTLength(num);
 
@@ -345,10 +345,10 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
     p += ret;
     n += (size_t)ret;
   }
-  PetscCheck(!m || count, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Read past end of file");
+  PetscCheck(!m || count != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Read past end of file");
 
-  num = n / typesize;                             /* Should we require `n % typesize == 0` ? */
-  if (count) PetscCall(PetscIntCast(num, count)); /* TODO: This is most likely wrong for PETSC_BIT_LOGICAL */
+  num = n / typesize;                                     /* Should we require `n % typesize == 0` ? */
+  if (count != NULL) PetscCall(PetscIntCast(num, count)); /* TODO: This is most likely wrong for PETSC_BIT_LOGICAL */
 
 #if PetscDefined(USE_REAL___FLOAT128)
   if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
@@ -430,7 +430,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   if (type == PETSC_FUNCTION) {
     m     = 64;
     fname = (char *)malloc(m * sizeof(char));
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
     PetscCall(PetscStrncpy(fname, "", m));
     wtype = PETSC_CHAR;
     pp    = fname;
@@ -631,12 +631,12 @@ PetscErrorCode PetscBinarySynchronizedRead(MPI_Comm comm, int fd, void *data, Pe
     fname = (char *)malloc(num * sizeof(char));
     fptr  = data;
     data  = (void *)fname;
-    PetscCheck(fname, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
+    PetscCheck(fname != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Cannot allocate space for function name");
   }
 
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (rank == 0) ibuf[0] = (PetscInt)PetscBinaryRead(fd, data, num, count ? &ibuf[1] : NULL, type);
+  if (rank == 0) ibuf[0] = (PetscInt)PetscBinaryRead(fd, data, num, count != NULL ? &ibuf[1] : NULL, type);
   PetscCallMPI(MPI_Bcast(ibuf, 2, MPIU_INT, 0, comm));
   PetscCall((PetscErrorCode)ibuf[0]);
 
@@ -644,11 +644,11 @@ PetscErrorCode PetscBinarySynchronizedRead(MPI_Comm comm, int fd, void *data, Pe
   if (size > 1) {
     PetscMPIInt cnt;
 
-    PetscCall(PetscMPIIntCast(count ? ibuf[1] : num, &cnt));
+    PetscCall(PetscMPIIntCast(count != NULL ? ibuf[1] : num, &cnt));
     PetscCall(PetscDataTypeToMPIDataType(type, &mtype));
     PetscCallMPI(MPI_Bcast(data, cnt, mtype, 0, comm));
   }
-  if (count) *count = ibuf[1];
+  if (count != NULL) *count = ibuf[1];
 
   if (type == PETSC_FUNCTION) {
     *(void **)fptr = NULL;

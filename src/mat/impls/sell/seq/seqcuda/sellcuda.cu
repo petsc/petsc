@@ -34,7 +34,7 @@ static PetscErrorCode MatSeqSELLCUDAGetContext(PetscDeviceContext *dctx, cudaStr
 static PetscErrorCode MatSeqSELLCUDA_Destroy(Mat_SeqSELLCUDA **cudastruct)
 {
   PetscFunctionBegin;
-  if (*cudastruct) {
+  if (*cudastruct != nullptr) {
     PetscCallCUDA(cudaFree((*cudastruct)->colidx));
     PetscCallCUDA(cudaFree((*cudastruct)->val));
     PetscCallCUDA(cudaFree((*cudastruct)->sliidx));
@@ -55,7 +55,7 @@ static PetscErrorCode MatSeqSELLCUDACopyToGPU(Mat A)
   PetscCall(MatSeqSELLCUDAGetContext(&dctx, &stream));
   if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED || A->offloadmask == PETSC_OFFLOAD_CPU) {
     PetscCall(PetscLogEventBegin(MAT_CUDACopyToGPU, A, 0, 0, 0));
-    if (cudastruct->sliidx && A->nonzerostate == cudastruct->nonzerostate) {
+    if (cudastruct->sliidx != nullptr && A->nonzerostate == cudastruct->nonzerostate) {
       /* copy values only */
       PetscCallCUDA(cudaMemcpyAsync(cudastruct->val, a->val, a->sliidx[a->totalslices] * sizeof(MatScalar), cudaMemcpyHostToDevice, stream));
       PetscCall(PetscLogCpuToGpu(a->sliidx[a->totalslices] * (sizeof(MatScalar))));
@@ -956,7 +956,7 @@ static PetscErrorCode MatZeroEntries_SeqSELLCUDA(Mat A)
   PetscCall(MatSeqSELLCUDAGetContext(&dctx, &stream));
   if (A->factortype == MAT_FACTOR_NONE) {
     Mat_SeqSELLCUDA *cudastruct = (Mat_SeqSELLCUDA *)A->spptr;
-    if (cudastruct->val) {
+    if (cudastruct->val != nullptr) {
       both = PETSC_TRUE;
       PetscCallCUDA(cudaMemsetAsync(cudastruct->val, 0, a->sliidx[a->totalslices] * sizeof(*cudastruct->val), stream));
     }
@@ -993,7 +993,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLCUDA(Mat B)
   PetscCall(PetscFree(B->defaultvectype));
   PetscCall(PetscStrallocpy(VECCUDA, &B->defaultvectype));
 
-  if (!B->spptr) {
+  if (B->spptr == nullptr) {
     if (B->factortype == MAT_FACTOR_NONE) {
       PetscCall(PetscNew(&cudastruct));
       B->spptr = cudastruct;

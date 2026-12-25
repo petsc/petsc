@@ -8,12 +8,12 @@
 
 static const char *ManSection(const char *str)
 {
-  return str ? str : "None";
+  return str != NULL ? str : "None";
 }
 
 static const char *Prefix(const char *str)
 {
-  return str ? str : "";
+  return str != NULL ? str : "";
 }
 
 static int ShouldPrintHelp(const PetscOptionItems opts)
@@ -34,11 +34,11 @@ static int ShouldPrintHelp(const PetscOptionItems opts)
 PetscErrorCode PetscOptionsBegin_Private(PetscOptionItems PetscOptionsObject, MPI_Comm comm, const char prefix[], const char title[], const char mansec[])
 {
   PetscFunctionBegin;
-  if (prefix) PetscAssertPointer(prefix, 3);
+  if (prefix != NULL) PetscAssertPointer(prefix, 3);
   PetscAssertPointer(title, 4);
-  if (mansec) PetscAssertPointer(mansec, 5);
+  if (mansec != NULL) PetscAssertPointer(mansec, 5);
   if (PetscOptionsObject->alreadyprinted == PETSC_FALSE) {
-    if (!PetscOptionsHelpPrintedSingleton) PetscCall(PetscOptionsHelpPrintedCreate(&PetscOptionsHelpPrintedSingleton));
+    if (PetscOptionsHelpPrintedSingleton == NULL) PetscCall(PetscOptionsHelpPrintedCreate(&PetscOptionsHelpPrintedSingleton));
     PetscCall(PetscOptionsHelpPrintedCheck(PetscOptionsHelpPrintedSingleton, prefix, title, &PetscOptionsObject->alreadyprinted));
   }
   PetscOptionsObject->next          = NULL;
@@ -100,7 +100,7 @@ static PetscErrorCode PetscOptionItemCreate_Private(PetscOptionItems PetscOption
   {
     PetscOptionItem cur = PetscOptionsObject->next;
 
-    while (cur->next) cur = cur->next;
+    while (cur->next != NULL) cur = cur->next;
     cur->next = *amsopt;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -114,12 +114,12 @@ static PetscErrorCode PetscStrdup(const char s[], char *t[])
   char *tmp = NULL;
 
   PetscFunctionBegin;
-  if (s) {
+  if (s != NULL) {
     size_t len;
 
     PetscCall(PetscStrlen(s, &len));
     tmp = (char *)malloc((len + 1) * sizeof(*tmp));
-    PetscCheck(tmp, PETSC_COMM_SELF, PETSC_ERR_MEM, "No memory to duplicate string");
+    PetscCheck(tmp != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "No memory to duplicate string");
     PetscCall(PetscArraycpy(tmp, s, len + 1));
   }
   *t = tmp;
@@ -177,7 +177,7 @@ static PetscErrorCode PetscOptionsSAWsInput(PetscOptionItems PetscOptionsObject)
   PetscCallSAWs(SAWs_Register, "/PETSc/Options/ChangedMethod", &changedmethod, 1, SAWs_WRITE, SAWs_BOOLEAN);
   PetscCallSAWs(SAWs_Register, "/PETSc/Options/StopAsking", &stopasking, 1, SAWs_WRITE, SAWs_BOOLEAN);
 
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscSNPrintf(manname, PETSC_STATIC_ARRAY_LENGTH(manname), "_man_%d", mancount));
     PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Options/%s", manname));
     PetscCallSAWs(SAWs_Register, dir, &next->man, 1, SAWs_READ, SAWs_STRING);
@@ -250,7 +250,7 @@ static PetscErrorCode PetscOptionsSAWsInput(PetscOptionItems PetscOptionsObject)
 
   /* determine if any values have been set in GUI */
   next = PetscOptionsObject->next;
-  while (next) {
+  while (next != NULL) {
     PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Options/%s", next->option));
     PetscCallSAWs(SAWs_Selected, dir, (int *)&next->set);
     next = next->next;
@@ -332,12 +332,12 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
 
   PetscFunctionBegin;
   PetscCall((*PetscPrintf)(PETSC_COMM_WORLD, "%s --------------------\n", PetscOptionsObject->title));
-  while (next) {
+  while (next != NULL) {
     switch (next->type) {
     case OPTION_HEAD:
       break;
     case OPTION_INT_ARRAY:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1));
       vald = (PetscInt *)next->data;
       for (PetscInt i = 0; i < next->arraylength; i++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT, vald[i]));
@@ -360,7 +360,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
           char    *ivalue;
           PetscInt i;
 
-          if (!value) break;
+          if (value == NULL) break;
           PetscCall(PetscStrallocpy(value, &ivalue));
 
           /* look for form  d-D where d and D are integers */
@@ -397,7 +397,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
       }
       break;
     case OPTION_REAL_ARRAY:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1));
       valr = (PetscReal *)next->data;
       for (PetscInt i = 0; i < next->arraylength; i++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%g", (double)valr[i]));
@@ -416,7 +416,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
         PetscCall(PetscTokenCreate(value, ',', &token));
         PetscCall(PetscTokenFind(token, &value));
         while (n < nmax) {
-          if (!value) break;
+          if (value == NULL) break;
           PetscCall(PetscOptionsStringToReal(value, dvalue));
           dvalue++;
           n++;
@@ -426,17 +426,17 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
       }
       break;
     case OPTION_INT:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%d>: %s (%s) ", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, *(int *)next->data, next->text, next->man));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%d>: %s (%s) ", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, *(int *)next->data, next->text, next->man));
       PetscCall(PetscScanString(PETSC_COMM_WORLD, 512, str));
       if (str[0]) {
   #if defined(PETSC_SIZEOF_LONG_LONG)
         long long lid;
         sscanf(str, "%lld", &lid);
-        PetscCheck(lid <= PETSC_INT_MAX && lid >= PETSC_INT_MIN, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Argument: -%s%s %lld", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, lid);
+        PetscCheck(lid <= PETSC_INT_MAX && lid >= PETSC_INT_MIN, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Argument: -%s%s %lld", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, lid);
   #else
         long lid;
         sscanf(str, "%ld", &lid);
-        PetscCheck(lid <= PETSC_INT_MAX && lid >= PETSC_INT_MIN, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Argument: -%s%s %ld", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, lid);
+        PetscCheck(lid <= PETSC_INT_MAX && lid >= PETSC_INT_MIN, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Argument: -%s%s %ld", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, lid);
   #endif
 
         next->set                 = PETSC_TRUE;
@@ -444,7 +444,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
       }
       break;
     case OPTION_REAL:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%g>: %s (%s) ", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, *(double *)next->data, next->text, next->man));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%g>: %s (%s) ", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, *(double *)next->data, next->text, next->man));
       PetscCall(PetscScanString(PETSC_COMM_WORLD, 512, str));
       if (str[0]) {
   #if PetscDefined(USE_REAL_SINGLE)
@@ -465,7 +465,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
       }
       break;
     case OPTION_BOOL:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%s>: %s (%s) ", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, *(PetscBool *)next->data == PETSC_TRUE ? "true" : "false", next->text, next->man));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%s>: %s (%s) ", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, *(PetscBool *)next->data == PETSC_TRUE ? "true" : "false", next->text, next->man));
       PetscCall(PetscScanString(PETSC_COMM_WORLD, 512, str));
       if (str[0]) {
         PetscCall(PetscOptionsStringToBool(str, &bid));
@@ -474,7 +474,7 @@ static PetscErrorCode PetscOptionsGetFromTextInput(PetscOptionItems PetscOptions
       }
       break;
     case OPTION_STRING:
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%s>: %s (%s) ", PetscOptionsObject->prefix ? PetscOptionsObject->prefix : "", next->option + 1, (char *)next->data, next->text, next->man));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-%s%s: <%s>: %s (%s) ", PetscOptionsObject->prefix != NULL ? PetscOptionsObject->prefix : "", next->option + 1, (char *)next->data, next->text, next->man));
       PetscCall(PetscScanString(PETSC_COMM_WORLD, 512, str));
       if (str[0]) {
         next->set = PETSC_TRUE;
@@ -506,7 +506,7 @@ PetscErrorCode PetscOptionsEnd_Private(PetscOptionItems PetscOptionsObject)
   PetscOptionItem next, last;
 
   PetscFunctionBegin;
-  if (PetscOptionsObject->next) {
+  if (PetscOptionsObject->next != NULL) {
     if (!PetscOptionsObject->count) {
 #if PetscDefined(HAVE_SAWS)
       PetscCall(PetscOptionsSAWsInput(PetscOptionsObject));
@@ -522,10 +522,10 @@ PetscErrorCode PetscOptionsEnd_Private(PetscOptionItems PetscOptionsObject)
   if (PetscOptionsObject->changedmethod == PETSC_TRUE) PetscOptionsObject->count = -2;
   /* reset alreadyprinted flag */
   PetscOptionsObject->alreadyprinted = PETSC_FALSE;
-  if (PetscOptionsObject->object) PetscOptionsObject->object->optionsprinted = PETSC_TRUE;
+  if (PetscOptionsObject->object != NULL) PetscOptionsObject->object->optionsprinted = PETSC_TRUE;
   PetscOptionsObject->object = NULL;
 
-  while ((next = PetscOptionsObject->next)) {
+  while ((next = PetscOptionsObject->next) != NULL) {
     const PetscOptionType type        = next->type;
     const size_t          arraylength = next->arraylength;
     void                 *data        = next->data;
@@ -533,7 +533,7 @@ PetscErrorCode PetscOptionsEnd_Private(PetscOptionItems PetscOptionsObject)
     if (next->set == PETSC_TRUE) {
       char option[256], value[1024], tmp[32];
 
-      if (PetscOptionsObject->prefix) {
+      if (PetscOptionsObject->prefix != NULL) {
         PetscCall(PetscStrncpy(option, "-", sizeof(option)));
         PetscCall(PetscStrlcat(option, PetscOptionsObject->prefix, sizeof(option)));
         PetscCall(PetscStrlcat(option, next->option + 1, sizeof(option)));
@@ -629,7 +629,7 @@ static PetscErrorCode GetListLength(const char *const *list, PetscInt *len)
 
   PetscFunctionBegin;
   PetscAssertPointer(len, 2);
-  while (list[retlen]) {
+  while (list[retlen] != NULL) {
     PetscAssertPointer(list[retlen], 1);
     PetscCheck(++retlen < 50, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "List argument appears to be wrong or have more than 50 entries");
   }
@@ -649,12 +649,12 @@ PetscErrorCode PetscOptionsEnum_Private(PetscOptionItems PetscOptionsObject, con
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(list, 5);
   PetscAssertPointer(value, 7);
-  if (set) PetscAssertPointer(set, 8);
+  if (set != NULL) PetscAssertPointer(set, 8);
   PetscCall(GetListLength(list, &ntext));
   PetscCall(PetscOptionsEList_Private(PetscOptionsObject, opt, text, man, list, ntext, list[(int)currentvalue], &tval, &tflg));
   /* with PETSC_USE_64BIT_INDICES sizeof(PetscInt) != sizeof(PetscEnum) */
   if (tflg == PETSC_TRUE) *value = (PetscEnum)tval;
-  if (set) *set = tflg;
+  if (set != NULL) *set = tflg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -669,7 +669,7 @@ PetscErrorCode PetscOptionsEnumArray_Private(PetscOptionItems PetscOptionsObject
   PetscAssertPointer(value, 6);
   PetscAssertPointer(n, 7);
   PetscCheck(*n > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") must be > 0", *n);
-  if (set) PetscAssertPointer(set, 8);
+  if (set != NULL) PetscAssertPointer(set, 8);
   PetscCall(GetListLength(list, &nlist));
   const PetscInt nin = *n;
   PetscCall(PetscOptionsGetEnumArray(PetscOptionsObject->options, prefix, opt, list, value, n, set));
@@ -695,7 +695,7 @@ PetscErrorCode PetscOptionsInt_Private(PetscOptionItems PetscOptionsObject, cons
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   PetscCheck(currentvalue >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %" PetscInt_FMT " less than allowed bound %" PetscInt_FMT, currentvalue, lb);
   PetscCheck(currentvalue <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %" PetscInt_FMT " greater than allowed bound %" PetscInt_FMT, currentvalue, ub);
   if (!PetscOptionsObject->count) {
@@ -711,7 +711,7 @@ PetscErrorCode PetscOptionsInt_Private(PetscOptionItems PetscOptionsObject, cons
   PetscCall(PetscOptionsGetInt(options, prefix, opt, value, &wasset));
   PetscCheck(wasset == PETSC_FALSE || *value >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %" PetscInt_FMT " less than allowed bound %" PetscInt_FMT, *value, lb);
   PetscCheck(wasset == PETSC_FALSE || *value <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %" PetscInt_FMT " greater than allowed bound %" PetscInt_FMT, *value, ub);
-  if (set) *set = wasset;
+  if (set != NULL) *set = wasset;
   if (ShouldPrintHelp(PetscOptionsObject)) {
     PetscCall((*PetscHelpPrintf)(PetscOptionsObject->comm, "  -%s%s: <now %" PetscInt_FMT " : formerly %" PetscInt_FMT ">: %s (%s)\n", Prefix(prefix), opt + 1, wasset == PETSC_TRUE ? *value : currentvalue, currentvalue, text, ManSection(man)));
   }
@@ -727,7 +727,7 @@ PetscErrorCode PetscOptionsMPIInt_Private(PetscOptionItems PetscOptionsObject, c
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   PetscCheck(currentvalue >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %d less than allowed bound %d", currentvalue, lb);
   PetscCheck(currentvalue <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %d greater than allowed bound %d", currentvalue, ub);
   if (!PetscOptionsObject->count) {
@@ -743,7 +743,7 @@ PetscErrorCode PetscOptionsMPIInt_Private(PetscOptionItems PetscOptionsObject, c
   PetscCall(PetscOptionsGetMPIInt(options, prefix, opt, value, &wasset));
   PetscCheck(wasset == PETSC_FALSE || *value >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %d less than allowed bound %d", *value, lb);
   PetscCheck(wasset == PETSC_FALSE || *value <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %d greater than allowed bound %d", *value, ub);
-  if (set) *set = wasset;
+  if (set != NULL) *set = wasset;
   if (ShouldPrintHelp(PetscOptionsObject))
     PetscCall((*PetscHelpPrintf)(PetscOptionsObject->comm, "  -%s%s: <now %d : formerly %d>: %s (%s)\n", Prefix(prefix), opt + 1, wasset == PETSC_TRUE ? *value : currentvalue, currentvalue, text, ManSection(man)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -757,16 +757,16 @@ PetscErrorCode PetscOptionsString_Private(PetscOptionItems PetscOptionsObject, c
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 6);
-  if (set) PetscAssertPointer(set, 8);
+  if (set != NULL) PetscAssertPointer(set, 8);
   if (!PetscOptionsObject->count) {
     PetscOptionItem amsopt;
 
     PetscCall(PetscOptionItemCreate_Private(PetscOptionsObject, opt, text, man, OPTION_STRING, &amsopt));
     /* must use system malloc since SAWs may free this */
-    PetscCall(PetscStrdup(currentvalue ? currentvalue : "", (char **)&amsopt->data));
+    PetscCall(PetscStrdup(currentvalue != NULL ? currentvalue : "", (char **)&amsopt->data));
   }
   PetscCall(PetscOptionsGetString(PetscOptionsObject->options, prefix, opt, value, len, &lset));
-  if (set) *set = lset;
+  if (set != NULL) *set = lset;
   if (ShouldPrintHelp(PetscOptionsObject)) PetscCall((*PetscHelpPrintf)(PetscOptionsObject->comm, "  -%s%s: <now %s : formerly %s>: %s (%s)\n", Prefix(prefix), opt + 1, lset == PETSC_TRUE ? value : currentvalue, currentvalue, text, ManSection(man)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -780,7 +780,7 @@ PetscErrorCode PetscOptionsReal_Private(PetscOptionItems PetscOptionsObject, con
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   PetscCheck(currentvalue >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %g less than allowed bound %g", (double)currentvalue, (double)lb);
   PetscCheck(currentvalue <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Current value %g greater than allowed bound %g", (double)currentvalue, (double)ub);
   if (!PetscOptionsObject->count) {
@@ -796,7 +796,7 @@ PetscErrorCode PetscOptionsReal_Private(PetscOptionItems PetscOptionsObject, con
   PetscCall(PetscOptionsGetReal(PetscOptionsObject->options, prefix, opt, value, &wasset));
   PetscCheck(wasset == PETSC_FALSE || *value >= lb, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %g less than allowed bound %g", (double)*value, (double)lb);
   PetscCheck(wasset == PETSC_FALSE || *value <= ub, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Newly set value %g greater than allowed bound %g", (double)*value, (double)ub);
-  if (set) *set = wasset;
+  if (set != NULL) *set = wasset;
   if (ShouldPrintHelp(PetscOptionsObject)) {
     PetscCall((*PetscHelpPrintf)(PetscOptionsObject->comm, "  -%s%s: <now %g : formerly %g>: %s (%s)\n", Prefix(prefix), opt + 1, wasset == PETSC_TRUE ? (double)*value : (double)currentvalue, (double)currentvalue, text, ManSection(man)));
   }
@@ -842,17 +842,17 @@ PetscErrorCode PetscOptionsFList_Private(PetscOptionItems PetscOptionsObject, co
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 7);
-  if (set) PetscAssertPointer(set, 9);
+  if (set != NULL) PetscAssertPointer(set, 9);
   if (!PetscOptionsObject->count) {
     PetscOptionItem amsopt;
 
     PetscCall(PetscOptionItemCreate_Private(PetscOptionsObject, opt, ltext, man, OPTION_FLIST, &amsopt));
     /* must use system malloc since SAWs may free this */
-    PetscCall(PetscStrdup(currentvalue ? currentvalue : "", (char **)&amsopt->data));
+    PetscCall(PetscStrdup(currentvalue != NULL ? currentvalue : "", (char **)&amsopt->data));
     amsopt->flist = list;
   }
   PetscCall(PetscOptionsGetString(PetscOptionsObject->options, prefix, opt, value, len, &lset));
-  if (set) *set = lset;
+  if (set != NULL) *set = lset;
   if (ShouldPrintHelp(PetscOptionsObject)) PetscCall(PetscFunctionListPrintTypes(PetscOptionsObject->comm, stdout, Prefix(prefix), opt, ltext, man, list, currentvalue, lset == PETSC_TRUE ? value : currentvalue));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -869,13 +869,13 @@ PetscErrorCode PetscOptionsEList_Private(PetscOptionItems PetscOptionsObject, co
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(value, 8);
-  if (set) PetscAssertPointer(set, 9);
+  if (set != NULL) PetscAssertPointer(set, 9);
   if (!PetscOptionsObject->count) {
     PetscOptionItem amsopt;
 
     PetscCall(PetscOptionItemCreate_Private(PetscOptionsObject, opt, ltext, man, OPTION_ELIST, &amsopt));
     /* must use system malloc since SAWs may free this */
-    PetscCall(PetscStrdup(currentvalue ? currentvalue : "", (char **)&amsopt->data));
+    PetscCall(PetscStrdup(currentvalue != NULL ? currentvalue : "", (char **)&amsopt->data));
     PetscCall(PetscStrNArrayallocpy(ntext, list, (char ***)&amsopt->list));
     PetscCheck(ntext <= CHAR_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of list entries %" PetscInt_FMT " > %d", ntext, CHAR_MAX);
 #if defined(__cplusplus)
@@ -884,7 +884,7 @@ PetscErrorCode PetscOptionsEList_Private(PetscOptionItems PetscOptionsObject, co
     amsopt->nlist = (char)ntext;
   }
   PetscCall(PetscOptionsGetEList(PetscOptionsObject->options, prefix, opt, list, ntext, value, &lset));
-  if (set) *set = lset;
+  if (set != NULL) *set = lset;
   if (ShouldPrintHelp(PetscOptionsObject)) {
     const MPI_Comm comm = PetscOptionsObject->comm;
 
@@ -971,7 +971,7 @@ PetscErrorCode PetscOptionsBool_Private(PetscOptionItems PetscOptionsObject, con
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(flg, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     PetscOptionItem amsopt;
 
@@ -981,7 +981,7 @@ PetscErrorCode PetscOptionsBool_Private(PetscOptionItems PetscOptionsObject, con
     *(PetscBool *)amsopt->data = currentvalue;
   }
   PetscCall(PetscOptionsGetBool(PetscOptionsObject->options, prefix, opt, flg, &iset));
-  if (set) *set = iset;
+  if (set != NULL) *set = iset;
   if (ShouldPrintHelp(PetscOptionsObject)) {
     const char *curvalue = PetscBools[currentvalue];
 
@@ -998,9 +998,9 @@ PetscErrorCode PetscOptionsBool3_Private(PetscOptionItems PetscOptionsObject, co
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(flg, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   PetscCall(PetscOptionsGetBool3(PetscOptionsObject->options, prefix, opt, flg, &iset));
-  if (set) *set = iset;
+  if (set != NULL) *set = iset;
   if (ShouldPrintHelp(PetscOptionsObject)) {
     const char *curvalue = PetscBool3s[currentvalue];
 
@@ -1018,7 +1018,7 @@ PetscErrorCode PetscOptionsRealArray_Private(PetscOptionItems PetscOptionsObject
   PetscAssertPointer(n, 6);
   PetscCheck(*n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") cannot be negative", *n);
   if (*n) PetscAssertPointer(value, 5);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     const PetscInt  nv = *n;
     PetscReal      *vals;
@@ -1052,7 +1052,7 @@ PetscErrorCode PetscOptionsScalarArray_Private(PetscOptionItems PetscOptionsObje
   PetscAssertPointer(n, 6);
   PetscCheck(*n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") cannot be negative", *n);
   if (*n) PetscAssertPointer(value, 5);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     const PetscInt  nv = *n;
     PetscOptionItem amsopt;
@@ -1086,7 +1086,7 @@ PetscErrorCode PetscOptionsIntArray_Private(PetscOptionItems PetscOptionsObject,
   PetscAssertPointer(n, 6);
   PetscCheck(*n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") cannot be negative", *n);
   if (*n) PetscAssertPointer(value, 5);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     const PetscInt  nv = *n;
     PetscInt       *vals;
@@ -1120,7 +1120,7 @@ PetscErrorCode PetscOptionsStringArray_Private(PetscOptionItems PetscOptionsObje
   PetscAssertPointer(nmax, 6);
   PetscCheck(*nmax >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") cannot be negative", *nmax);
   if (*nmax) PetscAssertPointer(value, 5);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     const PetscInt  nmaxv = *nmax;
     PetscOptionItem amsopt;
@@ -1144,7 +1144,7 @@ PetscErrorCode PetscOptionsBoolArray_Private(PetscOptionItems PetscOptionsObject
   PetscAssertPointer(n, 6);
   PetscCheck(*n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n (%" PetscInt_FMT ") cannot be negative", *n);
   if (*n) PetscAssertPointer(value, 5);
-  if (set) PetscAssertPointer(set, 7);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     const PetscInt  nv = *n;
     PetscBool      *vals;
@@ -1177,8 +1177,8 @@ PetscErrorCode PetscOptionsViewer_Private(PetscOptionItems PetscOptionsObject, c
   PetscFunctionBegin;
   PetscAssertPointer(opt, 2);
   PetscAssertPointer(viewer, 5);
-  if (format) PetscAssertPointer(format, 6);
-  if (set) PetscAssertPointer(set, 7);
+  if (format != NULL) PetscAssertPointer(format, 6);
+  if (set != NULL) PetscAssertPointer(set, 7);
   if (!PetscOptionsObject->count) {
     PetscOptionItem amsopt;
 

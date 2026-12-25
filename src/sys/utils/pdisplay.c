@@ -46,22 +46,22 @@ PetscErrorCode PetscOptionsGetenv(MPI_Comm comm, const char name[], char env[], 
     PetscCall(PetscStrlcat(work, name, sizeof(work)));
   }
   PetscCall(PetscStrtolower(work));
-  if (env) {
+  if (env != NULL) {
     PetscCall(PetscOptionsGetString(NULL, NULL, work, env, len, &flg));
     if (flg == PETSC_TRUE) {
-      if (flag) *flag = PETSC_TRUE;
+      if (flag != NULL) *flag = PETSC_TRUE;
     } else { /* now check environment */
       PetscCall(PetscArrayzero(env, len));
 
       PetscCallMPI(MPI_Comm_rank(comm, &rank));
       if (rank == 0) {
         str = getenv(name);
-        if (str) flg = PETSC_TRUE;
-        if (str && env) PetscCall(PetscStrncpy(env, str, len));
+        if (str != NULL) flg = PETSC_TRUE;
+        if (str != NULL && env != NULL) PetscCall(PetscStrncpy(env, str, len));
       }
       PetscCallMPI(MPI_Bcast(&flg, 1, MPI_C_BOOL, 0, comm));
       PetscCallMPI(MPI_Bcast(env, (PetscMPIInt)len, MPI_CHAR, 0, comm));
-      if (flag) *flag = flg;
+      if (flag != NULL) *flag = flg;
     }
   } else {
     PetscCall(PetscOptionsHasName(NULL, NULL, work, flag));
@@ -125,7 +125,7 @@ PetscErrorCode PetscSetDisplay(void)
   PetscCall(PetscWorldIsSingleHost(&singlehost));
 
   str = getenv("DISPLAY");
-  if (!str) str = ":0.0";
+  if (str == NULL) str = ":0.0";
 #if PetscDefined(HAVE_X)
   flag = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-x_virtual", &flag, NULL));

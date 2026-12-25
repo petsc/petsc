@@ -136,7 +136,7 @@ int main(int argc, char **argv)
 #endif
       if (convert == PETSC_TRUE) PetscCall(MatDestroy(&A));
       PetscCall(PetscStrstr(type[i], "mkl", &tmp));
-      if (tmp) {
+      if (tmp != NULL) {
         size_t mlen, tlen;
         char   base[256];
 
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
       } else {
         mkl = PETSC_FALSE;
         PetscCall(PetscStrstr(type[i], "maij", &tmp));
-        if (!tmp) {
+        if (tmp == NULL) {
           PetscCall(MatConvert(E, type[i], convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
         } else {
           PetscCall(MatConvert(E, MATAIJ, convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));

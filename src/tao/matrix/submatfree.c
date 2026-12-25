@@ -234,7 +234,7 @@ PetscErrorCode MatCreateSubMatrix_SMF(Mat mat, IS isrow, IS iscol, MatReuse cll,
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (newmat) PetscCall(MatDestroy(&*newmat));
+  if (newmat != NULL) PetscCall(MatDestroy(&*newmat));
   PetscCall(MatCreateSubMatrixFree(ctx->A, isrow, iscol, newmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

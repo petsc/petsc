@@ -195,7 +195,7 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode VecCreateSeqCUPMWithArraysAsync(MPI_Comm comm, PetscInt bs, PetscInt n, const PetscScalar cpuarray[], const PetscScalar gpuarray[], Vec *v) noexcept
 {
   PetscFunctionBegin;
-  if (n && cpuarray) PetscAssertPointer(cpuarray, 4);
+  if (n && cpuarray != nullptr) PetscAssertPointer(cpuarray, 4);
   PetscAssertPointer(v, 6);
   PetscCall(impl::VecSeq_CUPM<T>::CreateSeqCUPMWithBothArrays(comm, bs, n, cpuarray, gpuarray, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -207,7 +207,7 @@ inline PetscErrorCode VecCUPMGetArrayAsync_Private(Vec v, PetscScalar **a, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(a, 2);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscValidDeviceContext(dctx, 3);
   PetscCall(impl::VecSeq_CUPM<T>::template GetArray<PETSC_MEMTYPE_DEVICE, mode>(v, a, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -218,7 +218,7 @@ inline PetscErrorCode VecCUPMRestoreArrayAsync_Private(Vec v, PetscScalar **a, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
-  if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+  if (dctx == nullptr) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscValidDeviceContext(dctx, 3);
   PetscCall(impl::VecSeq_CUPM<T>::template RestoreArray<PETSC_MEMTYPE_DEVICE, mode>(v, a, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);

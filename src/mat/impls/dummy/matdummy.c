@@ -5,13 +5,13 @@ PetscErrorCode MatDestroySubMatrices_SeqXAIJ(PetscInt n, Mat *mat[])
 {
   PetscFunctionBegin;
   /* Destroy dummy submatrices (*mat)[n]...(*mat)[n+nstages-1] used for reuse struct Mat_SubSppt */
-  if ((*mat)[n]) {
+  if ((*mat)[n] != NULL) {
     PetscBool isdummy;
     PetscCall(PetscObjectTypeCompare((PetscObject)(*mat)[n], MATDUMMY, &isdummy));
     if (isdummy == PETSC_TRUE) {
       Mat_SubSppt *smat = (Mat_SubSppt *)(*mat)[n]->data; /* singleis and nstages are saved in (*mat)[n]->data */
 
-      if (smat && smat->singleis == PETSC_FALSE) n += smat->nstages;
+      if (smat != NULL && smat->singleis == PETSC_FALSE) n += smat->nstages;
     }
   }
 

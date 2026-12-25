@@ -152,7 +152,7 @@ int main(int argc, char *argv[])
     PetscCall(DMPlexGeomDataAndGrads(dmNozzle, PETSC_FALSE));
 
     PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADS Model", (PetscObject *)&modelObj));
-    if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADSlite Model", (PetscObject *)&modelObj));
+    if (modelObj == NULL) PetscCall(PetscObjectQuery((PetscObject)dmNozzle, "EGADSlite Model", (PetscObject *)&modelObj));
 
     // Get attached EGADS model (pointer)
     PetscCall(PetscContainerGetPointer(modelObj, &model));

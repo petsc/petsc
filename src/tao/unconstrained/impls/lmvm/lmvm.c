@@ -13,7 +13,7 @@ static PetscErrorCode TaoSolve_LMVM(Tao tao)
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by lmvm algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by lmvm algorithm\n"));
 
   /*  Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
@@ -37,13 +37,13 @@ static PetscErrorCode TaoSolve_LMVM(Tao tao)
   /*  Have not converged; continue with Newton method */
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &f));
     }
 
     /*  Compute direction */
-    if (lmP->H0) {
+    if (lmP->H0 != NULL) {
       PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
       stepType = LMVM_STEP_BFGS;
     }
@@ -146,11 +146,11 @@ static PetscErrorCode TaoSetUp_LMVM(Tao tao)
 
   PetscFunctionBegin;
   /* Existence of tao->solution checked in TaoSetUp() */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!lmP->D) PetscCall(VecDuplicate(tao->solution, &lmP->D));
-  if (!lmP->Xold) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
-  if (!lmP->Gold) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (lmP->D == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->D));
+  if (lmP->Xold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
+  if (lmP->Gold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
 
   /*  Create matrix for the limited memory approximation */
   PetscCall(VecGetLocalSize(tao->solution, &n));
@@ -161,7 +161,7 @@ static PetscErrorCode TaoSetUp_LMVM(Tao tao)
   PetscCheck(is_set == PETSC_TRUE && is_spd == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix is not symmetric positive-definite.");
 
   /* If the user has set a matrix to solve as the initial H0, set the options prefix here, and set up the KSP */
-  if (lmP->H0) PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
+  if (lmP->H0 != NULL) PetscCall(MatLMVMSetJ0(lmP->M, lmP->H0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

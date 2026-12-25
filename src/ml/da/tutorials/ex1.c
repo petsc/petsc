@@ -152,7 +152,7 @@ static PetscErrorCode Lorenz96ContextCreate(DM da, PetscInt n, PetscReal F, Pets
 static PetscErrorCode Lorenz96ContextDestroy(Lorenz96Ctx **ctx)
 {
   PetscFunctionBeginUser;
-  if (!ctx || !*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx == NULL || *ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSDestroy(&(*ctx)->ts));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);

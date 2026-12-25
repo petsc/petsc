@@ -167,7 +167,7 @@ PetscErrorCode PetscTestFile(const char fname[], char mode, PetscBool *flg)
 
   PetscFunctionBegin;
   *flg = PETSC_FALSE;
-  if (!fname) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fname == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(fname, &fuid, &fgid, &fmode, &exists));
   if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
@@ -207,7 +207,7 @@ PetscErrorCode PetscTestDirectory(const char dirname[], char mode, PetscBool *fl
 
   PetscFunctionBegin;
   *flg = PETSC_FALSE;
-  if (!dirname) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dirname == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(dirname, &fuid, &fgid, &fmode, &exists));
   if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
@@ -252,9 +252,9 @@ PetscErrorCode PetscLs(MPI_Comm comm, const char dirname[], char found[], size_t
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot run external programs on this machine");
 #endif
   f = fgets(found, (int)tlen, fp);
-  if (f) *flg = PETSC_TRUE;
+  if (f != NULL) *flg = PETSC_TRUE;
   else *flg = PETSC_FALSE;
-  while (f) {
+  while (f != NULL) {
     PetscCall(PetscStrlen(found, &len));
     f = fgets(found + len, (int)(tlen - len), fp);
   }

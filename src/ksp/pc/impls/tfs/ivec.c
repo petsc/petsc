@@ -532,10 +532,10 @@ PetscErrorCode PCTFS_SMI_sort(void *ar1, void *ar2, PetscInt size, PetscInt type
 {
   PetscFunctionBegin;
   if (type == SORT_INTEGER) {
-    if (ar2) PetscCall(PCTFS_ivec_sort_companion((PetscInt *)ar1, (PetscInt *)ar2, size));
+    if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion((PetscInt *)ar1, (PetscInt *)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
   } else if (type == SORT_INT_PTR) {
-    if (ar2) PetscCall(PCTFS_ivec_sort_companion_hack((PetscInt *)ar1, (PetscInt **)ar2, size));
+    if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion_hack((PetscInt *)ar1, (PetscInt **)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_SMI_sort only does SORT_INTEGER!");
   PetscFunctionReturn(PETSC_SUCCESS);

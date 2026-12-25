@@ -52,7 +52,7 @@ static PetscErrorCode WriteResult(Tao tao, Vec X, CUTEstCtx *user, const char fi
   PetscFunctionBeginUser;
   /* Exclude the final verification evaluation from CUTEst's solve counters. */
   PetscCallCUTEst(CUTEST_ureport, calls, time);
-  PetscCheck(!user->hessian_x || (PetscReal)products == calls[3] - initial_calls[3], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian multiplication count disagrees with CUTEst");
+  PetscCheck(user->hessian_x == NULL || (PetscReal)products == calls[3] - initial_calls[3], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian multiplication count disagrees with CUTEst");
   PetscCall(VecDuplicate(X, &G));
   PetscCall(CUTEstFormObjectiveGradient(tao, X, &f, G, user));
   PetscCall(VecNorm(G, NORM_2, &gnorm));

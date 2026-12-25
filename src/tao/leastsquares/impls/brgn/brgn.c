@@ -23,13 +23,13 @@ static PetscErrorCode GNHessianProd(Mat H, Vec in, Vec out)
     break;
   case TAOBRGN_REGULARIZATION_L1DICT:
     /* out = out + lambda*D'*(diag.*(D*in)) */
-    if (gn->D) {
+    if (gn->D != NULL) {
       PetscCall(MatMult(gn->D, in, gn->y)); /* y = D*in */
     } else {
       PetscCall(VecCopy(in, gn->y));
     }
     PetscCall(VecPointwiseMult(gn->y_work, gn->diag, gn->y)); /* y_work = diag.*(D*in), where diag = epsilon^2 ./ sqrt(x.^2+epsilon^2).^3 */
-    if (gn->D) {
+    if (gn->D != NULL) {
       PetscCall(MatMultTranspose(gn->D, gn->y_work, gn->x_work)); /* x_work = D'*(diag.*(D*in)) */
     } else {
       PetscCall(VecCopy(gn->y_work, gn->x_work));
@@ -134,7 +134,7 @@ static PetscErrorCode GNObjectiveGradientEval(Tao tao, Vec X, PetscReal *fcn, Ve
     break;
   case TAOBRGN_REGULARIZATION_L1DICT:
     /* compute f = f + lambda*sum(sqrt(y.^2+epsilon^2) - epsilon), where y = D*x*/
-    if (gn->D) {
+    if (gn->D != NULL) {
       PetscCall(MatMult(gn->D, X, gn->y)); /* y = D*x */
     } else {
       PetscCall(VecCopy(X, gn->y));
@@ -147,7 +147,7 @@ static PetscErrorCode GNObjectiveGradientEval(Tao tao, Vec X, PetscReal *fcn, Ve
     *fcn += gn->lambda * (yESum - K * gn->epsilon);
     /* compute G = G + lambda*D'*(y./sqrt(y.^2+epsilon^2)),where y = D*x */
     PetscCall(VecPointwiseDivide(gn->y_work, gn->y, gn->y_work)); /* reuse y_work = y./sqrt(y.^2+epsilon^2) */
-    if (gn->D) {
+    if (gn->D != NULL) {
       PetscCall(MatMultTranspose(gn->D, gn->y_work, gn->x_work));
     } else {
       PetscCall(VecCopy(gn->y_work, gn->x_work));
@@ -185,7 +185,7 @@ static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *pt
     break;
   case TAOBRGN_REGULARIZATION_L1DICT:
     /* calculate and store diagonal matrix as a vector: diag = epsilon^2 ./ sqrt(x.^2+epsilon^2).^3* --> diag = epsilon^2 ./ sqrt(y.^2+epsilon^2).^3,where y = D*x */
-    if (gn->D) {
+    if (gn->D != NULL) {
       PetscCall(MatMult(gn->D, X, gn->y)); /* y = D*x */
     } else {
       PetscCall(VecCopy(X, gn->y));
@@ -415,31 +415,31 @@ static PetscErrorCode TaoSetUp_BRGN(Tao tao)
   PetscInt  n, N, K; /* dict has size K*N*/
 
   PetscFunctionBegin;
-  PetscCheck(tao->ls_res, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualRoutine() must be called before setup!");
+  PetscCheck(tao->ls_res != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualRoutine() must be called before setup!");
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNLS, &is_bnls));
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNTR, &is_bntr));
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNTL, &is_bntl));
-  PetscCheck((is_bnls == PETSC_FALSE && is_bntr == PETSC_FALSE && is_bntl == PETSC_FALSE) || tao->ls_jac, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualJacobianRoutine() must be called before setup!");
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!gn->x_work) PetscCall(VecDuplicate(tao->solution, &gn->x_work));
-  if (!gn->r_work) PetscCall(VecDuplicate(tao->ls_res, &gn->r_work));
-  if (!gn->x_old) PetscCall(VecDuplicate(tao->solution, &gn->x_old));
+  PetscCheck((is_bnls == PETSC_FALSE && is_bntr == PETSC_FALSE && is_bntl == PETSC_FALSE) || tao->ls_jac != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualJacobianRoutine() must be called before setup!");
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (gn->x_work == NULL) PetscCall(VecDuplicate(tao->solution, &gn->x_work));
+  if (gn->r_work == NULL) PetscCall(VecDuplicate(tao->ls_res, &gn->r_work));
+  if (gn->x_old == NULL) PetscCall(VecDuplicate(tao->solution, &gn->x_old));
 
   if (TAOBRGN_REGULARIZATION_L1DICT == gn->reg_type) {
-    if (!gn->y) {
-      if (gn->D) {
+    if (gn->y == NULL) {
+      if (gn->D != NULL) {
         PetscCall(MatGetSize(gn->D, &K, &N)); /* Shell matrices still must have sizes defined. K = N for identity matrix, K=N-1 or N for gradient matrix */
         PetscCall(MatCreateVecs(gn->D, NULL, &gn->y));
       } else {
         PetscCall(VecDuplicate(tao->solution, &gn->y)); /* If user does not setup dict matrix, use identity matrix, K=N */
       }
     }
-    if (!gn->y_work) PetscCall(VecDuplicate(gn->y, &gn->y_work));
-    if (!gn->diag) PetscCall(VecDuplicate(gn->y, &gn->diag));
+    if (gn->y_work == NULL) PetscCall(VecDuplicate(gn->y, &gn->y_work));
+    if (gn->diag == NULL) PetscCall(VecDuplicate(gn->y, &gn->diag));
   }
   if (TAOBRGN_REGULARIZATION_LM == gn->reg_type) {
-    if (!gn->diag) PetscCall(MatCreateVecs(tao->ls_jac, &gn->diag, NULL));
-    if (!gn->damping) PetscCall(MatCreateVecs(tao->ls_jac, &gn->damping, NULL));
+    if (gn->diag == NULL) PetscCall(MatCreateVecs(tao->ls_jac, &gn->diag, NULL));
+    if (gn->damping == NULL) PetscCall(MatCreateVecs(tao->ls_jac, &gn->damping, NULL));
   }
 
   if (tao->setupcalled == PETSC_FALSE) {
@@ -625,7 +625,7 @@ static PetscErrorCode TaoBRGNSetDictionaryMatrix_BRGN(Tao tao, Mat dict)
   TAO_BRGN *gn = (TAO_BRGN *)tao->data;
 
   PetscFunctionBegin;
-  if (dict) {
+  if (dict != NULL) {
     PetscValidHeaderSpecific(dict, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, dict, 2);
     PetscCall(PetscObjectReference((PetscObject)dict));
@@ -668,8 +668,8 @@ static PetscErrorCode TaoBRGNSetRegularizerObjectiveAndGradientRoutine_BRGN(Tao 
   TAO_BRGN *gn = (TAO_BRGN *)tao->data;
 
   PetscFunctionBegin;
-  if (ctx) gn->reg_obj_ctx = ctx;
-  if (func) gn->regularizerobjandgrad = func;
+  if (ctx != NULL) gn->reg_obj_ctx = ctx;
+  if (func != NULL) gn->regularizerobjandgrad = func;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -706,13 +706,13 @@ static PetscErrorCode TaoBRGNSetRegularizerHessianRoutine_BRGN(Tao tao, Mat Hreg
   TAO_BRGN *gn = (TAO_BRGN *)tao->data;
 
   PetscFunctionBegin;
-  if (Hreg) {
+  if (Hreg != NULL) {
     PetscValidHeaderSpecific(Hreg, MAT_CLASSID, 2);
     PetscCheckSameComm(tao, 1, Hreg, 2);
   } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "NULL Hessian detected! User must provide valid Hessian for the regularizer.");
-  if (ctx) gn->reg_hess_ctx = ctx;
-  if (func) gn->regularizerhessian = func;
-  if (Hreg) {
+  if (ctx != NULL) gn->reg_hess_ctx = ctx;
+  if (func != NULL) gn->regularizerhessian = func;
+  if (Hreg != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Hreg));
     PetscCall(MatDestroy(&gn->Hreg));
     gn->Hreg = Hreg;

@@ -65,9 +65,9 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISELL_MPISELLCUDA(Mat B, MatType, MatRe
   PetscCall(PetscStrallocpy(VECCUDA, &A->defaultvectype));
 
   a = (Mat_MPISELL *)A->data;
-  if (a->A) PetscCall(MatSetType(a->A, MATSEQSELLCUDA));
-  if (a->B) PetscCall(MatSetType(a->B, MATSEQSELLCUDA));
-  if (a->lvec) PetscCall(VecSetType(a->lvec, VECSEQCUDA));
+  if (a->A != nullptr) PetscCall(MatSetType(a->A, MATSEQSELLCUDA));
+  if (a->B != nullptr) PetscCall(MatSetType(a->B, MATSEQSELLCUDA));
+  if (a->lvec != nullptr) PetscCall(VecSetType(a->lvec, VECSEQCUDA));
 
   A->ops->assemblyend    = MatAssemblyEnd_MPISELLCUDA;
   A->ops->setfromoptions = MatSetFromOptions_MPISELLCUDA;

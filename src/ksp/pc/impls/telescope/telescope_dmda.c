@@ -33,11 +33,11 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
 
   PetscFunctionBegin;
   *rank_re = -1;
-  if (_pi) *_pi = -1;
-  if (_pj) *_pj = -1;
-  if (_pk) *_pk = -1;
+  if (_pi != NULL) *_pi = -1;
+  if (_pj != NULL) *_pj = -1;
+  if (_pk != NULL) *_pk = -1;
   pi = pj = pk = -1;
-  if (_pi) {
+  if (_pi != NULL) {
     for (n = 0; n < Mp; n++) {
       if (i >= start_i[n] && i < start_i[n] + span_i[n]) {
         pi = n;
@@ -48,7 +48,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
     PetscCall(PetscMPIIntCast(pi, _pi));
   }
 
-  if (_pj) {
+  if (_pj != NULL) {
     for (n = 0; n < Np; n++) {
       if (j >= start_j[n] && j < start_j[n] + span_j[n]) {
         pj = n;
@@ -59,7 +59,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
     PetscCall(PetscMPIIntCast(pj, _pj));
   }
 
-  if (_pk) {
+  if (_pk != NULL) {
     for (n = 0; n < Pp; n++) {
       if (k >= start_k[n] && k < start_k[n] + span_k[n]) {
         pk = n;
@@ -131,7 +131,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinates(dm, &coor));
-  if (!coor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (coor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
   /* Get the coordinate vector from the distributed array */
   PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -222,7 +222,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinates(dm, &coor));
-  if (!coor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (coor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
 
@@ -321,7 +321,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors(PC pc, PC_Telescope sre
   PetscFunctionBegin;
   PetscCall(PCGetDM(pc, &dm));
   PetscCall(DMGetCoordinates(dm, &coor));
-  if (!coor) PetscFunctionReturn(PETSC_SUCCESS);
+  if (coor == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   psubcomm = sred->psubcomm;
   comm     = PetscSubcommParent(psubcomm);
   subdm    = ctx->dmrepart;
@@ -431,9 +431,9 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
 
   PetscCall(PetscCalloc3(ctx->Mp_re, &ctx->range_i_re, ctx->Np_re, &ctx->range_j_re, ctx->Pp_re, &ctx->range_k_re));
 
-  if (_range_i_re) PetscCall(PetscArraycpy(ctx->range_i_re, _range_i_re, ctx->Mp_re));
-  if (_range_j_re) PetscCall(PetscArraycpy(ctx->range_j_re, _range_j_re, ctx->Np_re));
-  if (_range_k_re) PetscCall(PetscArraycpy(ctx->range_k_re, _range_k_re, ctx->Pp_re));
+  if (_range_i_re != NULL) PetscCall(PetscArraycpy(ctx->range_i_re, _range_i_re, ctx->Mp_re));
+  if (_range_j_re != NULL) PetscCall(PetscArraycpy(ctx->range_j_re, _range_j_re, ctx->Np_re));
+  if (_range_k_re != NULL) PetscCall(PetscArraycpy(ctx->range_k_re, _range_k_re, ctx->Pp_re));
 
   /* TODO: use a single MPI call */
   PetscCall(PetscMPIIntCast(ctx->Mp_re, &ni));
@@ -474,7 +474,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
     if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
       PetscCall(KSPSetDM(sred->ksp, ctx->dmrepart));
 
-      if (!dmksp_func || sred->ignore_kspcomputeoperators == PETSC_TRUE) {
+      if (dmksp_func == NULL || sred->ignore_kspcomputeoperators == PETSC_TRUE) {
         PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
       } else {
         /* sub ksp inherits dmksp_func and context provided by user */
@@ -754,7 +754,7 @@ PetscErrorCode PCTelescopeMatCreate_dmda(PC pc, PC_Telescope sred, MatReuse reus
   PetscCall(PCGetDM(pc, &dm));
   PetscCall(DMKSPGetComputeOperators(dm, &dmksp_func, &dmksp_ctx));
   /* We assume that dmksp_func = NULL, is equivalent to dmActive = PETSC_FALSE */
-  if (dmksp_func && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
+  if (dmksp_func != NULL && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
     DM  dmrepart;
     Mat Ak;
 
@@ -812,8 +812,8 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
 
     /* copy vector entries into xred */
     PetscCall(VecGetArrayRead(sred->xtmp, &x_array));
-    if (sub_vecs) {
-      if (sub_vecs[k]) {
+    if (sub_vecs != NULL) {
+      if (sub_vecs[k] != NULL) {
         PetscCall(VecGetOwnershipRange(sub_vecs[k], &st, &ed));
         PetscCall(VecGetArray(sub_vecs[k], &LA_sub_vec));
         for (i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
@@ -827,8 +827,8 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
     /* create new (near) nullspace for redundant object */
     PetscCall(MatNullSpaceCreate(subcomm, has_const, n, sub_vecs, sub_nullspace));
     PetscCall(VecDestroyVecs(n, &sub_vecs));
-    PetscCheck(!nullspace->remove, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callbacks not supported when propagating (near) nullspaces with PCTelescope");
-    PetscCheck(!nullspace->rmctx, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callback context not supported when propagating (near) nullspaces with PCTelescope");
+    PetscCheck(nullspace->remove == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callbacks not supported when propagating (near) nullspaces with PCTelescope");
+    PetscCheck(nullspace->rmctx == NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Propagation of custom remove callback context not supported when propagating (near) nullspaces with PCTelescope");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -842,7 +842,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_dmda(PC pc, PC_Telescope sred, Mat 
   {
     MatNullSpace nullspace, sub_nullspace;
     PetscCall(MatGetNullSpace(B, &nullspace));
-    if (nullspace) {
+    if (nullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating nullspace (DMDA)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_dmda_Telescope(pc, sred, nullspace, &sub_nullspace));
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
@@ -854,7 +854,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_dmda(PC pc, PC_Telescope sred, Mat 
   {
     MatNullSpace nearnullspace, sub_nearnullspace;
     PetscCall(MatGetNearNullSpace(B, &nearnullspace));
-    if (nearnullspace) {
+    if (nearnullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating near nullspace (DMDA)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_dmda_Telescope(pc, sred, nearnullspace, &sub_nearnullspace));
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
@@ -897,7 +897,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
 
   /* copy vector entries into xred */
   PetscCall(VecGetArrayRead(xtmp, &x_array));
-  if (xred) {
+  if (xred != NULL) {
     PetscScalar *LA_xred;
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
 
@@ -915,7 +915,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
 
   /* return vector */
   PetscCall(VecGetArray(xtmp, &array));
-  if (yred) {
+  if (yred != NULL) {
     const PetscScalar *LA_yred;
     PetscCall(VecGetOwnershipRange(yred, &st, &ed));
     PetscCall(VecGetArrayRead(yred, &LA_yred));
@@ -962,7 +962,7 @@ PetscErrorCode PCApplyRichardson_Telescope_dmda(PC pc, Vec x, Vec y, Vec w, Pets
 
     /* copy vector entries into xred */
     PetscCall(VecGetArrayRead(xtmp, &x_array));
-    if (yred) {
+    if (yred != NULL) {
       PetscScalar *LA_yred;
       PetscCall(VecGetOwnershipRange(yred, &st, &ed));
       PetscCall(VecGetArray(yred, &LA_yred));
@@ -1013,7 +1013,7 @@ static PetscErrorCode DMView_DA_Short_3d(DM dm, PetscViewer v)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(DMGetOptionsPrefix(dm, &prefix));
   PetscCall(DMDAGetInfo(dm, NULL, &M, &N, &P, &m, &n, &p, &ndof, &nsw, NULL, NULL, NULL, NULL));
-  if (prefix) PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    (%s)    %d MPI processes\n", prefix, size));
+  if (prefix != NULL) PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    (%s)    %d MPI processes\n", prefix, size));
   else PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    %d MPI processes\n", size));
   PetscCall(PetscViewerASCIIPrintf(v, "  M %" PetscInt_FMT " N %" PetscInt_FMT " P %" PetscInt_FMT " m %" PetscInt_FMT " n %" PetscInt_FMT " p %" PetscInt_FMT " dof %" PetscInt_FMT " overlap %" PetscInt_FMT "\n", M, N, P, m, n, p, ndof, nsw));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1031,7 +1031,7 @@ static PetscErrorCode DMView_DA_Short_2d(DM dm, PetscViewer v)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(DMGetOptionsPrefix(dm, &prefix));
   PetscCall(DMDAGetInfo(dm, NULL, &M, &N, NULL, &m, &n, NULL, &ndof, &nsw, NULL, NULL, NULL, NULL));
-  if (prefix) PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    (%s)    %d MPI processes\n", prefix, size));
+  if (prefix != NULL) PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    (%s)    %d MPI processes\n", prefix, size));
   else PetscCall(PetscViewerASCIIPrintf(v, "DMDA Object:    %d MPI processes\n", size));
   PetscCall(PetscViewerASCIIPrintf(v, "  M %" PetscInt_FMT " N %" PetscInt_FMT " m %" PetscInt_FMT " n %" PetscInt_FMT " dof %" PetscInt_FMT " overlap %" PetscInt_FMT "\n", M, N, m, n, ndof, nsw));
   PetscFunctionReturn(PETSC_SUCCESS);

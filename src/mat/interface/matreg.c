@@ -33,7 +33,7 @@ PetscErrorCode MatGetRootType_Private(Mat mat, MatType *rootType)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscCall(MatGetType(mat, &inType));
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(inType, names->mname, &found));
     if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->sname, &found));
     if (found == PETSC_TRUE) {
@@ -70,7 +70,7 @@ PetscErrorCode MatGetMPIMatType_Private(Mat mat, MatType *MPIType)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscCall(MatGetType(mat, &inType));
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(inType, names->sname, &found));
     if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->mname, &found));
     if (found == PETSC_FALSE) PetscCall(PetscStrcmp(inType, names->rname, &found));
@@ -121,12 +121,12 @@ PetscErrorCode MatSetType(Mat mat, MatType matype)
      to change its type via '-mat_type aijcusparse'. Even there is only one MPI process, we need to adapt matype to
      'mpiaijcusparse' so that it will be treated as a subclass of MPIAIJ and proper MatCovert() will be called.
   */
-  if (((PetscObject)mat)->type_name) PetscCall(PetscStrbeginswith(((PetscObject)mat)->type_name, "mpi", &matMPI)); /* mat claims itself is an 'mpi' matrix */
-  if (matype) PetscCall(PetscStrbeginswith(matype, "seq", &requestSeq));                                           /* user is requesting a 'seq' matrix */
+  if (((PetscObject)mat)->type_name != NULL) PetscCall(PetscStrbeginswith(((PetscObject)mat)->type_name, "mpi", &matMPI)); /* mat claims itself is an 'mpi' matrix */
+  if (matype != NULL) PetscCall(PetscStrbeginswith(matype, "seq", &requestSeq));                                           /* user is requesting a 'seq' matrix */
   PetscCheck(!(matMPI == PETSC_TRUE && requestSeq == PETSC_TRUE), PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Changing an MPI matrix (%s) to a sequential one (%s) is not allowed. Please remove the 'seq' prefix from your matrix type.",
              ((PetscObject)mat)->type_name, matype);
 
-  while (names) {
+  while (names != NULL) {
     PetscCall(PetscStrcmp(matype, names->rname, &found));
     if (found == PETSC_TRUE) {
       PetscMPIInt size;
@@ -142,14 +142,14 @@ PetscErrorCode MatSetType(Mat mat, MatType matype)
   if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(MatList, matype, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Mat type given: %s", matype);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown Mat type given: %s", matype);
 
-  if (mat->assembled == PETSC_TRUE && ((PetscObject)mat)->type_name) PetscCall(PetscStrbeginswith(matype, ((PetscObject)mat)->type_name, &subclass));
+  if (mat->assembled == PETSC_TRUE && ((PetscObject)mat)->type_name != NULL) PetscCall(PetscStrbeginswith(matype, ((PetscObject)mat)->type_name, &subclass));
   if (subclass == PETSC_TRUE) { /* mat is a subclass of the requested 'matype'? */
     PetscCall(MatConvert(mat, matype, MAT_INPLACE_MATRIX, &mat));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (names && mat->assembled == PETSC_TRUE) {
+  if (names != NULL && mat->assembled == PETSC_TRUE) {
     PetscCall(PetscStrbeginswith(names->rname, "sell", &sametype));
     if (sametype == PETSC_TRUE) {                                    /* mattype is MATSELL or its subclass */
       PetscCall(MatConvert(mat, MATSELL, MAT_INPLACE_MATRIX, &mat)); /* convert to matsell first */
@@ -335,11 +335,11 @@ PetscErrorCode MatRegisterRootName(const char rname[], const char sname[], const
   PetscCall(PetscStrallocpy(rname, &names->rname));
   PetscCall(PetscStrallocpy(sname, &names->sname));
   PetscCall(PetscStrallocpy(mname, &names->mname));
-  if (!MatRootNameList) {
+  if (MatRootNameList == NULL) {
     MatRootNameList = names;
   } else {
     MatRootName next = MatRootNameList;
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next = names;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

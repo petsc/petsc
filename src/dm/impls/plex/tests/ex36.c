@@ -121,7 +121,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPartitionerSetFromOptions(part));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-overlap2", &overlap2, NULL));
   PetscCall(DMPlexDistribute(dm, overlap2, &redist_sf, &redist_dm));
-  if (redist_dm) {
+  if (redist_dm != NULL) {
     PetscCall(redistribute_vec(redist_dm, redist_sf, &cell_geom));
     PetscCall(redistribute_vec(redist_dm, redist_sf, &face_geom));
     PetscCall(PetscObjectViewFromOptions((PetscObject)redist_sf, NULL, "-rd2_sf_view"));

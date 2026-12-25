@@ -29,7 +29,7 @@ static PetscErrorCode EstimateMemory(DM dm, PetscLogDouble *est)
   for (d = 0; d <= depth; ++d) labelMem += Nd[d];
   /* Marker */
   PetscCall(DMGetLabel(dm, "marker", &marker));
-  if (marker) PetscCall(DMLabelGetStratumSize(marker, 1, &lsize));
+  if (marker != NULL) PetscCall(DMLabelGetStratumSize(marker, 1, &lsize));
   labelMem += lsize;
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Label mem:       %" PetscInt_FMT "\n", (PetscInt)(labelMem * sizeof(PetscInt))));
   //imem += labelMem;

@@ -151,7 +151,7 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscFunctionBeginUser;
   PetscCheck(ctx->num_species == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ctx->num_species %" PetscInt_FMT " != 2", ctx->num_species);
   PetscCall(VecGetDM(X, &pack));
-  PetscCheck(pack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no DM");
+  PetscCheck(pack != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no DM");
   PetscCall(DMCompositeGetNumberDM(pack, &nDMs));
   PetscCheck(nDMs == ctx->num_grids * ctx->batch_sz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "nDMs != ctx->num_grids*ctx->batch_sz %" PetscInt_FMT " != %" PetscInt_FMT, nDMs, ctx->num_grids * ctx->batch_sz);
   PetscCall(PetscMalloc(sizeof(*XsubArray) * nDMs, &XsubArray));
@@ -164,7 +164,7 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
   PetscCall(DMPlexComputeIntegralFEM(plexe, XsubArray[LAND_PACK_IDX(ctx->batch_view_idx, 0)], tt, NULL));
   J = -ctx->n_0 * ctx->v_0 * PetscRealPart(tt[0]);
-  if (plexi) { // add first (only) ion
+  if (plexi != NULL) { // add first (only) ion
     PetscCall(DMGetDS(plexi, &prob));
     PetscCall(PetscDSSetConstants(prob, 1, &q[1]));
     PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
@@ -271,7 +271,7 @@ static PetscErrorCode testStable(TS ts, Vec X, PetscInt stepi, PetscReal time, P
   PetscCall(DMGetDS(plex, &prob));
   PetscCall(VecDuplicate(X, &X2));
   PetscCall(VecCopy(X, X2));
-  if (!rectx->X_0) {
+  if (rectx->X_0 == NULL) {
     PetscCall(VecDuplicate(X, &rectx->X_0));
     PetscCall(VecCopy(X, rectx->X_0));
   }
@@ -317,7 +317,7 @@ static PetscErrorCode EInduction(Vec X, Vec X_t, PetscInt step, PetscReal time, 
   /* get d current / dt */
   PetscCall(PetscDSSetConstants(prob, ctx->num_species, qv0));
   PetscCall(PetscDSSetObjective(prob, 0, &f0_jz_sum));
-  PetscCheck(X_t, PETSC_COMM_SELF, PETSC_ERR_PLIB, "X_t");
+  PetscCheck(X_t != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "X_t");
   PetscCall(DMPlexComputeIntegralFEM(plex, X_t, tt, NULL));
   dJ_dt = -ctx->n_0 * PetscRealPart(tt[0]) / ctx->t_0;
   /* E induction */
@@ -587,11 +587,11 @@ static PetscErrorCode ProcessREOptions(REctx *rectx, const LandauCtx *ctx, DM dm
   PetscOptionsEnd();
   /* get impurity source rate function */
   PetscCall(PetscFunctionListFind(plist, pname, &rectx->impuritySrcRate));
-  PetscCheck(rectx->impuritySrcRate, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No impurity source function found '%s'", pname);
+  PetscCheck(rectx->impuritySrcRate != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No impurity source function found '%s'", pname);
   PetscCall(PetscFunctionListFind(testlist, testname, &rectx->test));
-  PetscCheck(rectx->test, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No test found '%s'", testname);
+  PetscCheck(rectx->test != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No test found '%s'", testname);
   PetscCall(PetscFunctionListFind(elist, ename, &rectx->E));
-  PetscCheck(rectx->E, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No E field function found '%s'", ename);
+  PetscCheck(rectx->E != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No E field function found '%s'", ename);
   PetscCall(PetscFunctionListDestroy(&plist));
   PetscCall(PetscFunctionListDestroy(&testlist));
   PetscCall(PetscFunctionListDestroy(&elist));

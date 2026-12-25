@@ -42,7 +42,7 @@ PetscErrorCode KSPSetOptionsPrefix(KSP ksp, const char prefix[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCMPI, &ispcmpi));
   if (ispcmpi == PETSC_TRUE) {
     size_t     len;
@@ -85,7 +85,7 @@ PetscErrorCode KSPAppendOptionsPrefix(KSP ksp, const char prefix[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PCAppendOptionsPrefix(ksp->pc, prefix));
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)ksp, prefix));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -174,12 +174,12 @@ PetscErrorCode KSPGetGuess(KSP ksp, KSPGuess *guess)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(guess, 2);
-  if (!ksp->guess) {
+  if (ksp->guess == NULL) {
     const char *prefix;
 
     PetscCall(KSPGuessCreate(PetscObjectComm((PetscObject)ksp), &ksp->guess));
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
-    if (prefix) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)ksp->guess, prefix));
+    if (prefix != NULL) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)ksp->guess, prefix));
     ksp->guess->ksp = ksp;
   }
   *guess = ksp->guess;
@@ -266,8 +266,8 @@ PetscErrorCode KSPMonitorSetFromOptions(KSP ksp, const char opt[], const char na
   PetscCall(PetscFunctionListFind(KSPMonitorList, key, &mfunc));
   PetscCall(PetscFunctionListFind(KSPMonitorCreateList, key, &cfunc));
   PetscCall(PetscFunctionListFind(KSPMonitorDestroyList, key, &dfunc));
-  if (!cfunc) cfunc = PetscViewerAndFormatCreate_Internal;
-  if (!dfunc) dfunc = PetscViewerAndFormatDestroy;
+  if (cfunc == NULL) cfunc = PetscViewerAndFormatCreate_Internal;
+  if (dfunc == NULL) dfunc = PetscViewerAndFormatDestroy;
 
   PetscCall((*cfunc)(viewer, format, ctx, &vf));
   PetscCall(PetscViewerDestroy(&viewer));
@@ -380,12 +380,12 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
 
   PetscCall(KSPRegisterAll());
   PetscObjectOptionsBegin((PetscObject)ksp);
-  PetscCall(PetscOptionsFList("-ksp_type", "Krylov method", "KSPSetType", KSPList, (char *)(((PetscObject)ksp)->type_name ? ((PetscObject)ksp)->type_name : KSPGMRES), type, sizeof(type), &flg));
+  PetscCall(PetscOptionsFList("-ksp_type", "Krylov method", "KSPSetType", KSPList, (char *)(((PetscObject)ksp)->type_name != NULL ? ((PetscObject)ksp)->type_name : KSPGMRES), type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(KSPSetType(ksp, type));
   /*
     Set the type if it was never set.
   */
-  if (!((PetscObject)ksp)->type_name) PetscCall(KSPSetType(ksp, KSPGMRES));
+  if (((PetscObject)ksp)->type_name == NULL) PetscCall(KSPSetType(ksp, KSPGMRES));
 
   PetscCall(KSPResetViewers(ksp));
 
@@ -500,8 +500,8 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
     Mat          Amat = NULL;
 
     PetscCall(MatNullSpaceCreate(comm, PETSC_TRUE, 0, NULL, &nsp));
-    if (ksp->pc) PetscCall(PCGetOperators(ksp->pc, &Amat, NULL));
-    PetscCheck(Amat, comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot set nullspace, matrix has not yet been provided");
+    if (ksp->pc != NULL) PetscCall(PCGetOperators(ksp->pc, &Amat, NULL));
+    PetscCheck(Amat != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot set nullspace, matrix has not yet been provided");
     PetscCall(MatSetNullSpace(Amat, nsp));
     PetscCall(MatNullSpaceDestroy(&nsp));
   }
@@ -528,7 +528,7 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
                              (PetscEnum *)&ksp->cgstype, &flg));
 
   flg = PETSC_FALSE;
-  if (ksp->pc) {
+  if (ksp->pc != NULL) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCKSP, &flg));
     if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCBJACOBI, &flg));
     if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCDEFLATION, &flg));
@@ -621,7 +621,7 @@ skipoptions:
   PetscOptionsEnd();
   ksp->setfromoptionscalled++;
 
-  if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
+  if (ksp->pc == NULL) PetscCall(KSPGetPC(ksp, &ksp->pc));
   if (ksp->skippcsetfromoptions == PETSC_FALSE) PetscCall(PCSetFromOptions(ksp->pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

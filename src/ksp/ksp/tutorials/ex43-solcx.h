@@ -2240,18 +2240,18 @@ static void evaluate_solCx(PetscReal pos[], PetscReal _eta_A, PetscReal _eta_B, 
   sum4 += u4;
 
   /* Output */
-  if (vel) {
+  if (vel != NULL) {
     vel[0] = sum1;
     vel[1] = sum2;
   }
-  if (pressure) (*pressure) = sum5;
+  if (pressure != NULL) (*pressure) = sum5;
 
-  if (total_stress) {
+  if (total_stress != NULL) {
     total_stress[0] = sum3;
     total_stress[1] = sum6;
     total_stress[2] = sum4;
   }
-  if (strain_rate) {
+  if (strain_rate != NULL) {
     if (x > xc) Z = ZB;
     else Z = ZA;
 

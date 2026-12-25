@@ -154,7 +154,7 @@ PetscErrorCode PetscDrawHGReset(PetscDrawHG hist)
 PetscErrorCode PetscDrawHGDestroy(PetscDrawHG *hist)
 {
   PetscFunctionBegin;
-  if (!*hist) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*hist == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*hist, PETSC_DRAWHG_CLASSID, 1);
   if (--((PetscObject)*hist)->refct > 0) {
     *hist = NULL;
@@ -501,7 +501,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
   if (hist->xmin > hist->xmax || hist->ymin >= hist->ymax) PetscFunctionReturn(PETSC_SUCCESS);
   if (hist->numValues < 1) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)hist), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)hist), &viewer));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)hist, viewer));
   xmax      = hist->xmax;
   xmin      = hist->xmin;

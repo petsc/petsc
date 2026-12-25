@@ -68,14 +68,14 @@ PetscErrorCode DMPlexExtrude(DM dm, PetscInt layers, PetscReal thickness, PetscB
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)tr, prefix));
   PetscCall(PetscObjectGetOptions((PetscObject)dm, &options));
   PetscCall(PetscObjectSetOptions((PetscObject)tr, options));
-  if (activeLabel) PetscCall(DMPlexTransformSetActive(tr, activeLabel));
+  if (activeLabel != NULL) PetscCall(DMPlexTransformSetActive(tr, activeLabel));
   PetscCall(DMPlexTransformExtrudeSetLayers(tr, layers));
   if (thickness >= 0.) PetscCall(DMPlexTransformExtrudeSetThickness(tr, thickness));
   PetscCall(DMPlexTransformExtrudeSetTensor(tr, tensor));
   PetscCall(DMPlexTransformExtrudeSetSymmetric(tr, symmetric));
   PetscCall(DMPlexTransformExtrudeSetPeriodic(tr, periodic));
-  if (normal) PetscCall(DMPlexTransformExtrudeSetNormal(tr, normal));
-  if (thicknesses) PetscCall(DMPlexTransformExtrudeSetThicknesses(tr, layers, thicknesses));
+  if (normal != NULL) PetscCall(DMPlexTransformExtrudeSetNormal(tr, normal));
+  if (thicknesses != NULL) PetscCall(DMPlexTransformExtrudeSetThicknesses(tr, layers, thicknesses));
   PetscCall(DMPlexTransformSetFromOptions(tr));
   PetscCall(PetscObjectSetOptions((PetscObject)tr, NULL));
   PetscCall(DMPlexTransformSetUp(tr));

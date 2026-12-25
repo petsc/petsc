@@ -49,7 +49,7 @@ PetscErrorCode PetscElementalInitializePackage(void)
 @*/
 PetscErrorCode PetscElementalInitialized(PetscBool *isInitialized)
 {
-  if (isInitialized) *isInitialized = (PetscBool)El::Initialized();
+  if (isInitialized != nullptr) *isInitialized = (PetscBool)El::Initialized();
   return PETSC_SUCCESS;
 }
 

@@ -254,7 +254,7 @@ static PetscErrorCode ShallowWater2DContextCreate(DM da, const ShallowWater2DCon
 static inline PetscErrorCode ShallowWater2DContextDestroy(ShallowWater2DCtx **ctx)
 {
   PetscFunctionBeginUser;
-  if (!*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSDestroy(&(*ctx)->ts));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);

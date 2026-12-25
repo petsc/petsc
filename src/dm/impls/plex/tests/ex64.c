@@ -65,7 +65,7 @@ int main(int argc, char **argv)
   /* Going through cell sets then cells, and setting up storage for the sections */
   PetscCall(DMGetLabelSize(dm, "Cell Sets", &numCS));
   PetscCall(DMGetLabelIdIS(dm, "Cell Sets", &csIS));
-  if (csIS) PetscCall(ISGetIndices(csIS, &csID));
+  if (csIS != NULL) PetscCall(ISGetIndices(csIS, &csID));
   for (set = 0; set < numCS; set++) {
     IS              cellIS;
     const PetscInt *cellID;
@@ -173,7 +173,7 @@ int main(int argc, char **argv)
       PetscCall(ISDestroy(&cellIS));
     }
   }
-  if (csIS) PetscCall(ISRestoreIndices(csIS, &csID));
+  if (csIS != NULL) PetscCall(ISRestoreIndices(csIS, &csID));
   PetscCall(ISDestroy(&csIS));
   PetscCall(PetscSectionSetUp(section));
   PetscCall(DMSetLocalSection(dm, section));
@@ -268,8 +268,8 @@ int main(int argc, char **argv)
     PetscCall(DMPlexGetPartitioner(dm, &part));
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexDistribute(dm, ovlp, &migrationSF, &pdm));
-    if (!pdm) pdm = dm;
-    if (migrationSF) {
+    if (pdm == NULL) pdm = dm;
+    if (migrationSF != NULL) {
       PetscCall(DMPlexSetMigrationSF(pdm, migrationSF));
       PetscCall(PetscSFDestroy(&migrationSF));
     }

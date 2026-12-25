@@ -110,7 +110,7 @@ PetscErrorCode ISRestorePointRange(IS pointIS, PetscInt *pStart, PetscInt *pEnd,
 PetscErrorCode ISGetPointSubrange(IS subpointIS, PetscInt pStart, PetscInt pEnd, const PetscInt points[])
 {
   PetscFunctionBeginHot;
-  if (points) {
+  if (points != NULL) {
     PetscCall(ISSetType(subpointIS, ISGENERAL));
     PetscCall(ISGeneralSetIndices(subpointIS, pEnd - pStart, &points[pStart], PETSC_USE_POINTER));
   } else {
@@ -130,7 +130,7 @@ static PetscErrorCode ISGlobalToLocalMappingSetUp(ISLocalToGlobalMapping mapping
   PetscInt i, *idx = mapping->indices, n = mapping->n, end, start;
 
   PetscFunctionBegin;
-  if (mapping->data) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mapping->data != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   end   = 0;
   start = PETSC_INT_MAX;
 
@@ -145,7 +145,7 @@ static PetscErrorCode ISGlobalToLocalMappingSetUp(ISLocalToGlobalMapping mapping
   }
   mapping->globalstart = start;
   mapping->globalend   = end;
-  if (!((PetscObject)mapping)->type_name) {
+  if (((PetscObject)mapping)->type_name == NULL) {
     if ((end - start) > PetscMax(4 * n, 1000000)) {
       PetscCall(ISLocalToGlobalMappingSetType(mapping, ISLOCALTOGLOBALMAPPINGHASH));
     } else {
@@ -197,7 +197,7 @@ static PetscErrorCode ISLocalToGlobalMappingDestroy_Basic(ISLocalToGlobalMapping
   ISLocalToGlobalMapping_Basic *map = (ISLocalToGlobalMapping_Basic *)mapping->data;
 
   PetscFunctionBegin;
-  if (!map) PetscFunctionReturn(PETSC_SUCCESS);
+  if (map == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree(map->globals));
   PetscCall(PetscFree(mapping->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -208,7 +208,7 @@ static PetscErrorCode ISLocalToGlobalMappingDestroy_Hash(ISLocalToGlobalMapping 
   ISLocalToGlobalMapping_Hash *map = (ISLocalToGlobalMapping_Hash *)mapping->data;
 
   PetscFunctionBegin;
-  if (!map) PetscFunctionReturn(PETSC_SUCCESS);
+  if (map == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscHMapIDestroy(&map->globalht));
   PetscCall(PetscFree(mapping->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -219,11 +219,11 @@ static PetscErrorCode ISLocalToGlobalMappingResetBlockInfo_Private(ISLocalToGlob
   PetscFunctionBegin;
   PetscCall(PetscFree(mapping->info_procs));
   PetscCall(PetscFree(mapping->info_numprocs));
-  if (mapping->info_indices) {
+  if (mapping->info_indices != NULL) {
     for (PetscInt i = 0; i < mapping->info_nproc; i++) PetscCall(PetscFree(mapping->info_indices[i]));
     PetscCall(PetscFree(mapping->info_indices));
   }
-  if (mapping->info_nodei) PetscCall(PetscFree(mapping->info_nodei[0]));
+  if (mapping->info_nodei != NULL) PetscCall(PetscFree(mapping->info_nodei[0]));
   PetscCall(PetscFree2(mapping->info_nodec, mapping->info_nodei));
   PetscCall(PetscSFDestroy(&mapping->multileaves_sf));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -368,7 +368,7 @@ PetscErrorCode ISLocalToGlobalMappingView(ISLocalToGlobalMapping mapping, PetscV
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)mapping), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)mapping), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -381,7 +381,7 @@ PetscErrorCode ISLocalToGlobalMappingView(ISLocalToGlobalMapping mapping, PetscV
       const char     *name = ((PetscObject)mapping)->name;
       char            iname[PETSC_MAX_PATH_LEN];
 
-      PetscCall(PetscSNPrintf(iname, sizeof(iname), "%sl2g", name ? name : ""));
+      PetscCall(PetscSNPrintf(iname, sizeof(iname), "%sl2g", name != NULL ? name : ""));
       PetscCall(ISLocalToGlobalMappingGetIndices(mapping, &idxs));
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)viewer), mapping->n * mapping->bs, idxs, PETSC_USE_POINTER, &is));
       PetscCall(PetscObjectSetName((PetscObject)is, iname));
@@ -479,7 +479,7 @@ PetscErrorCode ISLocalToGlobalMappingLoad(ISLocalToGlobalMapping mapping, PetscV
   }
 
   /* read indices */
-  if (mapping->n && !mapping->indices) {
+  if (mapping->n && mapping->indices == NULL) {
     PetscCall(PetscMalloc1(mapping->n, &mapping->indices));
     mapping->dealloc_indices = PETSC_TRUE;
   }
@@ -755,7 +755,7 @@ PetscErrorCode ISLocalToGlobalMappingSetFromOptions(ISLocalToGlobalMapping mappi
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
   PetscCall(ISLocalToGlobalMappingRegisterAll());
   PetscObjectOptionsBegin((PetscObject)mapping);
-  PetscCall(PetscOptionsFList("-islocaltoglobalmapping_type", "ISLocalToGlobalMapping method", "ISLocalToGlobalMappingSetType", ISLocalToGlobalMappingList, ((PetscObject)mapping)->type_name ? ((PetscObject)mapping)->type_name : defaulttype, type, sizeof(type), &flg));
+  PetscCall(PetscOptionsFList("-islocaltoglobalmapping_type", "ISLocalToGlobalMapping method", "ISLocalToGlobalMappingSetType", ISLocalToGlobalMappingList, ((PetscObject)mapping)->type_name != NULL ? ((PetscObject)mapping)->type_name : defaulttype, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingSetType(mapping, type));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -777,7 +777,7 @@ PetscErrorCode ISLocalToGlobalMappingSetFromOptions(ISLocalToGlobalMapping mappi
 PetscErrorCode ISLocalToGlobalMappingDestroy(ISLocalToGlobalMapping *mapping)
 {
   PetscFunctionBegin;
-  if (!*mapping) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*mapping == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*mapping, IS_LTOGM_CLASSID, 1);
   if (--((PetscObject)*mapping)->refct > 0) {
     *mapping = NULL;
@@ -976,7 +976,7 @@ PetscErrorCode ISGlobalToLocalMappingApply(ISLocalToGlobalMapping mapping, ISGlo
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
-  if (!mapping->data) PetscCall(ISGlobalToLocalMappingSetUp(mapping));
+  if (mapping->data == NULL) PetscCall(ISGlobalToLocalMappingSetUp(mapping));
   PetscUseTypeMethod(mapping, globaltolocalmappingapply, type, n, idx, nout, idxout);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1076,7 +1076,7 @@ PetscErrorCode ISGlobalToLocalMappingApplyBlock(ISLocalToGlobalMapping mapping, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
-  if (!mapping->data) PetscCall(ISGlobalToLocalMappingSetUp(mapping));
+  if (mapping->data == NULL) PetscCall(ISGlobalToLocalMappingSetUp(mapping));
   PetscUseTypeMethod(mapping, globaltolocalmappingapplyblock, type, n, idx, nout, idxout);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1105,10 +1105,10 @@ PetscErrorCode ISLocalToGlobalMappingGetBlockInfo(ISLocalToGlobalMapping mapping
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
   PetscCall(ISLocalToGlobalMappingSetUpBlockInfo_Private(mapping));
-  if (nproc) *nproc = mapping->info_nproc;
-  if (procs) *procs = mapping->info_procs;
-  if (numprocs) *numprocs = mapping->info_numprocs;
-  if (indices) *indices = mapping->info_indices;
+  if (nproc != NULL) *nproc = mapping->info_nproc;
+  if (procs != NULL) *procs = mapping->info_procs;
+  if (numprocs != NULL) *numprocs = mapping->info_numprocs;
+  if (indices != NULL) *indices = mapping->info_indices;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1141,9 +1141,9 @@ PetscErrorCode ISLocalToGlobalMappingGetBlockNodeInfo(ISLocalToGlobalMapping map
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
   PetscCall(ISLocalToGlobalMappingSetUpBlockInfo_Private(mapping));
-  if (n) *n = mapping->n;
-  if (n_procs) *n_procs = mapping->info_nodec;
-  if (procs) *procs = mapping->info_nodei;
+  if (n != NULL) *n = mapping->n;
+  if (n_procs != NULL) *n_procs = mapping->info_nodec;
+  if (procs != NULL) *procs = mapping->info_nodei;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1167,9 +1167,9 @@ PetscErrorCode ISLocalToGlobalMappingRestoreBlockNodeInfo(ISLocalToGlobalMapping
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
-  if (n) *n = 0;
-  if (n_procs) *n_procs = NULL;
-  if (procs) *procs = NULL;
+  if (n != NULL) *n = 0;
+  if (n_procs != NULL) *n_procs = NULL;
+  if (procs != NULL) *procs = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1233,7 +1233,7 @@ static PetscErrorCode ISLocalToGlobalMappingSetUpBlockInfo_Private(ISLocalToGlob
   PetscMPIInt        rank, size;
 
   PetscFunctionBegin;
-  if (mapping->multileaves_sf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mapping->multileaves_sf != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)mapping, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1405,10 +1405,10 @@ PetscErrorCode ISLocalToGlobalMappingRestoreBlockInfo(ISLocalToGlobalMapping map
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
-  if (nproc) *nproc = 0;
-  if (procs) *procs = NULL;
-  if (numprocs) *numprocs = NULL;
-  if (indices) *indices = NULL;
+  if (nproc != NULL) *nproc = 0;
+  if (procs != NULL) *procs = NULL;
+  if (numprocs != NULL) *numprocs = NULL;
+  if (indices != NULL) *indices = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1448,25 +1448,25 @@ PetscErrorCode ISLocalToGlobalMappingGetInfo(ISLocalToGlobalMapping mapping, Pet
   bs = mapping->bs;
   PetscCall(ISLocalToGlobalMappingGetBlockInfo(mapping, &n, &bprocs, &bnumprocs, &bindices));
   if (bs > 1) { /* we need to expand the cached info */
-    if (indices) PetscCall(PetscCalloc1(n, indices));
-    if (numprocs) PetscCall(PetscCalloc1(n, numprocs));
-    if (indices || numprocs) {
+    if (indices != NULL) PetscCall(PetscCalloc1(n, indices));
+    if (numprocs != NULL) PetscCall(PetscCalloc1(n, numprocs));
+    if (indices != NULL || numprocs != NULL) {
       for (i = 0; i < n; i++) {
-        if (indices) {
+        if (indices != NULL) {
           PetscCall(PetscMalloc1(bs * bnumprocs[i], &(*indices)[i]));
           for (j = 0; j < bnumprocs[i]; j++) {
             for (k = 0; k < bs; k++) (*indices)[i][j * bs + k] = bs * bindices[i][j] + k;
           }
         }
-        if (numprocs) (*numprocs)[i] = bnumprocs[i] * bs;
+        if (numprocs != NULL) (*numprocs)[i] = bnumprocs[i] * bs;
       }
     }
   } else {
-    if (numprocs) *numprocs = bnumprocs;
-    if (indices) *indices = bindices;
+    if (numprocs != NULL) *numprocs = bnumprocs;
+    if (indices != NULL) *indices = bindices;
   }
-  if (nproc) *nproc = n;
-  if (procs) *procs = bprocs;
+  if (nproc != NULL) *nproc = n;
+  if (procs != NULL) *procs = bprocs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1492,9 +1492,9 @@ PetscErrorCode ISLocalToGlobalMappingRestoreInfo(ISLocalToGlobalMapping mapping,
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
   if (mapping->bs > 1) {
-    if (numprocs) PetscCall(PetscFree(*numprocs));
-    if (indices) {
-      if (*indices)
+    if (numprocs != NULL) PetscCall(PetscFree(*numprocs));
+    if (indices != NULL) {
+      if (*indices != NULL)
         for (PetscInt i = 0; i < *nproc; i++) PetscCall(PetscFree((*indices)[i]));
       PetscCall(PetscFree(*indices));
     }
@@ -1540,8 +1540,8 @@ PetscErrorCode ISLocalToGlobalMappingGetNodeInfo(ISLocalToGlobalMapping mapping,
       for (k = 0; k < bs; k++) tn_procs[i * bs + k] = bn_procs[i];
       c += bs * bn_procs[i];
     }
-    if (n) *n = bn * bs;
-    if (procs) {
+    if (n != NULL) *n = bn * bs;
+    if (procs != NULL) {
       PetscInt **tprocs;
       PetscInt   tn = bn * bs;
 
@@ -1555,12 +1555,12 @@ PetscErrorCode ISLocalToGlobalMappingGetNodeInfo(ISLocalToGlobalMapping mapping,
       }
       *procs = tprocs;
     }
-    if (n_procs) *n_procs = tn_procs;
+    if (n_procs != NULL) *n_procs = tn_procs;
     else PetscCall(PetscFree(tn_procs));
   } else {
-    if (n) *n = bn;
-    if (n_procs) *n_procs = bn_procs;
-    if (procs) *procs = bprocs;
+    if (n != NULL) *n = bn;
+    if (n_procs != NULL) *n_procs = bn_procs;
+    if (procs != NULL) *procs = bprocs;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1586,9 +1586,9 @@ PetscErrorCode ISLocalToGlobalMappingRestoreNodeInfo(ISLocalToGlobalMapping mapp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mapping, IS_LTOGM_CLASSID, 1);
   if (mapping->bs > 1) {
-    if (n_procs) PetscCall(PetscFree(*n_procs));
-    if (procs) {
-      if (*procs) PetscCall(PetscFree((*procs)[0]));
+    if (n_procs != NULL) PetscCall(PetscFree(*n_procs));
+    if (procs != NULL) {
+      if (*procs != NULL) PetscCall(PetscFree((*procs)[0]));
       PetscCall(PetscFree(*procs));
     }
   }
@@ -1877,22 +1877,22 @@ PetscErrorCode ISLocalToGlobalMappingSetType(ISLocalToGlobalMapping ltog, ISLoca
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ltog, IS_LTOGM_CLASSID, 1);
-  if (type) PetscAssertPointer(type, 2);
+  if (type != NULL) PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)ltog, type, &match));
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* L2G maps defer type setup at globaltolocal calls, allow passing NULL here */
-  if (type) {
+  if (type != NULL) {
     PetscCall(PetscFunctionListFind(ISLocalToGlobalMappingList, type, &r));
-    PetscCheck(r, PetscObjectComm((PetscObject)ltog), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested ISLocalToGlobalMapping type %s", type);
+    PetscCheck(r != NULL, PetscObjectComm((PetscObject)ltog), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested ISLocalToGlobalMapping type %s", type);
   }
   /* Destroy the previous private LTOG context */
   PetscTryTypeMethod(ltog, destroy);
   ltog->ops->destroy = NULL;
 
   PetscCall(PetscObjectChangeTypeName((PetscObject)ltog, type));
-  if (r) PetscCall((*r)(ltog));
+  if (r != NULL) PetscCall((*r)(ltog));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

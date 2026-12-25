@@ -17,11 +17,11 @@ static PetscErrorCode DMCreateMatrix_Composite_Nest(DM dm, Mat *J)
 
   /* Get submatrices */
   PetscCall(PetscMalloc1(n * n, &submats));
-  for (i = 0, rlink = com->next; rlink; i++, rlink = rlink->next) {
-    for (j = 0, clink = com->next; clink; j++, clink = clink->next) {
+  for (i = 0, rlink = com->next; rlink != NULL; i++, rlink = rlink->next) {
+    for (j = 0, clink = com->next; clink != NULL; j++, clink = clink->next) {
       Mat sub = NULL;
       if (i == j) PetscCall(DMCreateMatrix(rlink->dm, &sub));
-      else PetscCheck(!com->FormCoupleLocations, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot manage off-diagonal parts yet");
+      else PetscCheck(com->FormCoupleLocations == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot manage off-diagonal parts yet");
       submats[i * n + j] = sub;
     }
   }
@@ -82,7 +82,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
   MatPreallocateBegin(PetscObjectComm((PetscObject)dm), m, m, dnz, onz);
   /* loop over packed objects, handling one at a time */
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     PetscInt        nc, rstart, *ccols, maxnc;
     const PetscInt *cols, *rstarts;
     PetscMPIInt     proc;
@@ -121,7 +121,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
     PetscCall(PetscFree(mat_type_old));
     next = next->next;
   }
-  if (com->FormCoupleLocations) PetscCall((*com->FormCoupleLocations)(dm, NULL, dnz, onz, __rstart, __nrows, __start, __end));
+  if (com->FormCoupleLocations != NULL) PetscCall((*com->FormCoupleLocations)(dm, NULL, dnz, onz, __rstart, __nrows, __start, __end));
   PetscCall(MatMPIAIJSetPreallocation(*J, 0, dnz, 0, onz));
   PetscCall(MatSeqAIJSetPreallocation(*J, 0, dnz));
   MatPreallocateEnd(dnz, onz);
@@ -129,7 +129,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
   if (dm->prealloc_only == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   next = com->next;
-  while (next) {
+  while (next != NULL) {
     PetscInt           nc, rstart, row, maxnc, *ccols;
     const PetscInt    *cols, *rstarts;
     const PetscScalar *values;
@@ -168,7 +168,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
     PetscCall(PetscFree(mat_type_old));
     next = next->next;
   }
-  if (com->FormCoupleLocations) {
+  if (com->FormCoupleLocations != NULL) {
     PetscInt __rstart;
     PetscCall(MatGetOwnershipRange(*J, &__rstart, NULL));
     PetscCall((*com->FormCoupleLocations)(dm, *J, NULL, NULL, __rstart, 0, 0, 0));

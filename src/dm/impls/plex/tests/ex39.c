@@ -404,7 +404,7 @@ static PetscErrorCode SetupDiscretization(DM mesh, PetscErrorCode (*setup)(DM, U
   PetscCall(DMCreateDS(mesh));
   PetscCall((*setup)(mesh, user));
 
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(mesh, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

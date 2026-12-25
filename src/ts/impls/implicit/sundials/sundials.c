@@ -101,7 +101,7 @@ static int TSFunction_Sundials(realtype t, N_Vector y, N_Vector ydot, PetscCtx c
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetDMTS(dm, &tsdm));
   PetscCall(DMTSGetIFunction(dm, &ifunction, NULL));
-  if (!ifunction) PetscCall(TSComputeRHSFunction(ts, t, yy, yyd));
+  if (ifunction == NULL) PetscCall(TSComputeRHSFunction(ts, t, yy, yyd));
   else {
     /* If rhsfunction is also set, this computes both parts and shifts them to the right */
     PetscCall(VecZeroEntries(yydot));
@@ -233,7 +233,7 @@ static PetscErrorCode TSInterpolate_Sundials(TS ts, PetscReal t, Vec X)
     y = N_VMake_Parallel(cvode->comm_sundials, locsize, glosize, (realtype *)x_data);
   }
 
-  PetscCheck(y, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Interpolated y is not allocated");
+  PetscCheck(y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Interpolated y is not allocated");
 
   PetscCallExternal(CVodeGetDky, cvode->mem, t, 0, y);
   PetscCall(VecRestoreArray(X, &x_data));
@@ -249,7 +249,7 @@ static PetscErrorCode TSReset_Sundials(TS ts)
   PetscCall(VecDestroy(&cvode->ydot));
   PetscCall(VecDestroy(&cvode->w1));
   PetscCall(VecDestroy(&cvode->w2));
-  if (cvode->mem) CVodeFree(&cvode->mem);
+  if (cvode->mem != NULL) CVodeFree(&cvode->mem);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -301,7 +301,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   } else {
     cvode->y = N_VNew_Parallel(cvode->comm_sundials, locsize, glosize);
   }
-  PetscCheck(cvode->y, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "cvode->y is not allocated");
+  PetscCheck(cvode->y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "cvode->y is not allocated");
 
   /* initialize N_Vec y: copy ts->vec_sol to cvode->y */
   PetscCall(VecGetArray(ts->vec_sol, &parray));
@@ -322,7 +322,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
 
   /* Call CVodeCreate to create the solver memory and the use of a Newton iteration */
   cvode->mem = CVodeCreate(cvode->cvode_type, CV_NEWTON);
-  PetscCheck(cvode->mem, PETSC_COMM_SELF, PETSC_ERR_MEM, "CVodeCreate() fails");
+  PetscCheck(cvode->mem != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "CVodeCreate() fails");
 
   /* Set the pointer to user-defined data */
   PetscCallExternal(CVodeSetUserData, cvode->mem, ts);
@@ -566,8 +566,8 @@ static PetscErrorCode TSSundialsGetPC_Sundials(TS ts, PC *pc)
 static PetscErrorCode TSSundialsGetIterations_Sundials(TS ts, int *nonlin, int *lin)
 {
   PetscFunctionBegin;
-  if (nonlin) *nonlin = ts->snes_its;
-  if (lin) *lin = ts->ksp_its;
+  if (nonlin != NULL) *nonlin = ts->snes_its;
+  if (lin != NULL) *lin = ts->ksp_its;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

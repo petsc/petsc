@@ -66,7 +66,7 @@ static PetscErrorCode PCSetUp_PARMS(PC pc)
   for (i = 0; i < n; i++) maptmp[i] = i + 1;
 
   /* if created, destroy the previous map */
-  if (parms->map) {
+  if (parms->map != NULL) {
     parms_MapFree(&parms->map);
     parms->map = NULL;
   }
@@ -75,7 +75,7 @@ static PetscErrorCode PCSetUp_PARMS(PC pc)
   parms_MapCreateFromPtr(&parms->map, (int)n, maptmp, mapptr, PetscObjectComm((PetscObject)pmat), 1, NONINTERLACED);
 
   /* if created, destroy the previous pARMS matrix */
-  if (parms->A) {
+  if (parms->A != NULL) {
     parms_MatFree(&parms->A);
     parms->A = NULL;
   }
@@ -134,7 +134,7 @@ static PetscErrorCode PCSetUp_PARMS(PC pc)
   parms_MatSetup(parms->A);
 
   /* if created, destroy the previous pARMS pc */
-  if (parms->pc) {
+  if (parms->pc != NULL) {
     parms_PCFree(&parms->pc);
     parms->pc = NULL;
   }
@@ -237,9 +237,9 @@ static PetscErrorCode PCDestroy_PARMS(PC pc)
   PC_PARMS *parms = (PC_PARMS *)pc->data;
 
   PetscFunctionBegin;
-  if (parms->map) parms_MapFree(&parms->map);
-  if (parms->A) parms_MatFree(&parms->A);
-  if (parms->pc) parms_PCFree(&parms->pc);
+  if (parms->map != NULL) parms_MapFree(&parms->map);
+  if (parms->A != NULL) parms_MatFree(&parms->A);
+  if (parms->pc != NULL) parms_PCFree(&parms->pc);
   PetscCall(PetscFree(parms->lvec0));
   PetscCall(PetscFree(parms->lvec1));
   PetscCall(PetscFree(pc->data));

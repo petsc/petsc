@@ -88,7 +88,7 @@ PetscErrorCode PFStringSetFunction(PF pf, const char string[])
   /* load the apply function from the dynamic library */
   PetscCall(PetscSNPrintf(lib, PETSC_STATIC_ARRAY_LENGTH(lib), "%s/${USERNAME}/libpetscdlib", tmp));
   PetscCall(PetscDLLibrarySym(comm, NULL, lib, "PFApply_String", (void **)&f));
-  PetscCheck(f, PetscObjectComm((PetscObject)pf), PETSC_ERR_ARG_WRONGSTATE, "Cannot find function %s", lib);
+  PetscCheck(f != NULL, PetscObjectComm((PetscObject)pf), PETSC_ERR_ARG_WRONGSTATE, "Cannot find function %s", lib);
 
   PetscCall(PetscFree(pf->data));
   PetscCall(PetscStrallocpy(string, &data));

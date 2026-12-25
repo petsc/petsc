@@ -32,11 +32,11 @@ PetscErrorCode DMDestroy_DA(DM da)
   PetscCall(PetscFree(dd->refine_y_hier));
   PetscCall(PetscFree(dd->refine_z_hier));
 
-  if (dd->fieldname) {
+  if (dd->fieldname != NULL) {
     for (PetscInt i = 0; i < dd->w; i++) PetscCall(PetscFree(dd->fieldname[i]));
     PetscCall(PetscFree(dd->fieldname));
   }
-  if (dd->coordinatename) {
+  if (dd->coordinatename != NULL) {
     for (PetscInt i = 0; i < da->dim; i++) PetscCall(PetscFree(dd->coordinatename[i]));
     PetscCall(PetscFree(dd->coordinatename));
   }

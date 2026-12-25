@@ -57,7 +57,7 @@ void PetscMatrixSampler::SetSamplingMat(Mat A)
 {
   PetscMPIInt size = 1;
 
-  if (A) PetscCallVoid(static_cast<PetscErrorCode>(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size)));
+  if (A != nullptr) PetscCallVoid(static_cast<PetscErrorCode>(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size)));
   if (size > 1) PetscCallVoid(PETSC_ERR_SUP);
   PetscCallVoid(PetscObjectReference((PetscObject)A));
   PetscCallVoid(MatDestroy(&this->A));
@@ -147,7 +147,7 @@ void PetscMatrixSampler::sample(H2Opus_Real *x, H2Opus_Real *y, int samples)
   H2Opus_Real *px, *py;
   VecType      vtype;
 
-  if (!this->A) PetscCallVoid(PETSC_ERR_PLIB);
+  if (this->A == nullptr) PetscCallVoid(PETSC_ERR_PLIB);
   PetscCallVoid(MatGetSize(this->A, &M, &N));
   PetscCallVoid(MatGetVecType(this->A, &vtype));
   PetscCallVoid(MatGetLocalSize(this->A, &m, &n));

@@ -17,11 +17,11 @@ PetscErrorCode TaoSetSolution(Tao tao, Vec x0)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (x0) PetscValidHeaderSpecific(x0, VEC_CLASSID, 2);
+  if (x0 != NULL) PetscValidHeaderSpecific(x0, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)x0));
   PetscCall(VecDestroy(&tao->solution));
   tao->solution = x0;
-  if (x0) PetscCall(TaoTermSetSolutionTemplate(tao->callbacks, x0));
+  if (x0 != NULL) PetscCall(TaoTermSetSolutionTemplate(tao->callbacks, x0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -51,7 +51,7 @@ PETSC_INTERN PetscErrorCode TaoTestGradient_Internal(Tao tao, Vec x, Vec g1, Pet
   PetscCall(PetscViewerASCIIPrintf(viewer, "  2-norm ||G - Gfd||/||G|| = %g, ||G - Gfd|| = %g\n", (double)(diffnorm / PetscMax(hcnorm, fdnorm)), (double)diffnorm));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  max-norm ||G - Gfd||/||G|| = %g, ||G - Gfd|| = %g\n", (double)(diffmax / PetscMax(hcmax, fdmax)), (double)diffmax));
 
-  if (mviewer) {
+  if (mviewer != NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Hand-coded gradient ----------\n"));
     PetscCall(VecView(g1, mviewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Finite difference gradient ----------\n"));
@@ -296,7 +296,7 @@ PetscErrorCode TaoGetObjective(Tao tao, PetscErrorCode (**func)(Tao tao, Vec x, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (func || ctx) PetscCall(TaoTermCallbacksGetObjective(tao->callbacks, func, ctx));
+  if (func != NULL || ctx != NULL) PetscCall(TaoTermCallbacksGetObjective(tao->callbacks, func, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -362,11 +362,11 @@ PetscErrorCode TaoSetResidualWeights(Tao tao, Vec sigma_v, PetscInt n, PetscInt 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (sigma_v) PetscValidHeaderSpecific(sigma_v, VEC_CLASSID, 2);
+  if (sigma_v != NULL) PetscValidHeaderSpecific(sigma_v, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)sigma_v));
   PetscCall(VecDestroy(&tao->res_weights_v));
   tao->res_weights_v = sigma_v;
-  if (vals) {
+  if (vals != NULL) {
     PetscCall(PetscFree(tao->res_weights_rows));
     PetscCall(PetscFree(tao->res_weights_cols));
     PetscCall(PetscFree(tao->res_weights_w));
@@ -415,7 +415,7 @@ PetscErrorCode TaoComputeResidual(Tao tao, Vec X, Vec F)
   PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
   PetscCheckSameComm(tao, 1, X, 2);
   PetscCheckSameComm(tao, 1, F, 3);
-  PetscCheck(tao->ops->computeresidual, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TaoSetResidualRoutine() has not been called");
+  PetscCheck(tao->ops->computeresidual != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TaoSetResidualRoutine() has not been called");
   PetscCall(PetscLogEventBegin(TAO_ResidualEval, tao, X, NULL, NULL));
   PetscCallBack("Tao callback least-squares residual", (*tao->ops->computeresidual)(tao, X, F, tao->user_lsresP));
   PetscCall(PetscLogEventEnd(TAO_ResidualEval, tao, X, NULL, NULL));
@@ -450,7 +450,7 @@ PetscErrorCode TaoSetGradient(Tao tao, Vec g, PetscErrorCode (*func)(Tao tao, Ve
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (g) {
+  if (g != NULL) {
     PetscValidHeaderSpecific(g, VEC_CLASSID, 2);
     PetscCheckSameComm(tao, 1, g, 2);
     PetscCall(PetscObjectReference((PetscObject)g));
@@ -497,8 +497,8 @@ PetscErrorCode TaoGetGradient(Tao tao, Vec *g, PetscErrorCode (**func)(Tao tao, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (g) *g = tao->gradient;
-  if (func || ctx) PetscCall(TaoTermCallbacksGetGradient(tao->callbacks, func, ctx));
+  if (g != NULL) *g = tao->gradient;
+  if (func != NULL || ctx != NULL) PetscCall(TaoTermCallbacksGetGradient(tao->callbacks, func, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -532,7 +532,7 @@ PetscErrorCode TaoSetObjectiveAndGradient(Tao tao, Vec g, PetscErrorCode (*func)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (g) {
+  if (g != NULL) {
     PetscValidHeaderSpecific(g, VEC_CLASSID, 2);
     PetscCheckSameComm(tao, 1, g, 2);
     PetscCall(PetscObjectReference((PetscObject)g));
@@ -580,8 +580,8 @@ PetscErrorCode TaoGetObjectiveAndGradient(Tao tao, Vec *g, PetscErrorCode (**fun
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (g) *g = tao->gradient;
-  if (func || ctx) PetscCall(TaoTermCallbacksGetObjectiveAndGradient(tao->callbacks, func, ctx));
+  if (g != NULL) *g = tao->gradient;
+  if (func != NULL || ctx != NULL) PetscCall(TaoTermCallbacksGetObjectiveAndGradient(tao->callbacks, func, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -31,17 +31,17 @@ static PetscErrorCode MatDiagonalScale_SubMatrix(Mat N, Vec left, Vec right)
   Mat_SubVirtual *Na = (Mat_SubVirtual *)N->data;
 
   PetscFunctionBegin;
-  if (right) {
+  if (right != NULL) {
     PetscCall(VecZeroEntries(Na->rwork));
     PetscCall(VecScatterBegin(Na->rprolong, right, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(Na->rprolong, right, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (left) {
+  if (left != NULL) {
     PetscCall(VecZeroEntries(Na->lwork));
     PetscCall(VecScatterBegin(Na->lrestrict, left, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(Na->lrestrict, left, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
   }
-  PetscCall(MatDiagonalScale(Na->A, left ? Na->lwork : NULL, right ? Na->rwork : NULL));
+  PetscCall(MatDiagonalScale(Na->A, left != NULL ? Na->lwork : NULL, right != NULL ? Na->rwork : NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -86,7 +86,7 @@ static PetscErrorCode MatMultAdd_SubMatrix(Mat N, Vec v1, Vec v2, Vec v3)
     PetscCall(VecScatterEnd(Na->lrestrict, v2, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(MatMultAdd(Na->A, Na->rwork, Na->lwork, Na->lwork));
   } else {
-    if (!Na->lwork2) {
+    if (Na->lwork2 == NULL) {
       PetscCall(VecDuplicate(Na->lwork, &Na->lwork2));
     } else {
       PetscCall(VecZeroEntries(Na->lwork2));
@@ -130,7 +130,7 @@ static PetscErrorCode MatMultTransposeAdd_SubMatrix(Mat N, Vec v1, Vec v2, Vec v
     PetscCall(VecScatterEnd(Na->rprolong, v2, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(MatMultTransposeAdd(Na->A, Na->lwork, Na->rwork, Na->rwork));
   } else {
-    if (!Na->rwork2) {
+    if (Na->rwork2 == NULL) {
       PetscCall(VecDuplicate(Na->rwork, &Na->rwork2));
     } else {
       PetscCall(VecZeroEntries(Na->rwork2));

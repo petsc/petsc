@@ -112,13 +112,13 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
     }
   }
   for (i = 0; i < nlrows_is; i++) sxadj[i + 1] = sxadj[i] + ncols_recv[i];
-  if (sadj_xadj) {
+  if (sadj_xadj != NULL) {
     *sadj_xadj = sxadj;
   } else PetscCall(PetscFree(sxadj));
-  if (sadj_adjncy) {
+  if (sadj_adjncy != NULL) {
     *sadj_adjncy = sadjncy;
   } else PetscCall(PetscFree(sadjncy));
-  if (sadj_values) {
+  if (sadj_values != NULL) {
     if (a->useedgeweights == PETSC_TRUE) *sadj_values = svalues;
     else *sadj_values = NULL;
   } else {
@@ -196,7 +196,7 @@ static PetscErrorCode MatCreateSubMatrices_MPIAdj_Private(Mat mat, PetscInt n, c
       PetscCheck(issame == MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "submatrix  must have the same comm as the col index set");
       PetscCall(PetscArraycpy(sa->i, sxadj, irow_n + 1));
       PetscCall(PetscArraycpy(sa->j, sadjncy, sxadj[irow_n]));
-      if (svalues) PetscCall(PetscArraycpy(sa->values, svalues, sxadj[irow_n]));
+      if (svalues != NULL) PetscCall(PetscArraycpy(sa->values, svalues, sxadj[irow_n]));
       PetscCall(PetscFree(sxadj));
       PetscCall(PetscFree(sadjncy));
       PetscCall(PetscFree(svalues));
@@ -241,7 +241,7 @@ static PetscErrorCode MatView_MPIAdj_ASCII(Mat A, PetscViewer viewer)
     for (i = 0; i < m; i++) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "row %" PetscInt_FMT ":", i + A->rmap->rstart));
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
-        if (a->values) {
+        if (a->values != NULL) {
           PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ") ", a->j[j], a->values[j]));
         } else {
           PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " ", a->j[j]));
@@ -281,8 +281,8 @@ static PetscErrorCode MatDestroy_MPIAdj(Mat mat)
   PetscCall(PetscFree(a->diag));
   if (a->freeaij == PETSC_TRUE) {
     if (a->freeaijwithfree == PETSC_TRUE) {
-      if (a->i) free(a->i);
-      if (a->j) free(a->j);
+      if (a->i != NULL) free(a->i);
+      if (a->j != NULL) free(a->j);
     } else {
       PetscCall(PetscFree(a->i));
       PetscCall(PetscFree(a->j));
@@ -325,17 +325,17 @@ static PetscErrorCode MatGetRow_MPIAdj(Mat A, PetscInt row, PetscInt *nz, PetscI
   row -= A->rmap->rstart;
   PetscCheck(row >= 0 && row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row out of range");
   *nz = a->i[row + 1] - a->i[row];
-  if (v) {
+  if (v != NULL) {
     PetscInt j;
     if (a->rowvalues_alloc < *nz) {
       PetscCall(PetscFree(a->rowvalues));
       a->rowvalues_alloc = PetscMax(a->rowvalues_alloc * 2, *nz);
       PetscCall(PetscMalloc1(a->rowvalues_alloc, &a->rowvalues));
     }
-    for (j = 0; j < *nz; j++) a->rowvalues[j] = a->values ? a->values[a->i[row] + j] : 1.0;
+    for (j = 0; j < *nz; j++) a->rowvalues[j] = a->values != NULL ? a->values[a->i[row] + j] : 1.0;
     *v = (*nz) ? a->rowvalues : NULL;
   }
-  if (idx) *idx = (*nz) ? a->j + a->i[row] : NULL;
+  if (idx != NULL) *idx = (*nz) ? a->j + a->i[row] : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -382,11 +382,11 @@ static PetscErrorCode MatRestoreRowIJ_MPIAdj(Mat A, PetscInt oshift, PetscBool s
   PetscInt  **ia = (PetscInt **)inia, **ja = (PetscInt **)inja;
 
   PetscFunctionBegin;
-  PetscCheck(!ia || a->i == *ia, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "ia passed back is not one obtained with MatGetRowIJ()");
-  PetscCheck(!ja || a->j == *ja, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "ja passed back is not one obtained with MatGetRowIJ()");
+  PetscCheck(ia == NULL || a->i == *ia, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "ia passed back is not one obtained with MatGetRowIJ()");
+  PetscCheck(ja == NULL || a->j == *ja, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "ja passed back is not one obtained with MatGetRowIJ()");
   if (oshift) {
-    PetscCheck(ia, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "If oshift then you must passed in inia[] argument");
-    PetscCheck(ja, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "If oshift then you must passed in inja[] argument");
+    PetscCheck(ia != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "If oshift then you must passed in inia[] argument");
+    PetscCheck(ja != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "If oshift then you must passed in inja[] argument");
     for (i = 0; i <= (*m); i++) (*ia)[i]--;
     for (i = 0; i < (*ia)[*m]; i++) (*ja)[i]--;
   }
@@ -431,7 +431,7 @@ static PetscErrorCode MatConvertFrom_MPIAdj(Mat A, MatType type, MatReuse reuse,
     cnt = 0;
     for (j = 0; j < len; j++) {
       if (rj[j] != i + rstart) { /* if not diagonal */
-        if (a) a[nzeros + cnt] = (PetscInt)PetscAbsScalar(ra[j]);
+        if (a != NULL) a[nzeros + cnt] = (PetscInt)PetscAbsScalar(ra[j]);
         ja[nzeros + cnt++] = rj[j];
       }
     }
@@ -460,10 +460,10 @@ static PetscErrorCode MatSetValues_MPIAdj(Mat A, PetscInt m, const PetscInt *row
   PetscInt    rStart, rEnd, cStart, cEnd;
 
   PetscFunctionBegin;
-  PetscCheck(!adj->i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is already assembled, cannot change its values");
+  PetscCheck(adj->i == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is already assembled, cannot change its values");
   PetscCall(MatGetOwnershipRange(A, &rStart, &rEnd));
   PetscCall(MatGetOwnershipRangeColumn(A, &cStart, &cEnd));
-  if (!adj->ht) {
+  if (adj->ht == NULL) {
     PetscCall(PetscHSetIJCreate(&adj->ht));
     PetscCall(MatStashCreate_Private(PetscObjectComm((PetscObject)A), 1, &A->stash));
     PetscCall(PetscLayoutSetUp(A->rmap));
@@ -493,7 +493,7 @@ static PetscErrorCode MatAssemblyBegin_MPIAdj(Mat A, MatAssemblyType type)
   Mat_MPIAdj *adj = (Mat_MPIAdj *)A->data;
 
   PetscFunctionBegin;
-  if (!adj->ht) {
+  if (adj->ht == NULL) {
     PetscCall(PetscHSetIJCreate(&adj->ht));
     PetscCall(PetscLayoutSetUp(A->rmap));
     PetscCall(PetscLayoutSetUp(A->cmap));
@@ -723,7 +723,7 @@ static PetscErrorCode MatMPIAdjSetPreallocation_MPIAdj(Mat B, PetscInt *i, Petsc
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetUp(B->rmap));
   PetscCall(PetscLayoutSetUp(B->cmap));
-  if (values) b->useedgeweights = PETSC_TRUE;
+  if (values != NULL) b->useedgeweights = PETSC_TRUE;
   else b->useedgeweights = PETSC_FALSE;
   /* Make everybody knows if they are using edge weights or not */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &b->useedgeweights, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)B)));
@@ -813,7 +813,7 @@ static PetscErrorCode MatMPIAdjToSeq_MPIAdj(Mat A, Mat *B)
   PetscCallMPI(MPI_Allgather(&mnz, 1, MPI_INT, allnz, 1, MPI_INT, PetscObjectComm((PetscObject)A)));
   dispnz[0] = 0;
   for (i = 1; i < size; i++) dispnz[i] = dispnz[i - 1] + allnz[i - 1];
-  if (adj->values) {
+  if (adj->values != NULL) {
     PetscCall(PetscMalloc1(NZ, &Values));
     PetscCallMPI(MPI_Allgatherv(adj->values, mnz, MPIU_INT, Values, allnz, dispnz, MPIU_INT, PetscObjectComm((PetscObject)A)));
   }
@@ -861,7 +861,7 @@ static PetscErrorCode MatMPIAdjToSeqRankZero_MPIAdj(Mat A, Mat *B)
   if (!rank) {
     dispnz[0] = 0;
     for (i = 1; i < size; i++) dispnz[i] = dispnz[i - 1] + allnz[i - 1];
-    if (adj->values) {
+    if (adj->values != NULL) {
       PetscCall(PetscMalloc1(NZ, &Values));
       PetscCallMPI(MPI_Gatherv(adj->values, mnz, MPIU_INT, Values, allnz, dispnz, MPIU_INT, 0, PetscObjectComm((PetscObject)A)));
     }
@@ -869,7 +869,7 @@ static PetscErrorCode MatMPIAdjToSeqRankZero_MPIAdj(Mat A, Mat *B)
     PetscCallMPI(MPI_Gatherv(adj->j, mnz, MPIU_INT, J, allnz, dispnz, MPIU_INT, 0, PetscObjectComm((PetscObject)A)));
     PetscCall(PetscFree2(allnz, dispnz));
   } else {
-    if (adj->values) PetscCallMPI(MPI_Gatherv(adj->values, mnz, MPIU_INT, NULL, NULL, NULL, MPIU_INT, 0, PetscObjectComm((PetscObject)A)));
+    if (adj->values != NULL) PetscCallMPI(MPI_Gatherv(adj->values, mnz, MPIU_INT, NULL, NULL, NULL, MPIU_INT, 0, PetscObjectComm((PetscObject)A)));
     PetscCallMPI(MPI_Gatherv(adj->j, mnz, MPIU_INT, NULL, NULL, NULL, MPIU_INT, 0, PetscObjectComm((PetscObject)A)));
   }
   PetscCallMPI(MPI_Scan(&nz, &nzstart, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)A)));

@@ -60,7 +60,7 @@ PETSC_KERNEL_DECL static void d_Pack(PetscInt bs, PetscInt count, PetscInt start
   const PetscInt MBS = M * BS;             /* MBS=bs. We turn MBS into a compile-time const when EQ=1. */
 
   ::Petsc::device::cupm::kernels::util::grid_stride_1D(count, [&](PetscInt tid) {
-    PetscInt t = (opt ? MapTidToIndex(opt, tid) : (idx ? idx[tid] : start + tid)) * MBS;
+    PetscInt t = (opt != nullptr ? MapTidToIndex(opt, tid) : (idx != nullptr ? idx[tid] : start + tid)) * MBS;
     PetscInt s = tid * MBS;
     for (PetscInt i = 0; i < MBS; i++) buf[s + i] = data[t + i];
   });
@@ -73,7 +73,7 @@ PETSC_KERNEL_DECL static void d_UnpackAndOp(PetscInt bs, PetscInt count, PetscIn
   Op             op;
 
   ::Petsc::device::cupm::kernels::util::grid_stride_1D(count, [&](PetscInt tid) {
-    PetscInt t = (opt ? MapTidToIndex(opt, tid) : (idx ? idx[tid] : start + tid)) * MBS;
+    PetscInt t = (opt != nullptr ? MapTidToIndex(opt, tid) : (idx != nullptr ? idx[tid] : start + tid)) * MBS;
     PetscInt s = tid * MBS;
     for (PetscInt i = 0; i < MBS; i++) op(data[t + i], buf[s + i]);
   });
@@ -86,7 +86,7 @@ PETSC_KERNEL_DECL static void d_FetchAndOp(PetscInt bs, PetscInt count, PetscInt
   Op             op;
 
   ::Petsc::device::cupm::kernels::util::grid_stride_1D(count, [&](PetscInt tid) {
-    PetscInt r = (rootopt ? MapTidToIndex(rootopt, tid) : (rootidx ? rootidx[tid] : rootstart + tid)) * MBS;
+    PetscInt r = (rootopt != nullptr ? MapTidToIndex(rootopt, tid) : (rootidx != nullptr ? rootidx[tid] : rootstart + tid)) * MBS;
     PetscInt l = tid * MBS;
     for (PetscInt i = 0; i < MBS; i++) leafbuf[l + i] = op(rootdata[r + i], leafbuf[l + i]);
   });
@@ -101,7 +101,7 @@ PETSC_KERNEL_DECL static void d_ScatterAndOp(PetscInt bs, PetscInt count, PetscI
   ::Petsc::device::cupm::kernels::util::grid_stride_1D(count, [&](PetscInt tid) {
     PetscInt s, t;
 
-    if (!srcIdx) { /* src is either contiguous or 3D */
+    if (srcIdx == nullptr) { /* src is either contiguous or 3D */
       PetscInt k = tid / (srcx * srcy);
       PetscInt j = (tid - k * srcx * srcy) / srcx;
       PetscInt i = tid - k * srcx * srcy - j * srcx;
@@ -111,7 +111,7 @@ PETSC_KERNEL_DECL static void d_ScatterAndOp(PetscInt bs, PetscInt count, PetscI
       s = srcIdx[tid];
     }
 
-    if (!dstIdx) { /* dst is either contiguous or 3D */
+    if (dstIdx == nullptr) { /* dst is either contiguous or 3D */
       PetscInt k = tid / (dstx * dsty);
       PetscInt j = (tid - k * dstx * dsty) / dstx;
       PetscInt i = tid - k * dstx * dsty - j * dstx;
@@ -134,8 +134,8 @@ PETSC_KERNEL_DECL static void d_FetchAndOpLocal(PetscInt bs, PetscInt count, Pet
   Op             op;
 
   ::Petsc::device::cupm::kernels::util::grid_stride_1D(count, [&](PetscInt tid) {
-    PetscInt r = (rootopt ? MapTidToIndex(rootopt, tid) : (rootidx ? rootidx[tid] : rootstart + tid)) * MBS;
-    PetscInt l = (leafopt ? MapTidToIndex(leafopt, tid) : (leafidx ? leafidx[tid] : leafstart + tid)) * MBS;
+    PetscInt r = (rootopt != nullptr ? MapTidToIndex(rootopt, tid) : (rootidx != nullptr ? rootidx[tid] : rootstart + tid)) * MBS;
+    PetscInt l = (leafopt != nullptr ? MapTidToIndex(leafopt, tid) : (leafidx != nullptr ? leafidx[tid] : leafstart + tid)) * MBS;
     for (PetscInt i = 0; i < MBS; i++) leafupdate[l + i] = op(rootdata[r + i], leafdata[l + i]);
   });
 }
@@ -275,11 +275,11 @@ template <device::cupm::DeviceType T>
 template <typename Type, PetscInt BS, PetscInt EQ>
 inline PetscErrorCode SfInterface<T>::Pack(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, const void *data, void *buf) noexcept
 {
-  const PetscInt *iarray = opt ? opt->array : NULL;
+  const PetscInt *iarray = opt != nullptr ? opt->array : NULL;
 
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PetscDefined(USING_NVCC) && !opt && !idx) { /* It is a 'CUDA data to nvshmem buf' memory copy */
+  if (PetscDefined(USING_NVCC) && opt == nullptr && idx == nullptr) { /* It is a 'CUDA data to nvshmem buf' memory copy */
     PetscCallCUPM(cupmMemcpyAsync(buf, (char *)data + start * link->unitbytes, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
   } else {
     PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_Pack<Type, BS, EQ>, link->bs, count, start, iarray, idx, (const Type *)data, (Type *)buf));
@@ -291,11 +291,11 @@ template <device::cupm::DeviceType T>
 template <typename Type, class Op, PetscInt BS, PetscInt EQ>
 inline PetscErrorCode SfInterface<T>::UnpackAndOp(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, void *data, const void *buf) noexcept
 {
-  const PetscInt *iarray = opt ? opt->array : NULL;
+  const PetscInt *iarray = opt != nullptr ? opt->array : NULL;
 
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PetscDefined(USING_NVCC) && std::is_same<Op, kernels::Insert<Type>>::value && !opt && !idx) { /* It is a 'nvshmem buf to CUDA data' memory copy */
+  if (PetscDefined(USING_NVCC) && std::is_same<Op, kernels::Insert<Type>>::value && opt == nullptr && idx == nullptr) { /* It is a 'nvshmem buf to CUDA data' memory copy */
     PetscCallCUPM(cupmMemcpyAsync((char *)data + start * link->unitbytes, buf, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
   } else {
     PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_UnpackAndOp<Type, Op, BS, EQ>, link->bs, count, start, iarray, idx, (Type *)data, (const Type *)buf));
@@ -307,7 +307,7 @@ template <device::cupm::DeviceType T>
 template <typename Type, class Op, PetscInt BS, PetscInt EQ>
 inline PetscErrorCode SfInterface<T>::FetchAndOp(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, void *data, void *buf) noexcept
 {
-  const PetscInt *iarray = opt ? opt->array : NULL;
+  const PetscInt *iarray = opt != nullptr ? opt->array : NULL;
 
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
@@ -328,26 +328,26 @@ inline PetscErrorCode SfInterface<T>::ScatterAndOp(PetscSFLink link, PetscInt co
   nblocks = PetscMin(nblocks, link->maxResidentThreadsPerGPU / nthreads);
 
   /* The 3D shape of source subdomain may be different than that of the destination, which makes it difficult to use 3D grid and block */
-  if (srcOpt) {
+  if (srcOpt != nullptr) {
     srcx     = srcOpt->dx[0];
     srcy     = srcOpt->dy[0];
     srcX     = srcOpt->X[0];
     srcY     = srcOpt->Y[0];
     srcStart = srcOpt->start[0];
     srcIdx   = NULL;
-  } else if (!srcIdx) {
+  } else if (srcIdx == nullptr) {
     srcx = srcX = count;
     srcy = srcY = 1;
   }
 
-  if (dstOpt) {
+  if (dstOpt != nullptr) {
     dstx     = dstOpt->dx[0];
     dsty     = dstOpt->dy[0];
     dstX     = dstOpt->X[0];
     dstY     = dstOpt->Y[0];
     dstStart = dstOpt->start[0];
     dstIdx   = NULL;
-  } else if (!dstIdx) {
+  } else if (dstIdx == nullptr) {
     dstx = dstX = count;
     dsty = dstY = 1;
   }
@@ -364,7 +364,7 @@ inline PetscErrorCode SfInterface<T>::ScatterAndInsert(PetscSFLink link, PetscIn
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
   /*src and dst are contiguous */
-  if ((!srcOpt && !srcIdx) && (!dstOpt && !dstIdx) && src != dst) {
+  if ((srcOpt == nullptr && srcIdx == nullptr) && (dstOpt == nullptr && dstIdx == nullptr) && src != dst) {
     PetscCallCUPM(cupmMemcpyAsync((Type *)dst + dstStart * link->bs, (const Type *)src + srcStart * link->bs, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
   } else {
     PetscCall(ScatterAndOp<Type, kernels::Insert<Type>, BS, EQ>(link, count, srcStart, srcOpt, srcIdx, src, dstStart, dstOpt, dstIdx, dst));
@@ -376,8 +376,8 @@ template <device::cupm::DeviceType T>
 template <typename Type, class Op, PetscInt BS, PetscInt EQ>
 inline PetscErrorCode SfInterface<T>::FetchAndOpLocal(PetscSFLink link, PetscInt count, PetscInt rootstart, PetscSFPackOpt rootopt, const PetscInt *rootidx, void *rootdata, PetscInt leafstart, PetscSFPackOpt leafopt, const PetscInt *leafidx, const void *leafdata, void *leafupdate) noexcept
 {
-  const PetscInt *rarray = rootopt ? rootopt->array : NULL;
-  const PetscInt *larray = leafopt ? leafopt->array : NULL;
+  const PetscInt *rarray = rootopt != nullptr ? rootopt->array : NULL;
+  const PetscInt *larray = leafopt != nullptr ? leafopt->array : NULL;
 
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
@@ -617,7 +617,7 @@ inline PetscErrorCode SfInterface<T>::Free(PetscMemType mtype, void *ptr) noexce
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
   else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
-    if (!ptr) PetscFunctionReturn(PETSC_SUCCESS);
+    if (ptr == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
     // Metadata is shared by links on different streams, so bypass the asynchronous cupmFree() wrapper.
     PetscCallCUPM(device::cupm::impl::InterfaceImpl<T>::cupmFree(ptr));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);

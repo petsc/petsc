@@ -57,9 +57,9 @@ static PetscErrorCode BFGSRecursiveBasisUpdate(Mat B, MatLMVMMode mode)
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
-  if (!lsb->basis[BkS_t]) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(B0S_t) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lsb->basis[BkS_t]));
+  if (lsb->basis[BkS_t] == NULL) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(B0S_t) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lsb->basis[BkS_t]));
   BkS = lsb->basis[BkS_t];
-  if (!lsb->products[StBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
+  if (lsb->products[StBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lsb->products[StBkS_t]));
   StBkS = lsb->products[StBkS_t];
   PetscCall(LMProductsPrepare(StBkS, lmvm->J0, oldest, next));
   products_oldest = PetscMax(0, StBkS->k - lmvm->m);
@@ -125,8 +125,8 @@ static PetscErrorCode BFGSCompactDenseProductsUpdate(Mat B, MatLMVMMode mode)
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
-  if (lsb->products[M00_t] && lsb->products[M00_t]->block_type != LMBLOCK_FULL) PetscCall(LMProductsDestroy(&lsb->products[M00_t]));
-  if (!lsb->products[M00_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsb->products[M00_t]));
+  if (lsb->products[M00_t] != NULL && lsb->products[M00_t]->block_type != LMBLOCK_FULL) PetscCall(LMProductsDestroy(&lsb->products[M00_t]));
+  if (lsb->products[M00_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lsb->products[M00_t]));
   M00 = lsb->products[M00_t];
   PetscCall(LMProductsPrepare(M00, lmvm->J0, oldest, next));
   PetscCall(LMProductsGetLocalMatrix(M00, &M00_local, &k, &local_is_nonempty));

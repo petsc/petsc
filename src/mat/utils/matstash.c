@@ -104,7 +104,7 @@ PetscErrorCode MatStashDestroy_Private(MatStash *stash)
 {
   PetscFunctionBegin;
   PetscCall(PetscMatStashSpaceDestroy(&stash->space_head));
-  if (stash->ScatterDestroy) PetscCall((*stash->ScatterDestroy)(stash));
+  if (stash->ScatterDestroy != NULL) PetscCall((*stash->ScatterDestroy)(stash));
   stash->space = NULL;
   PetscCall(PetscFree(stash->flg_v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -182,8 +182,8 @@ PetscErrorCode MatStashGetInfo_Private(MatStash *stash, PetscInt *nstash, PetscI
   PetscInt bs2 = stash->bs * stash->bs;
 
   PetscFunctionBegin;
-  if (nstash) *nstash = stash->n * bs2;
-  if (reallocs) {
+  if (nstash != NULL) *nstash = stash->n * bs2;
+  if (reallocs != NULL) {
     if (stash->reallocs < 0) *reallocs = 0;
     else *reallocs = stash->reallocs;
   }
@@ -235,7 +235,7 @@ static PetscErrorCode MatStashExpand_Private(MatStash *stash, PetscInt incr)
 
   /* Get a MatStashSpace and attach it to stash */
   PetscCall(PetscMatStashSpaceGet(bs2, newnmax, &stash->space));
-  if (!stash->space_head) { /* new stash or reusing stash->oldnmax */
+  if (stash->space_head == NULL) { /* new stash or reusing stash->oldnmax */
     stash->space_head = stash->space;
   }
 
@@ -262,14 +262,14 @@ PetscErrorCode MatStashValuesRow_Private(MatStash *stash, PetscInt row, PetscInt
 
   PetscFunctionBegin;
   /* Check and see if we have sufficient memory */
-  if (!space || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
+  if (space == NULL || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
   space = stash->space;
   k     = space->local_used;
   for (i = 0; i < n; i++) {
-    if (ignorezeroentries == PETSC_TRUE && values && values[i] == 0.0) continue;
+    if (ignorezeroentries == PETSC_TRUE && values != NULL && values[i] == 0.0) continue;
     space->idx[k] = row;
     space->idy[k] = idxn[i];
-    space->val[k] = values ? values[i] : 0.0;
+    space->val[k] = values != NULL ? values[i] : 0.0;
     k++;
     cnt++;
   }
@@ -300,14 +300,14 @@ PetscErrorCode MatStashValuesCol_Private(MatStash *stash, PetscInt row, PetscInt
 
   PetscFunctionBegin;
   /* Check and see if we have sufficient memory */
-  if (!space || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
+  if (space == NULL || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
   space = stash->space;
   k     = space->local_used;
   for (i = 0; i < n; i++) {
-    if (ignorezeroentries == PETSC_TRUE && values && values[i * stepval] == 0.0) continue;
+    if (ignorezeroentries == PETSC_TRUE && values != NULL && values[i * stepval] == 0.0) continue;
     space->idx[k] = row;
     space->idy[k] = idxn[i];
-    space->val[k] = values ? values[i * stepval] : 0.0;
+    space->val[k] = values != NULL ? values[i * stepval] : 0.0;
     k++;
     cnt++;
   }
@@ -343,7 +343,7 @@ PetscErrorCode MatStashValuesRowBlocked_Private(MatStash *stash, PetscInt row, P
   PetscMatStashSpace space = stash->space;
 
   PetscFunctionBegin;
-  if (!space || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
+  if (space == NULL || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
   space = stash->space;
   l     = space->local_used;
   bs2   = bs * bs;
@@ -356,9 +356,9 @@ PetscErrorCode MatStashValuesRowBlocked_Private(MatStash *stash, PetscInt row, P
     array = space->val + bs2 * l;
     vals  = PetscSafePointerPlusOffset(values, idx * bs2 * n + bs * i);
     for (j = 0; j < bs; j++) {
-      for (k = 0; k < bs; k++) array[k * bs] = values ? vals[k] : 0.0;
+      for (k = 0; k < bs; k++) array[k * bs] = values != NULL ? vals[k] : 0.0;
       array++;
-      if (values) vals += cmax * bs;
+      if (values != NULL) vals += cmax * bs;
     }
     l++;
   }
@@ -394,7 +394,7 @@ PetscErrorCode MatStashValuesColBlocked_Private(MatStash *stash, PetscInt row, P
   PetscMatStashSpace space = stash->space;
 
   PetscFunctionBegin;
-  if (!space || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
+  if (space == NULL || space->local_remaining < n) PetscCall(MatStashExpand_Private(stash, n));
   space = stash->space;
   l     = space->local_used;
   bs2   = bs * bs;
@@ -407,9 +407,9 @@ PetscErrorCode MatStashValuesColBlocked_Private(MatStash *stash, PetscInt row, P
     array = space->val + bs2 * l;
     vals  = PetscSafePointerPlusOffset(values, i * bs2 * rmax + idx * bs);
     for (j = 0; j < bs; j++) {
-      for (k = 0; k < bs; k++) array[k] = values ? vals[k] : 0.0;
+      for (k = 0; k < bs; k++) array[k] = values != NULL ? vals[k] : 0.0;
       array += bs;
-      if (values) vals += rmax * bs;
+      if (values != NULL) vals += rmax * bs;
     }
     l++;
   }
@@ -471,7 +471,7 @@ static PetscErrorCode MatStashScatterBegin_Ref(Mat mat, MatStash *stash, PetscIn
   ii = j  = 0;
   lastidx = -1;
   space   = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
     sp_idx     = space->idx;
     for (l = 0; l < space->local_used; l++) {
@@ -532,7 +532,7 @@ static PetscErrorCode MatStashScatterBegin_Ref(Mat mat, MatStash *stash, PetscIn
 
   ii    = 0;
   space = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
     sp_idx     = space->idx;
     sp_idy     = space->idy;
@@ -688,7 +688,7 @@ static PetscErrorCode MatStashSortCompress_Private(MatStash *stash, InsertMode i
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc4(n, &row, n, &col, n, &valptr, n, &perm));
-  for (space = stash->space_head, cnt = 0; space; space = space->next) {
+  for (space = stash->space_head, cnt = 0; space != NULL; space = space->next) {
     for (i = 0; i < space->local_used; i++) {
       row[cnt]    = space->idx[i];
       col[cnt]    = space->idy[i];
@@ -932,7 +932,7 @@ static PetscErrorCode MatStashScatterGetMesg_BTS(MatStash *stash, PetscMPIInt *n
 
   PetscFunctionBegin;
   *flg = 0;
-  while (!stash->recvframe_active || stash->recvframe_i == stash->recvframe_count) {
+  while (stash->recvframe_active == NULL || stash->recvframe_i == stash->recvframe_count) {
     if (stash->some_i == stash->some_count) {
       if (stash->recvcount == stash->nrecvranks) PetscFunctionReturn(PETSC_SUCCESS); /* Done */
       PetscCallMPI(MPI_Waitsome(stash->nrecvranks, stash->recvreqs, &stash->some_count, stash->some_indices, stash->use_status == PETSC_TRUE ? stash->some_statuses : MPI_STATUSES_IGNORE));

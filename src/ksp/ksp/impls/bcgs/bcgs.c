@@ -38,7 +38,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
 
   /* with right preconditioning need to save initial guess to add to final solution */
   if (ksp->pc_side == PC_RIGHT && ksp->guess_zero == PETSC_FALSE) {
-    if (!bcgs->guess) PetscCall(VecDuplicate(X, &bcgs->guess));
+    if (bcgs->guess == NULL) PetscCall(VecDuplicate(X, &bcgs->guess));
     PetscCall(VecCopy(X, bcgs->guess));
     PetscCall(VecSet(X, 0.0));
   }
@@ -56,7 +56,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
   PetscCall(KSPMonitor(ksp, 0, dp));
   PetscCall((*ksp->converged)(ksp, 0, dp, &ksp->reason, ksp->cnvP));
   if (ksp->reason) {
-    if (bcgs->guess) PetscCall(VecAXPY(X, 1.0, bcgs->guess));
+    if (bcgs->guess != NULL) PetscCall(VecAXPY(X, 1.0, bcgs->guess));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -138,7 +138,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
   if (i >= ksp->max_it) ksp->reason = KSP_DIVERGED_ITS;
 
   PetscCall(KSPUnwindPreconditioner(ksp, X, T));
-  if (bcgs->guess) PetscCall(VecAXPY(X, 1.0, bcgs->guess));
+  if (bcgs->guess != NULL) PetscCall(VecAXPY(X, 1.0, bcgs->guess));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -148,12 +148,12 @@ PetscErrorCode KSPBuildSolution_BCGS(KSP ksp, Vec v, Vec *V)
 
   PetscFunctionBegin;
   if (ksp->pc_side == PC_RIGHT) {
-    PetscCheck(v, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with right preconditioner");
+    PetscCheck(v != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Not working with right preconditioner");
     PetscCall(KSP_PCApply(ksp, ksp->vec_sol, v));
-    if (bcgs->guess) PetscCall(VecAXPY(v, 1.0, bcgs->guess));
+    if (bcgs->guess != NULL) PetscCall(VecAXPY(v, 1.0, bcgs->guess));
     *V = v;
   } else {
-    if (v) {
+    if (v != NULL) {
       PetscCall(VecCopy(ksp->vec_sol, v));
       *V = v;
     } else *V = ksp->vec_sol;

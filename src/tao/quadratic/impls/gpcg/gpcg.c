@@ -79,8 +79,8 @@ static PetscErrorCode TaoSetup_GPCG(Tao tao)
 
   PetscFunctionBegin;
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
 
   PetscCall(VecDuplicate(tao->solution, &gpcg->B));
   PetscCall(VecDuplicate(tao->solution, &gpcg->Work));

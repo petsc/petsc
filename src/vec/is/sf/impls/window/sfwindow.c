@@ -77,7 +77,7 @@ static PetscErrorCode PetscSFWindowGetDataTypes(PetscSF sf, MPI_Datatype unit, c
 
   PetscFunctionBegin;
   /* Look for types in cache */
-  for (link = w->link; link; link = link->next) {
+  for (link = w->link; link != NULL; link = link->next) {
     PetscBool match;
 
     PetscCall(MPIPetsc_Type_compare(unit, link->unit, &match));
@@ -386,10 +386,10 @@ static PetscErrorCode PetscSFWindowAttach(PetscSF sf, PetscSFWinLink link, void 
     wcomm = w->window_comm;
     if (addr != NULL) PetscCallMPI(MPI_Win_attach(link->win, addr, wsize));
     link->addr = addr;
-    PetscCheck(w->dynsf, wcomm, PETSC_ERR_ORDER, "Must call PetscSFSetUp()");
+    PetscCheck(w->dynsf != NULL, wcomm, PETSC_ERR_ORDER, "Must call PetscSFSetUp()");
     PetscCall(PetscSFGetRootRanks(w->dynsf, &nranks, NULL, NULL, NULL, NULL));
     PetscCallMPI(MPI_Get_address(addr, &winaddr));
-    if (!link->dyn_target_addr) PetscCall(PetscMalloc1(nranks, &link->dyn_target_addr));
+    if (link->dyn_target_addr == NULL) PetscCall(PetscMalloc1(nranks, &link->dyn_target_addr));
     PetscCall(PetscSFBcastBegin(w->dynsf, MPI_AINT, &winaddr, link->dyn_target_addr, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(w->dynsf, MPI_AINT, &winaddr, link->dyn_target_addr, MPI_REPLACE));
   }
@@ -441,15 +441,15 @@ static PetscErrorCode PetscSFGetWindow(PetscSF sf, MPI_Datatype unit, void *root
   wcomm    = w->window_comm;
   is_empty = w->is_empty;
   if (is_empty == PETSC_TRUE) {
-    if (target_disp) *target_disp = NULL;
-    if (reqs) *reqs = NULL;
+    if (target_disp != NULL) *target_disp = NULL;
+    if (reqs != NULL) *reqs = NULL;
     *win = MPI_WIN_NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   if (w->flavor != PETSCSF_WINDOW_FLAVOR_CREATE) reuse = PETSC_TRUE;
   if (PetscDefined(HAVE_MPI_FEATURE_DYNAMIC_WINDOW) && w->flavor == PETSCSF_WINDOW_FLAVOR_DYNAMIC) {
     // first search for a persistent window
-    for (link = w->wins; reuse == PETSC_TRUE && link; link = link->next) {
+    for (link = w->wins; reuse == PETSC_TRUE && link != NULL; link = link->next) {
       PetscBool match;
 
       if (link->persistent == PETSC_FALSE) continue;
@@ -475,7 +475,7 @@ static PetscErrorCode PetscSFGetWindow(PetscSF sf, MPI_Datatype unit, void *root
       }
     }
   }
-  for (link = w->wins; reuse == PETSC_TRUE && link; link = link->next) {
+  for (link = w->wins; reuse == PETSC_TRUE && link != NULL; link = link->next) {
     if (w->flavor != link->flavor) continue;
     /* an existing window can be used (1) if it is not in use, (2) if we are
        not asking to start an epoch or it does not have an already started
@@ -536,8 +536,8 @@ static PetscErrorCode PetscSFGetWindow(PetscSF sf, MPI_Datatype unit, void *root
 
 found:
 
-  if (target_disp) *target_disp = link->dyn_target_addr;
-  if (reqs) *reqs = link->reqs;
+  if (target_disp != NULL) *target_disp = link->dyn_target_addr;
+  if (reqs != NULL) *reqs = link->reqs;
   if (update == PETSC_TRUE) { /* locks are needed for the "separate" memory model only, the fence guarantees memory-synchronization */
     PetscMPIInt rank;
 
@@ -618,7 +618,7 @@ static PetscErrorCode PetscSFFindWindow(PetscSF sf, MPI_Datatype unit, const voi
     *win  = MPI_WIN_NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (link = w->wins; link; link = link->next) {
+  for (link = w->wins; link != NULL; link = link->next) {
     if (rootdata == link->rootdata && leafdata == link->leafdata && bytes == link->bytes) {
       PetscCall(PetscInfo(sf, "Window %" PETSC_INTPTR_T_FMT " of flavor %d for comm %" PETSC_INTPTR_T_FMT "\n", (PETSC_INTPTR_T)link->win, link->flavor, (PETSC_INTPTR_T)w->window_comm));
       *win  = link->win;
@@ -660,7 +660,7 @@ static PetscErrorCode PetscSFRestoreWindow(PetscSF sf, MPI_Datatype unit, void *
   PetscFunctionBegin;
   if (*win == MPI_WIN_NULL) PetscFunctionReturn(PETSC_SUCCESS);
   wcomm = w->window_comm;
-  for (p = &w->wins; *p; p = &(*p)->next) {
+  for (p = &w->wins; *p != NULL; p = &(*p)->next) {
     link = *p;
     if (*win == link->win) {
       PetscCheck(array == link->rootdata, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Matched window, but not array");
@@ -771,7 +771,7 @@ static PetscErrorCode PetscSFSetUp_Window(PetscSF sf)
       PetscCallMPI(MPI_Comm_free(&raw_comm));
 
       PetscCallMPI(MPI_Comm_rank(w->window_comm, &wcommrank));
-      if (!dynsf_full) PetscCall(PetscSFWindowCreateDynamicSF(sf, &dynsf_full));
+      if (dynsf_full == NULL) PetscCall(PetscSFWindowCreateDynamicSF(sf, &dynsf_full));
       PetscCall(PetscSFBcastBegin(dynsf_full, MPI_INT, &wcommrank, w->wcommranks, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(dynsf_full, MPI_INT, &wcommrank, w->wcommranks, MPI_REPLACE));
 
@@ -791,7 +791,7 @@ static PetscErrorCode PetscSFSetUp_Window(PetscSF sf)
       PetscCall(PetscObjectReference((PetscObject)dynsf_full));
       w->dynsf = dynsf_full;
     }
-    if (w->dynsf) PetscCall(PetscSFSetUp(w->dynsf));
+    if (w->dynsf != NULL) PetscCall(PetscSFSetUp(w->dynsf));
     PetscCall(PetscSFDestroy(&dynsf_full));
   }
   switch (w->sync) {
@@ -826,7 +826,7 @@ static PetscErrorCode PetscSFReset_Window(PetscSF sf)
   PetscBool       is_empty;
 
   PetscFunctionBegin;
-  for (link = w->link; link; link = next) {
+  for (link = w->link; link != NULL; link = next) {
     next = link->next;
     PetscCallMPI(MPI_Type_free(&link->unit));
     for (PetscInt i = 0; i < sf->nranks; i++) {
@@ -840,7 +840,7 @@ static PetscErrorCode PetscSFReset_Window(PetscSF sf)
   wcomm    = w->window_comm;
   is_empty = w->is_empty;
   if (is_empty == PETSC_FALSE) {
-    for (wlink = w->wins; wlink; wlink = wnext) {
+    for (wlink = w->wins; wlink != NULL; wlink = wnext) {
       wnext = wlink->next;
       PetscCheck(wlink->inuse == PETSC_FALSE, wcomm, PETSC_ERR_ARG_WRONGSTATE, "Window still in use with address %p", (void *)wlink->addr);
       PetscCall(PetscFree(wlink->dyn_target_addr));
@@ -910,7 +910,7 @@ static PetscErrorCode PetscSFDeregisterPersistent_Window(PetscSF sf, MPI_Datatyp
   wcomm    = w->window_comm;
   is_empty = w->is_empty;
   if (is_empty == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
-  for (p = &w->wins; *p; p = &(*p)->next) {
+  for (p = &w->wins; *p != NULL; p = &(*p)->next) {
     PetscSFWinLink link = *p;
     if (link->flavor == w->flavor && link->persistent == PETSC_TRUE && link->rootdata == rootdata && link->leafdata == leafdata && link->bytes == bytes) {
       PetscCheck(link->inuse == PETSC_FALSE, wcomm, PETSC_ERR_ARG_WRONGSTATE, "Deregistering a window when communication is still in progress");
@@ -1012,7 +1012,7 @@ static PetscErrorCode PetscSFBcastBegin_Window(PetscSF sf, MPI_Datatype unit, Pe
   PetscCall(PetscSFGetWindow(sf, unit, (void *)rootdata, leafdata, w->sync, PETSC_TRUE, MPI_MODE_NOPUT | MPI_MODE_NOPRECEDE, MPI_MODE_NOPUT, 0, &target_disp, &reqs, &win));
   ranks = w->wcommranks;
   for (PetscMPIInt i = 0; i < nranks; i++) {
-    MPI_Aint tdp = target_disp ? target_disp[i] : 0;
+    MPI_Aint tdp = target_disp != NULL ? target_disp[i] : 0;
     if (w->sync == PETSCSF_WINDOW_SYNC_LOCK) {
       PetscCallMPI(MPI_Win_lock(MPI_LOCK_SHARED, ranks[i], MPI_MODE_NOCHECK, win));
 #if PetscDefined(HAVE_MPI_RGET)
@@ -1037,7 +1037,7 @@ static PetscErrorCode PetscSFBcastEnd_Window(PetscSF sf, MPI_Datatype unit, cons
 
   PetscFunctionBegin;
   PetscCall(PetscSFFindWindow(sf, unit, rootdata, leafdata, &win, &reqs));
-  if (reqs) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
+  if (reqs != NULL) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
   if (w->sync == PETSCSF_WINDOW_SYNC_LOCK) {
     PetscMPIInt        nranks;
     const PetscMPIInt *ranks;
@@ -1066,7 +1066,7 @@ static PetscErrorCode PetscSFReduceBegin_Window(PetscSF sf, MPI_Datatype unit, P
   PetscCall(PetscSFGetWindow(sf, unit, rootdata, (void *)leafdata, w->sync, PETSC_TRUE, MPI_MODE_NOPRECEDE, 0, 0, &target_disp, NULL, &win));
   ranks = w->wcommranks;
   for (PetscMPIInt i = 0; i < nranks; i++) {
-    MPI_Aint tdp = target_disp ? target_disp[i] : 0;
+    MPI_Aint tdp = target_disp != NULL ? target_disp[i] : 0;
 
     if (w->sync == PETSCSF_WINDOW_SYNC_LOCK) PetscCallMPI(MPI_Win_lock(MPI_LOCK_SHARED, ranks[i], MPI_MODE_NOCHECK, win));
     PetscCallMPI(MPI_Accumulate((void *)leafdata, 1, mine[i], ranks[i], tdp, 1, remote[i], op, win));
@@ -1083,7 +1083,7 @@ static PetscErrorCode PetscSFReduceEnd_Window(PetscSF sf, MPI_Datatype unit, con
 
   PetscFunctionBegin;
   PetscCall(PetscSFFindWindow(sf, unit, rootdata, leafdata, &win, &reqs));
-  if (reqs) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
+  if (reqs != NULL) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
   PetscCall(PetscSFRestoreWindow(sf, unit, rootdata, w->sync, PETSC_TRUE, MPI_MODE_NOSUCCEED, PETSC_TRUE, &win));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1115,7 +1115,7 @@ static PetscErrorCode PetscSFFetchAndOpBegin_Window(PetscSF sf, MPI_Datatype uni
 #endif
   ranks = w->wcommranks;
   for (PetscMPIInt i = 0; i < nranks; i++) {
-    MPI_Aint tdp = target_disp ? target_disp[i] : 0;
+    MPI_Aint tdp = target_disp != NULL ? target_disp[i] : 0;
 
 #if !PetscDefined(HAVE_MPI_GET_ACCUMULATE)
     PetscCallMPI(MPI_Win_lock(MPI_LOCK_EXCLUSIVE, ranks[i], 0, win));
@@ -1144,7 +1144,7 @@ static PetscErrorCode PetscSFFetchAndOpEnd_Window(PetscSF sf, MPI_Datatype unit,
 
   PetscFunctionBegin;
   PetscCall(PetscSFFindWindow(sf, unit, rootdata, leafdata, &win, &reqs));
-  if (reqs) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
+  if (reqs != NULL) PetscCallMPI(MPI_Waitall(sf->nranks, reqs, MPI_STATUSES_IGNORE));
 #if PetscDefined(HAVE_MPI_GET_ACCUMULATE)
   PetscCall(PetscSFRestoreWindow(sf, unit, rootdata, w->sync, PETSC_TRUE, MPI_MODE_NOSUCCEED, PETSC_TRUE, &win));
 #else

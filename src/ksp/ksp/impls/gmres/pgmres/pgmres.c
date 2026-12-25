@@ -22,7 +22,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
   PetscBool   hapend = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
   PetscCall(VecNormalize(VEC_VV(0), &res_norm));
   KSPCheckNorm(ksp, res_norm);
   res    = res_norm;
@@ -148,7 +148,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
     /* Start an asynchronous split-mode reduction, the result of the MDot and Norm will be collected on the next iteration. */
     PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)Znext)));
   }
-  if (itcount) *itcount = it - 1; /* Number of iterations actually completed. */
+  if (itcount != NULL) *itcount = it - 1; /* Number of iterations actually completed. */
 
   /*
     Solve for the "best" coefficients of the Krylov
@@ -172,7 +172,7 @@ static PetscErrorCode KSPSolve_PGMRES(KSP ksp)
   PetscBool   guess_zero = ksp->guess_zero;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->calc_sings == PETSC_FALSE || pgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || pgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
@@ -307,17 +307,17 @@ static PetscErrorCode KSPBuildSolution_PGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_PGMRES *pgmres = (KSP_PGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!pgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &pgmres->sol_temp));
+  if (ptr == NULL) {
+    if (pgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &pgmres->sol_temp));
     ptr = pgmres->sol_temp;
   }
-  if (!pgmres->nrs) {
+  if (pgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(pgmres->restart_size, &pgmres->nrs));
   }
 
   PetscCall(KSPPGMRESBuildSoln(pgmres->nrs, ksp->vec_sol, ptr, ksp, pgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

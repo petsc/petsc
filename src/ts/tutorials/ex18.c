@@ -117,20 +117,20 @@ static PetscErrorCode ProcessMonitorOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsStringArray("-monitor", "List of functionals to monitor", "", names, &options->numMonitorFuncs, NULL));
   PetscCall(PetscMalloc1(options->numMonitorFuncs, &options->monitorFuncs));
   for (PetscInt f = 0; f < options->numMonitorFuncs; ++f) {
-    for (func = options->functionalRegistry; func; func = func->next) {
+    for (func = options->functionalRegistry; func != NULL; func = func->next) {
       PetscBool match;
 
       PetscCall(PetscStrcasecmp(names[f], func->name, &match));
       if (match == PETSC_TRUE) break;
     }
-    PetscCheck(func, comm, PETSC_ERR_USER, "No known functional '%s'", names[f]);
+    PetscCheck(func != NULL, comm, PETSC_ERR_USER, "No known functional '%s'", names[f]);
     options->monitorFuncs[f] = func;
     /* Jed inserts a de-duplication of functionals here */
     PetscCall(PetscFree(names[f]));
   }
   /* Find out the maximum index of any functional computed by a function we will be calling (even if we are not using it) */
   options->maxMonitorFunc = -1;
-  for (func = options->functionalRegistry; func; func = func->next) {
+  for (func = options->functionalRegistry; func != NULL; func = func->next) {
     for (PetscInt f = 0; f < options->numMonitorFuncs; ++f) {
       Functional call = options->monitorFuncs[f];
 
@@ -147,7 +147,7 @@ static PetscErrorCode FunctionalRegister(Functional *functionalRegistry, const c
   PetscInt    lastoffset = -1;
 
   PetscFunctionBeginUser;
-  for (ptr = functionalRegistry; *ptr; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
+  for (ptr = functionalRegistry; *ptr != NULL; ptr = &(*ptr)->next) lastoffset = (*ptr)->offset;
   PetscCall(PetscNew(&f));
   PetscCall(PetscStrallocpy(name, &f->name));
   f->offset = lastoffset + 1;
@@ -164,10 +164,10 @@ static PetscErrorCode FunctionalDestroy(Functional *link)
   Functional next, l;
 
   PetscFunctionBeginUser;
-  if (!link) PetscFunctionReturn(PETSC_SUCCESS);
+  if (link == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   l     = *link;
   *link = NULL;
-  for (; l; l = next) {
+  for (; l != NULL; l = next) {
     next = l->next;
     PetscCall(PetscFree(l->name));
     PetscCall(PetscFree(l));
@@ -668,13 +668,13 @@ static PetscErrorCode SetupBC(DM dm, AppCtx *user)
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(PetscDSSetExactSolution(prob, 0, exactFuncs[0], user));
   PetscCall(PetscDSSetExactSolution(prob, 1, exactFuncs[1], user));
-  if (label) {
+  if (label != NULL) {
     const PetscInt id = 1;
 
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)exactFuncs[0], NULL, user, NULL));
   }
   PetscCall(DMGetLabel(dm, "Face Sets", &label));
-  if (label && user->useFV == PETSC_TRUE) {
+  if (label != NULL && user->useFV == PETSC_TRUE) {
     const PetscInt inflowids[] = {100, 200, 300}, outflowids[] = {101};
 
     PetscCall(DMAddBoundary(dm, DM_BC_NATURAL_RIEMANN, "inflow", label, PETSC_STATIC_ARRAY_LENGTH(inflowids), inflowids, 1, 0, NULL, (PetscVoidFn *)advect_inflow, NULL, user, NULL));
@@ -770,11 +770,11 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(SetupProblem(dm, user));
 
   /* Set discretization and boundary conditions for each mesh */
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
     /* Coordinates were never localized for coarse meshes */
-    if (cdm) PetscCall(DMLocalizeCoordinates(cdm));
+    if (cdm != NULL) PetscCall(DMLocalizeCoordinates(cdm));
   }
   PetscCall(PetscFEDestroy(&fe[0]));
   PetscCall(PetscFEDestroy(&fe[1]));
@@ -831,7 +831,7 @@ static PetscErrorCode SetInitialConditionFVM(DM dm, Vec X, PetscInt field, Petsc
 
     PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
     PetscCall(DMPlexPointGlobalFieldRef(dm, c, field, x, &xc));
-    if (xc) PetscCall((*func)(dim, 0.0, cg->centroid, Nf, xc, ctx));
+    if (xc != NULL) PetscCall((*func)(dim, 0.0, cg->centroid, Nf, xc, ctx));
   }
   PetscCall(VecRestoreArrayRead(cellgeom, &cgeom));
   PetscCall(VecRestoreArray(X, &x));
@@ -916,7 +916,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
 
       PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
       PetscCall(DMPlexPointGlobalFieldRead(dm, c, 1, x, &cx));
-      if (!cx) continue; /* not a global cell */
+      if (cx == NULL) continue; /* not a global cell */
       for (f = 0; f < user->numMonitorFuncs; ++f) {
         Functional   func = user->monitorFuncs[f];
         PetscScalar *fxc;
@@ -997,7 +997,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
       if (f > 0) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ", "));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%8.4g", (double)xnorms[f * 2 + 1]));
     }
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ")  %s\n", ftable ? ftable : ""));
+    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), ")  %s\n", ftable != NULL ? ftable : ""));
     PetscCall(PetscFree(ftable));
   }
   PetscCall(PetscFree(xnorms));

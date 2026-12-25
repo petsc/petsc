@@ -42,7 +42,7 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
   /* if user has provided fast Richardson code use that */
   PetscCall(PCApplyRichardsonExists(ksp->pc, &exists));
   PetscCall(MatGetNullSpace(Pmat, &nullsp));
-  if (exists == PETSC_TRUE && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && !ksp->numbermonitors && ksp->transpose_solve == PETSC_FALSE && !nullsp) {
+  if (exists == PETSC_TRUE && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && !ksp->numbermonitors && ksp->transpose_solve == PETSC_FALSE && nullsp == NULL) {
     PCRichardsonConvergedReason reason;
     PetscCall(PCApplyRichardson(ksp->pc, b, x, r, ksp->rtol, ksp->abstol, ksp->divtol, maxit, ksp->guess_zero, &ksp->its, &reason));
     ksp->reason = (KSPConvergedReason)reason;
@@ -208,7 +208,7 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
   PetscCall(PCApplyRichardsonExists(ksp->pc, &exists));
   PetscCall(PCMatApplyRichardsonExists(ksp->pc, &matexists));
   PetscCall(MatGetNullSpace(Pmat, &nullsp));
-  if ((exists == PETSC_TRUE || matexists == PETSC_TRUE) && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && ksp->transpose_solve == PETSC_FALSE && !nullsp) {
+  if ((exists == PETSC_TRUE || matexists == PETSC_TRUE) && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && ksp->transpose_solve == PETSC_FALSE && nullsp == NULL) {
     PCRichardsonConvergedReason reason;
 
     /* the block iteration is not run in this call, so the work blocks of vectors it may have cached in an earlier one are released */
@@ -226,14 +226,14 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
          layout or the type of the columns of the block of right-hand sides changes, which a column of that block reports directly */
       if (N > 0) {
         PetscCall(MatDenseGetColumnVecRead(B, 0, &cb));
-        if (richardsonP->w) { /* a process without a cached work vector contributes PETSC_FALSE to the reduction below */
+        if (richardsonP->w != NULL) { /* a process without a cached work vector contributes PETSC_FALSE to the reduction below */
           PetscCall(VecGetLocalSize(richardsonP->w, &n));
           if (n == m) PetscCall(PetscObjectTypeCompare((PetscObject)richardsonP->w, ((PetscObject)cb)->type_name, &match));
         }
         /* the local size above may match on some processes only, while VecDestroy() and VecDuplicate() below are collective, so the verdict must be the same on all of them */
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &match, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)ksp)));
         if (match == PETSC_FALSE) PetscCall(VecDestroy(&richardsonP->w));
-        if (!richardsonP->w) PetscCall(VecDuplicate(cb, &richardsonP->w));
+        if (richardsonP->w == NULL) PetscCall(VecDuplicate(cb, &richardsonP->w));
         PetscCall(MatDenseRestoreColumnVecRead(B, 0, &cb));
       }
       /* as with the column-by-column fallback of KSPMatSolve_Private(), ksp->reason and ksp->its reflect the last right-hand side */
@@ -258,7 +258,7 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
   PetscCall(MatGetSize(B, NULL, &N));
   PetscCall(PetscObjectGetId((PetscObject)Amat, &id));
   PetscCall(MatGetNonzeroState(Amat, &state));
-  if (richardsonP->R) { /* a process without cached work blocks of vectors contributes PETSC_FALSE to the reduction below */
+  if (richardsonP->R != NULL) { /* a process without cached work blocks of vectors contributes PETSC_FALSE to the reduction below */
     PetscCall(MatGetLocalSize(richardsonP->R, &n, &nn));
     PetscCall(MatGetSize(richardsonP->R, NULL, &NN));
     if (n == m && nn == mn && NN == N) PetscCall(PetscObjectTypeCompare((PetscObject)richardsonP->R, ((PetscObject)B)->type_name, &reuse));

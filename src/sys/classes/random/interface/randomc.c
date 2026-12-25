@@ -31,7 +31,7 @@ PetscClassId PETSC_RANDOM_CLASSID;
 PetscErrorCode PetscRandomDestroy(PetscRandom *r)
 {
   PetscFunctionBegin;
-  if (!*r) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*r == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*r, PETSC_RANDOM_CLASSID, 1);
   if (--((PetscObject)*r)->refct > 0) {
     *r = NULL;
@@ -61,7 +61,7 @@ PetscErrorCode PetscRandomGetSeed(PetscRandom r, PetscInt64 *seed)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(r, PETSC_RANDOM_CLASSID, 1);
-  if (seed) {
+  if (seed != NULL) {
     PetscAssertPointer(seed, 2);
     *seed = (PetscInt64)r->seed;
   }
@@ -119,7 +119,7 @@ static PetscErrorCode PetscRandomSetTypeFromOptions_Private(PetscRandom rnd, Pet
   char        typeName[256];
 
   PetscFunctionBegin;
-  if (((PetscObject)rnd)->type_name) {
+  if (((PetscObject)rnd)->type_name != NULL) {
     defaultType = ((PetscObject)rnd)->type_name;
   } else {
     defaultType = PETSCRANDER48;
@@ -332,7 +332,7 @@ PetscErrorCode PetscRandomView(PetscRandom rnd, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(rnd, PETSC_RANDOM_CLASSID, 1);
   PetscValidType(rnd, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)rnd), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)rnd), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(rnd, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));

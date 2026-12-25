@@ -53,7 +53,7 @@ PetscErrorCode DMPatchZoom(DM dm, MatStencil lower, MatStencil upper, MPI_Comm c
   Vec             X;
 
   PetscFunctionBegin;
-  if (!sfz) halo = 0;
+  if (sfz == NULL) halo = 0;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
   /* Create patch DM */
   PetscCall(DMDAGetInfo(dm, &dim, &M, &N, &P, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, &st));
@@ -140,7 +140,7 @@ PetscErrorCode DMPatchZoom(DM dm, MatStencil lower, MatStencil upper, MPI_Comm c
   PetscCall(PetscObjectSetName((PetscObject)*sfzr, "Restricted Map"));
   PetscCall(PetscSFSetGraph(*sfzr, dof * M * N * P, q, localPoints, PETSC_COPY_VALUES, remotePoints, PETSC_COPY_VALUES));
 
-  if (sfz) {
+  if (sfz != NULL) {
     /* Create SF for buffered map */
     loclower.i = blower.i + sxb;
     locupper.i = blower.i + sxb + mxb;
@@ -290,17 +290,17 @@ PetscErrorCode DMPatchSolve(DM dm)
         upper.c = 0; /* initialize member, otherwise compiler issues warnings */
         if (debug)
           PetscCall(PetscPrintf(comm, "Patch %" PetscInt_FMT ": (%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ")--(%" PetscInt_FMT ", %" PetscInt_FMT ", %" PetscInt_FMT ")\n", p, lower.i, lower.j, lower.k, upper.i, upper.j, upper.k));
-        if (dmz) PetscCall(DMView(dmz, PETSC_VIEWER_STDOUT_(commz)));
+        if (dmz != NULL) PetscCall(DMView(dmz, PETSC_VIEWER_STDOUT_(commz)));
         PetscCall(PetscSFView(sfz, PETSC_VIEWER_STDOUT_(comm)));
         PetscCall(PetscSFView(sfzr, PETSC_VIEWER_STDOUT_(comm)));
         /* Scatter Xcoarse -> Xzoom */
-        if (dmz) PetscCall(DMGetGlobalVector(dmz, &XZ));
-        if (XZ) PetscCall(VecGetArray(XZ, &xzarray));
+        if (dmz != NULL) PetscCall(DMGetGlobalVector(dmz, &XZ));
+        if (XZ != NULL) PetscCall(VecGetArray(XZ, &xzarray));
         PetscCall(VecGetArray(XC, &xcarray));
         PetscCall(PetscSFBcastBegin(sfz, MPIU_SCALAR, xcarray, xzarray, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(sfz, MPIU_SCALAR, xcarray, xzarray, MPI_REPLACE));
         PetscCall(VecRestoreArray(XC, &xcarray));
-        if (XZ) PetscCall(VecRestoreArray(XZ, &xzarray));
+        if (XZ != NULL) PetscCall(VecRestoreArray(XZ, &xzarray));
 #if 0
         /* Interpolate Xzoom -> Xfine, note that this may be on subcomms */
         PetscCall(DMRefine(dmz, MPI_COMM_NULL, &dmf));
@@ -311,13 +311,13 @@ PetscErrorCode DMPatchSolve(DM dm)
         /* Restrict Rfine to Rzoom_restricted */
 #endif
         /* Scatter Rzoom_restricted -> Rcoarse_restricted */
-        if (XZ) PetscCall(VecGetArray(XZ, &xzarray));
+        if (XZ != NULL) PetscCall(VecGetArray(XZ, &xzarray));
         PetscCall(VecGetArray(XC, &xcarray));
         PetscCall(PetscSFReduceBegin(sfzr, MPIU_SCALAR, xzarray, xcarray, MPIU_SUM));
         PetscCall(PetscSFReduceEnd(sfzr, MPIU_SCALAR, xzarray, xcarray, MPIU_SUM));
         PetscCall(VecRestoreArray(XC, &xcarray));
-        if (XZ) PetscCall(VecRestoreArray(XZ, &xzarray));
-        if (dmz) PetscCall(DMRestoreGlobalVector(dmz, &XZ));
+        if (XZ != NULL) PetscCall(VecRestoreArray(XZ, &xzarray));
+        if (dmz != NULL) PetscCall(DMRestoreGlobalVector(dmz, &XZ));
         /* Compute global residual Rcoarse */
         /* TauCoarse = Rcoarse - Rcoarse_restricted */
 

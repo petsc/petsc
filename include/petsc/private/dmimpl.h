@@ -436,7 +436,7 @@ static inline PetscErrorCode DMGetLocalOffset_Private(DM dm, PetscInt point, Pet
     PetscInt dof;
 
     *start = *end = 0; /* Silence overzealous compiler warning */
-    PetscCheck(dm->localSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
+    PetscCheck(dm->localSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
     PetscCall(PetscSectionGetOffset(dm->localSection, point, start));
     PetscCall(PetscSectionGetDof(dm->localSection, point, &dof));
     *end = *start + dof;
@@ -454,7 +454,7 @@ static inline PetscErrorCode DMGetLocalFieldOffset_Private(DM dm, PetscInt point
   if (PetscDefined(USE_DEBUG)) {
     PetscInt dof;
     *start = *end = 0; /* Silence overzealous compiler warning */
-    PetscCheck(dm->localSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
+    PetscCheck(dm->localSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
     PetscCall(PetscSectionGetFieldOffset(dm->localSection, point, field, start));
     PetscCall(PetscSectionGetFieldDof(dm->localSection, point, field, &dof));
     *end = *start + dof;
@@ -472,8 +472,8 @@ static inline PetscErrorCode DMGetGlobalOffset_Private(DM dm, PetscInt point, Pe
   if (PetscDefined(USE_DEBUG)) {
     PetscInt dof, cdof;
     *start = *end = 0; /* Silence overzealous compiler warning */
-    PetscCheck(dm->localSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
-    PetscCheck(dm->globalSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a global section. It will be created automatically by DMGetGlobalSection()");
+    PetscCheck(dm->localSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
+    PetscCheck(dm->globalSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a global section. It will be created automatically by DMGetGlobalSection()");
     PetscCall(PetscSectionGetOffset(dm->globalSection, point, start));
     PetscCall(PetscSectionGetDof(dm->globalSection, point, &dof));
     PetscCall(PetscSectionGetConstraintDof(dm->globalSection, point, &cdof));
@@ -481,7 +481,7 @@ static inline PetscErrorCode DMGetGlobalOffset_Private(DM dm, PetscInt point, Pe
   } else {
     const PetscSection s    = dm->globalSection;
     const PetscInt     dof  = s->atlasDof[point - s->pStart];
-    const PetscInt     cdof = s->bc ? s->bc->atlasDof[point - s->bc->pStart] : 0;
+    const PetscInt     cdof = s->bc != NULL ? s->bc->atlasDof[point - s->bc->pStart] : 0;
     *start                  = s->atlasOff[point - s->pStart];
     *end                    = *start + dof - cdof + (dof < 0 ? 1 : 0);
   }
@@ -494,8 +494,8 @@ static inline PetscErrorCode DMGetGlobalFieldOffset_Private(DM dm, PetscInt poin
   if (PetscDefined(USE_DEBUG)) {
     PetscInt loff, lfoff, fdof, fcdof, ffcdof, f;
     *start = *end = 0; /* Silence overzealous compiler warning */
-    PetscCheck(dm->localSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
-    PetscCheck(dm->globalSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a global section. It will be created automatically by DMGetGlobalSection()");
+    PetscCheck(dm->localSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
+    PetscCheck(dm->globalSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a global section. It will be created automatically by DMGetGlobalSection()");
     PetscCall(PetscSectionGetOffset(dm->globalSection, point, start));
     PetscCall(PetscSectionGetOffset(dm->localSection, point, &loff));
     PetscCall(PetscSectionGetFieldOffset(dm->localSection, point, field, &lfoff));
@@ -515,12 +515,12 @@ static inline PetscErrorCode DMGetGlobalFieldOffset_Private(DM dm, PetscInt poin
     const PetscInt     goff   = gs->atlasOff[point - s->pStart];
     const PetscInt     lfoff  = fs->atlasOff[point - s->pStart];
     const PetscInt     fdof   = fs->atlasDof[point - s->pStart];
-    const PetscInt     fcdof  = fs->bc ? fs->bc->atlasDof[point - fs->bc->pStart] : 0;
+    const PetscInt     fcdof  = fs->bc != NULL ? fs->bc->atlasDof[point - fs->bc->pStart] : 0;
     PetscInt           ffcdof = 0, f;
 
     for (f = 0; f < field; ++f) {
       const PetscSection ffs = dm->localSection->field[f];
-      ffcdof += ffs->bc ? ffs->bc->atlasDof[point - ffs->bc->pStart] : 0;
+      ffcdof += ffs->bc != NULL ? ffs->bc->atlasDof[point - ffs->bc->pStart] : 0;
     }
     *start = goff + (goff < 0 ? loff - lfoff + ffcdof : lfoff - loff - ffcdof);
     *end   = *start < 0 ? *start - (fdof - fcdof) : *start + fdof - fcdof;

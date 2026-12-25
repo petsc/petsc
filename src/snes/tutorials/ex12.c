@@ -249,7 +249,7 @@ static PetscErrorCode checkerboardCoeff(PetscInt dim, PetscReal time, const Pets
 
   PetscFunctionBeginUser;
   for (d = 0; d < dim; ++d) mask = (mask + (PetscInt)(x[d] * div)) % 2;
-  if (user->kgrid) {
+  if (user->kgrid != NULL) {
     for (d = 0; d < dim; ++d) {
       if (d > 0) ind *= dim;
       ind += (PetscInt)(x[d] * div);
@@ -483,7 +483,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
       DM dmConv;
 
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
       }
@@ -529,8 +529,8 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
   PetscCall(DMGetPeriodicity(dm, NULL, NULL, &L));
   switch (user->variableCoefficient) {
   case COEFF_NONE:
-    if (L && L[0]) {
-      if (L && L[1]) {
+    if (L != NULL && L[0]) {
+      if (L != NULL && L[1]) {
         PetscCall(PetscDSSetResidual(ds, 0, f0_xytrig_u, f1_u));
         PetscCall(PetscDSSetJacobian(ds, 0, 0, NULL, NULL, NULL, g3_uu));
       } else {
@@ -591,8 +591,8 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
       user->exactFuncs[0] = zero;
       break;
     default:
-      if (L && L[0]) {
-        if (L && L[1]) {
+      if (L != NULL && L[0]) {
+        if (L != NULL && L[1]) {
           user->exactFuncs[0] = xytrig_u_2d;
         } else {
           user->exactFuncs[0] = xtrig_u_2d;
@@ -647,7 +647,7 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
   /* Setup Boundary Conditions */
   if (user->bcType == DIRICHLET) {
     PetscCall(DMGetLabel(dm, "marker", &label));
-    if (!label) {
+    if (label == NULL) {
       /* Right now, p4est cannot create labels immediately */
       PetscCall(PetscDSAddBoundaryByName(ds, user->fieldBC == PETSC_TRUE ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", "marker", 1, &id, 0, 0, NULL, user->fieldBC == PETSC_TRUE ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
     } else {
@@ -698,7 +698,7 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscFE feAux, AppCtx *user)
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
-  if (!feAux) PetscFunctionReturn(PETSC_SUCCESS);
+  if (feAux == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMClone(dm, &dmAux));
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   PetscCall(DMSetField(dmAux, 0, NULL, (PetscObject)feAux));
@@ -735,7 +735,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(SetupAuxDM(cdm, feAux, user));
     if (user->bcType == DIRICHLET) {
       PetscBool hasLabel;
@@ -901,7 +901,7 @@ int main(int argc, char **argv)
       if (user.checkksp == PETSC_TRUE) {
         KSP ksp;
 
-        if (nullSpace) PetscCall(MatNullSpaceRemove(nullSpace, u));
+        if (nullSpace != NULL) PetscCall(MatNullSpaceRemove(nullSpace, u));
         PetscCall(SNESComputeJacobian(snes, u, A, J));
         PetscCall(MatMult(A, u, b));
         PetscCall(SNESGetKSP(snes, &ksp));
@@ -919,7 +919,7 @@ int main(int argc, char **argv)
     Vec nu;
 
     PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &nu));
-    if (nu) PetscCall(VecViewFromOptions(nu, NULL, "-coeff_view"));
+    if (nu != NULL) PetscCall(VecViewFromOptions(nu, NULL, "-coeff_view"));
   }
 
   if (user.bdIntegral == PETSC_TRUE) {

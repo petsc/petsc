@@ -170,8 +170,8 @@ static PetscErrorCode PCSORGetIterations_SOR(PC pc, PetscInt *its, PetscInt *lit
   PC_SOR *jac = (PC_SOR *)pc->data;
 
   PetscFunctionBegin;
-  if (its) *its = jac->its;
-  if (lits) *lits = jac->lits;
+  if (its != NULL) *its = jac->its;
+  if (lits != NULL) *lits = jac->lits;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

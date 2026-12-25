@@ -9,10 +9,10 @@ PetscErrorCode MatSetUpMultiply_MPIDense(Mat mat)
   Mat_MPIDense *mdn = (Mat_MPIDense *)mat->data;
 
   PetscFunctionBegin;
-  if (!mdn->Mvctx) {
+  if (mdn->Mvctx == NULL) {
     /* Create local vector that is used to scatter into */
     PetscCall(VecDestroy(&mdn->lvec));
-    if (mdn->A) PetscCall(MatCreateVecs(mdn->A, &mdn->lvec, NULL));
+    if (mdn->A != NULL) PetscCall(MatCreateVecs(mdn->A, &mdn->lvec, NULL));
     PetscCall(PetscLayoutSetUp(mat->cmap));
     PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)mat), &mdn->Mvctx));
     PetscCall(PetscSFSetGraphWithPattern(mdn->Mvctx, mat->cmap, PETSCSF_PATTERN_ALLGATHER));

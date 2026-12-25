@@ -17,7 +17,7 @@ static PetscErrorCode PetscSpaceTensorCreateSubspace(PetscSpace space, PetscInt 
   PetscCall(PetscSpaceSetDegree(*subspace, degree, PETSC_DETERMINE));
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*subspace, prefix));
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)*subspace, "tensorcomp_"));
-  if (((PetscObject)space)->name) {
+  if (((PetscObject)space)->name != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)space, &name));
     PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s tensor component", name));
     PetscCall(PetscObjectSetName((PetscObject)*subspace, subname));
@@ -68,7 +68,7 @@ static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOption
     Ncs = (PetscInt)PetscPowReal((PetscReal)Nc, 1. / Ns);
     PetscCheck(Nc % PetscPowInt(Ncs, Ns) == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " component space", Ns, Nc);
     PetscCall(PetscSpaceTensorGetSubspace(sp, 0, &subspace));
-    if (!subspace) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &subspace));
+    if (subspace == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &subspace));
     else PetscCall(PetscObjectReference((PetscObject)subspace));
     PetscCall(PetscSpaceSetFromOptions(subspace));
     for (i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, subspace));
@@ -78,7 +78,7 @@ static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOption
       PetscSpace subspace;
 
       PetscCall(PetscSpaceTensorGetSubspace(sp, i, &subspace));
-      if (!subspace) {
+      if (subspace == NULL) {
         char tprefix[128];
 
         PetscCall(PetscSpaceTensorCreateSubspace(sp, 1, 1, &subspace));
@@ -167,7 +167,7 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
       PetscCheck(Nv % Ns == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " variable space", Ns, Nv);
       Ncs = (PetscInt)(PetscPowReal((PetscReal)Nc, 1. / Ns));
       PetscCheck(Nc % PetscPowInt(Ncs, Ns) == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " component space", Ns, Nc);
-      if (!s0) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &s0));
+      if (s0 == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &s0));
       else PetscCall(PetscObjectReference((PetscObject)s0));
       PetscCall(PetscSpaceSetUp(s0));
       for (PetscInt i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, s0));
@@ -182,7 +182,7 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
         PetscSpace si = NULL;
 
         PetscCall(PetscSpaceTensorGetSubspace(sp, i, &si));
-        if (!si) PetscCall(PetscSpaceTensorCreateSubspace(sp, 1, 1, &si));
+        if (si == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, 1, 1, &si));
         else PetscCall(PetscObjectReference((PetscObject)si));
         PetscCall(PetscSpaceSetUp(si));
         PetscCall(PetscSpaceTensorSetSubspace(sp, i, si));
@@ -209,7 +209,7 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
       PetscCall(PetscObjectGetOptionsPrefix((PetscObject)sp, &prefix));
       PetscCall(PetscObjectSetOptionsPrefix((PetscObject)subsp, prefix));
       PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)subsp, "sumcomp_"));
-      if (((PetscObject)sp)->name) {
+      if (((PetscObject)sp)->name != NULL) {
         PetscCall(PetscObjectGetName((PetscObject)sp, &name));
         PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s sum component", name));
         PetscCall(PetscObjectSetName((PetscObject)subsp, subname));
@@ -258,7 +258,7 @@ static PetscErrorCode PetscSpaceDestroy_Tensor(PetscSpace sp)
 
   PetscFunctionBegin;
   Ns = tens->numTensSpaces;
-  if (tens->heightsubspaces) {
+  if (tens->heightsubspaces != NULL) {
     /* sp->Nv is the spatial dimension, so it is equal to the number
      * of subspaces on higher co-dimension points */
     for (PetscInt d = 0; d < sp->Nv; ++d) PetscCall(PetscSpaceDestroy(&tens->heightsubspaces[d]));
@@ -312,16 +312,16 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
   Ns = tens->numTensSpaces;
   PetscCall(PetscSpaceGetDimension(sp, &pdim));
   PetscCall(DMGetWorkArray(dm, npoints * Nv, MPIU_REAL, &lpoints));
-  if (B || D || H) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc, MPIU_REAL, &sB));
-  if (D || H) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv, MPIU_REAL, &sD));
-  if (H) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv * Nv, MPIU_REAL, &sH));
-  if (B) {
+  if (B != NULL || D != NULL || H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc, MPIU_REAL, &sB));
+  if (D != NULL || H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv, MPIU_REAL, &sD));
+  if (H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv * Nv, MPIU_REAL, &sH));
+  if (B != NULL) {
     for (PetscInt i = 0; i < npoints * pdim * Nc; i++) B[i] = 1.;
   }
-  if (D) {
+  if (D != NULL) {
     for (PetscInt i = 0; i < npoints * pdim * Nc * Nv; i++) D[i] = 1.;
   }
-  if (H) {
+  if (H != NULL) {
     for (PetscInt i = 0; i < npoints * pdim * Nc * Nv * Nv; i++) H[i] = 1.;
   }
   for (PetscInt s = 0, d = 0, vstep = 1, cstep = 1; s < Ns; s++) {
@@ -339,7 +339,7 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
       for (PetscInt i = 0; i < sNv; i++) lpoints[p * sNv + i] = points[p * Nv + d + i];
     }
     PetscCall(PetscSpaceEvaluate(tens->tensspaces[s], npoints, lpoints, sB, sD, sH));
-    if (B) {
+    if (B != NULL) {
       for (PetscInt k = 0; k < vskip; k++) {
         for (PetscInt si = 0; si < spdim; si++) {
           for (PetscInt j = 0; j < vstep; j++) {
@@ -358,7 +358,7 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
         }
       }
     }
-    if (D) {
+    if (D != NULL) {
       for (PetscInt k = 0; k < vskip; k++) {
         for (PetscInt si = 0; si < spdim; si++) {
           for (PetscInt j = 0; j < vstep; j++) {
@@ -383,7 +383,7 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
         }
       }
     }
-    if (H) {
+    if (H != NULL) {
       for (PetscInt k = 0; k < vskip; k++) {
         for (PetscInt si = 0; si < spdim; si++) {
           for (PetscInt j = 0; j < vstep; j++) {
@@ -418,9 +418,9 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
     vstep *= spdim;
     cstep *= sNc;
   }
-  if (H) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc * Nv * Nv, MPIU_REAL, &sH));
-  if (D || H) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc * Nv, MPIU_REAL, &sD));
-  if (B || D || H) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc, MPIU_REAL, &sB));
+  if (H != NULL) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc * Nv * Nv, MPIU_REAL, &sH));
+  if (D != NULL || H != NULL) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc * Nv, MPIU_REAL, &sD));
+  if (B != NULL || D != NULL || H != NULL) PetscCall(DMRestoreWorkArray(dm, npoints * pdim * Nc, MPIU_REAL, &sB));
   PetscCall(DMRestoreWorkArray(dm, npoints * Nv, MPIU_REAL, &lpoints));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -491,7 +491,7 @@ PetscErrorCode PetscSpaceTensorSetSubspace(PetscSpace sp, PetscInt s, PetscSpace
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
-  if (subsp) PetscValidHeaderSpecific(subsp, PETSCSPACE_CLASSID, 3);
+  if (subsp != NULL) PetscValidHeaderSpecific(subsp, PETSCSPACE_CLASSID, 3);
   PetscTryMethod(sp, "PetscSpaceTensorSetSubspace_C", (PetscSpace, PetscInt, PetscSpace), (sp, s, subsp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -577,9 +577,9 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Tensor(PetscSpace sp, PetscInt
   PetscCall(PetscSpaceGetNumComponents(sp, &Nc));
   PetscCall(PetscSpaceGetDegree(sp, &order, NULL));
   PetscCheck(height <= dim && height >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Asked for space at height %" PetscInt_FMT " for dimension %" PetscInt_FMT " space", height, dim);
-  if (!tens->heightsubspaces) PetscCall(PetscCalloc1(dim, &tens->heightsubspaces));
+  if (tens->heightsubspaces == NULL) PetscCall(PetscCalloc1(dim, &tens->heightsubspaces));
   if (height <= dim) {
-    if (!tens->heightsubspaces[height - 1]) {
+    if (tens->heightsubspaces[height - 1] == NULL) {
       PetscSpace  sub;
       const char *name;
 

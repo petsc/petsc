@@ -20,7 +20,7 @@ static PetscErrorCode PCReset_ILU(PC pc)
 
   PetscFunctionBegin;
   if (ilu->hdr.inplace == PETSC_FALSE) PetscCall(MatDestroy(&((PC_Factor *)ilu)->fact));
-  if (ilu->row && ilu->col && ilu->row != ilu->col) PetscCall(ISDestroy(&ilu->row));
+  if (ilu->row != NULL && ilu->col != NULL && ilu->row != ilu->col) PetscCall(ISDestroy(&ilu->row));
   PetscCall(ISDestroy(&ilu->col));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -168,7 +168,7 @@ static PetscErrorCode PCSetUp_ILU(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)ilu)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));

@@ -176,21 +176,21 @@ static PetscErrorCode TestShellEvaluate(DMField field, Vec points, PetscDataType
     for (j = 0; j < dim; j++) r2 += PetscSqr(PetscRealPart(x[i * dim + j]));
     for (j = 0; j < Nc; j++) {
       PetscReal m = PetscRealPart(mult[j]);
-      if (B) {
+      if (B != NULL) {
         if (type == PETSC_SCALAR) {
           ((PetscScalar *)B)[i * Nc + j] = m * r2;
         } else {
           ((PetscReal *)B)[i * Nc + j] = m * r2;
         }
       }
-      if (D) {
+      if (D != NULL) {
         if (type == PETSC_SCALAR) {
           for (k = 0; k < dim; k++) ((PetscScalar *)D)[(i * Nc + j) * dim + k] = 2. * m * x[i * dim + k];
         } else {
           for (k = 0; k < dim; k++) ((PetscReal *)D)[(i * Nc + j) * dim + k] = 2. * m * PetscRealPart(x[i * dim + k]);
         }
       }
-      if (H) {
+      if (H != NULL) {
         if (type == PETSC_SCALAR) {
           for (k = 0; k < dim; k++)
             for (l = 0; l < dim; l++) ((PetscScalar *)H)[((i * Nc + j) * dim + k) * dim + l] = (k == l) ? 2. * m : 0.;

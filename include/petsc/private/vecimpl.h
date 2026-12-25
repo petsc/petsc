@@ -300,7 +300,7 @@ static inline PetscErrorCode VecStashValuesBlocked_Private(VecStash *stash, Pets
   if ((stash->n + 1) > stash->nmax) PetscCall(VecStashExpand_Private(stash, 1));
   array                = stash->array + stash_bs * stash->n;
   stash->idx[stash->n] = row;
-  if (values) PetscCall(PetscArraycpy(array, values, stash_bs));
+  if (values != NULL) PetscCall(PetscArraycpy(array, values, stash_bs));
   else PetscCall(PetscArrayzero(array, stash_bs));
   stash->n++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -476,8 +476,8 @@ PETSC_INTERN PetscErrorCode VecWAXPYAsync_Private(Vec, PetscScalar, Vec, Vec, Pe
 #define VecMethodDispatch(v, dctx, async_name, name, async_arg_types, ...) \
   do { \
     PetscErrorCode(*_8_f) async_arg_types = NULL; \
-    if (dctx) PetscCall(PetscObjectQueryFunction((PetscObject)(v), async_name, &_8_f)); \
-    if (_8_f) { \
+    if (dctx != NULL) PetscCall(PetscObjectQueryFunction((PetscObject)(v), async_name, &_8_f)); \
+    if (_8_f != NULL) { \
       PetscCall((*_8_f)(v, __VA_ARGS__, dctx)); \
     } else { \
       PetscUseTypeMethod(v, name, __VA_ARGS__); \

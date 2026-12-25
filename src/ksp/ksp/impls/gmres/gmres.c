@@ -91,7 +91,7 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
   PetscBool  hapend = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (itcount) *itcount = 0;
+  if (itcount != NULL) *itcount = 0;
   PetscCall(VecNormalize(VEC_VV(0), &res));
   KSPCheckNorm(ksp, res);
 
@@ -172,7 +172,7 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
     }
   }
 
-  if (itcount) *itcount = it;
+  if (itcount != NULL) *itcount = it;
 
   /*
     Down here we have to solve for the "best" coefficients of the Krylov
@@ -200,7 +200,7 @@ static PetscErrorCode KSPSolve_GMRES(KSP ksp)
   PetscInt   N          = gmres->restart_size + 1;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->calc_sings == PETSC_FALSE || gmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || gmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its = 0;
@@ -217,7 +217,7 @@ static PetscErrorCode KSPSolve_GMRES(KSP ksp)
     if (its == gmres->restart_size) {
       gmres->fullcycle++;
       if (ksp->calc_ritz == PETSC_TRUE) {
-        if (!gmres->hes_ritz) {
+        if (gmres->hes_ritz == NULL) {
           PetscCall(PetscMalloc1(N * N, &gmres->hes_ritz));
           PetscCall(VecDuplicateVecs(VEC_VV(0), N, &gmres->vecb));
         }
@@ -249,7 +249,7 @@ PetscErrorCode KSPReset_GMRES(KSP ksp)
   PetscCall(PetscFree(gmres->vecs));
   for (PetscInt i = 0; i < gmres->nwork_alloc; i++) PetscCall(VecDestroyVecs(gmres->mwork_alloc[i], &gmres->user_work[i]));
   gmres->nwork_alloc = 0;
-  if (gmres->vecb) PetscCall(VecDestroyVecs(gmres->restart_size + 1, &gmres->vecb));
+  if (gmres->vecb != NULL) PetscCall(VecDestroyVecs(gmres->restart_size + 1, &gmres->vecb));
 
   PetscCall(PetscFree(gmres->user_work));
   PetscCall(PetscFree(gmres->mwork_alloc));
@@ -417,17 +417,17 @@ static PetscErrorCode KSPBuildSolution_GMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!gmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &gmres->sol_temp));
+  if (ptr == NULL) {
+    if (gmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &gmres->sol_temp));
     ptr = gmres->sol_temp;
   }
-  if (!gmres->nrs) {
+  if (gmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(gmres->restart_size, &gmres->nrs));
   }
 
   PetscCall(KSPGMRESBuildSoln(gmres->nrs, ksp->vec_sol, ptr, ksp, gmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

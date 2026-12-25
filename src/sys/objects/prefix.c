@@ -85,7 +85,7 @@ PetscErrorCode PetscObjectSetOptionsPrefix(PetscObject obj, const char prefix[])
 {
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (prefix) {
+  if (prefix != NULL) {
     PetscAssertPointer(prefix, 2);
     PetscCheck(prefix[0] != '-', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Options prefix should not begin with a hyphen");
     if (prefix != obj->prefix) {
@@ -122,8 +122,8 @@ PetscErrorCode PetscObjectAppendOptionsPrefix(PetscObject obj, const char prefix
 
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (!prefix) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!obj->prefix) {
+  if (prefix == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj->prefix == NULL) {
     PetscCall(PetscObjectSetOptionsPrefix(obj, prefix));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -184,8 +184,8 @@ PetscErrorCode PetscObjectPrependOptionsPrefix(PetscObject obj, const char prefi
 
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (!prefix) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!obj->prefix) {
+  if (prefix == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj->prefix == NULL) {
     PetscCall(PetscObjectSetOptionsPrefix(obj, prefix));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

@@ -90,7 +90,7 @@ int main(int argc, char **argv)
     PetscViewer viewer = NULL;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-vec_tagger_boxes_view", &viewer, NULL, NULL));
-    if (viewer) {
+    if (viewer != NULL) {
       PetscBool isascii;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));

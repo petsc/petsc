@@ -250,7 +250,7 @@ static PetscErrorCode ShallowWaterContextCreate(DM da, PetscInt n_vert, PetscRea
 static PetscErrorCode ShallowWaterContextDestroy(ShallowWaterCtx **ctx)
 {
   PetscFunctionBeginUser;
-  if (!ctx || !*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx == NULL || *ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSDestroy(&(*ctx)->ts));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -542,7 +542,7 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsFList("-ex3_test", "Test case type", "Ex3SetTest", Ex3TestList, defaultType, testTypeName, sizeof(testTypeName), &set));
     if (set == PETSC_TRUE) {
       PetscCall(PetscFunctionListFind(Ex3TestList, testTypeName, &setter));
-      PetscCheck(setter, PETSC_COMM_WORLD, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown test type \"%s\"", testTypeName);
+      PetscCheck(setter != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown test type \"%s\"", testTypeName);
       PetscCall((*setter)(&test_type));
     }
   }
@@ -798,7 +798,7 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file if enabled */
-    if (output_enabled == PETSC_TRUE && fp) {
+    if (output_enabled == PETSC_TRUE && fp != NULL) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
 
       PetscCall(DMDAVecGetArrayRead(da_state, truth_state, &truth_array));
@@ -852,7 +852,7 @@ int main(int argc, char **argv)
   }
 
   /* Close output file if opened */
-  if (output_enabled == PETSC_TRUE && fp) {
+  if (output_enabled == PETSC_TRUE && fp != NULL) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

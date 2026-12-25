@@ -358,7 +358,7 @@ PetscErrorCode LandauKokkosStaticDataSet(DM plex, const PetscInt Nq, const Petsc
 PetscErrorCode LandauKokkosStaticDataClear(LandauStaticData *SData_d)
 {
   PetscFunctionBegin;
-  if (SData_d->alpha) {
+  if (SData_d->alpha != nullptr) {
     auto alpha = static_cast<Kokkos::View<PetscReal *, Kokkos::LayoutLeft> *>(SData_d->alpha);
     delete alpha;
     SData_d->alpha = NULL;
@@ -378,7 +378,7 @@ PetscErrorCode LandauKokkosStaticDataClear(LandauStaticData *SData_d)
     delete x;
     auto y = static_cast<Kokkos::View<PetscReal *, Kokkos::LayoutLeft> *>(SData_d->y);
     delete y;
-    if (SData_d->z) {
+    if (SData_d->z != nullptr) {
       auto z = static_cast<Kokkos::View<PetscReal *, Kokkos::LayoutLeft> *>(SData_d->z);
       delete z;
     }
@@ -568,20 +568,20 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
   if (vector_size > 16) vector_size = 16;
   PetscCall(PetscLogEventBegin(events[3], 0, 0, 0, 0));
   PetscCall(DMGetApplicationContext(plex[0], &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
+  PetscCheck(ctx != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
   PetscCall(DMGetDimension(plex[0], &dim));
   PetscCheck(LANDAU_DIM == dim, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "dim %" PetscInt_FMT " != LANDAU_DIM %d", dim, LANDAU_DIM);
   if (ctx->gpu_assembly == PETSC_TRUE) {
     PetscCall(PetscObjectQuery((PetscObject)JacP, "assembly_maps", (PetscObject *)&container));
-    PetscCheck(container, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GPU assembly but no metadata in container");
+    PetscCheck(container != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GPU assembly but no metadata in container");
     P4estVertexMaps *h_maps = NULL;
     PetscCall(PetscContainerGetPointer(container, &h_maps));
     for (PetscInt grid = 0; grid < num_grids; grid++) {
-      PetscCheck(h_maps[grid].d_self, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GPU assembly but no metadata in container");
+      PetscCheck(h_maps[grid].d_self != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GPU assembly but no metadata in container");
       maps[grid] = h_maps[grid].d_self;
       nfaces     = h_maps[grid].num_face; // nface=0 for CPU assembly
     }
-    PetscCheck(d_coo_vals, PETSC_COMM_SELF, PETSC_ERR_PLIB, "d_coo_vals==0");
+    PetscCheck(d_coo_vals != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "d_coo_vals==0");
   } else {
     for (PetscInt grid = 0; grid < num_grids; grid++) maps[grid] = NULL;
     nfaces    = 0;
@@ -594,22 +594,22 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
     if (a_numCells[grid] > num_cells_max) num_cells_max = a_numCells[grid];
     num_cells_batch += a_numCells[grid]; // we don't have a host element offset here (but in ctx)
   }
-  const int elem_mat_num_cells_max_grid = container ? 0 : num_cells_max;
+  const int elem_mat_num_cells_max_grid = container != nullptr ? 0 : num_cells_max;
   #if defined(LAND_SUPPORT_CPU_ASS)
   const int                                           totDim_max = Nf_max * Nb, elem_mat_size_max = totDim_max * totDim_max;
   Kokkos::View<PetscScalar ****, Kokkos::LayoutRight> d_elem_mats("element matrices", batch_sz, num_grids, elem_mat_num_cells_max_grid, elem_mat_size_max); // not used (cpu assembly)
   #endif
   const Kokkos::View<PetscReal *, Kokkos::LayoutLeft, Kokkos::HostSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> h_Eq_m_k(a_Eq_m, Nftot);
-  if (a_elem_closure || a_xarray) {
+  if (a_elem_closure != nullptr || a_xarray != nullptr) {
     Kokkos::deep_copy(*d_Eq_m_k, h_Eq_m_k);
     d_Eq_m = d_Eq_m_k->data();
   } else d_Eq_m = NULL;
   PetscCall(PetscKokkosInitializeCheck());
   PetscCall(PetscLogEventEnd(events[3], 0, 0, 0, 0));
-  if (a_elem_closure || a_xarray) { // Jacobian, create f & df
+  if (a_elem_closure != nullptr || a_xarray != nullptr) { // Jacobian, create f & df
     Kokkos::View<PetscScalar *, Kokkos::LayoutLeft> *d_vertex_f_k = NULL;
     PetscCall(PetscLogEventBegin(events[1], 0, 0, 0, 0));
-    if (a_elem_closure) {
+    if (a_elem_closure != nullptr) {
       PetscInt closure_sz = 0; // argh, don't have this on the host!!!
       for (PetscInt grid = 0; grid < num_grids; grid++) {
         PetscInt nfloc = a_species_offset[grid + 1] - a_species_offset[grid];
@@ -643,7 +643,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
             PetscScalar     *coef;
             const PetscReal *invJe = &d_invJ_k((d_ip_offset[grid] + loc_elem * Nq) * dim * dim);
             // un pack IPData
-            if (!maps[grid]) {
+            if (maps[grid] == nullptr) {
               coef = &d_vertex_f[b_id * IPf_sz_glb + d_ipf_offset[grid] + loc_elem * Nb * loc_Nf]; // closure and IP indexing are the same
             } else {
               coef = s_coef_k.data();
@@ -723,7 +723,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
           using Kokkos::parallel_reduce;
           const PetscInt                    jpidx_glb = d_ip_offset[grid] + loc_elem * Nq + myQi;
           const PetscReal                  *invJ      = &d_invJ_k(jpidx_glb * dim * dim);
-          const PetscReal                   vj[3] = {d_x[jpidx_glb], d_y[jpidx_glb], d_z ? d_z[jpidx_glb] : 0}, wj = d_w[jpidx_glb];
+          const PetscReal                   vj[3] = {d_x[jpidx_glb], d_y[jpidx_glb], d_z != nullptr ? d_z[jpidx_glb] : 0}, wj = d_w[jpidx_glb];
           landau_inner_red::TensorValueType gg_temp; // reduce on part of gg2 and g33 for IP jpidx_g
           Kokkos::parallel_reduce(
             Kokkos::ThreadVectorRange(team, (int)d_ip_offset[num_grids]),
@@ -848,11 +848,11 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
     Kokkos::fence();
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogEventEnd(events[4], 0, 0, 0, 0));
-    if (d_vertex_f_k) delete d_vertex_f_k;
+    if (d_vertex_f_k != nullptr) delete d_vertex_f_k;
   } else { // mass
     PetscCall(PetscLogEventBegin(events[16], 0, 0, 0, 0));
     PetscCall(PetscLogGpuTimeBegin());
-    PetscCall(PetscInfo(plex[0], "Mass team size=%d vector size=%d #face=%d Nb=%" PetscInt_FMT ", %s assembly\n", team_size, vector_size, nfaces, Nb, d_coo_vals ? "COO" : "CSR"));
+    PetscCall(PetscInfo(plex[0], "Mass team size=%d vector size=%d #face=%d Nb=%" PetscInt_FMT ", %s assembly\n", team_size, vector_size, nfaces, Nb, d_coo_vals != nullptr ? "COO" : "CSR"));
     Kokkos::parallel_for(
       "Mass", Kokkos::TeamPolicy<>(num_cells_batch * batch_sz, team_size, vector_size), KOKKOS_LAMBDA(const team_member team) {
         const PetscInt b_Nelem = d_elem_offset[num_grids], b_elem_idx = team.league_rank() % b_Nelem, b_id = team.league_rank() / b_Nelem;
@@ -896,7 +896,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscLogEventEnd(events[16], 0, 0, 0, 0));
   }
-  if (d_coo_vals) {
+  if (d_coo_vals != nullptr) {
     PetscCall(MatSetValuesCOO(JacP, d_coo_vals, ADD_VALUES));
   #if !defined(LAND_SUPPORT_CPU_ASS)
     Kokkos::fence(); // for timers
@@ -905,7 +905,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
   #if defined(LAND_SUPPORT_CPU_ASS)
     Kokkos::View<PetscScalar ****, Kokkos::LayoutRight>::HostMirror h_elem_mats = Kokkos::create_mirror_view(d_elem_mats);
     Kokkos::deep_copy(h_elem_mats, d_elem_mats);
-    PetscCheck(!container, PETSC_COMM_SELF, PETSC_ERR_PLIB, "?????");
+    PetscCheck(container == nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "?????");
     for (PetscInt b_id = 0; b_id < batch_sz; b_id++) { // OpenMP (once)
       for (PetscInt grid = 0; grid < num_grids; grid++) {
         PetscSection       section, globalSection;

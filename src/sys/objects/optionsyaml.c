@@ -42,8 +42,8 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
     yaml_node_t *valnode = yaml_document_get_node(doc, pair->value);
     PetscBool    isMergeKey, isDummyKey, isIncludeTag;
 
-    PetscCheck(keynode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
-    PetscCheck(valnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+    PetscCheck(keynode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+    PetscCheck(valnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
     PetscCheck(keynode->type == YAML_SCALAR_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar");
 
     /* "<<" is the merge key: don't increment the prefix */
@@ -52,7 +52,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
       if (valnode->type == YAML_SEQUENCE_NODE) {
         for (yaml_node_item_t *item = SEQ(valnode).start; item < SEQ(valnode).top; item++) {
           yaml_node_t *itemnode = yaml_document_get_node(doc, *item);
-          PetscCheck(itemnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+          PetscCheck(itemnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
           PetscCheck(itemnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected mapping");
           PetscCall(PetscParseLayerYAML(options, doc, itemnode, source));
         }
@@ -87,7 +87,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
         const char  *itemstr  = NULL;
         size_t       itemlen;
 
-        PetscCheck(itemnode, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+        PetscCheck(itemnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
 
         if (itemnode->type == YAML_SCALAR_NODE) {
           itemstr = STR(itemnode);
@@ -101,8 +101,8 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
             yaml_node_t *kn = yaml_document_get_node(doc, kvn->key);
             yaml_node_t *vn = yaml_document_get_node(doc, kvn->value);
 
-            PetscCheck(kn, comm, PETSC_ERR_LIB, "Corrupt YAML document");
-            PetscCheck(vn, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+            PetscCheck(kn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
+            PetscCheck(vn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
             PetscCheck(kn->type == YAML_SCALAR_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar");
 
             PetscCall(PetscStrcmp(STR(kn), "<<", &isMergeKey));
@@ -160,7 +160,7 @@ PetscErrorCode PetscOptionsInsertStringYAML_Private(PetscOptions options, const 
   int             err;
 
   PetscFunctionBegin;
-  if (!in_str) in_str = "";
+  if (in_str == NULL) in_str = "";
   err = !yaml_parser_initialize(&parser);
   PetscCheck(!err, comm, PETSC_ERR_LIB, "YAML parser initialization error");
   yaml_parser_set_input_string(&parser, (const unsigned char *)in_str, strlen(in_str));
@@ -168,9 +168,9 @@ PetscErrorCode PetscOptionsInsertStringYAML_Private(PetscOptions options, const 
     err = !yaml_parser_load(&parser, &doc);
     PetscCheck(!err, comm, PETSC_ERR_LIB, "YAML parser loading error");
     root = yaml_document_get_root_node(&doc);
-    if (root) PetscCall(PetscParseLayerYAML(options, &doc, root, source));
+    if (root != NULL) PetscCall(PetscParseLayerYAML(options, &doc, root, source));
     yaml_document_delete(&doc);
-  } while (root);
+  } while (root != NULL);
   yaml_parser_delete(&parser);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -246,7 +246,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
     PetscCall(PetscFixFilename(fpath, fname));
 
     fd = fopen(fname, "r");
-    if (fd) {
+    if (fd != NULL) {
       fseek(fd, 0, SEEK_END);
       yamlLength = (int)ftell(fd);
       fseek(fd, 0, SEEK_SET);

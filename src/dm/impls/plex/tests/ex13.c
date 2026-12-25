@@ -88,7 +88,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscFree2(sizes, points));
   }
   PetscCall(DMPlexDistribute(*dm, 0, NULL, &dmDist));
-  if (dmDist) {
+  if (dmDist != NULL) {
     PetscCall(DMDestroy(dm));
     *dm = dmDist;
   }

@@ -179,7 +179,7 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscFE feAux, AppCtx *user)
   PetscFunctionBeginUser;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
-  if (!feAux) PetscFunctionReturn(PETSC_SUCCESS);
+  if (feAux == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMClone(dm, &dmAux));
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   PetscCall(DMSetField(dmAux, 0, NULL, (PetscObject)feAux));
@@ -208,7 +208,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, ctx));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(SetupAuxDM(cdm, feAux, ctx));
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));

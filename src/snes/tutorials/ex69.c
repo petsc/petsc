@@ -638,18 +638,18 @@ static PetscErrorCode SolKxSolution(const PetscReal pos[], PetscReal m, PetscInt
   /* sum7 += rho; */
 
   /* Output */
-  if (mu) *mu = Z;
-  if (vel) {
+  if (mu != NULL) *mu = Z;
+  if (vel != NULL) {
     vel[0] = sum1;
     vel[1] = sum2;
   }
-  if (p) (*p) = sum5;
-  if (s) {
+  if (p != NULL) (*p) = sum5;
+  if (s != NULL) {
     s[0] = sum3;
     s[1] = sum4;
     s[2] = sum6;
   }
-  if (gamma) {
+  if (gamma != NULL) {
     /* sigma = tau - p, tau = sigma + p, tau[] = 2*eta*gamma[] */
     gamma[0] = (sum3 + sum5) / (2.0 * Z);
     gamma[1] = (sum4) / (2.0 * Z);
@@ -2943,18 +2943,18 @@ static PetscErrorCode SolCxSolution(const PetscReal pos[], PetscReal m, PetscInt
   sum4 += u4;
 
   /* Output */
-  if (mu) *mu = Z;
-  if (vel) {
+  if (mu != NULL) *mu = Z;
+  if (vel != NULL) {
     vel[0] = sum1;
     vel[1] = sum2;
   }
-  if (p) (*p) = sum5;
-  if (s) {
+  if (p != NULL) (*p) = sum5;
+  if (s != NULL) {
     s[0] = sum3;
     s[1] = sum4;
     s[2] = sum6;
   }
-  if (gamma) {
+  if (gamma != NULL) {
     /* sigma = tau - p, tau = sigma + p, tau[] = 2*eta*gamma[] */
     gamma[0] = (sum3 + sum5) / (2.0 * Z);
     gamma[1] = (sum4) / (2.0 * Z);
@@ -3039,7 +3039,7 @@ static PetscErrorCode CreateSplitLabels(DM dm)
   for (PetscInt f = 0; f < 4; ++f) {
     PetscCall(DMCreateLabel(dm, names[f]));
     PetscCall(DMGetStratumIS(dm, "marker", ids[f], &is));
-    if (!is) continue;
+    if (is == NULL) continue;
     PetscCall(DMGetLabel(dm, names[f], &label));
     PetscCall(DMLabelInsertIS(label, is, 1));
     PetscCall(ISDestroy(&is));
@@ -3056,7 +3056,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
   cdm = *dm;
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(CreateSplitLabels(cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -3239,7 +3239,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     if (user->solType != SOLZERO) PetscCall(DMSetNullSpaceConstructor(cdm, 1, CreatePressureNullSpace));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -3305,8 +3305,8 @@ static PetscErrorCode SNESConvergenceCorrectPressure(SNES snes, PetscInt it, Pet
     PetscCall(SNESGetSolution(snes, &u));
     PetscCall(SNESGetJacobian(snes, &J, NULL, NULL, NULL));
     PetscCall(MatGetNullSpace(J, &nullspace));
-    PetscCheck(user->solType == SOLZERO || nullspace, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "SNES Jacobian has no attached null space");
-    if (nullspace) PetscCall(CorrectDiscretePressure(dm, nullspace, u, user));
+    PetscCheck(user->solType == SOLZERO || nullspace != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "SNES Jacobian has no attached null space");
+    if (nullspace != NULL) PetscCall(CorrectDiscretePressure(dm, nullspace, u, user));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

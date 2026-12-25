@@ -41,8 +41,8 @@ PetscErrorCode PetscGatherNumberOfMessages(MPI_Comm comm, const PetscMPIInt ifla
   PetscCall(PetscMalloc2(size, &recv_buf, size, &iflags_localm));
 
   /* If iflags not provided, compute iflags from ilengths */
-  if (!iflags) {
-    PetscCheck(ilengths, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
+  if (iflags == NULL) {
+    PetscCheck(ilengths != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
     iflags_local = iflags_localm;
     for (i = 0; i < size; i++) {
       if (ilengths[i]) iflags_local[i] = 1;
@@ -147,8 +147,8 @@ PetscErrorCode PetscGatherNumberOfMessages_Private(MPI_Comm comm, const PetscMPI
   PetscCall(PetscMalloc2(size, &recv_buf, size, &iflags_localm));
 
   /* If iflags not provided, compute iflags from ilengths */
-  if (!iflags) {
-    PetscCheck(ilengths, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
+  if (iflags == NULL) {
+    PetscCheck(ilengths != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Either iflags or ilengths should be provided");
     iflags_local = iflags_localm;
     for (i = 0; i < size; i++) {
       if (ilengths[i]) iflags_local[i] = 1;

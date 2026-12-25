@@ -114,7 +114,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_PBJacobi_CUDA(PC pc, Mat diagVB)
   size = sizeof(PetscScalar) * jac->bs * jac->bs * jac->mbs;
 
   /* PBJacobi_CUDA is simple so that we use jac->spptr as if it is diag_d */
-  if (!jac->spptr) PetscCallCUDA(cudaMalloc(&jac->spptr, size));
+  if (jac->spptr == nullptr) PetscCallCUDA(cudaMalloc(&jac->spptr, size));
   PetscCallCUDA(cudaMemcpyAsync(jac->spptr, jac->diag, size, cudaMemcpyHostToDevice, *stream));
   // Complete the upload before setup can reuse the host array.
   PetscCall(PetscDeviceContextSynchronize(dctx));

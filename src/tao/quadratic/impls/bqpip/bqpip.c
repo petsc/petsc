@@ -205,8 +205,8 @@ static PetscErrorCode TaoSetup_BQPIP(Tao tao)
   PetscCall(VecGetSize(tao->solution, &qp->n));
 
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
 
   PetscCall(VecDuplicate(tao->solution, &qp->Work));
   PetscCall(VecDuplicate(tao->solution, &qp->XU));
@@ -266,8 +266,8 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
   PetscCall(TaoComputeVariableBounds(tao));
   PetscCall(VecSet(qp->XU, 1.0e20));
   PetscCall(VecSet(qp->XL, -1.0e20));
-  if (tao->XL) PetscCall(VecPointwiseMax(qp->XL, qp->XL, tao->XL));
-  if (tao->XU) PetscCall(VecPointwiseMin(qp->XU, qp->XU, tao->XU));
+  if (tao->XL != NULL) PetscCall(VecPointwiseMax(qp->XL, qp->XL, tao->XL));
+  if (tao->XU != NULL) PetscCall(VecPointwiseMin(qp->XU, qp->XU, tao->XU));
   PetscCall(VecMedian(qp->XL, tao->solution, qp->XU, tao->solution));
 
   /* Evaluate gradient and Hessian at zero to get the correct values

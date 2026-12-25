@@ -94,7 +94,7 @@ int main(int argc, char *argv[])
 
   // Get Attached EGADS model
   PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-  if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
+  if (modelObj == NULL) PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
 
   // Get attached EGADS model (pointer)
   PetscCall(PetscContainerGetPointer(modelObj, &model));

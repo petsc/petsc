@@ -38,7 +38,7 @@ static PetscErrorCode KSPSolve_GCR_cycle(KSP ksp)
   for (k = 0; k < restart; k++) {
     v = ctx->VV[k];
     s = ctx->SS[k];
-    if (ctx->modifypc) PetscCall((*ctx->modifypc)(ksp, ksp->its, k, ksp->rnorm, ctx->modifypc_ctx));
+    if (ctx->modifypc != NULL) PetscCall((*ctx->modifypc)(ksp, ksp->its, k, ksp->rnorm, ctx->modifypc_ctx));
 
     PetscCall(KSP_PCApply(ksp, r, s));    /* s = B^{-1} r */
     PetscCall(KSP_MatMult(ksp, A, s, v)); /* v = A s */
@@ -154,7 +154,7 @@ static PetscErrorCode KSPReset_GCR(KSP ksp)
   PetscCall(VecDestroy(&ctx->R));
   PetscCall(VecDestroyVecs(ctx->restart, &ctx->VV));
   PetscCall(VecDestroyVecs(ctx->restart, &ctx->SS));
-  if (ctx->modifypc_destroy) PetscCall((*ctx->modifypc_destroy)(&ctx->modifypc_ctx));
+  if (ctx->modifypc_destroy != NULL) PetscCall((*ctx->modifypc_destroy)(&ctx->modifypc_ctx));
   PetscCall(PetscFree(ctx->val));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -273,10 +273,10 @@ static PetscErrorCode KSPBuildResidual_GCR(KSP ksp, Vec t, Vec v, Vec *V)
 
   PetscFunctionBegin;
   ctx = (KSP_GCR *)ksp->data;
-  if (v) {
+  if (v != NULL) {
     PetscCall(VecCopy(ctx->R, v));
-    if (V) *V = v;
-  } else if (V) {
+    if (V != NULL) *V = v;
+  } else if (V != NULL) {
     *V = ctx->R;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

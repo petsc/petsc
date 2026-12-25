@@ -81,14 +81,14 @@ static PetscErrorCode deletemouselist_Win32(WindowNode deletelist)
   /* Called upon window close. Frees memory of linked list of stored mouse commands */
   MouseNode node;
 
-  while (deletelist->MouseListHead) {
+  while (deletelist->MouseListHead != NULL) {
     node = deletelist->MouseListHead;
-    if (deletelist->MouseListHead->mnext) deletelist->MouseListHead = deletelist->MouseListHead->mnext;
+    if (deletelist->MouseListHead->mnext != NULL) deletelist->MouseListHead = deletelist->MouseListHead->mnext;
     PetscFree(node);
   }
   deletelist->MouseListHead = deletelist->MouseListTail = NULL;
-  if (deletelist->wprev) deletelist->wprev->wnext = deletelist->wnext;
-  if (deletelist->wnext) deletelist->wnext->wprev = deletelist->wprev;
+  if (deletelist->wprev != NULL) deletelist->wprev->wnext = deletelist->wnext;
+  if (deletelist->wnext != NULL) deletelist->wnext->wprev = deletelist->wprev;
   PetscFree(deletelist);
   return PETSC_SUCCESS;
 }
@@ -104,7 +104,7 @@ static PetscErrorCode PetscDrawGetMouseButton_Win32(PetscDraw draw, PetscDrawBut
   WaitForSingleObject(g_hWindowListMutex, INFINITE);
   /* Look for the node that matches the window you are using */
   current = WindowListHead;
-  while (current) {
+  while (current != NULL) {
     if (current->hWnd == windraw->hWnd) {
       current->IsGetMouseOn = TRUE;
       break;
@@ -112,7 +112,7 @@ static PetscErrorCode PetscDrawGetMouseButton_Win32(PetscDraw draw, PetscDrawBut
   }
   /* If no actions have occurred, wait for one */
   node = current->MouseListHead;
-  if (!node) {
+  if (node == NULL) {
     ReleaseMutex(g_hWindowListMutex);
     WaitForSingleObject(current->event, INFINITE);
     WaitForSingleObject(g_hWindowListMutex, INFINITE);
@@ -122,11 +122,11 @@ static PetscErrorCode PetscDrawGetMouseButton_Win32(PetscDraw draw, PetscDrawBut
   *x_user = current->MouseListHead->user.x;
   *y_user = current->MouseListHead->user.y;
   /* optional arguments */
-  if (x_phys) *x_phys = current->MouseListHead->phys.x;
-  if (y_phys) *y_phys = current->MouseListHead->phys.y;
+  if (x_phys != NULL) *x_phys = current->MouseListHead->phys.x;
+  if (y_phys != NULL) *y_phys = current->MouseListHead->phys.y;
   /* remove set of information from sub linked-list, delete the node */
   current->MouseListHead = current->MouseListHead->mnext;
-  if (!current->MouseListHead) {
+  if (current->MouseListHead == NULL) {
     ResetEvent(current->event);
     current->MouseListTail = NULL;
   }
@@ -409,8 +409,8 @@ static PetscErrorCode PetscDrawStringGetSize_Win32(PetscDraw draw, PetscReal *wi
   double           scaleY  = (draw->coor_yr - draw->coor_yl) / (draw->h) * (draw->port_yr - draw->port_yl);
 
   PetscFunctionBegin;
-  if (height) *height = (double)windraw->stringheight * scaleY;
-  if (width) *width = (double)windraw->stringwidth * scaleX;
+  if (height != NULL) *height = (double)windraw->stringheight * scaleY;
+  if (width != NULL) *width = (double)windraw->stringwidth * scaleX;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -549,7 +549,7 @@ static void MessageLoopThread_Win32(PetscDraw draw)
 
   hWnd = CreateWindowEx(0, classname, NULL, WS_OVERLAPPEDWINDOW, draw->x, draw->y, draw->w, draw->h, NULL, NULL, hInst, NULL);
 
-  if (!hWnd) {
+  if (hWnd == NULL) {
     lpMsgBuf = (LPVOID) "Window Not Successfully Created";
     MessageBox(NULL, (LPCTSTR)lpMsgBuf, "Error", MB_OK | MB_ICONINFORMATION);
     LocalFree(lpMsgBuf);
@@ -597,7 +597,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawCreate_Win32(PetscDraw draw)
   draw->data = windraw;
 
   /* the following is temporary fix for initializing a global datastructure */
-  if (!g_hWindowListMutex) g_hWindowListMutex = CreateMutex(NULL, FALSE, NULL);
+  if (g_hWindowListMutex == NULL) g_hWindowListMutex = CreateMutex(NULL, FALSE, NULL);
   draw->ops[0] = DvOps;
 
   windraw->hReadyEvent = CreateEvent(NULL, TRUE, FALSE, NULL);
@@ -614,7 +614,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawCreate_Win32(PetscDraw draw)
   newnode->wnext         = WindowListHead;
   newnode->wprev         = NULL;
   newnode->hWnd          = windraw->hWnd;
-  if (WindowListHead) WindowListHead->wprev = newnode;
+  if (WindowListHead != NULL) WindowListHead->wprev = newnode;
   WindowListHead = newnode;
   windraw->hdc   = GetDC(windraw->hWnd);
 
@@ -693,7 +693,7 @@ static void OnPaint_Win32(HWND hWnd)
   current = WindowListHead;
   hdc     = BeginPaint(hWnd, &ps);
 
-  while (current) {
+  while (current != NULL) {
     if (current->hWnd == hWnd) {
       /* flushes primary buffer to window */
       BitBlt(hdc, 0, 0, GetDeviceCaps(hdc, HORZRES), GetDeviceCaps(hdc, VERTRES), current->Buffer, 0, 0, SRCCOPY);
@@ -722,7 +722,7 @@ static PetscErrorCode MouseRecord_Win32(HWND hWnd, PetscDrawButton button)
   current = WindowListHead;
   if (current->IsGetMouseOn == TRUE) {
     SetEvent(current->event);
-    while (current) {
+    while (current != NULL) {
       if (current->hWnd == hWnd) {
         PetscCall(PetscNew(&newnode));
         newnode->Button = button;
@@ -732,7 +732,7 @@ static PetscErrorCode MouseRecord_Win32(HWND hWnd, PetscDrawButton button)
         ScreenToClient(hWnd, &mousepos);
         newnode->phys.x = mousepos.x;
         newnode->phys.y = mousepos.y;
-        if (!current->MouseListTail) {
+        if (current->MouseListTail == NULL) {
           current->MouseListHead = newnode;
           current->MouseListTail = newnode;
         } else {
@@ -760,11 +760,11 @@ static void OnDestroy_Win32(HWND hWnd)
   current = WindowListHead;
 
   SetEvent(current->event);
-  while (current) {
+  while (current != NULL) {
     if (current->hWnd == hWnd) {
-      if (current->wprev) current->wprev->wnext = current->wnext;
+      if (current->wprev != NULL) current->wprev->wnext = current->wnext;
       else WindowListHead = current->wnext;
-      if (current->MouseListHead) deletemouselist_Win32(current);
+      if (current->MouseListHead != NULL) deletemouselist_Win32(current);
       else PetscFree(current);
       break;
     }

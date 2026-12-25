@@ -29,7 +29,7 @@ static PetscErrorCode SNESReset_Multiblock(SNES snes)
   BlockDesc        blocks = mb->blocks, next;
 
   PetscFunctionBegin;
-  while (blocks) {
+  while (blocks != NULL) {
     PetscCall(SNESReset(blocks->snes));
 #if 0
     PetscCall(VecDestroy(&blocks->x));
@@ -57,7 +57,7 @@ static PetscErrorCode SNESDestroy_Multiblock(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESReset_Multiblock(snes));
-  while (blocks) {
+  while (blocks != NULL) {
     next = blocks->next;
     PetscCall(SNESDestroy(&blocks->snes));
     PetscCall(PetscFree(blocks->name));
@@ -106,8 +106,8 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
   PetscInt         i;
 
   PetscFunctionBegin;
-  if (!blocks) {
-    if (snes->dm) {
+  if (blocks == NULL) {
+    if (snes->dm != NULL) {
       PetscBool dmcomposite;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)snes->dm, DMCOMPOSITE, &dmcomposite));
@@ -132,7 +132,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
       PetscBool stokes = PETSC_FALSE;
 
       if (mb->bs <= 0) {
-        if (snes->jacobian_pre) PetscCall(MatGetBlockSize(snes->jacobian_pre, &mb->bs));
+        if (snes->jacobian_pre != NULL) PetscCall(MatGetBlockSize(snes->jacobian_pre, &mb->bs));
         else mb->bs = 1;
       }
 
@@ -172,7 +172,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
     IS       is2;
     PetscInt nmin, nmax;
 
-    PetscCheck(blocks->is, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least two sets of fields to SNES multiblock");
+    PetscCheck(blocks->is != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must provide at least two sets of fields to SNES multiblock");
     PetscCall(MatGetOwnershipRange(snes->jacobian_pre, &nmin, &nmax));
     PetscCall(ISComplement(blocks->is, nmin, nmax, &is2));
     PetscCall(SNESMultiblockSetIS(snes, "1", is2));
@@ -206,7 +206,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
     for (i = 0; i < numBlocks; ++i) {
       if (mb->defaultblocks == PETSC_TRUE) {
         PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + i, numBlocks, &blocks->is));
-      } else if (!blocks->is) {
+      } else if (blocks->is == NULL) {
         if (blocks->nfields > 1) {
           PetscInt *ii, j, k, nfields = blocks->nfields, *fields = blocks->fields;
 
@@ -228,7 +228,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
 #if 0
   /* Create matrices */
   ilink = jac->head;
-  if (!jac->pmat) {
+  if (jac->pmat == NULL) {
     PetscCall(PetscMalloc1(nsplit,&jac->pmat));
     for (i=0; i<nsplit; i++) {
       PetscCall(MatCreateSubMatrix(pc->pmat,ilink->is,ilink->is,MAT_INITIAL_MATRIX,&jac->pmat[i]));
@@ -242,7 +242,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
   }
   if (jac->realdiagonal) {
     ilink = jac->head;
-    if (!jac->mat) {
+    if (jac->mat == NULL) {
       PetscCall(PetscMalloc1(nsplit,&jac->mat));
       for (i=0; i<nsplit; i++) {
         PetscCall(MatCreateSubMatrix(pc->mat,ilink->is,ilink->is,MAT_INITIAL_MATRIX,&jac->mat[i]));
@@ -250,7 +250,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
       }
     } else {
       for (i=0; i<nsplit; i++) {
-        if (jac->mat[i]) PetscCall(MatCreateSubMatrix(pc->mat,ilink->is,ilink->is,MAT_REUSE_MATRIX,&jac->mat[i]));
+        if (jac->mat[i] != NULL) PetscCall(MatCreateSubMatrix(pc->mat,ilink->is,ilink->is,MAT_REUSE_MATRIX,&jac->mat[i]));
         ilink = ilink->next;
       }
     }
@@ -261,7 +261,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
   if (jac->type != PC_COMPOSITE_ADDITIVE  && jac->type != PC_COMPOSITE_SCHUR) {
     /* extract the rows of the matrix associated with each field: used for efficient computation of residual inside algorithm */
     ilink = jac->head;
-    if (!jac->Afield) {
+    if (jac->Afield == NULL) {
       PetscCall(PetscMalloc1(nsplit,&jac->Afield));
       for (i=0; i<nsplit; i++) {
         PetscCall(MatCreateSubMatrix(pc->mat,ilink->is,NULL,MAT_INITIAL_MATRIX,&jac->Afield[i]));
@@ -286,7 +286,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
     PetscCall(MatGetOwnershipRangeColumn(pc->mat,&rstart,&rend));
 
     /* need to handle case when one is resetting up the preconditioner */
-    if (jac->schur) {
+    if (jac->schur != NULL) {
       ilink = jac->head;
       PetscCall(ISComplement(ilink->is,rstart,rend,&ccis));
       PetscCall(MatCreateSubMatrix(pc->mat,ilink->is,ccis,MAT_REUSE_MATRIX,&jac->B));
@@ -316,7 +316,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
       /* set tabbing and options prefix of KSP inside the MatSchur */
       PetscCall(MatSchurComplementGetKSP(jac->schur,&ksp));
       PetscCall(PetscObjectIncrementTabLevel((PetscObject)ksp,(PetscObject)pc,2));
-      PetscCall(PetscSNPrintf(schurprefix,sizeof(schurprefix),"%sfieldsplit_%s_",((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "",jac->head->splitname));
+      PetscCall(PetscSNPrintf(schurprefix,sizeof(schurprefix),"%sfieldsplit_%s_",((PetscObject)pc)->prefix != NULL ? ((PetscObject)pc)->prefix : "",jac->head->splitname));
       PetscCall(KSPSetOptionsPrefix(ksp,schurprefix));
       PetscCall(MatSetFromOptions(jac->schur));
 
@@ -329,7 +329,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
         PetscCall(PCSetType(pc,PCNONE));
         /* Note: This is bad if there exist preconditioners for MATSCHURCOMPLEMENT */
       }
-      PetscCall(PetscSNPrintf(schurprefix,sizeof(schurprefix),"%sfieldsplit_%s_",((PetscObject)pc)->prefix ? ((PetscObject)pc)->prefix : "",ilink->splitname));
+      PetscCall(PetscSNPrintf(schurprefix,sizeof(schurprefix),"%sfieldsplit_%s_",((PetscObject)pc)->prefix != NULL ? ((PetscObject)pc)->prefix : "",ilink->splitname));
       PetscCall(KSPSetOptionsPrefix(jac->kspschur,schurprefix));
       /* really want setfromoptions called in PCSetFromOptions_FieldSplit(), but it is not ready yet */
       PetscCall(KSPSetFromOptions(jac->kspschur));
@@ -347,7 +347,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
     /* Set up the individual SNESs */
     blocks = mb->blocks;
     i      = 0;
-    while (blocks) {
+    while (blocks != NULL) {
       /*TODO: Set these correctly */
       /* PetscCall(SNESSetFunction(blocks->snes, blocks->x, func)); */
       /* PetscCall(SNESSetJacobian(blocks->snes, blocks->x, jac)); */
@@ -361,12 +361,12 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
   }
 
   /* Compute scatter contexts needed by multiplicative versions and non-default splits */
-  if (!mb->blocks->sctx) {
+  if (mb->blocks->sctx == NULL) {
     Vec xtmp;
 
     blocks = mb->blocks;
     PetscCall(MatCreateVecs(snes->jacobian_pre, &xtmp, NULL));
-    while (blocks) {
+    while (blocks != NULL) {
       PetscCall(VecScatterCreate(xtmp, blocks->is, blocks->x, NULL, &blocks->sctx));
       blocks = blocks->next;
     }
@@ -418,8 +418,8 @@ static PetscErrorCode SNESView_Multiblock(SNES snes, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Multiblock with %s composition: total blocks = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[mb->type], mb->numBlocks, mb->bs));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Solver info for each split is in the following SNES objects:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    while (blocks) {
-      if (blocks->fields) {
+    while (blocks != NULL) {
+      if (blocks->fields != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Block %s Fields ", blocks->name));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
         for (PetscInt j = 0; j < blocks->nfields; ++j) {
@@ -447,7 +447,7 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
   PetscInt         maxits;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   snes->reason = SNES_CONVERGED_ITERATING;
 
@@ -489,13 +489,13 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
       if (mb->defaultblocks == PETSC_TRUE) {
         /*TODO: Make an array of Vecs for this */
         /* PetscCall(VecStrideGatherAll(X, mb->x, INSERT_VALUES)); */
-        while (blocks) {
+        while (blocks != NULL) {
           PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
           blocks = blocks->next;
         }
         /* PetscCall(VecStrideScatterAll(mb->x, X, INSERT_VALUES)); */
       } else {
-        while (blocks) {
+        while (blocks != NULL) {
           PetscCall(VecScatterBegin(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
           PetscCall(VecScatterEnd(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
           PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
@@ -545,7 +545,7 @@ static PetscErrorCode SNESMultiblockSetFields_Default(SNES snes, const char name
     PetscCheck(fields[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative field %" PetscInt_FMT " requested", fields[i]);
   }
   PetscCall(PetscNew(&newblock));
-  if (name) {
+  if (name != NULL) {
     PetscCall(PetscStrallocpy(name, &newblock->name));
   } else {
     PetscInt len = floor(log10(mb->numBlocks)) + 1;
@@ -563,14 +563,14 @@ static PetscErrorCode SNESMultiblockSetFields_Default(SNES snes, const char name
   PetscCall(SNESCreate(PetscObjectComm((PetscObject)snes), &newblock->snes));
   PetscCall(PetscObjectIncrementTabLevel((PetscObject)newblock->snes, (PetscObject)snes, 1));
   PetscCall(SNESSetType(newblock->snes, SNESNRICHARDSON));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%smultiblock_%s_", ((PetscObject)snes)->prefix ? ((PetscObject)snes)->prefix : "", newblock->name));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%smultiblock_%s_", ((PetscObject)snes)->prefix != NULL ? ((PetscObject)snes)->prefix : "", newblock->name));
   PetscCall(SNESSetOptionsPrefix(newblock->snes, prefix));
 
-  if (!next) {
+  if (next == NULL) {
     mb->blocks         = newblock;
     newblock->previous = NULL;
   } else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next         = newblock;
     newblock->previous = next;
   }
@@ -590,7 +590,7 @@ static PetscErrorCode SNESMultiblockSetIS_Default(SNES snes, const char name[], 
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&newblock));
-  if (name) {
+  if (name != NULL) {
     PetscCall(PetscStrallocpy(name, &newblock->name));
   } else {
     PetscInt len = floor(log10(mb->numBlocks)) + 1;
@@ -607,14 +607,14 @@ static PetscErrorCode SNESMultiblockSetIS_Default(SNES snes, const char name[], 
   PetscCall(SNESCreate(PetscObjectComm((PetscObject)snes), &newblock->snes));
   PetscCall(PetscObjectIncrementTabLevel((PetscObject)newblock->snes, (PetscObject)snes, 1));
   PetscCall(SNESSetType(newblock->snes, SNESNRICHARDSON));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%smultiblock_%s_", ((PetscObject)snes)->prefix ? ((PetscObject)snes)->prefix : "", newblock->name));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%smultiblock_%s_", ((PetscObject)snes)->prefix != NULL ? ((PetscObject)snes)->prefix : "", newblock->name));
   PetscCall(SNESSetOptionsPrefix(newblock->snes, prefix));
 
-  if (!next) {
+  if (next == NULL) {
     mb->blocks         = newblock;
     newblock->previous = NULL;
   } else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next         = newblock;
     newblock->previous = next;
   }
@@ -641,13 +641,13 @@ static PetscErrorCode SNESMultiblockGetSubSNES_Default(SNES snes, PetscInt *n, S
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(mb->numBlocks, subsnes));
-  while (blocks) {
+  while (blocks != NULL) {
     (*subsnes)[cnt++] = blocks->snes;
     blocks            = blocks->next;
   }
   PetscCheck(cnt == mb->numBlocks, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Corrupt SNESMULTIBLOCK object: number of blocks in linked list %" PetscInt_FMT " does not match number in object %" PetscInt_FMT, cnt, mb->numBlocks);
 
-  if (n) *n = mb->numBlocks;
+  if (n != NULL) *n = mb->numBlocks;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -821,7 +821,7 @@ PetscErrorCode SNESMultiblockGetSubSNES(SNES snes, PetscInt *n, SNES *subsnes[])
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (n) PetscAssertPointer(n, 2);
+  if (n != NULL) PetscAssertPointer(n, 2);
   PetscUseMethod(snes, "SNESMultiblockGetSubSNES_C", (SNES, PetscInt *, SNES **), (snes, n, subsnes));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -67,7 +67,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
 
   /* has ghost nodes for !strict and uses local indexing (yuck) */
   PetscCall(PetscCDCreate(strict_aggs == PETSC_TRUE ? nloc : num_fine_ghosts + nloc, &agg_lists));
-  if (a_locals_llist) *a_locals_llist = agg_lists;
+  if (a_locals_llist != NULL) *a_locals_llist = agg_lists;
 
   /* need an inverse map - locals */
   for (kk = 0; kk < nloc; kk++) {
@@ -77,7 +77,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
     lid_state[kk] = MIS_NOT_DONE;
   }
   /* set index into cmpressed row 'lid_cprowID' */
-  if (matB) {
+  if (matB != NULL) {
     for (ix = 0; ix < matB->compressedrow.nrows; ix++) {
       lid = matB->compressedrow.rindex[ix];
       if (lid >= 0) lid_cprowID[lid] = ix;
@@ -208,7 +208,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   PetscCall(PetscInfo(info_is, "\t removed %" PetscInt_FMT " of %" PetscInt_FMT " vertices.  %" PetscInt_FMT " selected.\n", nremoved, nloc, nselected));
 
   /* tell adj who my lid_parent_gid vertices belong to - fill in agg_lists selected ghost lists */
-  if (strict_aggs == PETSC_TRUE && matB) {
+  if (strict_aggs == PETSC_TRUE && matB != NULL) {
     /* need to copy this to free buffer -- should do this globally */
     PetscCall(PetscMalloc2(num_fine_ghosts, &cpcol_sel_gid, num_fine_ghosts, &icpcol_gid));
     for (cpid = 0; cpid < num_fine_ghosts; cpid++) icpcol_gid[cpid] = cpcol_gid[cpid];
@@ -252,7 +252,7 @@ static PetscErrorCode MatCoarsenApply_MIS(MatCoarsen coarse)
   Mat mat = coarse->graph;
 
   PetscFunctionBegin;
-  if (!coarse->perm) {
+  if (coarse->perm == NULL) {
     IS       perm;
     PetscInt n, m;
     MPI_Comm comm;
@@ -279,21 +279,21 @@ static PetscErrorCode MatCoarsenView_MIS(MatCoarsen coarse, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (isascii == PETSC_TRUE && format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-    if (coarse->agg_lists) {
+    if (coarse->agg_lists != NULL) {
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  [%d] MIS aggregator\n", rank));
       if (!rank) {
         PetscCDIntNd *pos, *pos2;
         for (PetscInt kk = 0; kk < coarse->agg_lists->size; kk++) {
           PetscCall(PetscCDGetHeadPos(coarse->agg_lists, kk, &pos));
-          if ((pos2 = pos)) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "selected %" PetscInt_FMT ": ", kk));
-          while (pos) {
+          if ((pos2 = pos) != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "selected %" PetscInt_FMT ": ", kk));
+          while (pos != NULL) {
             PetscInt gid1;
             PetscCall(PetscCDIntNdGetID(pos, &gid1));
             PetscCall(PetscCDGetNextPos(coarse->agg_lists, kk, &pos));
             PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " ", gid1));
           }
-          if (pos2) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
+          if (pos2 != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
         }
       }
       PetscCall(PetscViewerFlush(viewer));

@@ -401,7 +401,7 @@ PetscErrorCode MatLMVMSetJ0(Mat B, Mat J0)
 
       PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0ksp, KSPPREONLY, &is_preonly));
       PetscCall(KSPGetPC(lmvm->J0ksp, &pc));
-      if (pc) {
+      if (pc != NULL) {
         PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCMAT, &is_pcmat));
         if (is_pcmat == PETSC_TRUE) {
           MatOperation matop;
@@ -792,7 +792,7 @@ PETSC_INTERN PetscErrorCode MatLMVMReset_Internal(Mat B, MatLMVMResetMode mode)
   if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(MatLMVMReset_Internal(lmvm->J0, mode));
-  if (lmvm->ops->reset) PetscCall((*lmvm->ops->reset)(B, mode));
+  if (lmvm->ops->reset != NULL) PetscCall((*lmvm->ops->reset)(B, mode));
   PetscCall(MatReset_LMVM(B, mode));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1050,8 +1050,8 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
   case LMBASIS_S:
   case LMBASIS_Y:
     *basis_p = lmvm->basis[type];
-    if (returned_type) *returned_type = type;
-    if (scale) *scale = 1.0;
+    if (returned_type != NULL) *returned_type = type;
+    if (scale != NULL) *scale = 1.0;
     break;
   case LMBASIS_B0S:
   case LMBASIS_H0Y:
@@ -1069,7 +1069,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
 
       *returned_type = type;
       *scale         = 1.0;
-      if (!lmvm->basis[type]) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(type) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lmvm->basis[type]));
+      if (lmvm->basis[type] == NULL) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(type) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lmvm->basis[type]));
       basis = lmvm->basis[type];
       PetscCall(MatLMVMUpdateOpVecs(B, orig_basis, basis, (type == LMBASIS_B0S) ? MatLMVMApplyJ0Fwd : MatLMVMApplyJ0Inv));
       *basis_p = basis;
@@ -1080,9 +1080,9 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
     MatLMVMBasisType op_basis_t = (type == LMBASIS_S_MINUS_H0Y) ? LMBASIS_H0Y : LMBASIS_B0S;
     LMBasis          op_basis, basis;
 
-    if (returned_type) *returned_type = type;
-    if (scale) *scale = 1.0;
-    if (!lmvm->basis[type]) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(type) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lmvm->basis[type]));
+    if (returned_type != NULL) *returned_type = type;
+    if (scale != NULL) *scale = 1.0;
+    if (lmvm->basis[type] == NULL) PetscCall(LMBasisCreate(MatLMVMBasisSizeOf(type) == LMBASIS_S ? lmvm->Xprev : lmvm->Fprev, lmvm->m, &lmvm->basis[type]));
     basis = lmvm->basis[type];
     PetscCall(MatLMVMGetUpdatedBasis(B, op_basis_t, &op_basis, &op_basis_t, &scale_));
     PetscCall(MatLMVMUpdateOpDiffVecs(B, lmvm->basis[MatLMVMBasisSizeOf(type)], scale_, op_basis, basis));
@@ -1321,10 +1321,10 @@ static PetscErrorCode MatLMVMProductsUpdate(Mat B, MatLMVMBasisType type_X, MatL
   PetscFunctionBegin;
   PetscCall(MatLMVMGetUpdatedBasis(B, type_X, &X, &true_type_X, &alpha_X));
   PetscCall(MatLMVMGetUpdatedBasis(B, type_Y, &Y, &true_type_Y, &alpha_Y));
-  if (!lmvm->products[block_type][true_type_X][true_type_Y]) PetscCall(MatLMVMCreateProducts(B, block_type, &lmvm->products[block_type][true_type_X][true_type_Y]));
+  if (lmvm->products[block_type][true_type_X][true_type_Y] == NULL) PetscCall(MatLMVMCreateProducts(B, block_type, &lmvm->products[block_type][true_type_X][true_type_Y]));
   PetscCall(LMProductsUpdate(lmvm->products[block_type][true_type_X][true_type_Y], X, Y));
   if (true_type_X == type_X && true_type_Y == type_Y) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!lmvm->products[block_type][type_X][type_Y]) PetscCall(MatLMVMCreateProducts(B, block_type, &lmvm->products[block_type][type_X][type_Y]));
+  if (lmvm->products[block_type][type_X][type_Y] == NULL) PetscCall(MatLMVMCreateProducts(B, block_type, &lmvm->products[block_type][type_X][type_Y]));
   G = lmvm->products[block_type][type_X][type_Y];
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   PetscCall(LMProductsPrepare(G, lmvm->J0, oldest, next));
@@ -1351,7 +1351,7 @@ PETSC_INTERN PetscErrorCode MatLMVMProductsInsertDiagonalValue(Mat B, MatLMVMBas
   LMProducts products;
 
   PetscFunctionBegin;
-  if (!lmvm->products[LMBLOCK_DIAGONAL][type_X][type_Y]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lmvm->products[LMBLOCK_DIAGONAL][type_X][type_Y]));
+  if (lmvm->products[LMBLOCK_DIAGONAL][type_X][type_Y] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lmvm->products[LMBLOCK_DIAGONAL][type_X][type_Y]));
   products = lmvm->products[LMBLOCK_DIAGONAL][type_X][type_Y];
   PetscCall(LMProductsInsertNextDiagonalValue(products, idx, v));
   PetscFunctionReturn(PETSC_SUCCESS);

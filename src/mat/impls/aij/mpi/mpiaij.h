@@ -241,7 +241,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
       (void)PetscLogFlops(2.0 * _pnz); \
     } \
     /* off-diagonal portion of A */ \
-    if (p_oth) { \
+    if (p_oth != NULL) { \
       _ai  = (ao)->i; \
       _anz = _ai[(i) + 1] - _ai[i]; \
       _aj  = PetscSafePointerPlusOffset((ao)->j, _ai[i]); \
@@ -286,7 +286,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, 
       (void)PetscLogFlops(2.0 * _pnz); \
     } \
     /* off-diagonal portion of A */ \
-    if (p_oth) { \
+    if (p_oth != NULL) { \
       _ai  = (ao)->i; \
       _anz = _ai[(i) + 1] - _ai[i]; \
       _aj  = PetscSafePointerPlusOffset((ao)->j, _ai[i]); \

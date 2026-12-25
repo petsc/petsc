@@ -6,7 +6,7 @@ PetscErrorCode SNESNGMRESGetAdditiveLineSearch_Private(SNES snes, SNESLineSearch
   SNES_NGMRES *ngmres = (SNES_NGMRES *)snes->data;
 
   PetscFunctionBegin;
-  if (!ngmres->additive_linesearch) {
+  if (ngmres->additive_linesearch == NULL) {
     const char *optionsprefix;
     PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
     PetscCall(SNESLineSearchCreate(PetscObjectComm((PetscObject)snes), &ngmres->additive_linesearch));
@@ -130,7 +130,7 @@ PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, 
   PetscCall(VecWAXPY(Y, -1.0, X, XA));
   PetscCall(SNESLineSearchPostCheck(snes->linesearch, X, Y, XA, &changed_y, &changed_w));
   if (ngmres->approxfunc == PETSC_FALSE) {
-    if (snes->npc && snes->npcside == PC_LEFT) PetscCall(SNESApplyNPC(snes, XA, NULL, FA));
+    if (snes->npc != NULL && snes->npcside == PC_LEFT) PetscCall(SNESApplyNPC(snes, XA, NULL, FA));
     else PetscCall(SNESComputeFunction(snes, XA, FA));
   } else {
     PetscCall(VecAXPBY(FA, 1.0 - alph_total, 0.0, FM));
@@ -146,36 +146,36 @@ PetscErrorCode SNESNGMRESNorms_Private(SNES snes, PetscInt l, Vec X, Vec F, Vec 
   Vec         *Xwindow = ngmres->Xwindow;
 
   PetscFunctionBegin;
-  if (xMnorm) PetscCall(VecNormBegin(XM, NORM_2, xMnorm));
-  if (fMnorm) PetscCall(VecNormBegin(FM, NORM_2, fMnorm));
-  if (yMnorm) {
+  if (xMnorm != NULL) PetscCall(VecNormBegin(XM, NORM_2, xMnorm));
+  if (fMnorm != NULL) PetscCall(VecNormBegin(FM, NORM_2, fMnorm));
+  if (yMnorm != NULL) {
     PetscCall(VecWAXPY(D, -1.0, XM, X));
     PetscCall(VecNormBegin(D, NORM_2, yMnorm));
   }
-  if (xAnorm) PetscCall(VecNormBegin(XA, NORM_2, xAnorm));
-  if (fAnorm) PetscCall(VecNormBegin(FA, NORM_2, fAnorm));
-  if (yAnorm) {
+  if (xAnorm != NULL) PetscCall(VecNormBegin(XA, NORM_2, xAnorm));
+  if (fAnorm != NULL) PetscCall(VecNormBegin(FA, NORM_2, fAnorm));
+  if (yAnorm != NULL) {
     PetscCall(VecWAXPY(D, -1.0, XA, X));
     PetscCall(VecNormBegin(D, NORM_2, yAnorm));
   }
-  if (dnorm) {
+  if (dnorm != NULL) {
     PetscCall(VecWAXPY(D, -1.0, XM, XA));
     PetscCall(VecNormBegin(D, NORM_2, dnorm));
   }
-  if (dminnorm) {
+  if (dminnorm != NULL) {
     for (PetscInt i = 0; i < l; i++) {
       PetscCall(VecWAXPY(D, -1.0, XA, Xwindow[i]));
       PetscCall(VecNormBegin(D, NORM_2, &ngmres->xnorms[i]));
     }
   }
-  if (xMnorm) PetscCall(VecNormEnd(XM, NORM_2, xMnorm));
-  if (fMnorm) PetscCall(VecNormEnd(FM, NORM_2, fMnorm));
-  if (yMnorm) PetscCall(VecNormEnd(D, NORM_2, yMnorm));
-  if (xAnorm) PetscCall(VecNormEnd(XA, NORM_2, xAnorm));
-  if (fAnorm) PetscCall(VecNormEnd(FA, NORM_2, fAnorm));
-  if (yAnorm) PetscCall(VecNormEnd(D, NORM_2, yAnorm));
-  if (dnorm) PetscCall(VecNormEnd(D, NORM_2, dnorm));
-  if (dminnorm) {
+  if (xMnorm != NULL) PetscCall(VecNormEnd(XM, NORM_2, xMnorm));
+  if (fMnorm != NULL) PetscCall(VecNormEnd(FM, NORM_2, fMnorm));
+  if (yMnorm != NULL) PetscCall(VecNormEnd(D, NORM_2, yMnorm));
+  if (xAnorm != NULL) PetscCall(VecNormEnd(XA, NORM_2, xAnorm));
+  if (fAnorm != NULL) PetscCall(VecNormEnd(FA, NORM_2, fAnorm));
+  if (yAnorm != NULL) PetscCall(VecNormEnd(D, NORM_2, yAnorm));
+  if (dnorm != NULL) PetscCall(VecNormEnd(D, NORM_2, dnorm));
+  if (dminnorm != NULL) {
     for (PetscInt i = 0; i < l; i++) {
       PetscCall(VecNormEnd(D, NORM_2, &ngmres->xnorms[i]));
       dcurnorm = ngmres->xnorms[i];
@@ -195,7 +195,7 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
   PetscFunctionBegin;
   if (ngmres->select_type == SNES_NGMRES_SELECT_LINESEARCH) {
     /* X = X + \lambda(XA - X) */
-    if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
+    if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
     /* Test if is XA - XM is a descent direction: we want < F(XM), XA - XM > not positive
        If positive, GMRES will be restarted see https://epubs.siam.org/doi/pdf/10.1137/110835530 */
     PetscCall(VecCopy(FM, F));
@@ -231,12 +231,12 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
       }
       PetscCall(SNESLineSearchGetNorms(ngmres->additive_linesearch, xnorm, fnorm, ynorm));
     }
-    if (ngmres->monitor) {
+    if (ngmres->monitor != NULL) {
       PetscReal        objT = *fnorm;
       SNESObjectiveFn *objective;
 
       PetscCall(SNESGetObjective(snes, &objective, NULL));
-      if (objective) PetscCall(SNESComputeObjective(snes, X, &objT));
+      if (objective != NULL) PetscCall(SNESComputeObjective(snes, X, &objT));
       PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "Additive solution: objective = %e\n", (double)objT));
     }
   } else if (ngmres->select_type == SNES_NGMRES_SELECT_DIFFERENCE) {
@@ -247,7 +247,7 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
     selectA = (PetscBool)(/* A */ (objA < ngmres->gammaA * objmin) && /* B */ (ngmres->epsilonB * dnorm < dminnorm || objA < ngmres->deltaB * objmin));
 
     if (selectA == PETSC_TRUE) {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "picked X_A, obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "picked X_A, obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
       /* copy it over */
       *xnorm = xAnorm;
       *fnorm = fAnorm;
@@ -255,7 +255,7 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
       PetscCall(VecCopy(FA, F));
       PetscCall(VecCopy(XA, X));
     } else {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "picked X_M, obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "picked X_M, obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
       *xnorm = xMnorm;
       *fnorm = fMnorm;
       *ynorm = yMnorm;
@@ -281,24 +281,24 @@ PetscErrorCode SNESNGMRESSelectRestart_Private(SNES snes, PetscInt l, PetscReal 
   *selectRestart = PETSC_FALSE;
   if (ngmres->select_type == SNES_NGMRES_SELECT_LINESEARCH) {
     if (ngmres->descent_ls_test < 0) { /* XA - XM is not a descent direction */
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "ascent restart: %e > 0\n", (double)-ngmres->descent_ls_test));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "ascent restart: %e > 0\n", (double)-ngmres->descent_ls_test));
       *selectRestart = PETSC_TRUE;
     }
   } else if (ngmres->select_type == SNES_NGMRES_SELECT_DIFFERENCE) {
     /* difference stagnation restart */
     if (ngmres->epsilonB * dnorm > dminnorm && objA > ngmres->deltaB * objmin && l > 0) {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "difference restart: %e > %e\n", (double)(ngmres->epsilonB * dnorm), (double)dminnorm));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "difference restart: %e > %e\n", (double)(ngmres->epsilonB * dnorm), (double)dminnorm));
       *selectRestart = PETSC_TRUE;
     }
     /* residual stagnation restart */
     if (objA > ngmres->gammaC * objmin) {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "residual restart: %e > %e\n", (double)objA, (double)(ngmres->gammaC * objmin)));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "residual restart: %e > %e\n", (double)objA, (double)(ngmres->gammaC * objmin)));
       *selectRestart = PETSC_TRUE;
     }
 
     /* F_M stagnation restart */
     if (ngmres->restart_fm_rise == PETSC_TRUE && objM > obj) {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "F_M rise restart: %e > %e\n", (double)objM, (double)obj));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "F_M rise restart: %e > %e\n", (double)objM, (double)obj));
       *selectRestart = PETSC_TRUE;
     }
   }

@@ -134,18 +134,18 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   }
 
   /* Calculate vertex weights */
-  if (vertSection) {
+  if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
     for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
   }
   // Weight edges
-  if (edgeSection) {
+  if (edgeSection != NULL) {
     PetscCall(PetscMalloc1(xadj[nvtxs], &adjwgt));
     for (PetscInt e = 0; e < xadj[nvtxs]; ++e) PetscCall(PetscSectionGetDof(edgeSection, e, &adjwgt[e]));
   }
 
   /* Calculate partition weights */
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscInt sumw;
 
     PetscCall(PetscCalloc1(nparts, &tpwgts));

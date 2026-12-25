@@ -168,7 +168,7 @@ static void ConstructQ12D_GNx(PetscScalar GNi[][NODES_PER_EL], PetscScalar GNx[]
     GNx[1][i] = GNi[0][i] * iJ10 + GNi[1][i] * iJ11;
   }
 
-  if (det_J) *det_J = J;
+  if (det_J != NULL) *det_J = J;
 }
 
 static void ConstructGaussQuadrature(PetscInt *ngp, PetscScalar gp_xi[][2], PetscScalar gp_weight[])
@@ -324,7 +324,7 @@ static PetscErrorCode DMDACoordViewGnuplot2d(DM da, const char prefix[])
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### Element geometry for processor %1.4d ### \n", rank));
 
@@ -363,7 +363,7 @@ static PetscErrorCode DMDAViewGnuplot2d(DM da, Vec fields, const char comment[],
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### %s (processor %1.4d) ### \n", comment, rank));
   PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &n_dofs, NULL, NULL, NULL, NULL, NULL));
@@ -425,7 +425,7 @@ static PetscErrorCode DMDAViewCoefficientsGnuplot2d(DM da, Vec fields, const cha
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscSNPrintf(fname, sizeof(fname), "%s-p%1.4d.dat", prefix, rank));
   PetscCall(PetscFOpen(PETSC_COMM_SELF, fname, "w", &fp));
-  PetscCheck(fp, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
+  PetscCheck(fp != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot open file");
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "### %s (processor %1.4d) ### \n", comment, rank));
   PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &n_dofs, NULL, NULL, NULL, NULL, NULL));
@@ -1667,12 +1667,12 @@ static PetscErrorCode BCApplyZero_EAST(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if ((si + nx) == (M)) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1725,13 +1725,13 @@ static PetscErrorCode BCApplyZero_WEST(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if (si == 0) nbcs = ny;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
 
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1784,12 +1784,12 @@ static PetscErrorCode BCApplyZero_NORTH(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if ((sj + ny) == (N)) nbcs = nx;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));
@@ -1842,12 +1842,12 @@ static PetscErrorCode BCApplyZero_SOUTH(DM da, PetscInt d_idx, Mat A, Vec b)
   nbcs = 0;
   if (sj == 0) nbcs = nx;
 
-  if (b) {
+  if (b != NULL) {
     PetscCall(VecSetValues(b, nbcs, bc_global_ids, bc_vals, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(b));
     PetscCall(VecAssemblyEnd(b));
   }
-  if (A) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
+  if (A != NULL) PetscCall(MatZeroRowsColumns(A, nbcs, bc_global_ids, 1.0, NULL, NULL));
 
   PetscCall(PetscFree(bc_vals));
   PetscCall(PetscFree(bc_global_ids));

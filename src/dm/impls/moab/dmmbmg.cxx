@@ -39,7 +39,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!ldegrees) {
+  if (ldegrees == nullptr) {
     PetscCall(PetscMalloc1(nlevels, &pdegrees));
     for (ilevel = 0; ilevel < nlevels; ilevel++) pdegrees[ilevel] = 2; /* default = Degree 2 refinement */
   } else pdegrees = ldegrees;
@@ -77,7 +77,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
   }
 
   hsets.clear();
-  if (!ldegrees) PetscCall(PetscFree(pdegrees));
+  if (ldegrees == nullptr) PetscCall(PetscFree(pdegrees));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -360,7 +360,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
       }
     }
   }
-  if (vec) *vec = NULL; // TODO: <-- is it safe/appropriate?
+  if (vec != nullptr) *vec = NULL; // TODO: <-- is it safe/appropriate?
   PetscCall(MatAssemblyBegin(*interpl, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*interpl, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);

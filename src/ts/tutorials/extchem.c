@@ -169,7 +169,7 @@ int main(int argc, char **argv)
   PetscCall(VecAssemblyEnd(lambda));
 
   PetscCall(TSGetTrajectory(ts, &tj));
-  if (tj) {
+  if (tj != NULL) {
     PetscCall(TSTrajectorySetVariableNames(tj, (const char *const *)user.snames));
     PetscCall(TSTrajectorySetTransform(tj, (PetscErrorCode (*)(void *, Vec, Vec *))MassFractionToMoleFraction, NULL, &user));
   }

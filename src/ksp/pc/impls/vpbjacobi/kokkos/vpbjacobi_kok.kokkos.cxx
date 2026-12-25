@@ -154,7 +154,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   PetscCall(MatGetLocalSize(pc->pmat, &nlocal, NULL));
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
 
-  if (!jac->diag) {
+  if (jac->diag == nullptr) {
     PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
     for (i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
@@ -167,13 +167,13 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   }
 
   // If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway
-  if (pckok && (pckok->n != nlocal || pckok->nblocks != nblocks || pckok->nsize != nsize)) {
+  if (pckok != nullptr && (pckok->n != nlocal || pckok->nblocks != nblocks || pckok->nsize != nsize)) {
     PetscCallCXX(delete pckok);
     pckok = nullptr;
   }
 
   PetscCall(PetscLogGpuTimeBegin());
-  if (!pckok) {
+  if (pckok == nullptr) {
     PetscCallCXX(pckok = new PC_VPBJacobi_Kokkos(nlocal, nblocks, nsize, bsizes));
     jac->spptr = pckok;
   }
@@ -182,7 +182,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   const auto &bs     = pckok->bs_dual.view_device();
   const auto &bs2    = pckok->bs2_dual.view_device();
   const auto &blkMap = pckok->blkMap_dual.view_device();
-  if (diagVPB) { // If caller provided a matrix made of the diagonal blocks, use it
+  if (diagVPB != nullptr) { // If caller provided a matrix made of the diagonal blocks, use it
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)diagVPB, MATMPIAIJ, &ismpi));
     A = ismpi == PETSC_TRUE ? static_cast<Mat_MPIAIJ *>(diagVPB->data)->A : diagVPB;
   } else {

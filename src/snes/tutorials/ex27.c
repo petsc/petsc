@@ -483,7 +483,7 @@ static PetscErrorCode SetupPrimalDiscretization(DM dm, AppCtx *user)
   /* Set discretization and boundary conditions for each mesh */
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }
@@ -622,7 +622,7 @@ static PetscErrorCode SetupMixedDiscretization(DM dm, AppCtx *user)
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

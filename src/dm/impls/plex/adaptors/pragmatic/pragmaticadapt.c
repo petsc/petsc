@@ -35,17 +35,17 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   /* Check for FEM adjacency flags */
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &numProcs));
-  if (bdLabel) {
+  if (bdLabel != NULL) {
     PetscCall(PetscObjectGetName((PetscObject)bdLabel, &bdLabelName));
     PetscCall(PetscStrcmp(bdLabelName, bdName, &flg));
     PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
   }
-  PetscCheck(!rgLabel, comm, PETSC_ERR_ARG_WRONG, "Cannot currently preserve cell tags with Pragmatic");
+  PetscCheck(rgLabel == NULL, comm, PETSC_ERR_ARG_WRONG, "Cannot currently preserve cell tags with Pragmatic");
 #if 0
   /* Check for overlap by looking for cell in the SF */
   if (!overlapped) {
     PetscCall(DMPlexDistributeOverlap(odm, 1, NULL, &dm));
-    if (!dm) {dm = odm; PetscCall(PetscObjectReference((PetscObject) dm));}
+    if (dm == NULL) {dm = odm; PetscCall(PetscObjectReference((PetscObject) dm));}
   }
 #endif
 
@@ -125,7 +125,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
       if (closure[cl] >= vStart && closure[cl] < vEnd) bdFaces[bdSize++] = closure[cl] - vStart;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, bdFacesFull[f], PETSC_TRUE, &closureSize, &closure));
-    if (bdLabel) PetscCall(DMLabelGetValue(bdLabel, bdFacesFull[f], &bdFaceIds[f]));
+    if (bdLabel != NULL) PetscCall(DMLabelGetValue(bdLabel, bdFacesFull[f], &bdFaceIds[f]));
     else bdFaceIds[f] = 1;
   }
   PetscCall(ISDestroy(&bdIS));
@@ -199,8 +199,8 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
 
   /* Rebuild boundary label */
   PetscCallExternalVoid("pragmatic_get_boundaryTags", pragmatic_get_boundaryTags(&bdTags));
-  PetscCall(DMCreateLabel(*dmNew, bdLabel ? bdLabelName : bdName));
-  PetscCall(DMGetLabel(*dmNew, bdLabel ? bdLabelName : bdName, &bdLabelNew));
+  PetscCall(DMCreateLabel(*dmNew, bdLabel != NULL ? bdLabelName : bdName));
+  PetscCall(DMGetLabel(*dmNew, bdLabel != NULL ? bdLabelName : bdName, &bdLabelNew));
   PetscCall(DMPlexGetHeightStratum(*dmNew, 0, &cStart, &cEnd));
   PetscCall(DMPlexGetHeightStratum(*dmNew, 1, &fStart, &fEnd));
   PetscCall(DMPlexGetDepthStratum(*dmNew, 0, &vStart, &vEnd));

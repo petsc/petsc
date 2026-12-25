@@ -64,7 +64,7 @@ int main(int argc, char **args)
   /* Confirm we actually reached the inode SOR path -- otherwise the test is
      vacuous and would silently pass against a buggy build. */
   a = (Mat_SeqAIJ *)A->data;
-  PetscCheck(a->inode.use == PETSC_TRUE && a->inode.size_csr && a->inode.node_count > 0 && a->inode.ibdiag != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inode SOR path was not exercised (use=%d node_count=%" PetscInt_FMT " ibdiag=%p); test cannot detect the bug.",
+  PetscCheck(a->inode.use == PETSC_TRUE && a->inode.size_csr != NULL && a->inode.node_count > 0 && a->inode.ibdiag != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inode SOR path was not exercised (use=%d node_count=%" PetscInt_FMT " ibdiag=%p); test cannot detect the bug.",
              (int)a->inode.use, a->inode.node_count, (void *)a->inode.ibdiag);
 
   /* Poison the cached inverted block diagonal.  A is unchanged, so its

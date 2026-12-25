@@ -403,11 +403,11 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
   PetscCall(PetscCalloc1(edgeLenSize, &sbr->edgeLen));
   /* Add edges of cells that are marked for refinement to edge queue */
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  PetscCheck(active, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use SBR algorithm");
+  PetscCheck(active != NULL, PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_WRONGSTATE, "DMPlexTransform must have an adaptation label in order to use SBR algorithm");
   PetscCall(DMPlexPointQueueCreate(1024, &queue));
   PetscCall(DMLabelGetStratumIS(active, DM_ADAPT_REFINE, &refineIS));
   PetscCall(DMLabelGetStratumSize(active, DM_ADAPT_REFINE, &Nc));
-  if (refineIS) PetscCall(ISGetIndices(refineIS, &refineCells));
+  if (refineIS != NULL) PetscCall(ISGetIndices(refineIS, &refineCells));
   for (c = 0; c < Nc; ++c) {
     const PetscInt cell = refineCells[c];
     PetscInt       depth;
@@ -433,7 +433,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
       PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
     }
   }
-  if (refineIS) PetscCall(ISRestoreIndices(refineIS, &refineCells));
+  if (refineIS != NULL) PetscCall(ISRestoreIndices(refineIS, &refineCells));
   PetscCall(ISDestroy(&refineIS));
   /* Setup communication */
   PetscCall(DMGetPointSF(dm, &pointSF));
@@ -571,7 +571,7 @@ static PetscErrorCode DMPlexTransformSetUp_SBR(DMPlexTransform tr)
       PetscInt        Np;
 
       PetscCall(DMLabelGetStratumIS(tr->trType, values[v], &pointIS));
-      if (!pointIS) continue;
+      if (pointIS == NULL) continue;
       PetscCall(ISGetLocalSize(pointIS, &Np));
       PetscCall(ISGetIndices(pointIS, &points));
       for (PetscInt i = 0; i < Np; ++i) sbr->rt[points[i] - pStart] = values[v];
@@ -1557,7 +1557,7 @@ static PetscErrorCode DMPlexTransformCellTransform_SBR(DMPlexTransform tr, DMPol
   PetscFunctionBeginHot;
   PetscCheck(p >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Point argument is invalid");
   PetscCall(SBRGetRefineType_Private(tr, p, &val));
-  if (rt) *rt = val;
+  if (rt != NULL) *rt = val;
   switch (source) {
   case DM_POLYTOPE_POINT:
   case DM_POLYTOPE_POINT_PRISM_TENSOR:
@@ -1663,7 +1663,7 @@ static PetscErrorCode DMPlexTransformView_SBR(DMPlexTransform tr, PetscViewer vi
     const char       *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "SBR refinement %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "SBR refinement %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
   } else {

@@ -14,14 +14,14 @@ static PetscErrorCode ViewOffsets(DM dm, Vec X)
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(DMPlexGetLocalOffsets(dm, NULL, 0, 0, 0, &num_elem, &elem_size, &num_comp, &num_dof, &elem_restr_offsets));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "DM %s offsets: num_elem %" PetscInt_FMT ", size %" PetscInt_FMT ", comp %" PetscInt_FMT ", dof %" PetscInt_FMT "\n", name, num_elem, elem_size, num_comp, num_dof));
-  if (X) PetscCall(VecGetArrayRead(X, &x));
+  if (X != NULL) PetscCall(VecGetArrayRead(X, &x));
   for (PetscInt c = 0; c < num_elem; c++) {
     PetscCall(PetscIntView(elem_size, &elem_restr_offsets[c * elem_size], PETSC_VIEWER_STDOUT_SELF));
-    if (x) {
+    if (x != NULL) {
       for (PetscInt i = 0; i < elem_size; i++) PetscCall(PetscScalarView(num_comp, &x[elem_restr_offsets[c * elem_size + i]], PETSC_VIEWER_STDERR_SELF));
     }
   }
-  if (X) PetscCall(VecRestoreArrayRead(X, &x));
+  if (X != NULL) PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(PetscFree(elem_restr_offsets));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
       PetscCall(ISRestoreIndices(fieldIS, &fields));
       PetscCall(PetscDSGetDiscretization(ds, dsf, (PetscObject *)&fe));
       PetscCall(PetscFEGetHeightSubspace(fe, 1, &fe));
-      if (!fe) Nv = 0;
+      if (fe == NULL) Nv = 0;
     }
     PetscCall(DMLabelGetValueIS(domain_label, &valueIS));
     PetscCall(ISGetIndices(valueIS, &values));
@@ -157,7 +157,7 @@ int main(int argc, char **argv)
     PetscCall(ViewOffsets(cdm, X));
     PetscCall(DMGetCellCoordinateDM(dm, &cell_dm));
     PetscCall(PetscObjectSetName((PetscObject)cell_dm, "cell coords"));
-    if (cell_dm && sparseLocalize == PETSC_FALSE) {
+    if (cell_dm != NULL && sparseLocalize == PETSC_FALSE) {
       PetscCall(DMGetCellCoordinatesLocal(dm, &X));
       PetscCall(ViewOffsets(cell_dm, X));
     }

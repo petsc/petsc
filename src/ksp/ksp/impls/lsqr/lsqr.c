@@ -47,16 +47,16 @@ static PetscErrorCode KSPSetUp_LSQR(KSP ksp)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCNONE, &nopreconditioner));
 
-  if (lsqr->vwork_m) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
+  if (lsqr->vwork_m != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
 
-  if (lsqr->vwork_n) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
+  if (lsqr->vwork_n != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
 
   lsqr->nwork_m = 2;
   if (nopreconditioner == PETSC_TRUE) lsqr->nwork_n = 4;
   else lsqr->nwork_n = 5;
   PetscCall(KSPCreateVecs(ksp, lsqr->nwork_n, &lsqr->vwork_n, lsqr->nwork_m, &lsqr->vwork_m));
 
-  if (lsqr->se_flg == PETSC_TRUE && !lsqr->se) {
+  if (lsqr->se_flg == PETSC_TRUE && lsqr->se == NULL) {
     PetscCall(VecDuplicate(lsqr->vwork_n[0], &lsqr->se));
     PetscCall(VecSet(lsqr->se, PETSC_INFINITY));
   } else if (lsqr->se_flg == PETSC_FALSE) {
@@ -93,7 +93,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   if (nopreconditioner == PETSC_FALSE) Z = lsqr->vwork_n[4];
 
   /* standard error vector */
-  if (lsqr->se) PetscCall(VecSet(lsqr->se, 0.0));
+  if (lsqr->se != NULL) PetscCall(VecSet(lsqr->se, 0.0));
 
   /* Compute initial residual, temporarily use work vector u */
   if (ksp->guess_zero == PETSC_FALSE) {
@@ -196,7 +196,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
 
     PetscCall(VecAXPY(X, phi / rho, W)); /*    x <- x + (phi/rho) w   */
 
-    if (lsqr->se) {
+    if (lsqr->se != NULL) {
       PetscCall(VecCopy(W, W2));
       PetscCall(VecSquare(W2));
       PetscCall(VecScale(W2, 1.0 / (rho * rho)));
@@ -227,7 +227,7 @@ static PetscErrorCode KSPSolve_LSQR(KSP ksp)
   if (i >= ksp->max_it && !ksp->reason) ksp->reason = KSP_DIVERGED_ITS;
 
   /* Finish off the standard error estimates */
-  if (lsqr->se) {
+  if (lsqr->se != NULL) {
     tmp = 1.0;
     PetscCall(MatGetSize(Amat, &size1, &size2));
     if (size1 > size2) tmp = size1 - size2;
@@ -244,8 +244,8 @@ static PetscErrorCode KSPDestroy_LSQR(KSP ksp)
 
   PetscFunctionBegin;
   /* Free work vectors */
-  if (lsqr->vwork_n) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
-  if (lsqr->vwork_m) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
+  if (lsqr->vwork_n != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_n, &lsqr->vwork_n));
+  if (lsqr->vwork_m != NULL) PetscCall(VecDestroyVecs(lsqr->nwork_m, &lsqr->vwork_m));
   PetscCall(VecDestroy(&lsqr->se));
   /* Revert convergence test */
   PetscCall(KSPSetConvergenceTest(ksp, lsqr->converged, lsqr->cnvP, lsqr->convergeddestroy));
@@ -366,8 +366,8 @@ PetscErrorCode KSPLSQRGetNorms(KSP ksp, PetscReal *arnorm, PetscReal *anorm)
   KSP_LSQR *lsqr = (KSP_LSQR *)ksp->data;
 
   PetscFunctionBegin;
-  if (arnorm) *arnorm = lsqr->arnorm;
-  if (anorm) *anorm = lsqr->anorm;
+  if (arnorm != NULL) *arnorm = lsqr->arnorm;
+  if (anorm != NULL) *anorm = lsqr->anorm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -387,7 +387,7 @@ static PetscErrorCode KSPLSQRMonitorResidual_LSQR(KSP ksp, PetscInt n, PetscReal
   PetscCall(PetscStrtolower(normtype));
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, tablevel));
-  if (n == 0 && prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norm, norm of normal equations, and matrix norm for %s solve.\n", prefix));
+  if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual norm, norm of normal equations, and matrix norm for %s solve.\n", prefix));
   if (!n) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP resid norm %14.12e\n", n, (double)rnorm));
   } else {
@@ -532,7 +532,7 @@ static PetscErrorCode KSPView_LSQR(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    if (lsqr->se) {
+    if (lsqr->se != NULL) {
       PetscReal rnorm;
       PetscCall(VecNorm(lsqr->se, NORM_2, &rnorm));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  norm of standard error %g, iterations %" PetscInt_FMT "\n", (double)rnorm, ksp->its));

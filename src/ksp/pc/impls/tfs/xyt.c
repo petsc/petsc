@@ -111,7 +111,7 @@ PetscErrorCode XYT_solve(xyt_ADT xyt_handle, PetscScalar *x, PetscScalar *b)
   PetscCall(check_handle(xyt_handle));
 
   /* need to copy b into x? */
-  if (b) PetscCall(PCTFS_rvec_copy(x, b, xyt_handle->mvi->n));
+  if (b != NULL) PetscCall(PCTFS_rvec_copy(x, b, xyt_handle->mvi->n));
   PetscCall(do_xyt_solve(xyt_handle, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -161,7 +161,7 @@ PetscErrorCode XYT_stats(xyt_ADT xyt_handle)
   PetscCall(check_handle(xyt_handle));
 
   /* if factorization not done there are no stats */
-  if (!xyt_handle->info || !xyt_handle->mvi) {
+  if (xyt_handle->info == NULL || xyt_handle->mvi == NULL) {
     if (!PCTFS_my_id) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "XYT_stats() :: no stats available!\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -559,7 +559,7 @@ static PetscErrorCode check_handle(xyt_ADT xyt_handle)
   PetscInt vals[2], work[2], op[] = {NON_UNIFORM, GL_MIN, GL_MAX};
 
   PetscFunctionBegin;
-  PetscCheck(xyt_handle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "check_handle() :: bad handle :: NULL %p", (void *)xyt_handle);
+  PetscCheck(xyt_handle != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "check_handle() :: bad handle :: NULL %p", (void *)xyt_handle);
 
   vals[0] = vals[1] = xyt_handle->id;
   PetscCall(PCTFS_giop(vals, work, PETSC_STATIC_ARRAY_LENGTH(op) - 1, op));

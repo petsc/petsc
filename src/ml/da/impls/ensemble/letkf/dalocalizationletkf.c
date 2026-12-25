@@ -236,7 +236,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFComputeObsCoords(Mat H, Vec xyz[], Petsc
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)H, &comm));
   for (PetscInt d = 0; d < 3; ++d) {
-    if (xyz[d]) {
+    if (xyz[d] != NULL) {
       PetscCheck(d == dim, comm, PETSC_ERR_ARG_WRONG, "Coordinate slots must be contiguous from xyz[0]; got NULL before xyz[%" PetscInt_FMT "]", d);
       dim++;
     }
@@ -258,7 +258,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFComputeObsCoords(Mat H, Vec xyz[], Petsc
 PETSC_INTERN PetscErrorCode PetscDALETKFDestroyObsCoords(PetscInt dim, Vec **obs_vecs)
 {
   PetscFunctionBegin;
-  if (!*obs_vecs) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*obs_vecs == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt d = 0; d < dim; ++d) PetscCall(VecDestroy(&(*obs_vecs)[d]));
   PetscCall(PetscFree(*obs_vecs));
   PetscFunctionReturn(PETSC_SUCCESS);

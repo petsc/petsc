@@ -325,8 +325,8 @@ PetscErrorCode DMPlexGenerate(DM boundary, const char name[], PetscBool interpol
   }
 
   fl = DMGenerateList;
-  if (name) {
-    while (fl) {
+  if (name != NULL) {
+    while (fl != NULL) {
       PetscCall(PetscStrcmp(fl->name, name, &flg));
       if (flg == PETSC_TRUE) {
         PetscCall((*fl->generate)(boundary, interpolate, mesh));
@@ -336,7 +336,7 @@ PetscErrorCode DMPlexGenerate(DM boundary, const char name[], PetscBool interpol
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid generator %s not registered; you may need to add --download-%s to your ./configure options", name, name);
   } else {
-    while (fl) {
+    while (fl != NULL) {
       if (boundary->dim == fl->dim) {
         PetscCall((*fl->generate)(boundary, interpolate, mesh));
         PetscFunctionReturn(PETSC_SUCCESS);

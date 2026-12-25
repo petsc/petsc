@@ -34,7 +34,7 @@ static PetscErrorCode PetscSpaceSetUp_Point(PetscSpace sp)
   PetscSpace_Point *pt = (PetscSpace_Point *)sp->data;
 
   PetscFunctionBegin;
-  if (!pt->quad->points && sp->degree >= 0) {
+  if (pt->quad->points == NULL && sp->degree >= 0) {
     PetscCall(PetscQuadratureDestroy(&pt->quad));
     PetscCall(PetscDTStroudConicalQuadrature(sp->Nv, sp->Nc, PetscMax(sp->degree + 1, 1), -1.0, 1.0, &pt->quad));
   }
@@ -85,8 +85,8 @@ static PetscErrorCode PetscSpaceEvaluate_Point(PetscSpace sp, PetscInt npoints, 
       for (i = 0; i < pdim; ++i) B[(c * npoints + p) * pdim + i] = B[p * pdim + i];
     }
   }
-  if (D) PetscCall(PetscArrayzero(D, npoints * pdim * dim));
-  if (H) PetscCall(PetscArrayzero(H, npoints * pdim * dim * dim));
+  if (D != NULL) PetscCall(PetscArrayzero(D, npoints * pdim * dim));
+  if (H != NULL) PetscCall(PetscArrayzero(H, npoints * pdim * dim * dim));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

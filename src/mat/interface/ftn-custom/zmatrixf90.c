@@ -75,8 +75,8 @@ PETSC_EXTERN void matgetrow_(Mat *mat, PetscInt *row, PetscInt *ncols, F90Array1
     *ierr = MatGetRow(*mat, *row, &n, &II, &A);
   }
   if (*ierr) return;
-  if (II) *ierr = F90Array1dCreate((void *)II, MPIU_INT, 1, n, cols PETSC_F90_2PTR_PARAM(iad));
-  if (A) *ierr = F90Array1dCreate((void *)A, MPIU_SCALAR, 1, n, vals PETSC_F90_2PTR_PARAM(jad));
+  if (II != NULL) *ierr = F90Array1dCreate((void *)II, MPIU_INT, 1, n, cols PETSC_F90_2PTR_PARAM(iad));
+  if (A != NULL) *ierr = F90Array1dCreate((void *)A, MPIU_SCALAR, 1, n, vals PETSC_F90_2PTR_PARAM(jad));
   if (!FORTRANNULLINTEGER(ncols)) *ncols = n;
 }
 PETSC_EXTERN void matrestorerow_(Mat *mat, PetscInt *row, PetscInt *ncols, F90Array1d *cols, F90Array1d *vals, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(iad) PETSC_F90_2PTR_PROTO(jad))

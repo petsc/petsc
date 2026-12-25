@@ -34,12 +34,12 @@ static PetscErrorCode TSGLLEGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydotstage)
   TS_GLLE *gl = (TS_GLLE *)ts->data;
 
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLLE_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLLE_Z", Z));
     else *Z = gl->Z;
   }
-  if (Ydotstage) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLLE_Ydot", Ydotstage));
+  if (Ydotstage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLLE_Ydot", Ydotstage));
     else *Ydotstage = gl->Ydot[gl->stage];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -48,11 +48,11 @@ static PetscErrorCode TSGLLEGetVecs(TS ts, DM dm, Vec *Z, Vec *Ydotstage)
 static PetscErrorCode TSGLLERestoreVecs(TS ts, DM dm, Vec *Z, Vec *Ydotstage)
 {
   PetscFunctionBegin;
-  if (Z) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLLE_Z", Z));
+  if (Z != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLLE_Z", Z));
   }
-  if (Ydotstage) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLLE_Ydot", Ydotstage));
+  if (Ydotstage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLLE_Ydot", Ydotstage));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -290,7 +290,7 @@ static PetscErrorCode TSGLLEDestroy_Default(TS_GLLE *gl)
 
   PetscFunctionBegin;
   for (i = 0; i < gl->nschemes; i++) {
-    if (gl->schemes[i]) PetscCall(TSGLLESchemeDestroy(gl->schemes[i]));
+    if (gl->schemes[i] != NULL) PetscCall(TSGLLESchemeDestroy(gl->schemes[i]));
   }
   PetscCall(PetscFree(gl->schemes));
   gl->nschemes = 0;
@@ -736,7 +736,7 @@ static PetscErrorCode TSGLLESetType_GLLE(TS ts, TSGLLEType type)
   }
 
   PetscCall(PetscFunctionListFind(TSGLLEList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSGLLE type \"%s\" given", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSGLLE type \"%s\" given", type);
   PetscCall((*r)(ts));
   PetscCall(PetscStrncpy(gl->type_name, type, sizeof(gl->type_name)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -749,7 +749,7 @@ static PetscErrorCode TSGLLESetAcceptType_GLLE(TS ts, TSGLLEAcceptType type)
 
   PetscFunctionBegin;
   PetscCall(PetscFunctionListFind(TSGLLEAcceptList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSGLLEAccept type \"%s\" given", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSGLLEAccept type \"%s\" given", type);
   gl->Accept = r;
   PetscCall(PetscStrncpy(gl->accept_name, type, sizeof(gl->accept_name)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -760,7 +760,7 @@ static PetscErrorCode TSGLLEGetAdapt_GLLE(TS ts, TSGLLEAdapt *adapt)
   TS_GLLE *gl = (TS_GLLE *)ts->data;
 
   PetscFunctionBegin;
-  if (!gl->adapt) {
+  if (gl->adapt == NULL) {
     PetscCall(TSGLLEAdaptCreate(PetscObjectComm((PetscObject)ts), &gl->adapt));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)gl->adapt, (PetscObject)ts, 1));
   }
@@ -1001,7 +1001,7 @@ static PetscErrorCode TSReset_GLLE(TS ts)
     PetscCall(VecDestroy(&gl->Z));
   }
   PetscCall(TSGLLEAdaptDestroy(&gl->adapt));
-  if (gl->Destroy) PetscCall((*gl->Destroy)(gl));
+  if (gl->Destroy != NULL) PetscCall((*gl->Destroy)(gl));
   gl->setupcalled = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1010,7 +1010,7 @@ static PetscErrorCode TSDestroy_GLLE(TS ts)
 {
   PetscFunctionBegin;
   PetscCall(TSReset_GLLE(ts));
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSGLLE, DMRestrictHook_TSGLLE, ts));
     PetscCall(DMSubDomainHookRemove(ts->dm, DMSubDomainHook_TSGLLE, DMSubDomainRestrictHook_TSGLLE, ts));
   }
@@ -1080,8 +1080,8 @@ static PetscErrorCode TSSetUp_GLLE(TS ts)
   PetscCall(VecDuplicate(ts->vec_sol, &gl->Z));
 
   /* Default acceptance tests and adaptivity */
-  if (!gl->Accept) PetscCall(TSGLLESetAcceptType(ts, TSGLLEACCEPT_ALWAYS));
-  if (!gl->adapt) PetscCall(TSGLLEGetAdapt(ts, &gl->adapt));
+  if (gl->Accept == NULL) PetscCall(TSGLLESetAcceptType(ts, TSGLLEACCEPT_ALWAYS));
+  if (gl->adapt == NULL) PetscCall(TSGLLEGetAdapt(ts, &gl->adapt));
 
   if (gl->current_scheme < 0) {
     PetscInt i;
@@ -1161,7 +1161,7 @@ static PetscErrorCode TSView_GLLE(TS ts, PetscViewer viewer)
     PetscCall(PetscOptionsGetBool(((PetscObject)ts)->options, ((PetscObject)ts)->prefix, "-ts_gl_view_detailed", &details, NULL));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     for (PetscInt i = 0; i < gl->nschemes; i++) PetscCall(TSGLLESchemeView(gl->schemes[i], details, viewer));
-    if (gl->View) PetscCall((*gl->View)(gl, viewer));
+    if (gl->View != NULL) PetscCall((*gl->View)(gl, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

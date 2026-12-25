@@ -16,7 +16,7 @@ PetscErrorCode TaoBNCGEstimateActiveSet(Tao tao, PetscInt asType)
 
   PetscFunctionBegin;
   PetscCall(ISDestroy(&cg->inactive_old));
-  if (cg->inactive_idx) {
+  if (cg->inactive_idx != NULL) {
     PetscCall(ISDuplicate(cg->inactive_idx, &cg->inactive_old));
     PetscCall(ISCopy(cg->inactive_idx, cg->inactive_old));
   }
@@ -46,7 +46,7 @@ PetscErrorCode TaoBNCGBoundStep(Tao tao, PetscInt asType, Vec step)
   PetscFunctionBegin;
   switch (asType) {
   case CG_AS_NONE:
-    if (cg->active_idx) PetscCall(VecISSet(step, cg->active_idx, 0.0));
+    if (cg->active_idx != NULL) PetscCall(VecISSet(step, cg->active_idx, 0.0));
     break;
   case CG_AS_BERTSEKAS:
     PetscCall(TaoBoundStep(tao->solution, tao->XL, tao->XU, cg->active_lower, cg->active_upper, cg->active_fixed, 1.0, step));
@@ -80,7 +80,7 @@ static PetscErrorCode TaoSolve_BNCG(Tao tao)
 
   /* Project the gradient and calculate the norm */
   PetscCall(VecCopy(cg->unprojected_gradient, tao->gradient));
-  if (cg->active_idx) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
+  if (cg->active_idx != NULL) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
   PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
   gnorm2 = gnorm * gnorm;
 
@@ -109,7 +109,7 @@ static PetscErrorCode TaoSolve_BNCG(Tao tao)
   /* Initial gradient descent step. Scaling by 1.0 also does a decent job for some problems. */
   while (1) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &cg->f));
     }
@@ -123,23 +123,23 @@ static PetscErrorCode TaoSetUp_BNCG(Tao tao)
   TAO_BNCG *cg = (TAO_BNCG *)tao->data;
 
   PetscFunctionBegin;
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!cg->W) PetscCall(VecDuplicate(tao->solution, &cg->W));
-  if (!cg->work) PetscCall(VecDuplicate(tao->solution, &cg->work));
-  if (!cg->sk) PetscCall(VecDuplicate(tao->solution, &cg->sk));
-  if (!cg->yk) PetscCall(VecDuplicate(tao->gradient, &cg->yk));
-  if (!cg->X_old) PetscCall(VecDuplicate(tao->solution, &cg->X_old));
-  if (!cg->G_old) PetscCall(VecDuplicate(tao->gradient, &cg->G_old));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (cg->W == NULL) PetscCall(VecDuplicate(tao->solution, &cg->W));
+  if (cg->work == NULL) PetscCall(VecDuplicate(tao->solution, &cg->work));
+  if (cg->sk == NULL) PetscCall(VecDuplicate(tao->solution, &cg->sk));
+  if (cg->yk == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->yk));
+  if (cg->X_old == NULL) PetscCall(VecDuplicate(tao->solution, &cg->X_old));
+  if (cg->G_old == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->G_old));
   if (cg->diag_scaling == PETSC_TRUE) {
     PetscCall(VecDuplicate(tao->solution, &cg->d_work));
     PetscCall(VecDuplicate(tao->solution, &cg->y_work));
     PetscCall(VecDuplicate(tao->solution, &cg->g_work));
   }
-  if (!cg->unprojected_gradient) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient));
-  if (!cg->unprojected_gradient_old) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient_old));
+  if (cg->unprojected_gradient == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient));
+  if (cg->unprojected_gradient_old == NULL) PetscCall(VecDuplicate(tao->gradient, &cg->unprojected_gradient_old));
   PetscCall(MatLMVMAllocate(cg->B, cg->sk, cg->yk));
-  if (cg->pc) PetscCall(MatLMVMSetJ0(cg->B, cg->pc));
+  if (cg->pc != NULL) PetscCall(MatLMVMSetJ0(cg->B, cg->pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -960,7 +960,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
   PetscCall(TaoBNCGEstimateActiveSet(tao, cg->as_type));
   /* Compute the projected gradient and its norm */
   PetscCall(VecCopy(cg->unprojected_gradient, tao->gradient));
-  if (cg->active_idx) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
+  if (cg->active_idx != NULL) PetscCall(VecISSet(tao->gradient, cg->active_idx, 0.0));
   PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
   gnorm2 = gnorm * gnorm;
 
@@ -974,9 +974,9 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
   if (cg->cg_type != TAO_BNCG_GD) {
     /* Figure out which previously active variables became inactive this iteration */
     PetscCall(ISDestroy(&cg->new_inactives));
-    if (cg->inactive_idx && cg->inactive_old) PetscCall(ISDifference(cg->inactive_idx, cg->inactive_old, &cg->new_inactives));
+    if (cg->inactive_idx != NULL && cg->inactive_old != NULL) PetscCall(ISDifference(cg->inactive_idx, cg->inactive_old, &cg->new_inactives));
     /* Selectively reset the CG step those freshly inactive variables */
-    if (cg->new_inactives) {
+    if (cg->new_inactives != NULL) {
       PetscCall(VecGetSubVector(tao->stepdirection, cg->new_inactives, &cg->inactive_step));
       PetscCall(VecGetSubVector(cg->unprojected_gradient, cg->new_inactives, &cg->inactive_grad));
       PetscCall(VecCopy(cg->inactive_grad, cg->inactive_step));

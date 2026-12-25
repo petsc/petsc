@@ -188,7 +188,7 @@ PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec v)
 PetscErrorCode VecViennaCLAllocateCheck(Vec v)
 {
   PetscFunctionBegin;
-  if (!v->spptr) {
+  if (v->spptr == nullptr) {
     try {
       v->spptr                                       = new Vec_ViennaCL;
       ((Vec_ViennaCL *)v->spptr)->GPUarray_allocated = new ViennaCLVector((PetscBLASInt)v->map->n);
@@ -1025,15 +1025,15 @@ PetscErrorCode VecCreateSeqViennaCLWithArrays(MPI_Comm comm, PetscInt bs, PetscI
   // set V's viennaclvec to be viennaclvec, do not allocate memory on host yet.
   PetscCall(VecCreateSeqViennaCLWithArray(comm, bs, n, viennaclvec, V));
 
-  if (cpuarray && viennaclvec) {
+  if (cpuarray != nullptr && viennaclvec != nullptr) {
     Vec_Seq *s        = (Vec_Seq *)((*V)->data);
     s->array          = (PetscScalar *)cpuarray;
     (*V)->offloadmask = PETSC_OFFLOAD_BOTH;
-  } else if (cpuarray) {
+  } else if (cpuarray != nullptr) {
     Vec_Seq *s        = (Vec_Seq *)((*V)->data);
     s->array          = (PetscScalar *)cpuarray;
     (*V)->offloadmask = PETSC_OFFLOAD_CPU;
-  } else if (viennaclvec) {
+  } else if (viennaclvec != nullptr) {
     (*V)->offloadmask = PETSC_OFFLOAD_GPU;
   } else {
     (*V)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
@@ -1067,7 +1067,7 @@ PETSC_EXTERN PetscErrorCode VecViennaCLPlaceArray(Vec vin, const ViennaCLVector 
   PetscFunctionBegin;
   PetscCheckTypeNames(vin, VECSEQVIENNACL, VECMPIVIENNACL);
   PetscCall(VecViennaCLCopyToGPU(vin));
-  PetscCheck(!((Vec_Seq *)vin->data)->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecViennaCLPlaceArray()/VecPlaceArray() was already called on this vector, without a call to VecViennaCLResetArray()/VecResetArray()");
+  PetscCheck(((Vec_Seq *)vin->data)->unplacedarray == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecViennaCLPlaceArray()/VecPlaceArray() was already called on this vector, without a call to VecViennaCLResetArray()/VecResetArray()");
   ((Vec_Seq *)vin->data)->unplacedarray  = (PetscScalar *)((Vec_ViennaCL *)vin->spptr)->GPUarray; /* save previous GPU array so reset can bring it back */
   ((Vec_ViennaCL *)vin->spptr)->GPUarray = (ViennaCLVector *)a;
   vin->offloadmask                       = PETSC_OFFLOAD_GPU;
@@ -1128,7 +1128,7 @@ PetscErrorCode VecDestroy_SeqViennaCL(Vec v)
 {
   PetscFunctionBegin;
   try {
-    if (v->spptr) {
+    if (v->spptr != nullptr) {
       delete ((Vec_ViennaCL *)v->spptr)->GPUarray_allocated;
       delete (Vec_ViennaCL *)v->spptr;
     }
@@ -1519,8 +1519,8 @@ PetscErrorCode VecCreate_SeqViennaCL_Private(Vec V, const ViennaCLVector *array)
   PetscCall(VecBindToCPU_SeqAIJViennaCL(V, PETSC_FALSE));
   V->ops->bindtocpu = VecBindToCPU_SeqAIJViennaCL;
 
-  if (array) {
-    if (!V->spptr) V->spptr = new Vec_ViennaCL;
+  if (array != nullptr) {
+    if (V->spptr == nullptr) V->spptr = new Vec_ViennaCL;
     vecviennacl                     = (Vec_ViennaCL *)V->spptr;
     vecviennacl->GPUarray_allocated = 0;
     vecviennacl->GPUarray           = (ViennaCLVector *)array;

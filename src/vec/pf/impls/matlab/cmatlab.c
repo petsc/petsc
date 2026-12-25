@@ -37,7 +37,7 @@ static PetscErrorCode PFApply_Matlab(void *value, PetscInt n, const PetscScalar 
   PF_Matlab *matlab = (PF_Matlab *)value;
 
   PetscFunctionBegin;
-  PetscCheck(value, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Need to set string for MATLAB function, via -pf_matlab string");
+  PetscCheck(value != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Need to set string for MATLAB function, via -pf_matlab string");
   PetscCall(PetscMatlabEnginePutArray(matlab->mengine, matlab->dimin, n, in, "x"));
   PetscCall(PetscMatlabEngineEvaluate(matlab->mengine, matlab->string));
   PetscCall(PetscMatlabEngineGetArray(matlab->mengine, matlab->dimout, n, out, "f"));
@@ -69,7 +69,7 @@ PETSC_INTERN PetscErrorCode PFCreate_Matlab(PF pf, void *value)
 
   PetscCall(PetscMatlabEngineCreate(PetscObjectComm((PetscObject)pf), NULL, &matlab->mengine));
 
-  if (value) PetscCall(PetscStrallocpy((char *)value, &matlab->string));
+  if (value != NULL) PetscCall(PetscStrallocpy((char *)value, &matlab->string));
   PetscCall(PFSet(pf, PFApply_Matlab, NULL, PFView_Matlab, PFDestroy_Matlab, matlab));
 
   pf->ops->setfromoptions = PFSetFromOptions_Matlab;

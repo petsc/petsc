@@ -100,7 +100,7 @@ int main(int argc, char **argv)
 
   /* creating duplicate term1 for callback if requested */
   if (ctx.use_term1 == PETSC_TRUE) {
-    if (term1_params) {
+    if (term1_params != NULL) {
       PetscCall(VecDuplicate(term1_params, &term1_params_callback));
       PetscCall(VecCopy(term1_params, term1_params_callback));
     }
@@ -112,11 +112,11 @@ int main(int argc, char **argv)
     ctx.term1        = term1;
     ctx.term1_params = term1_params_callback;
 
-    if (term1_A) PetscCall(MatDuplicate(term1_A, MAT_COPY_VALUES, &ctx.term1_A_callback));
+    if (term1_A != NULL) PetscCall(MatDuplicate(term1_A, MAT_COPY_VALUES, &ctx.term1_A_callback));
   }
   /* creating duplicate term2 for callback if requested */
   if (ctx.use_term2 == PETSC_TRUE) {
-    if (term2_params) {
+    if (term2_params != NULL) {
       PetscCall(VecDuplicate(term2_params, &term2_params_callback));
       PetscCall(VecCopy(term2_params, term2_params_callback));
     }
@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     ctx.term2        = term2;
     ctx.term2_params = term2_params_callback;
 
-    if (term2_A) PetscCall(MatDuplicate(term2_A, MAT_COPY_VALUES, &ctx.term2_A_callback));
+    if (term2_A != NULL) PetscCall(MatDuplicate(term2_A, MAT_COPY_VALUES, &ctx.term2_A_callback));
   }
 
   if (ctx.use_term1 == PETSC_TRUE) {
@@ -313,13 +313,13 @@ static PetscErrorCode FormFunctionGradient_Callbacks(Tao tao, Vec X, PetscReal *
   /* Compute Rosenbrock part */
   PetscCall(FormObjectiveGradient(tao, X, f, G, ctx->user2));
   /* Add term 1 contribution */
-  if (ctx->use_term1 == PETSC_TRUE && ctx->term1) {
+  if (ctx->use_term1 == PETSC_TRUE && ctx->term1 != NULL) {
     /* Map X if needed */
-    if (ctx->term1_A_callback) PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
+    if (ctx->term1_A_callback != NULL) PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
     else PetscCall(VecCopy(X, ctx->X_mapped1));
 
     /* Compute term objective and gradient */
-    if (ctx->term1_A_callback) {
+    if (ctx->term1_A_callback != NULL) {
       PetscCall(TaoTermComputeObjectiveAndGradient(ctx->term1, ctx->X_mapped1, ctx->term1_params, &f_term, ctx->G_mapped1));
       PetscCall(MatMultTranspose(ctx->term1_A_callback, ctx->G_mapped1, ctx->G_work));
       PetscCall(VecAXPY(G, ctx->term1_scale_callback, ctx->G_work));
@@ -331,13 +331,13 @@ static PetscErrorCode FormFunctionGradient_Callbacks(Tao tao, Vec X, PetscReal *
   }
 
   /* Add term 2 contribution */
-  if (ctx->use_term2 == PETSC_TRUE && ctx->term2) {
+  if (ctx->use_term2 == PETSC_TRUE && ctx->term2 != NULL) {
     /* Map X if needed */
-    if (ctx->term2_A_callback) PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
+    if (ctx->term2_A_callback != NULL) PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
     else PetscCall(VecCopy(X, ctx->X_mapped2));
 
     /* Compute term objective and gradient */
-    if (ctx->term2_A_callback) {
+    if (ctx->term2_A_callback != NULL) {
       PetscCall(TaoTermComputeObjectiveAndGradient(ctx->term2, ctx->X_mapped2, ctx->term2_params, &f_term, ctx->G_mapped2));
       /* Map gradient back and add to G */
       PetscCall(MatMultTranspose(ctx->term2_A_callback, ctx->G_mapped2, ctx->G_work));
@@ -363,8 +363,8 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
   /* Compute Rosenbrock Hessian */
   PetscCall(FormHessian(tao, X, H, Hpre, ctx->user2));
   /* Add term 1 Hessian contribution */
-  if (ctx->use_term1 == PETSC_TRUE && ctx->term1) {
-    if (ctx->term1_A_callback) {
+  if (ctx->use_term1 == PETSC_TRUE && ctx->term1 != NULL) {
+    if (ctx->term1_A_callback != NULL) {
       PetscCall(MatMult(ctx->term1_A_callback, X, ctx->X_mapped1));
       PetscCall(VecGetSize(ctx->X_mapped1, &m));
       PetscCall(MatCreate(ctx->user2->comm, &H_term));
@@ -386,7 +386,7 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
     }
 
     PetscCall(TaoTermComputeHessian(ctx->term1, ctx->X_mapped1, ctx->term1_params, H_term, NULL));
-    if (ctx->term1_A_callback) {
+    if (ctx->term1_A_callback != NULL) {
       Mat H_mapped;
       /* H = H + scale * A^T * H_term * A */
       PetscCall(MatMatMult(H_term, ctx->term1_A_callback, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &H_mapped));
@@ -404,8 +404,8 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
   }
 
   /* Add term 2 Hessian contribution */
-  if (ctx->use_term2 == PETSC_TRUE && ctx->term2) {
-    if (ctx->term2_A_callback) {
+  if (ctx->use_term2 == PETSC_TRUE && ctx->term2 != NULL) {
+    if (ctx->term2_A_callback != NULL) {
       PetscCall(MatMult(ctx->term2_A_callback, X, ctx->X_mapped2));
       PetscCall(VecGetSize(ctx->X_mapped2, &m));
       PetscCall(MatCreate(ctx->user2->comm, &H_term));
@@ -428,7 +428,7 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
 
     PetscCall(TaoTermComputeHessian(ctx->term2, ctx->X_mapped2, ctx->term2_params, H_term, NULL));
 
-    if (ctx->term2_A_callback) {
+    if (ctx->term2_A_callback != NULL) {
       Mat H_mapped;
       /* H = H + scale * A^T * H_term * A */
       PetscCall(MatMatMult(H_term, ctx->term2_A_callback, MAT_INITIAL_MATRIX, PETSC_DEFAULT, &H_mapped));

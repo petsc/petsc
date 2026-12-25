@@ -9,11 +9,11 @@ PETSC_INTERN PetscErrorCode PetscSFGetGraph_Allgatherv(PetscSF sf, PetscInt *nro
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)sf), &size));
-  if (nroots) *nroots = sf->nroots;
-  if (nleaves) *nleaves = sf->nleaves;
-  if (ilocal) *ilocal = NULL; /* Contiguous leaves */
-  if (iremote) {
-    if (!sf->remote && sf->nleaves) { /* The && sf->nleaves makes sfgatherv able to inherit this routine */
+  if (nroots != NULL) *nroots = sf->nroots;
+  if (nleaves != NULL) *nleaves = sf->nleaves;
+  if (ilocal != NULL) *ilocal = NULL; /* Contiguous leaves */
+  if (iremote != NULL) {
+    if (sf->remote == NULL && sf->nleaves) { /* The && sf->nleaves makes sfgatherv able to inherit this routine */
       PetscCall(PetscLayoutGetRanges(sf->map, &range));
       PetscCall(PetscMalloc1(sf->nleaves, &sf->remote));
       sf->remote_alloc = sf->remote;
@@ -81,8 +81,8 @@ PETSC_INTERN PetscErrorCode PetscSFReset_Allgatherv(PetscSF sf)
   PetscCall(PetscFree(dat->irootloc));
   PetscCall(PetscFree(dat->recvcounts));
   PetscCall(PetscFree(dat->displs));
-  PetscCheck(!dat->inuse, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
-  for (; link; link = next) {
+  PetscCheck(dat->inuse == NULL, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
+  for (; link != NULL; link = next) {
     next = link->next;
     PetscCall(PetscSFLinkDestroy(sf, link));
   }
@@ -180,7 +180,8 @@ static PetscErrorCode PetscSFReduceBegin_Allgatherv(PetscSF sf, MPI_Datatype uni
       PetscCallMPI(MPI_Comm_rank(comm, &rank));
       PetscCall(PetscMPIIntCast(dat->rootbuflen[PETSCSF_REMOTE], &recvcount));
       /* Allocate a separate leaf buffer on rank 0 */
-      if (rank == 0 && !link->leafbuf_alloc[PETSCSF_REMOTE][link->leafmtype_mpi]) PetscCall(PetscSFMalloc(sf, link->leafmtype_mpi, sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes, (void **)&link->leafbuf_alloc[PETSCSF_REMOTE][link->leafmtype_mpi]));
+      if (rank == 0 && link->leafbuf_alloc[PETSCSF_REMOTE][link->leafmtype_mpi] == NULL)
+        PetscCall(PetscSFMalloc(sf, link->leafmtype_mpi, sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes, (void **)&link->leafbuf_alloc[PETSCSF_REMOTE][link->leafmtype_mpi]));
       /* In case we already copied leafdata from device to host (i.e., no use_gpu_aware_mpi), we need to adjust leafbuf on rank 0 */
       if (rank == 0 && link->leafbuf_alloc[PETSCSF_REMOTE][link->leafmtype_mpi] == leafbuf) leafbuf = MPI_IN_PLACE;
       PetscCall(PetscMPIIntCast(sf->nleaves * link->bs, &count));
@@ -333,7 +334,7 @@ PETSC_INTERN PetscErrorCode PetscSFGetRootRanks_Allgatherv(PetscSF sf, PetscMPII
 
   PetscFunctionBegin;
   /* Lazily construct these large arrays if users really need them for this type of SF. Very likely, they do not */
-  if (sf->nranks && !sf->ranks) { /* On rank!=0, sf->nranks=0. The sf->nranks test makes this routine also works for sfgatherv */
+  if (sf->nranks && sf->ranks == NULL) { /* On rank!=0, sf->nranks=0. The sf->nranks test makes this routine also works for sfgatherv */
     size = sf->nranks;
     PetscCall(PetscLayoutGetRanges(sf->map, &range));
     PetscCall(PetscMalloc4(size, &sf->ranks, size + 1, &sf->roffset, sf->nleaves, &sf->rmine, sf->nleaves, &sf->rremote));
@@ -345,11 +346,11 @@ PETSC_INTERN PetscErrorCode PetscSFGetRootRanks_Allgatherv(PetscSF sf, PetscMPII
     }
   }
 
-  if (nranks) *nranks = sf->nranks;
-  if (ranks) *ranks = sf->ranks;
-  if (roffset) *roffset = sf->roffset;
-  if (rmine) *rmine = sf->rmine;
-  if (rremote) *rremote = sf->rremote;
+  if (nranks != NULL) *nranks = sf->nranks;
+  if (ranks != NULL) *ranks = sf->ranks;
+  if (roffset != NULL) *roffset = sf->roffset;
+  if (rmine != NULL) *rmine = sf->rmine;
+  if (rremote != NULL) *rremote = sf->rremote;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -365,13 +366,13 @@ PETSC_INTERN PetscErrorCode PetscSFGetLeafRanks_Allgatherv(PetscSF sf, PetscMPII
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (niranks) *niranks = size;
+  if (niranks != NULL) *niranks = size;
 
   /* PetscSF_Basic has distinguished incoming ranks. Here we do not need that. But we must put self as the first and
      sort other ranks. See comments in PetscSFSetUp_Basic about MatGetBrowsOfAoCols_MPIAIJ on why.
    */
-  if (iranks) {
-    if (!dat->iranks) {
+  if (iranks != NULL) {
+    if (dat->iranks == NULL) {
       PetscCall(PetscMalloc1(size, &dat->iranks));
       dat->iranks[0] = rank;
       for (PetscMPIInt i = 0, j = 1; i < size; i++) {
@@ -382,16 +383,16 @@ PETSC_INTERN PetscErrorCode PetscSFGetLeafRanks_Allgatherv(PetscSF sf, PetscMPII
     *iranks = dat->iranks; /* dat->iranks was init'ed to NULL by PetscNew */
   }
 
-  if (ioffset) {
-    if (!dat->ioffset) {
+  if (ioffset != NULL) {
+    if (dat->ioffset == NULL) {
       PetscCall(PetscMalloc1(size + 1, &dat->ioffset));
       for (PetscMPIInt i = 0; i <= size; i++) dat->ioffset[i] = i * sf->nroots;
     }
     *ioffset = dat->ioffset;
   }
 
-  if (irootloc) {
-    if (!dat->irootloc) {
+  if (irootloc != NULL) {
+    if (dat->irootloc == NULL) {
       PetscCall(PetscMalloc1(sf->nleaves, &dat->irootloc));
       for (PetscMPIInt i = 0; i < size; i++) {
         for (PetscInt j = 0; j < sf->nroots; j++) dat->irootloc[i * sf->nroots + j] = j;

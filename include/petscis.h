@@ -299,10 +299,10 @@ PETSC_EXTERN PetscErrorCode ISAllGatherColors(MPI_Comm, PetscInt, ISColoringValu
 static inline PetscErrorCode ISColoringValueCast(PetscCount a, ISColoringValue *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0;
+  if (b != NULL) *b = 0;
   PetscCheck(a >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Passing negative integer not supported");
   PetscCheck(a < PETSC_IS_COLORING_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Integer too large to convert");
-  if (b) *b = (ISColoringValue)a;
+  if (b != NULL) *b = (ISColoringValue)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

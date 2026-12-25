@@ -193,10 +193,10 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   if (size < 2) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetPointSF(dm, &sf));
-  if (!sf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &mine, &remote));
   if (nroots < 0) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(dm->coordinates[0].x || dm->coordinates[0].xl, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM coordinates must be set");
+  PetscCheck(dm->coordinates[0].x != NULL || dm->coordinates[0].xl != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM coordinates must be set");
   PetscCall(PetscSFSetUp(sf));
   PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &roffset, &rmine, &rremote));
 

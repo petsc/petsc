@@ -366,7 +366,7 @@ PetscErrorCode MatColoringCreateWeights(MatColoring mc, PetscReal **weights, Pet
     PetscCall(MatColoringCreateSmallestLastWeights(mc, wts));
     break;
   }
-  if (lperm) {
+  if (lperm != NULL) {
     PetscCall(PetscMalloc1(n, lperm));
     for (i = 0; i < n; i++) (*lperm)[i] = i;
     PetscCall(PetscSortRealWithPermutation(n, wts, *lperm));
@@ -377,7 +377,7 @@ PetscErrorCode MatColoringCreateWeights(MatColoring mc, PetscReal **weights, Pet
       (*lperm)[n - 1 - i] = swp;
     }
   }
-  if (weights) *weights = wts;
+  if (weights != NULL) *weights = wts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -405,10 +405,10 @@ PetscErrorCode MatColoringSetWeights(MatColoring mc, PetscReal *weights, PetscIn
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(mc->mat, &s, &e));
   n = e - s;
-  if (weights) {
+  if (weights != NULL) {
     PetscCall(PetscMalloc2(n, &mc->user_weights, n, &mc->user_lperm));
     for (i = 0; i < n; i++) mc->user_weights[i] = weights[i];
-    if (!lperm) {
+    if (lperm == NULL) {
       for (i = 0; i < n; i++) mc->user_lperm[i] = i;
       PetscCall(PetscSortRealWithPermutation(n, mc->user_weights, mc->user_lperm));
       for (i = 0; i < n / 2; i++) {

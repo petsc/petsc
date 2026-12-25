@@ -298,9 +298,9 @@ int main(int argc, char **args)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSetUp(ksp));
 
-  if (primal && local_primal == PETSC_FALSE) {
+  if (primal != NULL && local_primal == PETSC_FALSE) {
     PetscCall(PCBDDCGetPrimalVerticesIS(pc, &stored));
-    PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
+    PetscCheck(stored != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
     PetscCall(ISEqual(primal, stored, &flg));
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
   }
@@ -310,16 +310,16 @@ int main(int argc, char **args)
   PetscCall(PCBDDCGetPrimalVerticesLocalIS(pc, &stored));
   bddc = (PC_BDDC *)pc->data;
   if (check_multilevel == PETSC_TRUE) {
-    if (bddc->coarse_ksp) {
+    if (bddc->coarse_ksp != NULL) {
       PC        coarsepc;
       PetscBool isbddc;
 
       PetscCall(KSPGetPC(bddc->coarse_ksp, &coarsepc));
       PetscCall(PetscObjectTypeCompare((PetscObject)coarsepc, PCBDDC, &isbddc));
       PetscCheck(isbddc == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse BDDC level");
-      PetscCheck(((PC_BDDC *)coarsepc->data)->discretegradient, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse discrete gradient");
+      PetscCheck(((PC_BDDC *)coarsepc->data)->discretegradient != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse discrete gradient");
     }
-    PetscCheck(bddc->nedcG, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing generated coarse gradient");
+    PetscCheck(bddc->nedcG != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing generated coarse gradient");
   }
   PetscCall(MatGetSize(bddc->ConstraintMatrix, &n, NULL));
   for (PetscInt localrow = 0; localrow < nlocal; localrow++) {
@@ -340,8 +340,8 @@ int main(int argc, char **args)
     }
     PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing point constraint for primal dof %" PetscInt_FMT, i);
   }
-  PetscCheck((PetscBool)!!bddc->user_ChangeOfBasisMatrix == (PetscBool)(copies * active > 2 && setprimal == PETSC_FALSE), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected Nedelec change-of-basis path");
-  if (bddc->user_ChangeOfBasisMatrix) {
+  PetscCheck((PetscBool)(bddc->user_ChangeOfBasisMatrix != NULL) == (PetscBool)(copies * active > 2 && setprimal == PETSC_FALSE), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected Nedelec change-of-basis path");
+  if (bddc->user_ChangeOfBasisMatrix != NULL) {
     PetscCall(MatGetOwnershipRange(bddc->user_ChangeOfBasisMatrix, &start, &end));
     for (PetscInt i = start; i < PetscMin(end, nedge + 3); i++) {
       const PetscInt    *cols;

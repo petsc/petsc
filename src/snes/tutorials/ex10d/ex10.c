@@ -155,7 +155,7 @@ int main(int argc, char **argv)
      a  ready interface to ParMETIS).
    */
   fptr = fopen("adj.in", "r");
-  PetscCheck(fptr, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could not open adj.in");
+  PetscCheck(fptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could not open adj.in");
 
   /*
      Each processor writes to the file output.<rank> where rank is the
@@ -163,11 +163,11 @@ int main(int argc, char **argv)
   */
   snprintf(part_name, PETSC_STATIC_ARRAY_LENGTH(part_name), "output.%d", rank);
   fptr1 = fopen(part_name, "w");
-  PetscCheck(fptr1, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could no open output file");
+  PetscCheck(fptr1 != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could no open output file");
   PetscCall(PetscMalloc1(user.Nvglobal, &user.gloInd));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Rank is %d\n", rank));
   for (inode = 0; inode < user.Nvglobal; inode++) {
-    PetscCheck(fgets(str, 256, fptr), PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "fgets read failed");
+    PetscCheck(fgets(str, 256, fptr) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "fgets read failed");
     sscanf(str, "%d", &dtmp);
     user.v2p[inode] = dtmp;
     if (user.v2p[inode] == rank) {

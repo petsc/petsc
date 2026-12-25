@@ -16,10 +16,10 @@ static PetscErrorCode TSAdaptChoose_Basic(TSAdapt adapt, TS ts, PetscReal h, Pet
   *wltea   = -1; /* Weighted absolute local truncation error is not used */
   *wlter   = -1; /* Weighted relative local truncation error is not used */
 
-  if (ts->ops->evaluatewlte) {
+  if (ts->ops->evaluatewlte != NULL) {
     PetscCall(TSEvaluateWLTE(ts, adapt->wnormtype, &order, &enorm));
     PetscCheck(enorm < 0 || order >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_OUTOFRANGE, "Computed error order %" PetscInt_FMT " must be positive", order);
-  } else if (ts->ops->evaluatestep) {
+  } else if (ts->ops->evaluatestep != NULL) {
     PetscCheck(adapt->candidates.n >= 1, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "No candidate has been registered");
     PetscCheck(adapt->candidates.inuse_set == PETSC_TRUE, PetscObjectComm((PetscObject)adapt), PETSC_ERR_ARG_WRONGSTATE, "The current in-use scheme is not among the %" PetscInt_FMT " candidates", adapt->candidates.n);
     order = adapt->candidates.order[0];

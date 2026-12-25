@@ -276,7 +276,7 @@ static PetscErrorCode destroy_grad_list(Vec_Chain *head)
   Vec_Chain *p = head->next, *q;
 
   PetscFunctionBegin;
-  while (p) {
+  while (p != NULL) {
     q = p->next;
     PetscCall(VecDestroy(&p->V));
     PetscCall(PetscFree(p));
@@ -366,7 +366,7 @@ static PetscErrorCode TaoSolve_BMRM(Tao tao)
       /* set up the Q */
       pgrad = grad_list.next;
       for (PetscInt i = 0; i <= tao->niter; i++) {
-        PetscCheck(pgrad, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assert that there are at least tao->niter+1 pgrad available");
+        PetscCheck(pgrad != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assert that there are at least tao->niter+1 pgrad available");
         PetscCall(VecDot(pgrad->V, bmrm->local_w, &reg));
         df.Q[i][tao->niter] = df.Q[tao->niter][i] = reg / lambda;
         pgrad                                     = pgrad->next;
@@ -439,7 +439,7 @@ static PetscErrorCode TaoSetup_BMRM(Tao tao)
 {
   PetscFunctionBegin;
   /* Allocate some arrays */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

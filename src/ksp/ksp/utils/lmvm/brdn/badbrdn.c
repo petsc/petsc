@@ -105,9 +105,9 @@ static PetscErrorCode BadBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode)
   PetscInt            start;
 
   PetscFunctionBegin;
-  if (!lbrdn->basis[Y_minus_BkS_t]) PetscCall(LMBasisCreate(Y_t == LMBASIS_Y ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lbrdn->basis[Y_minus_BkS_t]));
+  if (lbrdn->basis[Y_minus_BkS_t] == NULL) PetscCall(LMBasisCreate(Y_t == LMBASIS_Y ? lmvm->Fprev : lmvm->Xprev, lmvm->m, &lbrdn->basis[Y_minus_BkS_t]));
   Y_minus_BkS = lbrdn->basis[Y_minus_BkS_t];
-  if (!lbrdn->products[YtBkS_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lbrdn->products[YtBkS_t]));
+  if (lbrdn->products[YtBkS_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_DIAGONAL, &lbrdn->products[YtBkS_t]));
   YtBkS = lbrdn->products[YtBkS_t];
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
@@ -246,7 +246,7 @@ static PetscErrorCode BadBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode)
   Mat                 ytbsmyty_local;
 
   PetscFunctionBegin;
-  if (!lbrdn->products[YtB0S_minus_YtY_t]) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lbrdn->products[YtB0S_minus_YtY_t]));
+  if (lbrdn->products[YtB0S_minus_YtY_t] == NULL) PetscCall(MatLMVMCreateProducts(B, LMBLOCK_FULL, &lbrdn->products[YtB0S_minus_YtY_t]));
   YtB0S_minus_YtY = lbrdn->products[YtB0S_minus_YtY_t];
   PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));
   PetscCall(MatLMVMGetUpdatedBasis(B, B0S_t, &B0S, &B0S_t, &alpha));

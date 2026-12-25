@@ -117,7 +117,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* Calculate partition weights */
-  if (targetSection) {
+  if (targetSection != NULL) {
     PetscInt p;
     real_t   sumt = 0.0;
 
@@ -143,13 +143,13 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   ubvec[0] = (real_t)pm->imbalanceRatio;
 
   /* Weight cells */
-  if (vertSection) {
+  if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
     for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
     wgtflag |= 2; /* have weights on graph vertices */
   }
   // Weight edges
-  if (edgeSection) {
+  if (edgeSection != NULL) {
     PetscCall(PetscMalloc1(xadj[nvtxs], &adjwgt));
     for (PetscInt e = 0; e < xadj[nvtxs]; ++e) PetscCall(PetscSectionGetDof(edgeSection, e, &adjwgt[e]));
     wgtflag |= 1; /* have weights on graph edges */

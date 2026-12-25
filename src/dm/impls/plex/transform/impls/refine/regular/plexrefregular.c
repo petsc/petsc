@@ -91,18 +91,18 @@ PetscErrorCode DMPlexRefineRegularGetAffineFaceTransforms(DMPlexTransform tr, DM
   PetscFunctionBegin;
   switch (ct) {
   case DM_POLYTOPE_TRIANGLE:
-    if (Nf) *Nf = 3;
-    if (v0) *v0 = tri_v0;
-    if (J) *J = tri_J;
-    if (invJ) *invJ = tri_invJ;
-    if (detJ) *detJ = tri_detJ;
+    if (Nf != NULL) *Nf = 3;
+    if (v0 != NULL) *v0 = tri_v0;
+    if (J != NULL) *J = tri_J;
+    if (invJ != NULL) *invJ = tri_invJ;
+    if (detJ != NULL) *detJ = tri_detJ;
     break;
   case DM_POLYTOPE_QUADRILATERAL:
-    if (Nf) *Nf = 4;
-    if (v0) *v0 = quad_v0;
-    if (J) *J = quad_J;
-    if (invJ) *invJ = quad_invJ;
-    if (detJ) *detJ = quad_detJ;
+    if (Nf != NULL) *Nf = 4;
+    if (v0 != NULL) *v0 = quad_v0;
+    if (J != NULL) *J = quad_J;
+    if (invJ != NULL) *invJ = quad_invJ;
+    if (detJ != NULL) *detJ = quad_detJ;
     break;
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unsupported polytope type %s", DMPolytopeTypes[ct]);
@@ -270,34 +270,34 @@ PetscErrorCode DMPlexRefineRegularGetAffineTransforms(DMPlexTransform tr, DMPoly
   PetscFunctionBegin;
   switch (ct) {
   case DM_POLYTOPE_SEGMENT:
-    if (Nc) *Nc = 2;
-    if (v0) *v0 = seg_v0;
-    if (J) *J = seg_J;
-    if (invJ) *invJ = seg_invJ;
+    if (Nc != NULL) *Nc = 2;
+    if (v0 != NULL) *v0 = seg_v0;
+    if (J != NULL) *J = seg_J;
+    if (invJ != NULL) *invJ = seg_invJ;
     break;
   case DM_POLYTOPE_TRIANGLE:
-    if (Nc) *Nc = 4;
-    if (v0) *v0 = tri_v0;
-    if (J) *J = tri_J;
-    if (invJ) *invJ = tri_invJ;
+    if (Nc != NULL) *Nc = 4;
+    if (v0 != NULL) *v0 = tri_v0;
+    if (J != NULL) *J = tri_J;
+    if (invJ != NULL) *invJ = tri_invJ;
     break;
   case DM_POLYTOPE_QUADRILATERAL:
-    if (Nc) *Nc = 4;
-    if (v0) *v0 = quad_v0;
-    if (J) *J = quad_J;
-    if (invJ) *invJ = quad_invJ;
+    if (Nc != NULL) *Nc = 4;
+    if (v0 != NULL) *v0 = quad_v0;
+    if (J != NULL) *J = quad_J;
+    if (invJ != NULL) *invJ = quad_invJ;
     break;
   case DM_POLYTOPE_TETRAHEDRON:
-    if (Nc) *Nc = 8;
-    if (v0) *v0 = tet_v0;
-    if (J) *J = tet_J;
-    if (invJ) *invJ = tet_invJ;
+    if (Nc != NULL) *Nc = 8;
+    if (v0 != NULL) *v0 = tet_v0;
+    if (J != NULL) *J = tet_J;
+    if (invJ != NULL) *invJ = tet_invJ;
     break;
   case DM_POLYTOPE_HEXAHEDRON:
-    if (Nc) *Nc = 8;
-    if (v0) *v0 = hex_v0;
-    if (J) *J = hex_J;
-    if (invJ) *invJ = hex_invJ;
+    if (Nc != NULL) *Nc = 8;
+    if (v0 != NULL) *v0 = hex_v0;
+    if (J != NULL) *J = hex_J;
+    if (invJ != NULL) *invJ = hex_invJ;
     break;
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unsupported polytope type %s", DMPolytopeTypes[ct]);
@@ -372,7 +372,7 @@ static PetscErrorCode DMPlexTransformView_Regular(DMPlexTransform tr, PetscViewe
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Regular refinement %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Regular refinement %s\n", name != NULL ? name : ""));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   }
@@ -1163,7 +1163,7 @@ PetscErrorCode DMPlexTransformCellRefine_Regular(DMPlexTransform tr, DMPolytopeT
                              -1, 0, -3, -2, -3, 0, -3, -2, -3, 0, -3, -2, -3, 0,  -3, -2, -3, 0, 0, 0,  0, 0,  0, 0, 0,  0, 0, 0,  0, 0, 0,  0, 0,  0, 0, 0,  0, -2, 0,  0, 0, 0,  1, 0, 0,  0,  0};
 
   PetscFunctionBegin;
-  if (rt) *rt = 0;
+  if (rt != NULL) *rt = 0;
   switch (source) {
   case DM_POLYTOPE_POINT:
     *Nt     = 1;

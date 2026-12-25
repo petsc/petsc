@@ -55,7 +55,7 @@ PetscErrorCode PetscLogHandlerDestroy(PetscLogHandler *handler)
   PetscLogHandler h;
 
   PetscFunctionBegin;
-  if (!*handler) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*handler == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   h        = *handler;
   *handler = NULL;
   PetscValidHeaderSpecific(h, PETSCLOGHANDLER_CLASSID, 1);
@@ -88,7 +88,7 @@ PetscErrorCode PetscLogHandlerSetState(PetscLogHandler h, PetscLogState state)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(h, PETSCLOGHANDLER_CLASSID, 1);
-  if (state) {
+  if (state != NULL) {
     PetscAssertPointer(state, 2);
     state->refct++;
   }

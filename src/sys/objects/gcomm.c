@@ -24,7 +24,7 @@
 @*/
 MPI_Comm PetscObjectComm(PetscObject obj)
 {
-  return obj ? obj->comm : MPI_COMM_NULL;
+  return obj != NULL ? obj->comm : MPI_COMM_NULL;
 }
 
 /*@
@@ -135,7 +135,7 @@ PetscErrorCode PetscObjectIncrementTabLevel(PetscObject obj, PetscObject oldobj,
 {
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (oldobj) PetscValidHeader(oldobj, 2);
-  obj->tablevel = (oldobj ? oldobj->tablevel : 0) + tab;
+  if (oldobj != NULL) PetscValidHeader(oldobj, 2);
+  obj->tablevel = (oldobj != NULL ? oldobj->tablevel : 0) + tab;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

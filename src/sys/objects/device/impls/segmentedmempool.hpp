@@ -347,7 +347,7 @@ template <typename T, typename A, typename S>
 PetscErrorCode MemoryBlock<T, A, S>::clear_(const stream_type *stream) noexcept
 {
   PetscFunctionBegin;
-  if (PetscLikely(mem_)) {
+  if (PetscLikely(mem_ != nullptr)) {
     PetscCall(allocator_->deallocate(mem_, stream));
     mem_ = nullptr;
   }
@@ -367,7 +367,7 @@ MemoryBlock<T, A, S>::MemoryBlock(allocator_type *alloc, size_type s, const devi
 {
   PetscFunctionBegin;
   PetscCallAbort(PETSC_COMM_SELF, alloc->allocate(&mem_, s, stream));
-  PetscAssertAbort(mem_, PETSC_COMM_SELF, PETSC_ERR_MEM, "Failed to allocate memory block of size %zu", s);
+  PetscAssertAbort(mem_ != nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "Failed to allocate memory block of size %zu", s);
   PetscFunctionReturnVoid();
 }
 
@@ -517,7 +517,7 @@ inline PetscErrorCode MemoryBlock<T, A, S>::try_deallocate_chunk(T **ptr, const 
 
   PetscFunctionBegin;
   PetscCall(try_find_chunk(*ptr, &chunk));
-  if (chunk) {
+  if (chunk != nullptr) {
     PetscCall(chunk->release(stream));
     *ptr     = nullptr;
     *success = true;
@@ -551,7 +551,7 @@ inline PetscErrorCode MemoryBlock<T, A, S>::try_find_chunk(const T *ptr, chunk_t
       }
     }
 
-    PetscAssert(*ret_chunk, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find %zu in block, even though it is within block range [%zu, %zu)", reinterpret_cast<uintptr_t>(ptr), reinterpret_cast<uintptr_t>(mem_), reinterpret_cast<uintptr_t>(std::next(mem_, size())));
+    PetscAssert(*ret_chunk != nullptr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find %zu in block, even though it is within block range [%zu, %zu)", reinterpret_cast<uintptr_t>(ptr), reinterpret_cast<uintptr_t>(mem_), reinterpret_cast<uintptr_t>(std::next(mem_, size())));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -833,7 +833,7 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   PetscAssertPointer(ptr, 1);
   PetscAssertPointer(stream, 2);
   // nobody owns a nullptr, and if they do then they have bigger problems
-  if (!*ptr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ptr == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   for (auto &block : pool_) {
     auto found = false;
 
@@ -881,9 +881,9 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   // search the blocks for the owning chunk
   for (auto &block : pool_) {
     PetscCall(block.try_find_chunk(old_ptr, &chunk));
-    if (chunk) break; // found
+    if (chunk != nullptr) break; // found
   }
-  PetscAssert(chunk, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory pool does not own %p, so cannot reallocate it", *ptr);
+  PetscAssert(chunk != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory pool does not own %p, so cannot reallocate it", *ptr);
 
   if (chunk->capacity() < new_size) {
     // chunk does not have enough room, need to grab a fresh chunk and copy to it

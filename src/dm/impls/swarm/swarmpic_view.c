@@ -38,11 +38,11 @@ static PetscErrorCode private_PetscViewerDestroy_XDMF(PetscViewer *v)
   PetscContainer container = NULL;
 
   PetscFunctionBegin;
-  if (!v) PetscFunctionReturn(PETSC_SUCCESS);
+  if (v == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   viewer = *v;
 
   PetscCall(PetscObjectQuery((PetscObject)viewer, "DMSwarm", (PetscObject *)&dm));
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "</Grid>\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
@@ -53,7 +53,7 @@ static PetscErrorCode private_PetscViewerDestroy_XDMF(PetscViewer *v)
   PetscCall(PetscViewerASCIIPrintf(viewer, "</Xdmf>\n"));
 
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  if (container) {
+  if (container != NULL) {
     PetscCall(PetscContainerGetPointer(container, &bytes));
     PetscCall(PetscFree(bytes));
     PetscCall(PetscContainerDestroy(&container));
@@ -97,7 +97,7 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Valid to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Valid to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSWARM, &isswarm));
@@ -107,8 +107,8 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
 
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscObjectGetName((PetscObject)dm, &dmname));
-  if (!dmname) PetscCall(DMGetOptionsPrefix(dm, &dmname));
-  if (!dmname) {
+  if (dmname == NULL) PetscCall(DMGetOptionsPrefix(dm, &dmname));
+  if (dmname == NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm\" GridType=\"Uniform\">\n"));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "<Grid Name=\"DMSwarm[%s]\" GridType=\"Uniform\">\n", dmname));
@@ -204,7 +204,7 @@ static PetscErrorCode private_VecView_Swarm_XDMF(Vec x, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
   PetscCall(PetscViewerFileGetName(viewer, &viewername));
   PetscCall(private_CreateDataFileNameXDMF(viewername, datafile));
@@ -223,7 +223,7 @@ static PetscErrorCode private_VecView_Swarm_XDMF(Vec x, PetscViewer viewer)
   PetscCall(VecGetBlockSize(x, &bs));
   N = N / bs;
   PetscCall(PetscObjectGetName((PetscObject)x, &vecname));
-  if (!vecname) {
+  if (vecname == NULL) {
     PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)x)->tag));
   } else {
     PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));
@@ -268,7 +268,7 @@ static PetscErrorCode private_ISView_Swarm_XDMF(IS is, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Unable to find attached data XDMFViewerContext");
   PetscCall(PetscContainerGetPointer(container, &bytes));
   PetscCall(PetscViewerFileGetName(viewer, &viewername));
   PetscCall(private_CreateDataFileNameXDMF(viewername, datafile));
@@ -287,7 +287,7 @@ static PetscErrorCode private_ISView_Swarm_XDMF(IS is, PetscViewer viewer)
   PetscCall(ISGetBlockSize(is, &bs));
   N = N / bs;
   PetscCall(PetscObjectGetName((PetscObject)is, &vecname));
-  if (!vecname) {
+  if (vecname == NULL) {
     PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "swarmfield_%d", ((PetscObject)is)->tag));
   } else {
     PetscCall(PetscSNPrintf(fieldname, PETSC_MAX_PATH_LEN - 1, "%s", vecname));

@@ -127,7 +127,7 @@ PetscErrorCode PetscLayoutCreateFromSizes(MPI_Comm comm, PetscInt n, PetscInt N,
 PetscErrorCode PetscLayoutDestroy(PetscLayout *map)
 {
   PetscFunctionBegin;
-  if (!*map) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*map == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (!(*map)->refcnt--) {
     if ((*map)->range_alloc == PETSC_TRUE) PetscCall(PetscFree((*map)->range));
     PetscCall(ISLocalToGlobalMappingDestroy(&(*map)->mapping));
@@ -246,7 +246,7 @@ PetscErrorCode PetscLayoutSetUp(PetscLayout map)
   PetscCall(PetscSplitOwnership(map->comm, &map->n, &map->N));
   map->n = map->n * map->bs;
   map->N = map->N * map->bs;
-  if (!map->range) PetscCall(PetscMalloc1(map->size + 1, &map->range));
+  if (map->range == NULL) PetscCall(PetscMalloc1(map->size + 1, &map->range));
   if (map->size == 1) map->range[1] = map->n;
   else PetscCallMPI(MPI_Allgather(&map->n, 1, MPIU_INT, map->range + 1, 1, MPIU_INT, map->comm));
 
@@ -290,7 +290,7 @@ PetscErrorCode PetscLayoutDuplicate(PetscLayout in, PetscLayout *out)
   PetscCall(PetscLayoutDestroy(out));
   PetscCall(PetscLayoutCreate(comm, out));
   PetscCall(PetscMemcpy(*out, in, sizeof(struct _n_PetscLayout)));
-  if (in->range) {
+  if (in->range != NULL) {
     PetscCall(PetscMalloc1((*out)->size + 1, &(*out)->range));
     PetscCall(PetscArraycpy((*out)->range, in->range, (*out)->size + 1));
   }
@@ -371,7 +371,7 @@ PetscErrorCode PetscLayoutGetComm(PetscLayout map, MPI_Comm *comm)
 PetscErrorCode PetscLayoutSetISLocalToGlobalMapping(PetscLayout in, ISLocalToGlobalMapping ltog)
 {
   PetscFunctionBegin;
-  if (ltog) {
+  if (ltog != NULL) {
     PetscInt bs;
 
     PetscCall(ISLocalToGlobalMappingGetBlockSize(ltog, &bs));
@@ -497,7 +497,7 @@ PetscErrorCode PetscLayoutSetBlockSize(PetscLayout map, PetscInt bs)
   PetscFunctionBegin;
   PetscCheck(bs > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Block size %" PetscInt_FMT " must be positive", bs);
   PetscCheck(map->n <= 0 || (map->n % bs) == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Local size %" PetscInt_FMT " not compatible with block size %" PetscInt_FMT, map->n, bs);
-  if (map->mapping) {
+  if (map->mapping != NULL) {
     PetscInt obs;
 
     PetscCall(ISLocalToGlobalMappingGetBlockSize(map->mapping, &obs));
@@ -556,8 +556,8 @@ PetscErrorCode PetscLayoutGetBlockSize(PetscLayout map, PetscInt *bs)
 PetscErrorCode PetscLayoutGetRange(PetscLayout map, PetscInt *rstart, PetscInt *rend)
 {
   PetscFunctionBegin;
-  if (rstart) *rstart = map->rstart;
-  if (rend) *rend = map->rend;
+  if (rstart != NULL) *rstart = map->rstart;
+  if (rend != NULL) *rend = map->rend;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -617,7 +617,7 @@ PetscErrorCode PetscLayoutCompare(PetscLayout mapa, PetscLayout mapb, PetscBool 
 {
   PetscFunctionBegin;
   *congruent = PETSC_FALSE;
-  if (mapa->N == mapb->N && mapa->range && mapb->range && mapa->size == mapb->size) PetscCall(PetscArraycmp(mapa->range, mapb->range, mapa->size + 1, congruent));
+  if (mapa->N == mapb->N && mapa->range != NULL && mapb->range != NULL && mapa->size == mapb->size) PetscCall(PetscArraycmp(mapa->range, mapb->range, mapa->size + 1, congruent));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -643,7 +643,7 @@ PetscErrorCode PetscLayoutFindOwner(PetscLayout map, PetscInt idx, PetscMPIInt *
 
   PetscFunctionBegin;
   *owner = -1; /* GCC erroneously issues warning about possibly uninitialized use when error condition */
-  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
+  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range != NULL), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
   PetscAssert(idx >= 0 && idx <= map->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT " is out of range", idx);
   hi = map->size;
   while (hi - lo > 1) {
@@ -677,7 +677,7 @@ PetscErrorCode PetscLayoutFindOwnerIndex(PetscLayout map, PetscInt idx, PetscMPI
   PetscMPIInt lo = 0, hi, t;
 
   PetscFunctionBegin;
-  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
+  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range != NULL), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
   PetscAssert(idx >= 0 && idx <= map->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT " is out of range", idx);
   hi = map->size;
   while (hi - lo > 1) {
@@ -685,7 +685,7 @@ PetscErrorCode PetscLayoutFindOwnerIndex(PetscLayout map, PetscInt idx, PetscMPI
     if (idx < map->range[t]) hi = t;
     else lo = t;
   }
-  if (owner) *owner = lo;
-  if (lidx) *lidx = idx - map->range[lo];
+  if (owner != NULL) *owner = lo;
+  if (lidx != NULL) *lidx = idx - map->range[lo];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

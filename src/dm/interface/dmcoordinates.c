@@ -14,7 +14,7 @@ PetscErrorCode DMRestrictHook_Coordinates(DM dm, DM dmc, PetscCtx ctx)
   PetscCall(DMGetCoordinateDM(dmc, &dmc_coord));
   PetscCall(DMGetCoordinates(dm, &coords));
   PetscCall(DMGetCoordinates(dmc, &ccoords));
-  if (coords && !ccoords) {
+  if (coords != NULL && ccoords == NULL) {
     PetscCall(DMCreateGlobalVector(dmc_coord, &ccoords));
     PetscCall(PetscObjectSetName((PetscObject)ccoords, "coordinates"));
     PetscCall(DMCreateInjection(dmc_coord, dm_coord, &inject));
@@ -37,7 +37,7 @@ static PetscErrorCode DMSubDomainHook_Coordinates(DM dm, DM subdm, PetscCtx ctx)
   PetscCall(DMGetCoordinateDM(subdm, &subdm_coord));
   PetscCall(DMGetCoordinates(dm, &coords));
   PetscCall(DMGetCoordinates(subdm, &ccoords));
-  if (coords && !ccoords) {
+  if (coords != NULL && ccoords == NULL) {
     PetscCall(DMCreateGlobalVector(subdm_coord, &ccoords));
     PetscCall(PetscObjectSetName((PetscObject)ccoords, "coordinates"));
     PetscCall(DMCreateLocalVector(subdm_coord, &clcoords));
@@ -79,7 +79,7 @@ PetscErrorCode DMGetCoordinateDM(DM dm, DM *cdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(cdm, 2);
-  if (!dm->coordinates[0].dm) {
+  if (dm->coordinates[0].dm == NULL) {
     DM cdm;
 
     PetscUseTypeMethod(dm, createcoordinatedm, &cdm);
@@ -111,7 +111,7 @@ PetscErrorCode DMSetCoordinateDM(DM dm, DM cdm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (cdm) PetscValidHeaderSpecific(cdm, DM_CLASSID, 2);
+  if (cdm != NULL) PetscValidHeaderSpecific(cdm, DM_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)cdm));
   PetscCall(DMDestroy(&dm->coordinates[0].dm));
   dm->coordinates[0].dm = cdm;
@@ -169,7 +169,7 @@ PetscErrorCode DMSetCellCoordinateDM(DM dm, DM cdm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (cdm) {
+  if (cdm != NULL) {
     PetscValidHeaderSpecific(cdm, DM_CLASSID, 2);
     PetscCall(DMGetCoordinateDim(dm, &dim));
     dm->coordinates[1].dim = dim;
@@ -346,7 +346,7 @@ PetscErrorCode DMGetCellCoordinateSection(DM dm, PetscSection *section)
   PetscAssertPointer(section, 2);
   *section = NULL;
   PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-  if (cdm) PetscCall(DMGetLocalSection(cdm, section));
+  if (cdm != NULL) PetscCall(DMGetLocalSection(cdm, section));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -372,7 +372,7 @@ PetscErrorCode DMSetCellCoordinateSection(DM dm, PetscInt dim, PetscSection sect
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 3);
   PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-  PetscCheck(cdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No DM defined for cellwise coordinates");
+  PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No DM defined for cellwise coordinates");
   PetscCall(DMSetLocalSection(cdm, section));
   if (dim == PETSC_DETERMINE) {
     PetscInt d = PETSC_DEFAULT;
@@ -427,7 +427,7 @@ PetscErrorCode DMGetCoordinates(DM dm, Vec *c)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(c, 2);
-  if (!dm->coordinates[0].x && dm->coordinates[0].xl) {
+  if (dm->coordinates[0].x == NULL && dm->coordinates[0].xl != NULL) {
     DM cdm = NULL;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -462,7 +462,7 @@ PetscErrorCode DMSetCoordinates(DM dm, Vec c)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (c) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
+  if (c != NULL) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&dm->coordinates[0].x));
   dm->coordinates[0].x = c;
@@ -498,7 +498,7 @@ PetscErrorCode DMGetCellCoordinates(DM dm, Vec *c)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(c, 2);
-  if (!dm->coordinates[1].x && dm->coordinates[1].xl) {
+  if (dm->coordinates[1].x == NULL && dm->coordinates[1].xl != NULL) {
     DM cdm = NULL;
 
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
@@ -533,7 +533,7 @@ PetscErrorCode DMSetCellCoordinates(DM dm, Vec c)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (c) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
+  if (c != NULL) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&dm->coordinates[1].x));
   dm->coordinates[1].x = c;
@@ -557,7 +557,7 @@ PetscErrorCode DMGetCoordinatesLocalSetUp(DM dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!dm->coordinates[0].xl && dm->coordinates[0].x) {
+  if (dm->coordinates[0].xl == NULL && dm->coordinates[0].x != NULL) {
     DM       cdm = NULL;
     PetscInt bs;
 
@@ -630,7 +630,7 @@ PetscErrorCode DMGetCoordinatesLocalNoncollective(DM dm, Vec *c)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(c, 2);
-  PetscCheck(dm->coordinates[0].xl || !dm->coordinates[0].x, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCoordinatesLocalSetUp() has not been called");
+  PetscCheck(dm->coordinates[0].xl != NULL || dm->coordinates[0].x == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCoordinatesLocalSetUp() has not been called");
   *c = dm->coordinates[0].xl;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -674,17 +674,17 @@ PetscErrorCode DMGetCoordinatesLocalTuple(DM dm, IS p, PetscSection *pCoordSecti
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(p, IS_CLASSID, 2);
-  if (pCoordSection) PetscAssertPointer(pCoordSection, 3);
-  if (pCoord) PetscAssertPointer(pCoord, 4);
+  if (pCoordSection != NULL) PetscAssertPointer(pCoordSection, 3);
+  if (pCoord != NULL) PetscAssertPointer(pCoord, 4);
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetLocalSection(cdm, &cs));
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
-  PetscCheck(coords, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCoordinatesLocalSetUp() has not been called or coordinates not set");
-  PetscCheck(cdm && cs, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM not supported");
+  PetscCheck(coords != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCoordinatesLocalSetUp() has not been called or coordinates not set");
+  PetscCheck(cdm != NULL && cs != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM not supported");
   PetscCall(VecGetArrayRead(coords, &arr));
-  PetscCall(PetscSectionExtractDofsFromArray(cs, MPIU_SCALAR, arr, p, &newcs, pCoord ? ((void **)&newarr) : NULL));
+  PetscCall(PetscSectionExtractDofsFromArray(cs, MPIU_SCALAR, arr, p, &newcs, pCoord != NULL ? ((void **)&newarr) : NULL));
   PetscCall(VecRestoreArrayRead(coords, &arr));
-  if (pCoord) {
+  if (pCoord != NULL) {
     PetscCall(PetscSectionGetStorageSize(newcs, &n));
     /* set array in two steps to mimic PETSC_OWN_POINTER */
     PetscCall(VecCreateSeqWithArray(PetscObjectComm((PetscObject)p), 1, n, NULL, pCoord));
@@ -692,7 +692,7 @@ PetscErrorCode DMGetCoordinatesLocalTuple(DM dm, IS p, PetscSection *pCoordSecti
   } else {
     PetscCall(PetscFree(newarr));
   }
-  if (pCoordSection) {
+  if (pCoordSection != NULL) {
     *pCoordSection = newcs;
   } else PetscCall(PetscSectionDestroy(&newcs));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -722,7 +722,7 @@ PetscErrorCode DMSetCoordinatesLocal(DM dm, Vec c)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (c) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
+  if (c != NULL) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&dm->coordinates[0].xl));
   dm->coordinates[0].xl = c;
@@ -746,7 +746,7 @@ PetscErrorCode DMGetCellCoordinatesLocalSetUp(DM dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!dm->coordinates[1].xl && dm->coordinates[1].x) {
+  if (dm->coordinates[1].xl == NULL && dm->coordinates[1].x != NULL) {
     DM cdm = NULL;
 
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
@@ -808,7 +808,7 @@ PetscErrorCode DMGetCellCoordinatesLocalNoncollective(DM dm, Vec *c)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(c, 2);
-  PetscCheck(dm->coordinates[1].xl || !dm->coordinates[1].x, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCellCoordinatesLocalSetUp() has not been called");
+  PetscCheck(dm->coordinates[1].xl != NULL || dm->coordinates[1].x == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMGetCellCoordinatesLocalSetUp() has not been called");
   *c = dm->coordinates[1].xl;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -837,7 +837,7 @@ PetscErrorCode DMSetCellCoordinatesLocal(DM dm, Vec c)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (c) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
+  if (c != NULL) PetscValidHeaderSpecific(c, VEC_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)c));
   PetscCall(VecDestroy(&dm->coordinates[1].xl));
   dm->coordinates[1].xl = c;
@@ -868,7 +868,7 @@ PetscErrorCode DMGetCoordinateField(DM dm, DMField *field)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(field, 2);
-  if (!dm->coordinates[0].field) PetscTryTypeMethod(dm, createcoordinatefield, &dm->coordinates[0].field);
+  if (dm->coordinates[0].field == NULL) PetscTryTypeMethod(dm, createcoordinatefield, &dm->coordinates[0].field);
   *field = dm->coordinates[0].field;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -890,7 +890,7 @@ PetscErrorCode DMSetCoordinateField(DM dm, DMField field)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (field) PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 2);
+  if (field != NULL) PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)field));
   PetscCall(DMFieldDestroy(&dm->coordinates[0].field));
   dm->coordinates[0].field = field;
@@ -917,7 +917,7 @@ PetscErrorCode DMSetCellCoordinateField(DM dm, DMField field)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (field) PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 2);
+  if (field != NULL) PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)field));
   PetscCall(DMFieldDestroy(&dm->coordinates[1].field));
   dm->coordinates[1].field = field;
@@ -939,7 +939,7 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
     const PetscReal *L, *Lstart;
 
     PetscCall(DMGetPeriodicity(dm, NULL, &Lstart, &L));
-    if (L) {
+    if (L != NULL) {
       for (PetscInt d = 0; d < cdim; ++d)
         if (L[d] > 0.0) {
           min[d] = Lstart[d];
@@ -948,7 +948,7 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
     }
   }
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
-  if (coords) {
+  if (coords != NULL) {
     const PetscScalar *local_coords;
     PetscInt           N, Ni;
 
@@ -967,7 +967,7 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
     }
     PetscCall(VecRestoreArrayRead(coords, &local_coords));
     PetscCall(DMGetCellCoordinatesLocal(dm, &coords));
-    if (coords) {
+    if (coords != NULL) {
       PetscCall(VecGetArrayRead(coords, &local_coords));
       PetscCall(VecGetLocalSize(coords, &N));
       Ni = N / cdim;
@@ -979,8 +979,8 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
       }
       PetscCall(VecRestoreArrayRead(coords, &local_coords));
     }
-    if (lmin) PetscCall(PetscArraycpy(lmin, min, cdim));
-    if (lmax) PetscCall(PetscArraycpy(lmax, max, cdim));
+    if (lmin != NULL) PetscCall(PetscArraycpy(lmin, min, cdim));
+    if (lmax != NULL) PetscCall(PetscArraycpy(lmax, max, cdim));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1038,10 +1038,10 @@ PetscErrorCode DMGetBoundingBox(DM dm, PetscReal gmin[], PetscReal gmax[])
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMGetLocalBoundingBox(dm, lmin, lmax));
-  if (gmin) PetscCallMPI(MPIU_Allreduce(lmin, gmin, cdim, MPIU_REAL, MPIU_MIN, PetscObjectComm((PetscObject)dm)));
-  if (gmax) PetscCallMPI(MPIU_Allreduce(lmax, gmax, cdim, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)dm)));
+  if (gmin != NULL) PetscCallMPI(MPIU_Allreduce(lmin, gmin, cdim, MPIU_REAL, MPIU_MIN, PetscObjectComm((PetscObject)dm)));
+  if (gmax != NULL) PetscCallMPI(MPIU_Allreduce(lmax, gmax, cdim, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)dm)));
   PetscCall(DMGetPeriodicity(dm, NULL, &Lstart, &L));
-  if (L) {
+  if (L != NULL) {
     for (PetscInt d = 0; d < cdim; ++d)
       if (L[d] > 0.0) {
         gmin[d] = Lstart[d];
@@ -1064,7 +1064,7 @@ static PetscErrorCode DMCreateAffineCoordinates_Internal(DM dm, PetscBool locali
   } else {
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
   }
-  PetscCheck(cdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No coordinateDM defined");
+  PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No coordinateDM defined");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &dE));
   PetscCall(DMPlexGetVTKCellHeight(dm, &height));
@@ -1147,14 +1147,14 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (disc) PetscValidHeaderSpecific(disc, PETSCFE_CLASSID, 2);
+  if (disc != NULL) PetscValidHeaderSpecific(disc, PETSCFE_CLASSID, 2);
 
   /* Note that plexgmsh.c can pass DG element with localized = PETSC_FALSE. */
   if (localized == PETSC_FALSE) {
     PetscCall(DMGetCoordinateDM(dm, &cdmOld));
   } else {
     PetscCall(DMGetCellCoordinateDM(dm, &cdmOld));
-    if (!cdmOld) {
+    if (cdmOld == NULL) {
       PetscUseTypeMethod(dm, createcellcoordinatedm, &cdmOld);
       PetscCall(DMSetCellCoordinateDM(dm, cdmOld));
       PetscCall(DMDestroy(&cdmOld));
@@ -1176,7 +1176,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
     }
   }
   // Linear space has been created by now
-  if (!disc) PetscFunctionReturn(PETSC_SUCCESS);
+  if (disc == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   // Check if the new space is the same as the old modulo quadrature
   {
     PetscDualSpace dsOld, ds;
@@ -1198,7 +1198,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
     PetscCall(DMGetDS(cdmNew, &nds));
     PetscCall(PetscDSCopyConstants(ds, nds));
   }
-  if (cdmOld->periodic.setup) {
+  if (cdmOld->periodic.setup != NULL) {
     PetscSF dummy;
     // Force IsoperiodicPointSF to be built, required for periodic coordinate setup
     PetscCall(DMGetIsoperiodicPointSF_Internal(dm, &dummy));
@@ -1307,7 +1307,7 @@ PetscErrorCode DMLocatePoints(DM dm, Vec v, DMPointLocationType ltype, PetscSF *
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(v, VEC_CLASSID, 2);
   PetscAssertPointer(cellSF, 4);
-  if (*cellSF) {
+  if (*cellSF != NULL) {
     PetscMPIInt result;
 
     PetscValidHeaderSpecific(*cellSF, PETSCSF_CLASSID, 4);

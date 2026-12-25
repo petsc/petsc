@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
     // name = FOO
     // value = bar
     PetscCall(PetscStrchr(current_var, '=', &value));
-    PetscCheck(value, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
+    PetscCheck(value != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
     PetscCheck(value >= current_var, PETSC_COMM_SELF, PETSC_ERR_PLIB, "= not found in %s", current_var);
     // value points to '=' so increment it first
     ++value;

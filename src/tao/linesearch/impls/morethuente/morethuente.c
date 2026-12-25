@@ -45,7 +45,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
   ls->reason = TAOLINESEARCH_CONTINUE_ITERATING;
   PetscCall(TaoLineSearchMonitor(ls, 0, *f, 0.0));
   /* Check work vector */
-  if (!mt->work) {
+  if (mt->work == NULL) {
     PetscCall(VecDuplicate(x, &mt->work));
     mt->x = x;
     PetscCall(PetscObjectReference((PetscObject)mt->x));

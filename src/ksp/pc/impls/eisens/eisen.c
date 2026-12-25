@@ -81,7 +81,7 @@ static PetscErrorCode PCPreSolve_Eisenstat(PC pc, KSP ksp, Vec b, Vec x)
     pc->mat = eis->shell;
   }
 
-  if (!eis->b[pc->presolvedone - 1]) PetscCall(VecDuplicate(b, &eis->b[pc->presolvedone - 1]));
+  if (eis->b[pc->presolvedone - 1] == NULL) PetscCall(VecDuplicate(b, &eis->b[pc->presolvedone - 1]));
 
   /* if nonzero initial guess, modify x */
   PetscCall(KSPGetInitialGuessNonzero(ksp, &nonzero));

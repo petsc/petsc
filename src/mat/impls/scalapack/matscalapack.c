@@ -496,7 +496,7 @@ static PetscErrorCode MatDiagonalScale_ScaLAPACK(Mat A, Vec L, Vec R)
   PetscBLASInt       i, j, ddesc[9], d2desc[9], mb, nb, lszd, zero = 0, one = 1, dlld;
 
   PetscFunctionBegin;
-  if (R) {
+  if (R != NULL) {
     PetscCall(VecGetArrayRead(R, &d));
     /* create ScaLAPACK descriptor for vector (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->cmap, &ranges));
@@ -525,7 +525,7 @@ static PetscErrorCode MatDiagonalScale_ScaLAPACK(Mat A, Vec L, Vec R)
     PetscCall(PetscFree(d2d));
     PetscCall(VecRestoreArrayRead(R, &d));
   }
-  if (L) {
+  if (L != NULL) {
     PetscCall(VecGetArrayRead(L, &d));
     /* create ScaLAPACK descriptor for vector (1d block distribution) */
     PetscCall(PetscLayoutGetRanges(A->rmap, &ranges));
@@ -790,7 +790,7 @@ static PetscErrorCode MatLUFactor_ScaLAPACK(Mat A, IS row, IS col, const MatFact
   PetscBLASInt   one = 1;
 
   PetscFunctionBegin;
-  if (!a->pivots) PetscCall(PetscMalloc1(a->locr + a->mb, &a->pivots));
+  if (a->pivots == NULL) PetscCall(PetscMalloc1(a->locr + a->mb, &a->pivots));
   PetscCallScaLAPACKInfo("getrf", SCALAPACKgetrf_(&a->M, &a->N, a->loc, &one, &one, a->desc, a->pivots, &info));
   A->factortype = MAT_FACTOR_LU;
   A->assembled  = PETSC_TRUE;
@@ -923,7 +923,7 @@ static PetscErrorCode MatGetOwnershipIS_ScaLAPACK(Mat A, IS *rows, IS *cols)
   PetscInt       i, n, nb, isrc, nproc, iproc, *idx;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != NULL) {
     n     = a->locr;
     nb    = a->mb;
     isrc  = a->rsrc;
@@ -933,7 +933,7 @@ static PetscErrorCode MatGetOwnershipIS_ScaLAPACK(Mat A, IS *rows, IS *cols)
     for (i = 0; i < n; i++) idx[i] = nproc * nb * (i / nb) + i % nb + ((nproc + iproc - isrc) % nproc) * nb;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, idx, PETSC_OWN_POINTER, rows));
   }
-  if (cols) {
+  if (cols != NULL) {
     n     = a->locc;
     nb    = a->nb;
     isrc  = a->csrc;
@@ -1519,7 +1519,7 @@ static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, P
 
   ii = j = 0;
   space  = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
     for (l = 0; l < space->local_used; l++) {
       PetscCall(PetscBLASIntCast(space->idx[l] + 1, &gridx));
@@ -1577,7 +1577,7 @@ static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, P
 
   ii    = 0;
   space = stash->space_head;
-  while (space) {
+  while (space != NULL) {
     space_next = space->next;
     sp_idx     = space->idx;
     sp_idy     = space->idy;
@@ -1689,8 +1689,8 @@ static PetscErrorCode MatScaLAPACKGetBlockSizes_ScaLAPACK(Mat A, PetscInt *mb, P
   Mat_ScaLAPACK *a = (Mat_ScaLAPACK *)A->data;
 
   PetscFunctionBegin;
-  if (mb) *mb = a->mb;
-  if (nb) *nb = a->nb;
+  if (mb != NULL) *mb = a->mb;
+  if (nb != NULL) *nb = a->nb;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

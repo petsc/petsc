@@ -58,7 +58,7 @@ static PetscErrorCode ConstructRefineTree(DM dm, DM odm)
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetTransform(dm, &tr));
-  if (!tr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tr == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexGetHeightStratum(odm, 0, &cStart, &cEnd));
   for (PetscInt c = cStart; c < cEnd; ++c) {
     DMPolytopeType  ct;

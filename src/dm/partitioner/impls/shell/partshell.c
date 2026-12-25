@@ -113,7 +113,7 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
     PetscCall(PetscPartitionerShellSetPartition(part, nparts, sizes, points));
     PetscCall(PetscFree2(sizes, points));
   }
-  PetscCheck(p->section, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Shell partitioner information not provided. Please call PetscPartitionerShellSetPartition()");
+  PetscCheck(p->section != NULL, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Shell partitioner information not provided. Please call PetscPartitionerShellSetPartition()");
   PetscCall(PetscSectionGetChart(p->section, NULL, &np));
   PetscCheck(nparts == np, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of requested partitions %" PetscInt_FMT " != configured partitions %" PetscInt_FMT, nparts, np);
   PetscCall(ISGetLocalSize(p->partition, &np));
@@ -186,13 +186,13 @@ PetscErrorCode PetscPartitionerShellSetPartition(PetscPartitioner part, PetscInt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(part, PETSCPARTITIONER_CLASSID, 1, PETSCPARTITIONERSHELL);
-  if (sizes) PetscAssertPointer(sizes, 3);
-  if (points) PetscAssertPointer(points, 4);
+  if (sizes != NULL) PetscAssertPointer(sizes, 3);
+  if (points != NULL) PetscAssertPointer(points, 4);
   PetscCall(PetscSectionDestroy(&p->section));
   PetscCall(ISDestroy(&p->partition));
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)part), &p->section));
   PetscCall(PetscSectionSetChart(p->section, 0, size));
-  if (sizes) {
+  if (sizes != NULL) {
     for (PetscInt proc = 0; proc < size; ++proc) PetscCall(PetscSectionSetDof(p->section, proc, sizes[proc]));
   }
   PetscCall(PetscSectionSetUp(p->section));

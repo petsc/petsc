@@ -119,13 +119,13 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
     void *dmfine_shellctx = NULL, *dmcoarse_shellctx = NULL;
 
     PetscCall(DMKSPGetComputeOperators(dm, &dmfine_kspfunc, &dmfine_kspctx));
-    if (dmfine_kspfunc) has_kspcomputeoperators = PETSC_TRUE;
+    if (dmfine_kspfunc != NULL) has_kspcomputeoperators = PETSC_TRUE;
 
     PetscCall(DMGetApplicationContext(ctx->dm_fine, &dmfine_appctx));
     PetscCall(DMShellGetContext(ctx->dm_fine, &dmfine_shellctx));
 
     /* need to define dmcoarse_kspctx */
-    if (dmfine_kspfunc && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
+    if (dmfine_kspfunc != NULL && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
       PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators fetched from parent DM\n"));
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(DMGetApplicationContext(ctx->dm_coarse, &dmcoarse_appctx));
@@ -133,7 +133,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
       }
 
       /* Assume that if the fine operator didn't require any context, neither will the coarse */
-      if (!dmfine_kspctx) {
+      if (dmfine_kspctx == NULL) {
         dmcoarse_kspctx = NULL;
         PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators using NULL context\n"));
       } else {
@@ -142,11 +142,11 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
           if (dmfine_kspctx == dmfine_appctx) {
             dmcoarse_kspctx = dmcoarse_appctx;
             PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators using context from DM->ApplicationContext\n"));
-            PetscCheck(dmcoarse_kspctx, PETSC_COMM_SELF, PETSC_ERR_USER, "Non NULL dmfine->kspctx == dmfine->appctx. NULL dmcoarse->appctx found. Likely this is an error");
+            PetscCheck(dmcoarse_kspctx != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Non NULL dmfine->kspctx == dmfine->appctx. NULL dmcoarse->appctx found. Likely this is an error");
           } else if (dmfine_kspctx == dmfine_shellctx) {
             dmcoarse_kspctx = dmcoarse_shellctx;
             PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators using context from DMShell->Context\n"));
-            PetscCheck(dmcoarse_kspctx, PETSC_COMM_SELF, PETSC_ERR_USER, "Non NULL dmfine->kspctx == dmfine.shell->ctx. NULL dmcoarse.shell->ctx found. Likely this is an error");
+            PetscCheck(dmcoarse_kspctx != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "Non NULL dmfine->kspctx == dmfine.shell->ctx. NULL dmcoarse.shell->ctx found. Likely this is an error");
           }
           ctx->dmksp_context_determined = dmcoarse_kspctx;
 
@@ -158,7 +158,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
 
             PetscCall(PetscSNPrintf(dmcoarse_method, sizeof(dmcoarse_method), "PCTelescopeGetCoarseDMKSPContext"));
             PetscCall(PetscObjectQueryFunction((PetscObject)ctx->dm_coarse, dmcoarse_method, &fp_get_coarsedm_context));
-            if (fp_get_coarsedm_context) {
+            if (fp_get_coarsedm_context != NULL) {
               PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeGetCoarseDMKSPContext from coarse DM\n"));
               PetscCall(fp_get_coarsedm_context(ctx->dm_coarse, &dmcoarse_context_user));
               ctx->dmksp_context_user = dmcoarse_context_user;
@@ -168,7 +168,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
             }
           }
 
-          if (!dmcoarse_kspctx) {
+          if (dmcoarse_kspctx == NULL) {
             PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators failed to determine the context to use on sub-communicator\n"));
             SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot determine which context with use for KSPSetComputeOperators() on sub-communicator");
           }
@@ -176,7 +176,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
       }
     }
 
-    if (dmfine_kspfunc && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
+    if (dmfine_kspfunc != NULL && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
       using_kspcomputeoperators = PETSC_TRUE;
 
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
@@ -201,13 +201,13 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
     PetscCall(PetscObjectQueryFunction((PetscObject)ctx->dm_fine, dmfine_method, &ctx->fp_dm_state_scatter));
   }
 
-  if (ctx->fp_dm_state_scatter) {
+  if (ctx->fp_dm_state_scatter != NULL) {
     PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeStateScatter from parent DM\n"));
   } else {
     PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeStateScatter from parent DM\n"));
   }
 
-  if (ctx->fp_dm_field_scatter) {
+  if (ctx->fp_dm_field_scatter != NULL) {
     PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeFieldScatter from parent DM\n"));
   } else {
     PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeFieldScatter from parent DM\n"));
@@ -232,7 +232,7 @@ PetscErrorCode PCApply_Telescope_CoarseDM(PC pc, Vec x, Vec y)
 
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  if (ctx->fp_dm_state_scatter) PetscCall(ctx->fp_dm_state_scatter(ctx->dm_fine, SCATTER_FORWARD, ctx->dm_coarse));
+  if (ctx->fp_dm_state_scatter != NULL) PetscCall(ctx->fp_dm_state_scatter(ctx->dm_fine, SCATTER_FORWARD, ctx->dm_coarse));
 
   PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, x, SCATTER_FORWARD, ctx->dm_coarse, xred));
 
@@ -284,22 +284,22 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
   {
     MatNullSpace nullspace, sub_nullspace;
     PetscCall(MatGetNullSpace(B, &nullspace));
-    if (nullspace) {
+    if (nullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating nullspace (CoarseDM)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_CoarseDM(pc, sred, nullspace, &sub_nullspace));
 
       /* attach any user nullspace removal methods and contexts */
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
-        if (nullspace->remove && !nullspace->rmctx) {
+        if (nullspace->remove != NULL && nullspace->rmctx == NULL) {
           PetscCall(MatNullSpaceSetFunction(sub_nullspace, nullspace->remove, context));
-        } else if (nullspace->remove && nullspace->rmctx) {
+        } else if (nullspace->remove != NULL && nullspace->rmctx != NULL) {
           char dmcoarse_method[PETSC_MAX_PATH_LEN];
           PetscErrorCode (*fp_get_coarsedm_context)(DM, void **) = NULL;
 
           PetscCall(PetscSNPrintf(dmcoarse_method, sizeof(dmcoarse_method), "PCTelescopeGetCoarseDMNullSpaceUserContext"));
           PetscCall(PetscObjectQueryFunction((PetscObject)ctx->dm_coarse, dmcoarse_method, &fp_get_coarsedm_context));
-          PetscCheck(context, PETSC_COMM_SELF, PETSC_ERR_SUP, "Propagation of user null-space removal method with non-NULL context requires the coarse DM be composed with a function named \"%s\"", dmcoarse_method);
+          PetscCheck(context != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Propagation of user null-space removal method with non-NULL context requires the coarse DM be composed with a function named \"%s\"", dmcoarse_method);
           PetscCall(MatNullSpaceSetFunction(sub_nullspace, nullspace->remove, context));
         }
       }
@@ -313,22 +313,22 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
   {
     MatNullSpace nearnullspace, sub_nearnullspace;
     PetscCall(MatGetNearNullSpace(B, &nearnullspace));
-    if (nearnullspace) {
+    if (nearnullspace != NULL) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating near nullspace (CoarseDM)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_CoarseDM(pc, sred, nearnullspace, &sub_nearnullspace));
 
       /* attach any user nullspace removal methods and contexts */
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
-        if (nearnullspace->remove && !nearnullspace->rmctx) {
+        if (nearnullspace->remove != NULL && nearnullspace->rmctx == NULL) {
           PetscCall(MatNullSpaceSetFunction(sub_nearnullspace, nearnullspace->remove, context));
-        } else if (nearnullspace->remove && nearnullspace->rmctx) {
+        } else if (nearnullspace->remove != NULL && nearnullspace->rmctx != NULL) {
           char dmcoarse_method[PETSC_MAX_PATH_LEN];
           PetscErrorCode (*fp_get_coarsedm_context)(DM, void **) = NULL;
 
           PetscCall(PetscSNPrintf(dmcoarse_method, sizeof(dmcoarse_method), "PCTelescopeGetCoarseDMNearNullSpaceUserContext"));
           PetscCall(PetscObjectQueryFunction((PetscObject)ctx->dm_coarse, dmcoarse_method, &fp_get_coarsedm_context));
-          PetscCheck(context, PETSC_COMM_SELF, PETSC_ERR_SUP, "Propagation of user near null-space removal method with non-NULL context requires the coarse DM be composed with a function named \"%s\"", dmcoarse_method);
+          PetscCheck(context != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Propagation of user near null-space removal method with non-NULL context requires the coarse DM be composed with a function named \"%s\"", dmcoarse_method);
           PetscCall(MatNullSpaceSetFunction(sub_nearnullspace, nearnullspace->remove, context));
         }
       }

@@ -7,12 +7,12 @@ PetscErrorCode MatCreateVecs_SchurComplement(Mat N, Vec *right, Vec *left)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)N->data;
 
   PetscFunctionBegin;
-  if (Na->D) {
+  if (Na->D != NULL) {
     PetscCall(MatCreateVecs(Na->D, right, left));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (right) PetscCall(MatCreateVecs(Na->B, right, NULL));
-  if (left) PetscCall(MatCreateVecs(Na->C, NULL, left));
+  if (right != NULL) PetscCall(MatCreateVecs(Na->B, right, NULL));
+  if (left != NULL) PetscCall(MatCreateVecs(Na->C, NULL, left));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -22,7 +22,7 @@ PetscErrorCode MatView_SchurComplement(Mat N, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIPrintf(viewer, "Schur complement A11 - A10 inv(A00) A01\n"));
-  if (Na->D) {
+  if (Na->D != NULL) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "A11\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(MatView(Na->D, viewer));
@@ -34,7 +34,7 @@ PetscErrorCode MatView_SchurComplement(Mat N, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(MatView(Na->C, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "KSP solver for A00 block viewable with the additional option -%sksp_view\n", ((PetscObject)Na->ksp)->prefix ? ((PetscObject)Na->ksp)->prefix : NULL));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "KSP solver for A00 block viewable with the additional option -%sksp_view\n", ((PetscObject)Na->ksp)->prefix != NULL ? ((PetscObject)Na->ksp)->prefix : NULL));
   PetscCall(PetscViewerASCIIPrintf(viewer, "A01\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(MatView(Na->B, viewer));
@@ -50,13 +50,13 @@ PetscErrorCode MatMultTranspose_SchurComplement(Mat N, Vec x, Vec y)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)N->data;
 
   PetscFunctionBegin;
-  if (!Na->work1) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
-  if (!Na->work2) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
+  if (Na->work1 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
+  if (Na->work2 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
   PetscCall(MatMultTranspose(Na->C, x, Na->work1));
   PetscCall(KSPSolveTranspose(Na->ksp, Na->work1, Na->work2));
   PetscCall(MatMultTranspose(Na->B, Na->work2, y));
   PetscCall(VecScale(y, -1.0));
-  if (Na->D) PetscCall(MatMultTransposeAdd(Na->D, x, y, y));
+  if (Na->D != NULL) PetscCall(MatMultTransposeAdd(Na->D, x, y, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -68,13 +68,13 @@ PetscErrorCode MatMult_SchurComplement(Mat N, Vec x, Vec y)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)N->data;
 
   PetscFunctionBegin;
-  if (!Na->work1) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
-  if (!Na->work2) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
+  if (Na->work1 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
+  if (Na->work2 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
   PetscCall(MatMult(Na->B, x, Na->work1));
   PetscCall(KSPSolve(Na->ksp, Na->work1, Na->work2));
   PetscCall(MatMult(Na->C, Na->work2, y));
   PetscCall(VecScale(y, -1.0));
-  if (Na->D) PetscCall(MatMultAdd(Na->D, x, y, y));
+  if (Na->D != NULL) PetscCall(MatMultAdd(Na->D, x, y, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -86,8 +86,8 @@ PetscErrorCode MatMultAdd_SchurComplement(Mat N, Vec x, Vec y, Vec z)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)N->data;
 
   PetscFunctionBegin;
-  if (!Na->work1) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
-  if (!Na->work2) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
+  if (Na->work1 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work1, NULL));
+  if (Na->work2 == NULL) PetscCall(MatCreateVecs(Na->A, &Na->work2, NULL));
   PetscCall(MatMult(Na->B, x, Na->work1));
   PetscCall(KSPSolve(Na->ksp, Na->work1, Na->work2));
   if (y == z) {
@@ -97,7 +97,7 @@ PetscErrorCode MatMultAdd_SchurComplement(Mat N, Vec x, Vec y, Vec z)
     PetscCall(MatMult(Na->C, Na->work2, z));
     PetscCall(VecAYPX(z, -1.0, y));
   }
-  if (Na->D) PetscCall(MatMultAdd(Na->D, x, z, z));
+  if (Na->D != NULL) PetscCall(MatMultAdd(Na->D, x, z, z));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -235,7 +235,7 @@ PetscErrorCode MatSchurComplementSetSubMatrices(Mat S, Mat A00, Mat Ap00, Mat A0
   PetscCheck(Ap00->rmap->n == Ap00->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local rows of Ap00 %" PetscInt_FMT " do not equal local columns %" PetscInt_FMT, Ap00->rmap->n, Ap00->cmap->n);
   PetscCheck(A00->cmap->n == A01->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local columns of A00 %" PetscInt_FMT " do not equal local rows of A01 %" PetscInt_FMT, A00->cmap->n, A01->rmap->n);
   PetscCheck(A10->cmap->n == A00->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local columns of A10 %" PetscInt_FMT " do not equal local rows of A00 %" PetscInt_FMT, A10->cmap->n, A00->rmap->n);
-  if (A11) {
+  if (A11 != NULL) {
     PetscValidHeaderSpecific(A11, MAT_CLASSID, 6);
     PetscCheckSameComm(A00, 2, A11, 6);
     PetscCheck(A10->rmap->n == A11->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local rows of A10 %" PetscInt_FMT " do not equal local rows A11 %" PetscInt_FMT, A10->rmap->n, A11->rmap->n);
@@ -375,7 +375,7 @@ PetscErrorCode MatSchurComplementUpdateSubMatrices(Mat S, Mat A00, Mat Ap00, Mat
   PetscCheck(Ap00->rmap->n == Ap00->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local rows of Ap00 %" PetscInt_FMT " do not equal local columns %" PetscInt_FMT, Ap00->rmap->n, Ap00->cmap->n);
   PetscCheck(A00->cmap->n == A01->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local columns of A00 %" PetscInt_FMT " do not equal local rows of A01 %" PetscInt_FMT, A00->cmap->n, A01->rmap->n);
   PetscCheck(A10->cmap->n == A00->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local columns of A10 %" PetscInt_FMT " do not equal local rows of A00 %" PetscInt_FMT, A10->cmap->n, A00->rmap->n);
-  if (A11) {
+  if (A11 != NULL) {
     PetscValidHeaderSpecific(A11, MAT_CLASSID, 6);
     PetscCheckSameComm(A00, 2, A11, 6);
     PetscCheck(A10->rmap->n == A11->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local rows of A10 %" PetscInt_FMT " do not equal local rows A11 %" PetscInt_FMT, A10->rmap->n, A11->rmap->n);
@@ -436,11 +436,11 @@ PetscErrorCode MatSchurComplementGetSubMatrices(Mat S, Mat *A00, Mat *Ap00, Mat 
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &flg));
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
-  if (A00) *A00 = Na->A;
-  if (Ap00) *Ap00 = Na->Ap;
-  if (A01) *A01 = Na->B;
-  if (A10) *A10 = Na->C;
-  if (A11) *A11 = Na->D;
+  if (A00 != NULL) *A00 = Na->A;
+  if (Ap00 != NULL) *Ap00 = Na->Ap;
+  if (A01 != NULL) *A01 = Na->B;
+  if (A10 != NULL) *A10 = Na->C;
+  if (A11 != NULL) *A11 = Na->D;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -485,7 +485,7 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
 
   PetscFunctionBegin;
   PetscAssertPointer(S, 2);
-  if (*S) PetscValidHeaderSpecific(*S, MAT_CLASSID, 2);
+  if (*S != NULL) PetscValidHeaderSpecific(*S, MAT_CLASSID, 2);
   PetscCall(PetscObjectQuery((PetscObject)A, "AinvB", (PetscObject *)&AinvBd));
   set = (PetscBool)(AinvBd != NULL);
   if (set == PETSC_TRUE && AinvBd->cmap->N == -1) PetscFunctionReturn(PETSC_SUCCESS); // early bail out if composed Mat is uninitialized
@@ -530,36 +530,36 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
   }
   PetscCall(MatDestroy(&Bd));
   if (set == PETSC_FALSE) PetscCall(MatFilter(AinvBd, PETSC_SMALL, PETSC_FALSE, PETSC_FALSE));
-  if (D && !*S) {
+  if (D != NULL && *S == NULL) {
     PetscCall(MatGetLocalSize(D, &m, &n));
     PetscCall(MatGetSize(D, &M, &N));
     PetscCall(MatCreateDenseFromVecType(PetscObjectComm((PetscObject)A), vtype, m, n, M, N, PETSC_DECIDE, NULL, S));
-  } else if (*S) {
+  } else if (*S != NULL) {
     PetscCall(MatGetType(AinvBd, &mtype));
     PetscCall(MatSetType(*S, mtype));
   }
-  PetscCall(MatMatMult(C, AinvBd, *S ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, S));
+  PetscCall(MatMatMult(C, AinvBd, *S != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, S));
   if (set == PETSC_FALSE) PetscCall(MatDestroy(&AinvBd));
   else {
     PetscCall(MatScale(AinvBd, -1.0));
     PetscCall(MatFilter(AinvBd, PETSC_MACHINE_EPSILON, PETSC_FALSE, PETSC_FALSE));
     PetscCall(MatFilter(*S, PETSC_MACHINE_EPSILON, PETSC_FALSE, PETSC_FALSE));
   }
-  if (D) {
+  if (D != NULL) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)D, &flg, MATSEQSBAIJ, MATMPISBAIJ, ""));
     if (flg == PETSC_TRUE) {
       PetscCall(MatIsSymmetricKnown(A, &set, &symm));
       if (set == PETSC_FALSE || symm == PETSC_FALSE) PetscCall(MatConvert(D, MATBAIJ, MAT_INITIAL_MATRIX, &E)); /* convert the (1,1) block to nonsymmetric storage for MatAXPY() */
     }
-    PetscCall(MatAXPY(*S, -1.0, E ? E : D, DIFFERENT_NONZERO_PATTERN));                      /* calls Mat[Get|Restore]RowUpperTriangular(), so only the upper triangular part is valid with symmetric storage */
-    if (!E && flg == PETSC_TRUE) PetscCall(MatConvert(*S, MATSBAIJ, MAT_INPLACE_MATRIX, S)); /* if A is symmetric and the (1,1) block is a MatSBAIJ, return S as a MatSBAIJ since the lower triangular part is invalid */
+    PetscCall(MatAXPY(*S, -1.0, E != NULL ? E : D, DIFFERENT_NONZERO_PATTERN));                     /* calls Mat[Get|Restore]RowUpperTriangular(), so only the upper triangular part is valid with symmetric storage */
+    if (E == NULL && flg == PETSC_TRUE) PetscCall(MatConvert(*S, MATSBAIJ, MAT_INPLACE_MATRIX, S)); /* if A is symmetric and the (1,1) block is a MatSBAIJ, return S as a MatSBAIJ since the lower triangular part is invalid */
   }
   PetscCall(MatDestroy(&E));
   PetscCall(MatScale(*S, -1.0));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%sexplicit_operator_", ((PetscObject)A)->prefix ? ((PetscObject)A)->prefix : ""));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%sexplicit_operator_", ((PetscObject)A)->prefix != NULL ? ((PetscObject)A)->prefix : ""));
   PetscCall(MatSetOptionsPrefix(*S, prefix));
   PetscObjectOptionsBegin((PetscObject)*S);
-  PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, !E && flg == PETSC_TRUE ? MATSBAIJ : mtype, type, sizeof(type), &set));
+  PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, E == NULL && flg == PETSC_TRUE ? MATSBAIJ : mtype, type, sizeof(type), &set));
   if (set == PETSC_TRUE) PetscCall(MatConvert(*S, type, MAT_INPLACE_MATRIX, S));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_symmetric", "Sets the MAT_SYMMETRIC option", "MatSetOption", flg, &flg, &set));
@@ -599,7 +599,7 @@ PetscErrorCode MatGetSchurComplement_Basic(Mat mat, IS isrow0, IS iscol0, IS isr
   reuse = MAT_INITIAL_MATRIX;
   if (mreuse == MAT_REUSE_MATRIX) {
     PetscCall(MatSchurComplementGetSubMatrices(*S, &A, &Ap, &B, &C, &D));
-    PetscCheck(A && Ap && B && C, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Attempting to reuse matrix but Schur complement matrices unset");
+    PetscCheck(A != NULL && Ap != NULL && B != NULL && C != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Attempting to reuse matrix but Schur complement matrices unset");
     PetscCheck(A == Ap, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Matrix for constructing the preconditioner does not match operator");
     PetscCall(MatDestroy(&Ap)); /* get rid of extra reference */
     reuse = MAT_REUSE_MATRIX;
@@ -690,7 +690,7 @@ PetscErrorCode MatGetSchurComplement(Mat A, IS isrow0, IS iscol0, IS isrow1, IS 
   if (mreuse == MAT_REUSE_MATRIX) { /* This is the only situation, in which we can demand that the user pass a non-NULL pointer to non-garbage in S. */
     PetscCall(PetscObjectQueryFunction((PetscObject)*S, "MatGetSchurComplement_C", &f));
   }
-  if (f) PetscCall((*f)(A, isrow0, iscol0, isrow1, iscol1, mreuse, S, preuse, Sp));
+  if (f != NULL) PetscCall((*f)(A, isrow0, iscol0, isrow1, iscol1, mreuse, S, preuse, Sp));
   else PetscCall(MatGetSchurComplement_Basic(A, isrow0, iscol0, isrow1, iscol1, mreuse, S, ainvtype, preuse, Sp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -752,7 +752,7 @@ PetscErrorCode MatSchurComplementGetAinvType(Mat S, MatSchurComplementAinvType *
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
   PetscCheck(isschur == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
   schur = (Mat_SchurComplement *)S->data;
-  if (ainvtype) *ainvtype = schur->ainvtype;
+  if (ainvtype != NULL) *ainvtype = schur->ainvtype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -789,7 +789,7 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
 
   /* A zero size A00 or empty A01 or A10 imply S = A11. */
   PetscCall(MatGetSize(A00, &N00, NULL));
-  if (!A01 || !A10 || !N00) {
+  if (A01 == NULL || A10 == NULL || !N00) {
     if (preuse == MAT_INITIAL_MATRIX) {
       PetscCall(MatDuplicate(A11, MAT_COPY_VALUES, Sp));
     } else { /* MAT_REUSE_MATRIX */
@@ -845,7 +845,7 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
     if (preuse == MAT_REUSE_MATRIX) PetscCall(MatDestroy(Sp));
     PetscCall(MatMatMult(A10, AdB, MAT_INITIAL_MATRIX, PETSC_DETERMINE, Sp));
     PetscCall(MatScale(*Sp, -1.0));
-    if (A11) { /* TODO: when can we pass SAME_NONZERO_PATTERN? */
+    if (A11 != NULL) { /* TODO: when can we pass SAME_NONZERO_PATTERN? */
       PetscCall(MatAXPY(*Sp, 1.0, A11, DIFFERENT_NONZERO_PATTERN));
     }
     PetscCall(MatDestroy(&AdB));
@@ -862,7 +862,7 @@ static PetscErrorCode MatSchurComplementGetPmat_Basic(Mat S, MatReuse preuse, Ma
   PetscFunctionBegin;
   if (preuse == MAT_IGNORE_MATRIX) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatSchurComplementGetSubMatrices(S, &A, NULL, &B, &C, &D));
-  PetscCheck(A, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Schur complement component matrices unset");
+  PetscCheck(A != NULL, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Schur complement component matrices unset");
   if (schur->ainvtype != MAT_SCHUR_COMPLEMENT_AINV_FULL) PetscCall(MatCreateSchurComplementPmat(A, B, C, D, schur->ainvtype, preuse, Sp));
   else {
     if (preuse == MAT_REUSE_MATRIX) PetscCall(MatDestroy(Sp));
@@ -870,9 +870,9 @@ static PetscErrorCode MatSchurComplementGetPmat_Basic(Mat S, MatReuse preuse, Ma
   }
   /* If the Schur complement has a nullspace, then Sp nullspace contains it, independently of the ainv type */
   PetscCall(MatGetNullSpace(S, &sp));
-  if (sp) PetscCall(MatSetNullSpace(*Sp, sp));
+  if (sp != NULL) PetscCall(MatSetNullSpace(*Sp, sp));
   PetscCall(MatGetTransposeNullSpace(S, &sp));
-  if (sp) PetscCall(MatSetTransposeNullSpace(*Sp, sp));
+  if (sp != NULL) PetscCall(MatSetTransposeNullSpace(*Sp, sp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -924,7 +924,7 @@ PetscErrorCode MatSchurComplementGetPmat(Mat S, MatReuse preuse, Mat *Sp)
   PetscCheck(!S->factortype, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
 
   PetscCall(PetscObjectQueryFunction((PetscObject)S, "MatSchurComplementGetPmat_C", &f));
-  if (f) PetscCall((*f)(S, preuse, Sp));
+  if (f != NULL) PetscCall((*f)(S, preuse, Sp));
   else PetscCall(MatSchurComplementGetPmat_Basic(S, preuse, Sp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -950,7 +950,7 @@ static PetscErrorCode MatProductNumeric_SchurComplement_Dense(Mat C)
   PetscCall(MatDenseRestoreArrayWrite(C, &v));
   PetscCall(MatDestroy(&work2));
   PetscCall(MatDestroy(&work1));
-  if (Na->D) {
+  if (Na->D != NULL) {
     PetscCall(MatMatMult(Na->D, product->B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &work1));
     PetscCall(MatAYPX(C, -1.0, work1, SAME_NONZERO_PATTERN));
     PetscCall(MatDestroy(&work1));
@@ -993,9 +993,9 @@ static PetscErrorCode MatProductNumeric_SchurComplement_Any(Mat C)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)C->data;
 
   PetscFunctionBegin;
-  if (Na->D && Na->D->product) PetscCall(MatProductNumeric(Na->D));
-  if (Na->B->product) PetscCall(MatProductNumeric(Na->B));
-  if (Na->C->product) PetscCall(MatProductNumeric(Na->C));
+  if (Na->D != NULL && Na->D->product != NULL) PetscCall(MatProductNumeric(Na->D));
+  if (Na->B->product != NULL) PetscCall(MatProductNumeric(Na->B));
+  if (Na->C->product != NULL) PetscCall(MatProductNumeric(Na->C));
   C->assembled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1005,9 +1005,9 @@ static PetscErrorCode MatProductSymbolic_SchurComplement_Any(Mat C)
   Mat_SchurComplement *Na = (Mat_SchurComplement *)C->data;
 
   PetscFunctionBegin;
-  if (Na->D && Na->D->product) PetscCall(MatProductSymbolic(Na->D));
-  if (Na->B->product) PetscCall(MatProductSymbolic(Na->B));
-  if (Na->C->product) PetscCall(MatProductSymbolic(Na->C));
+  if (Na->D != NULL && Na->D->product != NULL) PetscCall(MatProductSymbolic(Na->D));
+  if (Na->B->product != NULL) PetscCall(MatProductSymbolic(Na->B));
+  if (Na->C->product != NULL) PetscCall(MatProductSymbolic(Na->C));
   C->ops->productnumeric = MatProductNumeric_SchurComplement_Any;
   C->preallocated        = PETSC_TRUE;
   C->assembled           = PETSC_FALSE;
@@ -1031,12 +1031,12 @@ static PetscErrorCode MatProductSetFromOptions_SchurComplement_Any(Mat C)
   if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   Na = (Mat_SchurComplement *)S->data;
-  if (Na->D) {
+  if (Na->D != NULL) {
     PetscCall(MatProductCreate(Na->D, B, NULL, &pD));
     PetscCall(MatProductSetType(pD, product->type));
     PetscCall(MatProductSetFromOptions(pD));
   }
-  if (pD && !pD->ops->productsymbolic) {
+  if (pD != NULL && pD->ops->productsymbolic == NULL) {
     PetscCall(MatDestroy(&pD));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1083,7 +1083,7 @@ static PetscErrorCode MatProductSetFromOptions_SchurComplement_Any(Mat C)
   PetscCall(MatProductCreate(Na->B, B, NULL, &pB));
   PetscCall(MatProductSetType(pB, pbtype));
   PetscCall(MatProductSetFromOptions(pB));
-  if (!pB->ops->productsymbolic) {
+  if (pB->ops->productsymbolic == NULL) {
     PetscCall(MatDestroy(&pB));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1091,7 +1091,7 @@ static PetscErrorCode MatProductSetFromOptions_SchurComplement_Any(Mat C)
     PetscCall(MatProductCreate(B, Na->C, NULL, &pC));
     PetscCall(MatProductSetType(pC, pctype));
     PetscCall(MatProductSetFromOptions(pC));
-    if (!pC->ops->productsymbolic) {
+    if (pC->ops->productsymbolic == NULL) {
       PetscCall(MatDestroy(&pC));
       PetscFunctionReturn(PETSC_SUCCESS);
     }

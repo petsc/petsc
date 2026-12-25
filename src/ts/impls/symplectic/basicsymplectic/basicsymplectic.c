@@ -93,7 +93,7 @@ PetscErrorCode TSBasicSymplecticRegisterDestroy(void)
   BasicSymplecticSchemeLink link;
 
   PetscFunctionBegin;
-  while ((link = BasicSymplecticSchemeList)) {
+  while ((link = BasicSymplecticSchemeList) != NULL) {
     BasicSymplecticScheme scheme = &link->sch;
     BasicSymplecticSchemeList    = link->next;
     PetscCall(PetscFree2(scheme->c, scheme->d));
@@ -284,17 +284,17 @@ static PetscErrorCode TSSetUp_BasicSymplectic(TS ts)
   PetscFunctionBegin;
   PetscCall(TSRHSSplitGetIS(ts, "position", &bsymp->is_q));
   PetscCall(TSRHSSplitGetIS(ts, "momentum", &bsymp->is_p));
-  PetscCheck(bsymp->is_q && bsymp->is_p, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names position and momentum respectively in order to use -ts_type basicsymplectic");
+  PetscCheck(bsymp->is_q != NULL && bsymp->is_p != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names position and momentum respectively in order to use -ts_type basicsymplectic");
   PetscCall(TSRHSSplitGetSubTS(ts, "position", &bsymp->subts_q));
   PetscCall(TSRHSSplitGetSubTS(ts, "momentum", &bsymp->subts_p));
-  PetscCheck(bsymp->subts_q && bsymp->subts_p, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for position and momentum using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
+  PetscCheck(bsymp->subts_q != NULL && bsymp->subts_p != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up the RHSFunctions for position and momentum using TSRHSSplitSetRHSFunction() or calling TSSetRHSFunction() for each sub-TS");
 
   PetscCall(VecDuplicate(ts->vec_sol, &bsymp->update));
 
   PetscCall(TSGetAdapt(ts, &ts->adapt));
   PetscCall(TSAdaptCandidatesClear(ts->adapt)); /* make sure to use fixed time stepping */
   PetscCall(TSGetDM(ts, &dm));
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_BasicSymplectic, DMRestrictHook_BasicSymplectic, ts));
     PetscCall(DMSubDomainHookAdd(dm, DMSubDomainHook_BasicSymplectic, DMSubDomainRestrictHook_BasicSymplectic, ts));
   }
@@ -332,9 +332,9 @@ static PetscErrorCode TSSetFromOptions_BasicSymplectic(TS ts, PetscOptionItems P
     PetscBool                 flg;
     const char              **namelist;
 
-    for (link = BasicSymplecticSchemeList, count = 0; link; link = link->next, count++);
+    for (link = BasicSymplecticSchemeList, count = 0; link != NULL; link = link->next, count++);
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
-    for (link = BasicSymplecticSchemeList, count = 0; link; link = link->next, count++) namelist[count] = link->sch.name;
+    for (link = BasicSymplecticSchemeList, count = 0; link != NULL; link = link->next, count++) namelist[count] = link->sch.name;
     PetscCall(PetscOptionsEList("-ts_basicsymplectic_type", "Family of basic symplectic integration method", "TSBasicSymplecticSetType", (const char *const *)namelist, count, bsymp->scheme->name, &choice, &flg));
     if (flg == PETSC_TRUE) PetscCall(TSBasicSymplecticSetType(ts, namelist[choice]));
     PetscCall(PetscFree(namelist));
@@ -420,11 +420,11 @@ static PetscErrorCode TSBasicSymplecticSetType_BasicSymplectic(TS ts, TSBasicSym
   PetscBool                 match;
 
   PetscFunctionBegin;
-  if (bsymp->scheme) {
+  if (bsymp->scheme != NULL) {
     PetscCall(PetscStrcmp(bsymp->scheme->name, bsymptype, &match));
     if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (link = BasicSymplecticSchemeList; link; link = link->next) {
+  for (link = BasicSymplecticSchemeList; link != NULL; link = link->next) {
     PetscCall(PetscStrcmp(link->sch.name, bsymptype, &match));
     if (match == PETSC_TRUE) {
       bsymp->scheme = &link->sch;

@@ -33,7 +33,7 @@ PETSC_EXTERN void pcmgsetresidual_(PC *pc, PetscInt *l, void (*residual)(Mat *, 
   MVVVV rr;
 
   CHKFORTRANNULLFUNCTION(residual);
-  if (!residual) rr = NULL;
+  if (residual == NULL) rr = NULL;
   else if (residual == pcmgresidualdefault_) rr = PCMGResidualDefault;
   else {
     /* The Mat is the only object passed to the residual computer. A keyed callback is used so that this does not collide with
@@ -57,7 +57,7 @@ PETSC_EXTERN void pcmgsetresidualtranspose_(PC *pc, PetscInt *l, void (*residual
   MVVVV rr;
 
   CHKFORTRANNULLFUNCTION(residualt);
-  if (!residualt) rr = NULL;
+  if (residualt == NULL) rr = NULL;
   else if (residualt == pcmgresidualtransposedefault_) rr = PCMGResidualTransposeDefault;
   else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*mat, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.residualtranspose, (PetscFortranCallbackFn *)residualt, NULL);

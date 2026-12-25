@@ -260,12 +260,12 @@ static void GeometryDestroy_pforest(p4est_geometry_t *geom)
 static PetscErrorCode DMFTopologyDestroy_pforest(DMFTopology_pforest **topo)
 {
   PetscFunctionBegin;
-  if (!*topo) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*topo == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--((*topo)->refct) > 0) {
     *topo = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if ((*topo)->geom) PetscCallP4est(p4est_geometry_destroy, (*topo)->geom);
+  if ((*topo)->geom != NULL) PetscCallP4est(p4est_geometry_destroy, (*topo)->geom);
   PetscCallP4est(p4est_connectivity_destroy, (*topo)->conn);
   PetscCall(PetscFree((*topo)->tree_face_to_uniq));
   PetscCall(PetscFree(*topo));
@@ -408,11 +408,11 @@ static PetscErrorCode DMForestDestroy_pforest(DM dm)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (pforest->lnodes) PetscCallP4est(p4est_lnodes_destroy, pforest->lnodes);
+  if (pforest->lnodes != NULL) PetscCallP4est(p4est_lnodes_destroy, pforest->lnodes);
   pforest->lnodes = NULL;
-  if (pforest->ghost) PetscCallP4est(p4est_ghost_destroy, pforest->ghost);
+  if (pforest->ghost != NULL) PetscCallP4est(p4est_ghost_destroy, pforest->ghost);
   pforest->ghost = NULL;
-  if (pforest->forest) PetscCallP4est(p4est_destroy, pforest->forest);
+  if (pforest->forest != NULL) PetscCallP4est(p4est_destroy, pforest->forest);
   pforest->forest = NULL;
   PetscCall(DMFTopologyDestroy_pforest(&pforest->topo));
   PetscCall(PetscFree(pforest->ghostName));
@@ -432,7 +432,7 @@ static PetscErrorCode DMForestTemplate_pforest(DM dm, DM tdm)
   DM_Forest_pforest *tpforest = (DM_Forest_pforest *)((DM_Forest *)tdm->data)->data;
 
   PetscFunctionBegin;
-  if (pforest->topo) pforest->topo->refct++;
+  if (pforest->topo != NULL) pforest->topo->refct++;
   PetscCall(DMFTopologyDestroy_pforest(&tpforest->topo));
   tpforest->topo = pforest->topo;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -563,7 +563,7 @@ static PetscErrorCode DMPforestComputeLocalCellTransferSF_loop(p4est_t *p4estFro
       p4est_quadrant_t *quadTo   = &quadsTo[currentTo];
 
       if (quadFrom->level == quadTo->level) {
-        if (toLeaves) {
+        if (toLeaves != NULL) {
           toLeaves[toFineLeaves]        = currentTo + treeOffsetTo + ToOffset;
           fromRoots[toFineLeaves].rank  = rank;
           fromRoots[toFineLeaves].index = currentFrom + treeOffsetFrom + FromOffset;
@@ -578,7 +578,7 @@ static PetscErrorCode DMPforestComputeLocalCellTransferSF_loop(p4est_t *p4estFro
         if (fromIsAncestor) {
           p4est_quadrant_t lastDesc;
 
-          if (toLeaves) {
+          if (toLeaves != NULL) {
             toLeaves[toFineLeaves]        = currentTo + treeOffsetTo + ToOffset;
             fromRoots[toFineLeaves].rank  = rank;
             fromRoots[toFineLeaves].index = currentFrom + treeOffsetFrom + FromOffset;
@@ -591,7 +591,7 @@ static PetscErrorCode DMPforestComputeLocalCellTransferSF_loop(p4est_t *p4estFro
         } else {
           p4est_quadrant_t lastDesc;
 
-          if (fromLeaves) {
+          if (fromLeaves != NULL) {
             fromLeaves[fromFineLeaves]    = currentFrom + treeOffsetFrom + FromOffset;
             toRoots[fromFineLeaves].rank  = rank;
             toRoots[fromFineLeaves].index = currentTo + treeOffsetTo + ToOffset;
@@ -623,8 +623,8 @@ static PetscErrorCode DMPforestGetRefinementLevel(DM dm, PetscInt *lev)
 
   PetscFunctionBegin;
   *lev = 0;
-  PetscCheck(pforest, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing DM_Forest_pforest");
-  PetscCheck(pforest->forest, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing p4est_t");
+  PetscCheck(pforest != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing DM_Forest_pforest");
+  PetscCheck(pforest->forest != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing p4est_t");
   p4est = pforest->forest;
   flt   = p4est->first_local_tree;
   llt   = p4est->last_local_tree;
@@ -650,13 +650,13 @@ static PetscErrorCode DMPforestComputeLocalCellTransferSF(MPI_Comm comm, p4est_t
   flt = p4estFrom->first_local_tree;
   llt = p4estFrom->last_local_tree;
   PetscCall(PetscSFCreate(comm, &fromCoarse));
-  if (toCoarseFromFine) PetscCall(PetscSFCreate(comm, &toCoarse));
+  if (toCoarseFromFine != NULL) PetscCall(PetscSFCreate(comm, &toCoarse));
   numRootsFrom = p4estFrom->local_num_quadrants + FromOffset;
   numRootsTo   = p4estTo->local_num_quadrants + ToOffset;
   PetscCall(DMPforestComputeLocalCellTransferSF_loop(p4estFrom, FromOffset, p4estTo, ToOffset, flt, llt, &numLeavesTo, NULL, NULL, &numLeavesFrom, NULL, NULL));
   PetscCall(PetscMalloc1(numLeavesTo, &toLeaves));
   PetscCall(PetscMalloc1(numLeavesTo, &fromRoots));
-  if (toCoarseFromFine) {
+  if (toCoarseFromFine != NULL) {
     PetscCall(PetscMalloc1(numLeavesFrom, &fromLeaves));
     PetscCall(PetscMalloc1(numLeavesFrom, &fromRoots));
   }
@@ -666,7 +666,7 @@ static PetscErrorCode DMPforestComputeLocalCellTransferSF(MPI_Comm comm, p4est_t
     PetscCall(PetscSFSetGraph(fromCoarse, numRootsFrom, numLeavesTo, NULL, PETSC_OWN_POINTER, fromRoots, PETSC_OWN_POINTER));
   } else PetscCall(PetscSFSetGraph(fromCoarse, numRootsFrom, numLeavesTo, toLeaves, PETSC_OWN_POINTER, fromRoots, PETSC_OWN_POINTER));
   *fromCoarseToFine = fromCoarse;
-  if (toCoarseFromFine) {
+  if (toCoarseFromFine != NULL) {
     PetscCall(PetscSFSetGraph(toCoarse, numRootsTo, numLeavesFrom, fromLeaves, PETSC_OWN_POINTER, toRoots, PETSC_OWN_POINTER));
     *toCoarseFromFine = toCoarse;
   }
@@ -758,21 +758,21 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
   PetscCall(DMForestGetAdaptivityForest(dm, &adaptFrom));
   PetscCall(DMForestGetBaseDM(dm, &base));
   PetscCall(DMForestGetTopology(dm, &topoName));
-  PetscCheck(adaptFrom || base || topoName, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "A forest needs a topology, a base DM, or a DM to adapt from");
+  PetscCheck(adaptFrom != NULL || base != NULL || topoName != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "A forest needs a topology, a base DM, or a DM to adapt from");
 
   /* === Step 1: DMFTopology === */
-  if (adaptFrom) { /* reference already created topology */
+  if (adaptFrom != NULL) { /* reference already created topology */
     PetscBool          ispforest;
     DM_Forest         *aforest  = (DM_Forest *)adaptFrom->data;
     DM_Forest_pforest *apforest = (DM_Forest_pforest *)aforest->data;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)adaptFrom, DMPFOREST, &ispforest));
     PetscCheck(ispforest == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NOTSAMETYPE, "Trying to adapt from %s, which is not %s", ((PetscObject)adaptFrom)->type_name, DMPFOREST);
-    PetscCheck(apforest->topo, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The pre-adaptation forest must have a topology");
+    PetscCheck(apforest->topo != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "The pre-adaptation forest must have a topology");
     PetscCall(DMSetUp(adaptFrom));
     PetscCall(DMForestGetBaseDM(dm, &base));
     PetscCall(DMForestGetTopology(dm, &topoName));
-  } else if (base) { /* construct a connectivity from base */
+  } else if (base != NULL) { /* construct a connectivity from base */
     PetscBool isPlex, isDA;
 
     PetscCall(PetscObjectGetName((PetscObject)base, &topoName));
@@ -802,7 +802,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         PetscSF sf;
 
         PetscCall(DMPlexGetRedundantDM(base, &sf, &dmRedundant));
-        PetscCheck(dmRedundant, comm, PETSC_ERR_PLIB, "Could not create redundant DM");
+        PetscCheck(dmRedundant != NULL, comm, PETSC_ERR_PLIB, "Could not create redundant DM");
         PetscCall(PetscObjectCompose((PetscObject)dmRedundant, "_base_migration_sf", (PetscObject)sf));
         PetscCall(PetscSFDestroy(&sf));
         base = dmRedundant;
@@ -820,7 +820,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         void *mapCtx;
 
         PetscCall(DMForestGetBaseCoordinateMapping(dm, &map, &mapCtx));
-        if (map) {
+        if (map != NULL) {
           DM_Forest_geometry_pforest *geom_pforest;
           p4est_geometry_t           *geom;
 
@@ -885,7 +885,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
   }
 
   /* === Step 2: get the leaves of the forest === */
-  if (adaptFrom) { /* start with the old forest */
+  if (adaptFrom != NULL) { /* start with the old forest */
     DMLabel            adaptLabel;
     PetscInt           defaultValue;
     PetscInt           numValuesGlobal, cLocalStart, count;
@@ -900,7 +900,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
     PetscCall(DMForestGetComputeAdaptivitySF(dm, &computeAdaptSF));
     PetscCallP4estReturn(pforest->forest, p4est_copy, apforest->forest, 0); /* 0 indicates no data copying */
     PetscCall(DMForestGetAdaptivityLabel(dm, &adaptLabel));
-    if (adaptLabel) {
+    if (adaptLabel != NULL) {
       /* apply the refinement/coarsening by flags, plus minimum/maximum refinement */
       PetscCall(DMLabelGetNumValues(adaptLabel, &numValuesGlobal));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &numValuesGlobal, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)adaptFrom)));
@@ -946,7 +946,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         PetscCall(DMForestGetCellSF(adaptFrom, &cellSF));
         PetscCall(PetscMalloc1(cEnd - cStart, &cellFlags));
         for (c = cStart; c < cEnd; c++) PetscCall(DMLabelGetValue(adaptLabel, c, &cellFlags[c - cStart]));
-        if (cellSF) {
+        if (cellSF != NULL) {
           if (adaptAny == PETSC_TRUE) {
             PetscCall(PetscSFReduceBegin(cellSF, MPIU_INT, cellFlags, cellFlags, MPI_MAX));
             PetscCall(PetscSFReduceEnd(cellSF, MPIU_INT, cellFlags, cellFlags, MPI_MAX));
@@ -1137,19 +1137,19 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
 
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
-    if (size > 1 && (pforest->partition_for_coarsening == PETSC_TRUE || forest->cellWeights || forest->weightCapacity != 1. || forest->weightsFactor != 1.)) {
+    if (size > 1 && (pforest->partition_for_coarsening == PETSC_TRUE || forest->cellWeights != NULL || forest->weightCapacity != 1. || forest->weightsFactor != 1.)) {
       PetscBool      copyForest  = PETSC_FALSE;
       p4est_t       *forest_copy = NULL;
       p4est_gloidx_t shipped     = 0;
 
-      if (preCoarseToFine || coarseToPreFine) copyForest = PETSC_TRUE;
+      if (preCoarseToFine != NULL || coarseToPreFine != NULL) copyForest = PETSC_TRUE;
       if (copyForest == PETSC_TRUE) PetscCallP4estReturn(forest_copy, p4est_copy, pforest->forest, 0);
 
-      PetscCheck(!forest->cellWeights && forest->weightCapacity == 1. && forest->weightsFactor == 1., PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Non-uniform partition cases not implemented yet");
+      PetscCheck(forest->cellWeights == NULL && forest->weightCapacity == 1. && forest->weightsFactor == 1., PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Non-uniform partition cases not implemented yet");
       PetscCallP4estReturn(shipped, p4est_partition_ext, pforest->forest, (int)pforest->partition_for_coarsening, NULL);
       if (shipped) ctx.anyChange = PETSC_TRUE;
-      if (forest_copy) {
-        if (preCoarseToFine || coarseToPreFine) {
+      if (forest_copy != NULL) {
+        if (preCoarseToFine != NULL || coarseToPreFine != NULL) {
           PetscSF        repartSF; /* repartSF has roots in the old partition */
           PetscInt       pStart = -1, pEnd = -1, p;
           PetscInt       numRoots, numLeaves;
@@ -1178,14 +1178,14 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
           PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &repartSF));
           PetscCall(PetscSFSetGraph(repartSF, numRoots, numLeaves, NULL, PETSC_OWN_POINTER, repartRoots, PETSC_OWN_POINTER));
           PetscCall(PetscSFSetUp(repartSF));
-          if (preCoarseToFine) {
+          if (preCoarseToFine != NULL) {
             PetscSF         repartSFembed, preCoarseToFineNew;
             PetscInt        nleaves;
             const PetscInt *leaves;
 
             PetscCall(PetscSFSetUp(preCoarseToFine));
             PetscCall(PetscSFGetGraph(preCoarseToFine, NULL, &nleaves, &leaves, NULL));
-            if (leaves) {
+            if (leaves != NULL) {
               PetscCall(PetscSFCreateEmbeddedRootSF(repartSF, nleaves, leaves, &repartSFembed));
             } else {
               repartSFembed = repartSF;
@@ -1196,7 +1196,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
             PetscCall(PetscSFDestroy(&repartSFembed));
             preCoarseToFine = preCoarseToFineNew;
           }
-          if (coarseToPreFine) {
+          if (coarseToPreFine != NULL) {
             PetscSF repartSFinv, coarseToPreFineNew;
 
             PetscCall(PetscSFCreateInverseSF(repartSF, &repartSFinv));
@@ -1215,7 +1215,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
 
       PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
 
-      if (adaptFrom) {
+      if (adaptFrom != NULL) {
         PetscInt aoverlap;
 
         PetscCall(DMForestGetPartitionOverlap(adaptFrom, &aoverlap));
@@ -1236,12 +1236,12 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         cEnd                               = pforest->forest->local_num_quadrants + pforest->ghost->proc_offsets[size];
 
         /* shift sfs by cLocalStart, expand by cell SFs */
-        if (preCoarseToFine || coarseToPreFine) {
-          if (adaptFrom) PetscCall(DMForestGetCellSF(adaptFrom, &preCellSF));
+        if (preCoarseToFine != NULL || coarseToPreFine != NULL) {
+          if (adaptFrom != NULL) PetscCall(DMForestGetCellSF(adaptFrom, &preCellSF));
           dm->setupcalled = PETSC_TRUE;
           PetscCall(DMForestGetCellSF(dm, &cellSF));
         }
-        if (preCoarseToFine) {
+        if (preCoarseToFine != NULL) {
           PetscSF            preCoarseToFineNew;
           PetscInt           nleaves, nroots, *leavesNew, i, nleavesNew;
           const PetscInt    *leaves;
@@ -1255,7 +1255,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
             remotesAll[i].rank  = -1;
             remotesAll[i].index = -1;
           }
-          for (i = 0; i < nleaves; i++) remotesAll[(leaves ? leaves[i] : i) + cLocalStart] = remotes[i];
+          for (i = 0; i < nleaves; i++) remotesAll[(leaves != NULL ? leaves[i] : i) + cLocalStart] = remotes[i];
           PetscCall(PetscSFSetUp(cellSF));
           PetscCall(PetscSFBcastBegin(cellSF, MPIU_SF_NODE, remotesAll, remotesAll, MPI_REPLACE));
           PetscCall(PetscSFBcastEnd(cellSF, MPIU_SF_NODE, remotesAll, remotesAll, MPI_REPLACE));
@@ -1284,7 +1284,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
           preCoarseToFine = preCoarseToFineNew;
           preCoarseToFine = preCoarseToFineNew;
         }
-        if (coarseToPreFine) {
+        if (coarseToPreFine != NULL) {
           PetscSF            coarseToPreFineNew;
           PetscInt           nleaves, nroots, i, nleavesCellSF, nleavesExpanded, *leavesNew;
           const PetscInt    *leaves;
@@ -1308,7 +1308,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
             remotesExpanded[i].rank  = -1;
             remotesExpanded[i].index = -1;
           }
-          for (i = 0; i < nleaves; i++) remotesExpanded[leaves ? leaves[i] : i] = remotesNew[i];
+          for (i = 0; i < nleaves; i++) remotesExpanded[leaves != NULL ? leaves[i] : i] = remotesNew[i];
           PetscCall(PetscFree(remotesNew));
           PetscCall(PetscSFBcastBegin(preCellSF, MPIU_SF_NODE, remotesExpanded, remotesExpanded, MPI_REPLACE));
           PetscCall(PetscSFBcastEnd(preCellSF, MPIU_SF_NODE, remotesExpanded, remotesExpanded, MPI_REPLACE));
@@ -1381,7 +1381,7 @@ static PetscErrorCode DMView_ASCII_pforest(PetscObject odm, PetscViewer viewer)
 
     PetscCall(PetscObjectGetName((PetscObject)dm, &name));
     PetscCall(DMGetDimension(dm, &dim));
-    if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "Forest %s in %" PetscInt_FMT " dimensions:\n", name, dim));
+    if (name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Forest %s in %" PetscInt_FMT " dimensions:\n", name, dim));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "Forest in %" PetscInt_FMT " dimensions:\n", dim));
   } /* fall through */
   case PETSC_VIEWER_ASCII_INFO_DETAIL:
@@ -1421,7 +1421,7 @@ static PetscErrorCode DMView_VTK_pforest(PetscObject odm, PetscViewer viewer)
   PetscCheck(isvtk == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use viewer type %s", ((PetscObject)viewer)->type_name);
   switch (viewer->format) {
   case PETSC_VIEWER_VTK_VTU:
-    PetscCheck(pforest->forest, PetscObjectComm(odm), PETSC_ERR_ARG_WRONG, "DM has not been setup with a valid forest");
+    PetscCheck(pforest->forest != NULL, PetscObjectComm(odm), PETSC_ERR_ARG_WRONG, "DM has not been setup with a valid forest");
     name = vtk->filename;
     PetscCall(PetscStrlen(name, &len));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtu", &hasExt));
@@ -1430,7 +1430,7 @@ static PetscErrorCode DMView_VTK_pforest(PetscObject odm, PetscViewer viewer)
       filenameStrip[len - 4] = '\0';
       name                   = filenameStrip;
     }
-    if (!pforest->topo->geom) PetscCallP4estReturn(geom, p4est_geometry_new_connectivity, pforest->topo->conn);
+    if (pforest->topo->geom == NULL) PetscCallP4estReturn(geom, p4est_geometry_new_connectivity, pforest->topo->conn);
     {
       p4est_vtk_context_t *pvtk;
       int                  footerr;
@@ -1439,7 +1439,7 @@ static PetscErrorCode DMView_VTK_pforest(PetscObject odm, PetscViewer viewer)
       PetscCallP4est(p4est_vtk_context_set_geom, pvtk, geom);
       PetscCallP4est(p4est_vtk_context_set_scale, pvtk, (double)vtkScale);
       PetscCallP4estReturn(pvtk, p4est_vtk_write_header, pvtk);
-      PetscCheck(pvtk, PetscObjectComm((PetscObject)odm), PETSC_ERR_LIB, P4EST_STRING "_vtk_write_header() failed");
+      PetscCheck(pvtk != NULL, PetscObjectComm((PetscObject)odm), PETSC_ERR_LIB, P4EST_STRING "_vtk_write_header() failed");
       PetscCallP4estReturn(pvtk, p4est_vtk_write_cell_dataf, pvtk, 1, /* write tree */
                            1,                                         /* write level */
                            1,                                         /* write rank */
@@ -1447,11 +1447,11 @@ static PetscErrorCode DMView_VTK_pforest(PetscObject odm, PetscViewer viewer)
                            0,                                         /* no scalar fields */
                            0,                                         /* no vector fields */
                            pvtk);
-      PetscCheck(pvtk, PetscObjectComm((PetscObject)odm), PETSC_ERR_LIB, P4EST_STRING "_vtk_write_cell_dataf() failed");
+      PetscCheck(pvtk != NULL, PetscObjectComm((PetscObject)odm), PETSC_ERR_LIB, P4EST_STRING "_vtk_write_cell_dataf() failed");
       PetscCallP4estReturn(footerr, p4est_vtk_write_footer, pvtk);
       PetscCheck(!footerr, PetscObjectComm((PetscObject)odm), PETSC_ERR_LIB, P4EST_STRING "_vtk_write_footer() failed");
     }
-    if (!pforest->topo->geom) PetscCallP4est(p4est_geometry_destroy, geom);
+    if (pforest->topo->geom == NULL) PetscCallP4est(p4est_geometry_destroy, geom);
     PetscCall(PetscFree(filenameStrip));
     break;
   default:
@@ -1956,14 +1956,14 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
 
   PetscFunctionBegin;
   if (parentOrientA == parentOrientB) {
-    if (childOrientB) *childOrientB = childOrientA;
-    if (childB) *childB = childA;
+    if (childOrientB != NULL) *childOrientB = childOrientA;
+    if (childB != NULL) *childB = childA;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   if (childA >= vStart && childA < vEnd) { /* vertices (always in the middle) are invariant under rotation */
-    if (childOrientB) *childOrientB = 0;
-    if (childB) *childB = childA;
+    if (childOrientB != NULL) *childOrientB = 0;
+    if (childB != NULL) *childB = childA;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (dim = 0; dim < 3; dim++) {
@@ -2004,8 +2004,8 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
         /* if childA is at position i in coneA,
          * then we want the point that is at sOrientB*i in coneB */
         PetscInt j = (sOrientB >= 0) ? ((sOrientB + i) % sConeSize) : ((sConeSize - (sOrientB + 1) - i) % sConeSize);
-        if (childB) *childB = coneB[j];
-        if (childOrientB) {
+        if (childB != NULL) *childB = coneB[j];
+        if (childOrientB != NULL) {
           DMPolytopeType ct;
           PetscInt       oBtrue;
 
@@ -2040,7 +2040,7 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
     oBvert     = parentOrientB;
     ABswapVert = ABswap;
   }
-  if (childB) {
+  if (childB != NULL) {
     /* assume that each child corresponds to a vertex, in the same order */
     PetscInt        p, posA = -1, numChildren, i;
     const PetscInt *children;
@@ -2070,10 +2070,10 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
       } else { /* 2D rotation to Morton */
         childIdB = (posB & 2) ? (posB ^ 1) : posB;
       }
-      if (childB) *childB = children[childIdB];
+      if (childB != NULL) *childB = children[childIdB];
     }
   }
-  if (childOrientB) *childOrientB = DihedralCompose(coneSize, childOrientA, ABswap);
+  if (childOrientB != NULL) *childOrientB = DihedralCompose(coneSize, childOrientA, ABswap);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2126,7 +2126,7 @@ static PetscErrorCode DMCreateReferenceTree_pforest(MPI_Comm comm, DM *dm)
 
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nPoints, perm, PETSC_USE_POINTER, &permIS));
     PetscCall(DMPlexPermute(dmRefined, permIS, &dmPerm));
-    if (dmPerm) {
+    if (dmPerm != NULL) {
       PetscCall(DMDestroy(&dmRefined));
       dmRefined = dmPerm;
     }
@@ -2183,7 +2183,7 @@ static PetscErrorCode DMShareDiscretization(DM dmA, DM dmB)
     PetscCall(PetscObjectReference((PetscObject)dmA->defaultConstraint.mat));
     PetscCall(MatDestroy(&dmB->defaultConstraint.mat));
     dmB->defaultConstraint.mat = dmA->defaultConstraint.mat;
-    if (dmA->map) PetscCall(PetscLayoutReference(dmA->map, &dmB->map));
+    if (dmA->map != NULL) PetscCall(PetscLayoutReference(dmA->map, &dmB->map));
     /* The sections are assigned directly here, so replicate the invalidation DMSetLocalSection() and
        DMSetGlobalSection() do: a section-derived mapping was built from the sections being replaced */
     if (dmB->ltogmapFromSection == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingDestroy(&dmB->ltogmap));
@@ -2248,7 +2248,7 @@ static PetscErrorCode DMPforestGetCellCoveringSF(MPI_Comm comm, p4est_t *p4estC,
     } else {
       firstCell = 0;
     }
-    if (treeEnd && treeEnd->quadrants.elem_count) {
+    if (treeEnd != NULL && treeEnd->quadrants.elem_count) {
       PetscCallP4estReturn(overlapIndex, sc_array_bsearch, &treeEnd->quadrants, myFineEnd, p4est_quadrant_disjoint);
       if (overlapIndex < 0) { /* all of this local section is overlapped */
         lastCell = p4estC->local_num_quadrants;
@@ -2411,11 +2411,11 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
 
     PetscCall(DMForestGetAdaptivityForest(coarse, &adaptCoarse));
     PetscCall(DMForestGetAdaptivityForest(fine, &adaptFine));
-    if (adaptCoarse && adaptCoarse->data == fine->data) { /* coarse is adapted from fine */
-      if (pforestC->pointSelfToAdaptSF) {
+    if (adaptCoarse != NULL && adaptCoarse->data == fine->data) { /* coarse is adapted from fine */
+      if (pforestC->pointSelfToAdaptSF != NULL) {
         PetscCall(PetscObjectReference((PetscObject)pforestC->pointSelfToAdaptSF));
         *sf = pforestC->pointSelfToAdaptSF;
-        if (childIds) {
+        if (childIds != NULL) {
           PetscCall(PetscMalloc1(pEndF - pStartF, &cids));
           PetscCall(PetscArraycpy(cids, pforestC->pointSelfToAdaptCids, pEndF - pStartF));
           *childIds = cids;
@@ -2425,11 +2425,11 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
         saveInCoarse = PETSC_TRUE;
         formCids     = PETSC_TRUE;
       }
-    } else if (adaptFine && adaptFine->data == coarse->data) { /* fine is adapted from coarse */
-      if (pforestF->pointAdaptToSelfSF) {
+    } else if (adaptFine != NULL && adaptFine->data == coarse->data) { /* fine is adapted from coarse */
+      if (pforestF->pointAdaptToSelfSF != NULL) {
         PetscCall(PetscObjectReference((PetscObject)pforestF->pointAdaptToSelfSF));
         *sf = pforestF->pointAdaptToSelfSF;
-        if (childIds) {
+        if (childIds != NULL) {
           PetscCall(PetscMalloc1(pEndF - pStartF, &cids));
           PetscCall(PetscArraycpy(cids, pforestF->pointAdaptToSelfCids, pEndF - pStartF));
           *childIds = cids;
@@ -2526,7 +2526,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
       }
     }
   }
-  if (!coverQuads) { /* matching partitions: assign tree quads based on locations in p4est native arrays */
+  if (coverQuads == NULL) { /* matching partitions: assign tree quads based on locations in p4est native arrays */
     for (t = fltF; t <= lltF; t++) {
       p4est_tree_t *tree = &(((p4est_tree_t *)p4estC->trees->array)[t]);
 
@@ -2680,7 +2680,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
                 }
               }
               if (newcid >= 0) {
-                if (canonical) PetscCall(DMLabelGetValue(canonical, newcid, &newcid));
+                if (canonical != NULL) PetscCall(DMLabelGetValue(canonical, newcid, &newcid));
                 proposedCids[cl] = newcid;
               }
             }
@@ -2894,7 +2894,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
       PetscCall(DMGetPointSF(plexF, &pointSF));
       PetscCall(PetscSFReduceBegin(pointSF, MPIU_INT, cids, cids, MPI_MAX));
       PetscCall(PetscSFReduceEnd(pointSF, MPIU_INT, cids, cids, MPI_MAX));
-      if (childIds) *childIds = cids;
+      if (childIds != NULL) *childIds = cids;
       for (child = 0; child < P4EST_CHILDREN; child++) PetscCall(DMPlexRestoreTransitiveClosure(refTree, child + 1, PETSC_TRUE, NULL, &childClosures[child]));
       PetscCall(DMPlexRestoreTransitiveClosure(refTree, 0, PETSC_TRUE, NULL, &rootClosure));
     }
@@ -2902,7 +2902,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
   if (saveInCoarse == PETSC_TRUE) { /* cache results */
     PetscCall(PetscObjectReference((PetscObject)*sf));
     pforestC->pointSelfToAdaptSF = *sf;
-    if (!childIds) {
+    if (childIds == NULL) {
       pforestC->pointSelfToAdaptCids = cids;
     } else {
       PetscCall(PetscMalloc1(pEndF - pStartF, &pforestC->pointSelfToAdaptCids));
@@ -2911,7 +2911,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
   } else if (saveInFine == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)*sf));
     pforestF->pointAdaptToSelfSF = *sf;
-    if (!childIds) {
+    if (childIds == NULL) {
       pforestF->pointAdaptToSelfCids = cids;
     } else {
       PetscCall(PetscMalloc1(pEndF - pStartF, &pforestF->pointAdaptToSelfCids));
@@ -3013,7 +3013,7 @@ static PetscErrorCode DMPforestGetTransferSF_Internal(DM coarse, DM fine, const 
       PetscCall(PetscSectionGetStorageSize(rootSection, &nroots));
       nleaves = 0;
       for (i = 0; i < numLeaves; i++) {
-        PetscInt leaf = leaves ? leaves[i] : i;
+        PetscInt leaf = leaves != NULL ? leaves[i] : i;
         PetscInt dof;
 
         PetscCall(PetscSectionGetDof(leafSection, leaf, &dof));
@@ -3023,7 +3023,7 @@ static PetscErrorCode DMPforestGetTransferSF_Internal(DM coarse, DM fine, const 
       PetscCall(PetscMalloc1(nleaves, &remote));
       nleaves = 0;
       for (i = 0; i < numLeaves; i++) {
-        PetscInt leaf = leaves ? leaves[i] : i;
+        PetscInt leaf = leaves != NULL ? leaves[i] : i;
         PetscInt dof;
         PetscInt off, j;
 
@@ -3056,21 +3056,21 @@ static PetscErrorCode DMPforestGetTransferSF(DM dmA, DM dmB, const PetscInt dofP
   PetscCall(DMForestGetAdaptivityForest(dmA, &adaptA));
   PetscCall(DMForestGetAdaptivityForest(dmB, &adaptB));
   /* it is more efficient when the coarser mesh is the first argument: reorder if we know one is coarser than the other */
-  if (adaptA && adaptA->data == dmB->data) { /* dmA was adapted from dmB */
+  if (adaptA != NULL && adaptA->data == dmB->data) { /* dmA was adapted from dmB */
     PetscCall(DMForestGetAdaptivityPurpose(dmA, &purpose));
     if (purpose == DM_ADAPT_REFINE) {
       PetscCall(DMPforestGetTransferSF(dmB, dmA, dofPerDim, sfBtoA, sfAtoB));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-  } else if (adaptB && adaptB->data == dmA->data) { /* dmB was adapted from dmA */
+  } else if (adaptB != NULL && adaptB->data == dmA->data) { /* dmB was adapted from dmA */
     PetscCall(DMForestGetAdaptivityPurpose(dmB, &purpose));
     if (purpose == DM_ADAPT_COARSEN) {
       PetscCall(DMPforestGetTransferSF(dmB, dmA, dofPerDim, sfBtoA, sfAtoB));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (sfAtoB) PetscCall(DMPforestGetTransferSF_Internal(dmA, dmB, dofPerDim, sfAtoB, PETSC_TRUE, NULL));
-  if (sfBtoA) PetscCall(DMPforestGetTransferSF_Internal(dmB, dmA, dofPerDim, sfBtoA, (PetscBool)(sfAtoB == NULL), NULL));
+  if (sfAtoB != NULL) PetscCall(DMPforestGetTransferSF_Internal(dmA, dmB, dofPerDim, sfAtoB, PETSC_TRUE, NULL));
+  if (sfBtoA != NULL) PetscCall(DMPforestGetTransferSF_Internal(dmB, dmA, dofPerDim, sfBtoA, (PetscBool)(sfAtoB == NULL), NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3386,8 +3386,8 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
   pforest->labelsFinalized = PETSC_TRUE;
   cLocalStart              = pforest->cLocalStart;
   PetscCall(DMForestGetBaseDM(dm, &base));
-  if (!base) {
-    if (pforest->ghostName) { /* insert a label to make the boundaries, with stratum values denoting which face of the element touches the boundary */
+  if (base == NULL) {
+    if (pforest->ghostName != NULL) { /* insert a label to make the boundaries, with stratum values denoting which face of the element touches the boundary */
       p4est_connectivity_t *conn  = pforest->topo->conn;
       p4est_t              *p4est = pforest->forest;
       p4est_tree_t         *trees = (p4est_tree_t *)p4est->trees->array;
@@ -3438,7 +3438,7 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
   PetscCall(DMPlexGetChart(plex, &pStart, &pEnd));
   PetscCall(DMPlexGetChart(base, &pStartBase, &pEndBase));
   /* transfer the labels of the base: each point gets the value of the base point it lies in */
-  while (next) {
+  while (next != NULL) {
     DMLabel     baseLabel;
     DMLabel     label = next->label;
     PetscBool   isDepth, isCellType, isGhost, isVTK;
@@ -3466,7 +3466,7 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
       continue;
     }
     PetscCall(DMGetLabel(base, name, &baseLabel));
-    if (!baseLabel) {
+    if (baseLabel == NULL) {
       next = next->next;
       continue;
     }
@@ -3497,7 +3497,7 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
   if (pforest->labelsFinalized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   pforest->labelsFinalized = PETSC_TRUE;
   PetscCall(DMForestGetAdaptivityForest(dm, &adapt));
-  if (!adapt) {
+  if (adapt == NULL) {
     /* Initialize labels from the base dm */
     PetscCall(DMPforestLabelsInitialize(dm, plex));
   } else {
@@ -3520,11 +3520,11 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
       PetscInt p;
       for (p = pStartA; p < pEndA; p++) adaptValues[p - pStartA] = -1;
       for (p = pStart; p < pEnd; p++) values[p - pStart] = -2;
-      if (transferForward) {
+      if (transferForward != NULL) {
         PetscCall(PetscSFBcastBegin(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
       }
-      if (transferBackward) {
+      if (transferBackward != NULL) {
         PetscCall(PetscSFReduceBegin(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
         PetscCall(PetscSFReduceEnd(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
       }
@@ -3544,7 +3544,7 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
       PetscCall(PetscSFBcastEnd(pointSF, MPIU_INT, values, values, MPI_REPLACE));
       for (p = pStart; p < pEnd; p++) PetscCheck(values[p - pStart] != -2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "uncovered point %" PetscInt_FMT, p);
     }
-    while (next) {
+    while (next != NULL) {
       DMLabel     nextLabel = next->label;
       const char *name;
       PetscBool   isDepth, isCellType, isGhost, isVTK;
@@ -3581,10 +3581,10 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
       PetscCall(DMLabelGetValues(nextLabel, pStartA, pEndA, adaptValues));
       for (p = pStart; p < pEnd; p++) values[p] = PETSC_INT_MIN;
 
-      if (transferForward) PetscCall(PetscSFBcastBegin(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
-      if (transferBackward) PetscCall(PetscSFReduceBegin(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
-      if (transferForward) PetscCall(PetscSFBcastEnd(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
-      if (transferBackward) PetscCall(PetscSFReduceEnd(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
+      if (transferForward != NULL) PetscCall(PetscSFBcastBegin(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
+      if (transferBackward != NULL) PetscCall(PetscSFReduceBegin(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
+      if (transferForward != NULL) PetscCall(PetscSFBcastEnd(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
+      if (transferBackward != NULL) PetscCall(PetscSFReduceEnd(transferBackward, MPIU_INT, adaptValues, values, MPI_MAX));
       for (p = pStart; p < pEnd; p++) {
         PetscInt q = p, parent;
 
@@ -3708,7 +3708,7 @@ static PetscErrorCode DMPforestMapCoordinates_Cell(DM plex, p4est_geometry_t *ge
         }
         for (j = 0; j < 3; j++) coordP4est[j] = (double)eta[j];
 
-        PetscCheck(geom, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded");
+        PetscCheck(geom != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded");
         (geom->X)(geom, t, coordP4est, coordP4estMapped);
         for (j = 0; j < coordDim; j++) coord[j] = (PetscScalar)coordP4estMapped[j];
       }
@@ -3736,7 +3736,7 @@ static PetscErrorCode DMPforestMapCoordinates(DM dm, DM plex)
   pforest = (DM_Forest_pforest *)forest->data;
   geom    = pforest->topo->geom;
   PetscCall(DMForestGetBaseCoordinateMapping(dm, &map, &mapCtx));
-  if (!geom && !map) PetscFunctionReturn(PETSC_SUCCESS);
+  if (geom == NULL && map == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinatesLocal(plex, &coordLocalVec));
   PetscCall(VecGetArray(coordLocalVec, &coords));
   cLocalStart = pforest->cLocalStart;
@@ -3744,7 +3744,7 @@ static PetscErrorCode DMPforestMapCoordinates(DM dm, DM plex)
   flt         = pforest->forest->first_local_tree;
   llt         = pforest->forest->last_local_tree;
   trees       = (p4est_tree_t *)pforest->forest->trees->array;
-  if (map) { /* apply the map directly to the existing coordinates */
+  if (map != NULL) { /* apply the map directly to the existing coordinates */
     PetscSection coordSec;
     PetscInt     coordStart, coordEnd, p, coordDim, p4estCoordDim, cStart, cEnd, cEndInterior;
     DM           base;
@@ -3979,9 +3979,9 @@ static PetscErrorCode DMPforestLocalizeCoordinates(DM dm, DM plex)
   /* we localize on all cells if we don't have a base DM or the base DM coordinates have not been localized */
   PetscCall(DMGetCoordinateDim(dm, &cDim));
   PetscCall(DMForestGetBaseDM(dm, &base));
-  if (base) PetscCall(DMGetCoordinatesLocalized(base, &baseLocalized));
+  if (base != NULL) PetscCall(DMGetCoordinatesLocalized(base, &baseLocalized));
   if (baseLocalized == PETSC_FALSE) base = NULL;
-  if (baseLocalized == PETSC_FALSE && !L) PetscFunctionReturn(PETSC_SUCCESS);
+  if (baseLocalized == PETSC_FALSE && L == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexGetChart(plex, &newStart, &newEnd));
 
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), &newSection));
@@ -4157,8 +4157,8 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
   forest  = (DM_Forest *)dm->data;
   pforest = (DM_Forest_pforest *)forest->data;
   PetscCall(DMForestGetBaseDM(dm, &base));
-  if (base) PetscCall(DMGetLabel(base, "ghost", &ghostLabelBase));
-  if (!pforest->plex) {
+  if (base != NULL) PetscCall(DMGetLabel(base, "ghost", &ghostLabelBase));
+  if (pforest->plex == NULL) {
     PetscMPIInt size;
     const char *name;
 
@@ -4293,7 +4293,7 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
     /* copy labels */
     PetscCall(DMPforestLabelsFinalize(dm, newPlex));
 
-    if (ghostLabelBase || pforest->ghostName) { /* we have to do this after copying labels because the labels drive the construction of ghost cells */
+    if (ghostLabelBase != NULL || pforest->ghostName != NULL) { /* we have to do this after copying labels because the labels drive the construction of ghost cells */
       PetscInt numAdded;
       DM       newPlexGhosted;
       void    *ctx;
@@ -4334,7 +4334,7 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
       PetscCall(DMGetCoordinatesLocal(newPlex, &coords));
       PetscCall(DMSetCoordinatesLocal(dm, coords));
       PetscCall(DMGetCoordinateDM(newPlex, &cdm));
-      if (cdm) {
+      if (cdm != NULL) {
         PetscFE fe;
   #if !defined(P4_TO_P8)
         DMPolytopeType celltype = DM_POLYTOPE_QUADRILATERAL;
@@ -4348,17 +4348,17 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
         PetscCall(DMCreateDS(cdm));
       }
       PetscCall(DMGetCellCoordinateDM(newPlex, &cdm));
-      if (cdm) PetscCall(DMSetCellCoordinateDM(dm, cdm));
+      if (cdm != NULL) PetscCall(DMSetCellCoordinateDM(dm, cdm));
       PetscCall(DMGetCellCoordinateSection(newPlex, &coordsSec));
-      if (coordsSec) PetscCall(DMSetCellCoordinateSection(dm, cDim, coordsSec));
+      if (coordsSec != NULL) PetscCall(DMSetCellCoordinateSection(dm, cDim, coordsSec));
       PetscCall(DMGetCellCoordinatesLocal(newPlex, &coords));
-      if (coords) PetscCall(DMSetCellCoordinatesLocal(dm, coords));
+      if (coords != NULL) PetscCall(DMSetCellCoordinatesLocal(dm, coords));
     }
   } else {
     PetscCall(DMCopyLabels(dm, pforest->plex, PETSC_OWN_POINTER, PETSC_FALSE, DM_COPY_LABELS_REPLACE));
   }
   newPlex = pforest->plex;
-  if (plex) {
+  if (plex != NULL) {
     PetscCall(DMClone(newPlex, plex));
   #if 0
     PetscCall(DMGetCoordinateDM(newPlex,&coordDM));
@@ -4425,12 +4425,12 @@ static PetscErrorCode DMPforestGetPlex(DM dm, DM *plex)
   DM_Forest_pforest *pforest;
 
   PetscFunctionBegin;
-  if (plex) *plex = NULL;
+  if (plex != NULL) *plex = NULL;
   PetscCall(DMSetUp(dm));
   pforest = (DM_Forest_pforest *)((DM_Forest *)dm->data)->data;
-  if (!pforest->plex) PetscCall(DMConvert_pforest_plex(dm, DMPLEX, NULL));
+  if (pforest->plex == NULL) PetscCall(DMConvert_pforest_plex(dm, DMPLEX, NULL));
   PetscCall(DMShareDiscretization(dm, pforest->plex));
-  if (plex) *plex = pforest->plex;
+  if (plex != NULL) *plex = pforest->plex;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4527,7 +4527,7 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
   PetscFunctionBegin;
   PetscCall(VecGetDM(vecIn, &dmVecIn));
   PetscCall(DMGetDS(dmVecIn, &ds));
-  PetscCheck(ds, PetscObjectComm((PetscObject)dmVecIn), PETSC_ERR_SUP, "Cannot transfer without a PetscDS object");
+  PetscCheck(ds != NULL, PetscObjectComm((PetscObject)dmVecIn), PETSC_ERR_SUP, "Cannot transfer without a PetscDS object");
   { /* we cannot stick user contexts into function callbacks for DMProjectFieldLocal! */
     PetscSection section;
     PetscInt     Nf;
@@ -4539,7 +4539,7 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
   PetscCall(DMForestGetMinimumRefinement(dm, &minLevel));
   PetscCheck(!minLevel, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot transfer with minimum refinement set to %" PetscInt_FMT ". Rerun with DMForestSetMinimumRefinement(dm,0)", minLevel);
   PetscCall(DMForestGetBaseDM(dm, &base));
-  PetscCheck(base, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing base DM");
+  PetscCheck(base != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing base DM");
 
   PetscCall(VecSet(vecOut, 0.0));
   if (dmVecIn == base) { /* sequential runs */
@@ -4549,7 +4549,7 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
     Vec          vecInRed, vecInLocal;
 
     PetscCall(PetscObjectQuery((PetscObject)base, "_base_migration_sf", (PetscObject *)&sfRed));
-    PetscCheck(sfRed, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not the DM set with DMForestSetBaseDM()");
+    PetscCheck(sfRed != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not the DM set with DMForestSetBaseDM()");
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dmVecIn), &secInRed));
     PetscCall(VecCreate(PETSC_COMM_SELF, &vecInRed));
     PetscCall(DMGetLocalSection(dmVecIn, &secIn));
@@ -4579,12 +4579,12 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
     PetscCheck(isforest == PETSC_TRUE, PetscObjectComm((PetscObject)dmIn), PETSC_ERR_SUP, "Cannot currently transfer through a mixed hierarchy! Found DM type %s", ((PetscObject)dmIn)->type_name);
     coarseDM = NULL;
     if (hiforest == PETSC_TRUE) PetscCall(DMForestGetAdaptivityForest(dmIn, &coarseDM));
-    if (!coarseDM) { /* DMForest hierarchy ended, we keep upsweeping through the DM hierarchy */
+    if (coarseDM == NULL) { /* DMForest hierarchy ended, we keep upsweeping through the DM hierarchy */
       hiforest = PETSC_FALSE;
       PetscCall(DMGetCoarseDM(dmIn, &coarseDM));
     }
     n_hi++;
-  } while (coarseDM);
+  } while (coarseDM != NULL);
 
   PetscCall(PetscMalloc2(n_hi, &hierarchy, n_hi, &hierarchy_forest));
 
@@ -4595,13 +4595,13 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
     dmIn     = coarseDM;
     coarseDM = NULL;
     if (hiforest == PETSC_TRUE) PetscCall(DMForestGetAdaptivityForest(dmIn, &coarseDM));
-    if (!coarseDM) { /* DMForest hierarchy ended, we keep upsweeping through the DM hierarchy */
+    if (coarseDM == NULL) { /* DMForest hierarchy ended, we keep upsweeping through the DM hierarchy */
       hiforest = PETSC_FALSE;
       PetscCall(DMGetCoarseDM(dmIn, &coarseDM));
     }
     i++;
     hierarchy[n_hi - i] = dmIn;
-  } while (coarseDM);
+  } while (coarseDM != NULL);
 
   /* project base vector on the coarsest forest (minimum refinement = 0) */
   PetscCall(DMPforestGetPlex(dmIn, &plex));
@@ -4624,7 +4624,7 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
 
   PetscCall(DMClone(base, &basec));
   PetscCall(DMCopyDisc(dmVecIn, basec));
-  if (sfRed) {
+  if (sfRed != NULL) {
     PetscCall(PetscObjectReference((PetscObject)vecIn));
     vecInLocal = vecIn;
   } else {
@@ -4725,11 +4725,11 @@ static PetscErrorCode DMForestTransferVec_pforest(DM dmIn, Vec vecIn, DM dmOut, 
 
   PetscCall(DMForestGetAdaptivityForest(dmOut, &adaptOut));
   PetscCall(DMForestGetAdaptivityPurpose(dmOut, &purposeOut));
-  forestAdaptOut = adaptOut ? (DM_Forest *)adaptOut->data : NULL;
+  forestAdaptOut = adaptOut != NULL ? (DM_Forest *)adaptOut->data : NULL;
 
   PetscCall(DMForestGetAdaptivityForest(dmIn, &adaptIn));
   PetscCall(DMForestGetAdaptivityPurpose(dmIn, &purposeIn));
-  forestAdaptIn = adaptIn ? (DM_Forest *)adaptIn->data : NULL;
+  forestAdaptIn = adaptIn != NULL ? (DM_Forest *)adaptIn->data : NULL;
 
   if (forestAdaptOut == forestIn) {
     switch (purposeOut) {
@@ -5037,7 +5037,7 @@ static PetscErrorCode DMForestCreateCellChart_pforest(DM dm, PetscInt *cStart, P
   pforest = (DM_Forest_pforest *)forest->data;
   *cStart = 0;
   PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
-  if (overlap && pforest->ghost) {
+  if (overlap && pforest->ghost != NULL) {
     *cEnd = pforest->forest->local_num_quadrants + pforest->ghost->proc_offsets[pforest->forest->mpisize];
   } else {
     *cEnd = pforest->forest->local_num_quadrants;
@@ -5067,7 +5067,7 @@ static PetscErrorCode DMForestCreateCellSF_pforest(DM dm, PetscSF *cellSF)
   nLeaves     = 0;
   PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
-  if (overlap && pforest->ghost) {
+  if (overlap && pforest->ghost != NULL) {
     PetscSFNode      *mirror;
     p4est_quadrant_t *mirror_array;
     PetscInt          nMirror, nGhostPre, nSelf, q;
@@ -5108,9 +5108,9 @@ static PetscErrorCode DMCreateNeumannOverlap_pforest(DM dm, IS *ovl, Mat *J, Pet
   PetscCall(DMCopyAuxiliaryVec(dm, plex));
   PetscCall(DMCreateNeumannOverlap_Plex(plex, ovl, J, setup, setup_ctx));
   PetscCall(DMClearAuxiliaryVec(plex));
-  if (!*setup) {
+  if (*setup == NULL) {
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, "MatComputeNeumannOverlap_C", setup));
-    if (*setup) PetscCall(PetscObjectCompose((PetscObject)*ovl, "_DM_Original_HPDDM", (PetscObject)dm));
+    if (*setup != NULL) PetscCall(PetscObjectCompose((PetscObject)*ovl, "_DM_Original_HPDDM", (PetscObject)dm));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

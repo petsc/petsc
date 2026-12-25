@@ -43,7 +43,7 @@ PetscErrorCode MatReorderingSeqSBAIJ(Mat A, IS perm)
   PetscCall(ISRestoreIndices(iperm,&riip));
   PetscCall(ISDestroy(&iperm));
 
-  if (!a->inew) PetscCall(PetscMalloc2(mbs+1,&ai, 2*a->i[mbs],&aj));
+  if (a->inew == NULL) PetscCall(PetscMalloc2(mbs+1,&ai, 2*a->i[mbs],&aj));
   else {
     ai = a->inew;
     aj = a->jnew;

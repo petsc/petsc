@@ -78,10 +78,10 @@ PetscErrorCode TSIRKTableauCreate(TS ts, PetscInt nstages, const PetscReal *A, c
   PetscCall(PetscArraycpy(tab->b, b, nstages));
   PetscCall(PetscArraycpy(tab->c, c, nstages));
   /* optional coefficient arrays */
-  if (binterp) PetscCall(PetscArraycpy(tab->binterp, binterp, nstages));
-  if (A_inv) PetscCall(PetscArraycpy(tab->A_inv, A_inv, PetscSqr(nstages)));
-  if (A_inv_rowsum) PetscCall(PetscArraycpy(tab->A_inv_rowsum, A_inv_rowsum, nstages));
-  if (I_s) PetscCall(PetscArraycpy(tab->I_s, I_s, PetscSqr(nstages)));
+  if (binterp != NULL) PetscCall(PetscArraycpy(tab->binterp, binterp, nstages));
+  if (A_inv != NULL) PetscCall(PetscArraycpy(tab->A_inv, A_inv, PetscSqr(nstages)));
+  if (A_inv_rowsum != NULL) PetscCall(PetscArraycpy(tab->A_inv_rowsum, A_inv_rowsum, nstages));
+  if (I_s != NULL) PetscCall(PetscArraycpy(tab->I_s, I_s, PetscSqr(nstages)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -372,7 +372,7 @@ static PetscErrorCode TSInterpolate_IRK(TS ts, PetscReal itime, Vec U)
   const PetscReal *B = irk->tableau->binterp;
 
   PetscFunctionBegin;
-  PetscCheck(B, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSIRK %s does not have an interpolation formula", irk->method_name);
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSIRK %s does not have an interpolation formula", irk->method_name);
   switch (irk->status) {
   case TS_STEP_INCOMPLETE:
   case TS_STEP_PENDING:
@@ -401,7 +401,7 @@ static PetscErrorCode TSIRKTableauReset(TS ts)
   IRKTableau tab = irk->tableau;
 
   PetscFunctionBegin;
-  if (!tab) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tab == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree3(tab->A, tab->A_inv, tab->I_s));
   PetscCall(PetscFree4(tab->b, tab->c, tab->binterp, tab->A_inv_rowsum));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -432,8 +432,8 @@ static PetscErrorCode TSIRKGetVecs(TS ts, DM dm, Vec *U)
   TS_IRK *irk = (TS_IRK *)ts->data;
 
   PetscFunctionBegin;
-  if (U) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSIRK_U", U));
+  if (U != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSIRK_U", U));
     else *U = irk->U;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -442,8 +442,8 @@ static PetscErrorCode TSIRKGetVecs(TS ts, DM dm, Vec *U)
 static PetscErrorCode TSIRKRestoreVecs(TS ts, DM dm, Vec *U)
 {
   PetscFunctionBegin;
-  if (U) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSIRK_U", U));
+  if (U != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSIRK_U", U));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -511,13 +511,13 @@ static PetscErrorCode SNESTSFormJacobian_IRK(SNES snes, Vec ZC, Mat JC, Mat JCpr
   ts->dm = dm;
   // TSSetUp_IRK() consumes the mass matrix, so a mass matrix set after setup would be ignored
   PetscCall(TSHasMassMatrix(ts, &hasmass));
-  PetscCheck(hasmass == PETSC_FALSE || irk->M, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetMassMatrix() was called after TSIRK was set up; call TSReset() before TSSolve() so that the mass matrix is used");
+  PetscCheck(hasmass == PETSC_FALSE || irk->M != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSSetMassMatrix() was called after TSIRK was set up; call TSReset() before TSSolve() so that the mass matrix is used");
   // Without a mass matrix, TSIRK supports only explicit ODEs
-  PetscCheck(irk->M || ts->equation_type <= TS_EQ_ODE_EXPLICIT, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSIRK %s does not support DAEs without a mass matrix; call TSSetMassMatrix()", irk->method_name);
+  PetscCheck(irk->M != NULL || ts->equation_type <= TS_EQ_ODE_EXPLICIT, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSIRK %s does not support DAEs without a mass matrix; call TSSetMassMatrix()", irk->method_name);
   PetscCall(VecStrideGather(ZC, nstages - 1, Y[nstages - 1], INSERT_VALUES));
   // Re-evaluate a mass matrix that is not constant at the last stage
   PetscCall(TSGetMassMatrixConstant(ts, &massconstant));
-  if (irk->M && massconstant == PETSC_FALSE) PetscCall(TSComputeMassMatrix(ts, stagetime, Y[nstages - 1], irk->M));
+  if (irk->M != NULL && massconstant == PETSC_FALSE) PetscCall(TSComputeMassMatrix(ts, stagetime, Y[nstages - 1], irk->M));
   PetscCall(MatKAIJGetA(JC, &J));
   PetscCall(TSComputeIJacobian(ts, stagetime, Y[nstages - 1], Ydot, 0, J, J, PETSC_FALSE));
   PetscCall(MatKAIJGetS(JC, NULL, NULL, &S));
@@ -586,13 +586,13 @@ static PetscErrorCode TSSetUp_IRK(TS ts)
   PetscBool      hasmass;
 
   PetscFunctionBegin;
-  if (!irk->work) PetscCall(PetscMalloc1(irk->nstages, &irk->work));
-  if (!irk->Y) PetscCall(VecDuplicateVecs(ts->vec_sol, irk->nstages, &irk->Y));
-  if (!irk->YdotI) PetscCall(VecDuplicateVecs(ts->vec_sol, irk->nstages, &irk->YdotI));
-  if (!irk->Ydot) PetscCall(VecDuplicate(ts->vec_sol, &irk->Ydot));
-  if (!irk->U) PetscCall(VecDuplicate(ts->vec_sol, &irk->U));
-  if (!irk->U0) PetscCall(VecDuplicate(ts->vec_sol, &irk->U0));
-  if (!irk->Z) {
+  if (irk->work == NULL) PetscCall(PetscMalloc1(irk->nstages, &irk->work));
+  if (irk->Y == NULL) PetscCall(VecDuplicateVecs(ts->vec_sol, irk->nstages, &irk->Y));
+  if (irk->YdotI == NULL) PetscCall(VecDuplicateVecs(ts->vec_sol, irk->nstages, &irk->YdotI));
+  if (irk->Ydot == NULL) PetscCall(VecDuplicate(ts->vec_sol, &irk->Ydot));
+  if (irk->U == NULL) PetscCall(VecDuplicate(ts->vec_sol, &irk->U));
+  if (irk->U0 == NULL) PetscCall(VecDuplicate(ts->vec_sol, &irk->U0));
+  if (irk->Z == NULL) {
     PetscCall(VecCreate(PetscObjectComm((PetscObject)ts->vec_sol), &irk->Z));
     PetscCall(VecGetLocalSize(ts->vec_sol, &lsize));
     PetscCall(VecSetSizes(irk->Z, lsize * irk->nstages, PETSC_DECIDE));
@@ -610,13 +610,13 @@ static PetscErrorCode TSSetUp_IRK(TS ts)
   PetscCall(TSGetIJacobian(ts, &J, NULL, NULL, NULL));
   // Duplicate M from the Jacobian, because MatCreateKAIJAB() requires both operands to share a nonzero structure
   PetscCall(TSHasMassMatrix(ts, &hasmass));
-  if (hasmass == PETSC_TRUE && !irk->M) {
+  if (hasmass == PETSC_TRUE && irk->M == NULL) {
     PetscCall(MatDuplicate(J, MAT_DO_NOT_COPY_VALUES, &irk->M));
     PetscCall(TSComputeMassMatrix(ts, ts->ptime, ts->vec_sol, irk->M));
   }
-  if (!irk->TJ) {
+  if (irk->TJ == NULL) {
     /* Create the KAIJ matrix for solving the stages */
-    if (irk->M) PetscCall(MatCreateKAIJAB(J, irk->M, nstages, nstages, tab->A_inv, tab->I_s, &irk->TJ));
+    if (irk->M != NULL) PetscCall(MatCreateKAIJAB(J, irk->M, nstages, nstages, tab->A_inv, tab->I_s, &irk->TJ));
     else PetscCall(MatCreateKAIJ(J, nstages, nstages, tab->A_inv, tab->I_s, &irk->TJ));
   }
   PetscCall(SNESSetJacobian(ts->snes, irk->TJ, irk->TJ, SNESTSFormJacobian, ts));
@@ -791,12 +791,12 @@ static PetscErrorCode TSIRKSetType_IRK(TS ts, TSIRKType irktype)
   PetscErrorCode (*irkcreate)(TS);
 
   PetscFunctionBegin;
-  if (irk->method_name) {
+  if (irk->method_name != NULL) {
     PetscCall(PetscFree(irk->method_name));
     PetscCall(TSIRKTableauReset(ts));
   }
   PetscCall(PetscFunctionListFind(TSIRKList, irktype, &irkcreate));
-  PetscCheck(irkcreate, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSIRK type \"%s\" given", irktype);
+  PetscCheck(irkcreate != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TSIRK type \"%s\" given", irktype);
   PetscCall((*irkcreate)(ts));
   PetscCall(PetscStrallocpy(irktype, &irk->method_name));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -826,7 +826,7 @@ static PetscErrorCode TSDestroy_IRK(TS ts)
 {
   PetscFunctionBegin;
   PetscCall(TSReset_IRK(ts));
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSIRK, DMRestrictHook_TSIRK, ts));
     PetscCall(DMSubDomainHookRemove(ts->dm, DMSubDomainHook_TSIRK, DMSubDomainRestrictHook_TSIRK, ts));
   }

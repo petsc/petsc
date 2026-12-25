@@ -236,7 +236,7 @@ static PetscErrorCode CapsuleCreate(Capsule old, Capsule *newcapsule)
   PetscCall(PetscNew(&c));
   c->id     = 0;
   c->ntypes = nt;
-  if (old) {
+  if (old != NULL) {
     /* alter values */
     t     = 0;
     bool0 = PetscNot(*((PetscBool *)old->vals[t]));
@@ -328,7 +328,7 @@ static PetscErrorCode CapsuleReadAndCompareAttributes(Capsule c, PetscViewer v, 
 static PetscErrorCode CapsuleDestroy(Capsule *c)
 {
   PetscFunctionBegin;
-  if (!*c) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*c == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt t = 0; t < (*c)->ntypes; t++) PetscCall(PetscFree((*c)->vals[t]));
   PetscCall(PetscFree(*c));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -495,7 +495,7 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
   if (verbose == PETSC_TRUE) {
-    if (prefix) {
+    if (prefix != NULL) {
       PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath, prefix=\"%s\"\n", prefix));
     } else {
       PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath\n"));
@@ -505,7 +505,7 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
   PetscCall(PetscMemzero(capsules, nap * ns * sizeof(Capsule)));
 
   /* test attribute writing */
-  if (prefix) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
+  if (prefix != NULL) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
   for (p = 0; p < np; p++)
     for (s = 0; s < ns; s++) {
       /* we test only absolute paths here */
@@ -519,12 +519,12 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
         PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "prefix %s not equal to pushed group %s", prefix, group);
         PetscCall(PetscFree(group));
       }
-      PetscCall(formPath((PetscBool)!!prefix, paths[p], datasets[s], buf, sizeof(buf)));
+      PetscCall(formPath((PetscBool)(prefix != NULL), paths[p], datasets[s], buf, sizeof(buf)));
       PetscCall(shouldExist(buf, PETSC_TRUE, &flg));
       if (flg == PETSC_FALSE) continue;
 
       if (verbose == PETSC_TRUE) {
-        if (prefix) {
+        if (prefix != NULL) {
           PetscCall(PetscPrintf(comm, "Write attributes to %s/%s\n", prefix, buf));
         } else {
           PetscCall(PetscPrintf(comm, "Write attributes to %s\n", buf));
@@ -533,15 +533,15 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 
       PetscCall(CapsuleCreate(old, &c));
       PetscCall(CapsuleWriteAttributes(c, viewer, buf));
-      PetscCheck(!capsules[paths2apaths[p]][s], comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s", paths2apaths[p], s, buf);
+      PetscCheck(capsules[paths2apaths[p]][s] == NULL, comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s", paths2apaths[p], s, buf);
       capsules[paths2apaths[p]][s] = c;
       old                          = c;
     }
-  if (prefix) PetscCall(PetscViewerHDF5PopGroup(viewer));
+  if (prefix != NULL) PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerFlush(viewer));
 
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "\n## READ PHASE\n"));
-  if (prefix) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
+  if (prefix != NULL) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
   for (p = 0; p < np; p++)
     for (s = 0; s < ns; s++) {
       /* we test only absolute paths here */
@@ -549,10 +549,10 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
       if (flg == PETSC_TRUE) continue;
 
       /* check existence of given group/dataset */
-      PetscCall(formPath((PetscBool)!!prefix, paths[p], datasets[s], buf, sizeof(buf)));
+      PetscCall(formPath((PetscBool)(prefix != NULL), paths[p], datasets[s], buf, sizeof(buf)));
       PetscCall(shouldExist(buf, PETSC_TRUE, &flg));
       if (verbose == PETSC_TRUE) {
-        if (prefix) {
+        if (prefix != NULL) {
           PetscCall(PetscPrintf(comm, "Has %s/%s? %s\n", prefix, buf, PetscBools[flg]));
         } else {
           PetscCall(PetscPrintf(comm, "Has %s? %s\n", buf, PetscBools[flg]));
@@ -561,14 +561,14 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 
       /* check attribute capsule has been created for given path */
       c    = capsules[paths2apaths[p]][s];
-      flg1 = (PetscBool)!!c;
+      flg1 = (PetscBool)(c != NULL);
       PetscCheck(flg == flg1, comm, PETSC_ERR_PLIB, "Capsule should exist for %s? %s Exists? %s", buf, PetscBools[flg], PetscBools[flg1]);
       if (flg == PETSC_FALSE) continue;
 
       /* check correct existence and fidelity of attributes in file */
       PetscCall(CapsuleReadAndCompareAttributes(c, viewer, buf));
     }
-  if (prefix) PetscCall(PetscViewerHDF5PopGroup(viewer));
+  if (prefix != NULL) PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerFlush(viewer));
   for (p = 0; p < nap; p++)
     for (s = 0; s < ns; s++) PetscCall(CapsuleDestroy(&capsules[p][s]));
@@ -612,7 +612,7 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
       if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Write attributes to %s/%s\n", apaths[paths2apaths[p]], datasets[s]));
       PetscCall(CapsuleCreate(old, &c));
       PetscCall(CapsuleWriteAttributes(c, viewer, datasets[s]));
-      PetscCheck(!capsules[paths2apaths[p]][s], comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s/%s", paths2apaths[p], s, paths[p], datasets[s]);
+      PetscCheck(capsules[paths2apaths[p]][s] == NULL, comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s/%s", paths2apaths[p], s, paths[p], datasets[s]);
       capsules[paths2apaths[p]][s] = c;
       old                          = c;
     }
@@ -637,7 +637,7 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
       /* check attribute capsule has been created for given path */
       c    = capsules[paths2apaths[p]][s];
       flg  = (PetscBool)!!gd;
-      flg1 = (PetscBool)!!c;
+      flg1 = (PetscBool)(c != NULL);
       PetscCheck(flg == flg1, comm, PETSC_ERR_PLIB, "Capsule should exist for %s/%s? %s Exists? %s", group, datasets[s], PetscBools[flg], PetscBools[flg1]);
       if (flg == PETSC_FALSE) continue;
 
@@ -696,7 +696,7 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
         if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Write attributes to %s/%s\n", apaths[paths2apaths[p]], name));
         PetscCall(CapsuleCreate(old, &c));
         PetscCall(CapsuleWriteAttributes(c, viewer, name));
-        PetscCheck(!capsules[paths2apaths[p]][s], comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s/%s", paths2apaths[p], s, paths[p], name);
+        PetscCheck(capsules[paths2apaths[p]][s] == NULL, comm, PETSC_ERR_PLIB, "capsules[%" PetscInt_FMT "][%" PetscInt_FMT "] gets overwritten for %s/%s", paths2apaths[p], s, paths[p], name);
         capsules[paths2apaths[p]][s] = c;
         old                          = c;
       }
@@ -730,7 +730,7 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
 
       /* check attribute capsule has been created for given path */
       c    = capsules[paths2apaths[p]][s];
-      flg1 = (PetscBool)!!c;
+      flg1 = (PetscBool)(c != NULL);
       PetscCheck(flg == flg1, comm, PETSC_ERR_PLIB, "Capsule should exist for %s/%s? %s Exists? %s", group, name, PetscBools[flg], PetscBools[flg1]);
 
       /* check correct existence of attributes in file */

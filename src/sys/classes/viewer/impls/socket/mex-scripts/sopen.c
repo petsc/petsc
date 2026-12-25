@@ -103,7 +103,7 @@ static int establish(u_short portnum)
   memset(&sa, 0, sizeof(struct sockaddr_in));
 #endif
   hp = gethostbyname(myname);
-  if (!hp) PETSC_MEX_ERRORQ("RECEIVE: error from gethostbyname\n");
+  if (hp == NULL) PETSC_MEX_ERRORQ("RECEIVE: error from gethostbyname\n");
 
   sa.sin_family = (sa_family_t)hp->h_addrtype;
   sa.sin_port   = htons(portnum);
@@ -165,7 +165,7 @@ PETSC_EXTERN void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray
   if (!nrhs) {
     char *str;
     str = getenv("PETSC_VIEWER_SOCKET_PORT");
-    if (str) portnumber = atoi(str);
+    if (str != NULL) portnumber = atoi(str);
     else portnumber = PETSCSOCKETDEFAULTPORT;
   } else portnumber = (int)*mxGetPr(prhs[0]);
 

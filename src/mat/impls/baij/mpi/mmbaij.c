@@ -138,7 +138,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
   /* free stuff related to matrix-vec multiply */
   PetscCall(VecDestroy(&baij->lvec));
   PetscCall(VecScatterDestroy(&baij->Mvctx));
-  if (baij->colmap) {
+  if (baij->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&baij->colmap));
 #else
@@ -147,7 +147,7 @@ PetscErrorCode MatDisAssemble_MPIBAIJ(Mat A)
   }
 
   /* make sure that B is assembled so we can access its values */
-  if (B) {
+  if (B != NULL) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     Bbaij = (Mat_SeqBAIJ *)B->data;
@@ -256,7 +256,7 @@ PetscErrorCode MatDiagonalScaleLocal_MPIBAIJ(Mat A, Vec scale)
   const PetscScalar *s;
 
   PetscFunctionBegin;
-  if (!uglyrmapd) PetscCall(MatMPIBAIJDiagonalScaleLocalSetUp(A, scale));
+  if (uglyrmapd == NULL) PetscCall(MatMPIBAIJDiagonalScaleLocalSetUp(A, scale));
 
   PetscCall(VecGetArrayRead(scale, &s));
 

@@ -78,7 +78,7 @@ PetscErrorCode PetscDeviceContextCreate_HOST(PetscDeviceContext dctx)
   static constexpr auto hostctx = ::Petsc::device::host::impl::DeviceContext{};
 
   PetscFunctionBegin;
-  PetscAssert(!dctx->data, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " is of type host, but still has data member %p", PetscObjectCast(dctx)->id, dctx->data);
+  PetscAssert(dctx->data == nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscDeviceContext %" PetscInt64_FMT " is of type host, but still has data member %p", PetscObjectCast(dctx)->id, dctx->data);
   *dctx->ops = hostctx.ops;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

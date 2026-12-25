@@ -37,7 +37,7 @@ static PetscErrorCode DMSNESDuplicate_DMDA(DMSNES oldsdm, DMSNES sdm)
 {
   PetscFunctionBegin;
   PetscCall(PetscNew((DMSNES_DA **)&sdm->data));
-  if (oldsdm->data) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMSNES_DA)));
+  if (oldsdm->data != NULL) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMSNES_DA)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -45,7 +45,7 @@ static PetscErrorCode DMDASNESGetContext(DM dm, DMSNES sdm, DMSNES_DA **dmdasnes
 {
   PetscFunctionBegin;
   *dmdasnes = NULL;
-  if (!sdm->data) {
+  if (sdm->data == NULL) {
     PetscCall(PetscNew((DMSNES_DA **)&sdm->data));
     sdm->ops->destroy   = DMSNESDestroy_DMDA;
     sdm->ops->duplicate = DMSNESDuplicate_DMDA;
@@ -66,17 +66,17 @@ static PetscErrorCode SNESComputeFunction_DMDA(SNES snes, Vec X, Vec F, PetscCtx
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
-  PetscCheck(dmdasnes->residuallocal || dmdasnes->residuallocalvec, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdasnes->residuallocal != NULL || dmdasnes->residuallocalvec != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  rctx = dmdasnes->residuallocalctx ? dmdasnes->residuallocalctx : snes->ctx;
+  rctx = dmdasnes->residuallocalctx != NULL ? dmdasnes->residuallocalctx : snes->ctx;
   switch (dmdasnes->residuallocalimode) {
   case INSERT_VALUES: {
     PetscCall(PetscLogEventBegin(SNES_FunctionEval, snes, X, F, 0));
-    if (dmdasnes->residuallocalvec) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, F, rctx));
+    if (dmdasnes->residuallocalvec != NULL) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, F, rctx));
     else {
       PetscCall(DMDAVecGetArray(dm, Xloc, &x));
       PetscCall(DMDAVecGetArray(dm, F, &f));
@@ -91,7 +91,7 @@ static PetscErrorCode SNESComputeFunction_DMDA(SNES snes, Vec X, Vec F, PetscCtx
     PetscCall(DMGetLocalVector(dm, &Floc));
     PetscCall(VecZeroEntries(Floc));
     PetscCall(PetscLogEventBegin(SNES_FunctionEval, snes, X, F, 0));
-    if (dmdasnes->residuallocalvec) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, Floc, rctx));
+    if (dmdasnes->residuallocalvec != NULL) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, Floc, rctx));
     else {
       PetscCall(DMDAVecGetArray(dm, Xloc, &x));
       PetscCall(DMDAVecGetArray(dm, Floc, &f));
@@ -125,14 +125,14 @@ static PetscErrorCode SNESComputeObjective_DMDA(SNES snes, Vec X, PetscReal *ob,
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscAssertPointer(ob, 3);
-  PetscCheck(dmdasnes->objectivelocal || dmdasnes->objectivelocalvec, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdasnes->objectivelocal != NULL || dmdasnes->objectivelocalvec != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  octx = dmdasnes->objectivelocalctx ? dmdasnes->objectivelocalctx : snes->ctx;
-  if (dmdasnes->objectivelocalvec) PetscCallBack("SNES DMDA local callback objective", (*dmdasnes->objectivelocalvec)(&info, Xloc, ob, octx));
+  octx = dmdasnes->objectivelocalctx != NULL ? dmdasnes->objectivelocalctx : snes->ctx;
+  if (dmdasnes->objectivelocalvec != NULL) PetscCallBack("SNES DMDA local callback objective", (*dmdasnes->objectivelocalvec)(&info, Xloc, ob, octx));
   else {
     PetscCall(DMDAVecGetArray(dm, Xloc, &x));
     PetscCallBack("SNES DMDA local callback objective", (*dmdasnes->objectivelocal)(&info, x, ob, octx));
@@ -153,15 +153,15 @@ PETSC_EXTERN PetscErrorCode SNESComputeJacobian_DMDA(SNES snes, Vec X, Mat A, Ma
   void         *x, *jctx;
 
   PetscFunctionBegin;
-  PetscCheck(dmdasnes->residuallocal || dmdasnes->residuallocalvec, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdasnes->residuallocal != NULL || dmdasnes->residuallocalvec != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(SNESGetDM(snes, &dm));
-  jctx = dmdasnes->jacobianlocalctx ? dmdasnes->jacobianlocalctx : snes->ctx;
-  if (dmdasnes->jacobianlocal || dmdasnes->jacobianlocalvec) {
+  jctx = dmdasnes->jacobianlocalctx != NULL ? dmdasnes->jacobianlocalctx : snes->ctx;
+  if (dmdasnes->jacobianlocal != NULL || dmdasnes->jacobianlocalvec != NULL) {
     PetscCall(DMGetLocalVector(dm, &Xloc));
     PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
     PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
     PetscCall(DMDAGetLocalInfo(dm, &info));
-    if (dmdasnes->jacobianlocalvec) PetscCallBack("SNES DMDA local callback Jacobian", (*dmdasnes->jacobianlocalvec)(&info, Xloc, A, B, jctx));
+    if (dmdasnes->jacobianlocalvec != NULL) PetscCallBack("SNES DMDA local callback Jacobian", (*dmdasnes->jacobianlocalvec)(&info, Xloc, A, B, jctx));
     else {
       PetscCall(DMDAVecGetArray(dm, Xloc, &x));
       PetscCallBack("SNES DMDA local callback Jacobian", (*dmdasnes->jacobianlocal)(&info, x, A, B, jctx));
@@ -171,7 +171,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeJacobian_DMDA(SNES snes, Vec X, Mat A, Ma
   } else {
     MatFDColoring fdcoloring;
     PetscCall(PetscObjectQuery((PetscObject)dm, "DMDASNES_FDCOLORING", (PetscObject *)&fdcoloring));
-    if (!fdcoloring) {
+    if (fdcoloring == NULL) {
       ISColoring coloring;
 
       PetscCall(DMCreateColoring(dm, dm->coloringtype, &coloring));
@@ -238,7 +238,7 @@ PetscErrorCode DMDASNESSetFunctionLocal(DM dm, InsertMode imode, DMDASNESFunctio
   dmdasnes->residuallocalctx   = ctx;
 
   PetscCall(DMSNESSetFunction(dm, SNESComputeFunction_DMDA, dmdasnes));
-  if (!sdm->ops->computejacobian) { /* Call us for the Jacobian too, can be overridden by the user. */
+  if (sdm->ops->computejacobian == NULL) { /* Call us for the Jacobian too, can be overridden by the user. */
     PetscCall(DMSNESSetJacobian(dm, SNESComputeJacobian_DMDA, dmdasnes));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -274,7 +274,7 @@ PetscErrorCode DMDASNESSetFunctionLocalVec(DM dm, InsertMode imode, DMDASNESFunc
   dmdasnes->residuallocalctx   = ctx;
 
   PetscCall(DMSNESSetFunction(dm, SNESComputeFunction_DMDA, dmdasnes));
-  if (!sdm->ops->computejacobian) { /* Call us for the Jacobian too, can be overridden by the user. */
+  if (sdm->ops->computejacobian == NULL) { /* Call us for the Jacobian too, can be overridden by the user. */
     PetscCall(DMSNESSetJacobian(dm, SNESComputeJacobian_DMDA, dmdasnes));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -419,7 +419,7 @@ static PetscErrorCode SNESComputePicard_DMDA(SNES snes, Vec X, Vec F, PetscCtx c
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
-  PetscCheck(dmdasnes->rhsplocal, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdasnes->rhsplocal != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
@@ -461,7 +461,7 @@ static PetscErrorCode SNESComputePicardJacobian_DMDA(SNES snes, Vec X, Mat A, Ma
   void         *x;
 
   PetscFunctionBegin;
-  PetscCheck(dmdasnes->jacobianplocal, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdasnes->jacobianplocal != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(SNESGetDM(snes, &dm));
 
   PetscCall(DMGetLocalVector(dm, &Xloc));

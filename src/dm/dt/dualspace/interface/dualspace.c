@@ -138,7 +138,7 @@ PetscErrorCode PetscDualSpaceSetType(PetscDualSpace sp, PetscDualSpaceType name)
 
   if (PetscDualSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscDualSpaceRegisterAll());
   PetscCall(PetscFunctionListFind(PetscDualSpaceList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDualSpace type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDualSpace type: %s", name);
 
   PetscTryTypeMethod(sp, destroy);
   sp->ops->destroy = NULL;
@@ -251,8 +251,8 @@ PetscErrorCode PetscDualSpaceView(PetscDualSpace sp, PetscViewer v)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (v) PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
-  if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &v));
+  if (v != NULL) PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
+  if (v == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) PetscCall(PetscDualSpaceView_ASCII(sp, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -293,14 +293,14 @@ PetscErrorCode PetscDualSpaceSetFromOptions(PetscDualSpace sp)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (!((PetscObject)sp)->type_name) defaultType = PETSCDUALSPACELAGRANGE;
+  if (((PetscObject)sp)->type_name == NULL) defaultType = PETSCDUALSPACELAGRANGE;
   else defaultType = ((PetscObject)sp)->type_name;
   if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)sp);
   PetscCall(PetscOptionsFList("-petscdualspace_type", "Dual space", "PetscDualSpaceSetType", PetscDualSpaceList, defaultType, name, sizeof(name), &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceSetType(sp, name));
-  else if (!((PetscObject)sp)->type_name) PetscCall(PetscDualSpaceSetType(sp, defaultType));
+  else if (((PetscObject)sp)->type_name == NULL) PetscCall(PetscDualSpaceSetType(sp, defaultType));
   PetscCall(PetscOptionsBoundedInt("-petscdualspace_order", "The approximation order", "PetscDualSpaceSetOrder", sp->order, &sp->order, NULL, 0));
   PetscCall(PetscOptionsInt("-petscdualspace_form_degree", "The form degree of the dofs", "PetscDualSpaceSetFormDegree", sp->k, &sp->k, NULL));
   PetscCall(PetscOptionsBoundedInt("-petscdualspace_components", "The number of components", "PetscDualSpaceSetNumComponents", sp->Nc, &sp->Nc, NULL, 1));
@@ -351,16 +351,16 @@ static PetscErrorCode PetscDualSpaceClearDMData_Internal(PetscDualSpace sp, DM d
   PetscInt pStart = -1, pEnd = -1, depth = -1;
 
   PetscFunctionBegin;
-  if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(DMPlexGetDepth(dm, &depth));
 
-  if (sp->pointSpaces) {
+  if (sp->pointSpaces != NULL) {
     for (PetscInt i = 0; i < pEnd - pStart; i++) PetscCall(PetscDualSpaceDestroy(&sp->pointSpaces[i]));
   }
   PetscCall(PetscFree(sp->pointSpaces));
 
-  if (sp->heightSpaces) {
+  if (sp->heightSpaces != NULL) {
     for (PetscInt i = 0; i <= depth; i++) PetscCall(PetscDualSpaceDestroy(&sp->heightSpaces[i]));
   }
   PetscCall(PetscFree(sp->heightSpaces));
@@ -397,7 +397,7 @@ PetscErrorCode PetscDualSpaceDestroy(PetscDualSpace *sp)
   DM       dm;
 
   PetscFunctionBegin;
-  if (!*sp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*sp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*sp, PETSCDUALSPACE_CLASSID, 1);
 
   if (--((PetscObject)*sp)->refct > 0) {
@@ -481,7 +481,7 @@ PetscErrorCode PetscDualSpaceDuplicate(PetscDualSpace sp, PetscDualSpace *spNew)
   PetscAssertPointer(spNew, 2);
   PetscCall(PetscDualSpaceCreate(PetscObjectComm((PetscObject)sp), spNew));
   name = ((PetscObject)sp)->name;
-  if (name) PetscCall(PetscObjectSetName((PetscObject)*spNew, name));
+  if (name != NULL) PetscCall(PetscObjectSetName((PetscObject)*spNew, name));
   PetscCall(PetscDualSpaceGetType(sp, &type));
   PetscCall(PetscDualSpaceSetType(*spNew, type));
   PetscCall(PetscDualSpaceGetDM(sp, &dm));
@@ -539,7 +539,7 @@ PetscErrorCode PetscDualSpaceSetDM(PetscDualSpace sp, DM dm)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCheck(sp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change DM after dualspace is set up");
   PetscCall(PetscObjectReference((PetscObject)dm));
-  if (sp->dm && sp->dm != dm) PetscCall(PetscDualSpaceClearDMData_Internal(sp, sp->dm));
+  if (sp->dm != NULL && sp->dm != dm) PetscCall(PetscDualSpaceClearDMData_Internal(sp, sp->dm));
   PetscCall(DMDestroy(&sp->dm));
   sp->dm = dm;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -689,7 +689,7 @@ PetscErrorCode PetscDualSpaceGetDimension(PetscDualSpace sp, PetscInt *dim)
     PetscSection section;
 
     PetscCall(PetscDualSpaceGetSection(sp, &section));
-    if (section) PetscCall(PetscSectionGetStorageSize(section, &sp->spdim));
+    if (section != NULL) PetscCall(PetscSectionGetStorageSize(section, &sp->spdim));
     else sp->spdim = 0;
   }
   *dim = sp->spdim;
@@ -720,7 +720,7 @@ PetscErrorCode PetscDualSpaceGetInteriorDimension(PetscDualSpace sp, PetscInt *i
     PetscSection section;
 
     PetscCall(PetscDualSpaceGetSection(sp, &section));
-    if (section) PetscCall(PetscSectionGetConstrainedStorageSize(section, &sp->spintdim));
+    if (section != NULL) PetscCall(PetscSectionGetConstrainedStorageSize(section, &sp->spintdim));
     else sp->spintdim = 0;
   }
   *intdim = sp->spintdim;
@@ -780,7 +780,7 @@ PetscErrorCode PetscDualSpaceGetNumDof(PetscDualSpace sp, const PetscInt *numDof
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscAssertPointer(numDof, 2);
   PetscCheck(sp->uniform == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A non-uniform space does not have a fixed number of dofs for each height");
-  if (!sp->numDof) {
+  if (sp->numDof == NULL) {
     DM           dm;
     PetscInt     depth;
     PetscSection section;
@@ -798,7 +798,7 @@ PetscErrorCode PetscDualSpaceGetNumDof(PetscDualSpace sp, const PetscInt *numDof
     }
   }
   *numDof = sp->numDof;
-  PetscCheck(*numDof, PetscObjectComm((PetscObject)sp), PETSC_ERR_LIB, "Empty numDof[] returned from dual space implementation");
+  PetscCheck(*numDof != NULL, PetscObjectComm((PetscObject)sp), PETSC_ERR_LIB, "Empty numDof[] returned from dual space implementation");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -903,11 +903,11 @@ PetscErrorCode PetscDualSpaceGetSection(PetscDualSpace sp, PetscSection *section
   PetscInt pStart, pEnd, p;
 
   PetscFunctionBegin;
-  if (!sp->dm) {
+  if (sp->dm == NULL) {
     *section = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!sp->pointSection) {
+  if (sp->pointSection == NULL) {
     /* mark the boundary */
     PetscCall(PetscDualSpaceSectionCreate_Internal(sp, &sp->pointSection));
     PetscCall(DMPlexGetChart(sp->dm, &pStart, &pEnd));
@@ -915,7 +915,7 @@ PetscErrorCode PetscDualSpaceGetSection(PetscDualSpace sp, PetscSection *section
       PetscDualSpace psp;
 
       PetscCall(PetscDualSpaceGetPointSubspace(sp, p, &psp));
-      if (psp) {
+      if (psp != NULL) {
         PetscInt dof;
 
         PetscCall(PetscDualSpaceGetInteriorDimension(psp, &dof));
@@ -955,11 +955,11 @@ PetscErrorCode PetscDualSpaceGetInteriorSection(PetscDualSpace sp, PetscSection 
   PetscInt pStart, pEnd, p;
 
   PetscFunctionBegin;
-  if (!sp->dm) {
+  if (sp->dm == NULL) {
     *section = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!sp->intPointSection) {
+  if (sp->intPointSection == NULL) {
     PetscSection full_section;
 
     PetscCall(PetscDualSpaceGetSection(sp, &full_section));
@@ -1001,7 +1001,7 @@ PetscErrorCode PetscDualSpacePushForwardSubspaces_Internal(PetscDualSpace sp, Pe
     DM             sdm;
 
     PetscCall(PetscDualSpaceGetPointSubspace(sp, s, &ssp));
-    if (!ssp) continue;
+    if (ssp == NULL) continue;
     PetscCall(PetscSectionGetDof(section, s, &dof));
     PetscCall(PetscSectionGetOffset(section, s, &off));
     /* get the first vertex of the reference cell */
@@ -1187,9 +1187,9 @@ PetscErrorCode PetscDualSpaceApplyAllDefault(PetscDualSpace sp, const PetscScala
   PetscAssertPointer(pointEval, 2);
   PetscAssertPointer(spValue, 3);
   PetscCall(PetscDualSpaceGetAllData(sp, NULL, &allMat));
-  if (!sp->allNodeValues) PetscCall(MatCreateVecs(allMat, &sp->allNodeValues, NULL));
+  if (sp->allNodeValues == NULL) PetscCall(MatCreateVecs(allMat, &sp->allNodeValues, NULL));
   pointValues = sp->allNodeValues;
-  if (!sp->allDofValues) PetscCall(MatCreateVecs(allMat, NULL, &sp->allDofValues));
+  if (sp->allDofValues == NULL) PetscCall(MatCreateVecs(allMat, NULL, &sp->allDofValues));
   dofValues = sp->allDofValues;
   PetscCall(VecPlaceArray(pointValues, pointEval));
   PetscCall(VecPlaceArray(dofValues, spValue));
@@ -1223,9 +1223,9 @@ PetscErrorCode PetscDualSpaceApplyInteriorDefault(PetscDualSpace sp, const Petsc
   PetscAssertPointer(pointEval, 2);
   PetscAssertPointer(spValue, 3);
   PetscCall(PetscDualSpaceGetInteriorData(sp, NULL, &intMat));
-  if (!sp->intNodeValues) PetscCall(MatCreateVecs(intMat, &sp->intNodeValues, NULL));
+  if (sp->intNodeValues == NULL) PetscCall(MatCreateVecs(intMat, &sp->intNodeValues, NULL));
   pointValues = sp->intNodeValues;
-  if (!sp->intDofValues) PetscCall(MatCreateVecs(intMat, NULL, &sp->intDofValues));
+  if (sp->intDofValues == NULL) PetscCall(MatCreateVecs(intMat, NULL, &sp->intDofValues));
   dofValues = sp->intDofValues;
   PetscCall(VecPlaceArray(pointValues, pointEval));
   PetscCall(VecPlaceArray(dofValues, spValue));
@@ -1253,9 +1253,9 @@ PetscErrorCode PetscDualSpaceGetAllData(PetscDualSpace sp, PeOp PetscQuadrature 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (allNodes) PetscAssertPointer(allNodes, 2);
-  if (allMat) PetscAssertPointer(allMat, 3);
-  if ((!sp->allNodes || !sp->allMat) && sp->ops->createalldata) {
+  if (allNodes != NULL) PetscAssertPointer(allNodes, 2);
+  if (allMat != NULL) PetscAssertPointer(allMat, 3);
+  if ((sp->allNodes == NULL || sp->allMat == NULL) && sp->ops->createalldata != NULL) {
     PetscQuadrature qpoints;
     Mat             amat;
 
@@ -1265,8 +1265,8 @@ PetscErrorCode PetscDualSpaceGetAllData(PetscDualSpace sp, PeOp PetscQuadrature 
     sp->allNodes = qpoints;
     sp->allMat   = amat;
   }
-  if (allNodes) *allNodes = sp->allNodes;
-  if (allMat) *allMat = sp->allMat;
+  if (allNodes != NULL) *allNodes = sp->allNodes;
+  if (allMat != NULL) *allMat = sp->allMat;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1367,9 +1367,9 @@ PetscErrorCode PetscDualSpaceGetInteriorData(PetscDualSpace sp, PeOp PetscQuadra
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (intNodes) PetscAssertPointer(intNodes, 2);
-  if (intMat) PetscAssertPointer(intMat, 3);
-  if ((!sp->intNodes || !sp->intMat) && sp->ops->createintdata) {
+  if (intNodes != NULL) PetscAssertPointer(intNodes, 2);
+  if (intMat != NULL) PetscAssertPointer(intMat, 3);
+  if ((sp->intNodes == NULL || sp->intMat == NULL) && sp->ops->createintdata != NULL) {
     PetscQuadrature qpoints;
     Mat             imat;
 
@@ -1379,8 +1379,8 @@ PetscErrorCode PetscDualSpaceGetInteriorData(PetscDualSpace sp, PeOp PetscQuadra
     sp->intNodes = qpoints;
     sp->intMat   = imat;
   }
-  if (intNodes) *intNodes = sp->intNodes;
-  if (intMat) *intMat = sp->intMat;
+  if (intNodes != NULL) *intNodes = sp->intNodes;
+  if (intMat != NULL) *intMat = sp->intMat;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1516,13 +1516,13 @@ PetscErrorCode PetscDualSpaceEqual(PetscDualSpace A, PetscDualSpace B, PetscBool
 
   PetscCall(PetscDualSpaceGetInteriorData(A, &quadA, &matA));
   PetscCall(PetscDualSpaceGetInteriorData(B, &quadB, &matB));
-  if (!quadA && !quadB) {
+  if (quadA == NULL && quadB == NULL) {
     *equal = PETSC_TRUE;
-  } else if (quadA && quadB) {
+  } else if (quadA != NULL && quadB != NULL) {
     PetscCall(PetscQuadratureEqual(quadA, quadB, equal));
     if (*equal == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-    if (!matA && !matB) PetscFunctionReturn(PETSC_SUCCESS);
-    if (matA && matB) PetscCall(MatEqual(matA, matB, equal));
+    if (matA == NULL && matB == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+    if (matA != NULL && matB != NULL) PetscCall(MatEqual(matA, matB, equal));
     else *equal = PETSC_FALSE;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1624,13 +1624,13 @@ PetscErrorCode PetscDualSpaceGetHeightSubspace(PetscDualSpace sp, PetscInt heigh
     *subsp = sp;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!sp->heightSpaces) {
+  if (sp->heightSpaces == NULL) {
     PetscCall(PetscCalloc1(depth + 1, &sp->heightSpaces));
 
     for (PetscInt h = 0; h <= depth; h++) {
       if (h == 0 && cEnd == cStart + 1) continue;
-      if (sp->ops->createheightsubspace) PetscUseTypeMethod(sp, createheightsubspace, height, &sp->heightSpaces[h]);
-      else if (sp->pointSpaces) {
+      if (sp->ops->createheightsubspace != NULL) PetscUseTypeMethod(sp, createheightsubspace, height, &sp->heightSpaces[h]);
+      else if (sp->pointSpaces != NULL) {
         PetscInt hStart, hEnd;
 
         PetscCall(DMPlexGetHeightStratum(dm, h, &hStart, &hEnd));
@@ -1638,7 +1638,7 @@ PetscErrorCode PetscDualSpaceGetHeightSubspace(PetscDualSpace sp, PetscInt heigh
           const char *name;
 
           PetscCall(PetscObjectReference((PetscObject)sp->pointSpaces[hStart]));
-          if (sp->pointSpaces[hStart]) {
+          if (sp->pointSpaces[hStart] != NULL) {
             PetscCall(PetscObjectGetName((PetscObject)sp, &name));
             PetscCall(PetscObjectSetName((PetscObject)sp->pointSpaces[hStart], name));
           }
@@ -1694,13 +1694,13 @@ PetscErrorCode PetscDualSpaceGetPointSubspace(PetscDualSpace sp, PetscInt point,
     *bdsp = sp;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!sp->pointSpaces) {
+  if (sp->pointSpaces == NULL) {
     PetscCall(PetscCalloc1(pEnd - pStart, &sp->pointSpaces));
 
     for (PetscInt p = 0; p < pEnd - pStart; p++) {
       if (p + pStart == cStart && cEnd == cStart + 1) continue;
-      if (sp->ops->createpointsubspace) PetscUseTypeMethod(sp, createpointsubspace, p + pStart, &sp->pointSpaces[p]);
-      else if (sp->heightSpaces || sp->ops->createheightsubspace) {
+      if (sp->ops->createpointsubspace != NULL) PetscUseTypeMethod(sp, createpointsubspace, p + pStart, &sp->pointSpaces[p]);
+      else if (sp->heightSpaces != NULL || sp->ops->createheightsubspace != NULL) {
         PetscInt dim, depth, height;
         DMLabel  label;
 
@@ -1744,11 +1744,11 @@ PetscErrorCode PetscDualSpaceGetSymmetries(PetscDualSpace sp, const PetscInt ***
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (perms) {
+  if (perms != NULL) {
     PetscAssertPointer(perms, 2);
     *perms = NULL;
   }
-  if (flips) {
+  if (flips != NULL) {
     PetscAssertPointer(flips, 3);
     *flips = NULL;
   }

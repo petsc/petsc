@@ -46,7 +46,7 @@ PetscErrorCode PetscGoogleDriveRefresh(MPI_Comm comm, const char refresh_token[]
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
-    if (!refresh_token) {
+    if (refresh_token == NULL) {
       PetscBool set;
       PetscCall(PetscMalloc1(512, &refreshtoken));
       PetscCall(PetscOptionsGetString(NULL, NULL, "-google_refresh_token", refreshtoken, sizeof(refreshtoken), &set));
@@ -64,7 +64,7 @@ PetscErrorCode PetscGoogleDriveRefresh(MPI_Comm comm, const char refresh_token[]
     PetscCall(PetscStrlcat(body, PETSC_GOOGLE_CLIENT_ST, sizeof(body)));
     PetscCall(PetscStrlcat(body, "&refresh_token=", sizeof(body)));
     PetscCall(PetscStrlcat(body, refreshtoken, sizeof(body)));
-    if (!refresh_token) PetscCall(PetscFree(refreshtoken));
+    if (refresh_token == NULL) PetscCall(PetscFree(refreshtoken));
     PetscCall(PetscStrlcat(body, "&grant_type=refresh_token", sizeof(body)));
 
     PetscCall(PetscHTTPSRequest("POST", "accounts.google.com/o/oauth2/token", NULL, "application/x-www-form-urlencoded", body, ssl, buff, sizeof(buff)));
@@ -157,7 +157,7 @@ PetscErrorCode PetscGoogleDriveUpload(MPI_Comm comm, const char access_token[], 
                            sizeof(body)));
     PetscCall(PetscStrlen(body, &blen));
     fd = fopen(filename, "r");
-    PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file: %s", filename);
+    PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file: %s", filename);
     rd = fread(body + blen, sizeof(unsigned char), sb.st_size, fd);
     PetscCheck(rd == (size_t)sb.st_size, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to read entire file: %s %d %d", filename, (int)rd, (int)sb.st_size);
     fclose(fd);
@@ -173,7 +173,7 @@ PetscErrorCode PetscGoogleDriveUpload(MPI_Comm comm, const char access_token[], 
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscStrstr(buff, "\"title\"", &title));
-    PetscCheck(title, PETSC_COMM_SELF, PETSC_ERR_LIB, "Upload of file %s failed", filename);
+    PetscCheck(title != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Upload of file %s failed", filename);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -228,7 +228,7 @@ PetscErrorCode PetscGoogleDriveAuthorize(MPI_Comm comm, char access_token[], cha
                                 "client_id=" PETSC_GOOGLE_CLIENT_ID "\n\n"));
     PetscCall(PetscPrintf(comm, "Paste the result here:"));
     ptr = fgets(buff, 1024, stdin);
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Error reading from stdin: %d", errno);
     PetscCall(PetscStrlen(buff, &len));
     buff[len - 1] = 0; /* remove carriage return at end of line */
 

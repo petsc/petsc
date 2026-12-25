@@ -94,7 +94,7 @@ int main(int argc, char **argv)
   PetscCall(ISViewFromOptions(is[0], NULL, "-is0_view"));
   PetscCall(ISViewFromOptions(is[j / 2], NULL, "-is1_view"));
   for (i = 0; i < j; i++) {
-    if (!is[i]) continue;
+    if (is[i] == NULL) continue;
     PetscCall(ISEqualUnsorted(is[i], is[0], &flg));
     PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "is[%02" PetscInt_FMT "] differs from is[0]", i);
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "is[%02" PetscInt_FMT "] identical to is[0]\n", i));

@@ -167,10 +167,10 @@ PetscErrorCode KSPOrthogonalizationModifiedGramSchmidt(KSP ksp, Vec V[], PetscIn
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(V, 2);
   PetscValidLogicalCollectiveInt(ksp, n, 3);
-  if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
+  if (x != NULL) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
   PetscAssertPointer(h, 5);
   PetscCall(PetscLogEventBegin(KSP_Orthogonalization, ksp, 0, 0, 0));
-  if (!z) z = V[n];
+  if (z == NULL) z = V[n];
   for (j = 0; j < n; j++) {
     /* (z, v(j)) */
     PetscCall(VecDot(z, V[j], hh));
@@ -229,10 +229,10 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(V, 2);
   PetscValidLogicalCollectiveInt(ksp, n, 3);
-  if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
+  if (x != NULL) PetscValidHeaderSpecific(x, VEC_CLASSID, 4);
   PetscAssertPointer(h, 5);
   PetscCall(PetscLogEventBegin(KSP_Orthogonalization, ksp, 0, 0, 0));
-  if (!z) z = V[n];
+  if (z == NULL) z = V[n];
   if (ksp->lorthogwork < n) {
     PetscCall(PetscFree(ksp->orthogwork));
     ksp->lorthogwork = PetscMax(30, PetscMax(2 * ksp->lorthogwork, n));

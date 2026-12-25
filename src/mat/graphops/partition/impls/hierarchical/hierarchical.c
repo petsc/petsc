@@ -116,7 +116,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)hpart->coarseMatPart, prefix));
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)hpart->coarseMatPart, "hierarch_coarse_"));
   /* if did not set partitioning type yet, use ParMETIS by default */
-  if (!hpart->coarseparttype) {
+  if (hpart->coarseparttype == NULL) {
 #if PetscDefined(HAVE_PARMETIS)
     PetscCall(MatPartitioningSetType(hpart->coarseMatPart, MATPARTITIONINGPARMETIS));
     PetscCall(PetscStrallocpy(MATPARTITIONINGPARMETIS, &hpart->coarseparttype));
@@ -132,7 +132,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   PetscCall(MatPartitioningSetAdjacency(hpart->coarseMatPart, adj));
   PetscCall(MatPartitioningSetNParts(hpart->coarseMatPart, hpart->ncoarseparts));
   /* copy over vertex weights */
-  if (part->vertex_weights) {
+  if (part->vertex_weights != NULL) {
     PetscCall(PetscMalloc1(mat_localsize, &coarse_vertex_weights));
     PetscCall(PetscArraycpy(coarse_vertex_weights, part->vertex_weights, mat_localsize));
     PetscCall(MatPartitioningSetVertexWeights(hpart->coarseMatPart, coarse_vertex_weights));
@@ -147,16 +147,16 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   /* Wrap the original vertex weights into an index set so that we can extract the corresponding
    * vertex weights for each big subdomain using ISCreateSubIS().
    * */
-  if (part->vertex_weights) PetscCall(ISCreateGeneral(comm, mat_localsize, part->vertex_weights, PETSC_COPY_VALUES, &vweights));
+  if (part->vertex_weights != NULL) PetscCall(ISCreateGeneral(comm, mat_localsize, part->vertex_weights, PETSC_COPY_VALUES, &vweights));
 
   PetscCall(PetscCalloc1(mat_localsize, &fineparts_indices_tmp));
   for (i = 0; i < hpart->ncoarseparts; i += size) {
     /* Determine where we want to send big subdomains */
     PetscCall(MatPartitioningHierarchical_DetermineDestination(part, hpart->coarseparts, i, i + size, &destination));
     /* Assemble a submatrix and its vertex weights for partitioning subdomains  */
-    PetscCall(MatPartitioningHierarchical_AssembleSubdomain(adj, part->vertex_weights ? vweights : NULL, destination, part->vertex_weights ? &svweights : NULL, &sadj, &mapping));
+    PetscCall(MatPartitioningHierarchical_AssembleSubdomain(adj, part->vertex_weights != NULL ? vweights : NULL, destination, part->vertex_weights != NULL ? &svweights : NULL, &sadj, &mapping));
     /* We have to create a new array to hold vertex weights since coarse partitioner needs to own the vertex-weights array */
-    if (part->vertex_weights) {
+    if (part->vertex_weights != NULL) {
       PetscCall(ISGetLocalSize(svweights, &nsvwegihts));
       PetscCall(PetscMalloc1(nsvwegihts, &fp_vweights));
       PetscCall(ISGetIndices(svweights, &svweights_indices));
@@ -179,7 +179,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
       PetscCall(PetscObjectSetOptionsPrefix((PetscObject)hpart->fineMatPart, prefix));
       PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)hpart->fineMatPart, "hierarch_fine_"));
       /* if do not set partitioning type, use ParMETIS by default */
-      if (!hpart->fineparttype) {
+      if (hpart->fineparttype == NULL) {
 #if PetscDefined(HAVE_PARMETIS)
         PetscCall(MatPartitioningSetType(hpart->fineMatPart, MATPARTITIONINGPARMETIS));
         PetscCall(PetscStrallocpy(MATPARTITIONINGPARMETIS, &hpart->fineparttype));
@@ -201,7 +201,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
       PetscCall(MatPartitioningSetUseEdgeWeights(hpart->fineMatPart, use_edge_weights));
       PetscCall(MatPartitioningSetAdjacency(hpart->fineMatPart, sadj));
       PetscCall(MatPartitioningSetNParts(hpart->fineMatPart, offsets[rank + 1 + i] - offsets[rank + i]));
-      if (part->vertex_weights) PetscCall(MatPartitioningSetVertexWeights(hpart->fineMatPart, fp_vweights));
+      if (part->vertex_weights != NULL) PetscCall(MatPartitioningSetVertexWeights(hpart->fineMatPart, fp_vweights));
       PetscCall(MatPartitioningApply(hpart->fineMatPart, &fineparts_temp));
     } else {
       PetscCall(ISCreateGeneral(scomm, 0, NULL, PETSC_OWN_POINTER, &fineparts_temp));
@@ -221,7 +221,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
     PetscCall(ISLocalToGlobalMappingDestroy(&mapping));
   }
 
-  if (part->vertex_weights) PetscCall(ISDestroy(&vweights));
+  if (part->vertex_weights != NULL) PetscCall(ISDestroy(&vweights));
 
   PetscCall(ISCreateGeneral(comm, mat_localsize, fineparts_indices_tmp, PETSC_OWN_POINTER, &hpart->fineparts));
   PetscCall(ISGetIndices(hpart->fineparts, &fineparts_indices));
@@ -307,7 +307,7 @@ static PetscErrorCode MatPartitioningHierarchical_AssembleSubdomain(Mat adj, IS 
   PetscCall(ISLocalToGlobalMappingCreate(comm, 1, irows_ln, irows_indices, PETSC_COPY_VALUES, mapping));
   PetscCall(ISRestoreIndices(irows, &irows_indices));
   PetscCall(MatCreateSubMatrices(adj, 1, &irows, &icols, MAT_INITIAL_MATRIX, &sadj));
-  if (vweights && svweights) PetscCall(ISCreateSubIS(vweights, irows, svweights));
+  if (vweights != NULL && svweights != NULL) PetscCall(ISCreateSubIS(vweights, irows, svweights));
   PetscCall(ISDestroy(&irows));
   PetscCall(ISDestroy(&icols));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -353,7 +353,7 @@ static PetscErrorCode MatPartitioningView_Hierarchical(MatPartitioning part, Pet
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, " Number of coarse parts: %" PetscInt_FMT "\n", hpart->ncoarseparts));
     PetscCall(PetscViewerASCIIPrintf(viewer, " Coarse partitioner: %s\n", hpart->coarseparttype));
-    if (hpart->coarseMatPart) {
+    if (hpart->coarseMatPart != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(MatPartitioningView(hpart->coarseMatPart, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -361,7 +361,7 @@ static PetscErrorCode MatPartitioningView_Hierarchical(MatPartitioning part, Pet
     PetscCall(PetscViewerASCIIPrintf(viewer, " Number of fine parts: %" PetscInt_FMT "\n", hpart->nfineparts));
     PetscCall(PetscViewerASCIIPrintf(viewer, " Fine partitioner: %s\n", hpart->fineparttype));
     PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-    if (rank == 0 && hpart->fineMatPart) {
+    if (rank == 0 && hpart->fineMatPart != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(MatPartitioningView(hpart->fineMatPart, sviewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -541,7 +541,7 @@ static PetscErrorCode MatPartitioningImprove_Hierarchical(MatPartitioning part, 
   PetscCall(MatPartitioningSetAdjacency(hpart->improver, adj));
   PetscCall(MatPartitioningSetNParts(hpart->improver, part->n));
   /* copy over vertex weights */
-  if (part->vertex_weights) {
+  if (part->vertex_weights != NULL) {
     PetscCall(PetscMalloc1(adj->rmap->n, &vertex_weights));
     PetscCall(PetscArraycpy(vertex_weights, part->vertex_weights, adj->rmap->n));
     PetscCall(MatPartitioningSetVertexWeights(hpart->improver, vertex_weights));

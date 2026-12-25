@@ -92,10 +92,10 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
   PetscCall(PetscLogEventBegin(ctx->events[10], 0, 0, 0, 0));
   PetscCall(DMGetDS(ctx->plex[0], &prob)); // same DS for all grids
   PetscCall(PetscObjectQuery((PetscObject)JacP, "assembly_maps", (PetscObject *)&container));
-  if (container) {
+  if (container != NULL) {
     PetscCheck(ctx->gpu_assembly == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "maps but no GPU assembly");
     PetscCall(PetscContainerGetPointer(container, &maps));
-    PetscCheck(maps, ctx->comm, PETSC_ERR_ARG_WRONG, "empty GPU matrix container");
+    PetscCheck(maps != NULL, ctx->comm, PETSC_ERR_ARG_WRONG, "empty GPU matrix container");
     for (PetscInt i = 0; i < ctx->num_grids * ctx->batch_sz; i++) subJ[i] = NULL;
   } else {
     PetscCheck(ctx->gpu_assembly == PETSC_FALSE, ctx->comm, PETSC_ERR_ARG_WRONG, "No maps but GPU assembly");
@@ -121,7 +121,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
   if (shift == 0) { /* create dynamic point data: f_alpha for closure of each cell (cellClosure[nbatch,ngrids,ncells[g],f[Nb,ns[g]]]) or xdata */
     DM pack;
     PetscCall(VecGetDM(a_X, &pack));
-    PetscCheck(pack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "pack has no DM");
+    PetscCheck(pack != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "pack has no DM");
     PetscCall(PetscLogEventBegin(ctx->events[1], 0, 0, 0, 0));
     for (PetscInt fieldA = 0; fieldA < ctx->num_species; fieldA++) {
       Eq_m[fieldA] = ctx->Ez * ctx->t_0 * ctx->charges[fieldA] / (ctx->v_0 * ctx->masses[fieldA]); /* normalize dimensionless */
@@ -238,7 +238,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
           PetscScalar   *coef, coef_buff[LANDAU_MAX_SPECIES * LANDAU_MAX_NQND];
           PetscReal     *invJe = &invJ_a[(ip_offset[grid] + loc_elem * Nq) * dim * dim]; // ingJ is static data on batch 0
           PetscInt       b, f, q;
-          if (cellClosure) {
+          if (cellClosure != NULL) {
             coef = &cellClosure[b_id * IPf_sz_glb + ipf_offset[grid] + loc_elem * Nb * loc_Nf]; // this is const
           } else {
             coef = coef_buff;
@@ -325,7 +325,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
           if (shift == 0.0) { // Jacobian
             const PetscReal *const invJj = &invJe[qj * dim * dim];
             PetscReal              gg2[LANDAU_MAX_SPECIES][LANDAU_DIM], gg3[LANDAU_MAX_SPECIES][LANDAU_DIM][LANDAU_DIM], gg2_temp[LANDAU_DIM], gg3_temp[LANDAU_DIM][LANDAU_DIM];
-            const PetscReal        vj[3] = {xx[jpidx_glb], yy[jpidx_glb], zz ? zz[jpidx_glb] : 0}, wj = ww[jpidx_glb];
+            const PetscReal        vj[3] = {xx[jpidx_glb], yy[jpidx_glb], zz != NULL ? zz[jpidx_glb] : 0}, wj = ww[jpidx_glb];
             // create g2 & g3
             for (d = 0; d < LANDAU_DIM; d++) { // clear accumulation data D & K
               gg2_temp[d] = 0;
@@ -459,7 +459,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
         if (ctx->stage) ctx->times[LANDAU_KERNEL] += (endtime - starttime);
 #endif
         /* assemble matrix */
-        if (!container) {
+        if (container == NULL) {
           PetscInt cStart;
           PetscCall(PetscLogEventBegin(ctx->events[6], 0, 0, 0, 0));
           PetscCall(DMPlexGetHeightStratum(ctx->plex[grid], 0, &cStart, NULL));
@@ -503,7 +503,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
                 const PetscInt    i   = fieldA * Nb + f; /* Element matrix row */
                 const PetscInt    j   = fieldA * Nb + g; /* Element matrix column */
                 const PetscScalar Aij = elemMat[i * totDim + j];
-                if (coo_vals) { // mirror (i,j) in CreateStaticGPUData
+                if (coo_vals != NULL) { // mirror (i,j) in CreateStaticGPUData
                   const PetscInt fullNb = coo_elem_fullNb[glb_elem_idx], fullNb2 = fullNb * fullNb;
                   const PetscInt idx0 = b_id * coo_elem_offsets[elem_offset[num_grids]] + coo_elem_offsets[glb_elem_idx] + fieldA * fullNb2 + fullNb * coo_elem_point_offsets[glb_elem_idx][f] + nr * coo_elem_point_offsets[glb_elem_idx][g];
                   for (PetscInt q = 0, idx2 = idx0; q < nr; q++) {
@@ -535,7 +535,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
     if (shift == 0.0) { // mass
       PetscCall(PetscFree4(ff, dudx, dudy, dudz));
     }
-    if (!container) {                                         // 'CPU' assembly move nest matrix to global JacP
+    if (container == NULL) {                                  // 'CPU' assembly move nest matrix to global JacP
       for (PetscInt b_id = 0; b_id < ctx->batch_sz; b_id++) { // OpenMP
         for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
           const PetscInt     moffset = LAND_MOFFSET(b_id, grid, ctx->batch_sz, ctx->num_grids, ctx->mat_offset); // b_id*b_N + ctx->mat_offset[grid];
@@ -558,7 +558,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
         }
       }
     }
-    if (coo_vals) {
+    if (coo_vals != NULL) {
       PetscCall(MatSetValuesCOO(JacP, coo_vals, ADD_VALUES));
       PetscCall(PetscFree(coo_vals));
     }
@@ -567,7 +567,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
   PetscCall(MatAssemblyEnd(JacP, MAT_FINAL_ASSEMBLY));
   /* clean up */
   PetscCall(PetscFree(cellClosure));
-  if (xdata) PetscCall(VecRestoreArrayReadAndMemType(a_X, &xdata));
+  if (xdata != NULL) PetscCall(VecRestoreArrayReadAndMemType(a_X, &xdata));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -721,7 +721,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
         PetscBool isForest;
 
         PetscCall(DMConvert(ctx->plex[grid], convType, &dmforest));
-        PetscCheck(dmforest, ctx->comm, PETSC_ERR_PLIB, "Convert failed?");
+        PetscCheck(dmforest != NULL, ctx->comm, PETSC_ERR_PLIB, "Convert failed?");
         PetscCall(DMSetOptionsPrefix(dmforest, prefix));
         PetscCall(DMIsForest(dmforest, &isForest));
         PetscCheck(isForest == PETSC_TRUE, ctx->comm, PETSC_ERR_PLIB, "Converted to non Forest?");
@@ -840,7 +840,7 @@ PetscErrorCode DMPlexLandauAddMaxwellians(DM dm, Vec X, PetscReal time, PetscRea
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
-  if (!ctx) PetscCall(DMGetApplicationContext(dm, &ctx));
+  if (ctx == NULL) PetscCall(DMGetApplicationContext(dm, &ctx));
   for (PetscInt ii = ctx->species_offset[grid], i0 = 0; ii < ctx->species_offset[grid + 1]; ii++, i0++) {
     mctxs[i0]      = &data[i0];
     data[i0].v_0   = ctx->v_0;                             // v_0 same for all grids
@@ -861,7 +861,7 @@ static PetscErrorCode LandauSetInitialCondition(DM dm, Vec X, PetscInt grid, Pet
   LandauCtx *ctx = (LandauCtx *)actx;
 
   PetscFunctionBegin;
-  if (!ctx) PetscCall(DMGetApplicationContext(dm, &ctx));
+  if (ctx == NULL) PetscCall(DMGetApplicationContext(dm, &ctx));
   PetscCall(VecZeroEntries(X));
   PetscCall(DMPlexLandauAddMaxwellians(dm, X, 0.0, ctx->thermal_temps, ctx->n, grid, b_id, n_batch, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -967,7 +967,7 @@ static PetscErrorCode adaptToleranceFEM(PetscFE fem, Vec sol, PetscInt type, Pet
   PetscCall(DMAdaptLabel(forest, adaptLabel, &adaptedDM));
   PetscCall(DMLabelDestroy(&adaptLabel));
   *newForest = adaptedDM;
-  if (adaptedDM) {
+  if (adaptedDM != NULL) {
     if (isForest == PETSC_TRUE) PetscCall(DMForestSetAdaptivityForest(adaptedDM, NULL)); // ????
     PetscCall(DMConvert(adaptedDM, DMPLEX, &plex));
     PetscCall(DMPlexGetHeightStratum(plex, 0, &cStart, &cEnd));
@@ -986,7 +986,7 @@ static PetscErrorCode adapt(PetscInt grid, LandauCtx *ctx, Vec *uu)
     for (PetscInt adaptIter = 0; adaptIter < limits[type]; adaptIter++) {
       DM newForest = NULL;
       PetscCall(adaptToleranceFEM(ctx->fe[0], *uu, type, grid, ctx, &newForest));
-      if (newForest) {
+      if (newForest != NULL) {
         PetscCall(DMDestroy(&ctx->plex[grid]));
         PetscCall(VecDestroy(uu));
         PetscCall(DMCreateGlobalVector(newForest, uu));
@@ -1390,7 +1390,7 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
   PetscCall(DMGetDefaultConstraints(dm, &cSec, &cMat, NULL));
   PetscCall(DMPlexGetAnchors(dm, &aSec, &aIS));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  if (aSec) {
+  if (aSec != NULL) {
     PetscCall(PetscSectionGetChart(aSec, &aStart, &aEnd));
     PetscCall(ISGetIndices(aIS, &anchors));
   } else {
@@ -1402,7 +1402,7 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
   if (cStart < cEnd) {
     PetscSection clSec = NULL;
     PetscCall(PetscSectionGetClosureIndex(section, (PetscObject)dm, &clSec, NULL));
-    if (clSec) { /* closure permutation exists */
+    if (clSec != NULL) { /* closure permutation exists */
       PetscInt depth0;
       PetscCall(DMPlexGetPointDepth(dm, cStart, &depth0));
       PetscCall(PetscSectionGetClosureInversePermutation(section, (PetscObject)dm, depth0, clTotDof, &clpermIS));
@@ -1414,7 +1414,7 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
     PetscInt *closure      = NULL;
     PetscInt  closureSize;
 
-    if (coo_elem_offsets) coo_elem_offsets[glb_elem_idx + 1] = coo_elem_offsets[glb_elem_idx];
+    if (coo_elem_offsets != NULL) coo_elem_offsets[glb_elem_idx + 1] = coo_elem_offsets[glb_elem_idx];
     PetscCall(DMPlexGetTransitiveClosure(dm, ej, PETSC_TRUE, &closureSize, &closure));                                                       /* original closure */
     for (PetscInt f = 0; f < Nf_grid; f++) PetscCall(PetscSectionGetFieldPointSyms(section, f, closureSize, closure, &fieldPerms[f], NULL)); /* orientation perms; flips affect sign only and are not needed for index assignment */
     PetscCall(PetscArrayzero(fieldFoffs, LANDAU_MAX_SPECIES));
@@ -1424,7 +1424,7 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
       if (p < sStart || p >= sEnd) continue;
       for (PetscInt f = 0; f < Nf_grid; f++) {
         const PetscInt *fcdofs = NULL;
-        const PetscInt *perm   = (fieldPerms[f] && fieldPerms[f][ci]) ? fieldPerms[f][ci] : NULL;
+        const PetscInt *perm   = (fieldPerms[f] != NULL && fieldPerms[f][ci] != NULL) ? fieldPerms[f][ci] : NULL;
         PetscInt        fdof = 0, cfdof = 0;
         PetscInt        pGlobOff         = 0;
         PetscInt        globFieldInPoint = 0; /* unconstrained DOF offset for field f at this point */
@@ -1442,8 +1442,8 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
           globFieldInPoint += gfdof - gcfdof;
         }
         for (PetscInt b = 0; b < fdof; b++) {
-          PetscInt  preind        = foffs[f] + fieldFoffs[f] + (perm ? perm[b] : b); /* natural order position */
-          PetscInt  q             = clperm_arr ? clperm_arr[preind] : preind;        /* permuted position */
+          PetscInt  preind        = foffs[f] + fieldFoffs[f] + (perm != NULL ? perm[b] : b); /* natural order position */
+          PetscInt  q             = clperm_arr != NULL ? clperm_arr[preind] : preind;        /* permuted position */
           PetscBool isConstrained = (cfdof > 0 && cind < cfdof && b == fcdofs[cind]) ? PETSC_TRUE : PETSC_FALSE;
 
           q -= foffs[f];                     /* subtract field base offset to get q within [0, Nb) */
@@ -1453,14 +1453,14 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
             PetscInt    trivGid  = -1;
             PetscScalar trivVal  = 0;
 
-            PetscCheck(cSec, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Constrained DOF found but constraint section is NULL");
+            PetscCheck(cSec != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Constrained DOF found but constraint section is NULL");
             PetscCall(PetscSectionGetFieldOffset(cSec, p, f, &cOff));
             row = cOff + cind;
-            if (aSec && p >= aStart && p < aEnd) {
+            if (aSec != NULL && p >= aStart && p < aEnd) {
               PetscCall(PetscSectionGetDof(aSec, p, &bDof));
               PetscCall(PetscSectionGetOffset(aSec, p, &bOff2));
             }
-            PetscCheck(!bDof || anchors, PETSC_COMM_SELF, PETSC_ERR_PLIB, "constrained point has anchors but anchor array is NULL");
+            PetscCheck(!bDof || anchors != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "constrained point has anchors but anchor array is NULL");
             for (PetscInt ai = 0; ai < bDof; ai++) { /* scan cMat row for non-zeros */
               PetscInt aLocOff, aGlobOff, aDof = 0;
               PetscInt aGlobFieldInPoint = 0;
@@ -1544,7 +1544,7 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
     }
     for (PetscInt f = 0; f < Nf_grid; f++) PetscCall(PetscSectionRestoreFieldPointSyms(section, f, closureSize, closure, &fieldPerms[f], NULL));
     PetscCall(DMPlexRestoreTransitiveClosure(dm, ej, PETSC_TRUE, &closureSize, &closure));
-    if (coo_elem_offsets) { /* COO offsets */
+    if (coo_elem_offsets != NULL) { /* COO offsets */
       for (PetscInt f = 0; f < Nf_grid; f++) {
         coo_elem_offsets[glb_elem_idx + 1] += fullNb[f] * fullNb[f];
         if (f == 0) coo_elem_fullNb[glb_elem_idx] = fullNb[f];
@@ -1552,11 +1552,11 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
       }
     }
   } /* cell */
-  if (clpermIS) {
+  if (clpermIS != NULL) {
     PetscCall(ISRestoreIndices(clpermIS, &clperm_arr));
     PetscCall(ISDestroy(&clpermIS));
   }
-  if (aSec) PetscCall(ISRestoreIndices(aIS, &anchors));
+  if (aSec != NULL) PetscCall(ISRestoreIndices(aIS, &anchors));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1617,7 +1617,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
   PetscCall(DMGetDS(ctx->plex[0], &prob));    // same DS for all grids
   PetscCall(PetscDSGetTabulation(prob, &Tf)); // Bf, &Df same for all grids
   /* DS, Tab and quad is same on all grids */
-  PetscCheck(ctx->plex[0], ctx->comm, PETSC_ERR_ARG_WRONG, "Plex not created");
+  PetscCheck(ctx->plex[0] != NULL, ctx->comm, PETSC_ERR_ARG_WRONG, "Plex not created");
   PetscCall(PetscFEGetQuadrature(ctx->fe[0], &quad));
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, NULL, &quadWeights));
   PetscCheck(Nq <= LANDAU_MAX_NQND, ctx->comm, PETSC_ERR_ARG_WRONG, "Order too high. Nq = %" PetscInt_FMT " > LANDAU_MAX_NQND (%d)", Nq, LANDAU_MAX_NQND);
@@ -1655,8 +1655,8 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
 
     ctx->SData_d.coo_max_fullnb = 0;
     for (PetscInt grid = 0, glb_elem_idx = 0; grid < ctx->num_grids; grid++) {
-      if (grid_batch_is_inv[grid]) PetscCall(ISGetIndices(grid_batch_is_inv[grid], &plex_batch));
-      PetscCheck(!plex_batch, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order DEPRECATED");
+      if (grid_batch_is_inv[grid] != NULL) PetscCall(ISGetIndices(grid_batch_is_inv[grid], &plex_batch));
+      PetscCheck(plex_batch == NULL, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order DEPRECATED");
       // make maps
       maps[grid].d_self       = NULL;
       maps[grid].num_elements = numCells[grid];
@@ -1682,7 +1682,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
 #if PetscDefined(HAVE_KOKKOS)
       if (ctx->deviceType == LANDAU_KOKKOS) PetscCall(LandauKokkosCreateMatMaps(maps, pointMaps, Nf, grid)); // implies Kokkos does
 #endif
-      if (plex_batch) {
+      if (plex_batch != NULL) {
         PetscCall(ISRestoreIndices(grid_batch_is_inv[grid], &plex_batch));
         PetscCall(ISDestroy(&grid_batch_is_inv[grid])); // we are done with this
       }
@@ -2230,7 +2230,7 @@ PetscErrorCode DMPlexLandauCreateVelocitySpace(MPI_Comm comm, PetscInt dim, cons
   // create mass matrix
   PetscCall(DMPlexLandauCreateMassMatrix(*pack, NULL));
 
-  if (J) *J = ctx->J;
+  if (J != NULL) *J = ctx->J;
 
   if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) {
     PetscContainer container;
@@ -2348,12 +2348,12 @@ PetscErrorCode DMPlexLandauDestroyVelocitySpace(DM *dm)
     SETERRQ(ctx->comm, PETSC_ERR_ARG_WRONG, "-landau_device_type %s not built", "kokkos");
 #endif
   } else {
-    if (ctx->SData_d.x) { /* in a CPU run */
+    if (ctx->SData_d.x != NULL) { /* in a CPU run */
       PetscReal *invJ = (PetscReal *)ctx->SData_d.invJ, *xx = (PetscReal *)ctx->SData_d.x, *yy = (PetscReal *)ctx->SData_d.y, *zz = (PetscReal *)ctx->SData_d.z, *ww = (PetscReal *)ctx->SData_d.w;
       LandauIdx *coo_elem_offsets = (LandauIdx *)ctx->SData_d.coo_elem_offsets, *coo_elem_fullNb = (LandauIdx *)ctx->SData_d.coo_elem_fullNb, (*coo_elem_point_offsets)[LANDAU_MAX_NQND + 1] = (LandauIdx(*)[LANDAU_MAX_NQND + 1]) ctx->SData_d.coo_elem_point_offsets;
       PetscCall(PetscFree4(ww, xx, yy, invJ));
       PetscCall(PetscFree(zz));
-      if (coo_elem_offsets) PetscCall(PetscFree3(coo_elem_offsets, coo_elem_fullNb, coo_elem_point_offsets)); // could be NULL
+      if (coo_elem_offsets != NULL) PetscCall(PetscFree3(coo_elem_offsets, coo_elem_fullNb, coo_elem_point_offsets)); // could be NULL
       PetscCall(PetscFree4(ctx->SData_d.alpha, ctx->SData_d.beta, ctx->SData_d.invMass, ctx->SData_d.lambdas));
     }
   }
@@ -2461,11 +2461,11 @@ PetscErrorCode DMPlexLandauPrintNorms(Vec X, PetscInt stepi)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(X, &pack));
-  PetscCheck(pack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Vector has no DM");
+  PetscCheck(pack != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Vector has no DM");
   PetscCall(DMGetDimension(pack, &dim));
   PetscCheck(dim == 2 || dim == 3, PETSC_COMM_SELF, PETSC_ERR_PLIB, "dim %" PetscInt_FMT " not in [2,3]", dim);
   PetscCall(DMGetApplicationContext(pack, &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
   /* print momentum and energy */
   PetscCall(DMCompositeGetNumberDM(pack, &nDMs));
   PetscCheck(nDMs == ctx->num_grids * ctx->batch_sz, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "#DM wrong %" PetscInt_FMT " %" PetscInt_FMT, nDMs, ctx->num_grids * ctx->batch_sz);
@@ -2624,9 +2624,9 @@ PetscErrorCode DMPlexLandauCreateMassMatrix(DM pack, Mat *Amat)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pack, DM_CLASSID, 1);
-  if (Amat) PetscAssertPointer(Amat, 2);
+  if (Amat != NULL) PetscAssertPointer(Amat, 2);
   PetscCall(DMGetApplicationContext(pack, &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
   PetscCall(PetscLogEventBegin(ctx->events[14], 0, 0, 0, 0));
   PetscCall(DMGetDimension(pack, &dim));
   PetscCall(DMCompositeCreate(PetscObjectComm((PetscObject)pack), &mass_pack));
@@ -2708,7 +2708,7 @@ PetscErrorCode DMPlexLandauCreateMassMatrix(DM pack, Mat *Amat)
   PetscCall(PetscObjectSetName((PetscObject)packM, "mass"));
   PetscCall(MatViewFromOptions(packM, NULL, "-dm_landau_mass_view"));
   ctx->M = packM;
-  if (Amat) *Amat = packM;
+  if (Amat != NULL) *Amat = packM;
   PetscCall(PetscLogEventEnd(ctx->events[14], 0, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2745,7 +2745,7 @@ PetscErrorCode DMPlexLandauIFunction(TS ts, PetscReal time_dummy, Vec X, Vec X_t
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &pack));
   PetscCall(DMGetApplicationContext(pack, &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
   if (ctx->stage) PetscCall(PetscLogStagePush(ctx->stage));
   PetscCall(PetscLogEventBegin(ctx->events[11], 0, 0, 0, 0));
   PetscCall(PetscLogEventBegin(ctx->events[0], 0, 0, 0, 0));
@@ -2766,7 +2766,7 @@ PetscErrorCode DMPlexLandauIFunction(TS ts, PetscReal time_dummy, Vec X, Vec X_t
   /* mat vec for op */
   PetscCall(MatMult(ctx->J, X, F)); /* C*f */
   /* add time term */
-  if (X_t) PetscCall(MatMultAdd(ctx->M, X_t, F, F));
+  if (X_t != NULL) PetscCall(MatMultAdd(ctx->M, X_t, F, F));
 #if PetscDefined(HAVE_THREADSAFETY)
   if (ctx->stage) {
     endtime = MPI_Wtime();
@@ -2816,7 +2816,7 @@ PetscErrorCode DMPlexLandauIJacobian(TS ts, PetscReal time_dummy, Vec X, Vec U_t
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &pack));
   PetscCall(DMGetApplicationContext(pack, &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "no context");
   PetscCheck(Amat == Pmat && Amat == ctx->J, ctx->comm, PETSC_ERR_PLIB, "Amat!=Pmat || Amat!=ctx->J");
   PetscCall(DMGetDimension(pack, &dim));
   /* get collision Jacobian into A */

@@ -268,7 +268,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
 
   PetscCall(DMCreateMatrix(dm, pA));
   A = *pA;
-  if (pRhs) {
+  if (pRhs != NULL) {
     PetscCall(DMCreateGlobalVector(dm, pRhs));
     rhs = *pRhs;
   } else {
@@ -301,7 +301,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = RIGHT;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = bogusScale * uxRef(cArrX[ex][inext], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -316,7 +316,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = UP;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uyRef(cArrX[ex][icenter], cArrY[ey][inext]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -332,7 +332,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = DOWN;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uyRef(cArrX[ex][icenter], cArrY[ey][iprev]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -461,7 +461,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           }
         }
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, nEntries, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * fy(cArrX[ex][icenter], cArrY[ey][iprev]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -477,7 +477,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         row.loc                = LEFT;
         row.c                  = 0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 1, &row, &valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = uxRef(cArrX[ex][iprev], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -611,7 +611,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           }
         }
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, nEntries, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * fx(cArrX[ex][iprev], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -652,7 +652,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
         col[4]     = row;
         valA[4]    = dv * 0.0;
         PetscCall(DMStagMatSetValuesStencil(dm, A, 1, &row, 5, col, valA, INSERT_VALUES));
-        if (rhs) {
+        if (rhs != NULL) {
           valRhs = dv * g(cArrX[ex][icenter], cArrY[ey][icenter]);
           PetscCall(DMStagVecSetValuesStencil(dm, rhs, 1, &row, &valRhs, INSERT_VALUES));
         }
@@ -662,7 +662,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
   PetscCall(DMStagRestoreProductCoordinateArraysRead(dm, &cArrX, &cArrY, NULL));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (rhs) {
+  if (rhs != NULL) {
     PetscCall(VecAssemblyBegin(rhs));
     PetscCall(VecAssemblyEnd(rhs));
   }
@@ -681,7 +681,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   PetscCall(KSPBuildSolution(ksp, NULL, &sol)); /* don't destroy sol */
   PetscCall(KSPBuildResidual(ksp, NULL, NULL, &r));
   dm = ctx->dm; /* Would typically get this with VecGetDM(), KSPGetDM() */
-  PetscCheck(dm, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Analysis monitor requires a DM which is properly associated with the solution Vec");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Analysis monitor requires a DM which is properly associated with the solution Vec");
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " *** DMStag Analysis KSP Monitor (it. %" PetscInt_FMT ") ***\n", it));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " Residual Norm: %g\n", (double)rnorm));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), " Dumping files...\n"));
@@ -721,7 +721,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
     PetscCall(DMDestroy(&da));
   }
 
-  if (ctx->solRef) {
+  if (ctx->solRef != NULL) {
     Vec e;
     PetscCall(VecDuplicate(ctx->solRef, &e));
     PetscCall(VecCopy(ctx->solRef, e));
@@ -765,7 +765,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   }
 
   /* Repeat error computations wrt an "exact" solution to the discrete equations */
-  if (ctx->solRefNum) {
+  if (ctx->solRefNum != NULL) {
     Vec e;
     PetscCall(VecDuplicate(ctx->solRefNum, &e));
     PetscCall(VecCopy(ctx->solRefNum, e));
@@ -809,7 +809,7 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   }
 
   /* Step */
-  if (!ctx->solPrev) {
+  if (ctx->solPrev == NULL) {
     PetscCall(VecDuplicate(sol, &ctx->solPrev));
   } else {
     Vec diff;

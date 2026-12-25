@@ -57,7 +57,7 @@ PETSC_INTERN PetscErrorCode PFCreate_Constant(PF pf, void *value)
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(2, &loc));
-  if (value) loc[0] = *(PetscScalar *)value;
+  if (value != NULL) loc[0] = *(PetscScalar *)value;
   else loc[0] = 0.0;
   loc[1] = pf->dimout;
   PetscCall(PFSet(pf, PFApply_Constant, PFApplyVec_Constant, PFView_Constant, PFDestroy_Constant, loc));

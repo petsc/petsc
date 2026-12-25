@@ -127,7 +127,7 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       PetscCheck(pvdc_dctx_ != PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Argument #%d does not accept PetscDeviceContextDefault; pass a concrete PetscDeviceContext", pvdc_argno_); \
       PetscValidHeaderSpecific(pvdc_dctx_, PETSC_DEVICE_CONTEXT_CLASSID, pvdc_argno_); \
       PetscValidStreamType(pvdc_dctx_->streamType, pvdc_argno_); \
-      if (pvdc_dctx_->device) { \
+      if (pvdc_dctx_->device != NULL) { \
         PetscValidDevice(pvdc_dctx_->device, pvdc_argno_); \
       } else { \
         PetscCheck(pvdc_dctx_->setup == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, \
@@ -146,7 +146,7 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       int                pccdc_argno1_ = (int)(argno1), pccdc_argno2_ = (int)(argno2); \
       PetscValidDeviceContext(pccdc_dctx1_, pccdc_argno1_); \
       PetscValidDeviceContext(pccdc_dctx2_, pccdc_argno2_); \
-      if (pccdc_dctx1_->device && pccdc_dctx2_->device) PetscCheckCompatibleDevices(pccdc_dctx1_->device, pccdc_argno1_, pccdc_dctx2_->device, pccdc_argno2_); \
+      if (pccdc_dctx1_->device != NULL && pccdc_dctx2_->device != NULL) PetscCheckCompatibleDevices(pccdc_dctx1_->device, pccdc_argno1_, pccdc_dctx2_->device, pccdc_argno2_); \
     } while (0)
 #else /* PetscDefined(USE_DEBUG) */
   #define PetscValidDeviceType(dtype, argno)

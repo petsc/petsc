@@ -611,7 +611,7 @@ static PetscErrorCode VecMinMax_Seq(Vec xin, PetscInt *idx, PetscReal *z, PetscR
     PetscCall(VecRestoreArrayRead(xin, &xx));
   }
   *z = minmax;
-  if (idx) *idx = j;
+  if (idx != NULL) *idx = j;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -848,7 +848,7 @@ PetscErrorCode VecPlaceArray_Seq(Vec vin, const PetscScalar *a)
   Vec_Seq *v = (Vec_Seq *)vin->data;
 
   PetscFunctionBegin;
-  PetscCheck(!v->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
+  PetscCheck(v->unplacedarray == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
   v->unplacedarray = v->array; /* save previous array so reset can bring it back */
   v->array         = (PetscScalar *)a;
   PetscFunctionReturn(PETSC_SUCCESS);

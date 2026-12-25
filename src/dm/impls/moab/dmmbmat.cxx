@@ -23,13 +23,13 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Moab(DM dm, Mat *J)
   /* next, need to allocate the non-zero arrays to enable pre-allocation */
   mtype = dm->mattype;
   PetscCall(PetscStrstr(mtype, MATBAIJ, &tmp));
-  nlsiz = (tmp ? dmmoab->nloc : dmmoab->nloc * dmmoab->numFields);
+  nlsiz = (tmp != nullptr ? dmmoab->nloc : dmmoab->nloc * dmmoab->numFields);
 
   /* allocate the nnz, onz arrays based on block size and local nodes */
   PetscCall(PetscCalloc2(nlsiz, &nnz, nlsiz, &onz));
 
   /* compute the nonzero pattern based on MOAB connectivity data for local elements */
-  PetscCall(DMMoab_Compute_NNZ_From_Connectivity(dm, &innz, nnz, &ionz, onz, tmp ? PETSC_TRUE : PETSC_FALSE));
+  PetscCall(DMMoab_Compute_NNZ_From_Connectivity(dm, &innz, nnz, &ionz, onz, tmp != nullptr ? PETSC_TRUE : PETSC_FALSE));
 
   /* create the Matrix and set its type as specified by user */
   PetscCall(MatCreate(((PetscObject)dm)->comm, &A));
@@ -39,7 +39,7 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Moab(DM dm, Mat *J)
   PetscCall(MatSetDM(A, dm)); /* set DM reference */
   PetscCall(MatSetFromOptions(A));
 
-  PetscCheck(dmmoab->ltog_map, ((PetscObject)dm)->comm, PETSC_ERR_ORDER, "Cannot create a DMMoab Mat without calling DMSetUp first.");
+  PetscCheck(dmmoab->ltog_map != nullptr, ((PetscObject)dm)->comm, PETSC_ERR_ORDER, "Cannot create a DMMoab Mat without calling DMSetUp first.");
   PetscCall(MatSetLocalToGlobalMapping(A, dmmoab->ltog_map, dmmoab->ltog_map));
 
   /* set preallocation based on different supported Mat types */
@@ -110,18 +110,18 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
     storage.clear();
 
     if (isbaij == PETSC_TRUE) {
-      nnz[ivtx] = n_nnz;          /* leave out self to avoid repeats -> node shared by multiple elements */
-      if (onz) onz[ivtx] = n_onz; /* add ghost non-owned nodes */
-    } else {                      /* AIJ matrices */
+      nnz[ivtx] = n_nnz;                     /* leave out self to avoid repeats -> node shared by multiple elements */
+      if (onz != nullptr) onz[ivtx] = n_onz; /* add ghost non-owned nodes */
+    } else {                                 /* AIJ matrices */
       if (isinterlaced == PETSC_FALSE) {
         for (f = 0; f < nfields; f++) {
-          nnz[f * nloc + ivtx] = n_nnz;          /* leave out self to avoid repeats -> node shared by multiple elements */
-          if (onz) onz[f * nloc + ivtx] = n_onz; /* add ghost non-owned nodes */
+          nnz[f * nloc + ivtx] = n_nnz;                     /* leave out self to avoid repeats -> node shared by multiple elements */
+          if (onz != nullptr) onz[f * nloc + ivtx] = n_onz; /* add ghost non-owned nodes */
         }
       } else {
         for (f = 0; f < nfields; f++) {
-          nnz[nfields * ivtx + f] = n_nnz;          /* leave out self to avoid repeats -> node shared by multiple elements */
-          if (onz) onz[nfields * ivtx + f] = n_onz; /* add ghost non-owned nodes */
+          nnz[nfields * ivtx + f] = n_nnz;                     /* leave out self to avoid repeats -> node shared by multiple elements */
+          if (onz != nullptr) onz[nfields * ivtx + f] = n_onz; /* add ghost non-owned nodes */
         }
       }
     }
@@ -132,15 +132,15 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
   for (ivtx = 0; ivtx < nloc; ivtx++) {
     if (isbaij == PETSC_FALSE) {
       for (ibs = 0; ibs < nfields; ibs++) {
-        if (dmmoab->dfill) { /* first address the diagonal block */
+        if (dmmoab->dfill != nullptr) { /* first address the diagonal block */
           /* just add up the ints -- easier/faster rather than branching based on "1" */
           for (jbs = 0, inbsize = 0; jbs < nfields; jbs++) inbsize += dmmoab->dfill[ibs * nfields + jbs];
         } else inbsize = nfields; /* dense coupling since user didn't specify the component fill explicitly */
         if (isinterlaced == PETSC_TRUE) nnz[ivtx * nfields + ibs] *= inbsize;
         else nnz[ibs * nloc + ivtx] *= inbsize;
 
-        if (onz) {
-          if (dmmoab->ofill) { /* next address the off-diagonal block */
+        if (onz != nullptr) {
+          if (dmmoab->ofill != nullptr) { /* next address the off-diagonal block */
             /* just add up the ints -- easier/faster rather than branching based on "1" */
             for (jbs = 0, iobsize = 0; jbs < nfields; jbs++) iobsize += dmmoab->dfill[ibs * nfields + jbs];
           } else iobsize = nfields; /* dense coupling since user didn't specify the component fill explicitly */
@@ -151,16 +151,16 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
     } else {
       /* check if we got overzealous in our nnz and onz computations */
       nnz[ivtx] = (nnz[ivtx] > dmmoab->nloc ? dmmoab->nloc : nnz[ivtx]);
-      if (onz) onz[ivtx] = (onz[ivtx] > dmmoab->nloc ? dmmoab->nloc : onz[ivtx]);
+      if (onz != nullptr) onz[ivtx] = (onz[ivtx] > dmmoab->nloc ? dmmoab->nloc : onz[ivtx]);
     }
   }
   /* update innz and ionz based on local maxima */
-  if (innz || ionz) {
-    if (innz) *innz = 0;
-    if (ionz) *ionz = 0;
+  if (innz != nullptr || ionz != nullptr) {
+    if (innz != nullptr) *innz = 0;
+    if (ionz != nullptr) *ionz = 0;
     for (i = 0; i < nlsiz; i++) {
-      if (innz && nnz[i] > *innz) *innz = nnz[i];
-      if (ionz && onz && onz[i] > *ionz) *ionz = onz[i];
+      if (innz != nullptr && nnz[i] > *innz) *innz = nnz[i];
+      if (ionz != nullptr && onz != nullptr && onz[i] > *ionz) *ionz = onz[i];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -171,7 +171,7 @@ static PetscErrorCode DMMoabSetBlockFills_Private(PetscInt w, const PetscInt *fi
   PetscInt i, j, *ifill;
 
   PetscFunctionBegin;
-  if (!fill) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fill == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(w * w, &ifill));
   for (i = 0; i < w; i++) {
     for (j = 0; j < w; j++) ifill[i * w + j] = fill[i * w + j];

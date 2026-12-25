@@ -8,7 +8,7 @@ static PetscErrorCode KSPReset_Chebyshev(KSP ksp)
   KSP_Chebyshev *cheb = (KSP_Chebyshev *)ksp->data;
 
   PetscFunctionBegin;
-  if (cheb->kspest) PetscCall(KSPReset(cheb->kspest));
+  if (cheb->kspest != NULL) PetscCall(KSPReset(cheb->kspest));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -82,7 +82,7 @@ static PetscErrorCode KSPChebyshevEstEigSet_Chebyshev(KSP ksp, PetscReal a, Pets
 
   PetscFunctionBegin;
   if (a != 0.0 || b != 0.0 || c != 0.0 || d != 0.0) {
-    if ((cheb->emin_provided == 0. || cheb->emax_provided == 0.) && !cheb->kspest) { /* should this block of code be moved to KSPSetUp_Chebyshev()? */
+    if ((cheb->emin_provided == 0. || cheb->emax_provided == 0.) && cheb->kspest == NULL) { /* should this block of code be moved to KSPSetUp_Chebyshev()? */
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &cheb->kspest));
       PetscCall(KSPGetNestLevel(ksp, &nestlevel));
       PetscCall(KSPSetNestLevel(cheb->kspest, nestlevel + 1));
@@ -374,9 +374,9 @@ static PetscErrorCode KSPSetFromOptions_Chebyshev(KSP ksp, PetscOptionItems Pets
   PetscCall(PetscOptionsEnum("-ksp_chebyshev_kind", "Type of Chebyshev polynomial", "KSPChebyshevKind", KSPChebyshevKinds, (PetscEnum)cheb->chebykind, (PetscEnum *)&cheb->chebykind, NULL));
 
   /* We need to estimate eigenvalues; need to set this here so that KSPSetFromOptions() is called on the estimator */
-  if ((cheb->emin == 0. || cheb->emax == 0.) && !cheb->kspest) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
+  if ((cheb->emin == 0. || cheb->emax == 0.) && cheb->kspest == NULL) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
 
-  if (cheb->kspest) {
+  if (cheb->kspest != NULL) {
     PetscCall(PetscOptionsBool("-ksp_chebyshev_esteig_noisy", "Use noisy random number generated right-hand side for estimate", "KSPChebyshevEstEigSetUseNoisy", cheb->usenoisy, &cheb->usenoisy, NULL));
     PetscCall(KSPSetFromOptions(cheb->kspest));
   }
@@ -714,7 +714,7 @@ static PetscErrorCode KSPView_Chebyshev(KSP ksp, PetscViewer viewer)
     PetscReal emax, emin;
     PetscCall(KSPChebyshevGetEigenvalues_Chebyshev(ksp, &emax, &emin));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalue targets used: min %g, max %g\n", (double)emin, (double)emax));
-    if (cheb->kspest) {
+    if (cheb->kspest != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues estimated via %s: min %g, max %g\n", ((PetscObject)cheb->kspest)->type_name, (double)cheb->emin_computed, (double)cheb->emax_computed));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues estimated using %s with transform: [%g %g; %g %g]\n", ((PetscObject)cheb->kspest)->type_name, (double)cheb->tform[0], (double)cheb->tform[1], (double)cheb->tform[2], (double)cheb->tform[3]));
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -768,9 +768,9 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
       cheb->emin_provided = 0;
     }
     /* We need to estimate eigenvalues */
-    if (!cheb->kspest) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
+    if (cheb->kspest == NULL) PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
   }
-  if (cheb->kspest) {
+  if (cheb->kspest != NULL) {
     Mat       Pmat, Amat;
     PetscBool amatsame, pmatsame;
     MatState  amatstate, pmatstate;
@@ -800,7 +800,7 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
       } else {
         PetscBool change;
 
-        PetscCheck(ksp->vec_rhs, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Chebyshev must use a noisy random number generated right-hand side to estimate the eigenvalues when no right-hand side is available");
+        PetscCheck(ksp->vec_rhs != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Chebyshev must use a noisy random number generated right-hand side to estimate the eigenvalues when no right-hand side is available");
         PetscCall(PCPreSolveChangeRHS(ksp->pc, &change));
         if (change == PETSC_TRUE) {
           B = ksp->work[1];

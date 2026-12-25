@@ -52,7 +52,7 @@ static PetscErrorCode PetscConcat(MatSetValues_Seq_Hash, TYPE_BS)(Mat A, PetscIn
       if (key.j < 0) continue;
   #endif
 #endif
-      value = values && A->structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
+      value = values != NULL && A->structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
       if (ignorezeroentries == PETSC_TRUE && value == 0.0 && key.i != key.j) continue;
       switch (addv) {
       case INSERT_VALUES:

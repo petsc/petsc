@@ -51,7 +51,7 @@ PetscErrorCode DMNetworkMonitorCreate(DM network, DMNetworkMonitor *monitorptr)
 PetscErrorCode DMNetworkMonitorDestroy(DMNetworkMonitor *monitor)
 {
   PetscFunctionBegin;
-  while ((*monitor)->firstnode) PetscCall(DMNetworkMonitorPop(*monitor));
+  while ((*monitor)->firstnode != NULL) PetscCall(DMNetworkMonitorPop(*monitor));
 
   PetscCall(PetscFree(*monitor));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -74,7 +74,7 @@ PetscErrorCode DMNetworkMonitorPop(DMNetworkMonitor monitor)
   DMNetworkMonitorList node;
 
   PetscFunctionBegin;
-  if (monitor->firstnode) {
+  if (monitor->firstnode != NULL) {
     /* Update links */
     node               = monitor->firstnode;
     monitor->firstnode = node->next;
@@ -188,7 +188,7 @@ PetscErrorCode DMNetworkMonitorView(DMNetworkMonitor monitor, Vec x)
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(x, &xx));
-  for (node = monitor->firstnode; node; node = node->next) {
+  for (node = monitor->firstnode; node != NULL; node = node->next) {
     PetscCall(DMNetworkGetGlobalVecOffset(monitor->network, node->element, ALL_COMPONENTS, &varoffset));
     PetscCall(VecGetArray(node->v, &vv));
     start = varoffset + node->start;

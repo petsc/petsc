@@ -165,8 +165,8 @@ static void f0_quadratic_linear_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, con
   PetscInt        d;
 
   for (d = 0; d < dim; ++d) sum += x[d];
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] -= sum / M;
 }
 
@@ -248,8 +248,8 @@ static void f0_quadratic_trig_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const
 
   for (d = 0; d < dim; ++d) sum += x[d];
 
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] += PetscSinReal(t) * sum / M;
 }
 
@@ -354,8 +354,8 @@ static void f0_trig_linear_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pe
   PetscReal       sum   = 0.0;
 
   for (PetscInt d = 0; d < dim; ++d) sum += PetscCosReal(2. * PETSC_PI * x[d]);
-  f0[0] += u_t ? alpha * u_t[uOff[1]] : 0.0;
-  f0[0] += u_t ? u_t[uOff[2]] / M : 0.0;
+  f0[0] += u_t != NULL ? alpha * u_t[uOff[1]] : 0.0;
+  f0[0] += u_t != NULL ? u_t[uOff[2]] / M : 0.0;
   f0[0] -= sum / M - 4 * PetscSqr(PETSC_PI) * kappa * sum * t;
 }
 
@@ -1917,10 +1917,10 @@ static PetscErrorCode SetupFE(DM dm, PetscInt Nf, PetscInt Nc[], const char *nam
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscSNPrintf(prefix, PETSC_MAX_PATH_LEN, "%s_", name[f]));
-    PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, name[f] ? prefix : NULL, -1, &fe));
+    PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, name[f] != NULL ? prefix : NULL, -1, &fe));
     PetscCall(PetscObjectSetName((PetscObject)fe, name[f]));
-    if (!q) PetscCall(PetscFEGetQuadrature(fe, &q));
-    if (!fq) PetscCall(PetscFEGetFaceQuadrature(fe, &fq));
+    if (q == NULL) PetscCall(PetscFEGetQuadrature(fe, &q));
+    if (fq == NULL) PetscCall(PetscFEGetFaceQuadrature(fe, &fq));
     PetscCall(PetscFESetQuadrature(fe, q));
     PetscCall(PetscFESetFaceQuadrature(fe, fq));
     PetscCall(DMSetField(dm, f, NULL, (PetscObject)fe));
@@ -1928,7 +1928,7 @@ static PetscErrorCode SetupFE(DM dm, PetscInt Nf, PetscInt Nc[], const char *nam
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     if (0) PetscCall(DMSetNearNullSpaceConstructor(cdm, 0, CreateElasticityNullSpace));
     /* TODO: Check whether the boundary of coarse meshes is marked */

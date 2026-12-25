@@ -304,7 +304,7 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
         mms_forcing = 0;
         c.x         = i * hx;
         c.y         = j * hy;
-        if (user->mms_forcing) PetscCall(user->mms_forcing(user, &c, &mms_forcing));
+        if (user->mms_forcing != NULL) PetscCall(user->mms_forcing(user, &c, &mms_forcing));
         f[j][i] = uxx + uyy - hx * hy * (lambda * PetscExpScalar(u) + mms_forcing);
       }
     }
@@ -539,11 +539,11 @@ static PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   hydhx  = hy / hx;
 
   PetscCall(DMGetLocalVector(da, &localX));
-  if (B) PetscCall(DMGetLocalVector(da, &localB));
+  if (B != NULL) PetscCall(DMGetLocalVector(da, &localB));
   for (l = 0; l < sweeps; l++) {
     PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
     PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
-    if (B) {
+    if (B != NULL) {
       PetscCall(DMGlobalToLocalBegin(da, B, INSERT_VALUES, localB));
       PetscCall(DMGlobalToLocalEnd(da, B, INSERT_VALUES, localB));
     }
@@ -555,7 +555,7 @@ static PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
      the array.
      */
     PetscCall(DMDAVecGetArray(da, localX, &x));
-    if (B) PetscCall(DMDAVecGetArray(da, localB, &b));
+    if (B != NULL) PetscCall(DMDAVecGetArray(da, localB, &b));
     /*
      Get local grid boundaries (for 2-dimensional DMDA):
      xs, ys   - starting grid indices (no ghost points)
@@ -569,7 +569,7 @@ static PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
           /* boundary conditions are all zero Dirichlet */
           x[j][i] = 0.0;
         } else {
-          if (B) bij = b[j][i];
+          if (B != NULL) bij = b[j][i];
           else bij = 0.;
 
           u  = x[j][i];
@@ -604,7 +604,7 @@ static PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   }
   PetscCall(PetscLogFlops(tot_its * (21.0)));
   PetscCall(DMRestoreLocalVector(da, &localX));
-  if (B) {
+  if (B != NULL) {
     PetscCall(DMDAVecRestoreArray(da, localB, &b));
     PetscCall(DMRestoreLocalVector(da, &localB));
   }

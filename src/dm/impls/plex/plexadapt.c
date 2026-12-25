@@ -177,7 +177,7 @@ PetscErrorCode DMPlexRefine_Internal(DM dm, PETSC_UNUSED Vec metric, DMLabel ada
   PetscCall(DMGetCoordinatesLocalized(dm, &localized));
   PetscCall(DMPlexGetRefinementLimit(dm, &refinementLimit));
   PetscCall(DMPlexGetRefinementFunction(dm, &refinementFunc));
-  if (refinementLimit == 0.0 && !refinementFunc && !adaptLabel) PetscFunctionReturn(PETSC_SUCCESS);
+  if (refinementLimit == 0.0 && refinementFunc == NULL && adaptLabel == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_adaptor", genname, sizeof(genname), &flg));
@@ -188,8 +188,8 @@ PetscErrorCode DMPlexRefine_Internal(DM dm, PETSC_UNUSED Vec metric, DMLabel ada
   }
 
   fl = DMGenerateList;
-  if (name) {
-    while (fl) {
+  if (name != NULL) {
+    while (fl != NULL) {
       PetscCall(PetscStrcmp(fl->name, name, &flg));
       if (flg == PETSC_TRUE) {
         refine = fl->refine;
@@ -200,7 +200,7 @@ PetscErrorCode DMPlexRefine_Internal(DM dm, PETSC_UNUSED Vec metric, DMLabel ada
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid refiner %s not registered", name);
   } else {
-    while (fl) {
+    while (fl != NULL) {
       if (fl->dim < 0 || dim - 1 == fl->dim) {
         refine = fl->refine;
         adapt  = fl->adapt;
@@ -216,12 +216,12 @@ gotit:
   case 1:
   case 2:
   case 3:
-    if (adapt) PetscCall((*adapt)(dm, NULL, adaptLabel, NULL, dmRefined));
+    if (adapt != NULL) PetscCall((*adapt)(dm, NULL, adaptLabel, NULL, dmRefined));
     else {
       PetscCall(PetscMalloc1(cEnd - cStart, &maxVolumes));
-      if (adaptLabel) {
+      if (adaptLabel != NULL) {
         PetscCall(DMPlexLabelToVolumeConstraint(dm, adaptLabel, cStart, cEnd, PETSC_DEFAULT, maxVolumes));
-      } else if (refinementFunc) {
+      } else if (refinementFunc != NULL) {
         for (c = cStart; c < cEnd; ++c) {
           PetscReal vol, centroid[3];
 

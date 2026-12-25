@@ -224,7 +224,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
    Note that this uses O(P) storage. If this ever becomes an issue, this could
    be refactored to not keep this data around.  */
   for (i = 0; i < dim; ++i) {
-    if (!stag->l[i]) {
+    if (stag->l[i] == NULL) {
       const PetscInt Ni = stag->N[i], nRanksi = stag->nRanks[i];
       PetscCall(PetscMalloc1(stag->nRanks[i], &stag->l[i]));
       for (j = 0; j < stag->nRanks[i]; ++j) stag->l[i][j] = Ni / nRanksi + ((Ni % nRanksi) > j);

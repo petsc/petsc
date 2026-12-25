@@ -198,7 +198,7 @@ PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   for (PetscInt f = 0; f < 3; ++f) PetscCall(DMSetField(dm, f, NULL, (PetscObject)fe[f]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

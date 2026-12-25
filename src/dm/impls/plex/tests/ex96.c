@@ -43,7 +43,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerFlush(viewer));
 
   PetscCall(DMPlexDistribute(dm, ovlp, NULL, &pdm));
-  if (!pdm) pdm = dm;
+  if (pdm == NULL) pdm = dm;
 
   /* Testing Variable Number*/
   PetscCall(PetscViewerExodusIISetZonalVariable(viewer, nZonalVar));

@@ -164,7 +164,7 @@ PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *, PetscInt);
 
 #define CHKFORTRANNULLOBJECT(a) \
   do { \
-    if (!(*(void **)(a))) { \
+    if ((*(void **)(a)) == NULL) { \
       (a) = PETSC_NULLPTR; \
     } else if (FORTRANNULLINTEGER(a) || FORTRANNULLDOUBLE(a) || FORTRANNULLSCALAR(a) || FORTRANNULLREAL(a) || FORTRANNULLBOOL(a) || FORTRANNULLFUNCTION(a) || FORTRANNULLCHARACTER(a) || FORTRANNULLMPICOMM(a)) { \
       *ierr = PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_WRONG, PETSC_ERROR_INITIAL, "Use PETSC_NULL_XXX where XXX is the name of a particular object class"); \
@@ -210,7 +210,7 @@ PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *, PetscInt);
 /* In the beginning of Fortran XxxCreate() ensure object is not NULL or already created */
 #define PETSC_FORTRAN_OBJECT_CREATE(a) \
   do { \
-    if (!(*(void **)(a))) { \
+    if ((*(void **)(a)) == NULL) { \
       *ierr = PetscError(PETSC_COMM_SELF, __LINE__, PETSC_FUNCTION_NAME, __FILE__, PETSC_ERR_ARG_WRONG, PETSC_ERROR_INITIAL, "Cannot create PETSC_NULL_XXX object"); \
       *ierr = PETSC_ERR_ARG_WRONG; \
       return; \
@@ -227,7 +227,7 @@ PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *, PetscInt);
 */
 #define PETSC_FORTRAN_OBJECT_F_DESTROYED_TO_C_NULL(a) \
   do { \
-    if (!*(void **)(a) || *((void **)(a)) == PETSC_FORTRAN_TYPE_INITIALIZE || *((void **)(a)) == PETSC_FORTRAN_TYPE_NULL_RETURN) { \
+    if (*(void **)(a) == NULL || *((void **)(a)) == PETSC_FORTRAN_TYPE_INITIALIZE || *((void **)(a)) == PETSC_FORTRAN_TYPE_NULL_RETURN) { \
       *ierr = PETSC_SUCCESS; \
       return; \
     } \
@@ -268,8 +268,8 @@ typedef PETSC_UINTPTR_T PetscFortranAddr;
 
 static inline PetscViewer PetscPatchDefaultViewers(PetscViewer *v)
 {
-  if (!v) return PETSC_NULLPTR;
-  if (!(*(void **)v)) return PETSC_NULLPTR;
+  if (v == NULL) return PETSC_NULLPTR;
+  if (*(void **)v == NULL) return PETSC_NULLPTR;
   switch (*(PetscFortranAddr *)v) {
   case PETSC_VIEWER_DRAW_WORLD_FORTRAN:
     return PETSC_VIEWER_DRAW_WORLD;
@@ -358,7 +358,7 @@ static inline PetscViewer PetscPatchDefaultViewers(PetscViewer *v)
 */
 #define PetscObjectAllocateFortranPointers(obj, N) \
   do { \
-    if (!((PetscObject)(obj))->fortran_func_pointers) { \
+    if (((PetscObject)(obj))->fortran_func_pointers == NULL) { \
       *ierr = PetscCalloc((N) * sizeof(PetscFortranCallbackFn *), &((PetscObject)(obj))->fortran_func_pointers); \
       if (*ierr) return; \
       ((PetscObject)(obj))->num_fortran_func_pointers = (N); \
@@ -379,7 +379,7 @@ static inline PetscViewer PetscPatchDefaultViewers(PetscViewer *v)
     void(*func) types, *_ctx; \
     PetscFunctionBegin; \
     PetscCall(PetscObjectGetFortranCallback((PetscObject)(obj), (cbclass), (cid), (PetscFortranCallbackFn **)&func, &_ctx)); \
-    if (func) PetscCallFortranVoidFunction((*func)args); \
+    if (func != NULL) PetscCallFortranVoidFunction((*func)args); \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } while (0)
 #define PetscObjectUseFortranCallback(obj, cid, types, args)        PetscObjectUseFortranCallback_Private(obj, cid, types, args, PETSC_FORTRAN_CALLBACK_CLASS)

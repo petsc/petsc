@@ -293,7 +293,7 @@ static PetscErrorCode MonitorError(TS ts, PetscInt step, PetscReal t, Vec x, Pet
   PetscReal   h, nrm_x, nrm_exact, nrm_diff;
 
   PetscFunctionBeginUser;
-  if (!mon->problem->solution) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mon->problem->solution == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall((*mon->problem->solution)(t, mon->x, mon->problem->data));
   PetscCall(VecNorm(x, NORM_2, &nrm_x));
   PetscCall(VecNorm(mon->x, NORM_2, &nrm_exact));
@@ -353,7 +353,7 @@ int main(int argc, char **argv)
     PetscErrorCode (*pcreate)(Problem);
 
     PetscCall(PetscFunctionListFind(plist, pname, &pcreate));
-    PetscCheck(pcreate, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "No problem '%s'", pname);
+    PetscCheck(pcreate != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "No problem '%s'", pname);
     PetscCall((*pcreate)(problem));
   }
 
@@ -421,7 +421,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&mon.x));
   PetscCall(TSDestroy(&ts));
-  if (problem->destroy) PetscCall((*problem->destroy)(problem));
+  if (problem->destroy != NULL) PetscCall((*problem->destroy)(problem));
   PetscCall(PetscFree(problem));
   PetscCall(PetscFunctionListDestroy(&plist));
 

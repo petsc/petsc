@@ -156,7 +156,7 @@ PetscErrorCode MatGetOrdering(Mat mat, MatOrderingType type, IS *rperm, IS *cper
   PetscAssertPointer(cperm, 4);
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
-  PetscCheck(type, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Ordering type cannot be null");
+  PetscCheck(type != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Ordering type cannot be null");
 
   PetscCall(PetscStrcmp(type, MATORDERINGEXTERNAL, &flg));
   if (flg == PETSC_TRUE) {
@@ -173,7 +173,7 @@ PetscErrorCode MatGetOrdering(Mat mat, MatOrderingType type, IS *rperm, IS *cper
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (!mat->ops->getordering) {
+  if (mat->ops->getordering == NULL) {
     PetscInt mmat, nmat, mis;
     PetscErrorCode (*r)(Mat, MatOrderingType, IS *, IS *);
 
@@ -182,7 +182,7 @@ PetscErrorCode MatGetOrdering(Mat mat, MatOrderingType type, IS *rperm, IS *cper
 
     PetscCall(MatOrderingRegisterAll());
     PetscCall(PetscFunctionListFind(MatOrderingList, type, &r));
-    PetscCheck(r, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown or unregistered type: %s", type);
+    PetscCheck(r != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown or unregistered type: %s", type);
 
     PetscCall(PetscLogEventBegin(MAT_GetOrdering, mat, 0, 0, 0));
     PetscCall((*r)(mat, type, rperm, cperm));

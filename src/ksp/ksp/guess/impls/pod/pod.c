@@ -51,10 +51,10 @@ static PetscErrorCode KSPGuessReset_POD(KSPGuess guess)
   if (pod->ndots_iallreduce) PetscCallMPI(MPI_Wait(&pod->req_iallreduce, MPI_STATUS_IGNORE));
   pod->ndots_iallreduce = 0;
   /* destroy vectors if the size of the linear system has changed */
-  if (guess->A) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
-  if (pod->xsnap) PetscCall(VecGetLayout(pod->xsnap[0], &vlay));
+  if (guess->A != NULL) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
+  if (pod->xsnap != NULL) PetscCall(VecGetLayout(pod->xsnap[0], &vlay));
   cong = PETSC_FALSE;
-  if (vlay && Alay) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
+  if (vlay != NULL && Alay != NULL) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
   if (cong == PETSC_FALSE) {
     PetscCall(VecDestroyVecs(pod->maxn, &pod->xsnap));
     PetscCall(VecDestroyVecs(pod->maxn, &pod->bsnap));
@@ -68,7 +68,7 @@ static PetscErrorCode KSPGuessSetUp_POD(KSPGuess guess)
   KSPGuessPOD *pod = (KSPGuessPOD *)guess->data;
 
   PetscFunctionBegin;
-  if (!pod->corr) {
+  if (pod->corr == NULL) {
     PetscScalar  sdummy;
     PetscReal    rdummy = 0;
     PetscBLASInt bN, idummy = 0;
@@ -91,7 +91,7 @@ static PetscErrorCode KSPGuessSetUp_POD(KSPGuess guess)
     PetscCall(PetscMalloc1(pod->lwork + PetscMax(bN * bN, 6 * bN), &pod->swork));
   }
   /* work vectors are sequential, we explicitly use MPI_Allreduce */
-  if (!pod->xsnap) {
+  if (pod->xsnap == NULL) {
     Vec *v, vseq;
 
     PetscCall(KSPCreateVecs(guess->ksp, 1, &v, 0, NULL));
@@ -100,7 +100,7 @@ static PetscErrorCode KSPGuessSetUp_POD(KSPGuess guess)
     PetscCall(VecDuplicateVecs(vseq, pod->maxn, &pod->xsnap));
     PetscCall(VecDestroy(&vseq));
   }
-  if (!pod->bsnap) {
+  if (pod->bsnap == NULL) {
     Vec *v, vseq;
 
     PetscCall(KSPCreateVecs(guess->ksp, 0, NULL, 1, &v));
@@ -109,7 +109,7 @@ static PetscErrorCode KSPGuessSetUp_POD(KSPGuess guess)
     PetscCall(VecDuplicateVecs(vseq, pod->maxn, &pod->bsnap));
     PetscCall(VecDestroy(&vseq));
   }
-  if (!pod->work) PetscCall(KSPCreateVecs(guess->ksp, 1, &pod->work, 0, NULL));
+  if (pod->work == NULL) PetscCall(KSPCreateVecs(guess->ksp, 1, &pod->work, 0, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

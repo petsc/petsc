@@ -129,7 +129,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
 
   /* check for the convergence */
   if (!res) {
-    if (itcount) *itcount = 0;
+    if (itcount != NULL) *itcount = 0;
     ksp->reason = KSP_CONVERGED_ATOL;
     PetscCall(PetscInfo(ksp, "Converged due to zero residual norm on entry\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -231,7 +231,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
   /* END OF ITERATION LOOP */
   PetscCall(KSPLogResidualHistory(ksp, res));
 
-  if (itcount) *itcount = loc_it;
+  if (itcount != NULL) *itcount = loc_it;
 
   /*
     Solve for the "best" coefficients of the Krylov
@@ -304,7 +304,7 @@ static PetscErrorCode KSPSolve_LGMRES(KSP ksp)
   PetscInt    ii; /* LGMRES_MOD variable */
 
   PetscFunctionBegin;
-  PetscCheck(ksp->calc_sings == PETSC_FALSE || lgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || lgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
 
@@ -539,17 +539,17 @@ static PetscErrorCode KSPBuildSolution_LGMRES(KSP ksp, Vec ptr, Vec *result)
   KSP_LGMRES *lgmres = (KSP_LGMRES *)ksp->data;
 
   PetscFunctionBegin;
-  if (!ptr) {
-    if (!lgmres->sol_temp) PetscCall(VecDuplicate(ksp->vec_sol, &lgmres->sol_temp));
+  if (ptr == NULL) {
+    if (lgmres->sol_temp == NULL) PetscCall(VecDuplicate(ksp->vec_sol, &lgmres->sol_temp));
     ptr = lgmres->sol_temp;
   }
-  if (!lgmres->nrs) {
+  if (lgmres->nrs == NULL) {
     /* allocate the work area */
     PetscCall(PetscMalloc1(lgmres->restart_size, &lgmres->nrs));
   }
 
   PetscCall(KSPLGMRESBuildSoln(lgmres->nrs, ksp->vec_sol, ptr, ksp, lgmres->it));
-  if (result) *result = ptr;
+  if (result != NULL) *result = ptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

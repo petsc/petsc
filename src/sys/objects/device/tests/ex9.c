@@ -90,13 +90,13 @@ static PetscErrorCode TestDefaultContext(void)
   void              *stream;
 
   PetscFunctionBeginUser;
-  PetscCheck(PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Default placeholder is null");
+  PetscCheck(PetscDeviceContextDefault != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Default placeholder is null");
   // No-work calls must not initialize a device just to resolve the placeholder.
   for (PetscInt i = 0; i < PETSC_DEVICE_MAX; ++i) initialized[i] = PetscDeviceInitialized((PetscDeviceType)i);
   PetscCall(PetscDeviceMalloc(PetscDeviceContextDefault, PETSC_MEMTYPE_HOST, 0, PETSC_DECIDE, &empty));
-  PetscCheck(!empty, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
+  PetscCheck(empty == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
   PetscCall(PetscDeviceCalloc(PetscDeviceContextDefault, PETSC_MEMTYPE_HOST, 0, PETSC_DECIDE, &empty));
-  PetscCheck(!empty, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
+  PetscCheck(empty == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Zero-length allocation returned a pointer");
   PetscCall(PetscDeviceMemcpy(PetscDeviceContextDefault, NULL, NULL, 0));
   PetscCall(PetscDeviceMemcpy(PetscDeviceContextDefault, &value, source, sizeof(value)));
   PetscCall(PetscDeviceMemset(PetscDeviceContextDefault, NULL, 0, 0));

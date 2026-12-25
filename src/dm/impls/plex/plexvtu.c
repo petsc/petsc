@@ -270,20 +270,20 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "        <DataArray type=\"Int32\" Name=\"Rank\" NumberOfComponents=\"1\" format=\"appended\" offset=\"%" PetscInt64_FMT "\" />\n", boffset));
       boffset += gpiece[r].ncells * sizeof(PetscVTKInt) + (gpiece[r].ncells ? sizeof(PetscInt64) : 0);
       /* all the vectors */
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec          X       = (Vec)link->vec;
         DM           dmX     = NULL;
         PetscInt     bs      = 1, nfields, field;
         const char  *vecname = "";
         PetscSection section;
         if (link->ft != PETSC_VTK_CELL_FIELD && link->ft != PETSC_VTK_CELL_VECTOR_FIELD) continue;
-        if (((PetscObject)X)->name || link != vtk->link) { /* If the object is already named, use it. If it is past the first link, name it to disambiguate. */
+        if (((PetscObject)X)->name != NULL || link != vtk->link) { /* If the object is already named, use it. If it is past the first link, name it to disambiguate. */
           PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
         }
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (cEnd > cStart) PetscCall(PetscSectionGetDof(section, cStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;
@@ -303,7 +303,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             PetscCall(PetscSectionGetFieldName(section, field, &fieldname));
           } else fbs = bs; /* Say we have one field with 'bs' components */
           PetscCall(DMGetFieldIfFV_Private(dmX, field, &fv));
-          if (nfields && !fieldname) {
+          if (nfields && fieldname == NULL) {
             PetscCall(PetscSNPrintf(buf, sizeof(buf), "CellField%" PetscInt_FMT, field));
             fieldname = buf;
           }
@@ -313,9 +313,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             PetscCheck(fbs <= 3, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_SIZ, "Cell vector fields can have at most 3 components, %" PetscInt_FMT " given", fbs);
             for (j = 0; j < fbs; j++) {
               const char *compName = NULL;
-              if (fv) {
+              if (fv != NULL) {
                 PetscCall(PetscFVGetComponentName(fv, j, &compName));
-                if (compName) break;
+                if (compName != NULL) break;
               }
             }
             if (j < fbs) vector = PETSC_FALSE;
@@ -335,8 +335,8 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             for (j = 0; j < fbs; j++) {
               const char *compName = NULL;
               char        finalname[256];
-              if (fv) PetscCall(PetscFVGetComponentName(fv, j, &compName));
-              if (compName) {
+              if (fv != NULL) PetscCall(PetscFVGetComponentName(fv, j, &compName));
+              if (compName != NULL) {
                 PetscCall(PetscSNPrintf(finalname, 255, "%s%s.%s", vecname, fieldname, compName));
               } else if (fbs > 1) {
                 PetscCall(PetscSNPrintf(finalname, 255, "%s%s.%" PetscInt_FMT, vecname, fieldname, j));
@@ -364,20 +364,20 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
        * Point Data headers
        */
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "      <PointData>\n"));
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec          X = (Vec)link->vec;
         DM           dmX;
         PetscInt     bs      = 1, nfields, field;
         const char  *vecname = "";
         PetscSection section;
         if (link->ft != PETSC_VTK_POINT_FIELD && link->ft != PETSC_VTK_POINT_VECTOR_FIELD) continue;
-        if (((PetscObject)X)->name || link != vtk->link) { /* If the object is already named, use it. If it is past the first link, name it to disambiguate. */
+        if (((PetscObject)X)->name != NULL || link != vtk->link) { /* If the object is already named, use it. If it is past the first link, name it to disambiguate. */
           PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
         }
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (vEnd > vStart) PetscCall(PetscSectionGetDof(section, vStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;
@@ -393,7 +393,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             PetscCall(PetscSectionGetFieldDof(section, vStart, field, &fbs));
             PetscCall(PetscSectionGetFieldName(section, field, &fieldname));
           } else fbs = bs; /* Say we have one field with 'bs' components */
-          if (nfields && !fieldname) {
+          if (nfields && fieldname == NULL) {
             PetscCall(PetscSNPrintf(buf, sizeof(buf), "PointField%" PetscInt_FMT, field));
             fieldname = buf;
           }
@@ -457,7 +457,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
         PetscCall(DMGetCoordinatesLocal(dm, &coords));
         PetscCall(VecGetArrayRead(coords, &x));
         PetscCall(DMGetCellCoordinatesLocal(dm, &cellCoords));
-        if (cellCoords) PetscCall(VecGetArrayRead(cellCoords, &cx));
+        if (cellCoords != NULL) PetscCall(VecGetArrayRead(cellCoords, &cx));
         if (copy == PETSC_TRUE) {
           PetscCall(PetscMalloc1(piece.nvertices * 3, &y));
           if (localized == PETSC_TRUE) {
@@ -515,7 +515,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
         PetscCall(TransferWrite(comm, viewer, fp, r, 0, copy == PETSC_TRUE ? (const void *)y : (const void *)x, buffer, nsend, MPIU_VTUREAL, tag));
         PetscCall(PetscFree(y));
         PetscCall(VecRestoreArrayRead(coords, &x));
-        if (cellCoords) PetscCall(VecRestoreArrayRead(cellCoords, &cx));
+        if (cellCoords != NULL) PetscCall(VecRestoreArrayRead(cellCoords, &cx));
       }
       { /* Connectivity, offsets, types */
         PetscVTKInt  *connectivity = NULL, *offsets = NULL;
@@ -537,7 +537,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
         PetscCall(PetscFree(owners));
       }
       /* Cell data */
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec                X = (Vec)link->vec;
         DM                 dmX;
         const PetscScalar *x;
@@ -547,9 +547,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
 
         if (link->ft != PETSC_VTK_CELL_FIELD && link->ft != PETSC_VTK_CELL_VECTOR_FIELD) continue;
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (cEnd > cStart) PetscCall(PetscSectionGetDof(section, cStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;
@@ -573,9 +573,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             vector = PETSC_TRUE;
             for (j = 0; j < fbs; j++) {
               const char *compName = NULL;
-              if (fv) {
+              if (fv != NULL) {
                 PetscCall(PetscFVGetComponentName(fv, j, &compName));
-                if (compName) break;
+                if (compName != NULL) break;
               }
             }
             if (j < fbs) vector = PETSC_FALSE;
@@ -629,7 +629,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
         PetscCall(VecRestoreArrayRead(X, &x));
       }
       /* point data */
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec                X = (Vec)link->vec;
         DM                 dmX;
         const PetscScalar *x;
@@ -639,9 +639,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
 
         if (link->ft != PETSC_VTK_POINT_FIELD && link->ft != PETSC_VTK_POINT_VECTOR_FIELD) continue;
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (vEnd > vStart) PetscCall(PetscSectionGetDof(section, vStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;
@@ -749,7 +749,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
       PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].ncells, MPI_CHAR, tag));            /* types */
       PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].ncells, MPI_INT, tag));             /* owner rank (cells) */
       /* all cell data */
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec          X  = (Vec)link->vec;
         PetscInt     bs = 1, nfields, field;
         DM           dmX;
@@ -757,9 +757,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
 
         if (link->ft != PETSC_VTK_CELL_FIELD && link->ft != PETSC_VTK_CELL_VECTOR_FIELD) continue;
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (cEnd > cStart) PetscCall(PetscSectionGetDof(section, cStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;
@@ -781,9 +781,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             vector = PETSC_TRUE;
             for (j = 0; j < fbs; j++) {
               const char *compName = NULL;
-              if (fv) {
+              if (fv != NULL) {
                 PetscCall(PetscFVGetComponentName(fv, j, &compName));
-                if (compName) break;
+                if (compName != NULL) break;
               }
             }
             if (j < fbs) vector = PETSC_FALSE;
@@ -798,7 +798,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
         }
       }
       /* all point data */
-      for (link = vtk->link; link; link = link->next) {
+      for (link = vtk->link; link != NULL; link = link->next) {
         Vec          X = (Vec)link->vec;
         DM           dmX;
         PetscInt     bs      = 1, nfields, field;
@@ -806,9 +806,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
 
         if (link->ft != PETSC_VTK_POINT_FIELD && link->ft != PETSC_VTK_POINT_VECTOR_FIELD) continue;
         PetscCall(VecGetDM(X, &dmX));
-        if (!dmX) dmX = dm;
+        if (dmX == NULL) dmX = dm;
         PetscCall(PetscObjectQuery(link->vec, "section", (PetscObject *)&section));
-        if (!section) PetscCall(DMGetLocalSection(dmX, &section));
+        if (section == NULL) PetscCall(DMGetLocalSection(dmX, &section));
         if (vEnd > vStart) PetscCall(PetscSectionGetDof(section, vStart, &bs));
         PetscCall(PetscSectionGetNumFields(section, &nfields));
         field = 0;

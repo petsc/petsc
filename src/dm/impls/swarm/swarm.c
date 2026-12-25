@@ -84,7 +84,7 @@ static PetscErrorCode VecView_Swarm(Vec v, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(v, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
 #if PetscDefined(HAVE_HDF5)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   if (ishdf5 == PETSC_TRUE) {
@@ -179,7 +179,7 @@ PetscErrorCode DMSwarmVectorDefineFields(DM sw, PetscInt Nf, const char *fieldna
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(sw, DM_CLASSID, 1, DMSWARM);
-  if (fieldnames) PetscAssertPointer(fieldnames, 3);
+  if (fieldnames != NULL) PetscAssertPointer(fieldnames, 3);
   if (swarm->issetup == PETSC_FALSE) PetscCall(DMSetUp(sw));
   PetscCheck(Nf >= 0, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_OUTOFRANGE, "Number of fields must be non-negative, not %" PetscInt_FMT, Nf);
   for (PetscInt f = 0; f < Nf; ++f) {
@@ -189,7 +189,7 @@ PetscErrorCode DMSwarmVectorDefineFields(DM sw, PetscInt Nf, const char *fieldna
     PetscCheck(type == PETSC_REAL || type == PETSC_SCALAR, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %s must have type PETSC_REAL or PETSC_SCALAR, not %s", fieldnames[f], PetscDataTypes[type]);
   }
   // Create a dummy cell DM if none has been specified (I think we should not support this mode)
-  if (!swarm->activeCellDM) {
+  if (swarm->activeCellDM == NULL) {
     DM            dm;
     DMSwarmCellDM celldm;
 
@@ -1569,7 +1569,7 @@ PetscErrorCode DMSwarmGetCellDM(DM sw, DM *dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscCall(PetscObjectListFind(swarm->cellDMs, swarm->activeCellDM, (PetscObject *)&celldm));
-  PetscCheck(celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "There is no cell DM named %s in this Swarm", swarm->activeCellDM);
+  PetscCheck(celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONG, "There is no cell DM named %s in this Swarm", swarm->activeCellDM);
   PetscCall(DMSwarmCellDMGetDM(celldm, dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1600,14 +1600,14 @@ PetscErrorCode DMSwarmGetCellDMNames(DM sw, PetscInt *Ndm, const char **celldms[
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscAssertPointer(Ndm, 2);
   PetscAssertPointer(celldms, 3);
-  while (next) {
+  while (next != NULL) {
     next = next->next;
     ++n;
   }
   PetscCall(PetscMalloc1(n, celldms));
   next = swarm->cellDMs;
   n    = 0;
-  while (next) {
+  while (next != NULL) {
     (*celldms)[n] = (const char *)next->obj->name;
     next          = next->next;
     ++n;
@@ -1669,9 +1669,9 @@ PetscErrorCode DMSwarmGetCellDMActive(DM sw, DMSwarmCellDM *celldm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sw, DM_CLASSID, 1);
   PetscAssertPointer(celldm, 2);
-  PetscCheck(swarm->activeCellDM, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no active cell DM");
+  PetscCheck(swarm->activeCellDM != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no active cell DM");
   PetscCall(PetscObjectListFind(swarm->cellDMs, swarm->activeCellDM, (PetscObject *)celldm));
-  PetscCheck(*celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no valid cell DM for %s", swarm->activeCellDM);
+  PetscCheck(*celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_ARG_WRONGSTATE, "Swarm has no valid cell DM for %s", swarm->activeCellDM);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1957,8 +1957,8 @@ PetscErrorCode DMSwarmGetField(DM dm, const char fieldname[], PetscInt *blocksiz
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
   PetscCall(DMSwarmDataFieldGetAccess(gfield));
   PetscCall(DMSwarmDataFieldGetEntries(gfield, data));
-  if (blocksize) *blocksize = gfield->bs;
-  if (type) *type = gfield->petsc_type;
+  if (blocksize != NULL) *blocksize = gfield->bs;
+  if (type != NULL) *type = gfield->petsc_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1995,7 +1995,7 @@ PetscErrorCode DMSwarmRestoreField(DM dm, const char fieldname[], PetscInt *bloc
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSWARM);
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
   PetscCall(DMSwarmDataFieldRestoreAccess(gfield));
-  if (data) *data = NULL;
+  if (data != NULL) *data = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2024,8 +2024,8 @@ PetscErrorCode DMSwarmGetFieldInfo(DM dm, const char fieldname[], PetscInt *bloc
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSWARM);
   PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, fieldname, &gfield));
-  if (blocksize) *blocksize = gfield->bs;
-  if (type) *type = gfield->petsc_type;
+  if (blocksize != NULL) *blocksize = gfield->bs;
+  if (type != NULL) *type = gfield->petsc_type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2467,7 +2467,7 @@ static PetscErrorCode DMSetup_Swarm(DM sw)
     DMSwarmCellDM celldm;
 
     PetscCall(DMSwarmGetCellDMByName(sw, "remap", &celldm));
-    if (!celldm) {
+    if (celldm == NULL) {
       DM          rdm;
       const char *fieldnames[2]  = {DMSwarmPICField_coor, "velocity"};
       const char *vfieldnames[1] = {"w_q"};
@@ -2484,17 +2484,17 @@ static PetscErrorCode DMSetup_Swarm(DM sw)
     DMSwarmCellDM celldm;
 
     PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
-    PetscCheck(celldm, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "No active cell DM. DMSWARM_PIC requires you call DMSwarmSetCellDM() or DMSwarmAddCellDM()");
-    if (celldm->dm->ops->locatepointssubdomain) {
+    PetscCheck(celldm != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "No active cell DM. DMSWARM_PIC requires you call DMSwarmSetCellDM() or DMSwarmAddCellDM()");
+    if (celldm->dm->ops->locatepointssubdomain != NULL) {
       /* check methods exists for exact ownership identificiation */
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->ops->LocatePointsSubdomain\n"));
       swarm->migrate_type = DMSWARM_MIGRATE_DMCELLEXACT;
     } else {
       /* check methods exist for point location AND rank neighbor identification */
-      PetscCheck(celldm->dm->ops->locatepoints, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->locatepoints be defined");
+      PetscCheck(celldm->dm->ops->locatepoints != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->locatepoints be defined");
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->LocatePoints\n"));
 
-      PetscCheck(celldm->dm->ops->getneighbors, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->getneighbors be defined");
+      PetscCheck(celldm->dm->ops->getneighbors != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "DMSWARM_PIC requires the method CellDM->ops->getneighbors be defined");
       PetscCall(PetscInfo(sw, "DMSWARM_PIC: Using method CellDM->GetNeigbors\n"));
 
       swarm->migrate_type = DMSWARM_MIGRATE_DMCELLNSCATTER;
@@ -2574,7 +2574,7 @@ static PetscErrorCode DMView_Swarm_Ascii(DM dm, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
-  if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimension%s:\n", name, dim, dim == 1 ? "" : "s"));
+  if (name != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimension%s:\n", name, dim, dim == 1 ? "" : "s"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Swarm in %" PetscInt_FMT " dimension%s:\n", dim, dim == 1 ? "" : "s"));
   if (size < maxSize) PetscCall(PetscCalloc1(size, &sizes));
   else PetscCall(PetscCalloc1(3, &sizes));
@@ -3013,7 +3013,7 @@ PetscErrorCode DMSwarmReplace(DM dm, DM *ndm)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   dm->setupcalled = dmNew->setupcalled;
-  if (!dm->hdr.name) {
+  if (dm->hdr.name == NULL) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)*ndm, &name));

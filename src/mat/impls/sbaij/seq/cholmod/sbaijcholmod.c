@@ -126,7 +126,7 @@ PetscErrorCode CholmodStart(Mat F)
   cholmod_common *c;
 
   PetscFunctionBegin;
-  if (chol->common) PetscFunctionReturn(PETSC_SUCCESS);
+  if (chol->common != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(1, &chol->common));
   PetscCallExternal(!cholmod_X_start, chol->common);
 
@@ -276,8 +276,8 @@ PETSC_INTERN PetscErrorCode MatDestroy_CHOLMOD(Mat F)
   Mat_CHOLMOD *chol = (Mat_CHOLMOD *)F->data;
 
   PetscFunctionBegin;
-  if (chol->spqrfact) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
-  if (chol->factor) PetscCallExternal(!cholmod_X_free_factor, &chol->factor, chol->common);
+  if (chol->spqrfact != NULL) PetscCallExternal(!SuiteSparseQR_C_free, &chol->spqrfact, chol->common);
+  if (chol->factor != NULL) PetscCallExternal(!cholmod_X_free_factor, &chol->factor, chol->common);
   if (chol->common->itype == CHOLMOD_INT) PetscCallExternal(!cholmod_finish, chol->common);
   else PetscCallExternal(!cholmod_l_finish, chol->common);
   PetscCall(PetscFree(chol->common));
@@ -447,18 +447,18 @@ PETSC_INTERN PetscErrorCode MatCholeskyFactorSymbolic_CHOLMOD(Mat F, Mat A, IS p
 
   PetscCall((*chol->Wrap)(A, PETSC_FALSE, &cholA, &aijalloc, &valloc));
   static_F = F;
-  if (chol->factor) {
+  if (chol->factor != NULL) {
     err = !cholmod_X_resymbol(&cholA, fset, fsize, (int)chol->pack, chol->factor, chol->common);
     PetscCheck(!err, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed with status %d", chol->common->status);
-  } else if (perm) {
+  } else if (perm != NULL) {
     const PetscInt *ip;
     PetscCall(ISGetIndices(perm, &ip));
     chol->factor = cholmod_X_analyze_p(&cholA, (PetscInt *)ip, fset, fsize, chol->common);
-    PetscCheck(chol->factor, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using PETSc ordering with status %d", chol->common->status);
+    PetscCheck(chol->factor != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using PETSc ordering with status %d", chol->common->status);
     PetscCall(ISRestoreIndices(perm, &ip));
   } else {
     chol->factor = cholmod_X_analyze(&cholA, chol->common);
-    PetscCheck(chol->factor, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
+    PetscCheck(chol->factor != NULL, PetscObjectComm((PetscObject)F), PETSC_ERR_LIB, "CHOLMOD analysis failed using internal ordering with status %d", chol->common->status);
   }
 
   if (aijalloc == PETSC_TRUE) PetscCall(PetscFree2(cholA.p, cholA.i));

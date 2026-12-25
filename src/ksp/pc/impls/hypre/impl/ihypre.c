@@ -277,7 +277,7 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
 
   PetscFunctionBegin;
   /* default type is boomerAMG */
-  if (!jac->hypre_type) PetscCall(PCHYPRESetType(pc, "boomeramg"));
+  if (jac->hypre_type == NULL) PetscCall(PCHYPRESetType(pc, "boomeramg"));
 
   /* get hypre matrix */
   if (pc->flag == DIFFERENT_NONZERO_PATTERN) PetscCall(MatDestroy(&jac->hpmat));
@@ -292,7 +292,7 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
     PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &iskokkos, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
     if (iscuda == PETSC_TRUE || iship == PETSC_TRUE || iskokkos == PETSC_TRUE) PetscCall(MatDestroy(&jac->hpmat));
 #endif
-    PetscCall(MatConvert(pc->pmat, MATHYPRE, jac->hpmat ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, &jac->hpmat));
+    PetscCall(MatConvert(pc->pmat, MATHYPRE, jac->hpmat != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, &jac->hpmat));
   } else {
     PetscCall(PetscObjectReference((PetscObject)pc->pmat));
     PetscCall(MatDestroy(&jac->hpmat));
@@ -399,7 +399,7 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
     PetscCall(MatGetBlockSize(pc->pmat, &bs));
     if (bs > 1) PetscCallHYPRE(HYPRE_BoomerAMGSetNumFunctions(jac->hsolver, (HYPRE_Int)bs));
     PetscCall(MatGetNearNullSpace(pc->mat, &mnull));
-    if (mnull) {
+    if (mnull != NULL) {
       PetscCall(PCHYPREResetNearNullSpace_Private(pc));
       PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));
       PetscCall(PetscMalloc1(nvec + 1, &jac->hmnull));
@@ -427,42 +427,42 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
   if (jac->setup == HYPRE_AMSSetup) {
     Mat_HYPRE         *hm;
     HYPRE_ParCSRMatrix parcsr;
-    PetscCheck(jac->coords[0] || jac->constants[0] || jac->ND_PiFull || (jac->ND_Pi[0] && jac->ND_Pi[1]), PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE AMS preconditioner needs either the coordinate vectors via PCSetCoordinates() or the edge constant vectors via PCHYPRESetEdgeConstantVectors() or the interpolation matrix via PCHYPRESetInterpolations()");
+    PetscCheck(jac->coords[0] != NULL || jac->constants[0] != NULL || jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL), PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE AMS preconditioner needs either the coordinate vectors via PCSetCoordinates() or the edge constant vectors via PCHYPRESetEdgeConstantVectors() or the interpolation matrix via PCHYPRESetInterpolations()");
     if (jac->dim) PetscCallHYPRE(HYPRE_AMSSetDimension(jac->hsolver, (HYPRE_Int)jac->dim));
-    if (jac->constants[0]) {
+    if (jac->constants[0] != NULL) {
       HYPRE_ParVector ozz, zoz, zzo = NULL;
       PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->constants[0]->ij, (void **)(&ozz)));
       PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->constants[1]->ij, (void **)(&zoz)));
-      if (jac->constants[2]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->constants[2]->ij, (void **)(&zzo)));
+      if (jac->constants[2] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->constants[2]->ij, (void **)(&zzo)));
       PetscCallHYPRE(HYPRE_AMSSetEdgeConstantVectors(jac->hsolver, ozz, zoz, zzo));
     }
-    if (jac->coords[0]) {
+    if (jac->coords[0] != NULL) {
       HYPRE_ParVector coords[3];
       coords[0] = NULL;
       coords[1] = NULL;
       coords[2] = NULL;
-      if (jac->coords[0]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[0]->ij, (void **)(&coords[0])));
-      if (jac->coords[1]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[1]->ij, (void **)(&coords[1])));
-      if (jac->coords[2]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[2]->ij, (void **)(&coords[2])));
+      if (jac->coords[0] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[0]->ij, (void **)(&coords[0])));
+      if (jac->coords[1] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[1]->ij, (void **)(&coords[1])));
+      if (jac->coords[2] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[2]->ij, (void **)(&coords[2])));
       PetscCallHYPRE(HYPRE_AMSSetCoordinateVectors(jac->hsolver, coords[0], coords[1], coords[2]));
     }
-    PetscCheck(jac->G, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE AMS preconditioner needs the discrete gradient operator via PCHYPRESetDiscreteGradient");
+    PetscCheck(jac->G != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE AMS preconditioner needs the discrete gradient operator via PCHYPRESetDiscreteGradient");
     hm = (Mat_HYPRE *)jac->G->data;
     PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
     PetscCallHYPRE(HYPRE_AMSSetDiscreteGradient(jac->hsolver, parcsr));
-    if (jac->alpha_Poisson) {
+    if (jac->alpha_Poisson != NULL) {
       hm = (Mat_HYPRE *)jac->alpha_Poisson->data;
       PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
       PetscCallHYPRE(HYPRE_AMSSetAlphaPoissonMatrix(jac->hsolver, parcsr));
     }
     if (jac->ams_beta_is_zero == PETSC_TRUE) {
       PetscCallHYPRE(HYPRE_AMSSetBetaPoissonMatrix(jac->hsolver, NULL));
-    } else if (jac->beta_Poisson) {
+    } else if (jac->beta_Poisson != NULL) {
       hm = (Mat_HYPRE *)jac->beta_Poisson->data;
       PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
       PetscCallHYPRE(HYPRE_AMSSetBetaPoissonMatrix(jac->hsolver, parcsr));
     } else if (jac->ams_beta_is_zero_part == PETSC_TRUE) {
-      if (jac->interior) {
+      if (jac->interior != NULL) {
         HYPRE_ParVector interior = NULL;
         PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->interior->ij, (void **)(&interior)));
         PetscCallHYPRE(HYPRE_AMSSetInteriorNodes(jac->hsolver, interior));
@@ -470,16 +470,16 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
         jac->ams_beta_is_zero_part = PETSC_FALSE;
       }
     }
-    if (jac->ND_PiFull || (jac->ND_Pi[0] && jac->ND_Pi[1])) {
+    if (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL)) {
       HYPRE_ParCSRMatrix nd_parcsrfull, nd_parcsr[3];
-      if (jac->ND_PiFull) {
+      if (jac->ND_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->ND_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsrfull)));
       } else {
         nd_parcsrfull = NULL;
       }
       for (PetscInt i = 0; i < 3; ++i) {
-        if (jac->ND_Pi[i]) {
+        if (jac->ND_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->ND_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsr[i])));
         } else {
@@ -493,19 +493,20 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
   if (jac->setup == HYPRE_ADSSetup) {
     Mat_HYPRE         *hm;
     HYPRE_ParCSRMatrix parcsr;
-    if (!jac->coords[0] && !((jac->RT_PiFull || (jac->RT_Pi[0] && jac->RT_Pi[1])) && (jac->ND_PiFull || (jac->ND_Pi[0] && jac->ND_Pi[1])))) {
+    if (jac->coords[0] == NULL && !((jac->RT_PiFull != NULL || (jac->RT_Pi[0] != NULL && jac->RT_Pi[1] != NULL)) && (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL)))) {
       SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs either the coordinate vectors via PCSetCoordinates() or the interpolation matrices via PCHYPRESetInterpolations");
-    } else PetscCheck(jac->coords[1] && jac->coords[2], PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner has been designed for three dimensional problems! For two dimensional problems, use HYPRE AMS instead");
-    PetscCheck(jac->G, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete gradient operator via PCHYPRESetDiscreteGradient");
-    PetscCheck(jac->C, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete curl operator via PCHYPRESetDiscreteGradient");
-    if (jac->coords[0]) {
+    } else
+      PetscCheck(jac->coords[1] != NULL && jac->coords[2] != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner has been designed for three dimensional problems! For two dimensional problems, use HYPRE AMS instead");
+    PetscCheck(jac->G != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete gradient operator via PCHYPRESetDiscreteGradient");
+    PetscCheck(jac->C != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete curl operator via PCHYPRESetDiscreteGradient");
+    if (jac->coords[0] != NULL) {
       HYPRE_ParVector coords[3];
       coords[0] = NULL;
       coords[1] = NULL;
       coords[2] = NULL;
-      if (jac->coords[0]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[0]->ij, (void **)(&coords[0])));
-      if (jac->coords[1]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[1]->ij, (void **)(&coords[1])));
-      if (jac->coords[2]) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[2]->ij, (void **)(&coords[2])));
+      if (jac->coords[0] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[0]->ij, (void **)(&coords[0])));
+      if (jac->coords[1] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[1]->ij, (void **)(&coords[1])));
+      if (jac->coords[2] != NULL) PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->coords[2]->ij, (void **)(&coords[2])));
       PetscCallHYPRE(HYPRE_ADSSetCoordinateVectors(jac->hsolver, coords[0], coords[1], coords[2]));
     }
     hm = (Mat_HYPRE *)jac->G->data;
@@ -514,31 +515,31 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
     hm = (Mat_HYPRE *)jac->C->data;
     PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
     PetscCallHYPRE(HYPRE_ADSSetDiscreteCurl(jac->hsolver, parcsr));
-    if ((jac->RT_PiFull || (jac->RT_Pi[0] && jac->RT_Pi[1])) && (jac->ND_PiFull || (jac->ND_Pi[0] && jac->ND_Pi[1]))) {
+    if ((jac->RT_PiFull != NULL || (jac->RT_Pi[0] != NULL && jac->RT_Pi[1] != NULL)) && (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL))) {
       HYPRE_ParCSRMatrix rt_parcsrfull, rt_parcsr[3];
       HYPRE_ParCSRMatrix nd_parcsrfull, nd_parcsr[3];
-      if (jac->RT_PiFull) {
+      if (jac->RT_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->RT_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&rt_parcsrfull)));
       } else {
         rt_parcsrfull = NULL;
       }
       for (PetscInt i = 0; i < 3; ++i) {
-        if (jac->RT_Pi[i]) {
+        if (jac->RT_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->RT_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&rt_parcsr[i])));
         } else {
           rt_parcsr[i] = NULL;
         }
       }
-      if (jac->ND_PiFull) {
+      if (jac->ND_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->ND_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsrfull)));
       } else {
         nd_parcsrfull = NULL;
       }
       for (PetscInt i = 0; i < 3; ++i) {
-        if (jac->ND_Pi[i]) {
+        if (jac->ND_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->ND_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsr[i])));
         } else {
@@ -675,7 +676,7 @@ static PetscErrorCode PCDestroy_HYPRE(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCReset_HYPRE(pc));
-  if (jac->destroy) PetscCallHYPRE((*jac->destroy)(jac->hsolver));
+  if (jac->destroy != NULL) PetscCallHYPRE((*jac->destroy)(jac->hsolver));
   PetscCall(PetscFree(jac->hypre_type));
   if (jac->comm_hypre != MPI_COMM_NULL) PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)pc), &jac->comm_hypre));
   PetscCall(PetscFree(pc->data));
@@ -1004,7 +1005,7 @@ static PetscErrorCode PCSetFromOptions_HYPRE_BoomerAMG(PC pc, PetscOptionItems P
   PetscCall(PetscOptionsBoundedReal("-pc_hypre_boomeramg_tol", "Convergence tolerance PER hypre call (0.0 = use a fixed number of iterations)", "None", jac->tol, &jac->tol, &flg, 0.0));
   if (flg == PETSC_TRUE) PetscCallHYPRE(HYPRE_BoomerAMGSetTol(jac->hsolver, jac->tol));
   bs = 1;
-  if (pc->pmat) PetscCall(MatGetBlockSize(pc->pmat, &bs));
+  if (pc->pmat != NULL) PetscCall(MatGetBlockSize(pc->pmat, &bs));
   PetscCall(PetscOptionsInt("-pc_hypre_boomeramg_numfunctions", "Number of functions", "HYPRE_BoomerAMGSetNumFunctions", bs, &bs, &flg));
   if (flg == PETSC_TRUE) PetscCallHYPRE(HYPRE_BoomerAMGSetNumFunctions(jac->hsolver, (HYPRE_Int)bs));
 
@@ -1624,7 +1625,7 @@ static PetscErrorCode PCView_HYPRE_AMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "    number of smoothing steps %" PetscInt_FMT "\n", jac->as_relax_times));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    smoother weight %g\n", (double)jac->as_relax_weight));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    smoother omega %g\n", (double)jac->as_omega));
-    if (jac->alpha_Poisson) {
+    if (jac->alpha_Poisson != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (passed in by user)\n"));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (computed) \n"));
@@ -1636,7 +1637,7 @@ static PetscErrorCode PCView_HYPRE_AMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG max nonzero elements in interpolation rows %" PetscInt_FMT "\n", jac->as_amg_alpha_opts[4]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG strength threshold %g\n", (double)jac->as_amg_alpha_theta));
     if (jac->ams_beta_is_zero == PETSC_FALSE) {
-      if (jac->beta_Poisson) {
+      if (jac->beta_Poisson != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (passed in by user)\n"));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (computed) \n"));
@@ -1788,7 +1789,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
   }
 
   jac->dim = dim;
-  if (RT_PiFull) {
+  if (RT_PiFull != NULL) {
     PetscCall(PetscObjectTypeCompare((PetscObject)RT_PiFull, MATHYPRE, &ishypre));
     if (ishypre == PETSC_TRUE) {
       PetscCall(PetscObjectReference((PetscObject)RT_PiFull));
@@ -1797,9 +1798,9 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
       PetscCall(MatConvert(RT_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->RT_PiFull));
     }
   }
-  if (RT_Pi) {
+  if (RT_Pi != NULL) {
     for (PetscInt i = 0; i < dim; ++i) {
-      if (RT_Pi[i]) {
+      if (RT_Pi[i] != NULL) {
         PetscCall(PetscObjectTypeCompare((PetscObject)RT_Pi[i], MATHYPRE, &ishypre));
         if (ishypre == PETSC_TRUE) {
           PetscCall(PetscObjectReference((PetscObject)RT_Pi[i]));
@@ -1810,7 +1811,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
       }
     }
   }
-  if (ND_PiFull) {
+  if (ND_PiFull != NULL) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ND_PiFull, MATHYPRE, &ishypre));
     if (ishypre == PETSC_TRUE) {
       PetscCall(PetscObjectReference((PetscObject)ND_PiFull));
@@ -1819,9 +1820,9 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
       PetscCall(MatConvert(ND_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->ND_PiFull));
     }
   }
-  if (ND_Pi) {
+  if (ND_Pi != NULL) {
     for (PetscInt i = 0; i < dim; ++i) {
-      if (ND_Pi[i]) {
+      if (ND_Pi[i] != NULL) {
         PetscCall(PetscObjectTypeCompare((PetscObject)ND_Pi[i], MATHYPRE, &ishypre));
         if (ishypre == PETSC_TRUE) {
           PetscCall(PetscObjectReference((PetscObject)ND_Pi[i]));
@@ -1848,7 +1849,7 @@ static PetscErrorCode PCHYPRESetPoissonMatrix_HYPRE(PC pc, Mat A, PetscBool isal
       PetscCall(MatDestroy(&jac->alpha_Poisson));
       jac->alpha_Poisson = A;
     } else {
-      if (A) {
+      if (A != NULL) {
         PetscCall(PetscObjectReference((PetscObject)A));
       } else {
         jac->ams_beta_is_zero = PETSC_TRUE;
@@ -1861,7 +1862,7 @@ static PetscErrorCode PCHYPRESetPoissonMatrix_HYPRE(PC pc, Mat A, PetscBool isal
       PetscCall(MatDestroy(&jac->alpha_Poisson));
       PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &jac->alpha_Poisson));
     } else {
-      if (A) {
+      if (A != NULL) {
         PetscCall(MatDestroy(&jac->beta_Poisson));
         PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &jac->beta_Poisson));
       } else {
@@ -1887,7 +1888,7 @@ static PetscErrorCode PCHYPRESetEdgeConstantVectors_HYPRE(PC pc, Vec ozz, Vec zo
   PetscCall(VecHYPRE_IJVectorCreate(zoz->map, &jac->constants[1]));
   PetscCall(VecHYPRE_IJVectorCopy(zoz, jac->constants[1]));
   jac->dim = 2;
-  if (zzo) {
+  if (zzo != NULL) {
     PetscCall(VecHYPRE_IJVectorCreate(zzo->map, &jac->constants[2]));
     PetscCall(VecHYPRE_IJVectorCopy(zzo, jac->constants[2]));
     jac->dim++;
@@ -1951,7 +1952,7 @@ static PetscErrorCode PCHYPRESetType_HYPRE(PC pc, const char name[])
   PetscBool flag;
 
   PetscFunctionBegin;
-  if (jac->hypre_type) {
+  if (jac->hypre_type != NULL) {
     PetscCall(PetscStrcmp(jac->hypre_type, name, &flag));
     if (flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2236,7 +2237,7 @@ static PetscErrorCode PCSetFromOptions_HYPRE(PC pc, PetscOptionItems PetscOption
   /*
     Set the type if it was never set.
   */
-  if (!jac->hypre_type) PetscCall(PCHYPRESetType_HYPRE(pc, "boomeramg"));
+  if (jac->hypre_type == NULL) PetscCall(PCHYPRESetType_HYPRE(pc, "boomeramg"));
   PetscTryTypeMethod(pc, setfromoptions, PetscOptionsObject);
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2365,7 +2366,7 @@ static PetscErrorCode PCDestroy_PFMG(PC pc)
   PC_PFMG *ex = (PC_PFMG *)pc->data;
 
   PetscFunctionBegin;
-  if (ex->hsolver) PetscCallHYPRE(HYPRE_StructPFMGDestroy(ex->hsolver));
+  if (ex->hsolver != NULL) PetscCallHYPRE(HYPRE_StructPFMGDestroy(ex->hsolver));
   PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)pc), &ex->hcomm));
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2492,7 +2493,7 @@ static PetscErrorCode PCSetUp_PFMG(PC pc)
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Must use MATHYPRESTRUCT with this preconditioner");
 
   /* create the hypre solver object and set its information */
-  if (ex->hsolver) PetscCallHYPRE(HYPRE_StructPFMGDestroy(ex->hsolver));
+  if (ex->hsolver != NULL) PetscCallHYPRE(HYPRE_StructPFMGDestroy(ex->hsolver));
   PetscCallHYPRE(HYPRE_StructPFMGCreate(ex->hcomm, &ex->hsolver));
 
   // Print Hypre statistics about the solve process
@@ -2589,7 +2590,7 @@ static PetscErrorCode PCDestroy_SysPFMG(PC pc)
   PC_SysPFMG *ex = (PC_SysPFMG *)pc->data;
 
   PetscFunctionBegin;
-  if (ex->ss_solver) PetscCallHYPRE(HYPRE_SStructSysPFMGDestroy(ex->ss_solver));
+  if (ex->ss_solver != NULL) PetscCallHYPRE(HYPRE_SStructSysPFMGDestroy(ex->ss_solver));
   PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)pc), &ex->hcomm));
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2744,7 +2745,7 @@ static PetscErrorCode PCSetUp_SysPFMG(PC pc)
   PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Must use MATHYPRESSTRUCT with this preconditioner");
 
   /* create the hypre sstruct solver object and set its information */
-  if (ex->ss_solver) PetscCallHYPRE(HYPRE_SStructSysPFMGDestroy(ex->ss_solver));
+  if (ex->ss_solver != NULL) PetscCallHYPRE(HYPRE_SStructSysPFMGDestroy(ex->ss_solver));
   PetscCallHYPRE(HYPRE_SStructSysPFMGCreate(ex->hcomm, &ex->ss_solver));
   PetscCallHYPRE(HYPRE_SStructSysPFMGSetZeroGuess(ex->ss_solver));
   PetscCallHYPRE(HYPRE_SStructSysPFMGSetup(ex->ss_solver, mx->ss_mat, mx->ss_b, mx->ss_x));
@@ -2819,7 +2820,7 @@ static PetscErrorCode PCDestroy_SMG(PC pc)
   PC_SMG *ex = (PC_SMG *)pc->data;
 
   PetscFunctionBegin;
-  if (ex->hsolver) PetscCallHYPRE(HYPRE_StructSMGDestroy(ex->hsolver));
+  if (ex->hsolver != NULL) PetscCallHYPRE(HYPRE_StructSMGDestroy(ex->hsolver));
   PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)pc), &ex->hcomm));
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2935,7 +2936,7 @@ static PetscErrorCode PCSetUp_SMG(PC pc)
   }
 
   /* create the hypre solver object and set its information */
-  if (ex->hsolver) PetscCallHYPRE(HYPRE_StructSMGDestroy(ex->hsolver));
+  if (ex->hsolver != NULL) PetscCallHYPRE(HYPRE_StructSMGDestroy(ex->hsolver));
   PetscCallHYPRE(HYPRE_StructSMGCreate(ex->hcomm, &ex->hsolver));
   // The hypre options must be set here and not in SetFromOptions because it is created here!
   PetscCallHYPRE(HYPRE_StructSMGSetMaxIter(ex->hsolver, (HYPRE_Int)ex->its));

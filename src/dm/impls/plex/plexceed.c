@@ -10,11 +10,11 @@ PetscErrorCode DMGetPoints_Internal(DM dm, DMLabel domainLabel, PetscInt labelVa
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetDepthLabel(dm, &depthLabel));
   PetscCall(DMLabelGetStratumIS(depthLabel, depth - height, &depthIS));
-  if (domainLabel) {
+  if (domainLabel != NULL) {
     IS domainIS;
 
     PetscCall(DMLabelGetStratumIS(domainLabel, labelVal, &domainIS));
-    if (domainIS) { // domainIS is non-empty
+    if (domainIS != NULL) { // domainIS is non-empty
       PetscCall(ISIntersect(depthIS, domainIS, pointIS));
       PetscCall(ISDestroy(&domainIS));
     } else { // domainIS is NULL (empty)
@@ -77,7 +77,7 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
     PetscInt        num_fields;
 
     PetscCall(DMGetRegionDS(dm, domain_label, &field_is, &ds, NULL));
-    PetscCheck(field_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Domain label does not have any fields associated with it");
+    PetscCheck(field_is != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Domain label does not have any fields associated with it");
     // Translate dm_field to ds_field
     PetscCall(ISGetIndices(field_is, &fields));
     PetscCall(ISGetSize(field_is, &num_fields));
@@ -92,7 +92,7 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
   PetscCheck(ds_field != -1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Could not find dm_field %" PetscInt_FMT " in DS", dm_field);
 
   PetscCall(DMGetPoints_Internal(dm, domain_label, label_value, height, &iter_is));
-  if (iter_is) {
+  if (iter_is != NULL) {
     PetscCall(ISGetLocalSize(iter_is, num_cells));
     PetscCall(ISGetIndices(iter_is, &iter_indices));
   } else {
@@ -106,7 +106,7 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
 
     PetscCall(PetscDSGetDiscretization(ds, ds_field, (PetscObject *)&fe));
     PetscCall(PetscFEGetHeightSubspace(fe, height, &fe));
-    PetscCheck(fe, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Height %" PetscInt_FMT " is invalid for DG discretizations", height);
+    PetscCheck(fe != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Height %" PetscInt_FMT " is invalid for DG discretizations", height);
     PetscCall(PetscFEGetDualSpace(fe, &dual_space));
     PetscCall(PetscDualSpaceGetDimension(dual_space, &num_dual_basis_vectors));
     PetscCall(PetscDualSpaceGetNumComponents(dual_space, num_comp));
@@ -158,7 +158,7 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
     PetscCall(DMPlexRestoreClosureIndices(dm, section, section, c, PETSC_TRUE, &num_indices, &indices, field_offsets, NULL));
   }
   PetscCheck(cell_offset == restr_size, PETSC_COMM_SELF, PETSC_ERR_SUP, "Shape mismatch, offsets array of shape (%" PetscInt_FMT ", %" PetscInt_FMT ") initialized for %" PetscInt_FMT " nodes", *num_cells, *cell_size, cell_offset);
-  if (iter_is) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
+  if (iter_is != NULL) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
   PetscCall(ISDestroy(&iter_is));
 
   *offsets = restr_indices;
@@ -210,7 +210,7 @@ PetscErrorCode DMPlexGetLocalOffsetsSupport(DM dm, DMLabel domain_label, PetscIn
   PetscCall(PetscSectionGetStorageSize(section, l_size));
 
   PetscCall(DMGetPoints_Internal(dm, domain_label, label_value, height, &iter_is));
-  if (iter_is) {
+  if (iter_is != NULL) {
     PetscCall(ISGetIndices(iter_is, &iter_indices));
     PetscCall(ISGetLocalSize(iter_is, &Nf));
     for (PetscInt p = 0, Ns; p < Nf; ++p) {
@@ -260,7 +260,7 @@ PetscErrorCode DMPlexGetLocalOffsetsSupport(DM dm, DMLabel domain_label, PetscIn
   }
   PetscCheck(face_offset_neg == NfInt, PETSC_COMM_SELF, PETSC_ERR_SUP, "Shape mismatch, neg offsets array of shape (%" PetscInt_FMT ") initialized for %" PetscInt_FMT " nodes", NfInt, face_offset_neg);
   PetscCheck(face_offset_pos == NfInt, PETSC_COMM_SELF, PETSC_ERR_SUP, "Shape mismatch, pos offsets array of shape (%" PetscInt_FMT ") initialized for %" PetscInt_FMT " nodes", NfInt, face_offset_pos);
-  if (iter_is) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
+  if (iter_is != NULL) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
   PetscCall(ISDestroy(&iter_is));
 
   *num_comp   = Nc;
@@ -316,7 +316,7 @@ PetscErrorCode DMPlexGetCeedRestriction(DM dm, DMLabel domain_label, PetscInt la
   PetscFunctionBeginUser;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(ERestrict, 6);
-  if (!dm->ceedERestrict) {
+  if (dm->ceedERestrict == NULL) {
     PetscInt            num_cells, cell_size, num_comp, lvec_size, *restr_indices;
     CeedElemRestriction elem_restr;
     Ceed                ceed;
@@ -373,7 +373,7 @@ PetscErrorCode DMPlexCeedComputeGeometryFVM(DM dm, CeedVector qd)
   PetscFunctionBegin;
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMGetPoints_Internal(dm, domain_label, label_value, height, &iter_is));
-  if (iter_is) {
+  if (iter_is != NULL) {
     PetscCall(ISGetIndices(iter_is, &iter_indices));
     PetscCall(ISGetLocalSize(iter_is, &Nf));
     for (PetscInt p = 0, Ns; p < Nf; ++p) PetscCall(DMPlexGetSupportSize(dm, iter_indices[p], &Ns));
@@ -432,7 +432,7 @@ PetscErrorCode DMPlexCeedComputeGeometryFVM(DM dm, CeedVector qd)
     }
   }
   PetscCallCEED(CeedVectorRestoreArray(qd, &qdata));
-  if (iter_is) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
+  if (iter_is != NULL) PetscCall(ISRestoreIndices(iter_is, &iter_indices));
   PetscCall(ISDestroy(&iter_is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

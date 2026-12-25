@@ -134,7 +134,7 @@ static PetscErrorCode MatCreateSubMatrix_SeqBAIJ_Private(Mat A, IS isrow, IS isc
     }
   }
   /* sort */
-  if (c->j) {
+  if (c->j != NULL) {
     MatScalar *work = NULL;
 
     if (A->structure_only == PETSC_FALSE) PetscCall(PetscMalloc1(bs2, &work));
@@ -655,7 +655,7 @@ PetscErrorCode MatMult_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
@@ -1962,7 +1962,7 @@ PetscErrorCode MatMult_SeqBAIJ_N(Mat A, Vec xx, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
@@ -2491,7 +2491,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_9_AVX2(Mat A, Vec xx, Vec yy, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
@@ -2733,7 +2733,7 @@ PetscErrorCode MatMultAdd_SeqBAIJ_N(Mat A, Vec xx, Vec yy, Vec zz)
     z   = zarray;
   }
 
-  if (!a->mult_work) {
+  if (a->mult_work == NULL) {
     k = PetscMax(A->rmap->n, A->cmap->n);
     PetscCall(PetscMalloc1(k + 1, &a->mult_work));
   }
@@ -2910,7 +2910,7 @@ PetscErrorCode MatMultHermitianTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec z
       PetscInt          ncols,k,bs2=a->bs2;
       PetscScalar       *work,*workt,zb;
       const PetscScalar *xtmp;
-      if (!a->mult_work) {
+      if (a->mult_work == NULL) {
         k    = PetscMax(A->rmap->n,A->cmap->n);
         PetscCall(PetscMalloc1(k+1,&a->mult_work));
       }
@@ -3068,7 +3068,7 @@ PetscErrorCode MatMultTransposeAdd_SeqBAIJ(Mat A, Vec xx, Vec yy, Vec zz)
     PetscInt           ncols, k;
     PetscScalar       *work, *workt;
     const PetscScalar *xtmp;
-    if (!a->mult_work) {
+    if (a->mult_work == NULL) {
       k = PetscMax(A->rmap->n, A->cmap->n);
       PetscCall(PetscMalloc1(k + 1, &a->mult_work));
     }
@@ -3228,7 +3228,7 @@ PetscErrorCode MatDiagonalScale_SeqBAIJ(Mat A, Vec ll, Vec rr)
   bs  = A->rmap->bs;
   mbs = a->mbs;
   bs2 = a->bs2;
-  if (ll) {
+  if (ll != NULL) {
     PetscCall(VecGetArrayRead(ll, &l));
     PetscCall(VecGetLocalSize(ll, &lm));
     PetscCheck(lm == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
@@ -3244,7 +3244,7 @@ PetscErrorCode MatDiagonalScale_SeqBAIJ(Mat A, Vec ll, Vec rr)
     PetscCall(PetscLogFlops(a->nz));
   }
 
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(VecGetArrayRead(rr, &r));
     PetscCall(VecGetLocalSize(rr, &rn));
     PetscCheck(rn == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");

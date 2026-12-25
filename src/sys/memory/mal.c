@@ -38,7 +38,7 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
     int err = memkind_posix_memalign(currentmktype ? MEMKIND_HBW_PREFERRED : MEMKIND_DEFAULT, result, PETSC_MEMALIGN, mem);
     PetscCheck(err != EINVAL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memkind: invalid 3rd or 4th argument of memkind_posix_memalign()");
     if (err == ENOMEM) PetscInfo(NULL, "Memkind: fail to request HBW memory %.0f, falling back to normal memory\n", (PetscLogDouble)mem);
-    PetscCheck(*result, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
+    PetscCheck(*result != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
     if (clear == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   }
 #else /* PetscDefined(HAVE_MEMKIND) */
@@ -46,7 +46,7 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
   if (clear == PETSC_TRUE) *result = calloc(1 + mem / sizeof(int), sizeof(int));
   else *result = malloc(mem);
 
-  PetscCheck(*result, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
+  PetscCheck(*result != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
   if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   #elif PetscDefined(HAVE_POSIX_MEMALIGN)
   int ret = posix_memalign(result, PETSC_MEMALIGN, mem);
@@ -63,7 +63,7 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
     } else {
       ptr = (int *)malloc(mem + 2 * PETSC_MEMALIGN);
     }
-    PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
+    PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
     shift          = (int)(((PETSC_UINTPTR_T)ptr) % PETSC_MEMALIGN);
     shift          = (2 * PETSC_MEMALIGN - shift) / sizeof(int);
     ptr[shift - 1] = shift + SHIFT_CLASSID;
@@ -78,7 +78,7 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
 
 PETSC_EXTERN PetscErrorCode PetscFreeAlign(void *ptr, int line, const char func[], const char file[])
 {
-  if (!ptr) return PETSC_SUCCESS;
+  if (ptr == NULL) return PETSC_SUCCESS;
 #if PetscDefined(HAVE_MEMKIND)
   memkind_free(0, ptr); /* specify the kind to 0 so that memkind will look up for the right type */
 #else                   /* PetscDefined(HAVE_MEMKIND) */
@@ -137,7 +137,7 @@ PETSC_EXTERN PetscErrorCode PetscReallocAlign(size_t mem, int line, const char f
       malloc space for two extra chunks and shift ptr 1 + enough to get it PetscScalar aligned
     */
     int *ptr = (int *)realloc(*result, mem + 2 * PETSC_MEMALIGN);
-    if (ptr) {
+    if (ptr != NULL) {
       int shift      = (int)(((PETSC_UINTPTR_T)ptr) % PETSC_MEMALIGN);
       shift          = (2 * PETSC_MEMALIGN - shift) / sizeof(int);
       ptr[shift - 1] = shift + SHIFT_CLASSID;
@@ -149,7 +149,7 @@ PETSC_EXTERN PetscErrorCode PetscReallocAlign(size_t mem, int line, const char f
   }
   #endif
 #endif
-  PetscCheck(*result, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
+  PetscCheck(*result != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
 #if PetscDefined(HAVE_POSIX_MEMALIGN)
   /* There are no standard guarantees that realloc() maintains the alignment of memalign(), so I think we have to
    * realloc and, if the alignment is wrong, malloc/copy/free. */
@@ -161,7 +161,7 @@ PETSC_EXTERN PetscErrorCode PetscReallocAlign(size_t mem, int line, const char f
       PetscCheck(err != EINVAL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memkind: invalid 3rd or 4th argument of memkind_posix_memalign()");
       if (err == ENOMEM) PetscInfo(NULL, "Memkind: fail to request HBW memory %.0f, falling back to normal memory\n", (PetscLogDouble)mem);
     }
-    PetscCheck(newResult, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
+    PetscCheck(newResult != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
   #else
     int ret = posix_memalign(&newResult, PETSC_MEMALIGN, mem);
     PetscCheck(ret == 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "posix_memalign() failed with error code %d, memory requested %.0f", ret, (PetscLogDouble)mem);
@@ -471,7 +471,7 @@ PetscErrorCode PetscFreeA(int n, int lineno, const char *function, const char *f
   va_end(Argp);
   if (petscmalloccoalesce == PETSC_TRUE) {
     for (i = 0; i < n; i++) { /* Find first nonempty allocation */
-      if (*ptr[i]) break;
+      if (*ptr[i] != NULL) break;
     }
     while (--n > i) *ptr[n] = NULL;
     PetscCall((*PetscTrFree)(*ptr[n], lineno, function, filename));

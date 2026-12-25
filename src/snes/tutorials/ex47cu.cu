@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetString(NULL, NULL, "-dm_vec_type", typeName, sizeof(typeName), &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscStrstr(typeName, "cuda", &tmp));
-    if (tmp) useCUDA = PETSC_TRUE;
+    if (tmp != nullptr) useCUDA = PETSC_TRUE;
   }
 
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 8, 1, 1, NULL, &da));

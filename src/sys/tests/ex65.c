@@ -34,13 +34,13 @@ static PetscErrorCode TestPetscFunctionListCreate(PetscViewer viewer, PetscFunct
   PetscCall(PetscFunctionListView(*fl, NULL));
   // remove it
   PetscCall(PetscFunctionListAdd(fl, foo_str, NULL));
-  PetscCheck(*fl, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Emptying PetscFunctionList has destroyed it!");
+  PetscCheck(*fl != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Emptying PetscFunctionList has destroyed it!");
   PetscCall(PetscFunctionListView(*fl, NULL));
   // should not do anything
   PetscCall(PetscFunctionListClear(*fl));
   PetscCall(PetscFunctionListView(*fl, viewer));
   PetscCall(PetscFunctionListDuplicate(*fl, fl_dup));
-  PetscCheck(*fl_dup, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Duplicating empty function list has not allocated a new one");
+  PetscCheck(*fl_dup != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Duplicating empty function list has not allocated a new one");
   // still empty
   PetscCall(PetscFunctionListView(*fl, viewer));
   // also empty

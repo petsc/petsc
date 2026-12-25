@@ -47,7 +47,7 @@ static PetscErrorCode MatMult_Nest(Mat A, Vec x, Vec y)
   for (PetscInt i = 0; i < bA->nr; i++) {
     PetscCall(VecZeroEntries(by[i]));
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       /* y[i] <- y[i] + A[i][j] * x[j] */
       PetscCall(MatMultAdd(bA->m[i][j], bx[j], by[i], by[i]));
     }
@@ -73,7 +73,7 @@ static PetscErrorCode MatMultAdd_Nest(Mat A, Vec x, Vec y, Vec z)
       PetscCall(VecRestoreSubVector(y, bA->isglobal.row[i], &by));
     }
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       /* y[i] <- y[i] + A[i][j] * x[j] */
       PetscCall(MatMultAdd(bA->m[i][j], bx[j], bz[i], bz[i]));
     }
@@ -106,7 +106,7 @@ static PetscErrorCode MatProductNumeric_Nest_Dense(Mat C)
   PetscCall(MatGetSize(B, NULL, &N));
   if (!N) PetscFunctionReturn(PETSC_SUCCESS);
   contents = (Nest_Dense *)C->product->data;
-  PetscCheck(contents, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(contents != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   bA = (Mat_Nest *)A->data;
   nr = bA->nr;
   nc = bA->nc;
@@ -120,7 +120,7 @@ static PetscErrorCode MatProductNumeric_Nest_Dense(Mat C)
     PetscCall(MatCreateDense(PetscObjectComm((PetscObject)A), contents->dm[i + 1] - contents->dm[i], PETSC_DECIDE, M, N, PetscSafePointerPlusOffset(carray, contents->dm[i]), &viewC));
     PetscCall(MatDenseSetLDA(viewC, ldc));
     for (PetscInt j = 0; j < nc; j++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       PetscCall(ISGetSize(bA->isglobal.col[j], &M));
       PetscCall(MatCreateDense(PetscObjectComm((PetscObject)A), contents->dn[j + 1] - contents->dn[j], PETSC_DECIDE, M, N, PetscSafePointerPlusOffset((PetscScalar *)barray, contents->dn[j]), &viewB));
       PetscCall(MatDenseSetLDA(viewB, ldb));
@@ -167,7 +167,7 @@ static PetscErrorCode MatProductSymbolic_Nest_Dense(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
+  PetscCheck(C->product->data == NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   A    = C->product->A;
   B    = C->product->B;
   fill = C->product->fill;
@@ -205,7 +205,7 @@ static PetscErrorCode MatProductSymbolic_Nest_Dense(Mat C)
     PetscCall(MatCreateDense(PetscObjectComm((PetscObject)A), contents->dn[j + 1] - contents->dn[j], PETSC_DECIDE, M, N, PetscSafePointerPlusOffset((PetscScalar *)barray, contents->dn[j]), &viewB));
     PetscCall(MatDenseSetLDA(viewB, ldb));
     for (PetscInt i = 0; i < nr; i++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       /* MatMatMultSymbolic may attach a specific container (depending on MatType of bA->m[i][j]) to workC[i][j] */
 
       PetscCall(MatProductCreate(bA->m[i][j], viewB, NULL, &contents->workC[i * nc + j]));
@@ -248,7 +248,7 @@ static PetscErrorCode MatMultTransposeKernel_Nest(Mat A, Vec x, Vec y, PetscBool
   for (PetscInt j = 0; j < bA->nc; j++) {
     PetscCall(VecZeroEntries(by[j]));
     for (PetscInt i = 0; i < bA->nr; i++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       if (herm == PETSC_TRUE) PetscCall(MatMultHermitianTransposeAdd(bA->m[i][j], bx[i], by[j], by[j])); /* y[j] <- y[j] + (A[i][j])^H * x[i] */
       else PetscCall(MatMultTransposeAdd(bA->m[i][j], bx[i], by[j], by[j]));                             /* y[j] <- y[j] + (A[i][j])^T * x[i] */
     }
@@ -289,7 +289,7 @@ static PetscErrorCode MatMultTransposeAddKernel_Nest(Mat A, Vec x, Vec y, Vec z,
       PetscCall(VecRestoreSubVector(y, bA->isglobal.col[j], &by));
     }
     for (PetscInt i = 0; i < bA->nr; i++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       if (herm == PETSC_TRUE) PetscCall(MatMultHermitianTransposeAdd(bA->m[i][j], bx[i], bz[j], bz[j])); /* z[j] <- y[j] + (A[i][j])^H * x[i] */
       else PetscCall(MatMultTransposeAdd(bA->m[i][j], bx[i], bz[j], bz[j]));                             /* z[j] <- y[j] + (A[i][j])^T * x[i] */
     }
@@ -346,7 +346,7 @@ static PetscErrorCode MatTranspose_Nest(Mat A, MatReuse reuse, Mat *B)
   bC = (Mat_Nest *)C->data;
   for (i = 0; i < nr; i++) {
     for (j = 0; j < nc; j++) {
-      if (bA->m[i][j]) {
+      if (bA->m[i][j] != NULL) {
         PetscCall(MatTranspose(bA->m[i][j], reuse, &bC->m[j][i]));
       } else {
         bC->m[j][i] = NULL;
@@ -367,7 +367,7 @@ static PetscErrorCode MatNestDestroyISList(PetscInt n, IS **list)
   IS *lst = *list;
 
   PetscFunctionBegin;
-  if (!lst) PetscFunctionReturn(PETSC_SUCCESS);
+  if (lst == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt i = 0; i < n; i++) PetscCall(ISDestroy(&lst[i]));
   PetscCall(PetscFree(lst));
   *list = NULL;
@@ -392,7 +392,7 @@ static PetscErrorCode MatReset_Nest(Mat A)
   PetscCall(PetscFree2(vs->left, vs->right));
 
   /* release the matrices and the place holders */
-  if (vs->m) {
+  if (vs->m != NULL) {
     for (PetscInt i = 0; i < vs->nr; i++) {
       for (PetscInt j = 0; j < vs->nc; j++) PetscCall(MatDestroy(&vs->m[i][j]));
     }
@@ -440,7 +440,7 @@ static PetscErrorCode MatAssemblyBegin_Nest(Mat A, MatAssemblyType type)
   for (PetscInt i = 0; i < vs->nr; i++) {
     for (PetscInt j = 0; j < vs->nc; j++) {
       PetscObjectState subnnzstate = 0;
-      if (vs->m[i][j]) {
+      if (vs->m[i][j] != NULL) {
         PetscCall(MatAssemblyBegin(vs->m[i][j], type));
         if (vs->splitassembly == PETSC_FALSE) {
           /* Note: split assembly will fail if the same block appears more than once (even indirectly through a nested
@@ -468,7 +468,7 @@ static PetscErrorCode MatAssemblyEnd_Nest(Mat A, MatAssemblyType type)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < vs->nr; i++) {
     for (PetscInt j = 0; j < vs->nc; j++) {
-      if (vs->m[i][j]) {
+      if (vs->m[i][j] != NULL) {
         if (vs->splitassembly == PETSC_TRUE) PetscCall(MatAssemblyEnd(vs->m[i][j], type));
       }
     }
@@ -483,8 +483,8 @@ static PetscErrorCode MatNestFindNonzeroSubMatRow(Mat A, PetscInt row, Mat *B)
 
   PetscFunctionBegin;
   sub = (row < vs->nc) ? vs->m[row][row] : (Mat)NULL; /* Prefer to find on the diagonal */
-  for (PetscInt j = 0; !sub && j < vs->nc; j++) sub = vs->m[row][j];
-  if (sub) PetscCall(MatSetUp(sub)); /* Ensure that the sizes are available */
+  for (PetscInt j = 0; sub == NULL && j < vs->nc; j++) sub = vs->m[row][j];
+  if (sub != NULL) PetscCall(MatSetUp(sub)); /* Ensure that the sizes are available */
   *B = sub;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -496,8 +496,8 @@ static PetscErrorCode MatNestFindNonzeroSubMatCol(Mat A, PetscInt col, Mat *B)
 
   PetscFunctionBegin;
   sub = (col < vs->nr) ? vs->m[col][col] : (Mat)NULL; /* Prefer to find on the diagonal */
-  for (PetscInt i = 0; !sub && i < vs->nr; i++) sub = vs->m[i][col];
-  if (sub) PetscCall(MatSetUp(sub)); /* Ensure that the sizes are available */
+  for (PetscInt i = 0; sub == NULL && i < vs->nr; i++) sub = vs->m[i][col];
+  if (sub != NULL) PetscCall(MatSetUp(sub)); /* Ensure that the sizes are available */
   *B = sub;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -511,31 +511,31 @@ static PetscErrorCode MatNestFindISRange(Mat A, PetscInt n, const IS list[], IS 
   PetscFunctionBegin;
   PetscAssertPointer(list, 3);
   PetscValidHeaderSpecific(is, IS_CLASSID, 4);
-  if (begin) {
+  if (begin != NULL) {
     PetscAssertPointer(begin, 5);
     *begin = -1;
   }
-  if (end) {
+  if (end != NULL) {
     PetscAssertPointer(end, 6);
     *end = -1;
   }
   for (i = 0; i < n; i++) {
-    if (!list[i]) continue;
+    if (list[i] == NULL) continue;
     PetscCall(ISEqualUnsorted(list[i], is, &flg));
     if (flg == PETSC_TRUE) {
-      if (begin) *begin = i;
-      if (end) *end = i + 1;
+      if (begin != NULL) *begin = i;
+      if (end != NULL) *end = i + 1;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
   PetscCall(ISGetSize(is, &size));
   for (i = 0; i < n - 1; i++) {
-    if (!list[i]) continue;
+    if (list[i] == NULL) continue;
     m = 0;
     PetscCall(ISConcatenate(PetscObjectComm((PetscObject)A), 2, list + i, &out));
     PetscCall(ISGetSize(out, &m));
     for (j = i + 2; j < n && m < size; j++) {
-      if (list[j]) {
+      if (list[j] != NULL) {
         concatenate[0] = out;
         concatenate[1] = list[j];
         PetscCall(ISConcatenate(PetscObjectComm((PetscObject)A), 2, concatenate, &out));
@@ -546,8 +546,8 @@ static PetscErrorCode MatNestFindISRange(Mat A, PetscInt n, const IS list[], IS 
     if (m == size) {
       PetscCall(ISEqualUnsorted(out, is, &flg));
       if (flg == PETSC_TRUE) {
-        if (begin) *begin = i;
-        if (end) *end = j;
+        if (begin != NULL) *begin = i;
+        if (end != NULL) *end = j;
         PetscCall(ISDestroy(&out));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -590,7 +590,7 @@ static PetscErrorCode MatNestGetBlock_Private(Mat A, PetscInt rbegin, PetscInt r
   *B = NULL;
   PetscCall(PetscSNPrintf(keyname, sizeof(keyname), "NestBlock_%" PetscInt_FMT "-%" PetscInt_FMT "x%" PetscInt_FMT "-%" PetscInt_FMT, rbegin, rend, cbegin, cend));
   PetscCall(PetscObjectQuery((PetscObject)A, keyname, (PetscObject *)B));
-  if (*B) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*B != NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscMalloc2(nr * nc, &a, nr * nc, &b));
   for (i = 0; i < nr; i++) {
@@ -604,12 +604,12 @@ static PetscErrorCode MatNestGetBlock_Private(Mat A, PetscInt rbegin, PetscInt r
       for (j = 0; j < nc; j++) {
         flg = PETSC_FALSE;
         for (k = 0; (k < nr && flg == PETSC_FALSE); k++) {
-          if (a[j + k * nc]) flg = PETSC_TRUE;
+          if (a[j + k * nc] != NULL) flg = PETSC_TRUE;
         }
         if (flg == PETSC_TRUE) {
           flg = PETSC_FALSE;
           for (l = 0; (l < nc && flg == PETSC_FALSE); l++) {
-            if (a[i * nc + l]) flg = PETSC_TRUE;
+            if (a[i * nc + l] != NULL) flg = PETSC_TRUE;
           }
         }
         if (flg == PETSC_FALSE) {
@@ -642,14 +642,14 @@ static PetscErrorCode MatNestFindSubMat(Mat A, IS isrow, IS iscol, PetscBool glo
   PetscCall(MatNestFindISRange(A, vs->nr, global == PETSC_TRUE ? vs->isglobal.row : vs->islocal.row, isrow, &rbegin, &rend));
   PetscCall(MatNestFindISRange(A, vs->nc, global == PETSC_TRUE ? vs->isglobal.col : vs->islocal.col, iscol, &cbegin, &cend));
   if (rend == rbegin + 1 && cend == cbegin + 1) {
-    if (!vs->m[rbegin][cbegin]) PetscCall(MatNestFillEmptyMat_Private(A, rbegin, cbegin, vs->m[rbegin] + cbegin));
+    if (vs->m[rbegin][cbegin] == NULL) PetscCall(MatNestFillEmptyMat_Private(A, rbegin, cbegin, vs->m[rbegin] + cbegin));
     *B = vs->m[rbegin][cbegin];
-    if (found) *found = PETSC_TRUE;
+    if (found != NULL) *found = PETSC_TRUE;
   } else if (rbegin != -1 && cbegin != -1) {
     PetscCheck(global == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "MATNEST local submatrix cannot select more than a single submatrix");
     PetscCall(MatNestGetBlock_Private(A, rbegin, rend, cbegin, cend, B));
-    if (found) *found = PETSC_TRUE;
-  } else if (found) *found = PETSC_FALSE;
+    if (found != NULL) *found = PETSC_TRUE;
+  } else if (found != NULL) *found = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -771,12 +771,12 @@ static PetscErrorCode MatCreateSubMatrix_Nest(Mat A, IS isrow, IS iscol, MatReus
   switch (reuse) {
   case MAT_INITIAL_MATRIX:
     PetscCall(PetscObjectReference((PetscObject)sub));
-    if (sub) PetscCall(PetscObjectStateIncrease((PetscObject)sub));
+    if (sub != NULL) PetscCall(PetscObjectStateIncrease((PetscObject)sub));
     *B = sub;
     break;
   case MAT_REUSE_MATRIX:
     PetscCheck(sub == *B, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Submatrix was not used before in this call");
-    if (sub) PetscCall(PetscObjectStateIncrease((PetscObject)sub));
+    if (sub != NULL) PetscCall(PetscObjectStateIncrease((PetscObject)sub));
     break;
   default:
     break;
@@ -803,7 +803,7 @@ static PetscErrorCode MatRestoreLocalSubMatrix_Nest(Mat A, IS isrow, IS iscol, M
   PetscFunctionBegin;
   PetscCall(MatNestFindSubMat(A, isrow, iscol, PETSC_FALSE, NULL, &sub));
   PetscCheck(*B == sub, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Local submatrix has not been gotten");
-  if (sub) {
+  if (sub != NULL) {
     PetscCheck(((PetscObject)sub)->refct > 1, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Local submatrix has had reference count decremented too many times");
     PetscCall(MatDestroy(B));
   }
@@ -818,7 +818,7 @@ static PetscErrorCode MatGetDiagonal_Nest(Mat A, Vec v)
   for (PetscInt i = 0; i < bA->nr; i++) {
     Vec bv;
     PetscCall(VecGetSubVector(v, bA->isglobal.row[i], &bv));
-    if (bA->m[i][i]) PetscCall(MatGetDiagonal(bA->m[i][i], bv));
+    if (bA->m[i][i] != NULL) PetscCall(MatGetDiagonal(bA->m[i][i], bv));
     else PetscCall(VecSet(bv, 0.0));
     PetscCall(VecRestoreSubVector(v, bA->isglobal.row[i], &bv));
   }
@@ -832,18 +832,18 @@ static PetscErrorCode MatDiagonalScale_Nest(Mat A, Vec l, Vec r)
 
   PetscFunctionBegin;
   PetscCall(PetscCalloc1(bA->nc, &br));
-  if (r) {
+  if (r != NULL) {
     for (PetscInt j = 0; j < bA->nc; j++) PetscCall(VecGetSubVector(r, bA->isglobal.col[j], &br[j]));
   }
   bl = NULL;
   for (PetscInt i = 0; i < bA->nr; i++) {
-    if (l) PetscCall(VecGetSubVector(l, bA->isglobal.row[i], &bl));
+    if (l != NULL) PetscCall(VecGetSubVector(l, bA->isglobal.row[i], &bl));
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (bA->m[i][j]) PetscCall(MatDiagonalScale(bA->m[i][j], bl, br[j]));
+      if (bA->m[i][j] != NULL) PetscCall(MatDiagonalScale(bA->m[i][j], bl, br[j]));
     }
-    if (l) PetscCall(VecRestoreSubVector(l, bA->isglobal.row[i], &bl));
+    if (l != NULL) PetscCall(VecRestoreSubVector(l, bA->isglobal.row[i], &bl));
   }
-  if (r) {
+  if (r != NULL) {
     for (PetscInt j = 0; j < bA->nc; j++) PetscCall(VecRestoreSubVector(r, bA->isglobal.col[j], &br[j]));
   }
   PetscCall(PetscFree(br));
@@ -857,7 +857,7 @@ static PetscErrorCode MatScale_Nest(Mat A, PetscScalar a)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < bA->nr; i++) {
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (bA->m[i][j]) PetscCall(MatScale(bA->m[i][j], a));
+      if (bA->m[i][j] != NULL) PetscCall(MatScale(bA->m[i][j], a));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -871,7 +871,7 @@ static PetscErrorCode MatShift_Nest(Mat A, PetscScalar a)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < bA->nr; i++) {
     PetscObjectState subnnzstate = 0;
-    PetscCheck(bA->m[i][i], PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for shifting an empty diagonal block, insert a matrix in block (%" PetscInt_FMT ",%" PetscInt_FMT ")", i, i);
+    PetscCheck(bA->m[i][i] != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for shifting an empty diagonal block, insert a matrix in block (%" PetscInt_FMT ",%" PetscInt_FMT ")", i, i);
     PetscCall(MatShift(bA->m[i][i], a));
     PetscCall(MatGetNonzeroState(bA->m[i][i], &subnnzstate));
     nnzstate                     = (PetscBool)(nnzstate == PETSC_TRUE || bA->nnzstate[i * bA->nc + i] != subnnzstate);
@@ -891,7 +891,7 @@ static PetscErrorCode MatDiagonalSet_Nest(Mat A, Vec D, InsertMode is)
     PetscObjectState subnnzstate = 0;
     Vec              bv;
     PetscCall(VecGetSubVector(D, bA->isglobal.row[i], &bv));
-    if (bA->m[i][i]) {
+    if (bA->m[i][i] != NULL) {
       PetscCall(MatDiagonalSet(bA->m[i][i], bv, is));
       PetscCall(MatGetNonzeroState(bA->m[i][i], &subnnzstate));
     }
@@ -910,7 +910,7 @@ static PetscErrorCode MatSetRandom_Nest(Mat A, PetscRandom rctx)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < bA->nr; i++) {
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (bA->m[i][j]) PetscCall(MatSetRandom(bA->m[i][j], rctx));
+      if (bA->m[i][j] != NULL) PetscCall(MatSetRandom(bA->m[i][j], rctx));
     }
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -927,13 +927,13 @@ static PetscErrorCode MatCreateVecs_Nest(Mat A, Vec *right, Vec *left)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
-  if (right) {
+  if (right != NULL) {
     /* allocate R */
     PetscCall(PetscMalloc1(bA->nc, &R));
     /* Create the right vectors */
     for (j = 0; j < bA->nc; j++) {
       for (i = 0; i < bA->nr; i++) {
-        if (bA->m[i][j]) {
+        if (bA->m[i][j] != NULL) {
           PetscCall(MatCreateVecs(bA->m[i][j], &R[j], NULL));
           break;
         }
@@ -946,13 +946,13 @@ static PetscErrorCode MatCreateVecs_Nest(Mat A, Vec *right, Vec *left)
     PetscCall(PetscFree(R));
   }
 
-  if (left) {
+  if (left != NULL) {
     /* allocate L */
     PetscCall(PetscMalloc1(bA->nr, &L));
     /* Create the left vectors */
     for (i = 0; i < bA->nr; i++) {
       for (j = 0; j < bA->nc; j++) {
-        if (bA->m[i][j]) {
+        if (bA->m[i][j] != NULL) {
           PetscCall(MatCreateVecs(bA->m[i][j], NULL, &L[i]));
           break;
         }
@@ -997,14 +997,14 @@ static PetscErrorCode MatView_Nest(Mat A, PetscViewer viewer)
         PetscInt  NR, NC;
         PetscBool isNest = PETSC_FALSE;
 
-        if (!bA->m[i][j]) {
+        if (bA->m[i][j] == NULL) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ",%" PetscInt_FMT ") : NULL\n", i, j));
           continue;
         }
         PetscCall(MatGetSize(bA->m[i][j], &NR, &NC));
         PetscCall(MatGetType(bA->m[i][j], &type));
-        if (((PetscObject)bA->m[i][j])->name) PetscCall(PetscSNPrintf(name, sizeof(name), "name=\"%s\", ", ((PetscObject)bA->m[i][j])->name));
-        if (((PetscObject)bA->m[i][j])->prefix) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "prefix=\"%s\", ", ((PetscObject)bA->m[i][j])->prefix));
+        if (((PetscObject)bA->m[i][j])->name != NULL) PetscCall(PetscSNPrintf(name, sizeof(name), "name=\"%s\", ", ((PetscObject)bA->m[i][j])->name));
+        if (((PetscObject)bA->m[i][j])->prefix != NULL) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "prefix=\"%s\", ", ((PetscObject)bA->m[i][j])->prefix));
         PetscCall(PetscObjectTypeCompare((PetscObject)bA->m[i][j], MATNEST, &isNest));
 
         PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ",%" PetscInt_FMT ") : %s%stype=%s, rows=%" PetscInt_FMT ", cols=%" PetscInt_FMT "\n", i, j, name, prefix, type, NR, NC));
@@ -1028,7 +1028,7 @@ static PetscErrorCode MatZeroEntries_Nest(Mat A)
   PetscFunctionBegin;
   for (PetscInt i = 0; i < bA->nr; i++) {
     for (PetscInt j = 0; j < bA->nc; j++) {
-      if (!bA->m[i][j]) continue;
+      if (bA->m[i][j] == NULL) continue;
       PetscCall(MatZeroEntries(bA->m[i][j]));
     }
   }
@@ -1046,19 +1046,19 @@ static PetscErrorCode MatCopy_Nest(Mat A, Mat B, MatStructure str)
   for (i = 0; i < nr; i++) {
     for (j = 0; j < nc; j++) {
       PetscObjectState subnnzstate = 0;
-      if (bA->m[i][j] && bB->m[i][j]) {
+      if (bA->m[i][j] != NULL && bB->m[i][j] != NULL) {
         PetscCall(MatCopy(bA->m[i][j], bB->m[i][j], str));
         PetscCall(MatGetNonzeroState(bB->m[i][j], &subnnzstate));
         nnzstate                 = (PetscBool)(nnzstate == PETSC_TRUE || bB->nnzstate[i * nc + j] != subnnzstate);
         bB->nnzstate[i * nc + j] = subnnzstate;
-      } else if (bA->m[i][j]) { // bB->m[i][j] is NULL
+      } else if (bA->m[i][j] != NULL) { // bB->m[i][j] is NULL
         Mat M;
 
         PetscCheck(str == DIFFERENT_NONZERO_PATTERN || str == UNKNOWN_NONZERO_PATTERN, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Matrix block does not exist at %" PetscInt_FMT ",%" PetscInt_FMT ". Use DIFFERENT_NONZERO_PATTERN or UNKNOWN_NONZERO_PATTERN", i, j);
         PetscCall(MatDuplicate(bA->m[i][j], MAT_COPY_VALUES, &M));
         PetscCall(MatNestSetSubMat(B, i, j, M));
         PetscCall(MatDestroy(&M));
-      } else if (bB->m[i][j]) { // bA->m[i][j] is NULL
+      } else if (bB->m[i][j] != NULL) { // bA->m[i][j] is NULL
         PetscCheck(str == DIFFERENT_NONZERO_PATTERN || str == SUBSET_NONZERO_PATTERN || str == UNKNOWN_NONZERO_PATTERN, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Matrix block does not exist at %" PetscInt_FMT ",%" PetscInt_FMT ". Use DIFFERENT_NONZERO_PATTERN, SUBSET_NONZERO_PATTERN or UNKNOWN_NONZERO_PATTERN", i, j);
         PetscCall(MatNestSetSubMat(B, i, j, NULL));
       }
@@ -1079,9 +1079,9 @@ static PetscErrorCode MatAXPY_Nest(Mat Y, PetscScalar a, Mat X, MatStructure str
   for (i = 0; i < nr; i++) {
     for (j = 0; j < nc; j++) {
       PetscObjectState subnnzstate = 0;
-      if (bY->m[i][j] && bX->m[i][j]) {
+      if (bY->m[i][j] != NULL && bX->m[i][j] != NULL) {
         PetscCall(MatAXPY(bY->m[i][j], a, bX->m[i][j], str));
-      } else if (bX->m[i][j]) {
+      } else if (bX->m[i][j] != NULL) {
         Mat M;
 
         PetscCheck(str == DIFFERENT_NONZERO_PATTERN || str == UNKNOWN_NONZERO_PATTERN, PetscObjectComm((PetscObject)Y), PETSC_ERR_ARG_INCOMP, "Matrix block does not exist at %" PetscInt_FMT ",%" PetscInt_FMT ". Use DIFFERENT_NONZERO_PATTERN or UNKNOWN_NONZERO_PATTERN", i, j);
@@ -1090,7 +1090,7 @@ static PetscErrorCode MatAXPY_Nest(Mat Y, PetscScalar a, Mat X, MatStructure str
         PetscCall(MatNestSetSubMat(Y, i, j, M));
         PetscCall(MatDestroy(&M));
       }
-      if (bY->m[i][j]) PetscCall(MatGetNonzeroState(bY->m[i][j], &subnnzstate));
+      if (bY->m[i][j] != NULL) PetscCall(MatGetNonzeroState(bY->m[i][j], &subnnzstate));
       nnzstate                 = (PetscBool)(nnzstate == PETSC_TRUE || bY->nnzstate[i * nc + j] != subnnzstate);
       bY->nnzstate[i * nc + j] = subnnzstate;
     }
@@ -1109,7 +1109,7 @@ static PetscErrorCode MatDuplicate_Nest(Mat A, MatDuplicateOption op, Mat *B)
   PetscCall(PetscMalloc1(nr * nc, &b));
   for (i = 0; i < nr; i++) {
     for (j = 0; j < nc; j++) {
-      if (bA->m[i][j]) PetscCall(MatDuplicate(bA->m[i][j], op, &b[i * nc + j]));
+      if (bA->m[i][j] != NULL) PetscCall(MatDuplicate(bA->m[i][j], op, &b[i * nc + j]));
       else b[i * nc + j] = NULL;
     }
   }
@@ -1172,7 +1172,7 @@ static PetscErrorCode MatNestSetSubMat_Nest(Mat A, PetscInt idxm, PetscInt jdxm,
   PetscFunctionBegin;
   PetscCheck(idxm < bA->nr, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, idxm, bA->nr - 1);
   PetscCheck(jdxm < bA->nc, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_OUTOFRANGE, "Col too large: row %" PetscInt_FMT " max %" PetscInt_FMT, jdxm, bA->nc - 1);
-  if (mat) {
+  if (mat != NULL) {
     PetscCall(MatGetLocalSize(mat, &m, &n));
     PetscCall(MatGetSize(mat, &M, &N));
     PetscCall(ISGetLocalSize(bA->isglobal.row[idxm], &mi));
@@ -1190,7 +1190,7 @@ static PetscErrorCode MatNestSetSubMat_Nest(Mat A, PetscInt idxm, PetscInt jdxm,
   PetscCall(MatDestroy(&bA->m[idxm][jdxm]));
   bA->m[idxm][jdxm] = mat;
   PetscCall(PetscObjectStateIncrease((PetscObject)A));
-  if (mat) PetscCall(MatGetNonzeroState(mat, &bA->nnzstate[idxm * bA->nc + jdxm]));
+  if (mat != NULL) PetscCall(MatGetNonzeroState(mat, &bA->nnzstate[idxm * bA->nc + jdxm]));
   else bA->nnzstate[idxm * bA->nc + jdxm] = 0;
   A->nonzerostate++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1223,7 +1223,7 @@ PetscErrorCode MatNestSetSubMat(Mat A, PetscInt idxm, PetscInt jdxm, Mat sub)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveInt(A, idxm, 2);
   PetscValidLogicalCollectiveInt(A, jdxm, 3);
-  if (sub) PetscValidHeaderSpecific(sub, MAT_CLASSID, 4);
+  if (sub != NULL) PetscValidHeaderSpecific(sub, MAT_CLASSID, 4);
   PetscTryMethod(A, "MatNestSetSubMat_C", (Mat, PetscInt, PetscInt, Mat), (A, idxm, jdxm, sub));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1233,9 +1233,9 @@ static PetscErrorCode MatNestGetSubMats_Nest(Mat A, PetscInt *M, PetscInt *N, Ma
   Mat_Nest *bA = (Mat_Nest *)A->data;
 
   PetscFunctionBegin;
-  if (M) *M = bA->nr;
-  if (N) *N = bA->nc;
-  if (mat) *mat = bA->m;
+  if (M != NULL) *M = bA->nr;
+  if (N != NULL) *N = bA->nc;
+  if (mat != NULL) *mat = bA->m;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1278,8 +1278,8 @@ static PetscErrorCode MatNestGetSize_Nest(Mat A, PetscInt *M, PetscInt *N)
   Mat_Nest *bA = (Mat_Nest *)A->data;
 
   PetscFunctionBegin;
-  if (M) *M = bA->nr;
-  if (N) *N = bA->nc;
+  if (M != NULL) *M = bA->nr;
+  if (N != NULL) *N = bA->nc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1316,10 +1316,10 @@ static PetscErrorCode MatNestGetISs_Nest(Mat A, IS rows[], IS cols[])
   Mat_Nest *vs = (Mat_Nest *)A->data;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != NULL) {
     for (PetscInt i = 0; i < vs->nr; i++) rows[i] = vs->isglobal.row[i];
   }
-  if (cols) {
+  if (cols != NULL) {
     for (PetscInt i = 0; i < vs->nc; i++) cols[i] = vs->isglobal.col[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1358,10 +1358,10 @@ static PetscErrorCode MatNestGetLocalISs_Nest(Mat A, IS rows[], IS cols[])
   Mat_Nest *vs = (Mat_Nest *)A->data;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != NULL) {
     for (PetscInt i = 0; i < vs->nr; i++) rows[i] = vs->islocal.row[i];
   }
-  if (cols) {
+  if (cols != NULL) {
     for (PetscInt i = 0; i < vs->nc; i++) cols[i] = vs->islocal.col[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1447,7 +1447,7 @@ static PetscErrorCode MatNestSetSubMats_Nest(Mat A, PetscInt nr, const IS is_row
   for (i = 0; i < nr; i++) {
     s->m[i] = s->m[0] + i * nc;
     for (j = 0; j < nc; j++) {
-      s->m[i][j] = a ? a[i * nc + j] : NULL;
+      s->m[i][j] = a != NULL ? a[i * nc + j] : NULL;
       PetscCall(PetscObjectReference((PetscObject)s->m[i][j]));
     }
   }
@@ -1458,8 +1458,8 @@ static PetscErrorCode MatNestSetSubMats_Nest(Mat A, PetscInt nr, const IS is_row
     vtype = NULL;
     for (i = 0; i < nr; i++) {
       for (j = 0; j < nc; j++) {
-        if (s->m[i][j]) {
-          if (!vtype) { /* first visited block */
+        if (s->m[i][j] != NULL) {
+          if (vtype == NULL) { /* first visited block */
             PetscCall(MatGetVecType(s->m[i][j], &vtype));
             sametype = PETSC_TRUE;
           } else if (sametype == PETSC_TRUE) {
@@ -1484,7 +1484,7 @@ static PetscErrorCode MatNestSetSubMats_Nest(Mat A, PetscInt nr, const IS is_row
   PetscCall(PetscCalloc1(nr * nc, &s->nnzstate));
   for (i = 0; i < nr; i++) {
     for (j = 0; j < nc; j++) {
-      if (s->m[i][j]) PetscCall(MatGetNonzeroState(s->m[i][j], &s->nnzstate[i * nc + j]));
+      if (s->m[i][j] != NULL) PetscCall(MatGetNonzeroState(s->m[i][j], &s->nnzstate[i * nc + j]));
     }
   }
 
@@ -1551,13 +1551,13 @@ PetscErrorCode MatNestSetSubMats(Mat A, PetscInt nr, const IS is_row[], PetscInt
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveInt(A, nr, 2);
   PetscCheck(nr >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_OUTOFRANGE, "Number of rows cannot be negative");
-  if (nr && is_row) {
+  if (nr && is_row != NULL) {
     PetscAssertPointer(is_row, 3);
     for (PetscInt i = 0; i < nr; i++) PetscValidHeaderSpecific(is_row[i], IS_CLASSID, 3);
   }
   PetscValidLogicalCollectiveInt(A, nc, 4);
   PetscCheck(nc >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_OUTOFRANGE, "Number of columns cannot be negative");
-  if (nc && is_col) {
+  if (nc && is_col != NULL) {
     PetscAssertPointer(is_col, 5);
     for (PetscInt i = 0; i < nc; i++) PetscValidHeaderSpecific(is_col[i], IS_CLASSID, 5);
   }
@@ -1573,7 +1573,7 @@ static PetscErrorCode MatNestCreateAggregateL2G_Private(Mat A, PetscInt n, const
   PetscFunctionBegin;
   *ltog = NULL;
   for (i = 0, m = 0, flg = PETSC_FALSE; i < n; i++) {
-    if (islocal[i]) {
+    if (islocal[i] != NULL) {
       PetscCall(ISGetLocalSize(islocal[i], &mi));
       flg = PETSC_TRUE; /* We found a non-trivial entry */
     } else {
@@ -1596,7 +1596,7 @@ static PetscErrorCode MatNestCreateAggregateL2G_Private(Mat A, PetscInt n, const
     } else {
       PetscCall(MatNestFindNonzeroSubMatCol(A, i, &sub));
     }
-    if (sub) {
+    if (sub != NULL) {
       if (colflg == PETSC_FALSE) PetscCall(MatGetLocalToGlobalMapping(sub, &smap, NULL));
       else PetscCall(MatGetLocalToGlobalMapping(sub, NULL, &smap));
     }
@@ -1605,12 +1605,12 @@ static PetscErrorCode MatNestCreateAggregateL2G_Private(Mat A, PetscInt n, const
        In many/most cases, we only want MatGetLocalSubMatrix() to work, in which case we only need to know the size of the local spaces.
     */
     PetscCall(ISGetIndices(isglobal[i], &ix2));
-    if (islocal[i]) {
+    if (islocal[i] != NULL) {
       PetscInt *ilocal, *iremote;
       PetscInt  mil, nleaves;
 
       PetscCall(ISGetLocalSize(islocal[i], &mi));
-      PetscCheck(smap, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing local to global map");
+      PetscCheck(smap != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing local to global map");
       for (j = 0; j < mi; j++) ix[m + j] = j;
       PetscCall(ISLocalToGlobalMappingApply(smap, mi, ix + m, ix + m));
 
@@ -1673,7 +1673,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(nr, &vs->isglobal.row));
   PetscCall(PetscMalloc1(nc, &vs->isglobal.col));
-  if (is_row) { /* valid IS is passed in */
+  if (is_row != NULL) { /* valid IS is passed in */
     /* refs on is[] are incremented */
     for (i = 0; i < vs->nr; i++) {
       PetscCall(PetscObjectReference((PetscObject)is_row[i]));
@@ -1683,7 +1683,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     nsum = 0;
     for (i = 0; i < vs->nr; i++) { /* Add up the local sizes to compute the aggregate offset */
       PetscCall(MatNestFindNonzeroSubMatRow(A, i, &sub));
-      PetscCheck(sub, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No nonzero submatrix in row %" PetscInt_FMT, i);
+      PetscCheck(sub != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No nonzero submatrix in row %" PetscInt_FMT, i);
       PetscCall(MatGetLocalSize(sub, &n, NULL));
       PetscCheck(n >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Sizes have not yet been set for submatrix");
       nsum += n;
@@ -1700,7 +1700,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     }
   }
 
-  if (is_col) { /* valid IS is passed in */
+  if (is_col != NULL) { /* valid IS is passed in */
     /* refs on is[] are incremented */
     for (j = 0; j < vs->nc; j++) {
       PetscCall(PetscObjectReference((PetscObject)is_col[j]));
@@ -1711,7 +1711,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     nsum   = 0;
     for (j = 0; j < vs->nc; j++) {
       PetscCall(MatNestFindNonzeroSubMatCol(A, j, &sub));
-      PetscCheck(sub, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No nonzero submatrix in column %" PetscInt_FMT, i);
+      PetscCheck(sub != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No nonzero submatrix in column %" PetscInt_FMT, i);
       PetscCall(MatGetLocalSize(sub, NULL, &n));
       PetscCheck(n >= 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Sizes have not yet been set for submatrix");
       nsum += n;
@@ -1736,8 +1736,8 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     ISLocalToGlobalMapping rmap = NULL;
     PetscInt               nlocal, bs;
     PetscCall(MatNestFindNonzeroSubMatRow(A, i, &sub));
-    if (sub) PetscCall(MatGetLocalToGlobalMapping(sub, &rmap, NULL));
-    if (rmap) {
+    if (sub != NULL) PetscCall(MatGetLocalToGlobalMapping(sub, &rmap, NULL));
+    if (rmap != NULL) {
       PetscCall(MatGetBlockSizes(sub, &bs, NULL));
       PetscCall(ISLocalToGlobalMappingGetSize(rmap, &nlocal));
       PetscCall(ISCreateStride(PETSC_COMM_SELF, nlocal, offset, 1, &isloc));
@@ -1754,8 +1754,8 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     ISLocalToGlobalMapping cmap = NULL;
     PetscInt               nlocal, bs;
     PetscCall(MatNestFindNonzeroSubMatCol(A, i, &sub));
-    if (sub) PetscCall(MatGetLocalToGlobalMapping(sub, NULL, &cmap));
-    if (cmap) {
+    if (sub != NULL) PetscCall(MatGetLocalToGlobalMapping(sub, NULL, &cmap));
+    if (cmap != NULL) {
       PetscCall(MatGetBlockSizes(sub, NULL, &bs));
       PetscCall(ISLocalToGlobalMappingGetSize(cmap, &nlocal));
       PetscCall(ISCreateStride(PETSC_COMM_SELF, nlocal, offset, 1, &isloc));
@@ -1773,7 +1773,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
     ISLocalToGlobalMapping rmap, cmap;
     PetscCall(MatNestCreateAggregateL2G_Private(A, vs->nr, vs->islocal.row, vs->isglobal.row, PETSC_FALSE, &rmap));
     PetscCall(MatNestCreateAggregateL2G_Private(A, vs->nc, vs->islocal.col, vs->isglobal.col, PETSC_TRUE, &cmap));
-    if (rmap && cmap) PetscCall(MatSetLocalToGlobalMapping(A, rmap, cmap));
+    if (rmap != NULL && cmap != NULL) PetscCall(MatSetLocalToGlobalMapping(A, rmap, cmap));
     PetscCall(ISLocalToGlobalMappingDestroy(&rmap));
     PetscCall(ISLocalToGlobalMappingDestroy(&cmap));
   }
@@ -1783,7 +1783,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
       for (j = 0; j < vs->nc; j++) {
         PetscInt m, n, M, N, mi, ni, Mi, Ni;
         Mat      B = vs->m[i][j];
-        if (!B) continue;
+        if (B == NULL) continue;
         PetscCall(MatGetSize(B, &M, &N));
         PetscCall(MatGetLocalSize(B, &m, &n));
         PetscCall(ISGetSize(vs->isglobal.row[i], &Mi));
@@ -1799,7 +1799,7 @@ static PetscErrorCode MatSetUp_NestIS_Private(Mat A, PetscInt nr, const IS is_ro
   /* Set A->assembled if all non-null blocks are currently assembled */
   for (i = 0; i < vs->nr; i++) {
     for (j = 0; j < vs->nc; j++) {
-      if (vs->m[i][j] && vs->m[i][j]->assembled == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+      if (vs->m[i][j] != NULL && vs->m[i][j]->assembled == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
   A->assembled = PETSC_TRUE;
@@ -1874,7 +1874,7 @@ static PetscErrorCode MatConvert_Nest_SeqAIJ_fast(Mat A, MatType newtype, MatReu
   for (i = 0; i < nest->nr; ++i) {
     for (j = 0; j < nest->nc; ++j) {
       Mat B = nest->m[i][j];
-      if (B) {
+      if (B != NULL) {
         PetscScalar *naa;
         PetscInt    *nii, *njj, nnr;
         PetscBool    istrans;
@@ -1923,7 +1923,7 @@ static PetscErrorCode MatConvert_Nest_SeqAIJ_fast(Mat A, MatType newtype, MatReu
     PetscCall(ISStrideGetInfo(nest->isglobal.row[i], &rst, NULL));
     PetscCall(ISGetLocalSize(nest->isglobal.row[i], &ncr));
     for (j = 0; j < nest->nc; ++j) {
-      if (aii[i * nest->nc + j]) {
+      if (aii[i * nest->nc + j] != NULL) {
         PetscInt *nii = aii[i * nest->nc + j];
 
         for (PetscInt ir = rst; ir < ncr + rst; ++ir) {
@@ -1943,13 +1943,13 @@ static PetscErrorCode MatConvert_Nest_SeqAIJ_fast(Mat A, MatType newtype, MatReu
     PetscCall(ISStrideGetInfo(nest->isglobal.row[i], &rst, NULL));
     PetscCall(ISGetLocalSize(nest->isglobal.row[i], &ncr));
     for (j = 0; j < nest->nc; ++j) {
-      if (aii[i * nest->nc + j]) {
+      if (aii[i * nest->nc + j] != NULL) {
         PetscScalar *nvv = avv[i * nest->nc + j], vscale = 1.0, vshift = 0.0;
         PetscInt    *nii = aii[i * nest->nc + j];
         PetscInt    *njj = ajj[i * nest->nc + j];
         PetscInt     cst;
 
-        if (trans[i * nest->nc + j]) {
+        if (trans[i * nest->nc + j] != NULL) {
           vscale = ((Mat_Shell *)nest->m[i][j]->data)->vscale;
           vshift = ((Mat_Shell *)nest->m[i][j]->data)->vshift;
         }
@@ -1976,10 +1976,10 @@ static PetscErrorCode MatConvert_Nest_SeqAIJ_fast(Mat A, MatType newtype, MatReu
   for (i = 0; i < nest->nr; ++i) {
     for (j = 0; j < nest->nc; ++j) {
       Mat B = nest->m[i][j];
-      if (B) {
+      if (B != NULL) {
         PetscInt nnr = 0, k = i * nest->nc + j;
 
-        B = (trans[k] ? trans[k] : B);
+        B = (trans[k] != NULL ? trans[k] : B);
         PetscCall(MatRestoreRowIJ(B, 0, PETSC_FALSE, PETSC_FALSE, &nnr, (const PetscInt **)&aii[k], (const PetscInt **)&ajj[k], &done));
         PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_PLIB, "MatRestoreRowIJ");
         PetscCall(MatSeqAIJRestoreArray(B, &avv[k]));
@@ -2028,7 +2028,7 @@ PETSC_INTERN PetscErrorCode MatAXPY_Dense_Nest(Mat Y, PetscScalar a, Mat X)
       Mat             B = nest->m[i][j], D = NULL;
       PetscInt        bm, br;
       const PetscInt *bmindices;
-      if (!B) continue;
+      if (B == NULL) continue;
       PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &flg, MATTRANSPOSEVIRTUAL, MATHERMITIANTRANSPOSEVIRTUAL, ""));
       if (flg == PETSC_TRUE) {
         PetscTryMethod(B, "MatTransposeGetMat_C", (Mat, Mat *), (B, &D));
@@ -2038,7 +2038,7 @@ PETSC_INTERN PetscErrorCode MatAXPY_Dense_Nest(Mat Y, PetscScalar a, Mat X)
       }
       PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &flg, MATSEQSBAIJ, MATMPISBAIJ, ""));
       if (flg == PETSC_TRUE) {
-        if (D) PetscCall(MatConvert(D, MATBAIJ, MAT_INPLACE_MATRIX, &D));
+        if (D != NULL) PetscCall(MatConvert(D, MATBAIJ, MAT_INPLACE_MATRIX, &D));
         else PetscCall(MatConvert(B, MATBAIJ, MAT_INITIAL_MATRIX, &D));
         B = D;
       }
@@ -2097,7 +2097,7 @@ static PetscErrorCode MatConvert_Nest_AIJ(Mat A, MatType newtype, MatReuse reuse
     for (i = 0; i < nest->nr && fast == PETSC_TRUE; ++i) {
       for (j = 0; j < nest->nc && fast == PETSC_TRUE; ++j) {
         Mat B = nest->m[i][j];
-        if (B) {
+        if (B != NULL) {
           PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQAIJ, &fast));
           if (fast == PETSC_FALSE) {
             PetscBool istrans;
@@ -2118,7 +2118,8 @@ static PetscErrorCode MatConvert_Nest_AIJ(Mat A, MatType newtype, MatReuse reuse
               }
             }
             if (fast == PETSC_TRUE)
-              fast = (PetscBool)(!((Mat_Shell *)B->data)->zrows && !((Mat_Shell *)B->data)->zcols && !((Mat_Shell *)B->data)->axpy && !((Mat_Shell *)B->data)->left && !((Mat_Shell *)B->data)->right && !((Mat_Shell *)B->data)->dshift);
+              fast = (PetscBool)(((Mat_Shell *)B->data)->zrows == NULL && ((Mat_Shell *)B->data)->zcols == NULL && ((Mat_Shell *)B->data)->axpy == NULL && ((Mat_Shell *)B->data)->left == NULL && ((Mat_Shell *)B->data)->right == NULL &&
+                                 ((Mat_Shell *)B->data)->dshift == NULL);
           }
         }
       }
@@ -2188,7 +2189,7 @@ static PetscErrorCode MatConvert_Nest_AIJ(Mat A, MatType newtype, MatReuse reuse
       Mat             B = nest->m[i][j], D = NULL;
       PetscInt        bm, *sub_dnnz, *sub_onnz, br;
       const PetscInt *bmindices;
-      if (!B) continue;
+      if (B == NULL) continue;
       PetscCall(ISGetLocalSize(nest->isglobal.row[i], &bm));
       PetscCall(ISGetIndices(nest->isglobal.row[i], &bmindices));
       PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)A), &bmsf));
@@ -2208,7 +2209,7 @@ static PetscErrorCode MatConvert_Nest_AIJ(Mat A, MatType newtype, MatReuse reuse
       }
       PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &flg, MATSEQSBAIJ, MATMPISBAIJ, ""));
       if (flg == PETSC_TRUE) {
-        if (D) PetscCall(MatConvert(D, MATBAIJ, MAT_INPLACE_MATRIX, &D));
+        if (D != NULL) PetscCall(MatConvert(D, MATBAIJ, MAT_INPLACE_MATRIX, &D));
         else PetscCall(MatConvert(B, MATBAIJ, MAT_INITIAL_MATRIX, &D));
         B = D;
       }
@@ -2303,13 +2304,13 @@ static PetscErrorCode MatHasOperation_Nest(Mat mat, MatOperation op, PetscBool *
     else opAdd = MATOP_MULT_HERMITIAN_TRANS_ADD;
     for (PetscInt j = 0; j < bA->nc && flg == PETSC_TRUE; j++) {
       for (PetscInt i = 0; i < bA->nr; i++) {
-        if (!bA->m[i][j]) continue;
+        if (bA->m[i][j] == NULL) continue;
         PetscCall(MatHasOperation(bA->m[i][j], opAdd, &flg));
         if (flg == PETSC_FALSE) break;
       }
     }
   }
-  if (flg == PETSC_TRUE && ((void **)mat->ops)[op]) *has = PETSC_TRUE;
+  if (flg == PETSC_TRUE && ((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

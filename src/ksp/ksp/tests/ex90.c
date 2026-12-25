@@ -130,7 +130,7 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
   PetscCall(MatGetLocalSize(A, &m, NULL));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, n, nrhs, NULL, &B));
   PetscCall(MatSetRandom(B, NULL));
-  if (nsp) { /* project the null space out of each right-hand side so that the singular systems are consistent */
+  if (nsp != NULL) { /* project the null space out of each right-hand side so that the singular systems are consistent */
     for (i = 0; i < nrhs; i++) {
       PetscCall(MatDenseGetColumnVec(B, i, &cb));
       PetscCall(MatNullSpaceRemove(nsp, cb));
@@ -202,7 +202,7 @@ int main(int argc, char **args)
   PetscCall(CreateOperator(n, nullspace, transpose, &A, &nsp));
   /* a failed preconditioner flags the block of solutions with infinities, and removing a null space from such a block turns them into NaN in complex arithmetic, so leaving the null space off the
      operator lets the failure path be exercised on a singular operator, the local MatNullSpace is still used to make the right-hand sides consistent */
-  if (nsp && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL));
+  if (nsp != NULL && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL));
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
@@ -238,7 +238,7 @@ int main(int argc, char **args)
     PetscCall(MatNullSpaceDestroy(&nsp));
     PetscCall(MatDestroy(&A));
     PetscCall(CreateOperator(resize_uneven == PETSC_TRUE ? n + 1 : 2 * n, nullspace, transpose, &A, &nsp));
-    if (nsp && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL)); /* the second operator is built the same way, so it follows the same choice */
+    if (nsp != NULL && nullspace_attach == PETSC_FALSE) PetscCall(MatSetNullSpace(A, NULL)); /* the second operator is built the same way, so it follows the same choice */
     PetscCall(KSPReset(ksp));
     PetscCall(KSPSetOperators(ksp, A, A));
     if (shell == PETSC_TRUE) { /* the context of the PCSHELL is the reciprocal of the diagonal of the operator, so it must be rebuilt as well */

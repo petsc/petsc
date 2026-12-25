@@ -27,7 +27,7 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
   PetscCall(DMPlexGetCellType(dm, p, &ct));
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize_p));
   PetscCall(DMPolytopeTypeParameterizedGetArrangement(ct, coneSize_p, o, &arr));
-  if (!arr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (arr == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexGetCone(dm, p, &cone));
   PetscCall(DMPlexGetConeOrientation(dm, p, &ornt));
   PetscCall(DMGetWorkArray(dm, coneSize_p, MPIU_INT, &newcone));
@@ -70,7 +70,7 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
 
 static PetscInt GetPointIndex(PetscInt point, PetscInt pStart, PetscInt pEnd, const PetscInt points[])
 {
-  if (points) {
+  if (points != NULL) {
     PetscInt loc;
 
     PetscCallAbort(PETSC_COMM_SELF, PetscFindInt(point, pEnd - pStart, points, &loc));
@@ -98,7 +98,7 @@ static PetscErrorCode DMPlexCheckFace_Internal(DM dm, PetscInt *faceFIFO, PetscI
   face = faceFIFO[(*fTop)++];
   PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
   PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
-  PetscCall(DMPlexGetPointDepth(dm, cells ? cells[cStart] : cStart, &dim));
+  PetscCall(DMPlexGetPointDepth(dm, cells != NULL ? cells[cStart] : cStart, &dim));
   PetscCall(DMPlexGetSupportSize(dm, face, &suppSize));
   PetscCall(DMPlexGetSupport(dm, face, &supp));
   // Filter the support
@@ -204,8 +204,8 @@ static PetscErrorCode DMPlexOrient_Serial(DM dm, IS cellIS, IS faceIS, PetscInt 
          T       1 flip      no
          T       2 flips     yes
   */
-  if (cellIS) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  if (faceIS) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
+  if (cellIS != NULL) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
+  if (faceIS != NULL) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
   PetscCall(PetscBTCreate(cEnd - cStart, &seenCells));
   PetscCall(PetscBTMemzero(cEnd - cStart, seenCells));
   PetscCall(PetscBTCreate(fEnd - fStart, &seenFaces));
@@ -222,7 +222,7 @@ static PetscErrorCode DMPlexOrient_Serial(DM dm, IS cellIS, IS faceIS, PetscInt 
     if (cc >= cEnd) break;
     // Initialize FIFO with first cell in component
     {
-      const PetscInt  cell = cells ? cells[cc] : cc;
+      const PetscInt  cell = cells != NULL ? cells[cc] : cc;
       const PetscInt *cone;
       PetscInt        coneSize;
 
@@ -293,8 +293,8 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
-  if (cellIS) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  if (faceIS) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
+  if (cellIS != NULL) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
+  if (faceIS != NULL) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
   PetscCall(DMPlexGetChart(dm, NULL, &pEnd));
   PetscCall(DMGetPointSF(dm, &sf));
   PetscCall(PetscSFGetGraph(sf, &Nr, &Nl, &lpoints, &rpoints));
@@ -304,7 +304,7 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
   }
   PetscCall(PetscCalloc2(2 * pEnd, &local, pEnd + 1, &roff));
   for (PetscInt f = fStart; f < fEnd; ++f) {
-    const PetscInt  face = faces ? faces[f] : f;
+    const PetscInt  face = faces != NULL ? faces[f] : f;
     const PetscInt *supp;
     PetscInt        sS, depth, n = 0;
 
@@ -327,9 +327,9 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
       // A vertex is oriented by its position in the cone of an edge
       fs->ornt = depth ? (ornt[c] < 0 ? -1 : 1) : 2 * c - 1;
       PetscCall(DMPlexRestoreOrientedCone(dm, supp[s], &cone, &ornt));
-      if (cellFlip && PetscBTLookup(cellFlip, cind)) fs->ornt = -fs->ornt;
+      if (cellFlip != NULL && PetscBTLookup(cellFlip, cind)) fs->ornt = -fs->ornt;
       fs->rank = rank;
-      fs->comp = cellComp ? cellComp[cind] : 0;
+      fs->comp = cellComp != NULL ? cellComp[cind] : 0;
       if (l >= 0) fs->owner = rpoints[l];
       else {
         fs->owner.rank  = rank;
@@ -338,7 +338,7 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
       ++n;
     }
   }
-  if (sf) {
+  if (sf != NULL) {
     MPI_Datatype MPIU_10INT;
 
     PetscCall(PetscSFComputeDegreeBegin(sf, &rootdegree));
@@ -355,19 +355,19 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
   PetscCall(PetscMalloc1(fEnd - fStart + 1, off));
   (*off)[0] = 0;
   for (PetscInt f = fStart; f < fEnd; ++f) {
-    const PetscInt face = faces ? faces[f] : f;
+    const PetscInt face = faces != NULL ? faces[f] : f;
 
     (*off)[f - fStart + 1] = (*off)[f - fStart] + (GetPointIndex(face, 0, Nl, lpoints) < 0 ? 2 * (1 + roff[face + 1] - roff[face]) : 0);
   }
   PetscCall(PetscMalloc1((*off)[fEnd - fStart], samples));
   for (PetscInt f = fStart; f < fEnd; ++f) {
-    const PetscInt face = faces ? faces[f] : f;
+    const PetscInt face = faces != NULL ? faces[f] : f;
     FaceSample    *fs;
 
     if ((*off)[f - fStart + 1] == (*off)[f - fStart]) continue;
     fs = PetscSafePointerPlusOffset(*samples, (*off)[f - fStart]);
     PetscCall(PetscArraycpy(fs, PetscSafePointerPlusOffset(local, 2 * face), 2));
-    if (remote) PetscCall(PetscArraycpy(&fs[2], PetscSafePointerPlusOffset(remote, 2 * roff[face]), 2 * (roff[face + 1] - roff[face])));
+    if (remote != NULL) PetscCall(PetscArraycpy(&fs[2], PetscSafePointerPlusOffset(remote, 2 * roff[face]), 2 * (roff[face + 1] - roff[face])));
   }
   PetscCall(PetscFree(remote));
   PetscCall(PetscFree2(local, roff));
@@ -497,8 +497,8 @@ PetscErrorCode DMPlexOrientCells_Internal(DM dm, IS cellIS, IS faceIS)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (cellIS) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  if (faceIS) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
+  if (cellIS != NULL) PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
+  if (faceIS != NULL) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
   PetscCall(PetscBTCreate(cEnd - cStart, &cellFlip));
   PetscCall(PetscBTMemzero(cEnd - cStart, cellFlip));
   PetscCall(PetscMalloc1(cEnd - cStart, &cellComp));
@@ -510,7 +510,7 @@ PetscErrorCode DMPlexOrientCells_Internal(DM dm, IS cellIS, IS faceIS)
 
     PetscCall(PetscViewerASCIIGetStdout(comm, &v));
     PetscCall(PetscViewerASCIIPushSynchronized(v));
-    if (cEnd > cStart) PetscCall(DMPlexGetPointDepth(dm, cells ? cells[cStart] : cStart, &cdepth));
+    if (cEnd > cStart) PetscCall(DMPlexGetPointDepth(dm, cells != NULL ? cells[cStart] : cStart, &cdepth));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "[%d]New Orientation %" PetscInt_FMT " cells (depth %" PetscInt_FMT ") and %" PetscInt_FMT " faces\n", rank, cEnd - cStart, cdepth, fEnd - fStart));
     PetscCall(PetscViewerASCIISynchronizedPrintf(v, "[%d]BT for serial flipped cells:\n", rank));
     PetscCall(PetscBTView(cEnd - cStart, cellFlip, v));
@@ -530,7 +530,7 @@ PetscErrorCode DMPlexOrientCells_Internal(DM dm, IS cellIS, IS faceIS)
         const FaceSample *s = &samples[i];
 
         if (!s->ornt) continue;
-        if (!first) first = s;
+        if (first == NULL) first = s;
         else if (s->rank != first->rank || s->comp != first->comp) {
           if (pass) {
             edges[5 * e + 0] = first->rank;
@@ -554,7 +554,7 @@ PetscErrorCode DMPlexOrientCells_Internal(DM dm, IS cellIS, IS faceIS)
   // Phase 5
   for (PetscInt c = 0; c < cEnd - cStart; ++c) {
     if (flipped[cellComp[c]] == PETSC_TRUE) PetscCall(PetscBTNegate(cellFlip, c));
-    if (PetscBTLookup(cellFlip, c)) PetscCall(DMPlexOrientPoint(dm, cells ? cells[cStart + c] : cStart + c, -1));
+    if (PetscBTLookup(cellFlip, c)) PetscCall(DMPlexOrientPoint(dm, cells != NULL ? cells[cStart + c] : cStart + c, -1));
   }
   if (debug) {
     PetscViewer v;
@@ -636,8 +636,8 @@ static PetscErrorCode CreateCellAndFaceIS_Private(DM dm, DMLabel label, IS *cell
     PetscCall(DMLabelGetStratumIS(label, depth, cellIS));
     PetscCall(DMLabelGetStratumIS(label, depth - 1, faceIS));
   }
-  if (!*cellIS) PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, cellIS));
-  if (!*faceIS) PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, faceIS));
+  if (*cellIS == NULL) PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, cellIS));
+  if (*faceIS == NULL) PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, faceIS));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -681,7 +681,7 @@ static PetscErrorCode DMPlexCheckOrientation_Internal(DM dm, IS cellIS, IS faceI
   PetscBool       valid = PETSC_TRUE;
 
   PetscFunctionBegin;
-  if (faceIS) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
+  if (faceIS != NULL) PetscCall(ISGetPointRange(faceIS, &fStart, &fEnd, &faces));
   PetscCall(DMPlexGetFaceSamples_Private(dm, cellIS, faceIS, NULL, NULL, &off, &samples));
   for (PetscInt f = 0; f < fEnd - fStart; ++f) {
     for (PetscInt i = off[f]; i < off[f + 1]; ++i) {
@@ -689,7 +689,7 @@ static PetscErrorCode DMPlexCheckOrientation_Internal(DM dm, IS cellIS, IS faceI
         if (!samples[i].ornt || !samples[j].ornt || FaceSamplesMatch(&samples[i], &samples[j]) == PETSC_TRUE) continue;
         valid = PETSC_FALSE;
         if (debug)
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "Face %" PetscInt_FMT " is mismatched: cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ") ~ cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ")\n", faces ? faces[fStart + f] : fStart + f,
+          PetscCall(PetscPrintf(PETSC_COMM_SELF, "Face %" PetscInt_FMT " is mismatched: cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ") ~ cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ")\n", faces != NULL ? faces[fStart + f] : fStart + f,
                                 samples[i].owner.rank, samples[i].owner.index, samples[i].ornt, samples[j].owner.rank, samples[j].owner.index, samples[j].ornt));
       }
     }

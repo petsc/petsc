@@ -32,8 +32,8 @@ static void Exact(PetscReal t, PetscReal omega, PetscReal xi, PetscReal u0, Pets
     u            = (C1 * t + C2) * PetscExpReal(-a * t);
     v            = (C1 - a * (C1 * t + C2)) * PetscExpReal(-a * t);
   }
-  if (ut) *ut = u;
-  if (vt) *vt = v;
+  if (ut != NULL) *ut = u;
+  if (vt != NULL) *vt = v;
 }
 
 PetscErrorCode Solution(TS ts, PetscReal t, Vec X, PetscCtx ctx)

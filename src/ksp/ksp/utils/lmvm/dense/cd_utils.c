@@ -18,7 +18,7 @@ PETSC_INTERN PetscErrorCode VecCyclicShift(Mat B, Vec X, PetscInt d, Vec cyclic_
 
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(X, &n));
-  if (!cyclic_work_vec) PetscCall(VecDuplicate(X, &cyclic_work_vec));
+  if (cyclic_work_vec == NULL) PetscCall(VecDuplicate(X, &cyclic_work_vec));
   PetscCall(VecCopy(X, cyclic_work_vec));
   PetscCall(VecGetArrayReadAndMemType(cyclic_work_vec, &src, &src_memtype));
   PetscCall(VecGetArrayWriteAndMemType(X, &dest, &dest_memtype));
@@ -175,7 +175,7 @@ PETSC_INTERN PetscErrorCode MatMove_LR3(Mat B, Mat R, PetscInt m_keep)
   Mat       mat_local, local_sub, local_temp, temp_sub;
 
   PetscFunctionBegin;
-  if (!lqn->temp_mat) PetscCall(MatDuplicate(R, MAT_SHARE_NONZERO_PATTERN, &lqn->temp_mat));
+  if (lqn->temp_mat == NULL) PetscCall(MatDuplicate(R, MAT_SHARE_NONZERO_PATTERN, &lqn->temp_mat));
   PetscCall(MatGetLocalSize(R, &M, NULL));
   if (M == 0) PetscFunctionReturn(PETSC_SUCCESS);
 

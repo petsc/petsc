@@ -98,7 +98,7 @@ PetscErrorCode DMMoabCreateMoab(MPI_Comm comm, moab::Interface *mbiface, moab::T
   PetscCall(DMMoabCreate(comm, &dmmb));
   dmmoab = (DM_Moab *)dmmb->data;
 
-  if (!mbiface) {
+  if (mbiface == nullptr) {
     dmmoab->mbiface          = new moab::Core();
     dmmoab->icreatedinstance = PETSC_TRUE;
   } else {
@@ -135,16 +135,16 @@ PetscErrorCode DMMoabCreateMoab(MPI_Comm comm, moab::Interface *mbiface, moab::T
   dmmoab->write_mode             = WRITE_PART;
 
   /* set global ID tag handle */
-  if (ltog_tag && *ltog_tag) PetscCall(DMMoabSetLocalToGlobalTag(dmmb, *ltog_tag));
+  if (ltog_tag != nullptr && *ltog_tag != nullptr) PetscCall(DMMoabSetLocalToGlobalTag(dmmb, *ltog_tag));
   else {
     PetscCallMOAB(dmmoab->mbiface->tag_get_handle(GLOBAL_ID_TAG_NAME, dmmoab->ltog_tag));
-    if (ltog_tag) *ltog_tag = dmmoab->ltog_tag;
+    if (ltog_tag != nullptr) *ltog_tag = dmmoab->ltog_tag;
   }
 
   PetscCallMOAB(dmmoab->mbiface->tag_get_handle(MATERIAL_SET_TAG_NAME, dmmoab->material_tag));
 
   /* set the local range of entities (vertices) of interest */
-  if (range) PetscCall(DMMoabSetLocalVertices(dmmb, range));
+  if (range != nullptr) PetscCall(DMMoabSetLocalVertices(dmmb, range));
   *dmb = dmmb;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -300,7 +300,7 @@ PetscErrorCode DMMoabGetAllVertices(DM dm, moab::Range *local)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (local) *local = *((DM_Moab *)dm->data)->vlocal;
+  if (local != nullptr) *local = *((DM_Moab *)dm->data)->vlocal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -324,8 +324,8 @@ PetscErrorCode DMMoabGetLocalVertices(DM dm, const moab::Range **owned, const mo
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (owned) *owned = ((DM_Moab *)dm->data)->vowned;
-  if (ghost) *ghost = ((DM_Moab *)dm->data)->vghost;
+  if (owned != nullptr) *owned = ((DM_Moab *)dm->data)->vowned;
+  if (ghost != nullptr) *ghost = ((DM_Moab *)dm->data)->vghost;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -348,7 +348,7 @@ PetscErrorCode DMMoabGetLocalElements(DM dm, const moab::Range **range)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (range) *range = ((DM_Moab *)dm->data)->elocal;
+  if (range != nullptr) *range = ((DM_Moab *)dm->data)->elocal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -497,8 +497,8 @@ PetscErrorCode DMMoabGetSize(DM dm, PetscInt *neg, PetscInt *nvg)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (neg) *neg = ((DM_Moab *)dm->data)->nele;
-  if (nvg) *nvg = ((DM_Moab *)dm->data)->n;
+  if (neg != nullptr) *neg = ((DM_Moab *)dm->data)->nele;
+  if (nvg != nullptr) *nvg = ((DM_Moab *)dm->data)->n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -524,10 +524,10 @@ PetscErrorCode DMMoabGetLocalSize(DM dm, PetscInt *nel, PetscInt *neg, PetscInt 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (nel) *nel = ((DM_Moab *)dm->data)->neleloc;
-  if (neg) *neg = ((DM_Moab *)dm->data)->neleghost;
-  if (nvl) *nvl = ((DM_Moab *)dm->data)->nloc;
-  if (nvg) *nvg = ((DM_Moab *)dm->data)->nghost;
+  if (nel != nullptr) *nel = ((DM_Moab *)dm->data)->neleloc;
+  if (neg != nullptr) *neg = ((DM_Moab *)dm->data)->neleghost;
+  if (nvl != nullptr) *nvl = ((DM_Moab *)dm->data)->nloc;
+  if (nvg != nullptr) *nvg = ((DM_Moab *)dm->data)->nghost;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -597,7 +597,7 @@ PetscErrorCode DMMoabGetHierarchyLevel(DM dm, PetscInt *nlevel)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (nlevel) *nlevel = ((DM_Moab *)dm->data)->hlevel;
+  if (nlevel != nullptr) *nlevel = ((DM_Moab *)dm->data)->hlevel;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -694,11 +694,11 @@ PetscErrorCode DMMoabGetVertexConnectivity(DM dm, moab::EntityHandle vhandle, Pe
   PetscCallMOAB(dmmoab->mbiface->get_adjacencies(&vhandle, 1, 1, true, adj_entities, moab::Interface::UNION));
   PetscCallMOAB(dmmoab->mbiface->get_connectivity(&adj_entities[0], adj_entities.size(), connect));
 
-  if (conn) {
+  if (conn != nullptr) {
     PetscCall(PetscMalloc(sizeof(moab::EntityHandle) * connect.size(), conn));
     PetscCall(PetscArraycpy(*conn, &connect[0], connect.size()));
   }
-  if (nconn) *nconn = connect.size();
+  if (nconn != nullptr) *nconn = connect.size();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -723,8 +723,8 @@ PetscErrorCode DMMoabRestoreVertexConnectivity(DM dm, moab::EntityHandle ehandle
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(conn, 4);
 
-  if (conn) PetscCall(PetscFree(*conn));
-  if (nconn) *nconn = 0;
+  if (conn != nullptr) PetscCall(PetscFree(*conn));
+  if (nconn != nullptr) *nconn = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -759,8 +759,8 @@ PetscErrorCode DMMoabGetElementConnectivity(DM dm, moab::EntityHandle ehandle, P
 
   /* Get connectivity information in MOAB canonical ordering */
   PetscCallMOAB(dmmoab->mbiface->get_connectivity(ehandle, connect, nnodes));
-  if (conn) *conn = connect;
-  if (nconn) *nconn = nnodes;
+  if (conn != nullptr) *conn = connect;
+  if (nconn != nullptr) *nconn = nnodes;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -864,9 +864,9 @@ PetscErrorCode DMMoabGetBoundaryMarkers(DM dm, const moab::Range **bdvtx, const 
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (bdvtx) *bdvtx = dmmoab->bndyvtx;
-  if (bdfaces) *bdfaces = dmmoab->bndyfaces;
-  if (bdelems) *bdfaces = dmmoab->bndyelems;
+  if (bdvtx != nullptr) *bdvtx = dmmoab->bndyvtx;
+  if (bdfaces != nullptr) *bdfaces = dmmoab->bndyfaces;
+  if (bdelems != nullptr) *bdfaces = dmmoab->bndyelems;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -894,7 +894,7 @@ static PetscErrorCode DMDestroy_Moab(DM dm)
     PetscCall(PetscFree(dmmoab->dfill));
     PetscCall(PetscFree(dmmoab->ofill));
     PetscCall(PetscFree(dmmoab->materials));
-    if (dmmoab->fieldNames) {
+    if (dmmoab->fieldNames != nullptr) {
       for (i = 0; i < dmmoab->numFields; i++) PetscCall(PetscFree(dmmoab->fieldNames[i]));
       PetscCall(PetscFree(dmmoab->fieldNames));
     }
@@ -1023,7 +1023,7 @@ static PetscErrorCode DMSetUp_Moab(DM dm)
   }
 
   bs = dmmoab->bs;
-  if (!dmmoab->ltog_tag) {
+  if (dmmoab->ltog_tag == nullptr) {
     /* Get the global ID tag. The global ID tag is applied to each
        vertex. It acts as an global identifier which MOAB uses to
        assemble the individual pieces of the mesh */
@@ -1101,7 +1101,7 @@ static PetscErrorCode DMSetUp_Moab(DM dm)
     PetscCall(ISCreateGeneral(((PetscObject)dm)->comm, dmmoab->nloc * dmmoab->numFields, &lgmap[0], PETSC_COPY_VALUES, &to));
     PetscCall(ISSetBlockSize(to, bs));
 
-    if (!dmmoab->ltog_map) {
+    if (dmmoab->ltog_map == nullptr) {
       /* create to the local to global mapping for vectors in order to use VecSetValuesLocal */
       PetscCall(ISLocalToGlobalMappingCreate(((PetscObject)dm)->comm, dmmoab->bs, totsize * dmmoab->numFields, lgmap, PETSC_COPY_VALUES, &dmmoab->ltog_map));
     }
@@ -1225,7 +1225,7 @@ PetscErrorCode DMMoabCreateVertices(DM dm, const PetscReal *coords, PetscInt nve
   /* Insert new points */
   PetscCallMOAB(dmmoab->mbiface->create_vertices(&coords[0], nverts, verts));
   PetscCallMOAB(dmmoab->mbiface->add_entities(dmmoab->fileset, verts));
-  if (overts) *overts = verts;
+  if (overts != nullptr) *overts = verts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1261,7 +1261,7 @@ PetscErrorCode DMMoabCreateElement(DM dm, const moab::EntityType type, const moa
   /* Insert new element */
   PetscCallMOAB(dmmoab->mbiface->create_element(type, conn, nverts, elem));
   PetscCallMOAB(dmmoab->mbiface->add_entities(dmmoab->fileset, &elem, 1));
-  if (oelem) *oelem = elem;
+  if (oelem != nullptr) *oelem = elem;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1325,7 +1325,7 @@ static PetscErrorCode DMMoabView_Ascii(DM dm, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscObjectGetName((PetscObject)dm, &name));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (name) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimensions:\n", name, dmmoab->dim));
+  if (name != nullptr) PetscCall(PetscViewerASCIIPrintf(viewer, "%s in %" PetscInt_FMT " dimensions:\n", name, dmmoab->dim));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Mesh in %" PetscInt_FMT " dimensions:\n", dmmoab->dim));
   /* print details about the global mesh */
   {

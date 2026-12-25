@@ -306,7 +306,7 @@ static PetscErrorCode MatHasOperation_Transpose(Mat mat, MatOperation op, PetscB
     PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, has));
   } else if (op == MATOP_MULT_TRANSPOSE || op == MATOP_MULT_TRANSPOSE_ADD) {
     PetscCall(MatHasOperation(A, MATOP_MULT, has));
-  } else if (((void **)mat->ops)[op]) *has = PETSC_TRUE;
+  } else if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -324,7 +324,7 @@ static PetscErrorCode MatProductCtxDestroy_Transpose(PetscCtxRt ptr)
   PetscContainer           container;
 
   PetscFunctionBegin;
-  if (data->data) PetscCall((*data->destroy)(&data->data));
+  if (data->data != NULL) PetscCall((*data->destroy)(&data->data));
   PetscCall(PetscObjectQuery((PetscObject)data->D, "MatProductCtx_Transpose", (PetscObject *)&container));
   PetscCall(PetscContainerDestroy(&container));
   PetscCall(PetscObjectCompose((PetscObject)data->D, "MatProductCtx_Transpose", NULL));
@@ -340,10 +340,10 @@ static PetscErrorCode MatProductNumeric_Transpose(Mat D)
 
   PetscFunctionBegin;
   MatCheckProduct(D, 1);
-  PetscCheck(D->product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
+  PetscCheck(D->product->data != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data empty");
   product = D->product;
   PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_Transpose", (PetscObject *)&container));
-  PetscCheck(container, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_Transpose missing");
+  PetscCheck(container != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_Transpose missing");
   PetscCall(PetscContainerGetPointer(container, &data));
   data          = (MatProductCtx_Transpose *)product->data;
   product->data = data->data;
@@ -363,9 +363,9 @@ static PetscErrorCode MatProductSymbolic_Transpose(Mat D)
   MatCheckProduct(D, 1);
   product = D->product;
   if (D->ops->productsymbolic == MatProductSymbolic_Transpose) {
-    PetscCheck(!product->data, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
+    PetscCheck(product->data == NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "Product data not empty");
     PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_Transpose", (PetscObject *)&container));
-    PetscCheck(container, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_Transpose missing");
+    PetscCheck(container != NULL, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "MatProductCtx_Transpose missing");
     PetscCall(PetscContainerGetPointer(container, &data));
     PetscCall(MatProductSetFromOptions(D));
     PetscCall(MatProductSymbolic(D));
@@ -431,12 +431,12 @@ static PetscErrorCode MatProductSetFromOptions_Transpose(Mat D)
   ptype  = D->product->type; /* same product type by default */
   if (Ain->symmetric == PETSC_BOOL3_TRUE) Atrans = 0;
   if (Bin->symmetric == PETSC_BOOL3_TRUE) Btrans = 0;
-  if (Cin && Cin->symmetric == PETSC_BOOL3_TRUE) Ctrans = 0;
+  if (Cin != NULL && Cin->symmetric == PETSC_BOOL3_TRUE) Ctrans = 0;
 
   if (Atrans || Btrans || Ctrans) {
     if (scale != 1.0) {
       PetscCall(PetscObjectQuery((PetscObject)D, "MatProductCtx_Transpose", (PetscObject *)&container));
-      if (!container) {
+      if (container == NULL) {
         PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)D), &container));
         PetscCall(PetscNew(&data));
         PetscCall(PetscContainerSetPointer(container, data));
@@ -497,7 +497,7 @@ static PetscErrorCode MatProductSetFromOptions_Transpose(Mat D)
   }
   PetscCall(MatProductReplaceMats(Ain, Bin, Cin, D));
   PetscCall(MatProductSetType(D, ptype));
-  if (container) D->ops->productsymbolic = MatProductSymbolic_Transpose;
+  if (container != NULL) D->ops->productsymbolic = MatProductSymbolic_Transpose;
   else PetscCall(MatProductSetFromOptions(D));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -532,7 +532,7 @@ static PetscErrorCode MatConvert_Transpose(Mat N, MatType newtype, MatReuse reus
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(N, &A));
   PetscCall(MatHasOperation(A, MATOP_TRANSPOSE, &flg));
-  if (flg == PETSC_TRUE || N->ops->getrow) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
+  if (flg == PETSC_TRUE || N->ops->getrow != NULL) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
     PetscCall(MatShellGetScalingShifts(N, &vshift, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   }
   if (flg == PETSC_TRUE) {
@@ -566,7 +566,7 @@ static PetscErrorCode MatCreateSubMatrix_Transpose(Mat N, IS isrow, IS iscol, Ma
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(N, &A));
   PetscCall(MatShellGetScalingShifts(N, &vshift, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
-  if (!aisrow) {
+  if (aisrow == NULL) {
     PetscInt rstart, rend;
 
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
@@ -589,7 +589,7 @@ static PetscErrorCode MatCreateSubMatrix_Transpose(Mat N, IS isrow, IS iscol, Ma
     PetscCall(MatScale(*newmat, alpha));
     PetscCall(MatShift(*newmat, vshift - alpha * oldvshift));
   }
-  if (!iscol) PetscCall(ISDestroy(&aisrow));
+  if (iscol == NULL) PetscCall(ISDestroy(&aisrow));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

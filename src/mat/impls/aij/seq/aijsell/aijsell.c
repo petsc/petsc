@@ -57,7 +57,7 @@ static PetscErrorCode MatDestroy_SeqAIJSELL(Mat A)
   PetscFunctionBegin;
   /* If MatHeaderMerge() was used, then this SeqAIJSELL matrix will not have an
    * spptr pointer. */
-  if (aijsell) {
+  if (aijsell != NULL) {
     /* Clean up everything in the Mat_SeqAIJSELL data structure, then free A->spptr. */
     PetscCall(MatDestroy(&aijsell->S));
     PetscCall(PetscFree(A->spptr));
@@ -83,13 +83,13 @@ PETSC_INTERN PetscErrorCode MatSeqAIJSELL_build_shadow(Mat A)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (aijsell->S && aijsell->state == state) {
+  if (aijsell->S != NULL && aijsell->state == state) {
     /* The existing shadow matrix is up-to-date, so simply exit. */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscLogEventBegin(MAT_Convert, A, 0, 0, 0));
-  if (aijsell->S) {
+  if (aijsell->S != NULL) {
     PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_REUSE_MATRIX, &aijsell->S));
   } else {
     PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_INITIAL_MATRIX, &aijsell->S));

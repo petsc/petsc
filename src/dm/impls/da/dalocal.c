@@ -23,7 +23,7 @@ static PetscErrorCode VecMatlabEnginePut_DA2d(PetscObject obj, void *mengine)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(vec, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_WRONGSTATE, "Vector not associated with a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)vec), PETSC_ERR_ARG_WRONGSTATE, "Vector not associated with a DMDA");
   PetscCall(DMDAGetGhostCorners(da, 0, 0, 0, &m, &n, 0));
 
   PetscCall(VecGetArray(vec, &array));
@@ -88,19 +88,19 @@ PetscErrorCode DMDAGetNumCells(DM dm, PeOp PetscInt *numCellsX, PeOp PetscInt *n
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
-  if (numCellsX) {
+  if (numCellsX != NULL) {
     PetscAssertPointer(numCellsX, 2);
     *numCellsX = mx;
   }
-  if (numCellsY) {
+  if (numCellsY != NULL) {
     PetscAssertPointer(numCellsY, 3);
     *numCellsY = my;
   }
-  if (numCellsZ) {
+  if (numCellsZ != NULL) {
     PetscAssertPointer(numCellsZ, 4);
     *numCellsZ = mz;
   }
-  if (numCells) {
+  if (numCells != NULL) {
     PetscAssertPointer(numCells, 5);
     *numCells = nC;
   }
@@ -168,19 +168,19 @@ PetscErrorCode DMDAGetNumVertices(DM dm, PetscInt *numVerticesX, PetscInt *numVe
   const PetscInt nV  = nVx * nVy * nVz;
 
   PetscFunctionBegin;
-  if (numVerticesX) {
+  if (numVerticesX != NULL) {
     PetscAssertPointer(numVerticesX, 2);
     *numVerticesX = nVx;
   }
-  if (numVerticesY) {
+  if (numVerticesY != NULL) {
     PetscAssertPointer(numVerticesY, 3);
     *numVerticesY = nVy;
   }
-  if (numVerticesZ) {
+  if (numVerticesZ != NULL) {
     PetscAssertPointer(numVerticesZ, 4);
     *numVerticesZ = nVz;
   }
-  if (numVertices) {
+  if (numVertices != NULL) {
     PetscAssertPointer(numVertices, 5);
     *numVertices = nV;
   }
@@ -220,27 +220,27 @@ PetscErrorCode DMDAGetNumFaces(DM dm, PetscInt *numXFacesX, PetscInt *numXFaces,
   const PetscInt nZF = dim > 2 ? (mz + 1) * nzF : 0;
 
   PetscFunctionBegin;
-  if (numXFacesX) {
+  if (numXFacesX != NULL) {
     PetscAssertPointer(numXFacesX, 2);
     *numXFacesX = nxF;
   }
-  if (numXFaces) {
+  if (numXFaces != NULL) {
     PetscAssertPointer(numXFaces, 3);
     *numXFaces = nXF;
   }
-  if (numYFacesY) {
+  if (numYFacesY != NULL) {
     PetscAssertPointer(numYFacesY, 4);
     *numYFacesY = nyF;
   }
-  if (numYFaces) {
+  if (numYFaces != NULL) {
     PetscAssertPointer(numYFaces, 5);
     *numYFaces = nYF;
   }
-  if (numZFacesZ) {
+  if (numZFacesZ != NULL) {
     PetscAssertPointer(numZFacesZ, 6);
     *numZFacesZ = nzF;
   }
-  if (numZFaces) {
+  if (numZFaces != NULL) {
     PetscAssertPointer(numZFaces, 7);
     *numZFaces = nZF;
   }
@@ -274,27 +274,27 @@ PetscErrorCode DMDAGetHeightStratum(DM dm, PetscInt height, PeOp PetscInt *pStar
   PetscInt       nC, nV, nXF, nYF, nZF;
 
   PetscFunctionBegin;
-  if (pStart) PetscAssertPointer(pStart, 3);
-  if (pEnd) PetscAssertPointer(pEnd, 4);
+  if (pStart != NULL) PetscAssertPointer(pStart, 3);
+  if (pEnd != NULL) PetscAssertPointer(pEnd, 4);
   PetscCall(DMDAGetNumCells(dm, NULL, NULL, NULL, &nC));
   PetscCall(DMDAGetNumVertices(dm, NULL, NULL, NULL, &nV));
   PetscCall(DMDAGetNumFaces(dm, NULL, &nXF, NULL, &nYF, NULL, &nZF));
   if (height == 0) {
     /* Cells */
-    if (pStart) *pStart = 0;
-    if (pEnd) *pEnd = nC;
+    if (pStart != NULL) *pStart = 0;
+    if (pEnd != NULL) *pEnd = nC;
   } else if (height == 1) {
     /* Faces */
-    if (pStart) *pStart = nC + nV;
-    if (pEnd) *pEnd = nC + nV + nXF + nYF + nZF;
+    if (pStart != NULL) *pStart = nC + nV;
+    if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
   } else if (height == dim) {
     /* Vertices */
-    if (pStart) *pStart = nC;
-    if (pEnd) *pEnd = nC + nV;
+    if (pStart != NULL) *pStart = nC;
+    if (pEnd != NULL) *pEnd = nC + nV;
   } else if (height < 0) {
     /* All points */
-    if (pStart) *pStart = 0;
-    if (pEnd) *pEnd = nC + nV + nXF + nYF + nZF;
+    if (pStart != NULL) *pStart = 0;
+    if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of height %" PetscInt_FMT " in the DA", height);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -326,27 +326,27 @@ PetscErrorCode DMDAGetDepthStratum(DM dm, PetscInt depth, PeOp PetscInt *pStart,
   PetscInt       nC, nV, nXF, nYF, nZF;
 
   PetscFunctionBegin;
-  if (pStart) PetscAssertPointer(pStart, 3);
-  if (pEnd) PetscAssertPointer(pEnd, 4);
+  if (pStart != NULL) PetscAssertPointer(pStart, 3);
+  if (pEnd != NULL) PetscAssertPointer(pEnd, 4);
   PetscCall(DMDAGetNumCells(dm, NULL, NULL, NULL, &nC));
   PetscCall(DMDAGetNumVertices(dm, NULL, NULL, NULL, &nV));
   PetscCall(DMDAGetNumFaces(dm, NULL, &nXF, NULL, &nYF, NULL, &nZF));
   if (depth == dim) {
     /* Cells */
-    if (pStart) *pStart = 0;
-    if (pEnd) *pEnd = nC;
+    if (pStart != NULL) *pStart = 0;
+    if (pEnd != NULL) *pEnd = nC;
   } else if (depth == dim - 1) {
     /* Faces */
-    if (pStart) *pStart = nC + nV;
-    if (pEnd) *pEnd = nC + nV + nXF + nYF + nZF;
+    if (pStart != NULL) *pStart = nC + nV;
+    if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
   } else if (depth == 0) {
     /* Vertices */
-    if (pStart) *pStart = nC;
-    if (pEnd) *pEnd = nC + nV;
+    if (pStart != NULL) *pStart = nC;
+    if (pEnd != NULL) *pEnd = nC + nV;
   } else if (depth < 0) {
     /* All points */
-    if (pStart) *pStart = 0;
-    if (pEnd) *pEnd = nC + nV + nXF + nYF + nZF;
+    if (pStart != NULL) *pStart = 0;
+    if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of depth %" PetscInt_FMT " in the DA", depth);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -453,7 +453,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   if (ghosted == PETSC_TRUE) {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (dd->arrayghostedin[i]) {
+      if (dd->arrayghostedin[i] != NULL) {
         *iptr                 = dd->arrayghostedin[i];
         iarray_start          = (char *)dd->startghostedin[i];
         dd->arrayghostedin[i] = NULL;
@@ -470,7 +470,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
     zm = dd->Ze - dd->Zs;
   } else {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (dd->arrayin[i]) {
+      if (dd->arrayin[i] != NULL) {
         *iptr          = dd->arrayin[i];
         iarray_start   = (char *)dd->startin[i];
         dd->arrayin[i] = NULL;
@@ -529,7 +529,7 @@ done:
   /* add arrays to the checked out list */
   if (ghosted == PETSC_TRUE) {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (!dd->arrayghostedout[i]) {
+      if (dd->arrayghostedout[i] == NULL) {
         dd->arrayghostedout[i] = *iptr;
         dd->startghostedout[i] = iarray_start;
         break;
@@ -537,7 +537,7 @@ done:
     }
   } else {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (!dd->arrayout[i]) {
+      if (dd->arrayout[i] == NULL) {
         dd->arrayout[i] = *iptr;
         dd->startout[i] = iarray_start;
         break;
@@ -576,7 +576,7 @@ PetscErrorCode DMDARestoreArray(DM da, PetscBool ghosted, void *vptr)
       }
     }
     for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (!dd->arrayghostedin[i]) {
+      if (dd->arrayghostedin[i] == NULL) {
         dd->arrayghostedin[i] = *iptr;
         dd->startghostedin[i] = iarray_start;
         break;
@@ -592,7 +592,7 @@ PetscErrorCode DMDARestoreArray(DM da, PetscBool ghosted, void *vptr)
       }
     }
     for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
-      if (!dd->arrayin[i]) {
+      if (dd->arrayin[i] == NULL) {
         dd->arrayin[i] = *iptr;
         dd->startin[i] = iarray_start;
         break;

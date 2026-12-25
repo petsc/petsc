@@ -223,7 +223,7 @@ static PCTFS_gs_id *gsi_check_args(PetscInt *in_elms, PetscInt nel, PetscInt lev
   PetscInt     work[PETSC_STATIC_ARRAY_LENGTH(oprs) - 1];
   PCTFS_gs_id *gs;
 
-  if (!in_elms) SETERRABORT(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "elms point to nothing!!!\n");
+  if (in_elms == NULL) SETERRABORT(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "elms point to nothing!!!\n");
   if (nel < 0) SETERRABORT(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "can't have fewer than 0 elms!!!\n");
 
   if (nel == 0) PetscCallAbort(PETSC_COMM_WORLD, PetscInfo(0, "I don't have any elements!!!\n"));
@@ -823,7 +823,7 @@ static PetscErrorCode PCTFS_gs_gop_local_out(PCTFS_gs_id *gs, PetscScalar *vals)
   PetscFunctionBegin;
   num    = gs->num_gop_local_reduce;
   reduce = gs->gop_local_reduce;
-  while ((map = *reduce++)) {
+  while ((map = *reduce++) != NULL) {
     /* wall */
     if (*num == 2) {
       num++;
@@ -852,7 +852,7 @@ static PetscErrorCode PCTFS_gs_gop_local_plus(PCTFS_gs_id *gs, PetscScalar *vals
   PetscFunctionBegin;
   num    = gs->num_local_reduce;
   reduce = gs->local_reduce;
-  while ((map = *reduce)) {
+  while ((map = *reduce) != NULL) {
     /* wall */
     if (*num == 2) {
       num++;
@@ -887,7 +887,7 @@ static PetscErrorCode PCTFS_gs_gop_local_in_plus(PCTFS_gs_id *gs, PetscScalar *v
   PetscFunctionBegin;
   num    = gs->num_gop_local_reduce;
   reduce = gs->gop_local_reduce;
-  while ((map = *reduce++)) {
+  while ((map = *reduce++) != NULL) {
     /* wall */
     if (*num == 2) {
       num++;
@@ -912,42 +912,42 @@ PetscErrorCode PCTFS_gs_free(PCTFS_gs_id *gs)
 {
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_free(&gs->PCTFS_gs_comm));
-  if (gs->nghs) free((void *)gs->nghs);
-  if (gs->pw_nghs) free((void *)gs->pw_nghs);
+  if (gs->nghs != NULL) free((void *)gs->nghs);
+  if (gs->pw_nghs != NULL) free((void *)gs->pw_nghs);
 
   /* tree */
   if (gs->max_left_over) {
-    if (gs->tree_elms) free((void *)gs->tree_elms);
-    if (gs->tree_buf) free((void *)gs->tree_buf);
-    if (gs->tree_work) free((void *)gs->tree_work);
-    if (gs->tree_map_in) free((void *)gs->tree_map_in);
-    if (gs->tree_map_out) free((void *)gs->tree_map_out);
+    if (gs->tree_elms != NULL) free((void *)gs->tree_elms);
+    if (gs->tree_buf != NULL) free((void *)gs->tree_buf);
+    if (gs->tree_work != NULL) free((void *)gs->tree_work);
+    if (gs->tree_map_in != NULL) free((void *)gs->tree_map_in);
+    if (gs->tree_map_out != NULL) free((void *)gs->tree_map_out);
   }
 
   /* pairwise info */
   if (gs->num_pairs) {
     /* should be NULL already */
-    if (gs->ngh_buf) free((void *)gs->ngh_buf);
-    if (gs->elms) free((void *)gs->elms);
-    if (gs->local_elms) free((void *)gs->local_elms);
-    if (gs->companion) free((void *)gs->companion);
+    if (gs->ngh_buf != NULL) free((void *)gs->ngh_buf);
+    if (gs->elms != NULL) free((void *)gs->elms);
+    if (gs->local_elms != NULL) free((void *)gs->local_elms);
+    if (gs->companion != NULL) free((void *)gs->companion);
 
     /* only set if pairwise */
-    if (gs->vals) free((void *)gs->vals);
-    if (gs->in) free((void *)gs->in);
-    if (gs->out) free((void *)gs->out);
-    if (gs->msg_ids_in) free((void *)gs->msg_ids_in);
-    if (gs->msg_ids_out) free((void *)gs->msg_ids_out);
-    if (gs->pw_vals) free((void *)gs->pw_vals);
-    if (gs->pw_elm_list) free((void *)gs->pw_elm_list);
-    if (gs->node_list) {
+    if (gs->vals != NULL) free((void *)gs->vals);
+    if (gs->in != NULL) free((void *)gs->in);
+    if (gs->out != NULL) free((void *)gs->out);
+    if (gs->msg_ids_in != NULL) free((void *)gs->msg_ids_in);
+    if (gs->msg_ids_out != NULL) free((void *)gs->msg_ids_out);
+    if (gs->pw_vals != NULL) free((void *)gs->pw_vals);
+    if (gs->pw_elm_list != NULL) free((void *)gs->pw_elm_list);
+    if (gs->node_list != NULL) {
       for (PetscInt i = 0; i < gs->num_pairs; i++) {
-        if (gs->node_list[i]) free((void *)gs->node_list[i]);
+        if (gs->node_list[i] != NULL) free((void *)gs->node_list[i]);
       }
       free((void *)gs->node_list);
     }
-    if (gs->msg_sizes) free((void *)gs->msg_sizes);
-    if (gs->pair_list) free((void *)gs->pair_list);
+    if (gs->msg_sizes != NULL) free((void *)gs->msg_sizes);
+    if (gs->pair_list != NULL) free((void *)gs->pair_list);
   }
 
   /* local info */
@@ -958,8 +958,8 @@ PetscErrorCode PCTFS_gs_free(PCTFS_gs_id *gs)
   }
 
   /* if intersection tree/pairwise and local isn't empty */
-  if (gs->gop_local_reduce) free((void *)gs->gop_local_reduce);
-  if (gs->num_gop_local_reduce) free((void *)gs->num_gop_local_reduce);
+  if (gs->gop_local_reduce != NULL) free((void *)gs->gop_local_reduce);
+  if (gs->num_gop_local_reduce != NULL) free((void *)gs->num_gop_local_reduce);
 
   free((void *)gs);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -986,7 +986,7 @@ PetscErrorCode PCTFS_gs_gop_vec(PCTFS_gs_id *gs, PetscScalar *vals, const char *
 static PetscErrorCode PCTFS_gs_gop_vec_plus(PCTFS_gs_id *gs, PetscScalar *vals, PetscInt step)
 {
   PetscFunctionBegin;
-  PetscCheck(gs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_gs_gop_vec() passed NULL gs handle!!!");
+  PetscCheck(gs != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_gs_gop_vec() passed NULL gs handle!!!");
 
   /* local only operations!!! */
   if (gs->num_local) PetscCall(PCTFS_gs_gop_vec_local_plus(gs, vals, step));
@@ -1021,7 +1021,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_local_plus(PCTFS_gs_id *gs, PetscScalar *
   PetscFunctionBegin;
   num    = gs->num_local_reduce;
   reduce = gs->local_reduce;
-  while ((map = *reduce)) {
+  while ((map = *reduce) != NULL) {
     base = vals + map[0] * step;
 
     /* wall */
@@ -1068,7 +1068,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_local_in_plus(PCTFS_gs_id *gs, PetscScala
   PetscFunctionBegin;
   num    = gs->num_gop_local_reduce;
   reduce = gs->gop_local_reduce;
-  while ((map = *reduce++)) {
+  while ((map = *reduce++) != NULL) {
     base = vals + map[0] * step;
 
     /* wall */
@@ -1101,7 +1101,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_local_out(PCTFS_gs_id *gs, PetscScalar *v
   PetscFunctionBegin;
   num    = gs->num_gop_local_reduce;
   reduce = gs->gop_local_reduce;
-  while ((map = *reduce++)) {
+  while ((map = *reduce++) != NULL) {
     base = vals + map[0] * step;
 
     /* wall */
@@ -1156,7 +1156,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_pairwise_plus(PCTFS_gs_id *gs, PetscScala
     list++;
     msg_ids_in++;
     in1 += *size++ * step;
-  } while (*++msg_nodes);
+  } while (*++msg_nodes != NULL);
   msg_nodes = nodes;
 
   /* load gs values into in out gs buffers */
@@ -1167,7 +1167,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_pairwise_plus(PCTFS_gs_id *gs, PetscScala
   }
 
   /* load out buffers and post the sends */
-  while ((iptr = *msg_nodes++)) {
+  while ((iptr = *msg_nodes++) != NULL) {
     dptr3 = dptr2;
     while (*iptr >= 0) {
       PetscCall(PCTFS_rvec_copy(dptr2, dptr1 + *iptr * step, step));
@@ -1185,7 +1185,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_pairwise_plus(PCTFS_gs_id *gs, PetscScala
 
   /* process the received data */
   msg_nodes = nodes;
-  while ((iptr = *nodes++)) {
+  while ((iptr = *nodes++) != NULL) {
     PetscScalar d1 = 1.0;
 
     /* Should I check the return value of MPI_Wait() or status? */
@@ -1212,7 +1212,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_pairwise_plus(PCTFS_gs_id *gs, PetscScala
 
   /* Should I check the return value of MPI_Wait() or status? */
   /* Can this loop be replaced by a call to MPI_Waitall()? */
-  while (*msg_nodes++) {
+  while (*msg_nodes++ != NULL) {
     PetscCallMPI(MPI_Wait(ids_out, &status));
     ids_out++;
   }
@@ -1349,7 +1349,7 @@ static PetscErrorCode PCTFS_gs_gop_pairwise_plus_hc(PCTFS_gs_id *gs, PetscScalar
       list++;
       size++;
     }
-  } while (*++msg_nodes);
+  } while (*++msg_nodes != NULL);
 
   /* load gs values into in out gs buffers */
   while (*iptr >= 0) *dptr3++ = *(in_vals + *iptr++);
@@ -1357,7 +1357,7 @@ static PetscErrorCode PCTFS_gs_gop_pairwise_plus_hc(PCTFS_gs_id *gs, PetscScalar
   /* load out buffers and post the sends */
   msg_nodes = nodes;
   list      = msg_list;
-  while ((iptr = *msg_nodes++)) {
+  while ((iptr = *msg_nodes++) != NULL) {
     if ((PCTFS_my_id | mask) == (*list | mask)) {
       dptr3 = dptr2;
       while (*iptr >= 0) *dptr2++ = *(dptr1 + *iptr++);
@@ -1379,7 +1379,7 @@ static PetscErrorCode PCTFS_gs_gop_pairwise_plus_hc(PCTFS_gs_id *gs, PetscScalar
   /* process the received data */
   msg_nodes = nodes;
   list      = msg_list;
-  while ((iptr = *nodes++)) {
+  while ((iptr = *nodes++) != NULL) {
     if ((PCTFS_my_id | mask) == (*list | mask)) {
       /* Should I check the return value of MPI_Wait() or status? */
       /* Can this loop be replaced by a call to MPI_Waitall()? */
@@ -1395,7 +1395,7 @@ static PetscErrorCode PCTFS_gs_gop_pairwise_plus_hc(PCTFS_gs_id *gs, PetscScalar
 
   /* clear isend message handles */
   /* This changed for clarity though it could be the same */
-  while (*msg_nodes++) {
+  while (*msg_nodes++ != NULL) {
     if ((PCTFS_my_id | mask) == (*msg_list | mask)) {
       /* Should I check the return value of MPI_Wait() or status? */
       /* Can this loop be replaced by a call to MPI_Waitall()? */

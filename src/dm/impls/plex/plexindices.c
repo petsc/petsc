@@ -25,7 +25,7 @@ PetscErrorCode DMPlexCreateClosureIndex(DM dm, PetscSection section)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (!section) PetscCall(DMGetLocalSection(dm, &section));
+  if (section == NULL) PetscCall(DMGetLocalSection(dm, &section));
   PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 2);
   PetscCall(PetscSectionGetChart(section, &sStart, &sEnd));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));

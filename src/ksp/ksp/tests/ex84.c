@@ -12,7 +12,7 @@ PetscErrorCode LSCLoadOperators(Mat *A, Mat *Q, Mat *L, Vec *rhs, IS *velocity, 
   PetscFunctionBeginUser;
   PetscCall(MatCreate(PETSC_COMM_WORLD, A));
   PetscCall(MatCreate(PETSC_COMM_WORLD, Q));
-  if (L) PetscCall(MatCreate(PETSC_COMM_WORLD, L));
+  if (L != NULL) PetscCall(MatCreate(PETSC_COMM_WORLD, L));
   PetscCall(ISCreate(PETSC_COMM_WORLD, velocity));
   PetscCall(ISCreate(PETSC_COMM_WORLD, pressure));
   PetscCall(VecCreate(PETSC_COMM_WORLD, rhs));
@@ -25,7 +25,7 @@ PetscErrorCode LSCLoadOperators(Mat *A, Mat *Q, Mat *L, Vec *rhs, IS *velocity, 
   PetscCall(ISLoad(*velocity, viewer));
   PetscCall(ISLoad(*pressure, viewer));
   PetscCall(MatLoad(*Q, viewer));
-  if (L) PetscCall(MatLoad(*L, viewer));
+  if (L != NULL) PetscCall(MatLoad(*L, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -128,9 +128,9 @@ PetscErrorCode PetscLogHandlerCreateLegacy(MPI_Comm comm, PetscErrorCode (*Petsc
   legacy->PetscLogPHC = PetscLogPHC;
   legacy->PetscLogPHD = PetscLogPHD;
 
-  h->ops->eventbegin    = PetscLogPLB ? PetscLogHandlerEventBegin_Legacy : NULL;
-  h->ops->eventend      = PetscLogPLE ? PetscLogHandlerEventEnd_Legacy : NULL;
-  h->ops->objectcreate  = PetscLogPHC ? PetscLogHandlerObjectCreate_Legacy : NULL;
-  h->ops->objectdestroy = PetscLogPHD ? PetscLogHandlerObjectDestroy_Legacy : NULL;
+  h->ops->eventbegin    = PetscLogPLB != NULL ? PetscLogHandlerEventBegin_Legacy : NULL;
+  h->ops->eventend      = PetscLogPLE != NULL ? PetscLogHandlerEventEnd_Legacy : NULL;
+  h->ops->objectcreate  = PetscLogPHC != NULL ? PetscLogHandlerObjectCreate_Legacy : NULL;
+  h->ops->objectdestroy = PetscLogPHD != NULL ? PetscLogHandlerObjectDestroy_Legacy : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

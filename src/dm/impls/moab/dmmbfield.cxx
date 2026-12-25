@@ -152,7 +152,7 @@ PetscErrorCode DMMoabSetFieldNames(DM dm, PetscInt numFields, const char *fields
   dmmoab = (DM_Moab *)dm->data;
 
   /* first deallocate the existing field structure */
-  if (dmmoab->fieldNames) {
+  if (dmmoab->fieldNames != nullptr) {
     for (i = 0; i < dmmoab->numFields; i++) PetscCall(PetscFree(dmmoab->fieldNames[i]));
     PetscCall(PetscFree(dmmoab->fieldNames));
   }
@@ -160,7 +160,7 @@ PetscErrorCode DMMoabSetFieldNames(DM dm, PetscInt numFields, const char *fields
   /* now re-allocate and assign field names  */
   dmmoab->numFields = numFields;
   PetscCall(PetscMalloc1(numFields, &dmmoab->fieldNames));
-  if (fields) {
+  if (fields != nullptr) {
     for (i = 0; i < dmmoab->numFields; i++) PetscCall(PetscStrallocpy(fields[i], (char **)&dmmoab->fieldNames[i]));
   }
   PetscCall(DMSetNumFields(dm, numFields));
@@ -290,7 +290,7 @@ PetscErrorCode DMMoabGetFieldDofs(DM dm, PetscInt npoints, const moab::EntityHan
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(npoints, &dof));
 
   /* compute the DOF based on local blocking in the fields */
   /* We also assume all fields have equal distribution; i.e., all fields are either defined on vertices or elements and not on a mixture */
@@ -329,7 +329,7 @@ PetscErrorCode DMMoabGetFieldDofsLocal(DM dm, PetscInt npoints, const moab::Enti
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(npoints, &dof));
 
   /* compute the DOF based on local blocking in the fields */
   /* assume all fields have equal distribution; i.e., all fields are either defined on vertices or elements and not on a mixture */
@@ -368,7 +368,7 @@ PetscErrorCode DMMoabGetDofs(DM dm, PetscInt npoints, const moab::EntityHandle *
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(dmmoab->numFields * npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(dmmoab->numFields * npoints, &dof));
 
   /* compute the DOF based on local blocking in the fields */
   /* assume all fields have equal distribution; i.e., all fields are either defined on vertices or elements and not on a mixture */
@@ -409,7 +409,7 @@ PetscErrorCode DMMoabGetDofsLocal(DM dm, PetscInt npoints, const moab::EntityHan
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(dmmoab->numFields * npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(dmmoab->numFields * npoints, &dof));
 
   /* compute the DOF based on local blocking in the fields */
   /* assume all fields have equal distribution; i.e., all fields are either defined on vertices or elements and not on a mixture */
@@ -451,7 +451,7 @@ PetscErrorCode DMMoabGetDofsBlocked(DM dm, PetscInt npoints, const moab::EntityH
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(npoints, &dof));
 
   for (i = 0; i < npoints; ++i) dof[i] = dmmoab->gidmap[(PetscInt)points[i] - dmmoab->seqstart];
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -486,7 +486,7 @@ PetscErrorCode DMMoabGetDofsBlockedLocal(DM dm, PetscInt npoints, const moab::En
   PetscAssertPointer(points, 3);
   dmmoab = (DM_Moab *)dm->data;
 
-  if (!dof) PetscCall(PetscMalloc1(npoints, &dof));
+  if (dof == nullptr) PetscCall(PetscMalloc1(npoints, &dof));
 
   for (i = 0; i < npoints; ++i) dof[i] = dmmoab->lidmap[(PetscInt)points[i] - dmmoab->seqstart];
   PetscFunctionReturn(PETSC_SUCCESS);

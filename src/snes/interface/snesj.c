@@ -72,7 +72,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
   PetscCall(MatAssembled(B, &assembled));
   if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(B));
   if (!snes->nvwork) {
-    if (snes->dm) {
+    if (snes->dm != NULL) {
       PetscCall(DMGetGlobalVector(snes->dm, &j1a));
       PetscCall(DMGetGlobalVector(snes->dm, &j2a));
       PetscCall(DMGetGlobalVector(snes->dm, &x2));
@@ -89,7 +89,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
   PetscCall(VecGetOwnershipRange(x1, &start, &end));
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &dms));
-  if (dms->ops->computemffunction) PetscCall(SNESComputeMFFunction(snes, x1, j1a));
+  if (dms->ops->computemffunction != NULL) PetscCall(SNESComputeMFFunction(snes, x1, j1a));
   else PetscCall(SNESComputeFunction(snes, x1, j1a)); /* does not handle use of SNESSetFunctionDomainError() correctly */
 
   PetscOptionsBegin(PetscObjectComm((PetscObject)snes), ((PetscObject)snes)->prefix, "Differencing options", "SNES");
@@ -112,7 +112,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
       if (PetscAbsScalar(dx) < dx_min) dx = (PetscRealPart(dx) < 0. ? -1. : 1.) * dx_par;
       dx *= epsilon;
       wscale = 1.0 / dx;
-      if (x2->ops->setvalues) PetscCall(VecSetValues(x2, 1, &i, &dx, ADD_VALUES));
+      if (x2->ops->setvalues != NULL) PetscCall(VecSetValues(x2, 1, &i, &dx, ADD_VALUES));
       else {
         PetscCall(VecGetArray(x2, &y));
         y[i - start] += dx;
@@ -123,7 +123,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
     }
     PetscCall(VecAssemblyBegin(x2));
     PetscCall(VecAssemblyEnd(x2));
-    if (dms->ops->computemffunction) PetscCall(SNESComputeMFFunction(snes, x2, j2a));
+    if (dms->ops->computemffunction != NULL) PetscCall(SNESComputeMFFunction(snes, x2, j2a));
     else PetscCall(SNESComputeFunction(snes, x2, j2a)); /* does not handle use of SNESSetFunctionDomainError() correctly */
     PetscCall(VecAXPY(j2a, -1.0, j1a));
     /* Communicate scale=1/dx_i to all processors */
@@ -143,7 +143,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
     }
     PetscCall(VecRestoreArray(j2a, &y));
   }
-  if (snes->dm) {
+  if (snes->dm != NULL) {
     PetscCall(DMRestoreGlobalVector(snes->dm, &j1a));
     PetscCall(DMRestoreGlobalVector(snes->dm, &j2a));
     PetscCall(DMRestoreGlobalVector(snes->dm, &x2));

@@ -89,7 +89,7 @@ M*/
   { \
     PetscFunctionBegin; \
     PetscAssertPointer(ht, 1); \
-    if (!*ht) PetscFunctionReturn(PETSC_SUCCESS); \
+    if (*ht == NULL) PetscFunctionReturn(PETSC_SUCCESS); \
     kh_destroy(HashT, *ht); \
     *ht = NULL; \
     PetscFunctionReturn(PETSC_SUCCESS); \

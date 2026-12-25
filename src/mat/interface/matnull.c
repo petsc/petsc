@@ -57,9 +57,9 @@ PetscErrorCode MatNullSpaceGetVecs(MatNullSpace sp, PetscBool *has_const, PetscI
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, MAT_NULLSPACE_CLASSID, 1);
-  if (has_const) *has_const = sp->has_cnst;
-  if (n) *n = sp->n;
-  if (vecs) *vecs = sp->vecs;
+  if (has_const != NULL) *has_const = sp->has_cnst;
+  if (n != NULL) *n = sp->n;
+  if (vecs != NULL) *vecs = sp->vecs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -179,7 +179,7 @@ PetscErrorCode MatNullSpaceView(MatNullSpace sp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, MAT_NULLSPACE_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(sp, 1, viewer, 2);
 
@@ -192,7 +192,7 @@ PetscErrorCode MatNullSpaceView(MatNullSpace sp, PetscViewer viewer)
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)sp, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Contains %" PetscInt_FMT " vector%s%s\n", sp->n, sp->n == 1 ? "" : "s", sp->has_cnst == PETSC_TRUE ? " and the constant" : ""));
-    if (sp->remove) PetscCall(PetscViewerASCIIPrintf(viewer, "Has user-provided removal function\n"));
+    if (sp->remove != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Has user-provided removal function\n"));
     if (!(format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL)) {
       for (PetscInt i = 0; i < sp->n; i++) PetscCall(VecView(sp->vecs[i], viewer));
     }
@@ -374,7 +374,7 @@ PetscErrorCode MatNullSpaceCreate(MPI_Comm comm, PetscBool has_cnst, PetscInt n,
 PetscErrorCode MatNullSpaceDestroy(MatNullSpace *sp)
 {
   PetscFunctionBegin;
-  if (!*sp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*sp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*sp, MAT_NULLSPACE_CLASSID, 1);
   if (--((PetscObject)*sp)->refct > 0) {
     *sp = NULL;
@@ -408,7 +408,7 @@ PetscErrorCode MatNullSpaceRemove(MatNullSpace sp, Vec vec)
   PetscInt    N;
 
   PetscFunctionBegin;
-  if (!sp) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sp == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(sp, MAT_NULLSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
 
@@ -427,7 +427,7 @@ PetscErrorCode MatNullSpaceRemove(MatNullSpace sp, Vec vec)
     PetscCall(VecMAXPY(vec, sp->n, sp->alpha, sp->vecs));
   }
 
-  if (sp->remove) PetscCall((*sp->remove)(sp, vec, sp->rmctx));
+  if (sp->remove != NULL) PetscCall((*sp->remove)(sp, vec, sp->rmctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -494,8 +494,8 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
     if (consistent == PETSC_FALSE && (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE)) PetscCall(VecView(l, viewer));
   }
 
-  PetscCheck(!sp->remove, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot test a null space provided as a function with MatNullSpaceSetFunction()");
+  PetscCheck(sp->remove == NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot test a null space provided as a function with MatNullSpaceSetFunction()");
   PetscCall(VecDestroy(&l));
-  if (isNull) *isNull = consistent;
+  if (isNull != NULL) *isNull = consistent;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

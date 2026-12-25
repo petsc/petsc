@@ -52,7 +52,7 @@ static PetscErrorCode PetscRegressorLinearGetKSP_Linear(PetscRegressor regressor
   PetscRegressor_Linear *linear = (PetscRegressor_Linear *)regressor->data;
 
   PetscFunctionBegin;
-  if (!linear->ksp) {
+  if (linear->ksp == NULL) {
     PetscCall(KSPCreate(PetscObjectComm((PetscObject)regressor), &linear->ksp));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)linear->ksp, (PetscObject)regressor, 1));
     PetscCall(PetscObjectSetOptions((PetscObject)linear->ksp, ((PetscObject)regressor)->options));
@@ -128,7 +128,7 @@ static PetscErrorCode PetscRegressorSetUp_Linear(PetscRegressor regressor)
   if (linear->use_ksp == PETSC_TRUE) {
     PetscCheck(linear->type == REGRESSOR_LINEAR_OLS, PetscObjectComm((PetscObject)regressor), PETSC_ERR_ARG_WRONGSTATE, "KSP can be used to fit a linear regressor only when its type is OLS");
 
-    if (!linear->ksp) PetscCall(PetscRegressorLinearGetKSP(regressor, &linear->ksp));
+    if (linear->ksp == NULL) PetscCall(PetscRegressorLinearGetKSP(regressor, &linear->ksp));
     ksp = linear->ksp;
 
     PetscCall(MatCreateVecs(linear->X, &linear->coefficients, NULL));
@@ -144,7 +144,7 @@ static PetscErrorCode PetscRegressorSetUp_Linear(PetscRegressor regressor)
       * Thus, all the prefix jobs are done inside implementations, not in interface */
     const char *prefix;
 
-    if (!regressor->tao) PetscCall(PetscRegressorGetTao(regressor, &tao));
+    if (regressor->tao == NULL) PetscCall(PetscRegressorGetTao(regressor, &tao));
 
     PetscCall(MatCreateVecs(linear->X, &linear->coefficients, &linear->residual));
     /* Set up the TAO object to solve the (regularized) least squares problem (without solving for intercept, which is done separately) using TAOBRGN. */
@@ -313,7 +313,7 @@ static PetscErrorCode PetscRegressorView_Linear(PetscRegressor regressor, PetscV
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PetscRegressor Linear Type: %s\n", PetscRegressorLinearTypes[linear->type]));
-    if (linear->ksp) {
+    if (linear->ksp != NULL) {
       PetscCall(KSPView(linear->ksp, viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "total KSP iterations: %" PetscInt_FMT "\n", linear->ksp_tot_its));
     }

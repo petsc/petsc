@@ -80,12 +80,12 @@ PetscErrorCode PCBDDCNullSpaceAssembleCorrection(PC pc, PetscBool isdir, PetscBo
   else local_ksp = pcbddc->ksp_R;                     /* Neumann solver */
   PetscCall(KSPGetOperators(local_ksp, &local_mat, &local_pmat));
   PetscCall(MatGetNearNullSpace(local_pmat, &NullSpace));
-  if (!NullSpace) {
+  if (NullSpace == NULL) {
     if (pcbddc->dbg_flag) PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d doesn't have local (near) nullspace: no need for correction in %s solver \n", PetscGlobalRank, isdir == PETSC_TRUE ? "Dirichlet" : "Neumann"));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscObjectQuery((PetscObject)NullSpace, "_PBDDC_Null_dmat", (PetscObject *)&dmat));
-  PetscCheck(dmat, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing dense matrix");
+  PetscCheck(dmat != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing dense matrix");
   PetscCall(PetscLogEventBegin(PC_BDDC_ApproxSetUp[pcbddc->current_level], pc, 0, 0, 0));
 
   PetscCall(PetscNew(&shell_ctx));
@@ -105,7 +105,7 @@ PetscErrorCode PCBDDCNullSpaceAssembleCorrection(PC pc, PetscBool isdir, PetscBo
   PetscCall(MatDestroy(&Kbasis_mat));
   PetscCall(MatBindToCPU(shell_ctx->inv_smat, PETSC_TRUE));
   PetscCall(MatFindZeroRows(shell_ctx->inv_smat, &zerorows));
-  if (zerorows) { /* linearly dependent basis */
+  if (zerorows != NULL) { /* linearly dependent basis */
     const PetscInt *idxs;
     PetscInt        nz;
 
@@ -118,7 +118,7 @@ PetscErrorCode PCBDDCNullSpaceAssembleCorrection(PC pc, PetscBool isdir, PetscBo
   }
   PetscCall(MatLUFactor(shell_ctx->inv_smat, NULL, NULL, NULL));
   PetscCall(MatSeqDenseInvertFactors_Private(shell_ctx->inv_smat));
-  if (zerorows) { /* linearly dependent basis */
+  if (zerorows != NULL) { /* linearly dependent basis */
     const PetscInt *idxs;
     PetscInt        nz;
 

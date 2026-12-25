@@ -46,7 +46,7 @@ static PetscErrorCode ourtaolinesearchobjectiveandgtsroutine(TaoLineSearch ls, V
 PETSC_EXTERN void taolinesearchsetobjectiveroutine_(TaoLineSearch *ls, void (*func)(TaoLineSearch *, Vec *, PetscReal *, void *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr)
 {
   PetscObjectAllocateFortranPointers(*ls, NFUNCS);
-  if (!func) {
+  if (func == NULL) {
     *ierr = TaoLineSearchSetObjectiveRoutine(*ls, NULL, ctx);
   } else {
     ((PetscObject)*ls)->fortran_func_pointers[OBJ] = (PetscFortranCallbackFn *)func;
@@ -57,7 +57,7 @@ PETSC_EXTERN void taolinesearchsetobjectiveroutine_(TaoLineSearch *ls, void (*fu
 PETSC_EXTERN void taolinesearchsetgradientroutine_(TaoLineSearch *ls, void (*func)(TaoLineSearch *, Vec *, Vec *, void *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr)
 {
   PetscObjectAllocateFortranPointers(*ls, NFUNCS);
-  if (!func) {
+  if (func == NULL) {
     *ierr = TaoLineSearchSetGradientRoutine(*ls, NULL, ctx);
   } else {
     ((PetscObject)*ls)->fortran_func_pointers[GRAD] = (PetscFortranCallbackFn *)func;
@@ -68,7 +68,7 @@ PETSC_EXTERN void taolinesearchsetgradientroutine_(TaoLineSearch *ls, void (*fun
 PETSC_EXTERN void taolinesearchsetobjectiveandgradientroutine_(TaoLineSearch *ls, void (*func)(TaoLineSearch *, Vec *, PetscReal *, Vec *, void *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr)
 {
   PetscObjectAllocateFortranPointers(*ls, NFUNCS);
-  if (!func) {
+  if (func == NULL) {
     *ierr = TaoLineSearchSetObjectiveAndGradientRoutine(*ls, NULL, ctx);
   } else {
     ((PetscObject)*ls)->fortran_func_pointers[OBJGRAD] = (PetscFortranCallbackFn *)func;
@@ -79,7 +79,7 @@ PETSC_EXTERN void taolinesearchsetobjectiveandgradientroutine_(TaoLineSearch *ls
 PETSC_EXTERN void taolinesearchsetobjectiveandgtsroutine_(TaoLineSearch *ls, void (*func)(TaoLineSearch *, Vec *, Vec *, PetscReal *, PetscReal *, void *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr)
 {
   PetscObjectAllocateFortranPointers(*ls, NFUNCS);
-  if (!func) {
+  if (func == NULL) {
     *ierr = TaoLineSearchSetObjectiveAndGTSRoutine(*ls, NULL, ctx);
   } else {
     ((PetscObject)*ls)->fortran_func_pointers[OBJGTS] = (PetscFortranCallbackFn *)func;

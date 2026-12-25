@@ -92,29 +92,29 @@ static PetscErrorCode MatReset_LMVMDQN_Internal(Mat B, MatLMVMResetMode mode)
   lqn->num_mult_updates = 0;
   if (MatLMVMResetClearsBases(mode)) PetscCall(MatLMVMDQNResetDestructive(B));
   else {
-    if (lqn->BS) PetscCall(MatZeroEntries(lqn->BS));
-    if (lqn->HY) PetscCall(MatZeroEntries(lqn->HY));
-    if (lqn->StY_triu) { /* Set to identity by default so it is invertible */
+    if (lqn->BS != NULL) PetscCall(MatZeroEntries(lqn->BS));
+    if (lqn->HY != NULL) PetscCall(MatZeroEntries(lqn->HY));
+    if (lqn->StY_triu != NULL) { /* Set to identity by default so it is invertible */
       PetscCall(MatZeroEntries(lqn->StY_triu));
       PetscCall(MatShift(lqn->StY_triu, 1.0));
     }
-    if (lqn->YtS_triu) {
+    if (lqn->YtS_triu != NULL) {
       PetscCall(MatZeroEntries(lqn->YtS_triu));
       PetscCall(MatShift(lqn->YtS_triu, 1.0));
     }
-    if (lqn->YtS_triu_strict) PetscCall(MatZeroEntries(lqn->YtS_triu_strict));
-    if (lqn->StY_triu_strict) PetscCall(MatZeroEntries(lqn->StY_triu_strict));
-    if (lqn->StBS) {
+    if (lqn->YtS_triu_strict != NULL) PetscCall(MatZeroEntries(lqn->YtS_triu_strict));
+    if (lqn->StY_triu_strict != NULL) PetscCall(MatZeroEntries(lqn->StY_triu_strict));
+    if (lqn->StBS != NULL) {
       PetscCall(MatZeroEntries(lqn->StBS));
       PetscCall(MatShift(lqn->StBS, 1.0));
     }
-    if (lqn->YtHY) {
+    if (lqn->YtHY != NULL) {
       PetscCall(MatZeroEntries(lqn->YtHY));
       PetscCall(MatShift(lqn->YtHY, 1.0));
     }
     PetscCall(VecDestroy(&lqn->Fprev_ref));
     lqn->Fprev_state = 0;
-    if (lqn->StFprev) PetscCall(VecZeroEntries(lqn->StFprev));
+    if (lqn->StFprev != NULL) PetscCall(VecZeroEntries(lqn->StFprev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -178,11 +178,11 @@ static PetscErrorCode MatAllocate_LMVMDQN_Internal(Mat B)
         SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatAllocate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
       }
       /* initialize StY_triu and YtS_triu to identity, if they exist, so it is invertible */
-      if (lqn->StY_triu) {
+      if (lqn->StY_triu != NULL) {
         PetscCall(MatZeroEntries(lqn->StY_triu));
         PetscCall(MatShift(lqn->StY_triu, 1.0));
       }
-      if (lqn->YtS_triu) {
+      if (lqn->YtS_triu != NULL) {
         PetscCall(MatZeroEntries(lqn->YtS_triu));
         PetscCall(MatShift(lqn->YtS_triu, 1.0));
       }
@@ -334,7 +334,7 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
         PetscInt     StYidx;
 
         StYidx = (lqn->strategy == MAT_LMVM_DENSE_REORDER) ? history_index(m, lqn->num_updates, k) : idx;
-        if (!lqn->StFprev) PetscCall(VecDuplicate(lqn->rwork1, &lqn->StFprev));
+        if (lqn->StFprev == NULL) PetscCall(VecDuplicate(lqn->rwork1, &lqn->StFprev));
         PetscCall(VecGetLocalSize(lqn->StFprev, &local_n));
         PetscCall(VecGetArrayAndMemType(lqn->StFprev, &StFprev, &memtype));
         if (local_n) {
@@ -393,11 +393,11 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
       }
 
       if (lqn->strategy == MAT_LMVM_DENSE_REORDER) {
-        if (!lqn->diag_vec_recycle_order) PetscCall(VecDuplicate(lqn->diag_vec, &lqn->diag_vec_recycle_order));
+        if (lqn->diag_vec_recycle_order == NULL) PetscCall(VecDuplicate(lqn->diag_vec, &lqn->diag_vec_recycle_order));
         PetscCall(VecCopy(lqn->diag_vec, lqn->diag_vec_recycle_order));
         PetscCall(VecHistoryOrderToRecycleOrder(B, lqn->diag_vec_recycle_order, lqn->num_updates, lqn->cyclic_work_vec));
       } else {
-        if (!lqn->diag_vec_recycle_order) {
+        if (lqn->diag_vec_recycle_order == NULL) {
           PetscCall(PetscObjectReference((PetscObject)lqn->diag_vec));
           lqn->diag_vec_recycle_order = lqn->diag_vec;
         }
@@ -413,7 +413,7 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
       PetscInt h = k - oldest_update(m, k);
 
       /* we still have to maintain StFprev */
-      if (!lqn->StFprev) PetscCall(VecDuplicate(lqn->rwork1, &lqn->StFprev));
+      if (lqn->StFprev == NULL) PetscCall(VecDuplicate(lqn->rwork1, &lqn->StFprev));
       PetscCall(MatMultHermitianTransposeColumnRange(Sfull, F, lqn->StFprev, 0, h));
       lqn->St_count++;
     }
@@ -436,7 +436,7 @@ static PetscErrorCode MatDestroyThenCopy(Mat src, Mat *dst)
 {
   PetscFunctionBegin;
   PetscCall(MatDestroy(dst));
-  if (src) PetscCall(MatDuplicate(src, MAT_COPY_VALUES, dst));
+  if (src != NULL) PetscCall(MatDuplicate(src, MAT_COPY_VALUES, dst));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -444,7 +444,7 @@ static PetscErrorCode VecDestroyThenCopy(Vec src, Vec *dst)
 {
   PetscFunctionBegin;
   PetscCall(VecDestroy(dst));
-  if (src) {
+  if (src != NULL) {
     PetscCall(VecDuplicate(src, dst));
     PetscCall(VecCopy(src, *dst));
   }
@@ -634,7 +634,7 @@ static PetscErrorCode MatGetLDLT(Mat B, Mat result)
   PetscInt  m_local;
 
   PetscFunctionBegin;
-  if (!lbfgs->temp_mat) PetscCall(MatDuplicate(lbfgs->YtS_triu_strict, MAT_SHARE_NONZERO_PATTERN, &lbfgs->temp_mat));
+  if (lbfgs->temp_mat == NULL) PetscCall(MatDuplicate(lbfgs->YtS_triu_strict, MAT_SHARE_NONZERO_PATTERN, &lbfgs->temp_mat));
   PetscCall(MatCopy(lbfgs->YtS_triu_strict, lbfgs->temp_mat, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(lbfgs->temp_mat, lbfgs->inv_diag_vec, NULL));
   PetscCall(MatGetLocalSize(result, &m_local, NULL));
@@ -665,7 +665,7 @@ static PetscErrorCode MatLMVMDBFGSUpdateMultData(Mat B)
   Mat       Yfull = lmvm->basis[LMBASIS_Y]->vecs;
 
   PetscFunctionBegin;
-  if (!lbfgs->YtS_triu_strict) {
+  if (lbfgs->YtS_triu_strict == NULL) {
     PetscCall(MatDuplicate(lbfgs->StY_triu, MAT_SHARE_NONZERO_PATTERN, &lbfgs->YtS_triu_strict));
     PetscCall(MatDestroy(&lbfgs->StBS));
     PetscCall(MatDuplicate(lbfgs->StY_triu, MAT_SHARE_NONZERO_PATTERN, &lbfgs->StBS));
@@ -728,7 +728,7 @@ static PetscErrorCode MatLMVMDBFGSUpdateMultData(Mat B)
       PetscCall(MatDenseRestoreSubMatrix(YtS_local, &YtS_row));
     }
   }
-  if (!lbfgs->inv_diag_vec) PetscCall(VecDuplicate(lbfgs->diag_vec, &lbfgs->inv_diag_vec));
+  if (lbfgs->inv_diag_vec == NULL) PetscCall(VecDuplicate(lbfgs->diag_vec, &lbfgs->inv_diag_vec));
   PetscCall(VecCopy(lbfgs->diag_vec, lbfgs->inv_diag_vec));
   PetscCall(VecReciprocal(lbfgs->inv_diag_vec));
   PetscCall(MatDenseGetLocalMatrix(lbfgs->J, &J_local));
@@ -946,8 +946,8 @@ static PetscErrorCode MatMult_LMVMDBFGS(Mat B, Vec X, Vec Z)
     PetscCall(MatMultTransposeAdd(lbfgs->YtS_triu_strict, lbfgs->rwork1, lbfgs->rwork2, lbfgs->rwork2));
     if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate(lbfgs->YtS_triu_strict));
 
-    if (!lbfgs->rwork2_local) PetscCall(VecCreateLocalVector(lbfgs->rwork2, &lbfgs->rwork2_local));
-    if (!lbfgs->rwork3_local) PetscCall(VecCreateLocalVector(lbfgs->rwork3, &lbfgs->rwork3_local));
+    if (lbfgs->rwork2_local == NULL) PetscCall(VecCreateLocalVector(lbfgs->rwork2, &lbfgs->rwork2_local));
+    if (lbfgs->rwork3_local == NULL) PetscCall(VecCreateLocalVector(lbfgs->rwork3, &lbfgs->rwork3_local));
     PetscCall(VecGetLocalVectorRead(lbfgs->rwork2, lbfgs->rwork2_local));
     PetscCall(VecGetLocalVector(lbfgs->rwork3, lbfgs->rwork3_local));
     PetscCall(MatDenseGetLocalMatrix(lbfgs->J, &J_local));
@@ -1063,7 +1063,7 @@ static PetscErrorCode MatGetRTDR(Mat B, Mat result)
   PetscInt  m_local;
 
   PetscFunctionBegin;
-  if (!ldfp->temp_mat) PetscCall(MatDuplicate(ldfp->StY_triu_strict, MAT_SHARE_NONZERO_PATTERN, &ldfp->temp_mat));
+  if (ldfp->temp_mat == NULL) PetscCall(MatDuplicate(ldfp->StY_triu_strict, MAT_SHARE_NONZERO_PATTERN, &ldfp->temp_mat));
   PetscCall(MatCopy(ldfp->StY_triu_strict, ldfp->temp_mat, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(ldfp->temp_mat, ldfp->inv_diag_vec, NULL));
   PetscCall(MatGetLocalSize(result, &m_local, NULL));
@@ -1094,7 +1094,7 @@ static PetscErrorCode MatLMVMDDFPUpdateSolveData(Mat B)
   Mat       J_local;
 
   PetscFunctionBegin;
-  if (!ldfp->StY_triu_strict) {
+  if (ldfp->StY_triu_strict == NULL) {
     PetscCall(MatDuplicate(ldfp->YtS_triu, MAT_SHARE_NONZERO_PATTERN, &ldfp->StY_triu_strict));
     PetscCall(MatDestroy(&ldfp->YtHY));
     PetscCall(MatDuplicate(ldfp->YtS_triu, MAT_SHARE_NONZERO_PATTERN, &ldfp->YtHY));
@@ -1157,7 +1157,7 @@ static PetscErrorCode MatLMVMDDFPUpdateSolveData(Mat B)
       PetscCall(MatDenseRestoreSubMatrix(StY_local, &StY_row));
     }
   }
-  if (!ldfp->inv_diag_vec) PetscCall(VecDuplicate(ldfp->diag_vec, &ldfp->inv_diag_vec));
+  if (ldfp->inv_diag_vec == NULL) PetscCall(VecDuplicate(ldfp->diag_vec, &ldfp->inv_diag_vec));
   PetscCall(VecCopy(ldfp->diag_vec, ldfp->inv_diag_vec));
   PetscCall(VecReciprocal(ldfp->inv_diag_vec));
   PetscCall(MatDenseGetLocalMatrix(ldfp->J, &J_local));
@@ -1314,8 +1314,8 @@ static PetscErrorCode MatSolve_LMVMDDFP(Mat H, Vec F, Vec dX)
     PetscCall(MatMultTransposeAdd(ldfp->StY_triu_strict, ldfp->rwork3, ldfp->rwork2, ldfp->rwork2));
     if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate(ldfp->StY_triu_strict));
 
-    if (!ldfp->rwork2_local) PetscCall(VecCreateLocalVector(ldfp->rwork2, &ldfp->rwork2_local));
-    if (!ldfp->rwork3_local) PetscCall(VecCreateLocalVector(ldfp->rwork3, &ldfp->rwork3_local));
+    if (ldfp->rwork2_local == NULL) PetscCall(VecCreateLocalVector(ldfp->rwork2, &ldfp->rwork2_local));
+    if (ldfp->rwork3_local == NULL) PetscCall(VecCreateLocalVector(ldfp->rwork3, &ldfp->rwork3_local));
     PetscCall(VecGetLocalVectorRead(ldfp->rwork2, ldfp->rwork2_local));
     PetscCall(VecGetLocalVector(ldfp->rwork3, ldfp->rwork3_local));
     PetscCall(MatDenseGetLocalMatrix(ldfp->J, &J_local));

@@ -41,7 +41,7 @@ static PetscErrorCode MatISContainerDestroyPtAP_Private(PetscCtxRt ptr)
   MatISPtAP ptap = *(MatISPtAP *)ptr;
 
   PetscFunctionBegin;
-  PetscCall(MatDestroySubMatrices(ptap->ris1 ? 2 : 1, &ptap->lP));
+  PetscCall(MatDestroySubMatrices(ptap->ris1 != NULL ? 2 : 1, &ptap->lP));
   PetscCall(ISDestroy(&ptap->cis0));
   PetscCall(ISDestroy(&ptap->cis1));
   PetscCall(ISDestroy(&ptap->ris0));
@@ -62,19 +62,19 @@ static PetscErrorCode MatPtAPNumeric_IS_XAIJ(Mat A, Mat P, Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)C, "_MatIS_PtAP", (PetscObject *)&c));
-  PetscCheck(c, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing PtAP information");
+  PetscCheck(c != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing PtAP information");
   PetscCall(PetscContainerGetPointer(c, &ptap));
   ris[0] = ptap->ris0;
   ris[1] = ptap->ris1;
   cis[0] = ptap->cis0;
   cis[1] = ptap->cis1;
-  n      = ptap->ris1 ? 2 : 1;
-  reuse  = ptap->lP ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
+  n      = ptap->ris1 != NULL ? 2 : 1;
+  reuse  = ptap->lP != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX;
   PetscCall(MatCreateSubMatrices(P, n, ris, cis, reuse, &ptap->lP));
 
   PetscCall(MatISGetLocalMat(A, &lA));
   PetscCall(MatISGetLocalMat(C, &lC));
-  if (ptap->ris1) { /* unsymmetric A mapping */
+  if (ptap->ris1 != NULL) { /* unsymmetric A mapping */
     Mat lPt;
 
     PetscCall(MatTranspose(ptap->lP[1], MAT_INITIAL_MATRIX, &lPt));
@@ -128,15 +128,15 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
   /* We use a tolerance comparison since it may happen that, with geometric multigrid,
      some of the columns are not really zero, but very close to */
   zo = zd = NULL;
-  if (Po) PetscCall(MatFindNonzeroRowsOrCols_Basic(Po, PETSC_TRUE, PETSC_SMALL, &zo));
+  if (Po != NULL) PetscCall(MatFindNonzeroRowsOrCols_Basic(Po, PETSC_TRUE, PETSC_SMALL, &zo));
   PetscCall(MatFindNonzeroRowsOrCols_Basic(Pd, PETSC_TRUE, PETSC_SMALL, &zd));
 
   PetscCall(MatGetLocalSize(PT, NULL, &dc));
   PetscCall(MatGetOwnershipRangeColumn(PT, &stc, NULL));
-  if (Po) PetscCall(MatGetLocalSize(Po, NULL, &oc));
+  if (Po != NULL) PetscCall(MatGetLocalSize(Po, NULL, &oc));
   else oc = 0;
   PetscCall(PetscMalloc1((dc + oc) / bs, &aux));
-  if (zd) {
+  if (zd != NULL) {
     const PetscInt *idxs;
     PetscInt        nz;
 
@@ -151,7 +151,7 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
     ctd = dc / bs;
     for (i = 0; i < ctd; i++) aux[i] = i + stc / bs;
   }
-  if (zo) {
+  if (zo != NULL) {
     const PetscInt *idxs;
     PetscInt        nz;
 
@@ -251,7 +251,7 @@ static PetscErrorCode MatPtAPSymbolic_IS_XAIJ(Mat A, Mat P, PetscReal fill, Mat 
     PetscCall(ISLocalToGlobalMappingSetBlockSize(Ccl2g,ibs));
   }
 */
-  PetscCall(MatSetLocalToGlobalMapping(C, Crl2g ? Crl2g : Ccl2g, Ccl2g));
+  PetscCall(MatSetLocalToGlobalMapping(C, Crl2g != NULL ? Crl2g : Ccl2g, Ccl2g));
   PetscCall(ISLocalToGlobalMappingDestroy(&Crl2g));
   PetscCall(ISLocalToGlobalMappingDestroy(&Ccl2g));
 
@@ -549,7 +549,7 @@ static PetscErrorCode MatMPIXAIJComputeLocalToGlobalMapping_Private(Mat A, ISLoc
 
       /* extend local to global map to include connected isolated separators */
       PetscCall(PetscObjectQuery((PetscObject)A3, "_petsc_GetLocalMatCondensed_iscol", (PetscObject *)&is));
-      PetscCheck(is, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing column map");
+      PetscCheck(is != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing column map");
       PetscCall(ISLocalToGlobalMappingCreateIS(is, &ll2g));
       PetscCall(MatGetRowIJ(A3, 0, PETSC_FALSE, PETSC_FALSE, &i, &ii, &jj, &flg));
       PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot get IJ structure");
@@ -583,10 +583,10 @@ static PetscErrorCode MatMPIXAIJComputeLocalToGlobalMapping_Private(Mat A, ISLoc
     break;
   case MAT_IS_DISASSEMBLE_L2G_NATURAL:
     PetscCall(PetscObjectQuery((PetscObject)A, "__PETSc_dm", &dm));
-    if (dm) { /* if a matrix comes from a DM, most likely we can use the l2gmap if any */
+    if (dm != NULL) { /* if a matrix comes from a DM, most likely we can use the l2gmap if any */
       PetscCall(MatGetLocalToGlobalMapping(A, l2g, NULL));
       PetscCall(PetscObjectReference((PetscObject)*l2g));
-      if (*l2g) PetscFunctionReturn(PETSC_SUCCESS);
+      if (*l2g != NULL) PetscFunctionReturn(PETSC_SUCCESS);
     }
     if (ismpiaij == PETSC_TRUE) {
       PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &garray));
@@ -598,7 +598,7 @@ static PetscErrorCode MatMPIXAIJComputeLocalToGlobalMapping_Private(Mat A, ISLoc
 
       PetscCall(MatGetLocalSize(Ad, NULL, &dc));
       PetscCall(MatGetLocalSize(Ao, NULL, &oc));
-      PetscCheck(!oc || garray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "garray not present");
+      PetscCheck(!oc || garray != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "garray not present");
       PetscCall(MatGetOwnershipRangeColumn(A, &stc, NULL));
       PetscCall(PetscMalloc1((dc + oc) / bs, &aux));
       for (i = 0; i < dc / bs; i++) aux[i] = i + stc / bs;
@@ -659,7 +659,7 @@ PETSC_INTERN PetscErrorCode MatConvert_XAIJ_IS(Mat A, MatType type, MatReuse reu
     const PetscInt *ridx, *cidx;
     PetscInt        nr, nc;
 
-    if (!B) B = *newmat;
+    if (B == NULL) B = *newmat;
     PetscCall(MatISGetLocalToGlobalMapping(B, &rl2g, &cl2g));
     PetscCall(ISLocalToGlobalMappingGetBlockIndices(rl2g, &ridx));
     PetscCall(ISLocalToGlobalMappingGetBlockIndices(cl2g, &cidx));
@@ -714,7 +714,7 @@ PETSC_INTERN PetscErrorCode MatConvert_XAIJ_IS(Mat A, MatType type, MatReuse reu
   PetscCall(MatGetOwnershipRangeColumn(A, &stc, NULL));
   PetscCall(MatGetLocalSize(Ad, &dr, &dc));
   PetscCall(MatGetLocalSize(Ao, NULL, &oc));
-  PetscCheck(!oc || garray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "garray not present");
+  PetscCheck(!oc || garray != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "garray not present");
 
   PetscCall(MatGetRowIJ(Ad, 0, PETSC_FALSE, PETSC_FALSE, &i, &di, &dj, &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot get IJ structure");
@@ -852,7 +852,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       PetscInt  l1, l2, lb1, lb2, ij = i * nc + j;
 
       /* Null matrix pointers are allowed in MATNEST */
-      if (!nest[i][j]) continue;
+      if (nest[i][j] == NULL) continue;
 
       /* Nested matrices should be of type MATIS */
       PetscCall(PetscObjectTypeCompare((PetscObject)nest[i][j], MATTRANSPOSEVIRTUAL, &istrans[ij]));
@@ -883,7 +883,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       lc[j] = l2;
 
       /* check compatibility for local matrix reusage */
-      if (rnest && !rnest[i][j] != !snest[ij]) lreuse = PETSC_FALSE;
+      if (rnest != NULL && (rnest[i][j] == NULL) != (snest[ij] == NULL)) lreuse = PETSC_FALSE;
     }
   }
 
@@ -894,7 +894,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       for (j = 0; j < nc; j++) {
         PetscInt n1, n2;
 
-        if (!nest[i][j]) continue;
+        if (nest[i][j] == NULL) continue;
         if (istrans[i * nc + j] == PETSC_TRUE) {
           Mat T;
 
@@ -905,7 +905,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
         }
         PetscCall(ISLocalToGlobalMappingGetSize(cl2g, &n1));
         if (!n1) continue;
-        if (!rl2g) {
+        if (rl2g == NULL) {
           rl2g = cl2g;
         } else {
           const PetscInt *idxs1, *idxs2;
@@ -928,7 +928,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       for (j = 0; j < nr; j++) {
         PetscInt n1, n2;
 
-        if (!nest[j][i]) continue;
+        if (nest[j][i] == NULL) continue;
         if (istrans[j * nc + i] == PETSC_TRUE) {
           Mat T;
 
@@ -939,7 +939,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
         }
         PetscCall(ISLocalToGlobalMappingGetSize(cl2g, &n1));
         if (!n1) continue;
-        if (!rl2g) {
+        if (rl2g == NULL) {
           rl2g = cl2g;
         } else {
           const PetscInt *idxs1, *idxs2;
@@ -976,8 +976,8 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       /* l2gmap */
       j       = 0;
       usedmat = nest[i][j];
-      while (!usedmat && j < nc - 1) usedmat = nest[i][++j];
-      PetscCheck(usedmat, comm, PETSC_ERR_SUP, "Cannot find valid row mat");
+      while (usedmat == NULL && j < nc - 1) usedmat = nest[i][++j];
+      PetscCheck(usedmat != NULL, comm, PETSC_ERR_SUP, "Cannot find valid row mat");
 
       if (istrans[i * nc + j] == PETSC_TRUE) {
         Mat T;
@@ -1012,8 +1012,8 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       /* l2gmap */
       j       = 0;
       usedmat = nest[j][i];
-      while (!usedmat && j < nr - 1) usedmat = nest[++j][i];
-      PetscCheck(usedmat, comm, PETSC_ERR_SUP, "Cannot find valid column mat");
+      while (usedmat == NULL && j < nr - 1) usedmat = nest[++j][i];
+      PetscCheck(usedmat != NULL, comm, PETSC_ERR_SUP, "Cannot find valid column mat");
       if (istrans[j * nc + i] == PETSC_TRUE) {
         Mat T;
         PetscCall(MatTransposeGetMat(usedmat, &T));
@@ -1073,7 +1073,7 @@ PETSC_INTERN PetscErrorCode MatConvert_Nest_IS(Mat A, MatType type, MatReuse reu
       PetscCall(MatISGetLocalMat(*newmat, &lA));
       for (i = 0; i < nr; i++) {
         for (j = 0; j < nc; j++) {
-          if (snest[i * nc + j]) {
+          if (snest[i * nc + j] != NULL) {
             PetscCall(MatNestSetSubMat(lA, i, j, snest[i * nc + j]));
             if (istrans[i * nc + j] == PETSC_TRUE) PetscCall(MatDestroy(&snest[i * nc + j]));
           }
@@ -1150,7 +1150,7 @@ static PetscErrorCode MatDiagonalScale_IS(Mat A, Vec l, Vec r)
   PetscScalar       *x, *y;
 
   PetscFunctionBegin;
-  if (l) {
+  if (l != NULL) {
     ll = matis->y;
     PetscCall(VecGetArrayRead(l, &Y));
     PetscCall(VecGetArray(ll, &y));
@@ -1158,7 +1158,7 @@ static PetscErrorCode MatDiagonalScale_IS(Mat A, Vec l, Vec r)
   } else {
     ll = NULL;
   }
-  if (r) {
+  if (r != NULL) {
     rr = matis->x;
     PetscCall(VecGetArrayRead(r, &X));
     PetscCall(VecGetArray(rr, &x));
@@ -1166,12 +1166,12 @@ static PetscErrorCode MatDiagonalScale_IS(Mat A, Vec l, Vec r)
   } else {
     rr = NULL;
   }
-  if (ll) {
+  if (ll != NULL) {
     PetscCall(PetscSFBcastEnd(matis->sf, MPIU_SCALAR, Y, y, MPI_REPLACE));
     PetscCall(VecRestoreArrayRead(l, &Y));
     PetscCall(VecRestoreArray(ll, &y));
   }
-  if (rr) {
+  if (rr != NULL) {
     PetscCall(PetscSFBcastEnd(matis->csf, MPIU_SCALAR, X, x, MPI_REPLACE));
     PetscCall(VecRestoreArrayRead(r, &X));
     PetscCall(VecRestoreArray(rr, &x));
@@ -1189,7 +1189,7 @@ static PetscErrorCode MatGetInfo_IS(Mat A, MatInfoType flag, MatInfo *ginfo)
 
   PetscFunctionBegin;
   PetscCall(MatGetBlockSize(A, &bs));
-  if (matis->A->ops->getinfo) {
+  if (matis->A->ops->getinfo != NULL) {
     PetscCall(MatGetInfo(matis->A, MAT_LOCAL, &info));
     irecv[0] = info.nz_used;
     irecv[1] = info.nz_allocated;
@@ -1280,7 +1280,7 @@ static PetscErrorCode MatDiagonalSet_IS(Mat A, Vec D, InsertMode insmode)
 
   PetscFunctionBegin;
   PetscCheck(is->allow_repeated == PETSC_FALSE || insmode == ADD_VALUES, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "INSERT_VALUES with repeated entries not supported");
-  if (D) { /* MatShift_IS pass D = NULL */
+  if (D != NULL) { /* MatShift_IS pass D = NULL */
     PetscCall(VecScatterBegin(is->rctx, D, is->y, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(is->rctx, D, is->y, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -1402,8 +1402,8 @@ static PetscErrorCode MatCreateSubMatrix_IS(Mat mat, IS irow, IS icol, MatReuse 
     PetscCall(PetscObjectTypeCompare((PetscObject)*newmat, MATIS, &ismatis));
     PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)*newmat), PETSC_ERR_ARG_WRONG, "Cannot reuse matrix! Not of MATIS type");
     newmatis = (Mat_IS *)(*newmat)->data;
-    PetscCheck(newmatis->getsub_ris, PetscObjectComm((PetscObject)*newmat), PETSC_ERR_ARG_WRONG, "Cannot reuse matrix! Misses local row IS");
-    PetscCheck(newmatis->getsub_cis, PetscObjectComm((PetscObject)*newmat), PETSC_ERR_ARG_WRONG, "Cannot reuse matrix! Misses local col IS");
+    PetscCheck(newmatis->getsub_ris != NULL, PetscObjectComm((PetscObject)*newmat), PETSC_ERR_ARG_WRONG, "Cannot reuse matrix! Misses local row IS");
+    PetscCheck(newmatis->getsub_cis != NULL, PetscObjectComm((PetscObject)*newmat), PETSC_ERR_ARG_WRONG, "Cannot reuse matrix! Misses local col IS");
   }
   /* irow and icol may not have duplicate entries */
   if (PetscDefined(USE_DEBUG)) {
@@ -1557,7 +1557,7 @@ static PetscErrorCode MatISSetUpSF_IS(Mat B)
   PetscInt        nleaves;
 
   PetscFunctionBegin;
-  if (matis->sf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (matis->sf != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)B), &matis->sf));
   PetscCall(ISLocalToGlobalMappingGetIndices(matis->rmapping, &gidxs));
   PetscCall(ISLocalToGlobalMappingGetSize(matis->rmapping, &nleaves));
@@ -1645,11 +1645,11 @@ static PetscErrorCode MatISSetAllowRepeated_IS(Mat A, PetscBool flg)
 
   PetscFunctionBegin;
   if (flg == matis->allow_repeated) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!matis->A) { /* matrix has not been preallocated yet */
+  if (matis->A == NULL) { /* matrix has not been preallocated yet */
     matis->allow_repeated = flg;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(!matis->islocalref, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not implemented for local references");
+  PetscCheck(matis->islocalref == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not implemented for local references");
   if (matis->allow_repeated == PETSC_TRUE) { /* we will assemble the old local matrix if needed */
     lA = matis->A;
     PetscCall(PetscObjectReference((PetscObject)lA));
@@ -1657,11 +1657,11 @@ static PetscErrorCode MatISSetAllowRepeated_IS(Mat A, PetscBool flg)
   /* In case flg is True, we only recreate the local matrix */
   matis->allow_repeated = flg;
   PetscCall(MatSetLocalToGlobalMapping(A, A->rmap->mapping, A->cmap->mapping));
-  if (lA) { /* assemble previous local matrix if needed */
+  if (lA != NULL) { /* assemble previous local matrix if needed */
     Mat nA = matis->A;
 
     PetscCall(MatGetLocalToGlobalMapping(nA, &lrmap, &lcmap));
-    if (!lrmap && !lcmap) {
+    if (lrmap == NULL && lcmap == NULL) {
       PetscCall(MatISSetLocalMat(A, lA));
     } else {
       Mat            P = NULL, R = NULL;
@@ -1672,12 +1672,12 @@ static PetscErrorCode MatISSetAllowRepeated_IS(Mat A, PetscBool flg)
         PetscCall(MatCreateFromISLocalToGlobalMapping(lcmap, nA, PETSC_TRUE, PETSC_FALSE, NULL, &P));
         PetscCall(MatProductCreate(lA, P, NULL, &nA));
       } else {
-        if (lcmap) PetscCall(MatCreateFromISLocalToGlobalMapping(lcmap, nA, PETSC_TRUE, PETSC_FALSE, NULL, &P));
-        if (lrmap) PetscCall(MatCreateFromISLocalToGlobalMapping(lrmap, nA, PETSC_FALSE, PETSC_TRUE, NULL, &R));
-        if (R && P) {
+        if (lcmap != NULL) PetscCall(MatCreateFromISLocalToGlobalMapping(lcmap, nA, PETSC_TRUE, PETSC_FALSE, NULL, &P));
+        if (lrmap != NULL) PetscCall(MatCreateFromISLocalToGlobalMapping(lrmap, nA, PETSC_FALSE, PETSC_TRUE, NULL, &R));
+        if (R != NULL && P != NULL) {
           ptype = MATPRODUCT_ABC;
           PetscCall(MatProductCreate(R, lA, P, &nA));
-        } else if (R) {
+        } else if (R != NULL) {
           ptype = MATPRODUCT_AB;
           PetscCall(MatProductCreate(R, lA, NULL, &nA));
         } else {
@@ -1819,12 +1819,12 @@ static PetscErrorCode MatISSetPreallocation_IS(Mat B, PetscInt d_nz, const Petsc
 
   PetscFunctionBegin;
   PetscCall(MatSetUp(B));
-  if (!d_nnz)
+  if (d_nnz == NULL)
     for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nz;
   else
     for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nnz[i];
 
-  if (!o_nnz)
+  if (o_nnz == NULL)
     for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nz;
   else
     for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nnz[i];
@@ -1897,7 +1897,7 @@ PETSC_INTERN PetscErrorCode MatConvert_IS_XAIJ(Mat mat, MatType mtype, MatReuse 
       }
       PetscCall(ISLocalToGlobalMappingRestoreBlockIndices(matis->rmapping, &ridxs));
       PetscCall(PetscBTDestroy(&work));
-      if (irows && matis->rmapping != matis->cmapping) {
+      if (irows != NULL && matis->rmapping != matis->cmapping) {
         PetscCall(ISLocalToGlobalMappingGetBlockIndices(matis->cmapping, &cidxs));
         PetscCall(ISLocalToGlobalMappingGetSize(matis->cmapping, &nw));
         nw = nw / cbs;
@@ -1913,7 +1913,7 @@ PETSC_INTERN PetscErrorCode MatConvert_IS_XAIJ(Mat mat, MatType mtype, MatReuse 
         }
         PetscCall(ISLocalToGlobalMappingRestoreBlockIndices(matis->cmapping, &cidxs));
         PetscCall(PetscBTDestroy(&work));
-      } else if (irows) {
+      } else if (irows != NULL) {
         PetscCall(PetscObjectReference((PetscObject)irows));
         icols = irows;
       }
@@ -1923,7 +1923,7 @@ PETSC_INTERN PetscErrorCode MatConvert_IS_XAIJ(Mat mat, MatType mtype, MatReuse 
       PetscCall(PetscObjectReference((PetscObject)irows));
       PetscCall(PetscObjectReference((PetscObject)icols));
     }
-    if (!irows || !icols) {
+    if (irows == NULL || icols == NULL) {
       PetscCall(ISDestroy(&icols));
       PetscCall(ISDestroy(&irows));
       goto general_assembly;
@@ -2033,7 +2033,7 @@ general_assembly:
     PetscCheck(mcbs == cbs, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot reuse matrix. Wrong col block size (%" PetscInt_FMT " != %" PetscInt_FMT ")", cbs, mcbs);
     PetscCall(PetscObjectQuery((PetscObject)MT, "_MatIS_IS_XAIJ_lstate", (PetscObject *)&container));
     valid[0] = (PetscBool)(container != NULL);
-    if (container) {
+    if (container != NULL) {
       PetscCall(PetscContainerGetPointer(container, &coostate));
       valid[1] = (PetscBool)(coostate->id == lstate.id);
       valid[2] = (PetscBool)(coostate->nonzerostate == lstate.nonzerostate);
@@ -2326,7 +2326,7 @@ static PetscErrorCode MatView_IS(Mat A, PetscViewer viewer)
       if (skipInfo == PETSC_FALSE) {
         PetscCall(PetscViewerBinaryGetInfoPointer(viewer, &info));
         PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
-        if (rank == 0 && info) PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-mat_is_load_variableblocksizes\n"));
+        if (rank == 0 && info != NULL) PetscCall(PetscFPrintf(PETSC_COMM_SELF, info, "-mat_is_load_variableblocksizes\n"));
       }
     } else {
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)viewer), &size));
@@ -2588,14 +2588,14 @@ static PetscErrorCode MatInvertBlockDiagonal_IS(Mat mat, const PetscScalar **val
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(MatSetBlockSize(is->A, bs));
   PetscCall(MatInvertBlockDiagonal(is->A, &lv));
-  if (!is->bdiag) PetscCall(PetscMalloc1(bs * mat->rmap->n, &is->bdiag));
+  if (is->bdiag == NULL) PetscCall(PetscMalloc1(bs * mat->rmap->n, &is->bdiag));
   PetscCall(PetscMPIIntCast(bs, &mbs));
   PetscCallMPI(MPI_Type_contiguous(mbs, MPIU_SCALAR, &nodeType));
   PetscCallMPI(MPI_Type_commit(&nodeType));
   PetscCall(PetscSFReduceBegin(is->sf, nodeType, lv, is->bdiag, MPI_REPLACE));
   PetscCall(PetscSFReduceEnd(is->sf, nodeType, lv, is->bdiag, MPI_REPLACE));
   PetscCallMPI(MPI_Type_free(&nodeType));
-  if (values) *values = is->bdiag;
+  if (values != NULL) *values = is->bdiag;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2729,8 +2729,8 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
   PetscBool              cong, freem[] = {PETSC_FALSE, PETSC_FALSE};
 
   PetscFunctionBegin;
-  if (rmapping) PetscCheckSameComm(A, 1, rmapping, 2);
-  if (cmapping) PetscCheckSameComm(A, 1, cmapping, 3);
+  if (rmapping != NULL) PetscCheckSameComm(A, 1, rmapping, 2);
+  if (cmapping != NULL) PetscCheckSameComm(A, 1, cmapping, 3);
 
   PetscCall(ISLocalToGlobalMappingDestroy(&is->rmapping));
   PetscCall(ISLocalToGlobalMappingDestroy(&is->cmapping));
@@ -2739,7 +2739,7 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
   PetscCall(MatHasCongruentLayouts(A, &cong));
 
   /* If NULL, local space matches global space */
-  if (!rmapping) {
+  if (rmapping == NULL) {
     IS is;
 
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)A), A->rmap->N, 0, 1, &is));
@@ -2747,8 +2747,8 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
     PetscCall(ISLocalToGlobalMappingSetBlockSize(rmapping, A->rmap->bs));
     PetscCall(ISDestroy(&is));
     freem[0] = PETSC_TRUE;
-    if (!cmapping && cong == PETSC_TRUE && A->rmap->bs == A->cmap->bs) cmapping = rmapping;
-  } else if (!is->islocalref) { /* check if the l2g map has negative or repeated entries */
+    if (cmapping == NULL && cong == PETSC_TRUE && A->rmap->bs == A->cmap->bs) cmapping = rmapping;
+  } else if (is->islocalref == NULL) { /* check if the l2g map has negative or repeated entries */
     PetscCall(MatISFilterL2GMap(A, rmapping, &is->rmapping, &localrmapping));
     if (rmapping == cmapping) {
       PetscCall(PetscObjectReference((PetscObject)is->rmapping));
@@ -2757,7 +2757,7 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
       localcmapping = localrmapping;
     }
   }
-  if (!cmapping) {
+  if (cmapping == NULL) {
     IS is;
 
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)A), A->cmap->N, 0, 1, &is));
@@ -2765,14 +2765,14 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
     PetscCall(ISLocalToGlobalMappingSetBlockSize(cmapping, A->cmap->bs));
     PetscCall(ISDestroy(&is));
     freem[1] = PETSC_TRUE;
-  } else if (cmapping != rmapping && !is->islocalref) { /* check if the l2g map has negative or repeated entries */
+  } else if (cmapping != rmapping && is->islocalref == NULL) { /* check if the l2g map has negative or repeated entries */
     PetscCall(MatISFilterL2GMap(A, cmapping, &is->cmapping, &localcmapping));
   }
-  if (!is->rmapping) {
+  if (is->rmapping == NULL) {
     PetscCall(PetscObjectReference((PetscObject)rmapping));
     is->rmapping = rmapping;
   }
-  if (!is->cmapping) {
+  if (is->cmapping == NULL) {
     PetscCall(PetscObjectReference((PetscObject)cmapping));
     is->cmapping = cmapping;
   }
@@ -2823,7 +2823,7 @@ static PetscErrorCode MatSetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMappin
   if (freem[0] == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingDestroy(&rmapping));
   if (freem[1] == PETSC_TRUE) PetscCall(ISLocalToGlobalMappingDestroy(&cmapping));
 
-  if (!is->islocalref) {
+  if (is->islocalref == NULL) {
     /* Create the local matrix A */
     PetscCall(MatCreate(PETSC_COMM_SELF, &is->A));
     PetscCall(MatSetType(is->A, is->lmattype));
@@ -2849,7 +2849,7 @@ static PetscErrorCode MatSetUp_IS(Mat A)
   ISLocalToGlobalMapping rmap, cmap;
 
   PetscFunctionBegin;
-  if (!is->sf) {
+  if (is->sf == NULL) {
     PetscCall(MatGetLocalToGlobalMapping(A, &rmap, &cmap));
     PetscCall(MatSetLocalToGlobalMapping(A, rmap, cmap));
   }
@@ -2897,7 +2897,7 @@ static PetscErrorCode MatSetValuesLocal_IS(Mat A, PetscInt m, const PetscInt *ro
   Mat_IS *is = (Mat_IS *)A->data;
 
   PetscFunctionBegin;
-  if (is->A->rmap->mapping || is->A->cmap->mapping) {
+  if (is->A->rmap->mapping != NULL || is->A->cmap->mapping != NULL) {
     PetscCall(MatSetValuesLocal(is->A, m, rows, n, cols, values, addv));
   } else {
     PetscCall(MatSetValues(is->A, m, rows, n, cols, values, addv));
@@ -2910,7 +2910,7 @@ static PetscErrorCode MatSetValuesBlockedLocal_IS(Mat A, PetscInt m, const Petsc
   Mat_IS *is = (Mat_IS *)A->data;
 
   PetscFunctionBegin;
-  if (is->A->rmap->mapping || is->A->cmap->mapping) {
+  if (is->A->rmap->mapping != NULL || is->A->cmap->mapping != NULL) {
     PetscCall(MatSetValuesBlockedLocal(is->A, m, rows, n, cols, values, addv));
   } else {
     PetscCall(MatSetValuesBlocked(is->A, m, rows, n, cols, values, addv));
@@ -2966,20 +2966,20 @@ static PetscErrorCode MatZeroRowsColumns_Private_IS(Mat A, PetscInt n, const Pet
   PetscInt *lrows = NULL;
 
   PetscFunctionBegin;
-  if (PetscUnlikelyDebug(columns == PETSC_TRUE || diag != 0. || (x && b))) {
+  if (PetscUnlikelyDebug(columns == PETSC_TRUE || diag != 0. || (x != NULL && b != NULL))) {
     PetscBool cong;
 
     PetscCall(PetscLayoutCompare(A->rmap, A->cmap, &cong));
     cong = (PetscBool)(cong == PETSC_TRUE && matis->sf == matis->csf);
     PetscCheck(cong == PETSC_TRUE || columns == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Columns can be zeroed if and only if A->rmap and A->cmap are congruent and the l2g maps are the same for MATIS");
     PetscCheck(cong == PETSC_TRUE || diag == 0., PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Nonzero diagonal value supported if and only if A->rmap and A->cmap are congruent and the l2g maps are the same for MATIS");
-    PetscCheck(cong == PETSC_TRUE || !x || !b, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "A->rmap and A->cmap need to be congruent, and the l2g maps be the same");
+    PetscCheck(cong == PETSC_TRUE || x == NULL || b == NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "A->rmap and A->cmap need to be congruent, and the l2g maps be the same");
   }
   PetscCall(MatGetSize(matis->A, &nl, NULL));
   /* get locally owned rows */
   PetscCall(PetscLayoutMapLocal(A->rmap, n, rows, &len, &lrows, NULL));
   /* fix right-hand side if needed */
-  if (x && b) {
+  if (x != NULL && b != NULL) {
     const PetscScalar *xx;
     PetscScalar       *bb;
 
@@ -3110,9 +3110,9 @@ static PetscErrorCode MatAssemblyEnd_IS(Mat A, MatAssemblyType type)
 
     PetscCall(MatGetSize(is->A, &nr, &nc));
     PetscCall(MatFindNonzeroRowsOrCols_Basic(is->A, PETSC_FALSE, PETSC_SMALL, &nzr));
-    if (!nzr) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)is->A), nr, 0, 1, &nzr));
+    if (nzr == NULL) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)is->A), nr, 0, 1, &nzr));
     PetscCall(MatFindNonzeroRowsOrCols_Basic(is->A, PETSC_TRUE, PETSC_SMALL, &nzc));
-    if (!nzc) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)is->A), nc, 0, 1, &nzc));
+    if (nzc == NULL) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)is->A), nc, 0, 1, &nzc));
     PetscCall(ISGetSize(nzr, &nnzr));
     PetscCall(ISGetSize(nzc, &nnzc));
     if (nnzr != nr || nnzc != nc) { /* need new global l2g map */
@@ -3257,7 +3257,7 @@ static PetscErrorCode MatISSetLocalMatType_IS(Mat mat, MatType mtype)
   Mat_IS *is = (Mat_IS *)mat->data;
 
   PetscFunctionBegin;
-  if (is->A) PetscCall(MatSetType(is->A, mtype));
+  if (is->A != NULL) PetscCall(MatSetType(is->A, mtype));
   PetscCall(PetscFree(is->lmattype));
   PetscCall(PetscStrallocpy(mtype, &is->lmattype));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3292,7 +3292,7 @@ static PetscErrorCode MatISSetLocalMat_IS(Mat mat, Mat local)
   PetscBool sametype = PETSC_TRUE;
 
   PetscFunctionBegin;
-  if (is->A && !is->islocalref) {
+  if (is->A != NULL && is->islocalref == NULL) {
     PetscCall(MatGetSize(is->A, &orows, &ocols));
     PetscCall(MatGetSize(local, &nrows, &ncols));
     PetscCheck(orows == nrows && ocols == ncols, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local MATIS matrix should be of size %" PetscInt_FMT "x%" PetscInt_FMT " (passed a %" PetscInt_FMT "x%" PetscInt_FMT " matrix)", orows, ocols, nrows, ncols);
@@ -3305,7 +3305,7 @@ static PetscErrorCode MatISSetLocalMat_IS(Mat mat, Mat local)
   is->A = local;
   PetscCall(MatGetType(is->A, &mtype));
   PetscCall(MatISSetLocalMatType(mat, mtype));
-  if (sametype == PETSC_FALSE && !is->islocalref) PetscCall(MatISSetUpScatters_Private(mat));
+  if (sametype == PETSC_FALSE && is->islocalref == NULL) PetscCall(MatISSetUpScatters_Private(mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3431,11 +3431,11 @@ static PetscErrorCode MatISGetLocalInsertionBlockSizes_Private(Mat A, PetscInt *
 
   PetscFunctionBegin;
   PetscCall(MatGetBlockSizes(is->A, rbs, cbs));
-  if (is->A->rmap->mapping) {
+  if (is->A->rmap->mapping != NULL) {
     PetscCall(ISLocalToGlobalMappingGetBlockSize(is->A->rmap->mapping, &bs));
     if (bs != *rbs) *rbs = 1;
   }
-  if (is->A->cmap->mapping) {
+  if (is->A->cmap->mapping != NULL) {
     PetscCall(ISLocalToGlobalMappingGetBlockSize(is->A->cmap->mapping, &bs));
     if (bs != *cbs) *cbs = 1;
   }
@@ -3539,7 +3539,7 @@ static PetscErrorCode MatSetFromOptions_IS(Mat A, PetscOptionItems PetscOptionsO
   PetscCall(PetscOptionsBool("-mat_is_allow_repeated", "Allow local repeated entries", "MatISSetAllowRepeated", a->allow_repeated, &a->allow_repeated, NULL));
   PetscCall(PetscOptionsFList("-mat_is_localmat_type", "Matrix type", "MatISSetLocalMatType", MatList, a->lmattype, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(MatISSetLocalMatType(A, type));
-  if (a->A) PetscCall(MatSetFromOptions(a->A));
+  if (a->A != NULL) PetscCall(MatSetFromOptions(a->A));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3590,7 +3590,7 @@ static PetscErrorCode MatHasOperation_IS(Mat A, MatOperation op, PetscBool *has)
 
   PetscFunctionBegin;
   *has = PETSC_FALSE;
-  if (!((void **)A->ops)[op] || !a->A) PetscFunctionReturn(PETSC_SUCCESS);
+  if (((void **)A->ops)[op] == NULL || a->A == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   *has = PETSC_TRUE;
   for (PetscInt i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(tobefiltered); i++)
     if (op == tobefiltered[i]) PetscFunctionReturn(PETSC_SUCCESS);
@@ -3614,8 +3614,8 @@ static PetscErrorCode MatSetPreallocationCOOLocal_IS(Mat A, PetscCount ncoo, Pet
   Mat_IS *a = (Mat_IS *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(a->A, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to provide l2g map first via MatSetLocalToGlobalMapping");
-  if (a->A->rmap->mapping || a->A->cmap->mapping) {
+  PetscCheck(a->A != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to provide l2g map first via MatSetLocalToGlobalMapping");
+  if (a->A->rmap->mapping != NULL || a->A->cmap->mapping != NULL) {
     PetscCall(MatSetPreallocationCOOLocal(a->A, ncoo, coo_i, coo_j));
   } else {
     PetscCall(MatSetPreallocationCOO(a->A, ncoo, coo_i, coo_j));
@@ -3631,7 +3631,7 @@ static PetscErrorCode MatSetPreallocationCOO_IS(Mat A, PetscCount ncoo, PetscInt
   PetscInt ncoo_i;
 
   PetscFunctionBegin;
-  PetscCheck(a->A, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to provide l2g map first via MatSetLocalToGlobalMapping");
+  PetscCheck(a->A != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to provide l2g map first via MatSetLocalToGlobalMapping");
   PetscCall(PetscIntCast(ncoo, &ncoo_i));
   PetscCall(ISGlobalToLocalMappingApply(a->rmapping, IS_GTOLM_MASK, ncoo_i, coo_i, NULL, coo_i));
   PetscCall(ISGlobalToLocalMappingApply(a->cmapping, IS_GTOLM_MASK, ncoo_i, coo_j, NULL, coo_j));
@@ -3651,7 +3651,7 @@ static PetscErrorCode MatISGetAssembled_Private(Mat A, Mat *tA)
   // Invalidate dA before advancing the shared snapshot, since another operation may refresh assembledA first.
   if (state.id != a->assembledstate.id || state.state != a->assembledstate.state) PetscCall(MatDestroy(&a->dA));
   if (state.id != a->assembledstate.id || state.nonzerostate != a->assembledstate.nonzerostate) PetscCall(MatDestroy(&a->assembledA));
-  if (!a->assembledA || state.state != a->assembledstate.state) {
+  if (a->assembledA == NULL || state.state != a->assembledstate.state) {
     MatType     aAtype;
     PetscMPIInt size;
     PetscInt    rbs, cbs, bs;
@@ -3662,11 +3662,11 @@ static PetscErrorCode MatISGetAssembled_Private(Mat A, Mat *tA)
     PetscCall(ISLocalToGlobalMappingGetBlockSize(a->cmapping, &cbs));
     PetscCall(ISLocalToGlobalMappingGetBlockSize(a->rmapping, &rbs));
     bs = rbs == cbs ? rbs : 1;
-    if (a->assembledA) PetscCall(MatGetType(a->assembledA, &aAtype));
+    if (a->assembledA != NULL) PetscCall(MatGetType(a->assembledA, &aAtype));
     else if (size > 1) aAtype = bs > 1 ? MATMPIBAIJ : MATMPIAIJ;
     else aAtype = bs > 1 ? MATSEQBAIJ : MATSEQAIJ;
 
-    PetscCall(MatConvert(A, aAtype, a->assembledA ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, &a->assembledA));
+    PetscCall(MatConvert(A, aAtype, a->assembledA != NULL ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, &a->assembledA));
     a->assembledstate = state;
   }
   PetscCall(PetscObjectReference((PetscObject)a->assembledA));
@@ -3691,7 +3691,7 @@ static PetscErrorCode MatGetDiagonalBlock_IS(Mat A, Mat *dA)
   PetscFunctionBegin;
   PetscCall(MatGetState(A, &state));
   PetscCall(MatStateCompare(state, a->assembledstate, &same));
-  if (!a->dA || same == PETSC_FALSE) {
+  if (a->dA == NULL || same == PETSC_FALSE) {
     Mat     tA;
     MatType ltype;
 
@@ -3725,9 +3725,9 @@ static PetscErrorCode MatCreateSubMatrices_IS(Mat A, PetscInt n, const IS irow[]
     PetscCall(MatGetType(a->A,&ltype));
     PetscCall(MatGetVecType(a->A,&vtype));
     PetscCall(PetscStrstr(vtype,"cuda",&flg));
-    if (!flg) PetscCall(PetscStrstr(vtype,"hip",&flg));
-    if (!flg) PetscCall(PetscStrstr(vtype,"kokkos",&flg));
-    if (flg) {
+    if (flg == NULL) PetscCall(PetscStrstr(vtype,"hip",&flg));
+    if (flg == NULL) PetscCall(PetscStrstr(vtype,"kokkos",&flg));
+    if (flg != NULL) {
       for (PetscInt i = 0; i < n; i++) {
         Mat sA = (*submat)[i];
 
@@ -3776,8 +3776,8 @@ PetscErrorCode MatISGetLocalToGlobalMapping(Mat A, ISLocalToGlobalMapping *rmapp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
-  if (rmapping) PetscAssertPointer(rmapping, 2);
-  if (cmapping) PetscAssertPointer(cmapping, 3);
+  if (rmapping != NULL) PetscAssertPointer(rmapping, 2);
+  if (cmapping != NULL) PetscAssertPointer(cmapping, 3);
   PetscUseMethod(A, "MatISGetLocalToGlobalMapping_C", (Mat, ISLocalToGlobalMapping *, ISLocalToGlobalMapping *), (A, rmapping, cmapping));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3787,8 +3787,8 @@ static PetscErrorCode MatISGetLocalToGlobalMapping_IS(Mat A, ISLocalToGlobalMapp
   Mat_IS *a = (Mat_IS *)A->data;
 
   PetscFunctionBegin;
-  if (r) *r = a->rmapping;
-  if (c) *c = a->cmapping;
+  if (r != NULL) *r = a->rmapping;
+  if (c != NULL) *c = a->cmapping;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3797,7 +3797,7 @@ static PetscErrorCode MatSetBlockSizes_IS(Mat A, PetscInt rbs, PetscInt cbs)
   Mat_IS *a = (Mat_IS *)A->data;
 
   PetscFunctionBegin;
-  if (a->A) PetscCall(MatSetBlockSizes(a->A, rbs, cbs));
+  if (a->A != NULL) PetscCall(MatSetBlockSizes(a->A, rbs, cbs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

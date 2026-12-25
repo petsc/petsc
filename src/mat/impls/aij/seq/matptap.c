@@ -278,11 +278,11 @@ PetscErrorCode MatPtAPNumeric_SeqAIJ_SeqAIJ(Mat A, Mat P, Mat C)
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   atb = (MatProductCtx_MatTransMatMult *)C->product->data;
-  PetscCheck(atb, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data structure");
+  PetscCheck(atb != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing data structure");
   PetscCall(MatTranspose(P, MAT_REUSE_MATRIX, &atb->At));
-  PetscCheck(C->ops->matmultnumeric, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
+  PetscCheck(C->ops->matmultnumeric != NULL, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Missing numeric operation");
   /* when using rap, MatMatMatMultSymbolic used a different data */
-  if (atb->data) C->product->data = atb->data;
+  if (atb->data != NULL) C->product->data = atb->data;
   PetscCall((*C->ops->matmatmultnumeric)(atb->At, A, P, C));
   C->product->data = atb;
   PetscFunctionReturn(PETSC_SUCCESS);

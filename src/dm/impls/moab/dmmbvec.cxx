@@ -38,7 +38,7 @@ static PetscErrorCode DMVecCreateTagName_Moab_Private(moab::Interface *, char **
 PetscErrorCode DMMoabCreateVector(DM dm, moab::Tag tag, const moab::Range *range, PetscBool is_global_vec, PetscBool destroy_tag, Vec *vec)
 {
   PetscFunctionBegin;
-  PetscCheck(tag || (range && !range->empty()), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both tag and range cannot be null.");
+  PetscCheck(tag || (range != nullptr && !range->empty()), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both tag and range cannot be null.");
 
   PetscCall(DMCreateVector_Moab_Private(dm, tag, range, is_global_vec, destroy_tag, vec));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -401,9 +401,9 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
 
   PetscFunctionBegin;
   PetscCheck(sizeof(PetscReal) == sizeof(PetscScalar), PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "MOAB tags only support Real types (Complex-type unsupported)");
-  if (!userrange) range = dmmoab->vowned;
+  if (userrange == nullptr) range = dmmoab->vowned;
   else range = userrange;
-  PetscCheck(range, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Input range cannot be empty or call DMSetUp first.");
+  PetscCheck(range != nullptr, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Input range cannot be empty or call DMSetUp first.");
 
 #if !defined(USE_NATIVE_PETSCVEC)
   /* If the tag data is in a single sequence, use PETSc native vector since tag_iterate isn't useful anymore */
@@ -499,7 +499,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   (*vec)->ops->duplicate = DMVecDuplicate_Moab;
 
   /* Vector created, manually set local to global mapping */
-  if (dmmoab->ltog_map) PetscCall(VecSetLocalToGlobalMapping(*vec, dmmoab->ltog_map));
+  if (dmmoab->ltog_map != nullptr) PetscCall(VecSetLocalToGlobalMapping(*vec, dmmoab->ltog_map));
 
   /* set the DM reference to the vector */
   PetscCall(VecSetDM(*vec, dm));
@@ -604,7 +604,7 @@ static PetscErrorCode DMVecCtxDestroy_Moab(PetscCtxRt ctx)
 
   PetscFunctionBegin;
   /* Tag was created via a call to VecDuplicate, delete the underlying tag in MOAB */
-  if (vmoab->new_tag == PETSC_TRUE && vmoab->tag) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
+  if (vmoab->new_tag == PETSC_TRUE && vmoab->tag != nullptr) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
   delete vmoab->tag_range;
   vmoab->tag     = NULL;
   vmoab->mbiface = NULL;

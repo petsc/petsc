@@ -216,7 +216,7 @@ static PetscErrorCode TSReset_SSP(TS ts)
   TS_SSP *ssp = (TS_SSP *)ts->data;
 
   PetscFunctionBegin;
-  if (ssp->work) PetscCall(VecDestroyVecs(ssp->nwork, &ssp->work));
+  if (ssp->work != NULL) PetscCall(VecDestroyVecs(ssp->nwork, &ssp->work));
   ssp->nwork   = 0;
   ssp->workout = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -343,7 +343,7 @@ static PetscErrorCode TSSSPSetType_SSP(TS ts, TSSSPType type)
 
   PetscFunctionBegin;
   PetscCall(PetscFunctionListFind(TSSSPList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TS_SSP type %s given", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown TS_SSP type %s given", type);
   ssp->onestep = r;
   PetscCall(PetscFree(ssp->type_name));
   PetscCall(PetscStrallocpy(type, &ssp->type_name));

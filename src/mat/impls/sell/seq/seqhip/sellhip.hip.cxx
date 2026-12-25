@@ -41,7 +41,7 @@ static PetscErrorCode MatSeqSELLHIPGetContext(PetscDeviceContext *dctx, hipStrea
 static PetscErrorCode MatSeqSELLHIP_Destroy(Mat_SeqSELLHIP **hipstruct)
 {
   PetscFunctionBegin;
-  if (*hipstruct) {
+  if (*hipstruct != nullptr) {
     PetscCallHIP(hipFree((*hipstruct)->colidx));
     PetscCallHIP(hipFree((*hipstruct)->val));
     PetscCallHIP(hipFree((*hipstruct)->sliidx));
@@ -62,7 +62,7 @@ static PetscErrorCode MatSeqSELLHIPCopyToGPU(Mat A)
   PetscCall(MatSeqSELLHIPGetContext(&dctx, &stream));
   if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED || A->offloadmask == PETSC_OFFLOAD_CPU) {
     PetscCall(PetscLogEventBegin(MAT_HIPCopyToGPU, A, 0, 0, 0));
-    if (hipstruct->sliidx && A->nonzerostate == hipstruct->nonzerostate) {
+    if (hipstruct->sliidx != nullptr && A->nonzerostate == hipstruct->nonzerostate) {
       /* copy values only */
       PetscCallHIP(hipMemcpyAsync(hipstruct->val, a->val, a->sliidx[a->totalslices] * sizeof(MatScalar), hipMemcpyHostToDevice, stream));
       PetscCall(PetscLogCpuToGpu(a->sliidx[a->totalslices] * (sizeof(MatScalar))));
@@ -962,7 +962,7 @@ static PetscErrorCode MatZeroEntries_SeqSELLHIP(Mat A)
   PetscCall(MatSeqSELLHIPGetContext(&dctx, &stream));
   if (A->factortype == MAT_FACTOR_NONE) {
     Mat_SeqSELLHIP *hipstruct = (Mat_SeqSELLHIP *)A->spptr;
-    if (hipstruct->val) {
+    if (hipstruct->val != nullptr) {
       both = PETSC_TRUE;
       PetscCallHIP(hipMemsetAsync(hipstruct->val, 0, a->sliidx[a->totalslices] * sizeof(*hipstruct->val), stream));
     }
@@ -999,7 +999,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLHIP(Mat B)
   PetscCall(PetscFree(B->defaultvectype));
   PetscCall(PetscStrallocpy(VECHIP, &B->defaultvectype));
 
-  if (!B->spptr) {
+  if (B->spptr == nullptr) {
     if (B->factortype == MAT_FACTOR_NONE) {
       PetscCall(PetscNew(&hipstruct));
       B->spptr = hipstruct;

@@ -50,7 +50,7 @@ PetscErrorCode PetscShmgetAddressesFinalize(void)
 #if PetscDefined(HAVE_SHMGET)
   PetscShmgetAllocation next = allocations, previous = NULL;
 
-  while (next) {
+  while (next != NULL) {
     PetscCheck(!shmctl(next->shmid, IPC_RMID, NULL), PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to free shared memory key %d shmid %d %s, see PCMPIServerBegin()", next->shmkey, next->shmid, strerror(errno));
     previous = next;
     next     = next->next;
@@ -124,7 +124,7 @@ PetscErrorCode PetscShmgetMapAddresses(MPI_Comm comm, PetscInt n, const void **b
     for (PetscInt i = 0; i < n; i++) {
       PetscShmgetAllocation allocation = allocations;
 
-      while (allocation) {
+      while (allocation != NULL) {
         if (allocation->addr == baseaddres[i]) {
           bcastinfo.shmkey[i] = allocation->shmkey;
           bcastinfo.sz[i]     = allocation->sz;
@@ -133,7 +133,7 @@ PetscErrorCode PetscShmgetMapAddresses(MPI_Comm comm, PetscInt n, const void **b
         }
         allocation = allocation->next;
       }
-      PetscCheck(allocation, comm, PETSC_ERR_PLIB, "Unable to locate PCMPI allocated shared address %p, see PCMPIServerBegin()", baseaddres[i]);
+      PetscCheck(allocation != NULL, comm, PETSC_ERR_PLIB, "Unable to locate PCMPI allocated shared address %p, see PCMPIServerBegin()", baseaddres[i]);
     }
     PetscCall(PetscInfo(NULL, "Mapping PCMPI Server array %p\n", addres[0]));
     PetscCallMPI(MPI_Bcast(&bcastinfo, 6, MPIU_SIZE_T, 0, comm));
@@ -151,12 +151,12 @@ PetscErrorCode PetscShmgetMapAddresses(MPI_Comm comm, PetscInt n, const void **b
 
       shmkey = (int)bcastinfo.shmkey[i];
       sz     = bcastinfo.sz[i];
-      while (next) {
+      while (next != NULL) {
         if (next->shmkey == shmkey) addres[i] = next->addr;
         previous = next;
         next     = next->next;
       }
-      if (!next) {
+      if (next == NULL) {
         PetscShmgetAllocation allocation;
         PetscCall(PetscCalloc(sizeof(struct _PetscShmgetAllocation), &allocation));
         allocation->shmkey = shmkey;
@@ -164,9 +164,9 @@ PetscErrorCode PetscShmgetMapAddresses(MPI_Comm comm, PetscInt n, const void **b
         allocation->shmid  = shmget(allocation->shmkey, allocation->sz, 0666);
         PetscCheck(allocation->shmid != -1, PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to map PCMPI shared memory key %d of size %d, see PCMPIServerBegin()", allocation->shmkey, (int)allocation->sz);
         allocation->addr = shmat(allocation->shmid, NULL, 0);
-        PetscCheck(allocation->addr, PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to map PCMPI shared memory key %d, see PCMPIServerBegin()", allocation->shmkey);
+        PetscCheck(allocation->addr != NULL, PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to map PCMPI shared memory key %d, see PCMPIServerBegin()", allocation->shmkey);
         addres[i] = allocation->addr;
-        if (previous) previous->next = allocation;
+        if (previous != NULL) previous->next = allocation;
         else allocations = allocation;
       }
     }
@@ -200,10 +200,10 @@ PetscErrorCode PetscShmgetUnmapAddresses(PetscInt n, void **addres) PeNS
       PetscShmgetAllocation next = allocations, previous = NULL;
       PetscBool             found = PETSC_FALSE;
 
-      while (next) {
+      while (next != NULL) {
         if (next->addr == addres[i]) {
           PetscCheck(!shmdt(next->addr), PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to shmdt() location %s, see PCMPIServerBegin()", strerror(errno));
-          if (previous) previous->next = next->next;
+          if (previous != NULL) previous->next = next->next;
           else allocations = next->next;
           PetscCall(PetscFree(next));
           found = PETSC_TRUE;
@@ -306,15 +306,15 @@ PetscErrorCode PetscShmgetAllocateArray(size_t sz, size_t asz, void *addr[])
     allocation->shmid  = shmget(allocation->shmkey, allocation->sz, 0666 | IPC_CREAT);
     PetscCheck(allocation->shmid != -1, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to schmget() of size %d with key %d %s see PetscShmgetAllocateArray()", (int)allocation->sz, allocation->shmkey, strerror(errno));
     allocation->addr = shmat(allocation->shmid, NULL, 0);
-    PetscCheck(allocation->addr, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to shmat() of shmid %d %s", allocation->shmid, strerror(errno));
+    PetscCheck(allocation->addr != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to shmat() of shmid %d %s", allocation->shmid, strerror(errno));
   #if PETSC_SIZEOF_VOID_P == 8
     PetscCheck((uint64_t)allocation->addr != 0xffffffffffffffff, PETSC_COMM_SELF, PETSC_ERR_LIB, "shmat() of shmid %d returned 0xffffffffffffffff %s, see PCMPIServerBegin()", allocation->shmid, strerror(errno));
   #endif
 
-    if (!allocations) allocations = allocation;
+    if (allocations == NULL) allocations = allocation;
     else {
       PetscShmgetAllocation next = allocations;
-      while (next->next) next = next->next;
+      while (next->next != NULL) next = next->next;
       next->next = allocation;
     }
     *addr = allocation->addr;
@@ -345,19 +345,19 @@ PetscErrorCode PetscShmgetAllocateArray(size_t sz, size_t asz, void *addr[])
 PetscErrorCode PetscShmgetDeallocateArray(void *addr[])
 {
   PetscFunctionBegin;
-  if (!*addr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*addr == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (PCMPIServerUseShmget == PETSC_FALSE || PCMPIServerActive == PETSC_FALSE || PCMPIServerInSolve == PETSC_TRUE) PetscCall(PetscFree(*addr));
 #if PetscDefined(HAVE_SHMGET)
   else {
     PetscShmgetAllocation next = allocations, previous = NULL;
 
-    while (next) {
+    while (next != NULL) {
       if (next->addr == *addr) {
         PetscCall(PetscInfo(NULL, "Deallocating PCMPI Server array %p shmkey %d shmid %d size %d\n", *addr, next->shmkey, next->shmid, (int)next->sz));
         PetscCheck(!shmdt(next->addr), PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to shmdt() location %s, see PCMPIServerBegin()", strerror(errno));
         PetscCheck(!shmctl(next->shmid, IPC_RMID, NULL), PETSC_COMM_SELF, PETSC_ERR_SYS, "Unable to free shared memory addr %p key %d shmid %d %s, see PCMPIServerBegin()", *addr, next->shmkey, next->shmid, strerror(errno));
         *addr = NULL;
-        if (previous) previous->next = next->next;
+        if (previous != NULL) previous->next = next->next;
         else allocations = next->next;
         PetscCall(PetscFree(next));
         PetscFunctionReturn(PETSC_SUCCESS);

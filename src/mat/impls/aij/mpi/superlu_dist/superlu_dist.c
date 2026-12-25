@@ -317,7 +317,7 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
   if (lu->singleprecision == PETSC_TRUE) {
     PetscInt n;
     PetscCall(VecGetLocalSize(x, &n));
-    if (!lu->sbptr) PetscCall(PetscMalloc1(n, &lu->sbptr));
+    if (lu->sbptr == NULL) PetscCall(PetscMalloc1(n, &lu->sbptr));
     for (PetscInt i = 0; i < n; i++) lu->sbptr[i] = PetscRealPart(bptr[i]); /* PetscRealPart() is a no-op to allow compiling with complex */
   }
 #endif
@@ -453,9 +453,9 @@ static PetscErrorCode MatGetInertia_SuperLU_DIST(Mat F, PetscInt *nneg, PetscInt
   }
 
   PetscCall(PetscFree(diagU));
-  if (nneg) *nneg = neg;
-  if (nzero) *nzero = zero;
-  if (npos) *npos = pos;
+  if (nneg != NULL) *nneg = neg;
+  if (nzero != NULL) *nzero = zero;
+  if (npos != NULL) *npos = pos;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -776,15 +776,15 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
     if (lu->use3d == PETSC_TRUE) {
-      PetscCallExternalVoid("SuperLU_DIST:superlu_gridinit3d", superlu_gridinit3d(context ? context->comm : lu->comm_superlu, (int)lu->nprow, (int)lu->npcol, (int)lu->npdep, &lu->grid3d));
-      if (context) {
+      PetscCallExternalVoid("SuperLU_DIST:superlu_gridinit3d", superlu_gridinit3d(context != NULL ? context->comm : lu->comm_superlu, (int)lu->nprow, (int)lu->npcol, (int)lu->npdep, &lu->grid3d));
+      if (context != NULL) {
         context->grid3d = lu->grid3d;
         context->use3d  = lu->use3d;
       }
     } else {
 #endif
-      PetscCallExternalVoid("SuperLU_DIST:superlu_gridinit", superlu_gridinit(context ? context->comm : lu->comm_superlu, (int)lu->nprow, (int)lu->npcol, &lu->grid));
-      if (context) context->grid = lu->grid;
+      PetscCallExternalVoid("SuperLU_DIST:superlu_gridinit", superlu_gridinit(context != NULL ? context->comm : lu->comm_superlu, (int)lu->nprow, (int)lu->npcol, &lu->grid));
+      if (context != NULL) context->grid = lu->grid;
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
     }
 #endif

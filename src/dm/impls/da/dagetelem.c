@@ -7,7 +7,7 @@ static PetscErrorCode DMDAGetElements_1D(DM dm, PetscInt *nel, PetscInt *nen, co
   PetscInt cnt = 0;
 
   PetscFunctionBegin;
-  if (!da->e) {
+  if (da->e == NULL) {
     PetscInt corners[2];
 
     PetscCheck(da->s, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot get elements for DMDA with zero stencil width");
@@ -43,7 +43,7 @@ static PetscErrorCode DMDAGetElements_2D(DM dm, PetscInt *nel, PetscInt *nen, co
   PetscInt c, split[] = {0, 1, 3, 2, 3, 1};
 
   PetscFunctionBegin;
-  if (!da->e) {
+  if (da->e == NULL) {
     PetscInt corners[4], nn = 0;
 
     PetscCheck(da->s, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot get elements for DMDA with zero stencil width");
@@ -109,7 +109,7 @@ static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, co
   PetscInt c, split[] = {0, 1, 3, 7, 0, 1, 7, 4, 1, 2, 3, 7, 1, 2, 7, 6, 1, 4, 5, 7, 1, 5, 6, 7};
 
   PetscFunctionBegin;
-  if (!da->e) {
+  if (da->e == NULL) {
     PetscInt corners[8], nn = 0;
 
     PetscCheck(da->s, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Cannot get elements for DMDA with zero stencil width");
@@ -206,9 +206,9 @@ PetscErrorCode DMDAGetElementsCorners(DM da, PeOp PetscInt *gx, PeOp PetscInt *g
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (gx) PetscAssertPointer(gx, 2);
-  if (gy) PetscAssertPointer(gy, 3);
-  if (gz) PetscAssertPointer(gz, 4);
+  if (gx != NULL) PetscAssertPointer(gx, 2);
+  if (gy != NULL) PetscAssertPointer(gy, 3);
+  if (gz != NULL) PetscAssertPointer(gz, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
   PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, NULL, NULL, NULL));
@@ -216,9 +216,9 @@ PetscErrorCode DMDAGetElementsCorners(DM da, PeOp PetscInt *gx, PeOp PetscInt *g
   if (xs != Xs) xs -= 1;
   if (ys != Ys) ys -= 1;
   if (zs != Zs) zs -= 1;
-  if (gx) *gx = xs;
-  if (gy) *gy = ys;
-  if (gz) *gz = zs;
+  if (gx != NULL) *gx = xs;
+  if (gy != NULL) *gy = ys;
+  if (gz != NULL) *gz = zs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -252,9 +252,9 @@ PetscErrorCode DMDAGetElementsSizes(DM da, PeOp PetscInt *mx, PeOp PetscInt *my,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (mx) PetscAssertPointer(mx, 2);
-  if (my) PetscAssertPointer(my, 3);
-  if (mz) PetscAssertPointer(mz, 4);
+  if (mx != NULL) PetscAssertPointer(mx, 2);
+  if (my != NULL) PetscAssertPointer(my, 3);
+  if (mz != NULL) PetscAssertPointer(mz, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
   PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xe, &ye, &ze));
@@ -265,17 +265,17 @@ PetscErrorCode DMDAGetElementsSizes(DM da, PeOp PetscInt *mx, PeOp PetscInt *my,
   if (ys != Ys) ys -= 1;
   ze += zs;
   if (zs != Zs) zs -= 1;
-  if (mx) *mx = 0;
-  if (my) *my = 0;
-  if (mz) *mz = 0;
+  if (mx != NULL) *mx = 0;
+  if (my != NULL) *my = 0;
+  if (mz != NULL) *mz = 0;
   PetscCall(DMGetDimension(da, &dim));
   switch (dim) {
   case 3:
-    if (mz) *mz = ze - zs - 1; /* fall through */
+    if (mz != NULL) *mz = ze - zs - 1; /* fall through */
   case 2:
-    if (my) *my = ye - ys - 1; /* fall through */
+    if (my != NULL) *my = ye - ys - 1; /* fall through */
   case 1:
-    if (mx) *mx = xe - xs - 1;
+    if (mx != NULL) *mx = xe - xs - 1;
     break;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -398,7 +398,7 @@ PetscErrorCode DMDAGetElements(DM dm, PetscInt *nel, PetscInt *nen, const PetscI
   PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
   PetscCheck(dd->stencil_type != DMDA_STENCIL_STAR, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "DMDAGetElements() requires you use a stencil type of DMDA_STENCIL_BOX");
   PetscCall(DMGetDimension(dm, &dim));
-  if (dd->e) {
+  if (dd->e != NULL) {
     *nel = dd->ne;
     *nen = dd->nen;
     *e   = dd->e;
@@ -449,7 +449,7 @@ PetscErrorCode DMDAGetSubdomainCornersIS(DM dm, IS *is)
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
   PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
   PetscCheck(dd->stencil_type != DMDA_STENCIL_STAR, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "DMDAGetElement() requires you use a stencil type of DMDA_STENCIL_BOX");
-  if (!dd->ecorners) { /* compute elements if not yet done */
+  if (dd->ecorners == NULL) { /* compute elements if not yet done */
     const PetscInt *e;
     PetscInt        nel, nen;
 
@@ -485,9 +485,9 @@ PetscErrorCode DMDARestoreElements(DM dm, PetscInt *nel, PetscInt *nen, const Pe
   PetscAssertPointer(nel, 2);
   PetscAssertPointer(nen, 3);
   PetscAssertPointer(e, 4);
-  if (nel) *nel = 0;
-  if (nen) *nen = -1;
-  if (e) *e = NULL;
+  if (nel != NULL) *nel = 0;
+  if (nen != NULL) *nen = -1;
+  if (e != NULL) *e = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

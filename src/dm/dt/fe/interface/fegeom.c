@@ -55,7 +55,7 @@ PetscErrorCode PetscFEGeomCreate(PetscQuadrature quad, PetscInt numCells, PetscI
 PetscErrorCode PetscFEGeomDestroy(PetscFEGeom **geom)
 {
   PetscFunctionBegin;
-  if (!*geom) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*geom == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree3((*geom)->v, (*geom)->J, (*geom)->detJ));
   PetscCall(PetscFree((*geom)->invJ));
   PetscCall(PetscFree2((*geom)->face, (*geom)->n));
@@ -90,7 +90,7 @@ PetscErrorCode PetscFEGeomGetChunk(PetscFEGeom *geom, PetscInt cStart, PetscInt 
   PetscFunctionBegin;
   PetscAssertPointer(geom, 1);
   PetscAssertPointer(chunkGeom, 4);
-  if (!*chunkGeom) PetscCall(PetscNew(chunkGeom));
+  if (*chunkGeom == NULL) PetscCall(PetscNew(chunkGeom));
   Nq                        = geom->numPoints;
   dE                        = geom->dimEmbed;
   (*chunkGeom)->mode        = geom->mode;
@@ -176,7 +176,7 @@ PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, co
       pgeom->detJ = &geom->detJ[c * Np];
       pgeom->n    = PetscSafePointerPlusOffset(geom->n, c * Np * dE);
     }
-    if (pcoords) CoordinatesRefToReal(dE, dim, pgeom->xi, &geom->v[c * Np * dE], pgeom->J, pcoords, pgeom->v);
+    if (pcoords != NULL) CoordinatesRefToReal(dE, dim, pgeom->xi, &geom->v[c * Np * dE], pgeom->J, pcoords, pgeom->v);
   } else {
     pgeom->v    = &geom->v[(c * Np + p) * dE];
     pgeom->J    = &geom->J[(c * Np + p) * dE * dE];
@@ -270,23 +270,23 @@ PetscErrorCode PetscFEGeomComplete(PetscFEGeom *geom)
   case 3:
     for (i = 0; i < N; i++) {
       DMPlex_Det3D_Internal(&geom->detJ[i], &geom->J[dE * dE * i]);
-      if (geom->invJ) DMPlex_Invert3D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
+      if (geom->invJ != NULL) DMPlex_Invert3D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
     }
     break;
   case 2:
     for (i = 0; i < N; i++) {
       DMPlex_Det2D_Internal(&geom->detJ[i], &geom->J[dE * dE * i]);
-      if (geom->invJ) DMPlex_Invert2D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
+      if (geom->invJ != NULL) DMPlex_Invert2D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
     }
     break;
   case 1:
     for (i = 0; i < N; i++) {
       geom->detJ[i] = PetscAbsReal(geom->J[i]);
-      if (geom->invJ) geom->invJ[i] = 1. / geom->J[i];
+      if (geom->invJ != NULL) geom->invJ[i] = 1. / geom->J[i];
     }
     break;
   }
-  if (geom->n) {
+  if (geom->n != NULL) {
     for (i = 0; i < N; i++) {
       for (j = 0; j < dE; j++) geom->n[dE * i + j] = geom->J[dE * dE * i + dE * j + dE - 1] * ((dE == 2) ? -1. : 1.);
     }

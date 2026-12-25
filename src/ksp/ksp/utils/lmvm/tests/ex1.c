@@ -390,7 +390,7 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
 
   PetscCall(VecDestroy(&f));
 
-  if (B_update) {
+  if (B_update != NULL) {
     PetscInt  oldest, next;
     Mat       B_k_exp;
     Mat       B_k;
@@ -412,7 +412,7 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
     PetscCall(MatDestroy(&B_k_exp));
     PetscCall(MatDestroy(&B_k));
   }
-  if (H_update) {
+  if (H_update != NULL) {
     PetscInt  oldest, next;
     Mat       H_k;
     Mat       H_k_exp;

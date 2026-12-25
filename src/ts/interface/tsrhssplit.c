@@ -7,7 +7,7 @@ static PetscErrorCode TSRHSSplitGetRHSSplit(TS ts, const char splitname[], TS_RH
   PetscFunctionBegin;
   *isplit = ts->tsrhssplit;
   /* look up the split */
-  while (*isplit) {
+  while (*isplit != NULL) {
     PetscCall(PetscStrcmp((*isplit)->splitname, splitname, &found));
     if (found == PETSC_TRUE) break;
     *isplit = (*isplit)->next;
@@ -39,7 +39,7 @@ PetscErrorCode TSRHSSplitSetIS(TS ts, const char splitname[], IS is)
   PetscValidHeaderSpecific(is, IS_CLASSID, 3);
 
   PetscCall(PetscNew(&newsplit));
-  if (splitname) {
+  if (splitname != NULL) {
     PetscCall(PetscStrallocpy(splitname, &newsplit->splitname));
   } else {
     PetscCall(PetscMalloc1(8, &newsplit->splitname));
@@ -50,11 +50,11 @@ PetscErrorCode TSRHSSplitSetIS(TS ts, const char splitname[], IS is)
   PetscCall(TSCreate(PetscObjectComm((PetscObject)ts), &newsplit->ts));
 
   PetscCall(PetscObjectIncrementTabLevel((PetscObject)newsplit->ts, (PetscObject)ts, 1));
-  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%srhsplit_%s_", ((PetscObject)ts)->prefix ? ((PetscObject)ts)->prefix : "", newsplit->splitname));
+  PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%srhsplit_%s_", ((PetscObject)ts)->prefix != NULL ? ((PetscObject)ts)->prefix : "", newsplit->splitname));
   PetscCall(TSSetOptionsPrefix(newsplit->ts, prefix));
-  if (!next) ts->tsrhssplit = newsplit;
+  if (next == NULL) ts->tsrhssplit = newsplit;
   else {
-    while (next->next) next = next->next;
+    while (next->next != NULL) next = next->next;
     next->next = newsplit;
   }
   ts->num_rhs_splits++;
@@ -86,7 +86,7 @@ PetscErrorCode TSRHSSplitGetIS(TS ts, const char splitname[], IS *is)
   *is = NULL;
   /* look up the split */
   PetscCall(TSRHSSplitGetRHSSplit(ts, splitname, &isplit));
-  if (isplit) *is = isplit->is;
+  if (isplit != NULL) *is = isplit->is;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -114,20 +114,20 @@ PetscErrorCode TSRHSSplitSetRHSFunction(TS ts, const char splitname[], Vec r, TS
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (r) PetscValidHeaderSpecific(r, VEC_CLASSID, 3);
+  if (r != NULL) PetscValidHeaderSpecific(r, VEC_CLASSID, 3);
 
   /* look up the split */
   PetscCall(TSRHSSplitGetRHSSplit(ts, splitname, &isplit));
-  PetscCheck(isplit, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
+  PetscCheck(isplit != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
 
-  if (!r && ts->vec_sol) {
+  if (r == NULL && ts->vec_sol != NULL) {
     PetscCall(VecGetSubVector(ts->vec_sol, isplit->is, &subvec));
     PetscCall(VecDuplicate(subvec, &ralloc));
     r = ralloc;
     PetscCall(VecRestoreSubVector(ts->vec_sol, isplit->is, &subvec));
   }
 
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscInt dim;
 
     PetscCall(DMGetDimension(ts->dm, &dim));
@@ -167,20 +167,20 @@ PetscErrorCode TSRHSSplitSetIFunction(TS ts, const char splitname[], Vec r, TSIF
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (r) PetscValidHeaderSpecific(r, VEC_CLASSID, 3);
+  if (r != NULL) PetscValidHeaderSpecific(r, VEC_CLASSID, 3);
 
   /* look up the split */
   PetscCall(TSRHSSplitGetRHSSplit(ts, splitname, &isplit));
-  PetscCheck(isplit, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
+  PetscCheck(isplit != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
 
-  if (!r && ts->vec_sol) {
+  if (r == NULL && ts->vec_sol != NULL) {
     PetscCall(VecGetSubVector(ts->vec_sol, isplit->is, &subvec));
     PetscCall(VecDuplicate(subvec, &ralloc));
     r = ralloc;
     PetscCall(VecRestoreSubVector(ts->vec_sol, isplit->is, &subvec));
   }
 
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscInt dim;
 
     PetscCall(DMGetDimension(ts->dm, &dim));
@@ -220,16 +220,16 @@ PetscErrorCode TSRHSSplitSetIJacobian(TS ts, const char splitname[], Mat Amat, M
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (Amat) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 3);
-  if (Pmat) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 4);
-  if (Amat) PetscCheckSameComm(ts, 1, Amat, 3);
-  if (Pmat) PetscCheckSameComm(ts, 1, Pmat, 4);
+  if (Amat != NULL) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 3);
+  if (Pmat != NULL) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 4);
+  if (Amat != NULL) PetscCheckSameComm(ts, 1, Amat, 3);
+  if (Pmat != NULL) PetscCheckSameComm(ts, 1, Pmat, 4);
 
   /* look up the split */
   PetscCall(TSRHSSplitGetRHSSplit(ts, splitname, &isplit));
-  PetscCheck(isplit, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
+  PetscCheck(isplit != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "The split %s is not created, check the split name or call TSRHSSplitSetIS() to create one", splitname);
 
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscInt dim;
 
     PetscCall(DMGetDimension(ts->dm, &dim));
@@ -270,7 +270,7 @@ PetscErrorCode TSRHSSplitGetSubTS(TS ts, const char splitname[], TS *subts)
   *subts = NULL;
   /* look up the split */
   PetscCall(TSRHSSplitGetRHSSplit(ts, splitname, &isplit));
-  if (isplit) *subts = isplit->ts;
+  if (isplit != NULL) *subts = isplit->ts;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -301,14 +301,14 @@ PetscErrorCode TSRHSSplitGetSubTSs(TS ts, PetscInt *n, TS *subts[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (subts) {
+  if (subts != NULL) {
     PetscCall(PetscMalloc1(ts->num_rhs_splits, subts));
-    while (ilink) {
+    while (ilink != NULL) {
       (*subts)[i++] = ilink->ts;
       ilink         = ilink->next;
     }
   }
-  if (n) *n = ts->num_rhs_splits;
+  if (n != NULL) *n = ts->num_rhs_splits;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -336,7 +336,7 @@ PetscErrorCode TSRHSSplitGetSNES(TS ts, SNES *snes)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscAssertPointer(snes, 2);
-  if (!ts->snesrhssplit) {
+  if (ts->snesrhssplit == NULL) {
     PetscCall(SNESCreate(PetscObjectComm((PetscObject)ts), &ts->snesrhssplit));
     PetscCall(PetscObjectSetOptions((PetscObject)ts->snesrhssplit, ((PetscObject)ts)->options));
     PetscCall(SNESSetFunction(ts->snesrhssplit, NULL, SNESTSFormFunction, ts));

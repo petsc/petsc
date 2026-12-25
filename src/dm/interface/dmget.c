@@ -37,14 +37,14 @@ PetscErrorCode DMGetLocalVector(DM dm, Vec *g)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(g, 2);
   for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-    if (dm->localin[i]) {
+    if (dm->localin[i] != NULL) {
       DM vdm;
 
       *g             = dm->localin[i];
       dm->localin[i] = NULL;
 
       PetscCall(VecGetDM(*g, &vdm));
-      PetscCheck(!vdm, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
+      PetscCheck(vdm == NULL, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
       PetscCall(VecSetDM(*g, dm));
       goto alldone;
     }
@@ -53,7 +53,7 @@ PetscErrorCode DMGetLocalVector(DM dm, Vec *g)
 
 alldone:
   for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-    if (!dm->localout[i]) {
+    if (dm->localout[i] == NULL) {
       dm->localout[i] = *g;
       break;
     }
@@ -94,7 +94,7 @@ PetscErrorCode DMRestoreLocalVector(DM dm, Vec *g)
       PetscCall(VecSetDM(*g, NULL));
       dm->localout[j] = NULL;
       for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-        if (!dm->localin[i]) {
+        if (dm->localin[i] == NULL) {
           dm->localin[i] = *g;
           goto alldone;
         }
@@ -146,14 +146,14 @@ PetscErrorCode DMGetGlobalVector(DM dm, Vec *g)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(g, 2);
   for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-    if (dm->globalin[i]) {
+    if (dm->globalin[i] != NULL) {
       DM vdm;
 
       *g              = dm->globalin[i];
       dm->globalin[i] = NULL;
 
       PetscCall(VecGetDM(*g, &vdm));
-      PetscCheck(!vdm, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
+      PetscCheck(vdm == NULL, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
       PetscCall(VecSetDM(*g, dm));
       goto alldone;
     }
@@ -162,7 +162,7 @@ PetscErrorCode DMGetGlobalVector(DM dm, Vec *g)
 
 alldone:
   for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-    if (!dm->globalout[i]) {
+    if (dm->globalout[i] == NULL) {
       dm->globalout[i] = *g;
       break;
     }
@@ -194,14 +194,14 @@ PetscErrorCode DMClearGlobalVectors(DM dm)
   for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
     Vec g;
 
-    PetscCheck(!dm->globalout[i], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Clearing DM of global vectors that has a global vector obtained with DMGetGlobalVector()");
+    PetscCheck(dm->globalout[i] == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Clearing DM of global vectors that has a global vector obtained with DMGetGlobalVector()");
     g               = dm->globalin[i];
     dm->globalin[i] = NULL;
-    if (g) {
+    if (g != NULL) {
       DM vdm;
 
       PetscCall(VecGetDM(g, &vdm));
-      PetscCheck(!vdm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Clearing global vector that has a DM attached");
+      PetscCheck(vdm == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Clearing global vector that has a DM attached");
     }
     PetscCall(VecDestroy(&g));
   }
@@ -230,14 +230,14 @@ PetscErrorCode DMClearLocalVectors(DM dm)
   for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
     Vec g;
 
-    PetscCheck(!dm->localout[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Clearing DM of local vectors that has a local vector obtained with DMGetLocalVector()");
+    PetscCheck(dm->localout[i] == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Clearing DM of local vectors that has a local vector obtained with DMGetLocalVector()");
     g              = dm->localin[i];
     dm->localin[i] = NULL;
-    if (g) {
+    if (g != NULL) {
       DM vdm;
 
       PetscCall(VecGetDM(g, &vdm));
-      PetscCheck(!vdm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Clearing local vector that has a DM attached");
+      PetscCheck(vdm == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Clearing local vector that has a DM attached");
     }
     PetscCall(VecDestroy(&g));
   }
@@ -276,7 +276,7 @@ PetscErrorCode DMRestoreGlobalVector(DM dm, Vec *g)
       PetscCall(VecSetDM(*g, NULL));
       dm->globalout[j] = NULL;
       for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
-        if (!dm->globalin[i]) {
+        if (dm->globalin[i] == NULL) {
           dm->globalin[i] = *g;
           goto alldone;
         }
@@ -309,7 +309,7 @@ PetscErrorCode DMClearNamedGlobalVectors(DM dm)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   nnext           = dm->namedglobal;
   dm->namedglobal = NULL;
-  for (DMNamedVecLink nlink = nnext; nlink; nlink = nnext) { /* Destroy the named vectors */
+  for (DMNamedVecLink nlink = nnext; nlink != NULL; nlink = nnext) { /* Destroy the named vectors */
     nnext = nlink->next;
     PetscCheck(nlink->status == DMVEC_STATUS_IN, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "DM still has global Vec named '%s' checked out", nlink->name);
     PetscCall(PetscFree(nlink->name));
@@ -339,7 +339,7 @@ PetscErrorCode DMClearNamedLocalVectors(DM dm)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   nnext          = dm->namedlocal;
   dm->namedlocal = NULL;
-  for (DMNamedVecLink nlink = nnext; nlink; nlink = nnext) { /* Destroy the named vectors */
+  for (DMNamedVecLink nlink = nnext; nlink != NULL; nlink = nnext) { /* Destroy the named vectors */
     nnext = nlink->next;
     PetscCheck(nlink->status == DMVEC_STATUS_IN, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DM still has local Vec named '%s' checked out", nlink->name);
     PetscCall(PetscFree(nlink->name));
@@ -374,7 +374,7 @@ PetscErrorCode DMHasNamedGlobalVector(DM dm, const char *name, PetscBool *exists
   PetscAssertPointer(name, 2);
   PetscAssertPointer(exists, 3);
   *exists = PETSC_FALSE;
-  for (link = dm->namedglobal; link; link = link->next) {
+  for (link = dm->namedglobal; link != NULL; link = link->next) {
     PetscBool match;
     PetscCall(PetscStrcmp(name, link->name, &match));
     if (match == PETSC_TRUE) {
@@ -412,7 +412,7 @@ PetscErrorCode DMGetNamedGlobalVector(DM dm, const char *name, Vec *X)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscAssertPointer(X, 3);
-  for (link = dm->namedglobal; link; link = link->next) {
+  for (link = dm->namedglobal; link != NULL; link = link->next) {
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
@@ -421,7 +421,7 @@ PetscErrorCode DMGetNamedGlobalVector(DM dm, const char *name, Vec *X)
 
       PetscCheck(link->status == DMVEC_STATUS_IN, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Vec name '%s' already checked out", name);
       PetscCall(VecGetDM(link->X, &vdm));
-      PetscCheck(!vdm, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
+      PetscCheck(vdm == NULL, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
       PetscCall(VecSetDM(link->X, dm));
       goto found;
     }
@@ -463,7 +463,7 @@ PetscErrorCode DMRestoreNamedGlobalVector(DM dm, const char *name, Vec *X)
   PetscAssertPointer(name, 2);
   PetscAssertPointer(X, 3);
   PetscValidHeaderSpecific(*X, VEC_CLASSID, 3);
-  for (link = dm->namedglobal; link; link = link->next) {
+  for (link = dm->namedglobal; link != NULL; link = link->next) {
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
@@ -512,7 +512,7 @@ PetscErrorCode DMHasNamedLocalVector(DM dm, const char *name, PetscBool *exists)
   PetscAssertPointer(name, 2);
   PetscAssertPointer(exists, 3);
   *exists = PETSC_FALSE;
-  for (link = dm->namedlocal; link; link = link->next) {
+  for (link = dm->namedlocal; link != NULL; link = link->next) {
     PetscBool match;
     PetscCall(PetscStrcmp(name, link->name, &match));
     if (match == PETSC_TRUE) {
@@ -550,7 +550,7 @@ PetscErrorCode DMGetNamedLocalVector(DM dm, const char *name, Vec *X)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(name, 2);
   PetscAssertPointer(X, 3);
-  for (link = dm->namedlocal; link; link = link->next) {
+  for (link = dm->namedlocal; link != NULL; link = link->next) {
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
@@ -559,7 +559,7 @@ PetscErrorCode DMGetNamedLocalVector(DM dm, const char *name, Vec *X)
 
       PetscCheck(link->status == DMVEC_STATUS_IN, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Vec name '%s' already checked out", name);
       PetscCall(VecGetDM(link->X, &vdm));
-      PetscCheck(!vdm, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
+      PetscCheck(vdm == NULL, PetscObjectComm((PetscObject)vdm), PETSC_ERR_LIB, "Invalid vector");
       PetscCall(VecSetDM(link->X, dm));
       goto found;
     }
@@ -601,7 +601,7 @@ PetscErrorCode DMRestoreNamedLocalVector(DM dm, const char *name, Vec *X)
   PetscAssertPointer(name, 2);
   PetscAssertPointer(X, 3);
   PetscValidHeaderSpecific(*X, VEC_CLASSID, 3);
-  for (link = dm->namedlocal; link; link = link->next) {
+  for (link = dm->namedlocal; link != NULL; link = link->next) {
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));

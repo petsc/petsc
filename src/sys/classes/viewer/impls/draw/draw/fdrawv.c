@@ -25,7 +25,7 @@ PetscErrorCode PetscViewerDrawGetDraw(PetscViewer viewer, PetscInt windownumber,
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscValidLogicalCollectiveInt(viewer, windownumber, 2);
-  if (draw) PetscAssertPointer(draw, 3);
+  if (draw != NULL) PetscAssertPointer(draw, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCheck(isdraw == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
@@ -48,20 +48,20 @@ PetscErrorCode PetscViewerDrawGetDraw(PetscViewer viewer, PetscInt windownumber,
     PetscCall(PetscFree3(tdraw, drawlg, drawaxis));
   }
 
-  if (!vdraw->draw[windownumber]) {
+  if (vdraw->draw[windownumber] == NULL) {
     char *title = vdraw->title, tmp_str[128];
     if (windownumber) {
-      PetscCall(PetscSNPrintf(tmp_str, sizeof(tmp_str), "%s:%" PetscInt_FMT, vdraw->title ? vdraw->title : "", windownumber));
+      PetscCall(PetscSNPrintf(tmp_str, sizeof(tmp_str), "%s:%" PetscInt_FMT, vdraw->title != NULL ? vdraw->title : "", windownumber));
       title = tmp_str;
     }
     PetscCall(PetscDrawCreate(PetscObjectComm((PetscObject)viewer), vdraw->display, title, PETSC_DECIDE, PETSC_DECIDE, vdraw->w, vdraw->h, &vdraw->draw[windownumber]));
-    if (vdraw->drawtype) PetscCall(PetscDrawSetType(vdraw->draw[windownumber], vdraw->drawtype));
+    if (vdraw->drawtype != NULL) PetscCall(PetscDrawSetType(vdraw->draw[windownumber], vdraw->drawtype));
     PetscCall(PetscDrawSetPause(vdraw->draw[windownumber], vdraw->pause));
     PetscCall(PetscDrawSetOptionsPrefix(vdraw->draw[windownumber], ((PetscObject)viewer)->prefix));
     PetscCall(PetscDrawSetFromOptions(vdraw->draw[windownumber]));
   }
-  if (draw) *draw = vdraw->draw[windownumber];
-  if (draw) PetscValidHeaderSpecific(*draw, PETSC_DRAW_CLASSID, 3);
+  if (draw != NULL) *draw = vdraw->draw[windownumber];
+  if (draw != NULL) PetscValidHeaderSpecific(*draw, PETSC_DRAW_CLASSID, 3);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -99,8 +99,8 @@ PetscErrorCode PetscViewerDrawGetDrawLG(PetscViewer viewer, PetscInt windownumbe
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
   vdraw = (PetscViewer_Draw *)viewer->data;
 
-  if (windownumber + vdraw->draw_base >= vdraw->draw_max || !vdraw->draw[windownumber + vdraw->draw_base]) PetscCall(PetscViewerDrawGetDraw(viewer, windownumber, NULL));
-  if (!vdraw->drawlg[windownumber + vdraw->draw_base]) {
+  if (windownumber + vdraw->draw_base >= vdraw->draw_max || vdraw->draw[windownumber + vdraw->draw_base] == NULL) PetscCall(PetscViewerDrawGetDraw(viewer, windownumber, NULL));
+  if (vdraw->drawlg[windownumber + vdraw->draw_base] == NULL) {
     PetscCall(PetscDrawLGCreate(vdraw->draw[windownumber + vdraw->draw_base], 1, &vdraw->drawlg[windownumber + vdraw->draw_base]));
     PetscCall(PetscDrawLGSetFromOptions(vdraw->drawlg[windownumber + vdraw->draw_base]));
   }
@@ -142,8 +142,8 @@ PetscErrorCode PetscViewerDrawGetDrawAxis(PetscViewer viewer, PetscInt windownum
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
   vdraw = (PetscViewer_Draw *)viewer->data;
 
-  if (windownumber + vdraw->draw_base >= vdraw->draw_max || !vdraw->draw[windownumber + vdraw->draw_base]) PetscCall(PetscViewerDrawGetDraw(viewer, windownumber, NULL));
-  if (!vdraw->drawaxis[windownumber + vdraw->draw_base]) PetscCall(PetscDrawAxisCreate(vdraw->draw[windownumber + vdraw->draw_base], &vdraw->drawaxis[windownumber + vdraw->draw_base]));
+  if (windownumber + vdraw->draw_base >= vdraw->draw_max || vdraw->draw[windownumber + vdraw->draw_base] == NULL) PetscCall(PetscViewerDrawGetDraw(viewer, windownumber, NULL));
+  if (vdraw->drawaxis[windownumber + vdraw->draw_base] == NULL) PetscCall(PetscDrawAxisCreate(vdraw->draw[windownumber + vdraw->draw_base], &vdraw->drawaxis[windownumber + vdraw->draw_base]));
   *drawaxis = vdraw->drawaxis[windownumber + vdraw->draw_base];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

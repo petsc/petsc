@@ -22,8 +22,8 @@ PetscErrorCode MatSetUpMultiply_MPIAIJ(Mat mat)
 #endif
 
   PetscFunctionBegin;
-  if (!aij->garray) {
-    PetscCheck(aij->B, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing B mat");
+  if (aij->garray == NULL) {
+    PetscCheck(aij->B != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing B mat");
 #if PetscDefined(USE_CTABLE)
     /* use a table */
     PetscCall(PetscHMapICreateWithSize(aij->B->rmap->n, &gid1_lid1));
@@ -98,8 +98,8 @@ PetscErrorCode MatSetUpMultiply_MPIAIJ(Mat mat)
     garray = aij->garray;
   }
 
-  if (!aij->lvec) {
-    PetscCheck(aij->B, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing B mat");
+  if (aij->lvec == NULL) {
+    PetscCheck(aij->B != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing B mat");
     PetscCall(MatCreateVecs(aij->B, &aij->lvec, NULL));
   }
   PetscCall(VecGetSize(aij->lvec, &ec));
@@ -140,7 +140,7 @@ PetscErrorCode MatDisAssemble_MPIAIJ(Mat A, PetscBool use_preallocation)
   PetscFunctionBegin;
   /* free stuff related to matrix-vec multiply */
   PetscCall(VecDestroy(&aij->lvec));
-  if (aij->colmap) {
+  if (aij->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&aij->colmap));
 #else
@@ -148,7 +148,7 @@ PetscErrorCode MatDisAssemble_MPIAIJ(Mat A, PetscBool use_preallocation)
 #endif
   }
 
-  if (B) {
+  if (B != NULL) {
     Mat_SeqAIJ        *Baij = (Mat_SeqAIJ *)B->data;
     PetscInt           i, j, m = B->rmap->n, n = A->cmap->N, col, *garray = aij->garray, *nz;
     const PetscScalar *ba;
@@ -267,7 +267,7 @@ PetscErrorCode MatDiagonalScaleLocal_MPIAIJ(Mat A, Vec scale)
   const PetscScalar *s;
 
   PetscFunctionBegin;
-  if (!auglyrmapd) PetscCall(MatMPIAIJDiagonalScaleLocalSetUp(A, scale));
+  if (auglyrmapd == NULL) PetscCall(MatMPIAIJDiagonalScaleLocalSetUp(A, scale));
 
   PetscCall(VecGetArrayRead(scale, &s));
 

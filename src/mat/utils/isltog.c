@@ -14,7 +14,7 @@ PetscErrorCode MatCreateFromISLocalToGlobalMapping(ISLocalToGlobalMapping lgmap,
   PetscValidLogicalCollectiveBool(A, trans, 4);
   PetscAssertPointer(P, 6);
 
-  if (!ptype) PetscCall(MatGetType(A, &ptype));
+  if (ptype == NULL) PetscCall(MatGetType(A, &ptype));
   PetscCall(PetscStrcmpAny(ptype, &matfree, MATSHELL, MATSCATTER, ""));
   PetscCall(ISLocalToGlobalMappingGetIndices(lgmap, &idxs));
   PetscCall(ISLocalToGlobalMappingGetSize(lgmap, &msize));

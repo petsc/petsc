@@ -269,7 +269,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, ctx));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscObject  pressure;
     MatNullSpace nsp;
 

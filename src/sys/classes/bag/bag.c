@@ -9,10 +9,10 @@ static PetscErrorCode PetscBagRegister_Private(PetscBag bag, PetscBagItem item, 
   PetscFunctionBegin;
   PetscCall(PetscStrncpy(item->name, name, PETSC_BAG_NAME_LENGTH - 1));
   PetscCall(PetscStrncpy(item->help, help, PETSC_BAG_HELP_LENGTH - 1));
-  if (bag->bagitems) {
+  if (bag->bagitems != NULL) {
     PetscBagItem nitem = bag->bagitems;
 
-    while (nitem->next) nitem = nitem->next;
+    while (nitem->next != NULL) nitem = nitem->next;
     nitem->next = item;
   } else bag->bagitems = item;
   bag->count++;
@@ -58,9 +58,9 @@ PetscErrorCode PetscBagRegisterEnum(PetscBag bag, void *addr, const char *const 
      here; "Bag" is the SUBMANSEC in the makefile of this directory */
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
-    while (list[i++]);
-    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: (%s) %s (choose one of) ", bag->bagprefix ? bag->bagprefix : "", name, list[mdefault], list[i - 3], help));
-    for (i = 0; list[i + 2]; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, " %s", list[i]));
+    while (list[i++] != NULL);
+    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: (%s) %s (choose one of) ", bag->bagprefix != NULL ? bag->bagprefix : "", name, list[mdefault], list[i - 3], help));
+    for (i = 0; list[i + 2] != NULL; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, " %s", list[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, "\n"));
   }
   PetscCall(PetscOptionsGetEnum(NULL, bag->bagprefix, nname, list, &mdefault, NULL));
@@ -113,7 +113,7 @@ PetscErrorCode PetscBagRegisterIntArray(PetscBag bag, void *addr, PetscInt msize
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
-    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix ? bag->bagprefix : "", name));
+    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
     for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
@@ -165,7 +165,7 @@ PetscErrorCode PetscBagRegisterRealArray(PetscBag bag, void *addr, PetscInt msiz
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
-    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix ? bag->bagprefix : "", name));
+    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
     for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%g ", (double)values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
@@ -214,7 +214,7 @@ PetscErrorCode PetscBagRegisterInt(PetscBag bag, void *addr, PetscInt mdefault, 
   nname[1] = 0;
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%" PetscInt_FMT ">: %s \n", bag->bagprefix ? bag->bagprefix : "", name, mdefault, help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%" PetscInt_FMT ">: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, mdefault, help));
   PetscCall(PetscOptionsGetInt(NULL, bag->bagprefix, nname, &mdefault, NULL));
 
   PetscCall(PetscNew(&item));
@@ -261,7 +261,7 @@ PetscErrorCode PetscBagRegisterInt64(PetscBag bag, void *addr, PetscInt64 mdefau
   PetscCall(PetscIntCast(mdefault, &odefault));
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%" PetscInt_FMT ">: %s \n", bag->bagprefix ? bag->bagprefix : "", name, odefault, help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%" PetscInt_FMT ">: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, odefault, help));
   PetscCall(PetscOptionsGetInt(NULL, bag->bagprefix, nname, &odefault, &flg));
   if (flg == PETSC_TRUE) mdefault = odefault;
 
@@ -312,7 +312,7 @@ PetscErrorCode PetscBagRegisterBoolArray(PetscBag bag, void *addr, PetscInt msiz
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
-    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix ? bag->bagprefix : "", name));
+    PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
     for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", (PetscInt)values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
@@ -366,7 +366,7 @@ PetscErrorCode PetscBagRegisterString(PetscBag bag, void *addr, PetscInt msize, 
   nname[1] = 0;
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: %s \n", bag->bagprefix ? bag->bagprefix : "", name, mdefault, help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, mdefault, help));
 
   PetscCall(PetscNew(&item));
   item->dtype  = PETSC_CHAR;
@@ -413,7 +413,7 @@ PetscErrorCode PetscBagRegisterReal(PetscBag bag, void *addr, PetscReal mdefault
   nname[1] = 0;
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%g>: %s \n", bag->bagprefix ? bag->bagprefix : "", name, (double)mdefault, help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%g>: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, (double)mdefault, help));
   PetscCall(PetscOptionsGetReal(NULL, bag->bagprefix, nname, &mdefault, NULL));
 
   PetscCall(PetscNew(&item));
@@ -460,7 +460,7 @@ PetscErrorCode PetscBagRegisterScalar(PetscBag bag, void *addr, PetscScalar mdef
   nname[1] = 0;
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%g + %gi>: %s \n", bag->bagprefix ? bag->bagprefix : "", name, (double)PetscRealPart(mdefault), (double)PetscImaginaryPart(mdefault), help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%g + %gi>: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, (double)PetscRealPart(mdefault), (double)PetscImaginaryPart(mdefault), help));
   PetscCall(PetscOptionsGetScalar(NULL, bag->bagprefix, nname, &mdefault, NULL));
 
   PetscCall(PetscNew(&item));
@@ -507,7 +507,7 @@ PetscErrorCode PetscBagRegisterBool(PetscBag bag, void *addr, PetscBool mdefault
   nname[1] = 0;
   PetscCall(PetscStrlcat(nname, name, PETSC_BAG_NAME_LENGTH));
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
-  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: %s \n", bag->bagprefix ? bag->bagprefix : "", name, PetscBools[mdefault], help));
+  if (printhelp == PETSC_TRUE) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <%s>: %s \n", bag->bagprefix != NULL ? bag->bagprefix : "", name, PetscBools[mdefault], help));
   PetscCall(PetscOptionsGetBool(NULL, bag->bagprefix, nname, &mdefault, NULL));
 
   PetscCall(PetscNew(&item));
@@ -540,10 +540,10 @@ PetscErrorCode PetscBagDestroy(PetscBag *bag)
   PetscBagItem nitem;
 
   PetscFunctionBegin;
-  if (!*bag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bag == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(*bag, 1);
   nitem = (*bag)->bagitems;
-  while (nitem) {
+  while (nitem != NULL) {
     PetscBagItem item = nitem->next;
 
     PetscCall(PetscStrArrayDestroy(&nitem->list));
@@ -584,7 +584,7 @@ PetscErrorCode PetscBagSetFromOptions(PetscBag bag)
   PetscCall(PetscStrlcat(helpname, " ", sizeof(helpname)));
   PetscCall(PetscStrlcat(helpname, bag->baghelp, sizeof(helpname)));
   PetscOptionsBegin(bag->bagcomm, bag->bagprefix, helpname, "Bag");
-  while (nitem) {
+  while (nitem != NULL) {
     name[0] = '-';
     name[1] = 0;
     PetscCall(PetscStrlcat(name, nitem->name, sizeof(name)));
@@ -611,7 +611,7 @@ PetscErrorCode PetscBagSetFromOptions(PetscBag bag)
     } else if (nitem->dtype == PETSC_ENUM) {
       PetscEnum *value = (PetscEnum *)(((char *)bag) + nitem->offset);
       PetscInt   i     = 0;
-      while (nitem->list[i++]);
+      while (nitem->list[i++] != NULL);
       PetscCall(PetscOptionsEnum(name, nitem->help, nitem->list[i - 3], (const char *const *)nitem->list, *value, value, NULL));
     } else if (nitem->dtype == PETSC_BOOL) {
       PetscBool *value = (PetscBool *)(((char *)bag) + nitem->offset);
@@ -657,12 +657,12 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERBINARY, &isbinary));
   if (isascii == PETSC_TRUE) {
-    if (bag->bagprefix) {
+    if (bag->bagprefix != NULL) {
       PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s (%s) %s\n", bag->bagname, bag->bagprefix, bag->baghelp));
     } else {
       PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s %s\n", bag->bagname, bag->baghelp));
     }
-    while (nitem) {
+    while (nitem != NULL) {
       if (nitem->dtype == PETSC_CHAR) {
         char *value             = ((char *)bag) + nitem->offset;
         char  tmp               = value[nitem->msize - 1]; /* special handling for fortran chars without null terminator */
@@ -701,7 +701,7 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
       } else if (nitem->dtype == PETSC_ENUM) {
         PetscEnum value = *(PetscEnum *)(((char *)bag) + nitem->offset);
         PetscInt  i     = 0;
-        while (nitem->list[i++]);
+        while (nitem->list[i++] != NULL);
         PetscCall(PetscViewerASCIIPrintf(view, "  %s = %s; (%s) %s\n", nitem->name, nitem->list[value], nitem->list[i - 3], nitem->help));
       }
       nitem = nitem->next;
@@ -715,7 +715,7 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
     PetscCall(PetscViewerBinaryWrite(view, &bag->count, 1, PETSC_INT));
     PetscCall(PetscViewerBinaryWrite(view, bag->bagname, PETSC_BAG_NAME_LENGTH, PETSC_CHAR));
     PetscCall(PetscViewerBinaryWrite(view, bag->baghelp, PETSC_BAG_HELP_LENGTH, PETSC_CHAR));
-    while (nitem) {
+    while (nitem != NULL) {
       PetscCall(PetscViewerBinaryWrite(view, &nitem->offset, 1, PETSC_INT));
       dtype = (PetscInt)nitem->dtype;
       PetscCall(PetscViewerBinaryWrite(view, &dtype, 1, PETSC_INT));
@@ -774,8 +774,8 @@ PetscErrorCode PetscBagViewFromOptions(PetscBag bag, PetscObject bobj, const cha
   if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
   PetscAssertPointer(bag, 1);
-  if (bobj) PetscCall(PetscObjectGetOptionsPrefix(bobj, &bprefix));
-  prefix = bobj ? bprefix : bag->bagprefix;
+  if (bobj != NULL) PetscCall(PetscObjectGetOptionsPrefix(bobj, &bprefix));
+  prefix = bobj != NULL ? bprefix : bag->bagprefix;
   PetscCall(PetscOptionsCreateViewer(bag->bagcomm, NULL, prefix, name, &viewer, &format, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
@@ -1007,7 +1007,7 @@ PetscErrorCode PetscBagSetOptionsPrefix(PetscBag bag, const char pre[])
 {
   PetscFunctionBegin;
   PetscAssertPointer(bag, 1);
-  if (pre) {
+  if (pre != NULL) {
     PetscAssertPointer(pre, 2);
     PetscCheck(pre[0] != '-', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Options prefix should not begin with a hyphen");
     PetscCall(PetscFree(bag->bagprefix));
@@ -1039,6 +1039,6 @@ PetscErrorCode PetscBagGetNames(PetscBag bag, const char *names[])
   PetscFunctionBegin;
   PetscAssertPointer(bag, 1);
   PetscAssertPointer(names, 2);
-  for (PetscInt n = 0; nitem; ++n, nitem = nitem->next) names[n] = nitem->name;
+  for (PetscInt n = 0; nitem != NULL; ++n, nitem = nitem->next) names[n] = nitem->name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

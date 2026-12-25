@@ -66,7 +66,7 @@ static inline PetscErrorCode PetscBTMemzero(PetscCount m, PetscBT array)
 @*/
 static inline PetscErrorCode PetscBTDestroy(PetscBT *array)
 {
-  return (*array) ? PetscFree(*array) : PETSC_SUCCESS;
+  return (*array != NULL) ? PetscFree(*array) : PETSC_SUCCESS;
 }
 
 /*@

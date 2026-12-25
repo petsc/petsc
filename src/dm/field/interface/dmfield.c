@@ -37,7 +37,7 @@ PETSC_INTERN PetscErrorCode DMFieldCreate(DM dm, PetscInt numComponents, DMField
 PetscErrorCode DMFieldDestroy(DMField *field)
 {
   PetscFunctionBegin;
-  if (!*field) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*field == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*field, DMFIELD_CLASSID, 1);
   if (--((PetscObject)*field)->refct > 0) {
     *field = NULL;
@@ -68,7 +68,7 @@ PetscErrorCode DMFieldView(DMField field, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)field), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)field), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(field, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -112,7 +112,7 @@ PetscErrorCode DMFieldSetType(DMField field, DMFieldType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(DMFieldList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)field), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested DMField type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)field), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested DMField type %s", type);
   /* Destroy the previous private DMField context */
   PetscTryTypeMethod(field, destroy);
 
@@ -233,9 +233,9 @@ PetscErrorCode DMFieldEvaluate(DMField field, Vec points, PetscDataType datatype
   PetscFunctionBegin;
   PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 1);
   PetscValidHeaderSpecific(points, VEC_CLASSID, 2);
-  if (B) PetscAssertPointer(B, 4);
-  if (D) PetscAssertPointer(D, 5);
-  if (H) PetscAssertPointer(H, 6);
+  if (B != NULL) PetscAssertPointer(B, 4);
+  if (D != NULL) PetscAssertPointer(D, 5);
+  if (H != NULL) PetscAssertPointer(H, 6);
   PetscUseTypeMethod(field, evaluate, points, datatype, B, D, H);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -276,9 +276,9 @@ PetscErrorCode DMFieldEvaluateFE(DMField field, IS cellIS, PetscQuadrature point
   PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 1);
   PetscValidHeaderSpecific(cellIS, IS_CLASSID, 2);
   PetscValidHeader(points, 3);
-  if (B) PetscAssertPointer(B, 5);
-  if (D) PetscAssertPointer(D, 6);
-  if (H) PetscAssertPointer(H, 7);
+  if (B != NULL) PetscAssertPointer(B, 5);
+  if (D != NULL) PetscAssertPointer(D, 6);
+  if (H != NULL) PetscAssertPointer(H, 7);
   PetscUseTypeMethod(field, evaluateFE, cellIS, points, datatype, B, D, H);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -315,9 +315,9 @@ PetscErrorCode DMFieldEvaluateFV(DMField field, IS cellIS, PetscDataType datatyp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 1);
   PetscValidHeaderSpecific(cellIS, IS_CLASSID, 2);
-  if (B) PetscAssertPointer(B, 4);
-  if (D) PetscAssertPointer(D, 5);
-  if (H) PetscAssertPointer(H, 6);
+  if (B != NULL) PetscAssertPointer(B, 4);
+  if (D != NULL) PetscAssertPointer(D, 5);
+  if (H != NULL) PetscAssertPointer(H, 6);
   PetscUseTypeMethod(field, evaluateFV, cellIS, datatype, B, D, H);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -345,11 +345,11 @@ PetscErrorCode DMFieldGetDegree(DMField field, IS cellIS, PeOp PetscInt *minDegr
   PetscFunctionBegin;
   PetscValidHeaderSpecific(field, DMFIELD_CLASSID, 1);
   PetscValidHeaderSpecific(cellIS, IS_CLASSID, 2);
-  if (minDegree) PetscAssertPointer(minDegree, 3);
-  if (maxDegree) PetscAssertPointer(maxDegree, 4);
+  if (minDegree != NULL) PetscAssertPointer(minDegree, 3);
+  if (maxDegree != NULL) PetscAssertPointer(maxDegree, 4);
 
-  if (minDegree) *minDegree = -1;
-  if (maxDegree) *maxDegree = PETSC_INT_MAX;
+  if (minDegree != NULL) *minDegree = -1;
+  if (maxDegree != NULL) *maxDegree = PETSC_INT_MAX;
 
   PetscTryTypeMethod(field, getDegree, cellIS, minDegree, maxDegree);
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -413,7 +413,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_VINEWTONSSLS(SNES snes)
   snes->usesnpc = PETSC_FALSE;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) {
+  if (((PetscObject)linesearch)->type_name == NULL) {
     PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
     PetscCall(SNESLineSearchBTSetAlpha(linesearch, 0.0));
   }

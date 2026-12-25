@@ -210,7 +210,7 @@ static void f0_Omega(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 
   f0[0] += poissonBracket(dim, omegaDer, phiDer) - poissonBracket(dim, jzDer, psiDer);
 
-  if (u_t) f0[0] += u_t[OMEGA];
+  if (u_t != NULL) f0[0] += u_t[OMEGA];
 }
 
 static void f1_Omega(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
@@ -231,7 +231,7 @@ static void f0_psi_4f(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
   f0[0] = -eta * u[uOff[JZ]];
   f0[0] += poissonBracket(dim, psiDer, phiDer);
 
-  if (u_t) f0[0] += u_t[PSI];
+  if (u_t != NULL) f0[0] += u_t[PSI];
   // printf("psiDer = %20.15e %20.15e psi = %20.15e
 }
 
@@ -242,7 +242,7 @@ static void f0_psi_2f(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
   f0[0] = -eta * u[uOff[JZ]];
 
-  if (u_t) f0[0] += u_t[PSI];
+  if (u_t != NULL) f0[0] += u_t[PSI];
   // printf("psiDer = %20.15e %20.15e psi = %20.15e
 }
 
@@ -402,7 +402,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
     if (flg == PETSC_TRUE) {
       DM dmConv;
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
       }
@@ -552,7 +552,7 @@ static PetscErrorCode MassMatrix(TS ts, PetscReal t, Vec U, Mat M, void *actx)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(PetscObjectQuery((PetscObject)dm, "ex48_mass_dm", (PetscObject *)&dmc));
-  if (!dmc) {
+  if (dmc == NULL) {
     PetscCall(DMClone(dm, &dmc));
     PetscCall(DMCopyDisc(dm, dmc));
     PetscCall(DMGetDS(dmc, &ds));
@@ -612,7 +612,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
   for (f = 0; f < Nf; ++f) PetscCall(PetscDSSetDiscretization(prob, f, (PetscObject)fe[f]));
   PetscCall(SetupProblem(prob, dm, ctx));
   cdm = dm;
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     if (dm != cdm) PetscCall(PetscObjectSetName((PetscObject)cdm, "Coarse"));
     PetscCall(DMGetCoarseDM(cdm, &cdm));

@@ -115,7 +115,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
     PetscErrorCode (*rgdsw)(DM, PetscInt *, IS **);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMComputeLocalRGDSWSets", &rgdsw));
-    PetscCheck(rgdsw, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported");
+    PetscCheck(rgdsw != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported");
     PetscCall(PetscNew(&cand));
     PetscCall((*rgdsw)(dm, &cand->nfc, &cand->Faces));
     /* filter interior (if any) and guarantee IS are ordered by global numbering */
@@ -164,7 +164,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
     PetscCall(MatDestroy(&lS));
     PetscCall(MatDestroy(&cmat));
     PetscCall(ISDestroy(&cref));
-    if (sub_schurs->reuse_solver) {
+    if (sub_schurs->reuse_solver != NULL) {
       PetscCall(KSPSetPC(sksp[0], sub_schurs->reuse_solver->interior_solver));
       PetscCall(PCDestroy(&sub_schurs->reuse_solver->interior_solver));
       sub_schurs->reuse_solver = NULL;
@@ -287,7 +287,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
 
       PetscCall(MatGetVecType(A, &vtype));
       PetscCall(PetscStrstr(vtype, "cuda", &found));
-      if (found) ptype = MATAIJCUSPARSE;
+      if (found != NULL) ptype = MATAIJCUSPARSE;
     }
   }
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), cspace));

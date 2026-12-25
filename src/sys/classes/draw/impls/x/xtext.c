@@ -21,7 +21,7 @@ PetscErrorCode PetscDrawXiFontFixed(PetscDraw_X *XBWin, int w, int h, PetscDrawX
   static PetscDrawXiFont *curfont = NULL, *font;
 
   PetscFunctionBegin;
-  if (!curfont) PetscCall(PetscDrawXiInitFonts(XBWin));
+  if (curfont == NULL) PetscCall(PetscDrawXiInitFonts(XBWin));
   PetscCall(PetscNew(&font));
   PetscCall(PetscDrawXiMatchFontSize(font, w, h));
   PetscCall(PetscDrawXiLoadFont(XBWin, font));

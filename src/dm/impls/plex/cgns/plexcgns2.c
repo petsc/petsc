@@ -178,7 +178,7 @@ static PetscErrorCode DMPlexCGNSGetPermutation_Internal(DMPolytopeType cell_type
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cell type %s with closure size %" PetscInt_FMT, DMPolytopeTypes[cell_type], closure_size);
   }
-  if (element_type) *element_type = element_type_tmp;
+  if (element_type != NULL) *element_type = element_type_tmp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -270,9 +270,9 @@ static inline PetscErrorCode CGNSElementTypeGetTopologyInfo(CGNS_ENUMT(ElementTy
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid CGNS ElementType_t: %d", (int)cellType);
   }
 
-  if (dmcelltype) *dmcelltype = _dmcelltype;
-  if (numCorners) *numCorners = DMPolytopeTypeGetNumVertices(_dmcelltype);
-  if (dim) *dim = DMPolytopeTypeGetDim(_dmcelltype);
+  if (dmcelltype != NULL) *dmcelltype = _dmcelltype;
+  if (numCorners != NULL) *numCorners = DMPolytopeTypeGetNumVertices(_dmcelltype);
+  if (dim != NULL) *dim = DMPolytopeTypeGetDim(_dmcelltype);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -411,8 +411,8 @@ static inline PetscErrorCode CGNSElementTypeGetDiscretizationInfo(CGNS_ENUMT(Ele
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unsupported or Invalid cell type %d", (int)cellType);
   }
-  if (numClosure) *numClosure = _numClosure;
-  if (pOrder) *pOrder = _pOrder;
+  if (numClosure != NULL) *numClosure = _numClosure;
+  if (pOrder != NULL) *pOrder = _pOrder;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -898,7 +898,7 @@ static PetscErrorCode DMPlexCGNS_CreateCornersConnectivitySection(DM dm, PetscIn
   PetscCall(PetscSectionGetStorageSize(section_, &connSize));
   for (PetscInt i = 0; i < connSize; i++) (*connectivity)[i] -= 1; // vertices should be 0-based indexing for consistency with DMPlexBuildFromCellListParallel()
   *layouts = layouts_;
-  if (cellTypes) *cellTypes = cellTypes_;
+  if (cellTypes != NULL) *cellTypes = cellTypes_;
   else PetscCall(PetscFree(cellTypes_));
 
   PetscCall(PetscSegBufferDestroy(&conn_sb));
@@ -925,9 +925,9 @@ static PetscErrorCode PetscLayoutFindOwnerIndex_Internal(PetscLayout map, PetscI
   PetscMPIInt lo = 0, hi, t;
 
   PetscFunctionBegin;
-  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
-  if (owner) *owner = -1;
-  if (lidx) *lidx = -1;
+  PetscAssert((map->n >= 0) && (map->N >= 0) && (map->range != NULL), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PetscLayoutSetUp() must be called first");
+  if (owner != NULL) *owner = -1;
+  if (lidx != NULL) *lidx = -1;
   if (idx < map->range[0] && idx >= map->range[map->size + 1]) {
     *found_owner = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -938,9 +938,9 @@ static PetscErrorCode PetscLayoutFindOwnerIndex_Internal(PetscLayout map, PetscI
     if (idx < map->range[t]) hi = t;
     else lo = t;
   }
-  if (owner) *owner = lo;
-  if (lidx) *lidx = idx - map->range[lo];
-  if (found_owner) *found_owner = PETSC_TRUE;
+  if (owner != NULL) *owner = lo;
+  if (lidx != NULL) *lidx = idx - map->range[lo];
+  if (found_owner != NULL) *found_owner = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -959,7 +959,7 @@ static PetscErrorCode PetscLayoutFindOwnerIndex_CGNSSectionLayouts(PetscLayout m
         PetscInt size = maps[mm]->range[*owner + 1] - maps[mm]->range[*owner];
         *lidx += size;
       }
-      if (mapidx) *mapidx = m;
+      if (mapidx != NULL) *mapidx = m;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
@@ -1039,10 +1039,10 @@ static PetscErrorCode PetscSFFindMatchingIndices(PetscLayout layout, PetscInt nu
   PetscBool    areIndicesSame;
 
   PetscFunctionBegin;
-  if (rootIndices) PetscAssertPointer(rootIndices, 3);
-  if (rootLocalIndices) PetscAssertPointer(rootLocalIndices, 4);
-  if (leafIndices) PetscAssertPointer(leafIndices, 7);
-  if (leafLocalIndices) PetscAssertPointer(leafLocalIndices, 8);
+  if (rootIndices != NULL) PetscAssertPointer(rootIndices, 3);
+  if (rootLocalIndices != NULL) PetscAssertPointer(rootLocalIndices, 4);
+  if (leafIndices != NULL) PetscAssertPointer(leafIndices, 7);
+  if (leafLocalIndices != NULL) PetscAssertPointer(leafLocalIndices, 8);
   PetscCheck(numRootIndices >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "numRootIndices (%" PetscInt_FMT ") must be non-negative", numRootIndices);
   PetscCheck(numLeafIndices >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "numLeafIndices (%" PetscInt_FMT ") must be non-negative", numLeafIndices);
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -1084,7 +1084,7 @@ static PetscErrorCode PetscSFFindMatchingIndices(PetscLayout layout, PetscInt nu
     PetscCall(PetscMalloc1(numRootIndices, &roots));
     for (PetscInt i = 0; i < numRootIndices; ++i) {
       roots[i].rank  = rank;
-      roots[i].index = rootLocalOffset + (rootLocalIndices ? rootLocalIndices[i] : i);
+      roots[i].index = rootLocalOffset + (rootLocalIndices != NULL ? rootLocalIndices[i] : i);
     }
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscSectionSetDof(sectionBuffer, i, root_degree[i]));
     PetscCall(PetscSectionSetUp(sectionBuffer));
@@ -2059,7 +2059,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
         else field_order = 1;                           // assume vertex-based linear elements
       }
     } else fe = NULL;
-    if (fe) {
+    if (fe != NULL) {
       PetscCall(PetscFEGetDualSpace(fe, &dual_space));
       PetscCall(PetscDualSpaceGetOrder(dual_space, &field_order));
     }
@@ -2070,7 +2070,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
       PetscCall(PetscObjectGetClassId((PetscObject)fe_coord, &id));
       if (id != PETSCFE_CLASSID) fe_coord = NULL;
     }
-    if (fe_coord) {
+    if (fe_coord != NULL) {
       PetscCall(PetscFEGetDualSpace(fe_coord, &dual_space_coord));
       PetscCall(PetscDualSpaceGetOrder(dual_space_coord, &field_order_coord));
     } else field_order_coord = 1;
@@ -2082,7 +2082,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
         PetscInt       num_face_sfs;
         PetscCall(DMPlexGetIsoperiodicFaceSF(dm, &num_face_sfs, &face_sfs));
         PetscCall(DMPlexSetIsoperiodicFaceSF(colloc_dm, num_face_sfs, (PetscSF *)face_sfs));
-        if (face_sfs) colloc_dm->periodic.setup = DMPeriodicCoordinateSetUp_Internal;
+        if (face_sfs != NULL) colloc_dm->periodic.setup = DMPeriodicCoordinateSetUp_Internal;
       }
       PetscCall(DMPlexIsSimplex(dm, &is_simplex));
       PetscCall(PetscFECreateLagrange(comm, topo_dim, coord_dim, is_simplex, field_order, quadrature_order, &fe));
@@ -2153,7 +2153,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
 
         PetscCall(DMPlexGetClosureIndices(cdm, cdm->localSection, cdm->localSection, i, PETSC_FALSE, &closure_dof, &closure_indices, NULL, NULL));
         elem_size = closure_dof / coord_dim;
-        if (!conn) PetscCall(PetscMalloc1(e_owned * elem_size, &conn));
+        if (conn == NULL) PetscCall(PetscMalloc1(e_owned * elem_size, &conn));
         PetscCall(DMPlexCGNSGetPermutation_Internal(cell_type, closure_dof / coord_dim, &element_type, &perm));
         for (PetscInt j = 0; j < elem_size; j++) conn[c++] = node_l2g[closure_indices[perm[j] * coord_dim] / coord_dim] + 1;
         PetscCall(DMPlexRestoreClosureIndices(cdm, cdm->localSection, cdm->localSection, i, PETSC_FALSE, &closure_dof, &closure_indices, NULL, NULL));
@@ -2192,7 +2192,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
       cgsize_t start = e_start + 1, end = e_start + e_owned;
       PetscCallCGNSWriteData(cgp_field_write_data(cgv->file_num, base, zone, sol, field, &start, &end, efield), dm, viewer);
       PetscCall(DMGetLabel(dm, "Cell Sets", &label));
-      if (label) {
+      if (label != NULL) {
         for (PetscInt c = cStart; c < cEnd; c++) {
           PetscInt value;
           PetscCall(DMLabelGetValue(label, c, &value));
@@ -2234,7 +2234,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
     PetscInt num_fs_local;
     IS       fsValuesLocalIS;
 
-    if (fsLabel) {
+    if (fsLabel != NULL) {
       PetscCall(DMLabelGetNonEmptyStratumValuesIS(fsLabel, &fsValuesLocalIS));
       PetscCall(ISGetSize(fsValuesLocalIS, &num_fs_local));
       PetscCall(ISGetIndices(fsValuesLocalIS, &fsValuesLocal));
@@ -2278,7 +2278,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
         // Get connectivity of the face
         PetscCall(DMPlexGetClosureIndices(cdm, cdm->localSection, cdm->localSection, face, PETSC_FALSE, &closure_dof_f, &closure_indices, NULL, NULL));
         elem_size = closure_dof_f / coord_dim;
-        if (!conn) {
+        if (conn == NULL) {
           PetscCall(PetscMalloc1(f_owned * elem_size, &conn));
           closure_dof = closure_dof_f;
         }
@@ -2322,7 +2322,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
       cgsize_t      *fs_pnts_cg;
 
       PetscCall(DMLabelGetStratumIS(fsLabel, fsID, &stratumIS));
-      if (stratumIS) { // Get list of only face points
+      if (stratumIS != NULL) { // Get list of only face points
         PetscSegBuffer  fs_pntsSB;
         PetscCount      fs_owned_count;
         PetscInt        nstratumPnts;
@@ -2405,7 +2405,7 @@ PetscErrorCode VecView_Plex_Local_CGNS(Vec V, PetscViewer viewer)
   PetscCall(DMPlexGetCellTypeStratum(dm, DM_POLYTOPE_FV_GHOST, &fvGhostStart, NULL));
   if (fvGhostStart >= 0) pEnd = fvGhostStart;
 
-  if (!cgv->node_l2g) PetscCall(DMView(dm, viewer));
+  if (cgv->node_l2g == NULL) PetscCall(DMView(dm, viewer));
   if (!cgv->grid_loc) { // Determine if writing to cell-centers or to nodes
     PetscInt cStart, cEnd;
     PetscInt local_grid_loc, global_grid_loc;
@@ -2422,8 +2422,8 @@ PetscErrorCode VecView_Plex_Local_CGNS(Vec V, PetscViewer viewer)
     PetscCheck((global_grid_loc == CGNS_ENUMV(CellCenter)) || (global_grid_loc == CGNS_ENUMV(Vertex)), PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Grid location should only be CellCenter (%d) or Vertex(%d), but have %" PetscInt_FMT, CGNS_ENUMV(CellCenter), CGNS_ENUMV(Vertex), global_grid_loc);
     cgv->grid_loc = (CGNS_ENUMT(GridLocation_t))global_grid_loc;
   }
-  if (!cgv->output_times) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), 20, &cgv->output_times));
-  if (!cgv->output_steps) PetscCall(PetscSegBufferCreate(sizeof(size_t), 20, &cgv->output_steps));
+  if (cgv->output_times == NULL) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), 20, &cgv->output_times));
+  if (cgv->output_steps == NULL) PetscCall(PetscSegBufferCreate(sizeof(size_t), 20, &cgv->output_steps));
 
   PetscCall(DMGetOutputSequenceNumber(dm, &time_step, &time));
   if (time_step < 0) {
@@ -2450,7 +2450,7 @@ PetscErrorCode VecView_Plex_Local_CGNS(Vec V, PetscViewer viewer)
       cgv->num_nodal_fields += ncomp;
     }
   }
-  if (!cgv->nodal_fields) PetscCall(PetscCalloc1(cgv->num_nodal_fields, &cgv->nodal_fields));
+  if (cgv->nodal_fields == NULL) PetscCall(PetscCalloc1(cgv->num_nodal_fields, &cgv->nodal_fields));
   PetscCall(PetscMalloc1(cgv->num_nodal_fields, &cgfield_ids));
   for (PetscInt field = 0, nodal_field_idx = 0; field < num_fields; field++) {
     const char *field_name;
@@ -2469,7 +2469,7 @@ PetscErrorCode VecView_Plex_Local_CGNS(Vec V, PetscViewer viewer)
       PetscCall(PetscCGNSDataType(PETSC_SCALAR, &datatype));
       PetscCallCGNSWrite(cgp_field_write(cgv->file_num, cgv->base, cgv->zone, sol, datatype, cgns_field_name, &cgfield_ids[nodal_field_idx]), V, viewer);
 
-      if (!cgv->nodal_fields[nodal_field_idx]) {
+      if (cgv->nodal_fields[nodal_field_idx] == NULL) {
         switch (cgv->grid_loc) {
         case CGNS_ENUMV(Vertex): {
           PetscCall(PetscMalloc1(cgv->nEnd - cgv->nStart, &cgv->nodal_fields[nodal_field_idx]));
@@ -2575,7 +2575,7 @@ PetscErrorCode VecLoad_Plex_CGNS_Internal(Vec V, PetscViewer viewer)
 
       PetscCall(VecGetDM(V, &dm));
       PetscCall(DMGetNaturalSF(dm, &sfNatural));
-      PetscCheck(sfNatural, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DM of Vec must have sfNatural");
+      PetscCheck(sfNatural != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DM of Vec must have sfNatural");
       PetscCall(PetscSFGetGraph(sfNatural, &nroots, &nleaves, NULL, NULL));
       PetscCall(VecGetLocalSize(V, &V_local_size));
       PetscCheck(nleaves == myownedv, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Number of locally owned vertices (% " PetscInt_FMT ") must match number of leaves in sfNatural (% " PetscInt_FMT ")", myownedv, nleaves);

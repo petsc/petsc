@@ -15,7 +15,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)s, &comm));
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-  hasConstraints = (s->bc) ? PETSC_TRUE : PETSC_FALSE;
+  hasConstraints = (s->bc != NULL) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasConstraints, 1, MPI_C_BOOL, MPI_LOR, comm));
   for (p = pStart, n = 0, m = 0; p < pEnd; ++p) {
     PetscCall(PetscSectionGetDof(s, p, &dof));
@@ -240,7 +240,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField(PetscSection s, PetscVie
     PetscCall(ISCreate(comm, &cindIS));
     PetscCall(PetscObjectSetName((PetscObject)cindIS, "bcIndices"));
     PetscCall(PetscViewerHDF5ReadSizes(viewer, "bcIndices", NULL, &M));
-    if (!s->bc) m = 0;
+    if (s->bc == NULL) m = 0;
     else PetscCall(PetscSectionGetStorageSize(s->bc, &m));
     if (PetscDefined(USE_DEBUG)) {
       PetscCallMPI(MPIU_Allreduce(&m, &M1, 1, MPIU_INT, MPI_SUM, comm));

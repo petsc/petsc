@@ -124,7 +124,7 @@ static PetscErrorCode MatDestroy_SeqBAIJMKL(Mat A)
   Mat_SeqBAIJMKL *baijmkl = (Mat_SeqBAIJMKL *)A->spptr;
 
   PetscFunctionBegin;
-  if (baijmkl) {
+  if (baijmkl != NULL) {
     /* Clean up everything in the Mat_SeqBAIJMKL data structure, then free A->spptr. */
     if (baijmkl->sparse_optimized == PETSC_TRUE) PetscCallExternal(mkl_sparse_destroy, baijmkl->bsrA);
     PetscCall(PetscFree2(baijmkl->ai1, baijmkl->aj1));

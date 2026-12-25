@@ -309,7 +309,7 @@ static PetscErrorCode SetupDiscretization(DM dm, PetscInt Nf, const char *names[
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setup)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

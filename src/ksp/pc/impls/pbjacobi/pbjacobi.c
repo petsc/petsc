@@ -248,7 +248,7 @@ static PetscErrorCode PCApplyTranspose_PBJacobi(PC pc, Vec x, Vec y)
 PETSC_INTERN PetscErrorCode PCSetUp_PBJacobi_Host(PC pc, Mat diagPB)
 {
   PC_PBJacobi   *jac = (PC_PBJacobi *)pc->data;
-  Mat            A   = diagPB ? diagPB : pc->pmat;
+  Mat            A   = diagPB != NULL ? diagPB : pc->pmat;
   MatFactorError err;
   PetscInt       nlocal;
 
@@ -279,12 +279,12 @@ static PetscErrorCode PCSetUp_PBJacobi(PC pc)
 #if PetscDefined(HAVE_CUDA)
   PetscBool isCuda;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-  if (isCuda == PETSC_FALSE && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
+  if (isCuda == PETSC_FALSE && diagPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
   PetscBool isKok;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
-  if (isKok == PETSC_FALSE && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
+  if (isKok == PETSC_FALSE && diagPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
 #endif
 
 #if PetscDefined(HAVE_CUDA)

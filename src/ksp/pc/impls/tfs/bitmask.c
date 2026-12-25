@@ -20,7 +20,7 @@ PetscErrorCode PCTFS_bm_to_proc(char *ptr, PetscInt p_mask, PetscInt *msg_list)
   PetscInt i, tmp;
 
   PetscFunctionBegin;
-  if (msg_list) {
+  if (msg_list != NULL) {
     /* low to high */
     ptr += (p_mask - 1);
     for (i = p_mask - 1; i >= 0; i--) {

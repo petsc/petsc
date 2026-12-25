@@ -36,7 +36,7 @@ PetscErrorCode DMGlobalToLocalBeginDefaultShell(DM dm, Vec g, InsertMode mode, V
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->gtol, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
+  PetscCheck(shell->gtol != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
   PetscCall(VecScatterBegin(shell->gtol, g, l, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -60,7 +60,7 @@ PetscErrorCode DMGlobalToLocalEndDefaultShell(DM dm, Vec g, InsertMode mode, Vec
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->gtol, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
+  PetscCheck(shell->gtol != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
   PetscCall(VecScatterEnd(shell->gtol, g, l, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -87,7 +87,7 @@ PetscErrorCode DMLocalToGlobalBeginDefaultShell(DM dm, Vec l, InsertMode mode, V
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->ltog, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToGlobalVecScatter()");
+  PetscCheck(shell->ltog != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToGlobalVecScatter()");
   PetscCall(VecScatterBegin(shell->ltog, l, g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -111,7 +111,7 @@ PetscErrorCode DMLocalToGlobalEndDefaultShell(DM dm, Vec l, InsertMode mode, Vec
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->ltog, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToGlobalVecScatter()");
+  PetscCheck(shell->ltog != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToGlobalVecScatter()");
   PetscCall(VecScatterEnd(shell->ltog, l, g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -140,7 +140,7 @@ PetscErrorCode DMLocalToLocalBeginDefaultShell(DM dm, Vec g, InsertMode mode, Ve
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->ltol, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToLocalVecScatter()");
+  PetscCheck(shell->ltol != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetLocalToLocalVecScatter()");
   PetscCall(VecScatterBegin(shell->ltol, g, l, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -166,7 +166,7 @@ PetscErrorCode DMLocalToLocalEndDefaultShell(DM dm, Vec g, InsertMode mode, Vec 
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->ltol, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
+  PetscCheck(shell->ltol != NULL, ((PetscObject)dm)->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot be used without first setting the scatter context via DMShellSetGlobalToLocalVecScatter()");
   PetscCall(VecScatterEnd(shell->ltol, g, l, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -179,10 +179,10 @@ static PetscErrorCode DMCreateMatrix_Shell(DM dm, Mat *J)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(J, 2);
-  if (!shell->A) {
+  if (shell->A == NULL) {
     PetscInt m, M;
 
-    PetscCheck(shell->Xglobal, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetMatrix(), DMShellSetCreateMatrix(), or provide a vector");
+    PetscCheck(shell->Xglobal != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetMatrix(), DMShellSetCreateMatrix(), or provide a vector");
     PetscCall(PetscInfo(dm, "Naively creating matrix using global vector distribution without preallocation\n"));
     PetscCall(VecGetSize(shell->Xglobal, &M));
     PetscCall(VecGetLocalSize(shell->Xglobal, &m));
@@ -207,7 +207,7 @@ static PetscErrorCode DMCreateGlobalVector_Shell(DM dm, Vec *gvec)
   PetscAssertPointer(gvec, 2);
   *gvec = NULL;
   X     = shell->Xglobal;
-  PetscCheck(X, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetGlobalVector() or DMShellSetCreateGlobalVector()");
+  PetscCheck(X != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetGlobalVector() or DMShellSetCreateGlobalVector()");
   /* Need to create a copy in order to attach the DM to the vector */
   PetscCall(VecDuplicate(X, gvec));
   PetscCall(VecZeroEntries(*gvec));
@@ -225,7 +225,7 @@ static PetscErrorCode DMCreateLocalVector_Shell(DM dm, Vec *gvec)
   PetscAssertPointer(gvec, 2);
   *gvec = NULL;
   X     = shell->Xlocal;
-  PetscCheck(X, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetLocalVector() or DMShellSetCreateLocalVector()");
+  PetscCheck(X != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Must call DMShellSetLocalVector() or DMShellSetCreateLocalVector()");
   /* Need to create a copy in order to attach the DM to the vector */
   PetscCall(VecDuplicate(X, gvec));
   PetscCall(VecZeroEntries(*gvec));
@@ -1223,7 +1223,7 @@ static PetscErrorCode DMDestroy_Shell(DM dm)
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  if (shell->destroyctx) PetscCallBack("Destroy Context", (*shell->destroyctx)(&shell->ctx));
+  if (shell->destroyctx != NULL) PetscCallBack("Destroy Context", (*shell->destroyctx)(&shell->ctx));
   PetscCall(MatDestroy(&shell->A));
   PetscCall(VecDestroy(&shell->Xglobal));
   PetscCall(VecDestroy(&shell->Xlocal));
@@ -1240,7 +1240,7 @@ static PetscErrorCode DMView_Shell(DM dm, PetscViewer v)
   DM_Shell *shell = (DM_Shell *)dm->data;
 
   PetscFunctionBegin;
-  if (shell->Xglobal) PetscCall(VecView(shell->Xglobal, v));
+  if (shell->Xglobal != NULL) PetscCall(VecView(shell->Xglobal, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1257,7 +1257,7 @@ static PetscErrorCode DMLoad_Shell(DM dm, PetscViewer v)
 static PetscErrorCode DMCreateSubDM_Shell(DM dm, PetscInt numFields, const PetscInt fields[], IS *is, DM *subdm)
 {
   PetscFunctionBegin;
-  if (subdm) PetscCall(DMShellCreate(PetscObjectComm((PetscObject)dm), subdm));
+  if (subdm != NULL) PetscCall(DMShellCreate(PetscObjectComm((PetscObject)dm), subdm));
   PetscCall(DMCreateSectionSubDM(dm, numFields, fields, NULL, NULL, is, subdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

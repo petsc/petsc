@@ -95,7 +95,7 @@ static PetscErrorCode MatFactorNumeric_NestHtool(Mat F, Mat A, MatFactorType fac
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)F, "MatFactorKSP", (PetscObject *)&ksp));
-  PetscCheck(ksp, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Outer PCFIELDSPLIT has not been created yet, call symbolic factorization first");
+  PetscCheck(ksp != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Outer PCFIELDSPLIT has not been created yet, call symbolic factorization first");
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPGetPC(ksp, &pc));

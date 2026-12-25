@@ -18,7 +18,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
   MatReal    tmp, max;
 
   PetscFunctionBegin;
-  if (zeropivotdetected) *zeropivotdetected = PETSC_FALSE;
+  if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_FALSE;
   shift = .25 * shift * (1.e-12 + PetscAbsScalar(a[0]) + PetscAbsScalar(a[8]) + PetscAbsScalar(a[16]) + PetscAbsScalar(a[24]) + PetscAbsScalar(a[32]) + PetscAbsScalar(a[40]) + PetscAbsScalar(a[48]));
 
   /* Parameter adjustments */
@@ -48,7 +48,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
       if (shift == 0.0) {
         PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
         PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
-        if (zeropivotdetected) *zeropivotdetected = PETSC_TRUE;
+        if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
       } else {
         /* SHIFT is applied to SINGLE diagonal entry; does this make any sense? */
         a[l + k3] = shift;
@@ -87,7 +87,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_7(MatScalar *a, PetscReal shift, Pet
   if (a[56] == 0.0) {
     PetscCheck(PetscLikely(allowzeropivot == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row 6");
     PetscCall(PetscInfo(NULL, "Zero pivot, row 6\n"));
-    if (zeropivotdetected) *zeropivotdetected = PETSC_TRUE;
+    if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
   }
 
   /* Now form the inverse */

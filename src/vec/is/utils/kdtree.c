@@ -466,7 +466,7 @@ PetscErrorCode PetscKDTreeQueryPointsNearestNeighbor(PetscKDTree tree, PetscCoun
 PetscErrorCode PetscKDTreeView(PetscKDTree tree, PetscViewer viewer)
 {
   PetscFunctionBeginUser;
-  if (viewer) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
+  if (viewer != NULL) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   else PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
   if (tree == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 

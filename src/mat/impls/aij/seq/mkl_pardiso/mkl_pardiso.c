@@ -380,12 +380,12 @@ static PetscErrorCode MatSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
   PetscCall(VecGetArrayWrite(x, &xarray));
   PetscCall(VecGetArrayRead(b, &barray));
 
-  if (!mat_mkl_pardiso->schur) mat_mkl_pardiso->phase = JOB_SOLVE_ITERATIVE_REFINEMENT;
+  if (mat_mkl_pardiso->schur == NULL) mat_mkl_pardiso->phase = JOB_SOLVE_ITERATIVE_REFINEMENT;
   else mat_mkl_pardiso->phase = JOB_SOLVE_FORWARD_SUBSTITUTION;
 
   if (barray == xarray) { /* if the two vectors share the same memory */
     PetscScalar *work;
-    if (!mat_mkl_pardiso->schur_work) {
+    if (mat_mkl_pardiso->schur_work == NULL) {
       PetscCall(PetscMalloc1(mat_mkl_pardiso->n, &work));
     } else {
       work = mat_mkl_pardiso->schur_work;
@@ -393,7 +393,7 @@ static PetscErrorCode MatSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
     mat_mkl_pardiso->iparm[6 - 1] = 1;
     PetscCallPardiso(MKL_PARDISO(mat_mkl_pardiso->pt, &mat_mkl_pardiso->maxfct, &mat_mkl_pardiso->mnum, &mat_mkl_pardiso->mtype, &mat_mkl_pardiso->phase, &mat_mkl_pardiso->n, mat_mkl_pardiso->a, mat_mkl_pardiso->ia, mat_mkl_pardiso->ja, NULL,
                                  &mat_mkl_pardiso->nrhs, mat_mkl_pardiso->iparm, &mat_mkl_pardiso->msglvl, (void *)xarray, (void *)work, &mat_mkl_pardiso->err));
-    if (!mat_mkl_pardiso->schur_work) PetscCall(PetscFree(work));
+    if (mat_mkl_pardiso->schur_work == NULL) PetscCall(PetscFree(work));
   } else {
     mat_mkl_pardiso->iparm[6 - 1] = 0;
     PetscCallPardiso(MKL_PARDISO(mat_mkl_pardiso->pt, &mat_mkl_pardiso->maxfct, &mat_mkl_pardiso->mnum, &mat_mkl_pardiso->mtype, &mat_mkl_pardiso->phase, &mat_mkl_pardiso->n, mat_mkl_pardiso->a, mat_mkl_pardiso->ia, mat_mkl_pardiso->ja,
@@ -403,7 +403,7 @@ static PetscErrorCode MatSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
 
   PetscCheck(mat_mkl_pardiso->err >= 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error reported by MKL PARDISO: err=%" PetscInt_FMT ". Please check manual", (PetscInt)mat_mkl_pardiso->err);
 
-  if (mat_mkl_pardiso->schur) { /* solve Schur complement and expand solution */
+  if (mat_mkl_pardiso->schur != NULL) { /* solve Schur complement and expand solution */
     if (mat_mkl_pardiso->solve_interior == PETSC_FALSE) {
       PetscInt shift = mat_mkl_pardiso->schur_size;
 
@@ -441,7 +441,7 @@ static PetscErrorCode MatForwardSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
   const PetscScalar *barray;
 
   PetscFunctionBegin;
-  PetscCheck(!mat_mkl_pardiso->schur, PETSC_COMM_SELF, PETSC_ERR_SUP, "Forward substitution not supported with Schur complement");
+  PetscCheck(mat_mkl_pardiso->schur == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Forward substitution not supported with Schur complement");
 
   mat_mkl_pardiso->nrhs = 1;
   PetscCall(VecGetArrayWrite(x, &xarray));
@@ -466,7 +466,7 @@ static PetscErrorCode MatBackwardSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
   const PetscScalar *barray;
 
   PetscFunctionBegin;
-  PetscCheck(!mat_mkl_pardiso->schur, PETSC_COMM_SELF, PETSC_ERR_SUP, "Backward substitution not supported with Schur complement");
+  PetscCheck(mat_mkl_pardiso->schur == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Backward substitution not supported with Schur complement");
 
   mat_mkl_pardiso->nrhs = 1;
   PetscCall(VecGetArrayWrite(x, &xarray));
@@ -518,7 +518,7 @@ static PetscErrorCode MatMatSolve_MKL_PARDISO(Mat A, Mat B, Mat X)
     PetscCall(MatDenseGetArrayWrite(X, &xarray));
 
     PetscCheck(barray != xarray, PETSC_COMM_SELF, PETSC_ERR_SUP, "B and X cannot share the same memory location");
-    if (!mat_mkl_pardiso->schur) mat_mkl_pardiso->phase = JOB_SOLVE_ITERATIVE_REFINEMENT;
+    if (mat_mkl_pardiso->schur == NULL) mat_mkl_pardiso->phase = JOB_SOLVE_ITERATIVE_REFINEMENT;
     else mat_mkl_pardiso->phase = JOB_SOLVE_FORWARD_SUBSTITUTION;
 
     PetscCallPardiso(MKL_PARDISO(mat_mkl_pardiso->pt, &mat_mkl_pardiso->maxfct, &mat_mkl_pardiso->mnum, &mat_mkl_pardiso->mtype, &mat_mkl_pardiso->phase, &mat_mkl_pardiso->n, mat_mkl_pardiso->a, mat_mkl_pardiso->ia, mat_mkl_pardiso->ja,
@@ -526,7 +526,7 @@ static PetscErrorCode MatMatSolve_MKL_PARDISO(Mat A, Mat B, Mat X)
     PetscCheck(mat_mkl_pardiso->err >= 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "Error reported by MKL PARDISO: err=%" PetscInt_FMT ". Please check manual", (PetscInt)mat_mkl_pardiso->err);
 
     PetscCall(MatDenseRestoreArrayRead(B, &barray));
-    if (mat_mkl_pardiso->schur) { /* solve Schur complement and expand solution */
+    if (mat_mkl_pardiso->schur != NULL) { /* solve Schur complement and expand solution */
       PetscScalar *o_schur_work = NULL;
 
       /* solve Schur complement */
@@ -562,7 +562,7 @@ static PetscErrorCode MatMatSolve_MKL_PARDISO(Mat A, Mat B, Mat X)
       PetscCallPardiso(MKL_PARDISO(mat_mkl_pardiso->pt, &mat_mkl_pardiso->maxfct, &mat_mkl_pardiso->mnum, &mat_mkl_pardiso->mtype, &mat_mkl_pardiso->phase, &mat_mkl_pardiso->n, mat_mkl_pardiso->a, mat_mkl_pardiso->ia, mat_mkl_pardiso->ja,
                                    mat_mkl_pardiso->perm, &mat_mkl_pardiso->nrhs, mat_mkl_pardiso->iparm, &mat_mkl_pardiso->msglvl, (void *)xarray, (void *)mat_mkl_pardiso->schur_work, /* according to the specs, the solution vector is always used */
                                    &mat_mkl_pardiso->err));
-      if (o_schur_work) { /* restore original Schur_work (minimal size) */
+      if (o_schur_work != NULL) { /* restore original Schur_work (minimal size) */
         PetscCall(PetscFree(mat_mkl_pardiso->schur_work));
         mat_mkl_pardiso->schur_work = o_schur_work;
       }
@@ -591,7 +591,7 @@ static PetscErrorCode MatFactorNumeric_MKL_PARDISO(Mat F, Mat A, const MatFactor
   /* report flops */
   if (mat_mkl_pardiso->iparm[18] > 0) PetscCall(PetscLogFlops(PetscPowRealInt(10., 6) * mat_mkl_pardiso->iparm[18]));
 
-  if (F->schur) { /* schur output from pardiso is in row major format */
+  if (F->schur != NULL) { /* schur output from pardiso is in row major format */
 #if PetscDefined(HAVE_CUDA)
     F->schur->offloadmask = PETSC_OFFLOAD_CPU;
 #endif
@@ -814,9 +814,9 @@ static PetscErrorCode MatGetInertia_MKL_PARDISO(Mat F, PetscInt *nneg, PetscInt 
   Mat_MKL_PARDISO *mat_mkl_pardiso = (Mat_MKL_PARDISO *)F->data;
 
   PetscFunctionBegin;
-  if (nneg) *nneg = mat_mkl_pardiso->iparm[22];
-  if (npos) *npos = mat_mkl_pardiso->iparm[21];
-  if (nzero) *nzero = F->rmap->N - (mat_mkl_pardiso->iparm[22] + mat_mkl_pardiso->iparm[21]);
+  if (nneg != NULL) *nneg = mat_mkl_pardiso->iparm[22];
+  if (npos != NULL) *npos = mat_mkl_pardiso->iparm[21];
+  if (nzero != NULL) *nzero = F->rmap->N - (mat_mkl_pardiso->iparm[22] + mat_mkl_pardiso->iparm[21]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #endif

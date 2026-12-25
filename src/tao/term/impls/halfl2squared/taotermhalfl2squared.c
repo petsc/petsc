@@ -24,7 +24,7 @@ static PetscErrorCode TaoTermComputeObjective_Halfl2squared(TaoTerm term, Vec x,
   TaoTerm_HalfL2Squared *l2 = (TaoTerm_HalfL2Squared *)term->data;
 
   PetscFunctionBegin;
-  if (params) {
+  if (params != NULL) {
     if (l2->pdiff_work == NULL) PetscCall(VecDuplicate(x, &l2->pdiff_work));
 
     PetscCall(VecCopy(x, l2->pdiff_work));
@@ -40,7 +40,7 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Halfl2squared(TaoTerm t
   PetscScalar v;
 
   PetscFunctionBegin;
-  if (params) PetscCall(VecWAXPY(g, -1.0, params, x));
+  if (params != NULL) PetscCall(VecWAXPY(g, -1.0, params, x));
   else PetscCall(VecCopy(x, g));
   PetscCall(VecDot(g, g, &v));
   *value = 0.5 * PetscRealPart(v);
@@ -50,7 +50,7 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Halfl2squared(TaoTerm t
 static PetscErrorCode TaoTermComputeGradient_Halfl2squared(TaoTerm term, Vec x, Vec params, Vec g)
 {
   PetscFunctionBegin;
-  if (params) PetscCall(VecWAXPY(g, -1.0, params, x));
+  if (params != NULL) PetscCall(VecWAXPY(g, -1.0, params, x));
   else PetscCall(VecCopy(x, g));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -58,13 +58,13 @@ static PetscErrorCode TaoTermComputeGradient_Halfl2squared(TaoTerm term, Vec x, 
 static PetscErrorCode TaoTermComputeHessian_Halfl2squared(TaoTerm term, Vec x, Vec params, Mat H, Mat Hpre)
 {
   PetscFunctionBegin;
-  if (H) {
+  if (H != NULL) {
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(H, 1.0));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscCall(MatZeroEntries(Hpre));
     PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));

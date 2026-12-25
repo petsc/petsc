@@ -143,7 +143,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscSF sf;
 
     PetscCall(DMPlexGetRedundantDM(*dm, &sf, &pdm));
-    if (sf) {
+    if (sf != NULL) {
       DM test;
 
       PetscCall(DMPlexCreate(comm, &test));
@@ -154,7 +154,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     }
     PetscCall(PetscSFDestroy(&sf));
   }
-  if (pdm) {
+  if (pdm != NULL) {
     PetscCall(DMDestroy(dm));
     *dm = pdm;
   }
@@ -184,7 +184,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMPlexSetPartitionBalance(*dm, user->partitionBalance));
     PetscCall(DMPlexDistribute(*dm, overlap, NULL, &pdm));
     PetscCall(PetscPartitionerViewFromOptions(part, NULL, "-view_partitioner"));
-    if (pdm) {
+    if (pdm != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = pdm;
     }

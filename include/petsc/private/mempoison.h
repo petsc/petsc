@@ -170,9 +170,9 @@ static inline PetscErrorCode PetscIsRegionPoisoned(const void *ptr, size_t size,
   PetscAssertPointer(poisoned, 3);
   *poisoned = PETSC_BOOL3_FALSE;
   // if ptr is NULL, or if size = 0 then the "region" is not poisoned
-  if (ptr && size) {
+  if (ptr != NULL && size) {
 #if PetscDefined(HAVE_ASAN)
-    if (__asan_region_is_poisoned((void *)ptr, size)) *poisoned = PETSC_BOOL3_TRUE;
+    if (__asan_region_is_poisoned((void *)ptr, size) != NULL) *poisoned = PETSC_BOOL3_TRUE;
 #else
     // valgrind does not appear to have a way of querying the status without raising an error
     if (PetscDefined(HAVE_VALGRIND_MEMPOISON)) *poisoned = PETSC_BOOL3_UNKNOWN;

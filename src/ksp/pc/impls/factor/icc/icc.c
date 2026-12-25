@@ -54,7 +54,7 @@ static PetscErrorCode PCSetUp_ICC(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
 
     PetscCall(MatFactorGetSolverType(((PC_Factor *)icc)->fact, &solverpackage));

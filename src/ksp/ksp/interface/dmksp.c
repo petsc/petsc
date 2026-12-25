@@ -5,13 +5,13 @@
 static PetscErrorCode DMKSPDestroy(DMKSP *kdm)
 {
   PetscFunctionBegin;
-  if (!*kdm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*kdm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*kdm, DMKSP_CLASSID, 1);
   if (--((PetscObject)*kdm)->refct > 0) {
     *kdm = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if ((*kdm)->ops->destroy) PetscCall(((*kdm)->ops->destroy)(kdm));
+  if ((*kdm)->ops->destroy != NULL) PetscCall(((*kdm)->ops->destroy)(kdm));
   PetscCall(PetscHeaderDestroy(kdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -108,7 +108,7 @@ PetscErrorCode DMGetDMKSP(DM dm, DMKSP *kspdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   *kspdm = (DMKSP)dm->dmksp;
-  if (!*kspdm) {
+  if (*kspdm == NULL) {
     PetscCall(PetscInfo(dm, "Creating new DMKSP\n"));
     PetscCall(DMKSPCreate(PetscObjectComm((PetscObject)dm), kspdm));
     dm->dmksp            = (PetscObject)*kspdm;
@@ -141,7 +141,7 @@ PetscErrorCode DMGetDMKSPWrite(DM dm, DMKSP *kspdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSP(dm, &kdm));
-  PetscCheck(kdm->originaldm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMKSP has a NULL originaldm");
+  PetscCheck(kdm->originaldm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMKSP has a NULL originaldm");
   if (kdm->originaldm != dm) { /* Copy on write */
     DMKSP oldkdm = kdm;
     PetscCall(PetscInfo(dm, "Copying DMKSP due to write\n"));
@@ -212,9 +212,9 @@ PetscErrorCode DMKSPSetCreateOperators(DM dm, KSPCreateOperatorsFn *func, PetscC
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSPWrite(dm, &kdm));
-  if (func) kdm->ops->createoperators = func;
-  if (ctx) kdm->createoperatorsctx = ctx;
-  if (!func && !ctx) {
+  if (func != NULL) kdm->ops->createoperators = func;
+  if (ctx != NULL) kdm->createoperatorsctx = ctx;
+  if (func == NULL && ctx == NULL) {
     kdm->ops->createoperators = NULL;
     kdm->createoperatorsctx   = NULL;
   }
@@ -244,8 +244,8 @@ PetscErrorCode DMKSPGetCreateOperators(DM dm, KSPCreateOperatorsFn **func, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSP(dm, &kdm));
-  if (func) *func = kdm->ops->createoperators;
-  if (ctx) *(void **)ctx = kdm->createoperatorsctx;
+  if (func != NULL) *func = kdm->ops->createoperators;
+  if (ctx != NULL) *(void **)ctx = kdm->createoperatorsctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -280,9 +280,9 @@ PetscErrorCode DMKSPSetComputeOperators(DM dm, KSPComputeOperatorsFn *func, Pets
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSPWrite(dm, &kdm));
-  if (func) kdm->ops->computeoperators = func;
-  if (ctx) kdm->operatorsctx = ctx;
-  if (!func && !ctx) {
+  if (func != NULL) kdm->ops->computeoperators = func;
+  if (ctx != NULL) kdm->operatorsctx = ctx;
+  if (func == NULL && ctx == NULL) {
     kdm->ops->computeoperators = NULL;
     kdm->operatorsctx          = NULL;
   }
@@ -312,8 +312,8 @@ PetscErrorCode DMKSPGetComputeOperators(DM dm, KSPComputeOperatorsFn **func, Pet
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSP(dm, &kdm));
-  if (func) *func = kdm->ops->computeoperators;
-  if (ctx) *(void **)ctx = kdm->operatorsctx;
+  if (func != NULL) *func = kdm->ops->computeoperators;
+  if (ctx != NULL) *(void **)ctx = kdm->operatorsctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -346,8 +346,8 @@ PetscErrorCode DMKSPSetComputeRHS(DM dm, KSPComputeRHSFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSPWrite(dm, &kdm));
-  if (func) kdm->ops->computerhs = func;
-  if (ctx) kdm->rhsctx = ctx;
+  if (func != NULL) kdm->ops->computerhs = func;
+  if (ctx != NULL) kdm->rhsctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -376,8 +376,8 @@ PetscErrorCode DMKSPSetComputeInitialGuess(DM dm, KSPComputeInitialGuessFn *func
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSPWrite(dm, &kdm));
-  if (func) kdm->ops->computeinitialguess = func;
-  if (ctx) kdm->initialguessctx = ctx;
+  if (func != NULL) kdm->ops->computeinitialguess = func;
+  if (ctx != NULL) kdm->initialguessctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -404,8 +404,8 @@ PetscErrorCode DMKSPGetComputeRHS(DM dm, KSPComputeRHSFn **func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSP(dm, &kdm));
-  if (func) *func = kdm->ops->computerhs;
-  if (ctx) *(void **)ctx = kdm->rhsctx;
+  if (func != NULL) *func = kdm->ops->computerhs;
+  if (ctx != NULL) *(void **)ctx = kdm->rhsctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -432,7 +432,7 @@ PetscErrorCode DMKSPGetComputeInitialGuess(DM dm, KSPComputeInitialGuessFn **fun
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMKSP(dm, &kdm));
-  if (func) *func = kdm->ops->computeinitialguess;
-  if (ctx) *(void **)ctx = kdm->initialguessctx;
+  if (func != NULL) *func = kdm->ops->computeinitialguess;
+  if (ctx != NULL) *(void **)ctx = kdm->initialguessctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

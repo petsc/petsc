@@ -90,7 +90,7 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCheck(cdim >= 1 && cdim <= 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Coordinate dimension %" PetscInt_FMT " must be in [1, 3] for a space-filling curve", cdim);
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
-    PetscCheck(coordinates, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "A space-filling curve orders cells by centroid, but this DMPLEX has no coordinates");
+    PetscCheck(coordinates != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "A space-filling curve orders cells by centroid, but this DMPLEX has no coordinates");
     PetscCall(DMGetCellCoordinatesLocalSetUp(dm));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
     /* DMPlexCreateOrderingClosure_Static() indexes the permutation by the cell point number */
@@ -117,7 +117,7 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
     for (c = 0; c < numCells; ++c) --cperm[c];
   }
   /* Segregate */
-  if (label) {
+  if (label != NULL) {
     IS              valueIS;
     const PetscInt *valuesTmp;
     PetscInt       *values;
@@ -290,7 +290,7 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMSetCoordinateDim(*pdm, cdim));
   PetscCall(DMCopyDisc(dm, *pdm));
-  if (dm->localSection) {
+  if (dm->localSection != NULL) {
     PetscSection section, sectionNew;
 
     PetscCall(DMGetLocalSection(dm, &section));
@@ -315,9 +315,9 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
       PetscCall(DMLabelDestroy(&labelNew));
     }
     PetscCall(DMGetLabel(*pdm, "depth", &(*pdm)->depthLabel));
-    if (plex->subpointMap) PetscCall(DMLabelPermute(plex->subpointMap, perm, &plexNew->subpointMap));
+    if (plex->subpointMap != NULL) PetscCall(DMLabelPermute(plex->subpointMap, perm, &plexNew->subpointMap));
   }
-  if ((*pdm)->celltypeLabel) {
+  if ((*pdm)->celltypeLabel != NULL) {
     DMLabel ctLabel;
 
     // Reset label for fast lookup
@@ -377,7 +377,7 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
     PetscCall(VecDestroy(&coordinatesNew));
 
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-    if (cdm) {
+    if (cdm != NULL) {
       PetscCall(DMGetCoordinateDM(*pdm, &cdm));
       PetscCall(DMClone(cdm, &cdmNew));
       PetscCall(DMSetCellCoordinateDM(*pdm, cdmNew));
@@ -582,7 +582,7 @@ static PetscErrorCode InsertCohesiveBlock_Private(DM dm, PetscBT bt, PetscBT bls
   // Order the endcaps
   PetscCall(DMPlexGetCone(dm, p, &cone));
   PetscCall(DMPlexGetConeSize(dm, p, &cS));
-  if (blst) PetscCall(PetscBTSet(blst, cone[0]));
+  if (blst != NULL) PetscCall(PetscBTSet(blst, cone[0]));
   if (!PetscBTLookupSet(bt, cone[0])) perm[(*idx)++] = cone[0];
   if (!PetscBTLookupSet(bt, cone[1])) perm[(*idx)++] = cone[1];
   // Order sides
@@ -650,7 +650,7 @@ PetscErrorCode DMCreateSectionPermutation_Plex(DM dm, IS *perm, PetscBT *blockSt
   PetscCall(DMReorderSectionGetDefault(dm, &reorder));
   if (reorder != DM_REORDER_DEFAULT_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMReorderSectionGetType(dm, &otype));
-  if (!otype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (otype == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscStrncmp(otype, "cohesive_old", 1024, &iscohesiveOld));
   PetscCall(PetscStrncmp(otype, "cohesive", 1024, &iscohesive));
   PetscCall(PetscStrncmp(otype, "reverse", 1024, &isreverse));

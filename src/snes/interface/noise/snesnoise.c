@@ -53,7 +53,7 @@ PetscErrorCode SNESDiffParameterCreate_More(SNES snes, Vec x, void **outneP)
   PetscCall(PetscOptionsGetString(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_noise_file", noise_file, sizeof(noise_file), &flg));
   if (flg == PETSC_TRUE) neP->fp = fopen(noise_file, "w");
   else neP->fp = fopen("noise.out", "w");
-  PetscCheck(neP->fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file");
+  PetscCheck(neP->fp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file");
   PetscCall(PetscInfo(snes, "Creating Jorge's differencing parameter context\n"));
 
   *outneP = neP;

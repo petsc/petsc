@@ -45,11 +45,11 @@ static PetscErrorCode PetscSFGetGraph_Alltoall(PetscSF sf, PetscInt *nroots, Pet
   PetscInt i;
 
   PetscFunctionBegin;
-  if (nroots) *nroots = sf->nroots;
-  if (nleaves) *nleaves = sf->nleaves;
-  if (ilocal) *ilocal = NULL; /* Contiguous local indices */
-  if (iremote) {
-    if (!sf->remote) {
+  if (nroots != NULL) *nroots = sf->nroots;
+  if (nleaves != NULL) *nleaves = sf->nleaves;
+  if (ilocal != NULL) *ilocal = NULL; /* Contiguous local indices */
+  if (iremote != NULL) {
+    if (sf->remote == NULL) {
       PetscCall(PetscMalloc1(sf->nleaves, &sf->remote));
       sf->remote_alloc = sf->remote;
       for (i = 0; i < sf->nleaves; i++) {

@@ -104,7 +104,7 @@ PetscErrorCode SNESMSRegisterDestroy(void)
   SNESMSTableauLink link;
 
   PetscFunctionBegin;
-  while ((link = SNESMSTableauList)) {
+  while ((link = SNESMSTableauList) != NULL) {
     SNESMSTableau t   = &link->tab;
     SNESMSTableauList = link->next;
 
@@ -198,7 +198,7 @@ PetscErrorCode SNESMSRegister(SNESMSType name, PetscInt nstages, PetscInt nregis
   PetscFunctionBegin;
   PetscAssertPointer(name, 1);
   PetscCheck(nstages >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must have at least one stage");
-  if (gamma || delta) {
+  if (gamma != NULL || delta != NULL) {
     PetscCheck(nregisters == 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support for methods written in 3-register form");
     PetscAssertPointer(gamma, 5);
     PetscAssertPointer(delta, 6);
@@ -215,7 +215,7 @@ PetscErrorCode SNESMSRegister(SNESMSType name, PetscInt nstages, PetscInt nregis
   t->nregisters = nregisters;
   t->stability  = stability;
 
-  if (gamma && delta) {
+  if (gamma != NULL && delta != NULL) {
     PetscCall(PetscMalloc1(nstages * nregisters, &t->gamma));
     PetscCall(PetscMalloc1(nstages, &t->delta));
     PetscCall(PetscArraycpy(t->gamma, gamma, nstages * nregisters));
@@ -285,7 +285,7 @@ static PetscErrorCode SNESMSStep_Step(SNES snes, Vec X, Vec F)
   SNESMSTableau tab = ms->tableau;
 
   PetscFunctionBegin;
-  if (tab->gamma && tab->delta) {
+  if (tab->gamma != NULL && tab->delta != NULL) {
     PetscCall(SNESMSStep_3Sstar(snes, X, F));
   } else {
     PetscCall(SNESMSStep_Basic(snes, X, F));
@@ -323,7 +323,7 @@ static PetscErrorCode SNESSolve_MS(SNES snes)
   Vec X = snes->vec_sol, F = snes->vec_func;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
 
   snes->reason = SNES_CONVERGED_ITERATING;
@@ -342,7 +342,7 @@ static PetscErrorCode SNESSolve_MS(SNES snes)
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 
-    if (i == 0 && snes->jacobian) {
+    if (i == 0 && snes->jacobian != NULL) {
       /* This method does not require a Jacobian, but it is usually preconditioned by PBJacobi */
       PetscCall(SNESComputeJacobian(snes, snes->vec_sol, snes->jacobian, snes->jacobian_pre));
       SNESCheckJacobianDomainError(snes);
@@ -409,9 +409,9 @@ static PetscErrorCode SNESSetFromOptions_MS(SNES snes, PetscOptionItems PetscOpt
     PetscBool         norms = PETSC_FALSE;
 
     PetscCall(SNESMSGetType(snes, &mstype));
-    for (link = SNESMSTableauList, count = 0; link; link = link->next, count++);
+    for (link = SNESMSTableauList, count = 0; link != NULL; link = link->next, count++);
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
-    for (link = SNESMSTableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
+    for (link = SNESMSTableauList, count = 0; link != NULL; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-snes_ms_type", "Multistage smoother type", "SNESMSSetType", (const char *const *)namelist, count, mstype, &choice, &flg));
     if (flg == PETSC_TRUE) PetscCall(SNESMSSetType(snes, namelist[choice]));
     PetscCall(PetscFree(namelist));
@@ -445,11 +445,11 @@ static PetscErrorCode SNESMSSetType_MS(SNES snes, SNESMSType mstype)
   PetscBool         match;
 
   PetscFunctionBegin;
-  if (ms->tableau) {
+  if (ms->tableau != NULL) {
     PetscCall(PetscStrcmp(ms->tableau->name, mstype, &match));
     if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (link = SNESMSTableauList; link; link = link->next) {
+  for (link = SNESMSTableauList; link != NULL; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, mstype, &match));
     if (match == PETSC_TRUE) {
       ms->tableau = &link->tab;

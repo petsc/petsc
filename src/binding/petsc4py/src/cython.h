@@ -5,10 +5,10 @@ void *Cython_ImportFunction(PyObject   *module,
 {
   PyObject *capi = NULL, *capsule = NULL; void *p = NULL;
   capi = PyObject_GetAttrString(module, (char *)"__pyx_capi__");
-  if (!capi)
+  if (capi == NULL)
     goto bad;
   capsule = PyDict_GetItemString(capi, (char *)funcname);
-  if (!capsule) {
+  if (capsule == NULL) {
     PyErr_Format(PyExc_ImportError,
                  "%s does not export expected C function %s",
                  PyModule_GetName(module), funcname);
@@ -18,7 +18,7 @@ void *Cython_ImportFunction(PyObject   *module,
   if (PyCObject_Check(capsule)) {
     const char *desc, *s1, *s2;
     desc = (const char *)PyCObject_GetDesc(capsule);
-    if (!desc)
+    if (desc == NULL)
       goto bad;
     s1 = desc; s2 = signature;
     while (*s1 != '\0' && *s1 == *s2) { s1++; s2++; }

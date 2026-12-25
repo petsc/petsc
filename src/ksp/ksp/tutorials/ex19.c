@@ -110,7 +110,7 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyBegin(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatMPIAIJGetSeqAIJ(Pmat, &AAseq, NULL, NULL));
-    PetscCheck(AAseq, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No A mat");
+    PetscCheck(AAseq != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No A mat");
     PetscCall(MatAXPY(AAseq, 1.0, AA, DIFFERENT_NONZERO_PATTERN));
     PetscCall(MatDestroy(&AA));
   } else {
@@ -179,7 +179,7 @@ int main(int argc, char **args)
     cleanup
   */
   PetscCall(KSPDestroy(&ksp));
-  if (loc_blocks) {
+  if (loc_blocks != NULL) {
     if (0) {
       for (PetscInt bid = 0; bid < nblocks; bid++) PetscCall(ISDestroy(&loc_blocks[bid]));
       PetscCall(PetscFree(loc_blocks));

@@ -27,7 +27,7 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
   PetscCall(PetscDualSpaceSetUp(sp));
   PetscCall(PetscDualSpaceGetDimension(sp, &nFunc));
   PetscCall(PetscDualSpaceGetSymmetries(sp, &perms, &flips));
-  if (!perms && !flips) {
+  if (perms == NULL && flips == NULL) {
     PetscCall(PetscDualSpaceDestroy(&sp));
     PetscCall(DMDestroy(&dm));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -51,11 +51,11 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
   PetscCall(DMPlexGetDepthLabel(dm, &depthLabel));
   for (i = 0, offset = 0; i < closureSize; i++, offset += numDofs[depth]) {
     PetscInt            point      = closure[2 * i], numFaces, j;
-    const PetscInt    **pointPerms = perms ? perms[i] : NULL;
-    const PetscScalar **pointFlips = flips ? flips[i] : NULL;
+    const PetscInt    **pointPerms = perms != NULL ? perms[i] : NULL;
+    const PetscScalar **pointFlips = flips != NULL ? flips[i] : NULL;
     PetscBool           anyPrinted = PETSC_FALSE;
 
-    if (!pointPerms && !pointFlips) continue;
+    if (pointPerms == NULL && pointFlips == NULL) continue;
     PetscCall(DMLabelGetValue(depthLabel, point, &depth));
     {
       DMPolytopeType ct;
@@ -64,14 +64,14 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
       numFaces = DMPolytopeTypeGetNumArrangements(ct) / 2;
     }
     for (j = -numFaces; j < numFaces; j++) {
-      const PetscInt    *perm = pointPerms ? pointPerms[j] : NULL;
-      const PetscScalar *flip = pointFlips ? pointFlips[j] : NULL;
+      const PetscInt    *perm = pointPerms != NULL ? pointPerms[j] : NULL;
+      const PetscScalar *flip = pointFlips != NULL ? pointFlips[j] : NULL;
 
       for (PetscInt k = 0; k < numDofs[depth]; k++) {
-        PetscInt kLocal = perm ? perm[k] : k;
+        PetscInt kLocal = perm != NULL ? perm[k] : k;
 
         idsCopy[kLocal] = ids[offset + k];
-        for (PetscInt l = 0; l < dim; l++) valsCopy[kLocal * dim + l] = vals[(offset + k) * dim + l] * (flip ? flip[kLocal] : 1.);
+        for (PetscInt l = 0; l < dim; l++) valsCopy[kLocal * dim + l] = vals[(offset + k) * dim + l] * (flip != NULL ? flip[kLocal] : 1.);
       }
       if (printed == PETSC_FALSE && numDofs[depth] > 1) {
         IS   is;
@@ -90,10 +90,10 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
         PetscCall(VecDestroy(&vec));
       }
       for (PetscInt k = 0; k < numDofs[depth]; k++) {
-        PetscInt kLocal = perm ? perm[k] : k;
+        PetscInt kLocal = perm != NULL ? perm[k] : k;
 
         idsCopy2[offset + k] = idsCopy[kLocal];
-        for (PetscInt l = 0; l < dim; l++) valsCopy2[(offset + k) * dim + l] = valsCopy[kLocal * dim + l] * (flip ? PetscConj(flip[kLocal]) : 1.);
+        for (PetscInt l = 0; l < dim; l++) valsCopy2[(offset + k) * dim + l] = valsCopy[kLocal * dim + l] * (flip != NULL ? PetscConj(flip[kLocal]) : 1.);
       }
       for (PetscInt k = 0; k < nFunc; k++) {
         PetscCheck(idsCopy2[k] == ids[k], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Symmetry failure: %" PetscInt_FMT "D, %s, point %" PetscInt_FMT ", symmetry %" PetscInt_FMT ", order %" PetscInt_FMT ", functional %" PetscInt_FMT ": (%" PetscInt_FMT " != %" PetscInt_FMT ")", dim, tensor == PETSC_TRUE ? "Tensor" : "Simplex", point, j, order, k, ids[k], k);

@@ -372,7 +372,7 @@ PetscErrorCode VecWhichInactive(Vec VecLow, Vec V, Vec D, Vec VecHigh, PetscBool
   const PetscScalar *v1, *v2, *v, *d;
 
   PetscFunctionBegin;
-  if (!VecLow && !VecHigh) {
+  if (VecLow == NULL && VecHigh == NULL) {
     PetscCall(VecGetOwnershipRange(V, &low, &high));
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)V), high - low, low, 1, S));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -762,10 +762,10 @@ PetscErrorCode VecBoundGradientProjection(Vec G, Vec X, Vec XL, Vec XU, Vec GP)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(G, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
-  if (XL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 3);
-  if (XU) PetscValidHeaderSpecific(XU, VEC_CLASSID, 4);
+  if (XL != NULL) PetscValidHeaderSpecific(XL, VEC_CLASSID, 3);
+  if (XU != NULL) PetscValidHeaderSpecific(XU, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(GP, VEC_CLASSID, 5);
-  if (!XL && !XU) {
+  if (XL == NULL && XU == NULL) {
     PetscCall(VecCopy(G, GP));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -873,9 +873,9 @@ PetscErrorCode VecStepBoundInfo(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *boundm
   PetscInt           n, i;
   const PetscScalar *x, *xl, *xu, *dx;
   PetscReal          t, localmin, localwolfemin, localmax;
-  PetscReal         *min  = boundmin ? boundmin : &localmin;
-  PetscReal         *wmin = wolfemin ? wolfemin : &localwolfemin;
-  PetscReal         *max  = boundmax ? boundmax : &localmax;
+  PetscReal         *min  = boundmin != NULL ? boundmin : &localmin;
+  PetscReal         *wmin = wolfemin != NULL ? wolfemin : &localwolfemin;
+  PetscReal         *max  = boundmax != NULL ? boundmax : &localmax;
   MPI_Comm           comm;
 
   PetscFunctionBegin;
@@ -912,15 +912,15 @@ PetscErrorCode VecStepBoundInfo(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *boundm
   PetscCall(VecRestoreArrayRead(DX, &dx));
   PetscCall(PetscObjectGetComm((PetscObject)X, &comm));
 
-  if (boundmin) {
+  if (boundmin != NULL) {
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, boundmin, 1, MPIU_REAL, MPIU_MIN, comm));
     PetscCall(PetscInfo(X, "Step Bound Info: Closest Bound: %20.19e\n", (double)*boundmin));
   }
-  if (wolfemin) {
+  if (wolfemin != NULL) {
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, wolfemin, 1, MPIU_REAL, MPIU_MIN, comm));
     PetscCall(PetscInfo(X, "Step Bound Info: Wolfe: %20.19e\n", (double)*wolfemin));
   }
-  if (boundmax) {
+  if (boundmax != NULL) {
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, boundmax, 1, MPIU_REAL, MPIU_MAX, comm));
     if (*boundmax < 0) *boundmax = PETSC_INFINITY;
     PetscCall(PetscInfo(X, "Step Bound Info: Max: %20.19e\n", (double)*boundmax));
@@ -1048,12 +1048,12 @@ PetscErrorCode VecMedian(Vec Vec1, Vec Vec2, Vec Vec3, Vec VMedian)
   PetscScalar       *vmed;
 
   PetscFunctionBegin;
-  if (Vec1) PetscValidHeaderSpecific(Vec1, VEC_CLASSID, 1);
+  if (Vec1 != NULL) PetscValidHeaderSpecific(Vec1, VEC_CLASSID, 1);
   PetscValidHeaderSpecific(Vec2, VEC_CLASSID, 2);
-  if (Vec3) PetscValidHeaderSpecific(Vec3, VEC_CLASSID, 3);
+  if (Vec3 != NULL) PetscValidHeaderSpecific(Vec3, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(VMedian, VEC_CLASSID, 4);
 
-  if (!Vec1 && !Vec3) {
+  if (Vec1 == NULL && Vec3 == NULL) {
     PetscCall(VecCopy(Vec2, VMedian));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

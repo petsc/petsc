@@ -224,12 +224,12 @@ PetscErrorCode ExactSolution(DM packer, Vec U)
   /* The cast through PETSC_UINTPTR_T is so that compilers will warn about casting to void * from void(*)(void) */
   PetscCall(PFSetType(pf, PFQUICK, (void *)(PETSC_UINTPTR_T)u_solution));
   PetscCall(DMGetCoordinates(da, &x));
-  if (!x) {
+  if (x == NULL) {
     PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
     PetscCall(DMGetCoordinates(da, &x));
   }
   PetscCall(DMCompositeGetAccess(packer, U, &w, &u_global, 0));
-  if (w) w[0] = .25;
+  if (w != NULL) w[0] = .25;
   PetscCall(PFApplyVec(pf, x, u_global));
   PetscCall(PFDestroy(&pf));
   PetscCall(DMCompositeRestoreAccess(packer, U, &w, &u_global, 0));
@@ -267,7 +267,7 @@ PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal rnorm, void *dummy)
   PetscCall(DMCompositeGetAccess(packer, Uexact, &dw, &u_lambda));
   PetscCall(VecStrideNorm(u_lambda, 0, NORM_2, &norm));
   norm = norm / PetscSqrtReal((PetscReal)N - 1.);
-  if (dw) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Error at x = 0 %g\n", (double)norm, (double)PetscRealPart(dw[0])));
+  if (dw != NULL) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Error at x = 0 %g\n", (double)norm, (double)PetscRealPart(dw[0])));
   PetscCall(VecView(u_lambda, user->fu_lambda_viewer));
   PetscCall(DMCompositeRestoreAccess(packer, Uexact, &dw, &u_lambda));
   PetscCall(VecDestroy(&Uexact));

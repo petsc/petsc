@@ -27,7 +27,7 @@ static PetscErrorCode TaoBQNKComputeHessian(Tao tao)
   PetscCall(MatLMVMResetShift(tao->hessian));
   /* Prepare the reduced sub-matrices for the inactive set */
   PetscCall(MatDestroy(&bnk->H_inactive));
-  if (bnk->active_idx) {
+  if (bnk->active_idx != NULL) {
     PetscCall(MatCreateSubMatrixVirtual(tao->hessian, bnk->inactive_idx, bnk->inactive_idx, &bnk->H_inactive));
     PetscCall(PCLMVMSetIS(bqnk->pc, bnk->inactive_idx));
   } else {
@@ -68,7 +68,7 @@ PetscErrorCode TaoSolve_BQNK(Tao tao)
   if (tao->recycle == PETSC_FALSE) {
     PetscCall(MatLMVMReset(bqnk->B, PETSC_FALSE));
     lmvm->nresets = 0;
-    if (lmvm->J0) {
+    if (lmvm->J0 != NULL) {
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)lmvm->J0, MATLMVM, &flg));
       if (flg == PETSC_TRUE) {
         J0          = (Mat_LMVM *)lmvm->J0->data;

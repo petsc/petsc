@@ -44,7 +44,7 @@ PetscErrorCode PetscGetMemType(const void *ptr, PetscMemType *type)
   PetscFunctionBegin;
   PetscAssertPointer(type, 2);
   *type = PETSC_MEMTYPE_HOST;
-  if (!ptr) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ptr == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 #if PetscDefined(HAVE_CUDA)
   if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) {
     cudaError_t                  cerr;

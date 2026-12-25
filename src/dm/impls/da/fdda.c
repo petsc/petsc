@@ -17,7 +17,7 @@ static PetscErrorCode DMDASetBlockFills_Private(const PetscInt *dfill, PetscInt 
   PetscInt i, j, nz, *fill;
 
   PetscFunctionBegin;
-  if (!dfill) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dfill == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* count number nonzeros */
   nz = 0;
@@ -51,7 +51,7 @@ static PetscErrorCode DMDASetBlockFillsSparse_Private(const PetscInt *dfillspars
   PetscInt nz;
 
   PetscFunctionBegin;
-  if (!dfillsparse) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dfillsparse == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Determine number of non-zeros */
   nz = (dfillsparse[w] - w - 1);
@@ -282,7 +282,7 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     PetscCall(DMCreateColoring_DA_2d_5pt_MPIAIJ(da, ctype, coloring));
   } else {
     if (ctype == IS_COLORING_GLOBAL) {
-      if (!dd->localcoloring) {
+      if (dd->localcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * nx * ny, &colors));
         ii = 0;
         for (j = ys; j < ys + ny; j++) {
@@ -295,7 +295,7 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       }
       *coloring = dd->localcoloring;
     } else if (ctype == IS_COLORING_LOCAL) {
-      if (!dd->ghostedcoloring) {
+      if (dd->ghostedcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
         ii = 0;
         for (j = gys; j < gys + gny; j++) {
@@ -346,7 +346,7 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
 
   /* create the coloring */
   if (ctype == IS_COLORING_GLOBAL) {
-    if (!dd->localcoloring) {
+    if (dd->localcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * nx * ny * nz, &colors));
       ii = 0;
       for (k = zs; k < zs + nz; k++) {
@@ -361,7 +361,7 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     }
     *coloring = dd->localcoloring;
   } else if (ctype == IS_COLORING_LOCAL) {
-    if (!dd->ghostedcoloring) {
+    if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny * gnz, &colors));
       ii = 0;
       for (k = gzs; k < gzs + gnz; k++) {
@@ -407,9 +407,9 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
 
   /* create the coloring */
   if (ctype == IS_COLORING_GLOBAL) {
-    if (!dd->localcoloring) {
+    if (dd->localcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * nx, &colors));
-      if (dd->ofillcols) {
+      if (dd->ofillcols != NULL) {
         PetscInt tc = 0;
         for (i = 0; i < nc; i++) tc += (PetscInt)(dd->ofillcols[i] > 0);
         i1 = 0;
@@ -434,7 +434,7 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     }
     *coloring = dd->localcoloring;
   } else if (ctype == IS_COLORING_LOCAL) {
-    if (!dd->ghostedcoloring) {
+    if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx, &colors));
       i1 = 0;
       for (i = gxs; i < gxs + gnx; i++) {
@@ -473,7 +473,7 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
   PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
   /* create the coloring */
   if (ctype == IS_COLORING_GLOBAL) {
-    if (!dd->localcoloring) {
+    if (dd->localcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * nx * ny, &colors));
       ii = 0;
       for (j = ys; j < ys + ny; j++) {
@@ -486,7 +486,7 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
     }
     *coloring = dd->localcoloring;
   } else if (ctype == IS_COLORING_LOCAL) {
-    if (!dd->ghostedcoloring) {
+    if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
       ii = 0;
       for (j = gys; j < gys + gny; j++) {
@@ -538,7 +538,7 @@ static PetscErrorCode MatView_MPI_DA(Mat A, PetscViewer viewer)
 
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCall(MatGetDM(A, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix not generated from a DMDA");
 
   PetscCall(DMDAGetAO(da, &ao));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
@@ -578,7 +578,7 @@ static PetscErrorCode MatLoad_MPI_DA(Mat A, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCall(MatGetDM(A, &da));
-  PetscCheck(da, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix not generated from a DMDA");
+  PetscCheck(da != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix not generated from a DMDA");
 
   /* Load the matrix in natural ordering */
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &Anatural));
@@ -688,7 +688,7 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
   }
   if (aij == PETSC_TRUE) {
     if (dim == 1) {
-      if (dd->ofill) {
+      if (dd->ofill != NULL) {
         PetscCall(DMCreateMatrix_DA_1d_MPIAIJ_Fill(da, A));
       } else {
         DMBoundaryType bx;
@@ -702,13 +702,13 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
         }
       }
     } else if (dim == 2) {
-      if (dd->ofill) {
+      if (dd->ofill != NULL) {
         PetscCall(DMCreateMatrix_DA_2d_MPIAIJ_Fill(da, A));
       } else {
         PetscCall(DMCreateMatrix_DA_2d_MPIAIJ(da, A));
       }
     } else if (dim == 3) {
-      if (dd->ofill) {
+      if (dd->ofill != NULL) {
         PetscCall(DMCreateMatrix_DA_3d_MPIAIJ_Fill(da, A));
       } else {
         PetscCall(DMCreateMatrix_DA_3d_MPIAIJ(da, A));
@@ -1094,7 +1094,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
   PetscCall(MatMPIAIJSetPreallocation(J, 0, dnz, 0, onz));
   MatPreallocateEnd(dnz, onz);
   PetscCall(MatGetLocalToGlobalMapping(J, &mltog, NULL));
-  if (!mltog) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
+  if (mltog == NULL) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
 
   /*
     For each node in the grid: we get the neighbors in the local (on processor ordering
@@ -1196,7 +1196,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
                 for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
               }
             } else {
-              if (dfill) {
+              if (dfill != NULL) {
                 for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
               } else {
                 for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
@@ -1241,7 +1241,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
                   for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
                 }
               } else {
-                if (dfill) {
+                if (dfill != NULL) {
                   for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
                 } else {
                   for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
@@ -1338,7 +1338,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
   PetscCall(MatMPIAIJSetPreallocation(J, 0, dnz, 0, onz));
   MatPreallocateEnd(dnz, onz);
   PetscCall(MatGetLocalToGlobalMapping(J, &mltog, NULL));
-  if (!mltog) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
+  if (mltog == NULL) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
 
   /*
     For each node in the grid: we get the neighbors in the local (on processor ordering
@@ -1483,7 +1483,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
             for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (m + i - s - l) * nc + ofill[k];
           }
         }
-        if (dfill) {
+        if (dfill != NULL) {
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         } else {
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
@@ -1501,7 +1501,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
-        if (dfill) {
+        if (dfill != NULL) {
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         } else {
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
@@ -1520,7 +1520,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
-        if (dfill) {
+        if (dfill != NULL) {
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         } else {
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
@@ -1576,7 +1576,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM da, Mat J)
 
   PetscCall(DMGetLocalToGlobalMapping(da, &ltog));
   PetscCall(MatGetLocalToGlobalMapping(J, &mltog, NULL));
-  if (!mltog) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
+  if (mltog == NULL) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
 
   /*
     For each node in the grid: we get the neighbors in the local (on processor ordering
@@ -1638,7 +1638,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM da, Mat J)
 
   PetscCall(DMGetLocalToGlobalMapping(da, &ltog));
   PetscCall(MatGetLocalToGlobalMapping(J, &mltog, NULL));
-  if (!mltog) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
+  if (mltog == NULL) PetscCall(MatSetLocalToGlobalMapping(J, ltog, ltog));
 
   /*
     For each node in the grid: we get the neighbors in the local (on processor ordering
@@ -2155,7 +2155,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
                     for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   }
                 } else {
-                  if (dfill) {
+                  if (dfill != NULL) {
                     for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   } else {
                     for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
@@ -2206,7 +2206,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
                       for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                     }
                   } else {
-                    if (dfill) {
+                    if (dfill != NULL) {
                       for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                     } else {
                       for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);

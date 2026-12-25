@@ -20,7 +20,7 @@ static PetscErrorCode VecDestroy_MPIViennaCL(Vec v)
 {
   PetscFunctionBegin;
   try {
-    if (v->spptr) {
+    if (v->spptr != nullptr) {
       delete ((Vec_ViennaCL *)v->spptr)->GPUarray_allocated;
       delete (Vec_ViennaCL *)v->spptr;
     }
@@ -108,7 +108,7 @@ static PetscErrorCode VecDuplicate_MPIViennaCL(Vec win, Vec *v)
   (*v)->ops[0] = win->ops[0];
 
   /* save local representation of the parallel vector (and scatter) if it exists */
-  if (w->localrep) {
+  if (w->localrep != nullptr) {
     PetscCall(VecGetArray(*v, &array));
     PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, 1, win->map->n + w->nghost, array, &vw->localrep));
     vw->localrep->ops[0] = w->localrep->ops[0];
@@ -324,15 +324,15 @@ PetscErrorCode VecCreateMPIViennaCLWithArrays(MPI_Comm comm, PetscInt bs, PetscI
 {
   PetscFunctionBegin;
   PetscCall(VecCreateMPIViennaCLWithArray(comm, bs, n, N, viennaclvec, vv));
-  if (cpuarray && viennaclvec) {
+  if (cpuarray != nullptr && viennaclvec != nullptr) {
     Vec_MPI *s         = (Vec_MPI *)((*vv)->data);
     s->array           = (PetscScalar *)cpuarray;
     (*vv)->offloadmask = PETSC_OFFLOAD_BOTH;
-  } else if (cpuarray) {
+  } else if (cpuarray != nullptr) {
     Vec_MPI *s         = (Vec_MPI *)((*vv)->data);
     s->array           = (PetscScalar *)cpuarray;
     (*vv)->offloadmask = PETSC_OFFLOAD_CPU;
-  } else if (viennaclvec) {
+  } else if (viennaclvec != nullptr) {
     (*vv)->offloadmask = PETSC_OFFLOAD_GPU;
   } else {
     (*vv)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
@@ -351,15 +351,15 @@ PetscErrorCode VecCreate_MPIViennaCL_Private(Vec vv, PetscBool alloc, PetscInt n
   PetscCall(VecBindToCPU_MPIViennaCL(vv, PETSC_FALSE));
   vv->ops->bindtocpu = VecBindToCPU_MPIViennaCL;
 
-  if (alloc == PETSC_TRUE && !array) {
+  if (alloc == PETSC_TRUE && array == nullptr) {
     PetscCall(VecViennaCLAllocateCheck(vv));
     PetscCall(VecViennaCLAllocateCheckHost(vv));
     PetscCall(VecSet(vv, 0.0));
     PetscCall(VecSet_Seq(vv, 0.0));
     vv->offloadmask = PETSC_OFFLOAD_BOTH;
   }
-  if (array) {
-    if (!vv->spptr) vv->spptr = new Vec_ViennaCL;
+  if (array != nullptr) {
+    if (vv->spptr == nullptr) vv->spptr = new Vec_ViennaCL;
     vecviennacl                     = (Vec_ViennaCL *)vv->spptr;
     vecviennacl->GPUarray_allocated = 0;
     vecviennacl->GPUarray           = (ViennaCLVector *)array;

@@ -79,7 +79,7 @@ static inline PetscErrorCode PetscHYPREIntCast(PetscInt a, HYPRE_Int *b)
 {
   PetscFunctionBegin;
   PetscCheck(sizeof(PetscInt) <= sizeof(HYPRE_Int) || (a <= (PetscInt)HYPRE_INT_MAX && a >= (PetscInt)HYPRE_INT_MIN), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT " is too big for HYPRE_Int, you may need to configure hypre with --enable-bigint", a);
-  if (b) *b = (HYPRE_Int)a;
+  if (b != NULL) *b = (HYPRE_Int)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

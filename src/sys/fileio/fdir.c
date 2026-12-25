@@ -90,7 +90,7 @@ PetscErrorCode PetscMkdtemp(char dir[])
   }
 #else
   dir = mkdtemp(dir);
-  PetscCheck(dir, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not create temporary dir");
+  PetscCheck(dir != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not create temporary dir");
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -163,7 +163,7 @@ PetscErrorCode PetscRMTree(const char dir[])
 
   PetscFunctionBegin;
   dirp = opendir(dir);
-  if (!dirp) {
+  if (dirp == NULL) {
     PetscBool flg;
     PetscCall(PetscTestDirectory(dir, 'r', &flg));
     PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Cannot access directory to delete: %s", dir);
@@ -171,7 +171,7 @@ PetscErrorCode PetscRMTree(const char dir[])
     PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Specified path is a file - not a dir: %s", dir);
     PetscFunctionReturn(PETSC_SUCCESS); /* perhaps the dir was not yet created */
   }
-  while ((data = readdir(dirp))) {
+  while ((data = readdir(dirp)) != NULL) {
     PetscCall(PetscStrcmp(data->d_name, ".", &flg1));
     PetscCall(PetscStrcmp(data->d_name, "..", &flg2));
     if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) continue;

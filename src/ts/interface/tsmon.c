@@ -95,7 +95,7 @@ PetscErrorCode TSMonitorSetFromOptions(TS ts, const char name[], const char help
     PetscCall(PetscOptionsGetInt(((PetscObject)ts)->options, ((PetscObject)ts)->prefix, interval_key, &vf->view_interval, NULL));
 
     PetscCall(PetscViewerDestroy(&viewer));
-    if (monitorsetup) PetscCall((*monitorsetup)(ts, vf));
+    if (monitorsetup != NULL) PetscCall((*monitorsetup)(ts, vf));
     PetscCall(TSMonitorSet(ts, (PetscErrorCode (*)(TS, PetscInt, PetscReal, Vec, PetscCtx))monitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -169,7 +169,7 @@ PetscErrorCode TSMonitorCancel(TS ts)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   for (PetscInt i = 0; i < ts->numbermonitors; i++) {
-    if (ts->monitordestroy[i]) PetscCall((*ts->monitordestroy[i])(&ts->monitorcontext[i]));
+    if (ts->monitordestroy[i] != NULL) PetscCall((*ts->monitordestroy[i])(&ts->monitorcontext[i]));
   }
   ts->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -216,7 +216,7 @@ PetscErrorCode TSMonitorDefault(TS ts, PetscInt step, PetscReal ptime, Vec v, Pe
     if (step == -1) { /* this indicates it is an interpolated solution */
       PetscCall(PetscViewerASCIIPrintf(viewer, "Interpolated solution at time %g between steps %" PetscInt_FMT " and %" PetscInt_FMT "\n", (double)ptime, ts->steps - 1, ts->steps));
     } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS%s%s%s dt %g time %g%s", step, prefix ? " (" : "", prefix ? prefix : "", prefix ? ")" : "", (double)ts->time_step, (double)ptime, ts->steprollback == PETSC_TRUE ? " (r)\n" : "\n"));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS%s%s%s dt %g time %g%s", step, prefix != NULL ? " (" : "", prefix != NULL ? prefix : "", prefix != NULL ? ")" : "", (double)ts->time_step, (double)ptime, ts->steprollback == PETSC_TRUE ? " (r)\n" : "\n"));
     }
     PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)ts)->tablevel));
   } else if (ibinary == PETSC_TRUE) {
@@ -489,7 +489,7 @@ PetscErrorCode TSMonitorLGTimeStep(TS ts, PetscInt step, PetscReal ptime, Vec v,
 PetscErrorCode TSMonitorLGCtxDestroy(TSMonitorLGCtx *ctx)
 {
   PetscFunctionBegin;
-  if ((*ctx)->transformdestroy) PetscCall(((*ctx)->transformdestroy)(&(*ctx)->transformctx));
+  if ((*ctx)->transformdestroy != NULL) PetscCall(((*ctx)->transformdestroy)(&(*ctx)->transformctx));
   PetscCall(PetscDrawLGDestroy(&(*ctx)->lg));
   PetscCall(PetscStrArrayDestroy(&(*ctx)->names));
   PetscCall(PetscStrArrayDestroy(&(*ctx)->displaynames));
@@ -671,7 +671,7 @@ PetscErrorCode TSMonitorDrawSolution(TS ts, PetscInt step, PetscReal ptime, Vec 
 
   PetscFunctionBegin;
   if (!step && ictx->showinitial == PETSC_TRUE) {
-    if (!ictx->initialsolution) PetscCall(VecDuplicate(u, &ictx->initialsolution));
+    if (ictx->initialsolution == NULL) PetscCall(VecDuplicate(u, &ictx->initialsolution));
     PetscCall(VecCopy(u, ictx->initialsolution));
   }
   if (!(((ictx->howoften > 0) && (!(step % ictx->howoften))) || ((ictx->howoften == -1) && ts->reason))) PetscFunctionReturn(PETSC_SUCCESS);
@@ -1028,7 +1028,7 @@ PetscErrorCode TSMonitorSolutionVTK(TS ts, PetscInt step, PetscReal ptime, Vec u
 PetscErrorCode TSMonitorSolutionVTKDestroy(TSMonitorVTKCtx *ctx)
 {
   PetscFunctionBegin;
-  if (!*ctx) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*ctx == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree((*ctx)->filenametemplate));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1062,11 +1062,11 @@ PetscErrorCode TSMonitorSolutionVTKCtxCreate(const char *filenametemplate, TSMon
   PetscAssertPointer(ctx, 2);
   /* Do some cursory validation of the input. */
   PetscCall(PetscStrstr(filenametemplate, "%", (char **)&ptr));
-  PetscCheck(ptr, PETSC_COMM_SELF, PETSC_ERR_USER, "-ts_monitor_solution_vtk requires a file template, e.g. filename-%%03" PetscInt_FMT ".vts");
-  for (ptr++; ptr && *ptr; ptr++) {
+  PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_USER, "-ts_monitor_solution_vtk requires a file template, e.g. filename-%%03" PetscInt_FMT ".vts");
+  for (ptr++; ptr != NULL && *ptr; ptr++) {
     PetscCall(PetscStrchr("DdiouxX", *ptr, (char **)&ptr2));
-    PetscCheck(ptr2 || (*ptr >= '0' && *ptr <= '9'), PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid file template argument to -ts_monitor_solution_vtk, should look like filename-%%03" PetscInt_FMT ".vts");
-    if (ptr2) break;
+    PetscCheck(ptr2 != NULL || (*ptr >= '0' && *ptr <= '9'), PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid file template argument to -ts_monitor_solution_vtk, should look like filename-%%03" PetscInt_FMT ".vts");
+    if (ptr2 != NULL) break;
   }
   PetscCall(PetscNew(&ictx));
   PetscCall(PetscStrallocpy(filenametemplate, &ictx->filenametemplate));
@@ -1118,7 +1118,7 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
     PetscInt      dim;
     PetscCall(PetscDrawLGGetAxis(ctx->lg, &axis));
     PetscCall(PetscDrawAxisSetLabels(axis, "Solution as function of time", "Time", "Solution"));
-    if (!ctx->names) {
+    if (ctx->names == NULL) {
       PetscBool flg;
       /* user provides names of variables to plot but no names has been set so assume names are integer values */
       PetscCall(PetscOptionsHasName(((PetscObject)ts)->options, ((PetscObject)ts)->prefix, "-ts_monitor_lg_solution_variables", &flg));
@@ -1135,7 +1135,7 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
         ctx->names = names;
       }
     }
-    if (ctx->names && !ctx->displaynames) {
+    if (ctx->names != NULL && ctx->displaynames == NULL) {
       char    **displaynames;
       PetscBool flg;
       PetscCall(VecGetLocalSize(u, &dim));
@@ -1144,10 +1144,10 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
       if (flg == PETSC_TRUE) PetscCall(TSMonitorLGCtxSetDisplayVariables(ctx, (const char *const *)displaynames));
       PetscCall(PetscStrArrayDestroy(&displaynames));
     }
-    if (ctx->displaynames) {
+    if (ctx->displaynames != NULL) {
       PetscCall(PetscDrawLGSetDimension(ctx->lg, ctx->ndisplayvariables));
       PetscCall(PetscDrawLGSetLegend(ctx->lg, (const char *const *)ctx->displaynames));
-    } else if (ctx->names) {
+    } else if (ctx->names != NULL) {
       PetscCall(VecGetLocalSize(u, &dim));
       PetscCall(PetscDrawLGSetDimension(ctx->lg, dim));
       PetscCall(PetscDrawLGSetLegend(ctx->lg, (const char *const *)ctx->names));
@@ -1158,10 +1158,10 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
     PetscCall(PetscDrawLGReset(ctx->lg));
   }
 
-  if (!ctx->transform) v = u;
+  if (ctx->transform == NULL) v = u;
   else PetscCall((*ctx->transform)(ctx->transformctx, u, &v));
   PetscCall(VecGetArrayRead(v, &yy));
-  if (ctx->displaynames) {
+  if (ctx->displaynames != NULL) {
     PetscInt i;
     for (i = 0; i < ctx->ndisplayvariables; i++) ctx->displayvalues[i] = PetscRealPart(yy[ctx->displayvariables[i]]);
     PetscCall(PetscDrawLGAddCommonPoint(ctx->lg, ptime, ctx->displayvalues));
@@ -1179,7 +1179,7 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
 #endif
   }
   PetscCall(VecRestoreArrayRead(v, &yy));
-  if (ctx->transform) PetscCall(VecDestroy(&v));
+  if (ctx->transform != NULL) PetscCall(VecDestroy(&v));
 
   if (((ctx->howoften > 0) && (!(step % ctx->howoften))) || ((ctx->howoften == -1) && ts->reason)) {
     PetscCall(PetscDrawLGDraw(ctx->lg));
@@ -1291,17 +1291,17 @@ PetscErrorCode TSMonitorLGCtxSetDisplayVariables(TSMonitorLGCtx ctx, const char 
   PetscInt j = 0, k;
 
   PetscFunctionBegin;
-  if (!ctx->names) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->names == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscStrArrayDestroy(&ctx->displaynames));
   PetscCall(PetscStrArrayallocpy(displaynames, &ctx->displaynames));
-  while (displaynames[j]) j++;
+  while (displaynames[j] != NULL) j++;
   ctx->ndisplayvariables = j;
   PetscCall(PetscMalloc1(ctx->ndisplayvariables, &ctx->displayvariables));
   PetscCall(PetscMalloc1(ctx->ndisplayvariables, &ctx->displayvalues));
   j = 0;
-  while (displaynames[j]) {
+  while (displaynames[j] != NULL) {
     k = 0;
-    while (ctx->names[k]) {
+    while (ctx->names[k] != NULL) {
       PetscBool flg;
       PetscCall(PetscStrcmp(displaynames[j], ctx->names[k], &flg));
       if (flg == PETSC_TRUE) {
@@ -1682,8 +1682,8 @@ PetscErrorCode TSMonitorError(TS ts, PetscInt step, PetscReal ptime, Vec u, Pets
 
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &dm));
-  if (dm) PetscCall(DMGetDS(dm, &ds));
-  if (ds) PetscCall(PetscDSGetNumFields(ds, &Nf));
+  if (dm != NULL) PetscCall(DMGetDS(dm, &ds));
+  if (ds != NULL) PetscCall(PetscDSGetNumFields(ds, &Nf));
   if (Nf <= 0) {
     Vec       y;
     PetscReal nrm;
@@ -1872,7 +1872,7 @@ PetscErrorCode TSMonitorEnvelope(TS ts, PetscInt step, PetscReal ptime, Vec u, P
   TSMonitorEnvelopeCtx ctx = (TSMonitorEnvelopeCtx)dctx;
 
   PetscFunctionBegin;
-  if (!ctx->max) {
+  if (ctx->max == NULL) {
     PetscCall(VecDuplicate(u, &ctx->max));
     PetscCall(VecDuplicate(u, &ctx->min));
     PetscCall(VecCopy(u, ctx->max));
@@ -1906,13 +1906,13 @@ PetscErrorCode TSMonitorEnvelope(TS ts, PetscInt step, PetscReal ptime, Vec u, P
 PetscErrorCode TSMonitorEnvelopeGetBounds(TS ts, Vec *max, Vec *min)
 {
   PetscFunctionBegin;
-  if (max) *max = NULL;
-  if (min) *min = NULL;
+  if (max != NULL) *max = NULL;
+  if (min != NULL) *min = NULL;
   for (PetscInt i = 0; i < ts->numbermonitors; i++) {
     if (ts->monitor[i] == TSMonitorEnvelope) {
       TSMonitorEnvelopeCtx ctx = (TSMonitorEnvelopeCtx)ts->monitorcontext[i];
-      if (max) *max = ctx->max;
-      if (min) *min = ctx->min;
+      if (max != NULL) *max = ctx->max;
+      if (min != NULL) *min = ctx->min;
       break;
     }
   }
@@ -1978,7 +1978,7 @@ PetscErrorCode TSDMSwarmMonitorMoments(TS ts, PetscInt step, PetscReal t, Vec U,
   (void)t;
   (void)vf;
   PetscCall(TSGetDM(ts, &sw));
-  if (!sw || step % vf->view_interval != 0) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sw == NULL || step % vf->view_interval != 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
   PetscCall(DMGetDimension(sw, &dim));
   PetscCall(VecGetLocalSize(U, &Np));

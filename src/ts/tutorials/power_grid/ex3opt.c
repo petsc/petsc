@@ -186,7 +186,7 @@ int main(int argc, char **argv)
   /* Check for any TAO command line options */
   PetscCall(TaoSetFromOptions(tao));
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) {
+  if (ksp != NULL) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCNONE));
   }

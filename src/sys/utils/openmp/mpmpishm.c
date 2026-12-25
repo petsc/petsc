@@ -210,7 +210,7 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
     =================================================================================*/
 
   ctrl->cpuset = hwloc_bitmap_alloc();
-  PetscCheck(ctrl->cpuset, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
+  PetscCheck(ctrl->cpuset != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
   PetscCallExternal(hwloc_get_cpubind, ctrl->topology, ctrl->cpuset, HWLOC_CPUBIND_PROCESS);
 
   /* hwloc main developer said they will add new APIs hwloc_bitmap_{nr,to,from}_ulongs in 2.1 to help us simplify the following bitmap pack/unpack code */
@@ -226,7 +226,7 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
 
   if (ctrl->is_omp_master == PETSC_TRUE) {
     ctrl->omp_cpuset = hwloc_bitmap_alloc();
-    PetscCheck(ctrl->omp_cpuset, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
+    PetscCheck(ctrl->omp_cpuset != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");
     if (nr_cpu_ulongs == 1) {
 #if HWLOC_API_VERSION >= 0x00020000
       PetscCallExternal(hwloc_bitmap_from_ulong, ctrl->omp_cpuset, cpu_ulongs[0]);
@@ -297,9 +297,9 @@ PetscErrorCode PetscOmpCtrlDestroy(PetscOmpCtrl *pctrl)
 PetscErrorCode PetscOmpCtrlGetOmpComms(PetscOmpCtrl ctrl, MPI_Comm *omp_comm, MPI_Comm *omp_master_comm, PetscBool *is_omp_master)
 {
   PetscFunctionBegin;
-  if (omp_comm) *omp_comm = ctrl->omp_comm;
-  if (omp_master_comm) *omp_master_comm = ctrl->omp_master_comm;
-  if (is_omp_master) *is_omp_master = ctrl->is_omp_master;
+  if (omp_comm != NULL) *omp_comm = ctrl->omp_comm;
+  if (omp_master_comm != NULL) *omp_master_comm = ctrl->omp_master_comm;
+  if (is_omp_master != NULL) *is_omp_master = ctrl->is_omp_master;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

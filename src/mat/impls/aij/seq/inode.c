@@ -15,11 +15,11 @@ static PetscErrorCode MatCreateColInode_Private(Mat A, PetscInt *size, PetscInt 
   PetscFunctionBegin;
   n = A->cmap->n;
   m = A->rmap->n;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   ns_row = a->inode.size_csr;
 
   min_mn = (m < n) ? m : n;
-  if (!ns) {
+  if (ns == NULL) {
     for (count = 0, i = 0; count < min_mn; count += (ns_row[i + 1] - ns_row[i]), i++);
     for (; count + 1 < n; count++, i++);
     if (count < n) i++;
@@ -62,7 +62,7 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode_Symmetric(Mat A, const PetscInt *
   m         = A->rmap->n;
   n         = A->cmap->n;
   PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_SUP, "MatGetRowIJ_SeqAIJ_Inode_Symmetric: Matrix should be square");
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
 
   /* Use the row_inode as column_inode */
   nslim_col = nslim_row;
@@ -145,7 +145,7 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode_Nonsymmetric(Mat A, const PetscIn
   const PetscInt *j, *ai = a->i, *aj = a->j, *ns_row = a->inode.size_csr;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   nslim_row = a->inode.node_count;
   n         = A->cmap->n;
 
@@ -220,8 +220,8 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (n) *n = a->inode.node_count;
-  if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
+  if (n != NULL) *n = a->inode.node_count;
+  if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatGetRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
   } else if (symmetric == PETSC_TRUE) {
@@ -235,7 +235,7 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool
 static PetscErrorCode MatRestoreRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool symmetric, PetscBool blockcompressed, PetscInt *n, const PetscInt *ia[], const PetscInt *ja[], PetscBool *done)
 {
   PetscFunctionBegin;
-  if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatRestoreRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
@@ -253,7 +253,7 @@ static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode_Nonsymmetric(Mat A, const Pets
   PetscInt   *tns, *tvc, *ns_row = a->inode.size_csr, nsz, i1, i2, *ai = a->i, *aj = a->j;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   nslim_row = a->inode.node_count;
   n         = A->cmap->n;
 
@@ -327,7 +327,7 @@ static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscB
 {
   PetscFunctionBegin;
   PetscCall(MatCreateColInode_Private(A, n, NULL));
-  if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatGetColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
@@ -343,7 +343,7 @@ static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscB
 static PetscErrorCode MatRestoreColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool symmetric, PetscBool blockcompressed, PetscInt *n, const PetscInt *ia[], const PetscInt *ja[], PetscBool *done)
 {
   PetscFunctionBegin;
-  if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatRestoreColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
   } else {
@@ -362,7 +362,7 @@ PetscErrorCode MatMult_SeqAIJ_Inode(Mat A, Vec xx, Vec yy)
   PetscInt          *ns;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   node_max = a->inode.node_count;
   ns       = a->inode.size_csr; /* Node Size array */
   PetscCall(VecGetArrayRead(xx, &x));
@@ -563,7 +563,7 @@ PetscErrorCode MatMultAdd_SeqAIJ_Inode(Mat A, Vec xx, Vec zz, Vec yy)
   const PetscInt    *idx, *ns, *ii;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   node_max = a->inode.node_count;
   ns       = a->inode.size_csr; /* Node Size array */
 
@@ -766,7 +766,7 @@ static PetscErrorCode MatSolve_SeqAIJ_Inode_inplace(Mat A, Vec bb, Vec xx)
   const PetscScalar *b;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   node_max = a->inode.node_count;
   ns       = a->inode.size_csr; /* Node Size array */
 
@@ -1236,7 +1236,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
 
   node_max = a->inode.node_count;
   ns       = a->inode.size_csr;
-  PetscCheck(ns, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Matrix without inode information");
+  PetscCheck(ns != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Matrix without inode information");
 
   /* If max inode size > 4, split it into two inodes.*/
   /* also map the inode sizes according to the ordering */
@@ -1943,7 +1943,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
   PetscCall(ISRestoreIndices(isicol, &ic));
   PetscCall(ISRestoreIndices(isrow, &r));
 
-  if (b->inode.size_csr) {
+  if (b->inode.size_csr != NULL) {
     C->ops->solve = MatSolve_SeqAIJ_Inode;
   } else {
     C->ops->solve = MatSolve_SeqAIJ;
@@ -1985,7 +1985,7 @@ PetscErrorCode MatSolve_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
   const PetscScalar *b;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   node_max = a->inode.node_count;
   ns       = a->inode.size_csr; /* Node Size array */
 
@@ -2383,7 +2383,7 @@ static PetscErrorCode MatColoringPatch_SeqAIJ_Inode(Mat mat, PetscInt ncolors, P
   ISColoringValue *newcolor;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   PetscCall(PetscMalloc1(n + 1, &newcolor));
   /* loop over inodes, marking a color for each column*/
   row = 0;
@@ -2422,9 +2422,9 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
 
   PetscFunctionBegin;
   if (a->inode.ibdiagState == ((PetscObject)A)->state) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(PetscInfo(A, "%s inode block-diagonal inverse for SOR\n", a->inode.ibdiag ? "Recomputing" : "Computing"));
+  PetscCall(PetscInfo(A, "%s inode block-diagonal inverse for SOR\n", a->inode.ibdiag != NULL ? "Recomputing" : "Computing"));
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
-  if (!a->inode.ibdiag) {
+  if (a->inode.ibdiag == NULL) {
     /* calculate space needed for diagonal blocks */
     for (i = 0; i < m; i++) {
       nodesz = sizes[i + 1] - sizes[i];
@@ -2496,7 +2496,7 @@ PetscErrorCode MatSOR_SeqAIJ_Inode(Mat A, Vec bb, PetscReal omega, MatSORType fl
   const PetscInt    *sizes = a->inode.size_csr, *idx, *diag, *ii = a->i;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   /* The PetscChecks below guarantee omega == 1.0 and fshift == 0.0 by the
      time MatInvertDiagonalForSOR_SeqAIJ_Inode() runs, so that helper's cache
      key omits omega and fshift. If these checks are ever relaxed to support
@@ -3811,7 +3811,7 @@ static PetscErrorCode MatMultDiagonalBlock_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
   const PetscInt    *sizes = a->inode.size_csr;
 
   PetscFunctionBegin;
-  PetscCheck(a->inode.size_csr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
+  PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
   PetscCall(VecGetArray(xx, &x));
   PetscCall(VecGetArrayRead(bb, &b));
   cnt = 0;
@@ -3925,7 +3925,7 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
   if (a->inode.checked == PETSC_TRUE && A->nonzerostate == a->inode.mat_nonzerostate) PetscFunctionReturn(PETSC_SUCCESS);
 
   m = A->rmap->n;
-  if (!a->inode.size_csr) PetscCall(PetscMalloc1(m + 1, &a->inode.size_csr));
+  if (a->inode.size_csr == NULL) PetscCall(PetscMalloc1(m + 1, &a->inode.size_csr));
   ns    = a->inode.size_csr;
   ns[0] = 0;
 
@@ -3933,7 +3933,7 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
   node_count = 0;
   idx        = a->j;
   ii         = a->i;
-  if (idx) {
+  if (idx != NULL) {
     while (i < m) {            /* For each row */
       nzx = ii[i + 1] - ii[i]; /* Number of nonzeros */
       /* Limits the number of elements in a node to 'a->inode.limit' */
@@ -3951,7 +3951,7 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
     }
   }
   /* If not enough inodes found,, do not use inode version of the routines */
-  if (!m || !idx || node_count > .8 * m) {
+  if (!m || idx == NULL || node_count > .8 * m) {
     PetscCall(MatSeqAIJ_Inode_ResetOps(A));
     PetscCall(PetscFree(a->inode.size_csr));
     PetscCall(PetscInfo(A, "Found %" PetscInt_FMT " nodes out of %" PetscInt_FMT " rows. Not using Inode routines\n", node_count, m));
@@ -3993,7 +3993,7 @@ PetscErrorCode MatDuplicate_SeqAIJ_Inode(Mat A, MatDuplicateOption cpvalues, Mat
   c->inode.bdiag            = NULL;
   c->inode.mat_nonzerostate = -1;
   if (a->inode.use == PETSC_TRUE) {
-    if (a->inode.checked == PETSC_TRUE && a->inode.size_csr) {
+    if (a->inode.checked == PETSC_TRUE && a->inode.size_csr != NULL) {
       PetscCall(PetscMalloc1(m + 1, &c->inode.size_csr));
       PetscCall(PetscArraycpy(c->inode.size_csr, a->inode.size_csr, m + 1));
 
@@ -4050,7 +4050,7 @@ PetscErrorCode MatSeqAIJCheckInode_FactorLU(Mat A)
   if (a->inode.checked == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   m = A->rmap->n;
-  if (a->inode.size_csr) ns = a->inode.size_csr;
+  if (a->inode.size_csr != NULL) ns = a->inode.size_csr;
   else PetscCall(PetscMalloc1(m + 1, &ns));
   ns[0] = 0;
 
@@ -4142,8 +4142,8 @@ PetscErrorCode MatInodeAdjustForInodes_SeqAIJ_Inode(Mat A, IS *rperm, IS *cperm)
   IS              ris = *rperm, cis = *cperm;
 
   PetscFunctionBegin;
-  if (!a->inode.size_csr) PetscFunctionReturn(PETSC_SUCCESS);       /* no inodes so return */
-  if (a->inode.node_count == m) PetscFunctionReturn(PETSC_SUCCESS); /* all inodes are of size 1 */
+  if (a->inode.size_csr == NULL) PetscFunctionReturn(PETSC_SUCCESS); /* no inodes so return */
+  if (a->inode.node_count == m) PetscFunctionReturn(PETSC_SUCCESS);  /* all inodes are of size 1 */
 
   PetscCall(MatCreateColInode_Private(A, &nslim_col, &ns_col));
   PetscCall(PetscMalloc1(((nslim_row > nslim_col ? nslim_row : nslim_col) + 1), &tns));
@@ -4219,7 +4219,7 @@ PetscErrorCode MatInodeGetInodeSizes(Mat A, PetscInt *node_count, PetscInt *size
   PetscFunctionBegin;
   PetscCheck(A->assembled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatInodeGetInodeSizes_C", &f));
-  if (f) PetscCall((*f)(A, node_count, sizes, limit));
+  if (f != NULL) PetscCall((*f)(A, node_count, sizes, limit));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4228,8 +4228,8 @@ PetscErrorCode MatInodeGetInodeSizes_SeqAIJ_Inode(Mat A, PetscInt *node_count, P
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (node_count) *node_count = a->inode.node_count;
-  if (sizes) *sizes = a->inode.size_csr;
-  if (limit) *limit = a->inode.limit;
+  if (node_count != NULL) *node_count = a->inode.node_count;
+  if (sizes != NULL) *sizes = a->inode.size_csr;
+  if (limit != NULL) *limit = a->inode.limit;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

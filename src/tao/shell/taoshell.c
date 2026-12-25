@@ -100,7 +100,7 @@ static PetscErrorCode TaoSolve_Shell(Tao tao)
   Tao_Shell *shell = (Tao_Shell *)tao->data;
 
   PetscFunctionBegin;
-  PetscCheck(shell->solve, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoShellSetSolve() first");
+  PetscCheck(shell->solve != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoShellSetSolve() first");
   tao->reason = TAO_CONVERGED_USER;
   PetscCall((*shell->solve)(tao));
   PetscFunctionReturn(PETSC_SUCCESS);

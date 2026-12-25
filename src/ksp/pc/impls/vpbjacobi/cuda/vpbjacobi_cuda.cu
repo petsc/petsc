@@ -184,12 +184,12 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));
 
   /* If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway */
-  if (pcuda && (pcuda->n != n || pcuda->nblocks != nblocks || pcuda->nsize != nsize)) {
+  if (pcuda != nullptr && (pcuda->n != n || pcuda->nblocks != nblocks || pcuda->nsize != nsize)) {
     PetscCallCXX(delete pcuda);
     pcuda = nullptr;
   }
 
-  if (!pcuda) { /* allocate the struct along with the helper arrays from the scratch */
+  if (pcuda == nullptr) { /* allocate the struct along with the helper arrays from the scratch */
     PetscCallCXX(jac->spptr = new PC_VPBJacobi_CUDA(dctx, n, nblocks, nsize, bsizes, jac->diag));
   } else { /* update the value only */
     PetscCall(pcuda->UpdateOffsetsOnDevice(dctx, bsizes, jac->diag));

@@ -220,7 +220,7 @@ static PetscErrorCode CreateBoundaryIS(DM dm, PetscSection section, PetscInt nfi
 
   PetscFunctionBeginUser;
   PetscCall(DMGetLabel(dm, boundaryLabelName, &boundaryLabel));
-  PetscCheck(boundaryLabel, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "%s requires the mesh label '%s'", optionName, boundaryLabelName);
+  PetscCheck(boundaryLabel != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "%s requires the mesh label '%s'", optionName, boundaryLabelName);
   PetscCall(DMPlexLabelComplete(dm, boundaryLabel));
   for (PetscInt f = 0; f < nfields; f++) {
     if (boundaryValues[f] >= 0) {

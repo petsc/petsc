@@ -274,7 +274,7 @@ int main(int argc, char **args)
 
     /* the PC is set up but no weights have been supplied, so the getter must report an empty array */
     PetscCall(PCASMWeightedGetScaling(pc, &nstored, &stored));
-    PetscCheck(!nstored && !stored, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() reported weights before any were supplied");
+    PetscCheck(!nstored && stored == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() reported weights before any were supplied");
 
     PetscCall(PCASMGetLocalSubmatrices(pc, &nsub, &submat));
     PetscCall(PetscMalloc1(nsub, &scaling));
@@ -298,7 +298,7 @@ int main(int argc, char **args)
     for (i = 0; i < nsub; i++) PetscCall(VecSet(scaling[i], 1.0));
     PetscCall(PCASMWeightedSetScaling(pc, nsub, scaling));
     PetscCall(PCASMWeightedGetScaling(pc, &nstored, &stored));
-    PetscCheck(nstored == nsub && stored, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() did not return the supplied weights");
+    PetscCheck(nstored == nsub && stored != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCASMWeightedGetScaling() did not return the supplied weights");
     for (i = 0; i < nsub; i++) PetscCall(VecDestroy(&scaling[i]));
     PetscCall(PetscFree(scaling));
   }

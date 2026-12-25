@@ -45,12 +45,12 @@ static PetscErrorCode hessian(Tao tao, Vec x, Mat H, Mat Hpre, void *ctx)
   AppCtx *app = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (H) {
+  if (H != NULL) {
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscCall(MatZeroEntries(Hpre));
     PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));

@@ -43,11 +43,11 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(subset, IS_CLASSID, 1);
-  if (subset_mult) PetscValidHeaderSpecific(subset_mult, IS_CLASSID, 2);
-  if (N) PetscAssertPointer(N, 3);
-  else if (!subset_n) PetscFunctionReturn(PETSC_SUCCESS);
+  if (subset_mult != NULL) PetscValidHeaderSpecific(subset_mult, IS_CLASSID, 2);
+  if (N != NULL) PetscAssertPointer(N, 3);
+  else if (subset_n == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(ISGetLocalSize(subset, &n));
-  if (subset_mult) {
+  if (subset_mult != NULL) {
     PetscCall(ISGetLocalSize(subset_mult, &i));
     PetscCheck(i == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local subset and multiplicity sizes don't match! %" PetscInt_FMT " != %" PetscInt_FMT, n, i);
   }
@@ -57,7 +57,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   PetscCall(ISGetIndices(subset, &idxs));
   PetscCall(ISGetBlockSize(subset, &ibs));
   PetscCall(PetscObjectTypeCompare((PetscObject)subset, ISBLOCK, &isblock));
-  if (subset_mult) PetscCall(ISGetIndices(subset_mult, &idxs_mult));
+  if (subset_mult != NULL) PetscCall(ISGetIndices(subset_mult, &idxs_mult));
   bounds[0] = PETSC_INT_MAX;
   bounds[1] = PETSC_INT_MIN;
   for (i = 0, npos = 0, nneg = 0; i < n; i++) {
@@ -76,27 +76,27 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
 
   /* create sf : leaf_data == multiplicity of indexes, root data == global index in layout */
   PetscCall(PetscMalloc1(n, &leaf_data));
-  for (i = 0; i < n; i++) leaf_data[i] = idxs_mult ? PetscMax(idxs_mult[i], 0) : 1;
+  for (i = 0; i < n; i++) leaf_data[i] = idxs_mult != NULL ? PetscMax(idxs_mult[i], 0) : 1;
 
   /* local size of new subset */
   n_n = 0;
   for (i = 0; i < n; i++) n_n += leaf_data[i];
-  if (ilocalneg)
+  if (ilocalneg != NULL)
     for (i = 0; i < nneg; i++) leaf_data[ilocalneg[i]] = 0;
   PetscCall(PetscFree(ilocalneg));
   PetscCall(PetscMalloc1(PetscMax(n_n, n), &gidxs)); /* allocating extra space to reuse gidxs */
   /* check for early termination (all negative) */
   PetscCall(PetscGlobalMinMaxInt(PetscObjectComm((PetscObject)subset), bounds, bounds));
   if (bounds[1] < bounds[0]) {
-    if (N) *N = 0;
-    if (subset_n) { /* all negative */
+    if (N != NULL) *N = 0;
+    if (subset_n != NULL) { /* all negative */
       for (i = 0; i < n_n; i++) gidxs[i] = -1;
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)subset), n_n, gidxs, PETSC_COPY_VALUES, subset_n));
     }
     PetscCall(PetscFree(leaf_data));
     PetscCall(PetscFree(gidxs));
     PetscCall(ISRestoreIndices(subset, &idxs));
-    if (subset_mult) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
+    if (subset_mult != NULL) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
     PetscCall(PetscFree(ilocal));
     PetscCall(PetscFree(ilocalneg));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -111,7 +111,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   PetscCall(PetscLayoutGetLocalSize(map, &Nl));
 
   /* global indexes in layout */
-  for (i = 0; i < npos; i++) gidxs[i] = (ilocal ? idxs[ilocal[i]] : idxs[i]) - bounds[0];
+  for (i = 0; i < npos; i++) gidxs[i] = (ilocal != NULL ? idxs[ilocal[i]] : idxs[i]) - bounds[0];
   PetscCall(ISRestoreIndices(subset, &idxs));
   PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)subset), &sf));
   PetscCall(PetscSFSetGraphLayout(sf, map, npos, ilocal, PETSC_USE_POINTER, gidxs));
@@ -143,19 +143,19 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   start = start - nlocals;
 #endif
 
-  if (N) { /* compute total size of new subset if requested */
+  if (N != NULL) { /* compute total size of new subset if requested */
     *N = start + nlocals;
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)subset), &commsize));
     PetscCallMPI(MPI_Bcast(N, 1, MPIU_INT, commsize - 1, PetscObjectComm((PetscObject)subset)));
   }
 
-  if (!subset_n) {
+  if (subset_n == NULL) {
     PetscCall(PetscFree(gidxs));
     PetscCall(PetscSFDestroy(&sf));
     PetscCall(PetscFree(leaf_data));
     PetscCall(PetscFree(root_data));
     PetscCall(PetscFree(ilocal));
-    if (subset_mult) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
+    if (subset_mult != NULL) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -180,7 +180,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
 
   /* create new IS with global indexes without holes */
   for (i = 0; i < n_n; i++) gidxs[i] = -1;
-  if (subset_mult) {
+  if (subset_mult != NULL) {
     PetscInt cum;
 
     isblock = PETSC_FALSE;
@@ -196,7 +196,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   } else {
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)subset), n_n, gidxs, PETSC_COPY_VALUES, subset_n));
   }
-  if (subset_mult) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
+  if (subset_mult != NULL) PetscCall(ISRestoreIndices(subset_mult, &idxs_mult));
   PetscCall(PetscFree(gidxs));
   PetscCall(PetscFree(leaf_data));
   PetscCall(PetscFree(root_data));
@@ -491,7 +491,7 @@ static PetscErrorCode ISGetInfo_Sorted_Private(IS is, ISInfoType type, PetscBool
   comm = PetscObjectComm((PetscObject)is);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (type == IS_GLOBAL && is->ops->sortedglobal) {
+  if (type == IS_GLOBAL && is->ops->sortedglobal != NULL) {
     PetscUseTypeMethod(is, sortedglobal, flg);
   } else {
     /* determine if the array is locally sorted */
@@ -499,7 +499,7 @@ static PetscErrorCode ISGetInfo_Sorted_Private(IS is, ISInfoType type, PetscBool
     if (type == IS_GLOBAL && size > 1) {
       /* call ISGetInfo so that a cached value will be used if possible */
       PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, flg));
-    } else if (is->ops->sortedlocal) {
+    } else if (is->ops->sortedlocal != NULL) {
       PetscUseTypeMethod(is, sortedlocal, flg);
     } else {
       /* default: get the local indices and directly check */
@@ -542,7 +542,7 @@ static PetscErrorCode ISGetInfo_Unique_Private(IS is, ISInfoType type, PetscBool
   comm = PetscObjectComm((PetscObject)is);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (type == IS_GLOBAL && is->ops->uniqueglobal) PetscUseTypeMethod(is, uniqueglobal, flg);
+  if (type == IS_GLOBAL && is->ops->uniqueglobal != NULL) PetscUseTypeMethod(is, uniqueglobal, flg);
   else {
     PetscInt  n   = -1;
     PetscInt *idx = NULL;
@@ -551,7 +551,7 @@ static PetscErrorCode ISGetInfo_Unique_Private(IS is, ISInfoType type, PetscBool
     if (type == IS_GLOBAL && size > 1) {
       /* call ISGetInfo so that a cached value will be used if possible */
       PetscCall(ISGetInfo(is, IS_UNIQUE, IS_LOCAL, PETSC_TRUE, flg));
-    } else if (is->ops->uniquelocal) {
+    } else if (is->ops->uniquelocal != NULL) {
       PetscUseTypeMethod(is, uniquelocal, flg);
     } else {
       /* default: get the local indices and directly check */
@@ -571,7 +571,7 @@ static PetscErrorCode ISGetInfo_Unique_Private(IS is, ISInfoType type, PetscBool
       if (*flg == PETSC_TRUE) {
         PetscInt min = PETSC_INT_MAX, max = PETSC_INT_MIN, maxprev;
 
-        if (!idx) {
+        if (idx == NULL) {
           PetscCall(ISGetLocalSize(is, &n));
           PetscCall(PetscMalloc1(n, &idx));
           PetscCall(ISGetIndicesCopy_Private(is, idx));
@@ -603,9 +603,9 @@ static PetscErrorCode ISGetInfo_Permutation(IS is, ISInfoType type, PetscBool *f
   PetscFunctionBegin;
   comm = PetscObjectComm((PetscObject)is);
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (type == IS_GLOBAL && is->ops->permglobal) {
+  if (type == IS_GLOBAL && is->ops->permglobal != NULL) {
     PetscUseTypeMethod(is, permglobal, flg);
-  } else if (type == IS_LOCAL && is->ops->permlocal) {
+  } else if (type == IS_LOCAL && is->ops->permlocal != NULL) {
     PetscUseTypeMethod(is, permlocal, flg);
   } else {
     PetscInt  n, i, rStart;
@@ -642,14 +642,14 @@ static PetscErrorCode ISGetInfo_Interval(IS is, ISInfoType type, PetscBool *flg)
   comm = PetscObjectComm((PetscObject)is);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (type == IS_GLOBAL && is->ops->intervalglobal) {
+  if (type == IS_GLOBAL && is->ops->intervalglobal != NULL) {
     PetscUseTypeMethod(is, intervalglobal, flg);
   } else {
     /* determine if the array is locally an interval */
     if (type == IS_GLOBAL && size > 1) {
       /* call ISGetInfo so that a cached value will be used if possible */
       PetscCall(ISGetInfo(is, IS_INTERVAL, IS_LOCAL, PETSC_TRUE, flg));
-    } else if (is->ops->intervallocal) {
+    } else if (is->ops->intervallocal != NULL) {
       PetscUseTypeMethod(is, intervallocal, flg);
     } else {
       PetscInt        n;
@@ -690,7 +690,7 @@ static PetscErrorCode ISGetInfo_Identity(IS is, ISInfoType type, PetscBool *flg)
   PetscFunctionBegin;
   comm = PetscObjectComm((PetscObject)is);
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (type == IS_GLOBAL && is->ops->intervalglobal) {
+  if (type == IS_GLOBAL && is->ops->intervalglobal != NULL) {
     PetscBool isinterval;
 
     PetscUseTypeMethod(is, intervalglobal, &isinterval);
@@ -702,7 +702,7 @@ static PetscErrorCode ISGetInfo_Identity(IS is, ISInfoType type, PetscBool *flg)
       PetscCallMPI(MPI_Bcast(&min, 1, MPIU_INT, 0, comm));
       if (min == 0) *flg = PETSC_TRUE;
     }
-  } else if (type == IS_LOCAL && is->ops->intervallocal) {
+  } else if (type == IS_LOCAL && is->ops->intervallocal != NULL) {
     PetscBool isinterval;
 
     PetscUseTypeMethod(is, intervallocal, &isinterval);
@@ -1014,13 +1014,13 @@ PetscErrorCode ISSetPermutation(IS is)
 PetscErrorCode ISDestroy(IS *is)
 {
   PetscFunctionBegin;
-  if (!*is) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*is == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*is, IS_CLASSID, 1);
   if (--((PetscObject)*is)->refct > 0) {
     *is = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if ((*is)->complement) {
+  if ((*is)->complement != NULL) {
     PetscInt refcnt;
     PetscCall(PetscObjectGetReference((PetscObject)((*is)->complement), &refcnt));
     PetscCheck(refcnt <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Nonlocal IS has not been restored");
@@ -1239,8 +1239,8 @@ PetscErrorCode ISGetMinMax(IS is, PetscInt *min, PetscInt *max)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
-  if (min) *min = is->min;
-  if (max) *max = is->max;
+  if (min != NULL) *min = is->min;
+  if (max != NULL) *max = is->max;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1263,7 +1263,7 @@ PetscErrorCode ISGetMinMax(IS is, PetscInt *min, PetscInt *max)
 PetscErrorCode ISLocate(IS is, PetscInt key, PetscInt *location)
 {
   PetscFunctionBegin;
-  if (is->ops->locate) PetscUseTypeMethod(is, locate, key, location);
+  if (is->ops->locate != NULL) PetscUseTypeMethod(is, locate, key, location);
   else {
     PetscInt        numIdx;
     PetscBool       sorted;
@@ -1380,7 +1380,7 @@ PetscErrorCode ISGetTotalIndices(IS is, const PetscInt *indices[])
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)is), &size));
   if (size == 1) PetscUseTypeMethod(is, getindices, indices);
   else {
-    if (!is->total) PetscCall(ISGatherTotal_Private(is));
+    if (is->total == NULL) PetscCall(ISGatherTotal_Private(is));
     *indices = is->total;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1450,7 +1450,7 @@ PetscErrorCode ISGetNonlocalIndices(IS is, const PetscInt *indices[])
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)is), &size));
   if (size == 1) *indices = NULL;
   else {
-    if (!is->total) PetscCall(ISGatherTotal_Private(is));
+    if (is->total == NULL) PetscCall(ISGatherTotal_Private(is));
     PetscCall(ISGetLocalSize(is, &n));
     PetscCall(ISGetSize(is, &N));
     PetscCall(PetscMalloc1(N - n, &is->nonlocal));
@@ -1512,7 +1512,7 @@ PetscErrorCode ISGetNonlocalIS(IS is, IS *complement)
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscAssertPointer(complement, 2);
   /* Check if the complement exists already. */
-  if (is->complement) {
+  if (is->complement != NULL) {
     *complement = is->complement;
     PetscCall(PetscObjectReference((PetscObject)is->complement));
   } else {
@@ -1601,7 +1601,7 @@ PetscErrorCode ISView(IS is, PetscViewer viewer)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)is), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)is), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(is, 1, viewer, 2);
 
@@ -1641,7 +1641,7 @@ PetscErrorCode ISLoad(IS is, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCheck(isbinary == PETSC_TRUE || ishdf5 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
-  if (!((PetscObject)is)->type_name) PetscCall(ISSetType(is, ISGENERAL));
+  if (((PetscObject)is)->type_name == NULL) PetscCall(ISSetType(is, ISGENERAL));
   PetscCall(PetscLogEventBegin(IS_Load, is, viewer, 0, 0));
   PetscUseTypeMethod(is, load, viewer);
   PetscCall(PetscLogEventEnd(IS_Load, is, viewer, 0, 0));
@@ -1925,7 +1925,7 @@ PetscErrorCode ISSetBlockSize(IS is, PetscInt bs)
     const PetscInt *indices;
     PetscInt        length, i, j;
     PetscCall(ISGetIndices(is, &indices));
-    if (indices) {
+    if (indices != NULL) {
       PetscCall(ISGetLocalSize(is, &length));
       PetscCheck(length % bs == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Local size %" PetscInt_FMT " not compatible with proposed block size %" PetscInt_FMT, length, bs);
       for (i = 1; i < length / bs; i += bs) {

@@ -58,7 +58,7 @@ static PetscErrorCode ComputeVolume(DM dm)
   }
 
   PetscCall(PetscObjectGetName(obj, &name));
-  PetscCall(PetscPrintf(PetscObjectComm(obj), "DM %s: Surface Area = %.6e Volume = %.6e\n", name ? name : "", surface, volume));
+  PetscCall(PetscPrintf(PetscObjectComm(obj), "DM %s: Surface Area = %.6e Volume = %.6e\n", name != NULL ? name : "", surface, volume));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

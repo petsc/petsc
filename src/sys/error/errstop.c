@@ -30,7 +30,7 @@
 PetscErrorCode PetscMPIAbortErrorHandler(MPI_Comm comm, int line, const char *fun, const char *file, PetscErrorCode n, PetscErrorType p, const char *mess, PetscCtx ctx)
 {
   PetscFunctionBegin;
-  if (!mess) mess = " ";
+  if (mess == NULL) mess = " ";
 
   if (n == PETSC_ERR_MEM || n == PETSC_ERR_MEM_LEAK) (void)PetscErrorMemoryMessage(n);
   else if (n == PETSC_ERR_SUP) {

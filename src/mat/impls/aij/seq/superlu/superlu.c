@@ -105,7 +105,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
 
   PetscCall(VecGetLocalSize(x, &n));
   lu->B.ncol = 1; /* Set the number of right-hand side */
-  if (lu->options.Equil && !lu->rhs_dup) {
+  if (lu->options.Equil && lu->rhs_dup == NULL) {
     /* superlu overwrites b when Equil is used, thus create rhs_dup to keep user's b unchanged */
     PetscCall(PetscMalloc1(n, &lu->rhs_dup));
   }
@@ -239,7 +239,7 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
     lu->options.Fact = SamePattern;
     /* Ref: ~SuperLU_3.0/EXAMPLE/dlinsolx2.c */
     Destroy_SuperMatrix_Store(&lu->A);
-    if (lu->A_dup) PetscCall(MatCopy_SeqAIJ(A, lu->A_dup, SAME_NONZERO_PATTERN));
+    if (lu->A_dup != NULL) PetscCall(MatCopy_SeqAIJ(A, lu->A_dup, SAME_NONZERO_PATTERN));
 
     if (lu->lwork >= 0) {
       PetscCallExternalVoid("SuperLU:Destroy_SuperNode_Matrix", Destroy_SuperNode_Matrix(&lu->L));
@@ -251,7 +251,7 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
   /* Create the SuperMatrix for lu->A=A^T:
        Since SuperLU likes column-oriented matrices,we pass it the transpose,
        and then solve A^T X = B in MatSolve(). */
-  if (lu->A_dup) {
+  if (lu->A_dup != NULL) {
     aa = (Mat_SeqAIJ *)lu->A_dup->data;
   } else {
     aa = (Mat_SeqAIJ *)A->data;
@@ -454,7 +454,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
   /* if we are here, the nonzero pattern has changed unless the user explicitly called MatLUFactorSymbolic */
   PetscCall(MatDestroy(&lu->A_dup));
   if (lu->needconversion == PETSC_TRUE) PetscCall(MatConvert(A, MATSEQAIJ, MAT_INITIAL_MATRIX, &lu->A_dup));
-  if (lu->options.Equil == YES && !lu->A_dup) { /* superlu overwrites input matrix and rhs when Equil is used, thus create A_dup to keep user's A unchanged */
+  if (lu->options.Equil == YES && lu->A_dup == NULL) { /* superlu overwrites input matrix and rhs when Equil is used, thus create A_dup to keep user's A unchanged */
     PetscCall(MatDuplicate_SeqAIJ(A, MAT_COPY_VALUES, &lu->A_dup));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

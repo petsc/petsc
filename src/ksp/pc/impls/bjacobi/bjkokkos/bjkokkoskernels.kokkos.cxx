@@ -175,7 +175,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   nvtxRangePushA("gmres-kk");
   #endif
   Kokkos::View<PetscScalar **, layout, exec_space, Kokkos::MemoryTraits<Kokkos::Unmanaged>> inv_diag((PetscScalar *)glb_idiag, Nsolves, Nloc); // in correct order
-  if (!jac->rowOffsets) {
+  if (jac->rowOffsets == nullptr) {
     jac->rowOffsets   = new IntView("rowOffsets", Nsolves / Nsolves_team, Nloc + 1); // same grids
     jac->colIndices   = new IntView("colIndices", Nsolves / Nsolves_team, nnz);
     jac->batch_b      = new XYType("batch rhs", Nsolves, Nloc);

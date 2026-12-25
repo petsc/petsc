@@ -130,7 +130,7 @@ static PetscErrorCode DMPlexGetLineIntersection_2D_Internal(const PetscReal segm
 
     if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
       *hasIntersection = PETSC_TRUE;
-      if (intersection) {
+      if (intersection != NULL) {
         intersection[0] = p0_x + (t * s1_x);
         intersection[1] = p0_y + (t * s1_y);
       }
@@ -190,7 +190,7 @@ static PetscErrorCode DMPlexGetLinePlaneIntersection_3D_Internal(const PetscReal
 
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && v >= 0 && v <= 1) {
       *hasIntersection = PETSC_TRUE;
-      if (intersection) {
+      if (intersection != NULL) {
         intersection[0] = p0_x + (t * s0_x);
         intersection[1] = p0_y + (t * s0_y);
         intersection[2] = p0_z + (t * s0_z);
@@ -208,8 +208,8 @@ static PetscErrorCode DMPlexGetPlaneSimplexIntersection_Coords_Internal(DM dm, P
   PetscInt  n = 0;
 
   PetscFunctionBegin;
-  if (pos) *pos = PETSC_FALSE;
-  if (Nint) *Nint = 0;
+  if (pos != NULL) *pos = PETSC_FALSE;
+  if (Nint != NULL) *Nint = 0;
   if (PetscDefined(USE_DEBUG)) {
     PetscReal mag = DMPlex_NormD_Internal(cdim, normal);
     PetscCheck(PetscAbsReal(mag - (PetscReal)1.0) < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Normal vector is not normalized: %g", (double)mag);
@@ -237,7 +237,7 @@ static PetscErrorCode DMPlexGetPlaneSimplexIntersection_Coords_Internal(DM dm, P
     for (v = 0; v < dim + 1; ++v)
       if (d[v] <= 0.) break;
     if (v == dim + 1) {
-      if (pos) *pos = PETSC_TRUE;
+      if (pos != NULL) *pos = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
@@ -692,7 +692,7 @@ static PetscErrorCode PetscGridHashInitialize_Internal(PetscGridHash box, PetscI
 
   PetscFunctionBegin;
   box->dim = dim;
-  for (d = 0; d < dim; ++d) box->lower[d] = box->upper[d] = point ? PetscRealPart(point[d]) : 0.;
+  for (d = 0; d < dim; ++d) box->lower[d] = box->upper[d] = point != NULL ? PetscRealPart(point[d]) : 0.;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -793,11 +793,11 @@ PetscErrorCode PetscGridHashSetGrid(PetscGridHash box, const PetscInt n[], const
 
   PetscFunctionBegin;
   PetscAssertPointer(n, 2);
-  if (h) PetscAssertPointer(h, 3);
+  if (h != NULL) PetscAssertPointer(h, 3);
   for (d = 0; d < box->dim; ++d) {
     box->extent[d] = box->upper[d] - box->lower[d];
     if (n[d] == PETSC_DETERMINE) {
-      PetscCheck(h, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Missing h");
+      PetscCheck(h != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Missing h");
       box->h[d] = h[d];
       box->n[d] = PetscCeilReal(box->extent[d] / h[d]);
     } else {
@@ -848,7 +848,7 @@ PetscErrorCode PetscGridHashGetEnclosingBox(PetscGridHash box, PetscInt numPoint
       PetscCheck(dbox >= 0 && dbox < n[d], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Input point %" PetscInt_FMT " (%g, %g, %g) is outside of our bounding box (%g, %g, %g) - (%g, %g, %g)", p, (double)PetscRealPart(points[p * dim + 0]), dim > 1 ? (double)PetscRealPart(points[p * dim + 1]) : 0.0, dim > 2 ? (double)PetscRealPart(points[p * dim + 2]) : 0.0, (double)lower[0], (double)lower[1], (double)lower[2], (double)upper[0], (double)upper[1], (double)upper[2]);
       dboxes[p * dim + d] = dbox;
     }
-    if (boxes)
+    if (boxes != NULL)
       for (d = dim - 2, boxes[p] = dboxes[p * dim + dim - 1]; d >= 0; --d) boxes[p] = boxes[p] * n[d] + dboxes[p * dim + d];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -898,7 +898,7 @@ static PetscErrorCode PetscGridHashGetEnclosingBoxQuery(PetscGridHash box, Petsc
       if (dbox < 0 || dbox >= n[d]) PetscFunctionReturn(PETSC_SUCCESS);
       dboxes[p * dim + d] = dbox;
     }
-    if (boxes)
+    if (boxes != NULL)
       for (d = dim - 2, boxes[p] = dboxes[p * dim + dim - 1]; d >= 0; --d) boxes[p] = boxes[p] * n[d] + dboxes[p * dim + d];
     // It is possible for a box to overlap no grid cells
     if (boxes[p] < bStart || boxes[p] >= bEnd) PetscFunctionReturn(PETSC_SUCCESS);
@@ -922,7 +922,7 @@ static PetscErrorCode PetscGridHashGetEnclosingBoxQuery(PetscGridHash box, Petsc
 PetscErrorCode PetscGridHashDestroy(PetscGridHash *box)
 {
   PetscFunctionBegin;
-  if (*box) {
+  if (*box != NULL) {
     PetscCall(PetscSectionDestroy(&(*box)->cellSection));
     PetscCall(ISDestroy(&(*box)->cells));
     PetscCall(DMLabelDestroy(&(*box)->cellsSparse));
@@ -1049,7 +1049,7 @@ static PetscErrorCode DMPlexComputeGridHash_Internal(DM dm, PetscGridHash *local
   }
 
   PetscCall(DMGetPointSF(dm, &sf));
-  if (sf) PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &leaves, NULL));
+  if (sf != NULL) PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &leaves, NULL));
   Nl = PetscMax(Nl, 0);
   PetscCall(PetscCalloc2(16 * cdim, &dboxes, 16, &boxes));
 
@@ -1319,7 +1319,7 @@ PetscErrorCode DMLocatePoints_Plex(DM dm, Vec v, DMPointLocationType ltype, Pets
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
   PetscCall(DMGetPointSF(dm, &sf));
-  if (sf) PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &leaves, NULL));
+  if (sf != NULL) PetscCall(PetscSFGetGraph(sf, NULL, &Nl, &leaves, NULL));
   Nl = PetscMax(Nl, 0);
   PetscCall(VecGetLocalSize(v, &numPoints));
   PetscCall(VecGetArray(v, &a));
@@ -1328,7 +1328,7 @@ PetscErrorCode DMLocatePoints_Plex(DM dm, Vec v, DMPointLocationType ltype, Pets
     const PetscSFNode *sf_cells;
 
     PetscCall(PetscSFGetGraph(cellSF, NULL, NULL, NULL, &sf_cells));
-    if (sf_cells) {
+    if (sf_cells != NULL) {
       PetscCall(PetscInfo(dm, "[DMLocatePoints_Plex] Re-using existing StarForest node list\n"));
       cells = (PetscSFNode *)sf_cells;
       reuse = PETSC_TRUE;
@@ -1344,7 +1344,7 @@ PetscErrorCode DMLocatePoints_Plex(DM dm, Vec v, DMPointLocationType ltype, Pets
   }
   PetscCall(DMGetBoundingBox(dm, gmin, gmax));
   if (hash == PETSC_TRUE) {
-    if (!mesh->lbox) {
+    if (mesh->lbox == NULL) {
       PetscCall(PetscInfo(dm, "Initializing grid hashing\n"));
       PetscCall(DMPlexComputeGridHash_Internal(dm, &mesh->lbox));
     }
@@ -1724,15 +1724,15 @@ static PetscErrorCode DMPlexComputePointGeometry_Internal(DM dm, PetscInt e, Pet
   if (!dim) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSectionGetOffset(coordSection, e, &off));
   PetscCall(VecGetArrayRead(coordinates, &coords));
-  if (v0) {
+  if (v0 != NULL) {
     for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[off + d]);
   }
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
   *detJ = 1.;
-  if (J) {
+  if (J != NULL) {
     for (d = 0; d < dim * dim; d++) J[d] = 0.;
     for (d = 0; d < dim; d++) J[d * dim + d] = 1.;
-    if (invJ) {
+    if (invJ != NULL) {
       for (d = 0; d < dim * dim; d++) invJ[d] = 0.;
       for (d = 0; d < dim; d++) invJ[d * dim + d] = 1.;
     }
@@ -1774,7 +1774,7 @@ PetscErrorCode DMPlexGetCellCoordinates(DM dm, PetscInt cell, PetscBool *isDG, P
   *coords = NULL;
   /* Check for cellwise coordinates */
   PetscCall(DMGetCellCoordinateSection(dm, &cs));
-  if (!cs) goto cg;
+  if (cs == NULL) goto cg;
   /* Check that the cell exists in the cellwise section */
   PetscCall(PetscSectionGetChart(cs, &pStart, &pEnd));
   if (cell < pStart || cell >= pEnd) goto cg;
@@ -1783,7 +1783,7 @@ PetscErrorCode DMPlexGetCellCoordinates(DM dm, PetscInt cell, PetscBool *isDG, P
   if (!*Nc) goto cg;
   /* Check for cellwise coordinates */
   PetscCall(DMGetCellCoordinatesLocalNoncollective(dm, &coordinates));
-  if (!coordinates) goto cg;
+  if (coordinates == NULL) goto cg;
   /* Get cellwise coordinates */
   PetscCall(DMGetCellCoordinateDM(dm, &cdm));
   PetscCall(VecGetArrayRead(coordinates, array));
@@ -1849,17 +1849,17 @@ static PetscErrorCode DMPlexComputeLineGeometry_Internal(DM dm, PetscInt e, Pets
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   *detJ = 0.0;
   if (numCoords == 6) {
     const PetscInt dim = 3;
     PetscReal      R[9], J0;
 
-    if (v0) {
+    if (v0 != NULL) {
       for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
     }
     PetscCall(DMPlexComputeProjection3Dto1D(coords, R));
-    if (J) {
+    if (J != NULL) {
       J0   = 0.5 * PetscRealPart(coords[1]);
       J[0] = R[0] * J0;
       J[1] = R[1];
@@ -1871,36 +1871,36 @@ static PetscErrorCode DMPlexComputeLineGeometry_Internal(DM dm, PetscInt e, Pets
       J[7] = R[7];
       J[8] = R[8];
       DMPlex_Det3D_Internal(detJ, J);
-      if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+      if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
     }
   } else if (numCoords == 4) {
     const PetscInt dim = 2;
     PetscReal      R[4], J0;
 
-    if (v0) {
+    if (v0 != NULL) {
       for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
     }
     PetscCall(DMPlexComputeProjection2Dto1D(coords, R));
-    if (J) {
+    if (J != NULL) {
       J0   = 0.5 * PetscRealPart(coords[1]);
       J[0] = R[0] * J0;
       J[1] = R[1];
       J[2] = R[2] * J0;
       J[3] = R[3];
       DMPlex_Det2D_Internal(detJ, J);
-      if (invJ) DMPlex_Invert2D_Internal(invJ, J, *detJ);
+      if (invJ != NULL) DMPlex_Invert2D_Internal(invJ, J, *detJ);
     }
   } else if (numCoords == 2) {
     const PetscInt dim = 1;
 
-    if (v0) {
+    if (v0 != NULL) {
       for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
     }
-    if (J) {
+    if (J != NULL) {
       J[0]  = 0.5 * (PetscRealPart(coords[1]) - PetscRealPart(coords[0]));
       *detJ = J[0];
       PetscCall(PetscLogFlops(2.0));
-      if (invJ) {
+      if (invJ != NULL) {
         invJ[0] = 1.0 / J[0];
         PetscCall(PetscLogFlops(1.0));
       }
@@ -1919,17 +1919,17 @@ static PetscErrorCode DMPlexComputeTriangleGeometry_Internal(DM dm, PetscInt e, 
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   *detJ = 0.0;
   if (numCoords == 9) {
     const PetscInt dim = 3;
     PetscReal      R[9], J0[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
 
-    if (v0) {
+    if (v0 != NULL) {
       for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
     }
     PetscCall(DMPlexComputeProjection3Dto2D(numCoords, coords, R));
-    if (J) {
+    if (J != NULL) {
       const PetscInt pdim = 2;
 
       for (d = 0; d < pdim; d++) {
@@ -1945,21 +1945,21 @@ static PetscErrorCode DMPlexComputeTriangleGeometry_Internal(DM dm, PetscInt e, 
       }
       PetscCall(PetscLogFlops(18.0));
     }
-    if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+    if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
   } else if (numCoords == 6) {
     const PetscInt dim = 2;
 
-    if (v0) {
+    if (v0 != NULL) {
       for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
     }
-    if (J) {
+    if (J != NULL) {
       for (d = 0; d < dim; d++) {
         for (PetscInt f = 0; f < dim; f++) J[d * dim + f] = 0.5 * (PetscRealPart(coords[(f + 1) * dim + d]) - PetscRealPart(coords[0 * dim + d]));
       }
       PetscCall(PetscLogFlops(8.0));
       DMPlex_Det2D_Internal(detJ, J);
     }
-    if (invJ) DMPlex_Invert2D_Internal(invJ, J, *detJ);
+    if (invJ != NULL) DMPlex_Invert2D_Internal(invJ, J, *detJ);
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "The number of coordinates for this triangle is %" PetscInt_FMT " != 6 or 9", numCoords);
   PetscCall(DMPlexRestoreCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1974,7 +1974,7 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   if (!Nq) {
     PetscInt vorder[4] = {0, 1, 2, 3};
 
@@ -1987,11 +1987,11 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
       const PetscInt dim = 3;
       PetscReal      R[9], J0[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
 
-      if (v) {
+      if (v != NULL) {
         for (d = 0; d < dim; d++) v[d] = PetscRealPart(coords[d]);
       }
       PetscCall(DMPlexComputeProjection3Dto2D(numCoords, coords, R));
-      if (J) {
+      if (J != NULL) {
         const PetscInt pdim = 2;
 
         for (d = 0; d < pdim; d++) {
@@ -2008,14 +2008,14 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
         }
         PetscCall(PetscLogFlops(18.0));
       }
-      if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+      if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
     } else if (numCoords == 8) {
       const PetscInt dim = 2;
 
-      if (v) {
+      if (v != NULL) {
         for (d = 0; d < dim; d++) v[d] = PetscRealPart(coords[d]);
       }
-      if (J) {
+      if (J != NULL) {
         for (d = 0; d < dim; d++) {
           J[d * dim + 0] = 0.5 * (PetscRealPart(coords[vorder[1] * dim + d]) - PetscRealPart(coords[vorder[0] * dim + d]));
           J[d * dim + 1] = 0.5 * (PetscRealPart(coords[vorder[3] * dim + d]) - PetscRealPart(coords[vorder[0] * dim + d]));
@@ -2023,7 +2023,7 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
         PetscCall(PetscLogFlops(8.0));
         DMPlex_Det2D_Internal(detJ, J);
       }
-      if (invJ) DMPlex_Invert2D_Internal(invJ, J, *detJ);
+      if (invJ != NULL) DMPlex_Invert2D_Internal(invJ, J, *detJ);
     } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "The number of coordinates for this quadrilateral is %" PetscInt_FMT " != 8 or 12", numCoords);
   } else {
     const PetscInt Nv         = 4;
@@ -2062,7 +2062,7 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
     for (i = 0; i < Nq; i++) {
       PetscReal xi = points[dimR * i], eta = points[dimR * i + 1];
 
-      if (v) {
+      if (v != NULL) {
         PetscReal extPoint[4];
 
         extPoint[0] = 1.;
@@ -2076,7 +2076,7 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
           v[i * dim + j] = val;
         }
       }
-      if (J) {
+      if (J != NULL) {
         PetscReal extJ[8];
 
         extJ[0] = 0.;
@@ -2108,10 +2108,10 @@ static PetscErrorCode DMPlexComputeRectangleGeometry_Internal(DM dm, PetscInt e,
           iJ[5] = y / norm;
           iJ[8] = z / norm;
           DMPlex_Det3D_Internal(&detJ[i], &J[i * dim * dim]);
-          if (invJ) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
+          if (invJ != NULL) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
         } else {
           DMPlex_Det2D_Internal(&detJ[i], &J[i * dim * dim]);
-          if (invJ) DMPlex_Invert2D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
+          if (invJ != NULL) DMPlex_Invert2D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
         }
       }
     }
@@ -2130,12 +2130,12 @@ static PetscErrorCode DMPlexComputeTetrahedronGeometry_Internal(DM dm, PetscInt 
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   *detJ = 0.0;
-  if (v0) {
+  if (v0 != NULL) {
     for (d = 0; d < dim; d++) v0[d] = PetscRealPart(coords[d]);
   }
-  if (J) {
+  if (J != NULL) {
     for (d = 0; d < dim; d++) {
       /* I orient with outward face normals */
       J[d * dim + 0] = 0.5 * (PetscRealPart(coords[2 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
@@ -2145,7 +2145,7 @@ static PetscErrorCode DMPlexComputeTetrahedronGeometry_Internal(DM dm, PetscInt 
     PetscCall(PetscLogFlops(18.0));
     DMPlex_Det3D_Internal(detJ, J);
   }
-  if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+  if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
   PetscCall(DMPlexRestoreCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2160,13 +2160,13 @@ static PetscErrorCode DMPlexComputeHexahedronGeometry_Internal(DM dm, PetscInt e
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   if (!Nq) {
     *detJ = 0.0;
-    if (v) {
+    if (v != NULL) {
       for (PetscInt d = 0; d < dim; d++) v[d] = PetscRealPart(coords[d]);
     }
-    if (J) {
+    if (J != NULL) {
       for (PetscInt d = 0; d < dim; d++) {
         J[d * dim + 0] = 0.5 * (PetscRealPart(coords[3 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
         J[d * dim + 1] = 0.5 * (PetscRealPart(coords[1 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
@@ -2175,7 +2175,7 @@ static PetscErrorCode DMPlexComputeHexahedronGeometry_Internal(DM dm, PetscInt e
       PetscCall(PetscLogFlops(18.0));
       DMPlex_Det3D_Internal(detJ, J);
     }
-    if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+    if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
   } else {
     const PetscInt Nv         = 8;
     const PetscInt zToPlex[8] = {0, 3, 1, 2, 4, 5, 7, 6};
@@ -2203,7 +2203,7 @@ static PetscErrorCode DMPlexComputeHexahedronGeometry_Internal(DM dm, PetscInt e
     for (i = 0; i < Nq; i++) {
       PetscReal xi = points[dimR * i], eta = points[dimR * i + 1], theta = points[dimR * i + 2];
 
-      if (v) {
+      if (v != NULL) {
         PetscReal extPoint[8];
 
         extPoint[0] = 1.;
@@ -2221,7 +2221,7 @@ static PetscErrorCode DMPlexComputeHexahedronGeometry_Internal(DM dm, PetscInt e
           v[i * dim + j] = val;
         }
       }
-      if (J) {
+      if (J != NULL) {
         PetscReal extJ[24];
 
         extJ[0]  = 0.;
@@ -2258,7 +2258,7 @@ static PetscErrorCode DMPlexComputeHexahedronGeometry_Internal(DM dm, PetscInt e
           }
         }
         DMPlex_Det3D_Internal(&detJ[i], &J[i * dim * dim]);
-        if (invJ) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
+        if (invJ != NULL) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
       }
     }
   }
@@ -2276,14 +2276,14 @@ static PetscErrorCode DMPlexComputeTriangularPrismGeometry_Internal(DM dm, Petsc
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetCellCoordinates(dm, e, &isDG, &numCoords, &array, &coords));
-  PetscCheck(!invJ || J, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
+  PetscCheck(invJ == NULL || J != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "In order to compute invJ, J must not be NULL");
   if (!Nq) {
     /* Assume that the map to the reference is affine */
     *detJ = 0.0;
-    if (v) {
+    if (v != NULL) {
       for (PetscInt d = 0; d < dim; d++) v[d] = PetscRealPart(coords[d]);
     }
-    if (J) {
+    if (J != NULL) {
       for (PetscInt d = 0; d < dim; d++) {
         J[d * dim + 0] = 0.5 * (PetscRealPart(coords[2 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
         J[d * dim + 1] = 0.5 * (PetscRealPart(coords[1 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
@@ -2292,7 +2292,7 @@ static PetscErrorCode DMPlexComputeTriangularPrismGeometry_Internal(DM dm, Petsc
       PetscCall(PetscLogFlops(18.0));
       DMPlex_Det3D_Internal(detJ, J);
     }
-    if (invJ) DMPlex_Invert3D_Internal(invJ, J, *detJ);
+    if (invJ != NULL) DMPlex_Invert3D_Internal(invJ, J, *detJ);
   } else {
     const PetscInt dim  = 3;
     const PetscInt dimR = 3;
@@ -2351,7 +2351,7 @@ static PetscErrorCode DMPlexComputeTriangularPrismGeometry_Internal(DM dm, Petsc
     for (i = 0; i < Nq; ++i) {
       const PetscReal xi = points[dimR * i], eta = points[dimR * i + 1], zeta = points[dimR * i + 2];
 
-      if (v) {
+      if (v != NULL) {
         PetscReal extPoint[6];
 
         extPoint[0] = 1.;
@@ -2367,7 +2367,7 @@ static PetscErrorCode DMPlexComputeTriangularPrismGeometry_Internal(DM dm, Petsc
           v[i * dim + c] = val;
         }
       }
-      if (J) {
+      if (J != NULL) {
         PetscReal extJ[18];
 
         extJ[0]  = 0.;
@@ -2398,7 +2398,7 @@ static PetscErrorCode DMPlexComputeTriangularPrismGeometry_Internal(DM dm, Petsc
           }
         }
         DMPlex_Det3D_Internal(&detJ[i], &J[i * dim * dim]);
-        if (invJ) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
+        if (invJ != NULL) DMPlex_Invert3D_Internal(&invJ[i * dim * dim], &J[i * dim * dim], detJ[i]);
       }
     }
   }
@@ -2424,7 +2424,7 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_Implicit(DM dm, PetscInt cell
   if (depth == 1 && dim == 1) PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &coordDim));
   PetscCheck(coordDim <= 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported coordinate dimension %" PetscInt_FMT " > 3", coordDim);
-  if (quad) PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, &points, NULL));
+  if (quad != NULL) PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, &points, NULL));
   PetscCall(DMPlexGetCellType(dm, cell, &ct));
   switch (ct) {
   case DM_POLYTOPE_POINT:
@@ -2464,20 +2464,20 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_Implicit(DM dm, PetscInt cell
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No element geometry for cell %" PetscInt_FMT " with type %s", cell, DMPolytopeTypes[PetscMax(0, PetscMin(ct, DM_NUM_POLYTOPES))]);
   }
   if (isAffine == PETSC_TRUE && Nq) {
-    if (v) {
+    if (v != NULL) {
       for (i = 0; i < Nq; i++) CoordinatesRefToReal(coordDim, dim, xi0, v0, J0, &points[dim * i], &v[coordDim * i]);
     }
-    if (detJ) {
+    if (detJ != NULL) {
       for (i = 0; i < Nq; i++) detJ[i] = detJ0;
     }
-    if (J) {
+    if (J != NULL) {
       PetscInt k;
 
       for (i = 0, k = 0; i < Nq; i++) {
         for (PetscInt j = 0; j < coordDim * coordDim; j++, k++) J[k] = J0[j];
       }
     }
-    if (invJ) {
+    if (invJ != NULL) {
       PetscInt k;
       switch (coordDim) {
       case 0:
@@ -2541,7 +2541,7 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMPlexGetCellCoordinates(dm, point, &isDG, &numCoords, &array, &coords));
-  if (!quad) { /* use the first point of the first functional of the dual space */
+  if (quad == NULL) { /* use the first point of the first functional of the dual space */
     PetscDualSpace dsp;
 
     PetscCall(PetscFEGetDualSpace(fe, &dsp));
@@ -2555,14 +2555,14 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
   PetscCall(PetscFEGetDimension(fe, &pdim));
   PetscCall(PetscFEGetQuadrature(fe, &feQuad));
   if (feQuad == quad) {
-    PetscCall(PetscFEGetCellTabulation(fe, J ? 1 : 0, &T));
+    PetscCall(PetscFEGetCellTabulation(fe, J != NULL ? 1 : 0, &T));
     PetscCheck(numCoords == pdim * cdim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "There are %" PetscInt_FMT " coordinates for point %" PetscInt_FMT " != %" PetscInt_FMT "*%" PetscInt_FMT, numCoords, point, pdim, cdim);
   } else {
     PetscObjectState state;
 
     // Cell loops pass the same quadrature for every cell, so the tabulation is cached on the element
     PetscCall(PetscObjectStateGet((PetscObject)quad, &state));
-    if (fe->geomQuad != quad || fe->geomQuadState != state || !fe->geomT || fe->geomT->Np != Nq || fe->geomT->K < (J ? 1 : 0)) {
+    if (fe->geomQuad != quad || fe->geomQuadState != state || fe->geomT == NULL || fe->geomT->Np != Nq || fe->geomT->K < (J != NULL ? 1 : 0)) {
       PetscCall(PetscTabulationDestroy(&fe->geomT));
       PetscCall(PetscObjectReference((PetscObject)quad));
       PetscCall(PetscQuadratureDestroy(&fe->geomQuad));
@@ -2581,7 +2581,7 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
     PetscAssert(pdim == T->Nb, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nb %" PetscInt_FMT " != %" PetscInt_FMT, pdim, T->Nb);
     PetscAssert(cdim == T->Nc, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nc %" PetscInt_FMT " != %" PetscInt_FMT, cdim, T->Nc);
     PetscAssert(dim == T->cdim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "cdim %" PetscInt_FMT " != %" PetscInt_FMT, dim, T->cdim);
-    if (v) {
+    if (v != NULL) {
       PetscCall(PetscArrayzero(v, Nq * cdim));
       for (q = 0; q < Nq; ++q) {
         PetscInt i, k;
@@ -2593,7 +2593,7 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
         PetscCall(PetscLogFlops(2.0 * pdim * cdim));
       }
     }
-    if (J) {
+    if (J != NULL) {
       PetscCall(PetscArrayzero(J, Nq * cdim * cdim));
       for (q = 0; q < Nq; ++q) {
         PetscInt i, j, k, c, r;
@@ -2610,24 +2610,24 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
           for (c = dim; c < cdim; ++c)
             for (r = 0; r < cdim; ++r) J[r * cdim + c] = r == c ? 1.0 : 0.0;
         }
-        if (!detJ && !invJ) continue;
+        if (detJ == NULL && invJ == NULL) continue;
         detJt = 0.;
         switch (cdim) {
         case 3:
           DMPlex_Det3D_Internal(&detJt, &J[q * cdim * dim]);
-          if (invJ) DMPlex_Invert3D_Internal(&invJ[q * cdim * dim], &J[q * cdim * dim], detJt);
+          if (invJ != NULL) DMPlex_Invert3D_Internal(&invJ[q * cdim * dim], &J[q * cdim * dim], detJt);
           break;
         case 2:
           DMPlex_Det2D_Internal(&detJt, &J[q * cdim * dim]);
-          if (invJ) DMPlex_Invert2D_Internal(&invJ[q * cdim * dim], &J[q * cdim * dim], detJt);
+          if (invJ != NULL) DMPlex_Invert2D_Internal(&invJ[q * cdim * dim], &J[q * cdim * dim], detJt);
           break;
         case 1:
           detJt = J[q * cdim * dim];
-          if (invJ) invJ[q * cdim * dim] = 1.0 / detJt;
+          if (invJ != NULL) invJ[q * cdim * dim] = 1.0 / detJt;
         }
-        if (detJ) detJ[q] = detJt;
+        if (detJ != NULL) detJ[q] = detJt;
       }
-    } else PetscCheck(!detJ && !invJ, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Need J to compute invJ or detJ");
+    } else PetscCheck(detJ == NULL && invJ == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Need J to compute invJ or detJ");
   }
   PetscCall(DMPlexRestoreCellCoordinates(dm, point, &isDG, &numCoords, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2671,7 +2671,7 @@ PetscErrorCode DMPlexComputeCellGeometryFEM(DM dm, PetscInt cell, PetscQuadratur
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMGetCoordinateDM(dm, &cdm));
-  if (cdm) {
+  if (cdm != NULL) {
     PetscSpace   sp;
     PetscClassId id;
     PetscDS      prob;
@@ -2684,7 +2684,7 @@ PetscErrorCode DMPlexComputeCellGeometryFEM(DM dm, PetscInt cell, PetscQuadratur
       PetscCall(PetscDSGetDiscretization(prob, 0, &disc));
       PetscCall(PetscObjectGetClassId(disc, &id));
       if (id == PETSCFE_CLASSID) fe = (PetscFE)disc;
-      if (fe && quad) {
+      if (fe != NULL && quad != NULL) {
         PetscCall(PetscQuadratureGetData(quad, &qdim, NULL, NULL, NULL, NULL));
         PetscCall(PetscFEGetBasisSpace(fe, &sp));
         PetscCall(PetscSpaceGetNumVariables(sp, &spdim));
@@ -2692,7 +2692,7 @@ PetscErrorCode DMPlexComputeCellGeometryFEM(DM dm, PetscInt cell, PetscQuadratur
       }
     }
   }
-  if (!fe || (dim != cdim)) PetscCall(DMPlexComputeCellGeometryFEM_Implicit(dm, cell, quad, v, J, invJ, detJ));
+  if (fe == NULL || (dim != cdim)) PetscCall(DMPlexComputeCellGeometryFEM_Implicit(dm, cell, quad, v, J, invJ, detJ));
   else PetscCall(DMPlexComputeCellGeometryFEM_FE(dm, fe, cell, quad, v, J, invJ, detJ));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2710,12 +2710,12 @@ static PetscErrorCode DMPlexComputeGeometryFVM_0D_Internal(DM dm, PetscInt dim, 
   PetscCall(VecGetArrayRead(coordinates, &coords));
 
   /* for a point the centroid is just the coord */
-  if (centroid) {
+  if (centroid != NULL) {
     PetscCall(PetscSectionGetDof(coordSection, cell, &dof));
     PetscCall(PetscSectionGetOffset(coordSection, cell, &off));
     for (d = 0; d < dof; d++) centroid[d] = PetscRealPart(coords[off + d]);
   }
-  if (normal) {
+  if (normal != NULL) {
     const PetscInt *support, *cones;
     PetscInt        supportSize;
     PetscReal       norm, sign, supportCentroid[3];
@@ -2737,7 +2737,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_0D_Internal(DM dm, PetscInt dim, 
     norm = DMPlex_NormD_Internal(dof, normal);
     for (d = 0; d < dof; ++d) normal[d] /= (norm * sign);
   }
-  if (vol) *vol = 1.0;
+  if (vol != NULL) *vol = 1.0;
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2753,10 +2753,10 @@ static PetscErrorCode DMPlexComputeGeometryFVM_1D_Internal(DM dm, PetscInt dim, 
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   PetscCheck(coordSize == cdim * 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Edge has %" PetscInt_FMT " coordinates != %" PetscInt_FMT, coordSize, cdim * 2);
-  if (centroid) {
+  if (centroid != NULL) {
     for (d = 0; d < cdim; ++d) centroid[d] = 0.5 * PetscRealPart(coords[d] + coords[cdim + d]);
   }
-  if (normal) {
+  if (normal != NULL) {
     PetscReal norm;
 
     switch (cdim) {
@@ -2775,7 +2775,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_1D_Internal(DM dm, PetscInt dim, 
     norm = DMPlex_NormD_Internal(cdim, normal);
     for (d = 0; d < cdim; ++d) normal[d] /= norm;
   }
-  if (vol) {
+  if (vol != NULL) {
     *vol = 0.0;
     for (d = 0; d < cdim; ++d) *vol += PetscSqr(PetscRealPart(coords[d] - coords[cdim + d]));
     *vol = PetscSqrtReal(*vol);
@@ -2848,7 +2848,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
       n[1] /= norm;
       n[2] /= norm;
     }
-    if (vol) *vol = 0.5 * norm;
+    if (vol != NULL) *vol = 0.5 * norm;
     if (centroid != NULL) PetscCall(PetscArraycpy(centroid, c, cdim));
     if (normal != NULL) PetscCall(PetscArraycpy(normal, n, cdim));
   }
@@ -2886,7 +2886,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
     break;
   }
 
-  if (centroid)
+  if (centroid != NULL)
     for (d = 0; d < dim; ++d) centroid[d] = 0.0;
   PetscCall(DMPlexGetCone(dm, cell, &cone));
 
@@ -2912,7 +2912,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
       Volume_Tetrahedron_Origin_Internal(&vtmp, coordsTmp);
       if (flip == PETSC_TRUE) vtmp = -vtmp;
       vsum += vtmp;
-      if (centroid) { /* Centroid of OABC = (a+b+c)/4 */
+      if (centroid != NULL) { /* Centroid of OABC = (a+b+c)/4 */
         for (d = 0; d < dim; ++d) {
           for (p = 0; p < 3; ++p) centroid[d] += coordsTmp[p * dim + d] * vtmp;
         }
@@ -2937,7 +2937,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
       Volume_Tetrahedron_Origin_Internal(&vtmp, coordsTmp);
       if (flip == PETSC_TRUE) vtmp = -vtmp;
       vsum += vtmp;
-      if (centroid) {
+      if (centroid != NULL) {
         for (d = 0; d < dim; ++d) {
           for (p = 0; p < 3; ++p) centroid[d] += coordsTmp[p * dim + d] * vtmp;
         }
@@ -2951,7 +2951,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
       Volume_Tetrahedron_Origin_Internal(&vtmp, coordsTmp);
       if (flip == PETSC_TRUE) vtmp = -vtmp;
       vsum += vtmp;
-      if (centroid) {
+      if (centroid != NULL) {
         for (d = 0; d < dim; ++d) {
           for (p = 0; p < 3; ++p) centroid[d] += coordsTmp[p * dim + d] * vtmp;
         }
@@ -2965,10 +2965,10 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
   }
   PetscCall(DMPlexRestoreRawFaces_Internal(dm, ct, order, &numFaces, &faceTypes, &faceSizes, &faces));
   PetscCall(DMPlexRestoreCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
-  if (vol) *vol = PetscAbsReal(vsum);
-  if (normal)
+  if (vol != NULL) *vol = PetscAbsReal(vsum);
+  if (normal != NULL)
     for (d = 0; d < dim; ++d) normal[d] = 0.0;
-  if (centroid)
+  if (centroid != NULL)
     for (d = 0; d < dim; ++d) centroid[d] = centroid[d] / (vsum * 4) + origin[d];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3095,7 +3095,7 @@ PetscErrorCode DMPlexComputeGeometryFVM(DM dm, Vec *cellgeom, Vec *facegeom)
     const PetscInt  *cells;
     PetscInt         ncells, ghost = -1, d, numChildren;
 
-    if (ghostLabel) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
+    if (ghostLabel != NULL) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
     PetscCall(DMPlexGetTreeChildren(dm, f, &numChildren, NULL));
     PetscCall(DMPlexGetSupport(dm, f, &cells));
     PetscCall(DMPlexGetSupportSize(dm, f, &ncells));
@@ -3358,7 +3358,7 @@ static PetscErrorCode BuildGradientReconstruction_Internal_Tree(DM dm, PetscFV f
     PetscInt        ghost = -1;
     PetscInt        numChildren, numCells, c;
 
-    if (ghostLabel) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
+    if (ghostLabel != NULL) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
     PetscCall(DMIsBoundaryPoint(dm, f, &boundary));
     PetscCall(DMPlexGetTreeChildren(dm, f, &numChildren, NULL));
     if ((ghost >= 0) || boundary == PETSC_TRUE || numChildren) continue;
@@ -3385,7 +3385,7 @@ static PetscErrorCode BuildGradientReconstruction_Internal_Tree(DM dm, PetscFV f
     PetscInt        ghost = -1;
     PetscInt        numChildren, numCells, c;
 
-    if (ghostLabel) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
+    if (ghostLabel != NULL) PetscCall(DMLabelGetValue(ghostLabel, f, &ghost));
     PetscCall(DMIsBoundaryPoint(dm, f, &boundary));
     PetscCall(DMPlexGetTreeChildren(dm, f, &numChildren, NULL));
     if ((ghost >= 0) || boundary == PETSC_TRUE || numChildren) continue;
@@ -3415,7 +3415,7 @@ static PetscErrorCode BuildGradientReconstruction_Internal_Tree(DM dm, PetscFV f
     PetscCall(PetscSectionGetOffset(neighSec, c, &off));
 
     // do not attempt to compute a gradient reconstruction stencil in a ghost cell.  It will never be used
-    if (ghostLabel) PetscCall(DMLabelGetValue(ghostLabel, c, &ghost));
+    if (ghostLabel != NULL) PetscCall(DMLabelGetValue(ghostLabel, c, &ghost));
     if (ghost >= 0) continue;
 
     PetscCheck(numFaces >= dim, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Cell %" PetscInt_FMT " has only %" PetscInt_FMT " faces, not enough for gradient reconstruction", c, numFaces);
@@ -3484,7 +3484,7 @@ PetscErrorCode DMPlexComputeGradientFVM(DM dm, PetscFV fvm, Vec faceGeometry, Ve
   PetscCall(VecGetArray(faceGeometry, &fgeom));
   PetscCall(VecGetArray(cellGeometry, &cgeom));
   PetscCall(DMPlexGetTree(dm, &parentSection, NULL, NULL, NULL, NULL));
-  if (!parentSection) {
+  if (parentSection == NULL) {
     PetscCall(BuildGradientReconstruction_Internal(dm, fvm, dmFace, fgeom, dmCell, cgeom));
   } else {
     PetscCall(BuildGradientReconstruction_Internal_Tree(dm, fvm, dmFace, fgeom, dmCell, cgeom));
@@ -3526,7 +3526,7 @@ PetscErrorCode DMPlexGetDataFVM(DM dm, PetscFV fv, Vec *cellgeom, Vec *facegeom,
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dm, "DMPlex_cellgeom_fvm", &cellgeomobj));
-  if (!cellgeomobj) {
+  if (cellgeomobj == NULL) {
     Vec cellgeomInt, facegeomInt;
 
     PetscCall(DMPlexComputeGeometryFVM(dm, &cellgeomInt, &facegeomInt));
@@ -3537,9 +3537,9 @@ PetscErrorCode DMPlexGetDataFVM(DM dm, PetscFV fv, Vec *cellgeom, Vec *facegeom,
     PetscCall(PetscObjectQuery((PetscObject)dm, "DMPlex_cellgeom_fvm", &cellgeomobj));
   }
   PetscCall(PetscObjectQuery((PetscObject)dm, "DMPlex_facegeom_fvm", &facegeomobj));
-  if (cellgeom) *cellgeom = (Vec)cellgeomobj;
-  if (facegeom) *facegeom = (Vec)facegeomobj;
-  if (gradDM) {
+  if (cellgeom != NULL) *cellgeom = (Vec)cellgeomobj;
+  if (facegeom != NULL) *facegeom = (Vec)facegeomobj;
+  if (gradDM != NULL) {
     PetscObject gradobj;
     PetscBool   computeGradients;
 
@@ -3549,7 +3549,7 @@ PetscErrorCode DMPlexGetDataFVM(DM dm, PetscFV fv, Vec *cellgeom, Vec *facegeom,
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectQuery((PetscObject)dm, "DMPlex_dmgrad_fvm", &gradobj));
-    if (!gradobj) {
+    if (gradobj == NULL) {
       DM dmGradInt;
 
       PetscCall(DMPlexComputeGradientFVM(dm, fv, (Vec)facegeomobj, (Vec)cellgeomobj, &dmGradInt));
@@ -3848,7 +3848,7 @@ PetscErrorCode DMPlexCoordinatesToReference_FE(DM dm, PetscFE fe, PetscInt cell,
       }
       error = DMPlex_NormD_Internal(Nc, resNeg);
       if (error < tolerance * normPoint) {
-        if (tol) *tol = error / normPoint;
+        if (tol != NULL) *tol = error / normPoint;
         break;
       }
       PetscCall(DMPlexCoordinatesToReference_NewtonUpdate(Nc, dimR, J, invJ, work, resNeg, guess));
@@ -3940,7 +3940,7 @@ PetscErrorCode DMPlexCoordinatesToReference(DM dm, PetscInt cell, PetscInt numPo
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
   PetscCall(DMPlexGetVTKCellHeight(dm, &cellHeight));
-  if (coordDM) {
+  if (coordDM != NULL) {
     PetscInt coordFields;
 
     PetscCall(DMGetNumFields(coordDM, &coordFields));
@@ -3957,7 +3957,7 @@ PetscErrorCode DMPlexCoordinatesToReference(DM dm, PetscInt cell, PetscInt numPo
   PetscCall(DMPlexGetPointHeight(dm, cell, &height));
   PetscCheck(height == cellHeight, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " not in a cell, height = %" PetscInt_FMT, cell, height);
   PetscCheck(DMPolytopeTypeIsHybrid(ct) == PETSC_FALSE && ct != DM_POLYTOPE_FV_GHOST, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " is unsupported cell type %s", cell, DMPolytopeTypes[ct]);
-  if (!fe) { /* implicit discretization: affine or multilinear */
+  if (fe == NULL) { /* implicit discretization: affine or multilinear */
     PetscInt  coneSize;
     PetscBool isSimplex, isTensor;
 
@@ -4023,7 +4023,7 @@ PetscErrorCode DMPlexReferenceToCoordinates(DM dm, PetscInt cell, PetscInt numPo
   PetscCall(DMGetCoordinatesLocal(dm, &coords));
   PetscCall(DMGetCoordinateDM(dm, &coordDM));
   PetscCall(DMPlexGetVTKCellHeight(dm, &cellHeight));
-  if (coordDM) {
+  if (coordDM != NULL) {
     PetscInt coordFields;
 
     PetscCall(DMGetNumFields(coordDM, &coordFields));
@@ -4040,7 +4040,7 @@ PetscErrorCode DMPlexReferenceToCoordinates(DM dm, PetscInt cell, PetscInt numPo
   PetscCall(DMPlexGetPointHeight(dm, cell, &height));
   PetscCheck(height == cellHeight, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " not in a cell, height = %" PetscInt_FMT, cell, height);
   PetscCheck(DMPolytopeTypeIsHybrid(ct) == PETSC_FALSE && ct != DM_POLYTOPE_FV_GHOST, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " is unsupported cell type %s", cell, DMPolytopeTypes[ct]);
-  if (!fe) { /* implicit discretization: affine or multilinear */
+  if (fe == NULL) { /* implicit discretization: affine or multilinear */
     PetscInt  coneSize;
     PetscBool isSimplex, isTensor;
 
@@ -4253,7 +4253,7 @@ PetscErrorCode DMPlexRemapGeometry(DM dm, PetscReal time, void (*func)(PetscInt 
   Vec          lCoords, tmpCoords;
 
   PetscFunctionBegin;
-  if (!func) PetscCall(DMPlexGetCoordinateMap(dm, &func));
+  if (func == NULL) PetscCall(DMPlexGetCoordinateMap(dm, &func));
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetCoordinatesLocal(dm, &lCoords));
   PetscCall(DMGetDS(cdm, &cds));
@@ -4322,7 +4322,7 @@ PetscErrorCode DMPlexShearGeometry(DM dm, DMDirection direction, PetscReal multi
   PetscCall(DMGetCoordinateDim(dm, &dE));
   PetscCall(PetscMalloc1(dE + 1, &moduli));
   moduli[0] = dir;
-  for (d = 0, e = 0; d < dE; ++d) moduli[d + 1] = d == dir ? 0.0 : (multipliers ? multipliers[e++] : 1.0);
+  for (d = 0, e = 0; d < dE; ++d) moduli[d + 1] = d == dir ? 0.0 : (multipliers != NULL ? multipliers[e++] : 1.0);
   PetscCall(DMGetDS(cdm, &cds));
   PetscCall(PetscDSSetConstants(cds, dE + 1, moduli));
   PetscCall(DMPlexRemapGeometry(dm, 0.0, coordMap_shear));

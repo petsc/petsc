@@ -452,14 +452,14 @@ static PetscErrorCode MatDiagonalScale_Elemental(Mat X, Vec L, Vec R)
   const PetscElemScalar *d;
 
   PetscFunctionBegin;
-  if (R) {
+  if (R != nullptr) {
     PetscCall(VecGetArrayRead(R, (const PetscScalar **)&d));
     El::DistMatrix<PetscElemScalar, El::VC, El::STAR> de;
     de.LockedAttach(X->cmap->N, 1, *x->grid, 0, 0, d, X->cmap->n);
     El::DiagonalScale(El::RIGHT, El::NORMAL, de, *x->emat);
     PetscCall(VecRestoreArrayRead(R, (const PetscScalar **)&d));
   }
-  if (L) {
+  if (L != nullptr) {
     PetscCall(VecGetArrayRead(L, (const PetscScalar **)&d));
     El::DistMatrix<PetscElemScalar, El::VC, El::STAR> de;
     de.LockedAttach(X->rmap->N, 1, *x->grid, 0, 0, d, X->rmap->n);
@@ -803,7 +803,7 @@ static PetscErrorCode MatGetOwnershipIS_Elemental(Mat A, IS *rows, IS *cols)
   PetscInt       i, m, shift, stride, *idx;
 
   PetscFunctionBegin;
-  if (rows) {
+  if (rows != nullptr) {
     m      = a->emat->LocalHeight();
     shift  = a->emat->ColShift();
     stride = a->emat->ColStride();
@@ -815,7 +815,7 @@ static PetscErrorCode MatGetOwnershipIS_Elemental(Mat A, IS *rows, IS *cols)
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, m, idx, PETSC_OWN_POINTER, rows));
   }
-  if (cols) {
+  if (cols != nullptr) {
     m      = a->emat->LocalWidth();
     shift  = a->emat->RowShift();
     stride = a->emat->RowStride();

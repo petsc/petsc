@@ -83,7 +83,7 @@ PetscErrorCode MatFDColoringApply_BAIJ(Mat J, MatFDColoring coloring, Vec x1, vo
   }
 
   /* (3) Loop over each color */
-  if (!coloring->w3) {
+  if (coloring->w3 == NULL) {
     PetscCall(VecDuplicate(x1, &coloring->w3));
     /* Vec is used intensively in particular piece of scalar CPU code; won't benefit from bouncing back and forth to the GPU */
     PetscCall(VecBindToCPU(coloring->w3, PETSC_TRUE));
@@ -91,7 +91,7 @@ PetscErrorCode MatFDColoringApply_BAIJ(Mat J, MatFDColoring coloring, Vec x1, vo
   w3 = coloring->w3;
 
   PetscCall(VecGetOwnershipRange(x1, &cstart, &cend)); /* used by ghosted vscale */
-  if (vscale) PetscCall(VecGetArray(vscale, &vscale_array));
+  if (vscale != NULL) PetscCall(VecGetArray(vscale, &vscale_array));
   nz = 0;
   for (k = 0; k < ncolors; k++) {
     coloring->currentcolor = k;
@@ -171,7 +171,7 @@ PetscErrorCode MatFDColoringApply_BAIJ(Mat J, MatFDColoring coloring, Vec x1, vo
   }
   PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
-  if (vscale) PetscCall(VecRestoreArray(vscale, &vscale_array));
+  if (vscale != NULL) PetscCall(VecRestoreArray(vscale, &vscale_array));
 
   coloring->currentcolor = -1;
   PetscCall(VecBindToCPU(x1, PETSC_FALSE));
@@ -237,11 +237,11 @@ PetscErrorCode MatFDColoringApply_AIJ(Mat J, MatFDColoring coloring, Vec x1, voi
   }
 
   /* (3) Loop over each color */
-  if (!coloring->w3) PetscCall(VecDuplicate(x1, &coloring->w3));
+  if (coloring->w3 == NULL) PetscCall(VecDuplicate(x1, &coloring->w3));
   w3 = coloring->w3;
 
   PetscCall(VecGetOwnershipRange(x1, &cstart, &cend)); /* used by ghosted vscale */
-  if (vscale) PetscCall(VecGetArray(vscale, &vscale_array));
+  if (vscale != NULL) PetscCall(VecGetArray(vscale, &vscale_array));
   nz = 0;
 
   if (coloring->bcols > 1) { /* use blocked insertion of Jentry */
@@ -394,7 +394,7 @@ PetscErrorCode MatFDColoringApply_AIJ(Mat J, MatFDColoring coloring, Vec x1, voi
 
   PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
-  if (vscale) PetscCall(VecRestoreArray(vscale, &vscale_array));
+  if (vscale != NULL) PetscCall(VecRestoreArray(vscale, &vscale_array));
   coloring->currentcolor = -1;
   if (alreadyboundtocpu == PETSC_FALSE) PetscCall(VecBindToCPU(x1, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -422,7 +422,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
 
   PetscFunctionBegin;
   if (ctype == IS_COLORING_LOCAL) {
-    PetscCheck(map, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_INCOMP, "When using ghosted differencing matrix must have local to global mapping provided with MatSetLocalToGlobalMapping");
+    PetscCheck(map != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_INCOMP, "When using ghosted differencing matrix must have local to global mapping provided with MatSetLocalToGlobalMapping");
     PetscCall(ISLocalToGlobalMappingGetIndices(map, &ltog));
   }
 
@@ -439,7 +439,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     spB   = (Mat_SeqBAIJ *)B->data;
     B_val = spB->a;
     nz    = spA->nz + spB->nz; /* total nonzero entries of mat */
-    if (!baij->colmap) PetscCall(MatCreateColmap_MPIBAIJ_Private(mat));
+    if (baij->colmap == NULL) PetscCall(MatCreateColmap_MPIBAIJ_Private(mat));
     colmap = baij->colmap;
     PetscCall(MatGetColumnIJ_SeqBAIJ_Color(A, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &A_ci, &A_cj, &spidxA, NULL));
     PetscCall(MatGetColumnIJ_SeqBAIJ_Color(B, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &B_ci, &B_cj, &spidxB, NULL));
@@ -464,7 +464,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     spB   = (Mat_SeqSELL *)B->data;
     B_val = spB->val;
     nz    = spA->nz + spB->nz; /* total nonzero entries of mat */
-    if (!sell->colmap) {
+    if (sell->colmap == NULL) {
       /* Allow access to data structures of local part of matrix
        - creates aij->colmap which maps global column number to local number in part B */
       PetscCall(MatCreateColmap_MPISELL_Private(mat));
@@ -489,7 +489,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     spB   = (Mat_SeqAIJ *)B->data;
     B_val = spB->a;
     nz    = spA->nz + spB->nz; /* total nonzero entries of mat */
-    if (!aij->colmap) {
+    if (aij->colmap == NULL) {
       /* Allow access to data structures of local part of matrix
        - creates aij->colmap which maps global column number to local number in part B */
       PetscCall(MatCreateColmap_MPIAIJ_Private(mat));

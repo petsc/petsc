@@ -57,7 +57,7 @@ static PetscErrorCode PCSetUp_LU(PC pc)
 
     PetscCall(MatGetFactorType(pc->pmat, &ftype));
     if (ftype == MAT_FACTOR_NONE) {
-      if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+      if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
       PetscCall(ISDestroy(&dir->col));
       /* This should only get the ordering if needed, but since MatGetFactor() is not called we can't know if it is needed */
       PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
@@ -103,7 +103,7 @@ static PetscErrorCode PCSetUp_LU(PC pc)
         if (canuseordering == PETSC_TRUE) {
           PetscBool external;
 
-          if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+          if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
           PetscCall(ISDestroy(&dir->col));
           PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
           PetscCall(PetscStrcmp(((PC_Factor *)dir)->ordering, MATORDERINGEXTERNAL, &external));
@@ -132,7 +132,7 @@ static PetscErrorCode PCSetUp_LU(PC pc)
   }
 
   PetscCall(PCFactorGetMatSolverType(pc, &stype));
-  if (!stype) {
+  if (stype == NULL) {
     MatSolverType solverpackage;
     PetscCall(MatFactorGetSolverType(((PC_Factor *)dir)->fact, &solverpackage));
     PetscCall(PCFactorSetMatSolverType(pc, solverpackage));
@@ -146,8 +146,8 @@ static PetscErrorCode PCReset_LU(PC pc)
 
   PetscFunctionBegin;
   dir->hdr.symbolicvalid = PETSC_FALSE;
-  if (dir->hdr.inplace == PETSC_FALSE && ((PC_Factor *)dir)->fact) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
-  if (dir->row && dir->col && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
+  if (dir->hdr.inplace == PETSC_FALSE && ((PC_Factor *)dir)->fact != NULL) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
+  if (dir->row != NULL && dir->col != NULL && dir->row != dir->col) PetscCall(ISDestroy(&dir->row));
   PetscCall(ISDestroy(&dir->col));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

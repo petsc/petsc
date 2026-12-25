@@ -1055,7 +1055,7 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, NULL));
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   PetscCall(DMGetLabel(dm, "fault", &fault));
-  if (!fault) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fault == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelView(fault, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(PetscFECreateByCell(PETSC_COMM_SELF, dim, dim, ct, "displacement_", PETSC_DETERMINE, &fe));
@@ -1121,7 +1121,7 @@ static PetscErrorCode CreateMaterialLabel(DM dm)
     PetscInt        n;
 
     PetscCall(DMLabelGetStratumIS(fault, s > 1 ? 100 + dim : -(100 + dim), &pointIS));
-    if (!pointIS) continue;
+    if (pointIS == NULL) continue;
     PetscCall(ISGetLocalSize(pointIS, &n));
     PetscCall(ISGetIndices(pointIS, &points));
     for (PetscInt i = 0; i < n; ++i) {
@@ -1133,7 +1133,7 @@ static PetscErrorCode CreateMaterialLabel(DM dm)
   // This simple algorithm will work for now (note that cohesive cells get added into this label)
   // A process can hold only vertices of the fault, so all processes use a face from the lowest process that has one
   PetscCall(DMLabelGetStratumIS(fault, dim - 1, &faceIS));
-  if (faceIS) PetscCall(ISGetLocalSize(faceIS, &Nf));
+  if (faceIS != NULL) PetscCall(ISGetLocalSize(faceIS, &Nf));
   root = Nf ? rank : size;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &root, 1, MPI_INT, MPI_MIN, PetscObjectComm((PetscObject)dm)));
   PetscCheck(root < size, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Fault label must contain at least one face");

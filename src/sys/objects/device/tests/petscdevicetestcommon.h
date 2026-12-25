@@ -24,7 +24,7 @@ static inline PetscErrorCode AssertDeviceExists(PetscDevice device)
 static inline PetscErrorCode AssertDeviceDoesNotExist(PetscDevice device)
 {
   PetscFunctionBegin;
-  PetscCheck(!device, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDevice was not destroyed for type %s", PetscDeviceTypes[device->type]);
+  PetscCheck(device == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDevice was not destroyed for type %s", PetscDeviceTypes[device->type]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -38,7 +38,7 @@ static inline PetscErrorCode AssertDeviceContextExists(PetscDeviceContext dctx)
 static inline PetscErrorCode AssertDeviceContextDoesNotExist(PetscDeviceContext dctx)
 {
   PetscFunctionBegin;
-  PetscCheck(!dctx, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContext was not destroyed");
+  PetscCheck(dctx == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContext was not destroyed");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

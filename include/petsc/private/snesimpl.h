@@ -271,9 +271,9 @@ static inline PetscErrorCode SNESLogConvergenceHistory(SNES snes, PetscReal res,
 {
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
-  if (snes->conv_hist && snes->conv_hist_max > snes->conv_hist_len) {
-    if (snes->conv_hist) snes->conv_hist[snes->conv_hist_len] = res;
-    if (snes->conv_hist_its) snes->conv_hist_its[snes->conv_hist_len] = its;
+  if (snes->conv_hist != NULL && snes->conv_hist_max > snes->conv_hist_len) {
+    if (snes->conv_hist != NULL) snes->conv_hist[snes->conv_hist_len] = res;
+    if (snes->conv_hist_its != NULL) snes->conv_hist_its[snes->conv_hist_len] = its;
     snes->conv_hist_len++;
   }
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));

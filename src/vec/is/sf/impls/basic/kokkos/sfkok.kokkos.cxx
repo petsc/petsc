@@ -265,7 +265,7 @@ static KOKKOS_INLINE_FUNCTION PetscInt MapTidToIndex(const PetscInt *opt, PetscI
 template <typename Type, PetscInt BS, PetscInt EQ>
 static PetscErrorCode Pack(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, const void *data_, void *buf_)
 {
-  const PetscInt      *iopt = opt ? opt->array : NULL;
+  const PetscInt      *iopt = opt != nullptr ? opt->array : NULL;
   const PetscInt       M = EQ ? 1 : link->bs / BS, MBS = M * BS; /* If EQ, then MBS will be a compile-time const */
   const Type          *data = static_cast<const Type *>(data_);
   Type                *buf  = static_cast<Type *>(buf_);
@@ -277,7 +277,7 @@ static PetscErrorCode Pack(PetscSFLink link, PetscInt count, PetscInt start, Pet
       /* iopt != NULL ==> idx == NULL, i.e., the indices have patterns but not contiguous;
        iopt == NULL && idx == NULL ==> the indices are contiguous;
      */
-      PetscInt t = (iopt ? MapTidToIndex(iopt, tid) : (idx ? idx[tid] : start + tid)) * MBS;
+      PetscInt t = (iopt != nullptr ? MapTidToIndex(iopt, tid) : (idx != nullptr ? idx[tid] : start + tid)) * MBS;
       PetscInt s = tid * MBS;
       for (int i = 0; i < MBS; i++) buf[s + i] = data[t + i];
     });
@@ -288,7 +288,7 @@ template <typename Type, class Op, PetscInt BS, PetscInt EQ>
 static PetscErrorCode UnpackAndOp(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, void *data_, const void *buf_)
 {
   Op                   op;
-  const PetscInt      *iopt = opt ? opt->array : NULL;
+  const PetscInt      *iopt = opt != nullptr ? opt->array : NULL;
   const PetscInt       M = EQ ? 1 : link->bs / BS, MBS = M * BS;
   Type                *data = static_cast<Type *>(data_);
   const Type          *buf  = static_cast<const Type *>(buf_);
@@ -297,7 +297,7 @@ static PetscErrorCode UnpackAndOp(PetscSFLink link, PetscInt count, PetscInt sta
   PetscFunctionBegin;
   Kokkos::parallel_for(
     Kokkos::RangePolicy<DeviceExecutionSpace>(exec, 0, count), KOKKOS_LAMBDA(PetscInt tid) {
-      PetscInt t = (iopt ? MapTidToIndex(iopt, tid) : (idx ? idx[tid] : start + tid)) * MBS;
+      PetscInt t = (iopt != nullptr ? MapTidToIndex(iopt, tid) : (idx != nullptr ? idx[tid] : start + tid)) * MBS;
       PetscInt s = tid * MBS;
       for (int i = 0; i < MBS; i++) op(data[t + i], buf[s + i]);
     });
@@ -308,7 +308,7 @@ template <typename Type, class Op, PetscInt BS, PetscInt EQ>
 static PetscErrorCode FetchAndOp(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, void *data, void *buf)
 {
   Op                   op;
-  const PetscInt      *ropt = opt ? opt->array : NULL;
+  const PetscInt      *ropt = opt != nullptr ? opt->array : NULL;
   const PetscInt       M = EQ ? 1 : link->bs / BS, MBS = M * BS;
   Type                *rootdata = static_cast<Type *>(data), *leafbuf = static_cast<Type *>(buf);
   DeviceExecutionSpace exec = PetscGetKokkosExecutionSpace();
@@ -316,7 +316,7 @@ static PetscErrorCode FetchAndOp(PetscSFLink link, PetscInt count, PetscInt star
   PetscFunctionBegin;
   Kokkos::parallel_for(
     Kokkos::RangePolicy<DeviceExecutionSpace>(exec, 0, count), KOKKOS_LAMBDA(PetscInt tid) {
-      PetscInt r = (ropt ? MapTidToIndex(ropt, tid) : (idx ? idx[tid] : start + tid)) * MBS;
+      PetscInt r = (ropt != nullptr ? MapTidToIndex(ropt, tid) : (idx != nullptr ? idx[tid] : start + tid)) * MBS;
       PetscInt l = tid * MBS;
       for (int i = 0; i < MBS; i++) leafbuf[l + i] = op(rootdata[r + i], leafbuf[l + i]);
     });
@@ -334,26 +334,26 @@ static PetscErrorCode ScatterAndOp(PetscSFLink link, PetscInt count, PetscInt sr
 
   PetscFunctionBegin;
   /* The 3D shape of source subdomain may be different than that of the destination, which makes it difficult to use CUDA 3D grid and block */
-  if (srcOpt) {
+  if (srcOpt != nullptr) {
     srcx     = srcOpt->dx[0];
     srcy     = srcOpt->dy[0];
     srcX     = srcOpt->X[0];
     srcY     = srcOpt->Y[0];
     srcStart = srcOpt->start[0];
     srcIdx   = NULL;
-  } else if (!srcIdx) {
+  } else if (srcIdx == nullptr) {
     srcx = srcX = count;
     srcy = srcY = 1;
   }
 
-  if (dstOpt) {
+  if (dstOpt != nullptr) {
     dstx     = dstOpt->dx[0];
     dsty     = dstOpt->dy[0];
     dstX     = dstOpt->X[0];
     dstY     = dstOpt->Y[0];
     dstStart = dstOpt->start[0];
     dstIdx   = NULL;
-  } else if (!dstIdx) {
+  } else if (dstIdx == nullptr) {
     dstx = dstX = count;
     dsty = dstY = 1;
   }
@@ -362,7 +362,7 @@ static PetscErrorCode ScatterAndOp(PetscSFLink link, PetscInt count, PetscInt sr
     Kokkos::RangePolicy<DeviceExecutionSpace>(exec, 0, count), KOKKOS_LAMBDA(PetscInt tid) {
       PetscInt i, j, k, s, t;
       Op       op;
-      if (!srcIdx) { /* src is in 3D */
+      if (srcIdx == nullptr) { /* src is in 3D */
         k = tid / (srcx * srcy);
         j = (tid - k * srcx * srcy) / srcx;
         i = tid - k * srcx * srcy - j * srcx;
@@ -371,7 +371,7 @@ static PetscErrorCode ScatterAndOp(PetscSFLink link, PetscInt count, PetscInt sr
         s = srcIdx[tid];
       }
 
-      if (!dstIdx) { /* 3D */
+      if (dstIdx == nullptr) { /* 3D */
         k = tid / (dstx * dsty);
         j = (tid - k * dstx * dsty) / dstx;
         i = tid - k * dstx * dsty - j * dstx;
@@ -398,7 +398,7 @@ static PetscErrorCode ScatterAndInsert(PetscSFLink link, PetscInt count, PetscIn
   PetscFunctionBegin;
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
   /*src and dst are contiguous */
-  if ((!srcOpt && !srcIdx) && (!dstOpt && !dstIdx) && src != dst) {
+  if ((srcOpt == nullptr && srcIdx == nullptr) && (dstOpt == nullptr && dstIdx == nullptr) && src != dst) {
     size_t              sz = count * link->unitbytes;
     deviceBuffer_t      dbuf(reinterpret_cast<char *>(dst + dstStart * link->bs), sz);
     deviceConstBuffer_t sbuf(reinterpret_cast<const char *>(src + srcStart * link->bs), sz);
@@ -414,8 +414,8 @@ static PetscErrorCode FetchAndOpLocal(PetscSFLink link, PetscInt count, PetscInt
 {
   Op                   op;
   const PetscInt       M = (EQ) ? 1 : link->bs / BS, MBS = M * BS;
-  const PetscInt      *ropt     = rootopt ? rootopt->array : NULL;
-  const PetscInt      *lopt     = leafopt ? leafopt->array : NULL;
+  const PetscInt      *ropt     = rootopt != nullptr ? rootopt->array : NULL;
+  const PetscInt      *lopt     = leafopt != nullptr ? leafopt->array : NULL;
   Type                *rootdata = static_cast<Type *>(rootdata_), *leafupdate = static_cast<Type *>(leafupdate_);
   const Type          *leafdata = static_cast<const Type *>(leafdata_);
   DeviceExecutionSpace exec     = PetscGetKokkosExecutionSpace();
@@ -423,8 +423,8 @@ static PetscErrorCode FetchAndOpLocal(PetscSFLink link, PetscInt count, PetscInt
   PetscFunctionBegin;
   Kokkos::parallel_for(
     Kokkos::RangePolicy<DeviceExecutionSpace>(exec, 0, count), KOKKOS_LAMBDA(PetscInt tid) {
-      PetscInt r = (ropt ? MapTidToIndex(ropt, tid) : (rootidx ? rootidx[tid] : rootstart + tid)) * MBS;
-      PetscInt l = (lopt ? MapTidToIndex(lopt, tid) : (leafidx ? leafidx[tid] : leafstart + tid)) * MBS;
+      PetscInt r = (ropt != nullptr ? MapTidToIndex(ropt, tid) : (rootidx != nullptr ? rootidx[tid] : rootstart + tid)) * MBS;
+      PetscInt l = (lopt != nullptr ? MapTidToIndex(lopt, tid) : (leafidx != nullptr ? leafidx[tid] : leafstart + tid)) * MBS;
       for (int i = 0; i < MBS; i++) leafupdate[l + i] = op(rootdata[r + i], leafdata[l + i]);
     });
   PetscFunctionReturn(PETSC_SUCCESS);

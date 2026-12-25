@@ -46,7 +46,7 @@ static PetscErrorCode TestCopies(Mat A, PetscDeviceType type, PetscDeviceContext
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatSeqAIJCopySubArray_C", &copy));
-  PetscCheck(copy, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing device subarray copy implementation");
+  PetscCheck(copy != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing device subarray copy implementation");
   PetscCall(PetscDeviceContextGetStreamType(dctx, &streamtype));
   PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_HOST, 4, PETSC_DECIDE, &host));
   PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_DEVICE, 4, sizeof(PetscScalar), &device));
@@ -609,7 +609,7 @@ static PetscErrorCode TestDense(MPI_Comm comm, PetscDeviceType type, PetscDevice
   PetscCall(VecSet(x, 1));
   PetscCall(VecSet(y, 0));
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatMultHermitianTransposeColumnRange_C", &mult));
-  PetscCheck(mult, comm, PETSC_ERR_PLIB, "Missing dense column-range multiply implementation");
+  PetscCheck(mult != NULL, comm, PETSC_ERR_PLIB, "Missing dense column-range multiply implementation");
   PetscCall((*mult)(A, x, y, 1, 3));
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(WriteVector(y, type, dctx, input));

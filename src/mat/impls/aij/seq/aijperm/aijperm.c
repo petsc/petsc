@@ -96,7 +96,7 @@ static PetscErrorCode MatDestroy_SeqAIJPERM(Mat A)
   Mat_SeqAIJPERM *aijperm = (Mat_SeqAIJPERM *)A->spptr;
 
   PetscFunctionBegin;
-  if (aijperm) {
+  if (aijperm != NULL) {
     /* If MatHeaderMerge() was used then this SeqAIJPERM matrix will not have a spprt. */
     PetscCall(PetscFree(aijperm->xgroup));
     PetscCall(PetscFree(aijperm->nzgroup));

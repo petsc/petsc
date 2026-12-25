@@ -155,7 +155,7 @@ static PetscErrorCode TaoPDIPMSetUpBounds(Tao tao)
 
   PetscFunctionBegin;
   /* Creates upper and lower bounds vectors on x, if not created already */
-  PetscCheck((tao->XL && tao->XU) || tao->ops->computebounds, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TAOPDIPM requires lower and upper variable bounds; set them with TaoSetVariableBounds() or TaoSetVariableBoundsRoutine()");
+  PetscCheck((tao->XL != NULL && tao->XU != NULL) || tao->ops->computebounds != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "TAOPDIPM requires lower and upper variable bounds; set them with TaoSetVariableBounds() or TaoSetVariableBoundsRoutine()");
   PetscCall(TaoComputeVariableBounds(tao));
 
   PetscCall(VecGetLocalSize(tao->XL, &n));
@@ -234,7 +234,7 @@ static PetscErrorCode TaoPDIPMInitializeSolution(Tao tao)
   PetscCall(VecRestoreArrayRead(tao->solution, &xarr));
 
   /* Initialize X.lambdae = 0.0 */
-  if (pdipm->lambdae) PetscCall(VecSet(pdipm->lambdae, 0.0));
+  if (pdipm->lambdae != NULL) PetscCall(VecSet(pdipm->lambdae, 0.0));
 
   /* Initialize X.lambdai = push_init_lambdai, X.z = push_init_slack */
   if (pdipm->Nci) {
@@ -564,7 +564,7 @@ static PetscErrorCode TaoSNESFunction_PDIPM_residual(SNES snes, Vec X, Vec F, Pe
   PetscCall(VecResetArray(L1));
 
   /* compute res[1] = norm2(F_z), cnorm[1] = norm2(F_ci) */
-  if (pdipm->z) {
+  if (pdipm->z != NULL) {
     if (pdipm->solve_symmetric_kkt == PETSC_TRUE) {
       PetscCall(VecPlaceArray(pdipm->z, Farr + pdipm->off_z));
       if (pdipm->Nci) {
@@ -760,7 +760,7 @@ static PetscErrorCode SNESLineSearch_PDIPM(SNESLineSearch linesearch, PetscCtx c
   PetscCall(VecRestoreArrayRead(Y, &dXarr));
 
   /* Update mu = mu_update_factor * dot(z,lambdai)/pdipm->nci at updated X */
-  if (pdipm->z) PetscCall(VecDot(pdipm->z, pdipm->lambdai, &dot));
+  if (pdipm->z != NULL) PetscCall(VecDot(pdipm->z, pdipm->lambdai, &dot));
   else dot = 0.0;
 
   /* if (PetscAbsReal(pdipm->gradL) < 0.9*pdipm->mu)  */
@@ -785,7 +785,7 @@ static PetscErrorCode TaoSolve_PDIPM(Tao tao)
   Vec            dummy;
 
   PetscFunctionBegin;
-  PetscCheck(tao->constraints_equality || tao->constraints_inequality, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_NULL, "Equality and inequality constraints are not set. Either set them or switch to a different algorithm");
+  PetscCheck(tao->constraints_equality != NULL || tao->constraints_inequality != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_NULL, "Equality and inequality constraints are not set. Either set them or switch to a different algorithm");
 
   /* Initialize all variables */
   PetscCall(TaoPDIPMInitializeSolution(tao));
@@ -856,7 +856,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   /* (1) Setup Bounds and create Tao vectors */
   PetscCall(TaoPDIPMSetUpBounds(tao));
 
-  if (!tao->gradient) {
+  if (tao->gradient == NULL) {
     PetscCall(VecDuplicate(tao->solution, &tao->gradient));
     PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
   }
@@ -867,7 +867,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   PetscCall(VecGetLocalSize(tao->solution, &pdipm->nx));
 
   /* Size of equality constraints and vectors */
-  if (tao->constraints_equality) {
+  if (tao->constraints_equality != NULL) {
     PetscCall(VecGetSize(tao->constraints_equality, &pdipm->Ng));
     PetscCall(VecGetLocalSize(tao->constraints_equality, &pdipm->ng));
   } else {
@@ -878,7 +878,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   pdipm->Nce = pdipm->Ng + pdipm->Nxfixed;
 
   /* Size of inequality constraints and vectors */
-  if (tao->constraints_inequality) {
+  if (tao->constraints_inequality != NULL) {
     PetscCall(VecGetSize(tao->constraints_inequality, &pdipm->Nh));
     PetscCall(VecGetLocalSize(tao->constraints_inequality, &pdipm->nh));
   } else {

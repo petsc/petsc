@@ -20,7 +20,7 @@ PetscErrorCode DMPlexSetMigrationSF(DM dm, PetscSF migrationSF)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  if (migrationSF) PetscValidHeaderSpecific(migrationSF, PETSCSF_CLASSID, 2);
+  if (migrationSF != NULL) PetscValidHeaderSpecific(migrationSF, PETSCSF_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)migrationSF));
   PetscCall(PetscSFDestroy(&dm->sfMigration));
   dm->sfMigration = migrationSF;
@@ -78,11 +78,11 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-  if (!sfMigration) {
+  if (sfMigration == NULL) {
     /* If sfMigration is missing, sfNatural cannot be computed and is set to NULL */
     *sfNatural = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (!section) {
+  } else if (section == NULL) {
     /* If the sequential section is not provided (NULL), it is reconstructed from the parallel section */
     PetscSF      sfMigrationInv;
     PetscSection localSection;
@@ -123,7 +123,7 @@ PetscErrorCode DMPlexCreateGlobalToNaturalSF(DM dm, PetscSection section, PetscS
     }
     PetscCall(PetscMalloc3(ssize, &spoints, Nl, &sortleaves, Nl, &indices));
     for (p = 0; p < Nl; ++p) {
-      sortleaves[p] = leaves ? leaves[p] : p;
+      sortleaves[p] = leaves != NULL ? leaves[p] : p;
       indices[p]    = p;
     }
     PetscCall(PetscSortIntWithArray(Nl, sortleaves, indices));
@@ -200,7 +200,7 @@ PetscErrorCode DMPlexMigrateGlobalToNaturalSF(DM dmOld, DM dmNew, PetscSF sfNatu
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dmNew, &comm));
-  if (!sfMigration) {
+  if (sfMigration == NULL) {
     /* If sfMigration is missing, sfNatural cannot be computed and is set to NULL */
     *sfNaturalNew = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -304,7 +304,7 @@ PetscErrorCode DMPlexGlobalToNaturalBegin(DM dm, Vec gv, Vec nv)
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalToNaturalBegin, dm, 0, 0, 0));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     if (PetscDefined(USE_DEBUG)) {
       PetscSection gs;
       PetscInt     Nl, n;
@@ -361,7 +361,7 @@ PetscErrorCode DMPlexGlobalToNaturalEnd(DM dm, Vec gv, Vec nv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalToNaturalEnd, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscCall(VecGetArrayRead(gv, &inarray));
     PetscCall(VecGetArray(nv, &outarray));
     PetscCall(PetscSFBcastEnd(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_REPLACE));
@@ -404,7 +404,7 @@ PetscErrorCode DMPlexNaturalToGlobalBegin(DM dm, Vec nv, Vec gv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_NaturalToGlobalBegin, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     /* We only have access to the SF that goes from Global to Natural.
        Instead of inverting dm->sfNatural, we can call PetscSFReduceBegin/End with MPI_Op MPI_SUM.
        Here the SUM really does nothing since sfNatural is one to one, as long as gV is set to zero first. */
@@ -452,7 +452,7 @@ PetscErrorCode DMPlexNaturalToGlobalEnd(DM dm, Vec nv, Vec gv)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_NaturalToGlobalEnd, dm, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscCall(VecGetArrayRead(nv, &inarray));
     PetscCall(VecGetArray(gv, &outarray));
     PetscCall(PetscSFReduceEnd(dm->sfNatural, MPIU_SCALAR, (PetscScalar *)inarray, outarray, MPI_SUM));
@@ -491,7 +491,7 @@ PetscErrorCode DMPlexCreateNaturalVector(DM dm, Vec *nv)
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  if (dm->sfNatural) {
+  if (dm->sfNatural != NULL) {
     PetscInt nleaves, bs, maxbs;
     Vec      v;
 

@@ -121,7 +121,7 @@ PetscErrorCode TaoDefaultComputeHessian(Tao tao, Vec V, Mat H, Mat B, void *dumm
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMShellSetGlobalVector(dm, V));
   PetscCall(SNESSetUp(snes));
-  if (H) {
+  if (H != NULL) {
     PetscInt n, N;
 
     PetscCall(VecGetSize(V, &N));
@@ -129,7 +129,7 @@ PetscErrorCode TaoDefaultComputeHessian(Tao tao, Vec V, Mat H, Mat B, void *dumm
     PetscCall(MatSetSizes(H, n, n, N, N));
     PetscCall(MatSetUp(H));
   }
-  if (B && B != H) {
+  if (B != NULL && B != H) {
     PetscInt n, N;
 
     PetscCall(VecGetSize(V, &N));
@@ -203,7 +203,7 @@ PetscErrorCode TaoDefaultComputeHessianMFFD(Tao tao, Vec X, Mat H, Mat B, PetscC
   PetscBool assembled;
 
   PetscFunctionBegin;
-  PetscCheck(!B || B == H, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Preconditioning Hessian matrix");
+  PetscCheck(B == NULL || B == H, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Preconditioning Hessian matrix");
   PetscCall(MatAssembled(H, &assembled));
   if (assembled == PETSC_FALSE) {
     PetscCall(VecGetSize(X, &N));

@@ -11,13 +11,13 @@ static inline PetscReal DMatrix_Determinant_2x2_Internal(const PetscReal inmat[2
 static inline PetscErrorCode DMatrix_Invert_2x2_Internal(const PetscReal *inmat, PetscReal *outmat, PetscReal *determinant)
 {
   PetscReal det = DMatrix_Determinant_2x2_Internal(inmat);
-  if (outmat) {
+  if (outmat != nullptr) {
     outmat[0] = inmat[3] / det;
     outmat[1] = -inmat[1] / det;
     outmat[2] = -inmat[2] / det;
     outmat[3] = inmat[0] / det;
   }
-  if (determinant) *determinant = det;
+  if (determinant != nullptr) *determinant = det;
   return PETSC_SUCCESS;
 }
 
@@ -29,7 +29,7 @@ static inline PetscReal DMatrix_Determinant_3x3_Internal(const PetscReal inmat[3
 static inline PetscErrorCode DMatrix_Invert_3x3_Internal(const PetscReal *inmat, PetscReal *outmat, PetscReal *determinant)
 {
   PetscReal det = DMatrix_Determinant_3x3_Internal(inmat);
-  if (outmat) {
+  if (outmat != nullptr) {
     outmat[0] = (inmat[8] * inmat[4] - inmat[7] * inmat[5]) / det;
     outmat[1] = -(inmat[8] * inmat[1] - inmat[7] * inmat[2]) / det;
     outmat[2] = (inmat[5] * inmat[1] - inmat[4] * inmat[2]) / det;
@@ -40,7 +40,7 @@ static inline PetscErrorCode DMatrix_Invert_3x3_Internal(const PetscReal *inmat,
     outmat[7] = -(inmat[7] * inmat[0] - inmat[6] * inmat[1]) / det;
     outmat[8] = (inmat[4] * inmat[0] - inmat[3] * inmat[1]) / det;
   }
-  if (determinant) *determinant = det;
+  if (determinant != nullptr) *determinant = det;
   return PETSC_SUCCESS;
 }
 
@@ -52,7 +52,7 @@ static inline PetscReal DMatrix_Determinant_4x4_Internal(PetscReal inmat[4 * 4])
 static inline PETSC_UNUSED PetscErrorCode DMatrix_Invert_4x4_Internal(PetscReal *inmat, PetscReal *outmat, PetscScalar *determinant)
 {
   PetscReal det = DMatrix_Determinant_4x4_Internal(inmat);
-  if (outmat) {
+  if (outmat != nullptr) {
     outmat[0]  = (inmat[5] * inmat[10] * inmat[15] + inmat[6] * inmat[11] * inmat[13] + inmat[7] * inmat[9] * inmat[14] - inmat[5] * inmat[11] * inmat[14] - inmat[6] * inmat[9] * inmat[15] - inmat[7] * inmat[10] * inmat[13]) / det;
     outmat[1]  = (inmat[1] * inmat[11] * inmat[14] + inmat[2] * inmat[9] * inmat[15] + inmat[3] * inmat[10] * inmat[13] - inmat[1] * inmat[10] * inmat[15] - inmat[2] * inmat[11] * inmat[13] - inmat[3] * inmat[9] * inmat[14]) / det;
     outmat[2]  = (inmat[1] * inmat[6] * inmat[15] + inmat[2] * inmat[7] * inmat[13] + inmat[3] * inmat[5] * inmat[14] - inmat[1] * inmat[7] * inmat[14] - inmat[2] * inmat[5] * inmat[15] - inmat[3] * inmat[6] * inmat[13]) / det;
@@ -70,7 +70,7 @@ static inline PETSC_UNUSED PetscErrorCode DMatrix_Invert_4x4_Internal(PetscReal 
     outmat[14] = (inmat[0] * inmat[6] * inmat[13] + inmat[1] * inmat[4] * inmat[14] + inmat[2] * inmat[5] * inmat[12] - inmat[0] * inmat[5] * inmat[14] - inmat[1] * inmat[6] * inmat[12] - inmat[2] * inmat[4] * inmat[13]) / det;
     outmat[15] = (inmat[0] * inmat[5] * inmat[10] + inmat[1] * inmat[6] * inmat[8] + inmat[2] * inmat[4] * inmat[9] - inmat[0] * inmat[6] * inmat[9] - inmat[1] * inmat[4] * inmat[10] - inmat[2] * inmat[5] * inmat[8]) / det;
   }
-  if (determinant) *determinant = det;
+  if (determinant != nullptr) *determinant = det;
   return PETSC_SUCCESS;
 }
 
@@ -115,8 +115,8 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
   PetscAssertPointer(jacobian, 9);
   PetscAssertPointer(ijacobian, 10);
   PetscAssertPointer(volume, 11);
-  if (phypts) PetscCall(PetscArrayzero(phypts, npts * 3));
-  if (dphidx) { /* Reset arrays. */
+  if (phypts != nullptr) PetscCall(PetscArrayzero(phypts, npts * 3));
+  if (dphidx != nullptr) { /* Reset arrays. */
     PetscCall(PetscArrayzero(dphidx, npts * nverts));
   }
   if (nverts == 2) { /* Linear Edge */
@@ -134,7 +134,7 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
       for (i = 0; i < nverts; ++i) {
         const PetscReal *vertices = coords + i * 3;
         jacobian[0] += dNi_dxi[i] * vertices[0];
-        if (phypts) phypts[3 * j + 0] += phi[i + offset] * vertices[0];
+        if (phypts != nullptr) phypts[3 * j + 0] += phi[i + offset] * vertices[0];
       }
 
       /* invert the jacobian */
@@ -144,7 +144,7 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
 
       /*  Divide by element jacobian. */
       for (i = 0; i < nverts; i++) {
-        if (dphidx) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
+        if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
       }
     }
   } else if (nverts == 3) { /* Quadratic Edge */
@@ -163,17 +163,17 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
       for (i = 0; i < nverts; ++i) {
         const PetscReal *vertices = coords + i * 3;
         jacobian[0] += dNi_dxi[i] * vertices[0];
-        if (phypts) phypts[3 * j + 0] += phi[i + offset] * vertices[0];
+        if (phypts != nullptr) phypts[3 * j + 0] += phi[i + offset] * vertices[0];
       }
 
       /* invert the jacobian */
       *volume      = jacobian[0];
       ijacobian[0] = 1.0 / jacobian[0];
-      if (jxw) jxw[j] *= *volume;
+      if (jxw != nullptr) jxw[j] *= *volume;
 
       /*  Divide by element jacobian. */
       for (i = 0; i < nverts; i++) {
-        if (dphidx) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
+        if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
       }
     }
   } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support EDGE2 and EDGE3 basis evaluations in 1-D : %" PetscInt_FMT, nverts);
@@ -226,8 +226,8 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
   PetscAssertPointer(ijacobian, 11);
   PetscAssertPointer(volume, 12);
   PetscCall(PetscArrayzero(phi, npts));
-  if (phypts) PetscCall(PetscArrayzero(phypts, npts * 3));
-  if (dphidx) { /* Reset arrays. */
+  if (phypts != nullptr) PetscCall(PetscArrayzero(phypts, npts * 3));
+  if (dphidx != nullptr) { /* Reset arrays. */
     PetscCall(PetscArrayzero(dphidx, npts * nverts));
     PetscCall(PetscArrayzero(dphidy, npts * nverts));
   }
@@ -254,7 +254,7 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
         jacobian[2] += dNi_dxi[i] * vertices[1];
         jacobian[1] += dNi_deta[i] * vertices[0];
         jacobian[3] += dNi_deta[i] * vertices[1];
-        if (phypts) {
+        if (phypts != nullptr) {
           phypts[3 * j + 0] += phi[i + offset] * vertices[0];
           phypts[3 * j + 1] += phi[i + offset] * vertices[1];
           phypts[3 * j + 2] += phi[i + offset] * vertices[2];
@@ -265,14 +265,14 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
       PetscCall(DMatrix_Invert_2x2_Internal(jacobian, ijacobian, volume));
       PetscCheck(*volume >= 1e-12, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Quadrangular element has zero volume: %g. Degenerate element or invalid connectivity", *volume);
 
-      if (jxw) jxw[j] *= *volume;
+      if (jxw != nullptr) jxw[j] *= *volume;
 
       /*  Let us compute the bases derivatives by scaling with inverse jacobian. */
-      if (dphidx) {
+      if (dphidx != nullptr) {
         for (i = 0; i < nverts; i++) {
           for (k = 0; k < 2; ++k) {
-            if (dphidx) dphidx[i + offset] += dNi_dxi[i] * ijacobian[k * 2 + 0];
-            if (dphidy) dphidy[i + offset] += dNi_deta[i] * ijacobian[k * 2 + 1];
+            if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[k * 2 + 0];
+            if (dphidy != nullptr) dphidy[i + offset] += dNi_deta[i] * ijacobian[k * 2 + 1];
           } /* for k=[0..2) */
         } /* for i=[0..nverts) */
       } /* if (dphidx) */
@@ -301,12 +301,12 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
       const PetscReal r      = quad[0 + j * 2];
       const PetscReal s      = quad[1 + j * 2];
 
-      if (jxw) jxw[j] *= 0.5;
+      if (jxw != nullptr) jxw[j] *= 0.5;
 
       /* const PetscReal Ni[3]  = { r, s, 1.0 - r - s }; */
       const PetscReal phipts_x = coords[2 * 3 + 0] + jacobian[0] * r + jacobian[1] * s;
       const PetscReal phipts_y = coords[2 * 3 + 1] + jacobian[2] * r + jacobian[3] * s;
-      if (phypts) {
+      if (phypts != nullptr) {
         phypts[offset + 0] = phipts_x;
         phypts[offset + 1] = phipts_y;
       }
@@ -317,13 +317,13 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
       phi[1 + offset] = (ijacobian[2] * (phipts_x - x2) + ijacobian[3] * (phipts_y - y2));
       phi[2 + offset] = 1.0 - phi[0 + offset] - phi[1 + offset];
 
-      if (dphidx) {
+      if (dphidx != nullptr) {
         dphidx[0 + offset] = Dx[0];
         dphidx[1 + offset] = Dx[1];
         dphidx[2 + offset] = Dx[2];
       }
 
-      if (dphidy) {
+      if (dphidy != nullptr) {
         dphidy[0 + offset] = Dy[0];
         dphidy[1 + offset] = Dy[1];
         dphidy[2 + offset] = Dy[2];
@@ -383,8 +383,8 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
   PetscAssertPointer(volume, 13);
 
   PetscCall(PetscArrayzero(phi, npts));
-  if (phypts) PetscCall(PetscArrayzero(phypts, npts * 3));
-  if (dphidx) {
+  if (phypts != nullptr) PetscCall(PetscArrayzero(phypts, npts * 3));
+  if (dphidx != nullptr) {
     PetscCall(PetscArrayzero(dphidx, npts * nverts));
     PetscCall(PetscArrayzero(dphidy, npts * nverts));
     PetscCall(PetscArrayzero(dphidz, npts * nverts));
@@ -426,7 +426,7 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
         jacobian[2] += dNi_dzeta[i] * vertex[0];
         jacobian[5] += dNi_dzeta[i] * vertex[1];
         jacobian[8] += dNi_dzeta[i] * vertex[2];
-        if (phypts) {
+        if (phypts != nullptr) {
           phypts[3 * j + 0] += phi[i + offset] * vertex[0];
           phypts[3 * j + 1] += phi[i + offset] * vertex[1];
           phypts[3 * j + 2] += phi[i + offset] * vertex[2];
@@ -437,14 +437,14 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
       PetscCall(DMatrix_Invert_3x3_Internal(jacobian, ijacobian, volume));
       PetscCheck(*volume >= 1e-8, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Hexahedral element has zero volume: %g. Degenerate element or invalid connectivity", *volume);
 
-      if (jxw) jxw[j] *= (*volume);
+      if (jxw != nullptr) jxw[j] *= (*volume);
 
       /*  Divide by element jacobian. */
       for (i = 0; i < nverts; ++i) {
         for (k = 0; k < 3; ++k) {
-          if (dphidx) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0 * 3 + k];
-          if (dphidy) dphidy[i + offset] += dNi_deta[i] * ijacobian[1 * 3 + k];
-          if (dphidz) dphidz[i + offset] += dNi_dzeta[i] * ijacobian[2 * 3 + k];
+          if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0 * 3 + k];
+          if (dphidy != nullptr) dphidy[i + offset] += dNi_deta[i] * ijacobian[1 * 3 + k];
+          if (dphidz != nullptr) dphidz[i + offset] += dNi_dzeta[i] * ijacobian[2 * 3 + k];
         }
       }
     }
@@ -470,7 +470,7 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
     PetscCall(DMatrix_Invert_3x3_Internal(jacobian, ijacobian, volume));
     PetscCheck(*volume >= 1e-8, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Tetrahedral element has zero volume: %g. Degenerate element or invalid connectivity", (double)*volume);
 
-    if (dphidx) {
+    if (dphidx != nullptr) {
       Dx[0] = (coords[1 + 2 * 3] * (coords[2 + 1 * 3] - coords[2 + 3 * 3]) - coords[1 + 1 * 3] * (coords[2 + 2 * 3] - coords[2 + 3 * 3]) - coords[1 + 3 * 3] * (coords[2 + 1 * 3] - coords[2 + 2 * 3])) / *volume;
       Dx[1] = -(coords[1 + 2 * 3] * (coords[2 + 0 * 3] - coords[2 + 3 * 3]) - coords[1 + 0 * 3] * (coords[2 + 2 * 3] - coords[2 + 3 * 3]) - coords[1 + 3 * 3] * (coords[2 + 0 * 3] - coords[2 + 2 * 3])) / *volume;
       Dx[2] = (coords[1 + 1 * 3] * (coords[2 + 0 * 3] - coords[2 + 3 * 3]) - coords[1 + 0 * 3] * (coords[2 + 1 * 3] - coords[2 + 3 * 3]) - coords[1 + 3 * 3] * (coords[2 + 0 * 3] - coords[2 + 1 * 3])) / *volume;
@@ -491,14 +491,14 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
       const PetscReal &s      = quad[j * 3 + 1];
       const PetscReal &t      = quad[j * 3 + 2];
 
-      if (jxw) jxw[j] *= *volume;
+      if (jxw != nullptr) jxw[j] *= *volume;
 
       phi[offset + 0] = 1.0 - r - s - t;
       phi[offset + 1] = r;
       phi[offset + 2] = s;
       phi[offset + 3] = t;
 
-      if (phypts) {
+      if (phypts != nullptr) {
         for (i = 0; i < nverts; ++i) {
           const PetscReal *vertices = coords + i * 3;
           phypts[3 * j + 0] += phi[i + offset] * vertices[0];
@@ -508,7 +508,7 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
       }
 
       /* Now set the derivatives */
-      if (dphidx) {
+      if (dphidx != nullptr) {
         dphidx[0 + offset] = Dx[0];
         dphidx[1 + offset] = Dx[1];
         dphidx[2 + offset] = Dx[2];
@@ -568,7 +568,7 @@ PetscErrorCode DMMoabFEMComputeBasis(const PetscInt dim, const PetscInt nverts, 
   /* Get the quadrature points and weights for the given quadrature rule */
   PetscCall(PetscQuadratureGetData(quadrature, &idim, NULL, &npoints, &quadpts, &quadwts));
   PetscCheck(idim == dim, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Dimension mismatch: provided (%" PetscInt_FMT ") vs quadrature (%" PetscInt_FMT ")", idim, dim);
-  if (jacobian_quadrature_weight_product) PetscCall(PetscArraycpy(jacobian_quadrature_weight_product, quadwts, npoints));
+  if (jacobian_quadrature_weight_product != nullptr) PetscCall(PetscArraycpy(jacobian_quadrature_weight_product, quadwts, npoints));
 
   switch (dim) {
   case 1:
@@ -793,6 +793,6 @@ PetscErrorCode DMMoabPToRMapping(const PetscInt dim, const PetscInt nverts, cons
       break;
     }
   }
-  if (phi) PetscCall(PetscArraycpy(phi, phibasis, nverts));
+  if (phi != nullptr) PetscCall(PetscArraycpy(phi, phibasis, nverts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

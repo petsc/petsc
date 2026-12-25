@@ -38,7 +38,7 @@ PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is1, IS_CLASSID, 1);
   PetscAssertPointer(isout, 3);
-  if (!is2) {
+  if (is2 == NULL) {
     PetscCall(ISDuplicate(is1, isout));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -273,16 +273,16 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
   MPI_Comm        comm;
 
   PetscFunctionBegin;
-  if (is1) PetscValidHeaderSpecific(is1, IS_CLASSID, 1);
-  if (is2) PetscValidHeaderSpecific(is2, IS_CLASSID, 2);
+  if (is1 != NULL) PetscValidHeaderSpecific(is1, IS_CLASSID, 1);
+  if (is2 != NULL) PetscValidHeaderSpecific(is2, IS_CLASSID, 2);
   PetscAssertPointer(isout, 3);
 
-  PetscCheck(is1 || is2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both arguments cannot be NULL");
-  if (!is1) {
+  PetscCheck(is1 != NULL || is2 != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Both arguments cannot be NULL");
+  if (is1 == NULL) {
     PetscCall(ISDuplicate(is2, isout));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!is2) {
+  if (is2 == NULL) {
     PetscCall(ISDuplicate(is1, isout));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -443,7 +443,7 @@ PetscErrorCode ISIntersect_Caching_Internal(IS is1, IS is2, IS *isect)
 {
   PetscFunctionBegin;
   *isect = NULL;
-  if (is2 && is1) {
+  if (is2 != NULL && is1 != NULL) {
     char          composeStr[33] = {0};
     PetscObjectId is2id;
 
@@ -490,7 +490,7 @@ PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS 
   if (len) PetscAssertPointer(islist, 3);
   if (PetscDefined(USE_DEBUG)) {
     for (i = 0; i < len; ++i)
-      if (islist[i]) PetscValidHeaderSpecific(islist[i], IS_CLASSID, 3);
+      if (islist[i] != NULL) PetscValidHeaderSpecific(islist[i], IS_CLASSID, 3);
   }
   PetscAssertPointer(isout, 4);
   if (!len) {
@@ -500,7 +500,7 @@ PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS 
   PetscCheck(len >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Negative array length: %" PetscInt_FMT, len);
   N = 0;
   for (i = 0; i < len; ++i) {
-    if (islist[i]) {
+    if (islist[i] != NULL) {
       PetscCall(ISGetLocalSize(islist[i], &n));
       N += n;
     }
@@ -508,7 +508,7 @@ PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS 
   PetscCall(PetscMalloc1(N, &idx));
   N = 0;
   for (i = 0; i < len; ++i) {
-    if (islist[i]) {
+    if (islist[i] != NULL) {
       PetscCall(ISGetLocalSize(islist[i], &n));
       if (n) {
         PetscCall(ISGetIndices(islist[i], &iidx));
@@ -659,7 +659,7 @@ PetscErrorCode ISPairToList(IS xis, IS yis, PetscInt *listlen, IS **islist)
   if (low <= high) {
     if (lcount > 0) {
       *listlen = lcount;
-      if (!*islist) PetscCall(PetscMalloc1(lcount, islist));
+      if (*islist == NULL) PetscCall(PetscMalloc1(lcount, islist));
     }
     /*
      Traverse all possible global colors, and participate in the subcommunicators

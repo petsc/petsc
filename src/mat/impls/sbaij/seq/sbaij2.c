@@ -727,7 +727,7 @@ PetscErrorCode MatMult_SeqSBAIJ_N(Mat A, Vec xx, Vec zz)
   v  = a->a;
   ii = a->i;
 
-  if (!a->mult_work) PetscCall(PetscMalloc1(A->rmap->N + 1, &a->mult_work));
+  if (a->mult_work == NULL) PetscCall(PetscMalloc1(A->rmap->N + 1, &a->mult_work));
   work = a->mult_work;
 
   for (i = 0; i < mbs; i++) {
@@ -1234,7 +1234,7 @@ PetscErrorCode MatMultAdd_SeqSBAIJ_N(Mat A, Vec xx, Vec yy, Vec zz)
   v  = a->a;
   ii = a->i;
 
-  if (!a->mult_work) PetscCall(PetscMalloc1(A->rmap->n + 1, &a->mult_work));
+  if (a->mult_work == NULL) PetscCall(PetscMalloc1(A->rmap->n + 1, &a->mult_work));
   work = a->mult_work;
 
   for (i = 0; i < mbs; i++) {
@@ -1483,18 +1483,18 @@ PetscErrorCode MatDiagonalScale_SeqSBAIJ(Mat A, Vec ll, Vec rr)
     PetscInt           n         = A->cmap->N;
     PetscBool          hermitian = (PetscBool)(PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE);
 
-    if (ll) {
+    if (ll != NULL) {
       PetscCall(VecGetLocalSize(ll, &lm));
       PetscCheck(lm == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
     }
-    if (rr) {
+    if (rr != NULL) {
       PetscInt rn;
 
       PetscCall(VecGetLocalSize(rr, &rn));
       PetscCheck(rn == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
     }
-    if (ll) PetscCall(VecGetArrayRead(ll, &l));
-    if (rr) PetscCall(VecGetArrayRead(rr, &r));
+    if (ll != NULL) PetscCall(VecGetArrayRead(ll, &l));
+    if (rr != NULL) PetscCall(VecGetArrayRead(rr, &r));
     PetscCall(PetscCalloc1(mbs, &browlengths));
     PetscCall(PetscMalloc1(mbs, &browstart));
     for (PetscInt i = 0; i < mbs; i++) {
@@ -1542,18 +1542,18 @@ PetscErrorCode MatDiagonalScale_SeqSBAIJ(Mat A, Vec ll, Vec rr)
       }
     }
     PetscCall(PetscFree(browstart));
-    if (ll) PetscCall(VecRestoreArrayRead(ll, &l));
-    if (rr) PetscCall(VecRestoreArrayRead(rr, &r));
+    if (ll != NULL) PetscCall(VecRestoreArrayRead(ll, &l));
+    if (rr != NULL) PetscCall(VecRestoreArrayRead(rr, &r));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
-    PetscCall(PetscLogFlops(((ll ? 1.0 : 0.0) + (rr ? 1.0 : 0.0)) * b->nz * bs2));
+    PetscCall(PetscLogFlops(((ll != NULL ? 1.0 : 0.0) + (rr != NULL ? 1.0 : 0.0)) * b->nz * bs2));
     B->symmetric              = A->symmetric;
     B->structurally_symmetric = A->structurally_symmetric;
     B->hermitian              = A->hermitian;
     PetscCall(MatHeaderReplace(A, &B));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!ll) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ll == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetArrayRead(ll, &l));
   PetscCall(VecGetLocalSize(ll, &lm));
   PetscCheck(lm == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
@@ -1618,7 +1618,7 @@ PetscErrorCode MatGetRowMaxAbs_SeqSBAIJ(Mat A, Vec v, PetscInt idx[])
   PetscInt         ncols, brow, bcol, krow, kcol;
 
   PetscFunctionBegin;
-  PetscCheck(!idx, PETSC_COMM_SELF, PETSC_ERR_SUP, "Send email to petsc-maint@mcs.anl.gov");
+  PetscCheck(idx == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Send email to petsc-maint@mcs.anl.gov");
   PetscCheck(!A->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   bs  = A->rmap->bs;
   aa  = a->a;

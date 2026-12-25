@@ -24,7 +24,7 @@ PetscErrorCode PetscDrawMarker(PetscDraw draw, PetscReal xl, PetscReal yl, int c
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   if (draw->markertype == PETSC_DRAW_MARKER_CROSS) {
-    if (draw->ops->coordinatetopixel && draw->ops->pointpixel) {
+    if (draw->ops->coordinatetopixel != NULL && draw->ops->pointpixel != NULL) {
       int i, j, k;
       PetscUseTypeMethod(draw, coordinatetopixel, xl, yl, &i, &j);
       for (k = -2; k <= 2; k++) {
@@ -33,7 +33,7 @@ PetscErrorCode PetscDrawMarker(PetscDraw draw, PetscReal xl, PetscReal yl, int c
       }
     } else PetscUseTypeMethod(draw, string, xl, yl, cl, "x");
   } else if (draw->markertype == PETSC_DRAW_MARKER_PLUS) {
-    if (draw->ops->coordinatetopixel && draw->ops->pointpixel) {
+    if (draw->ops->coordinatetopixel != NULL && draw->ops->pointpixel != NULL) {
       int i, j, k;
       PetscUseTypeMethod(draw, coordinatetopixel, xl, yl, &i, &j);
       for (k = -2; k <= 2; k++) {
@@ -42,7 +42,7 @@ PetscErrorCode PetscDrawMarker(PetscDraw draw, PetscReal xl, PetscReal yl, int c
       }
     } else PetscUseTypeMethod(draw, string, xl, yl, cl, "+");
   } else if (draw->markertype == PETSC_DRAW_MARKER_CIRCLE) {
-    if (draw->ops->coordinatetopixel && draw->ops->pointpixel) {
+    if (draw->ops->coordinatetopixel != NULL && draw->ops->pointpixel != NULL) {
       int i, j, k;
       PetscUseTypeMethod(draw, coordinatetopixel, xl, yl, &i, &j);
       for (k = -1; k <= 1; k++) {

@@ -41,10 +41,10 @@ PetscErrorCode PetscStartMatlab(MPI_Comm comm, const char machine[], const char 
   if (rank == 0) found = fgets(buf, 1024, fd);
   PetscCallMPI(MPI_Bcast(&found, 1, MPI_CHAR, 0, comm));
   PetscCall(PetscPClose(comm, fd));
-  if (found) PetscFunctionReturn(PETSC_SUCCESS);
+  if (found != NULL) PetscFunctionReturn(PETSC_SUCCESS);
 #endif
 
-  if (script) {
+  if (script != NULL) {
     /* the remote machine won't know about current directory, so add it to MATLAB path */
     /* the extra \" are to protect possible () in the script command from the shell */
     PetscCall(PetscSNPrintf(command, PETSC_STATIC_ARRAY_LENGTH(command), "echo \"delete ${HOMEDIRECTORY}/matlab/startup.m ; path(path,'${WORKINGDIRECTORY}'); %s  \" > ${HOMEDIRECTORY}/matlab/startup.m", script));

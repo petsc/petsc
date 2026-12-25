@@ -147,9 +147,9 @@ static PetscErrorCode MatLUFactorNumeric_KLU(Mat F, Mat A, const MatFactorInfo *
   PetscFunctionBegin;
   /* numeric factorization of A' */
 
-  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric) klu_K_free_numeric(&lu->Numeric, &lu->Common);
+  if (lu->flg == SAME_NONZERO_PATTERN && lu->Numeric != NULL) klu_K_free_numeric(&lu->Numeric, &lu->Common);
   lu->Numeric = klu_K_factor(ai, aj, (PetscReal *)av, lu->Symbolic, &lu->Common);
-  PetscCheck(lu->Numeric, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Numeric factorization failed");
+  PetscCheck(lu->Numeric != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Numeric factorization failed");
 
   lu->flg                = SAME_NONZERO_PATTERN;
   lu->CleanUpKLU         = PETSC_TRUE;
@@ -178,13 +178,13 @@ static PetscErrorCode MatLUFactorSymbolic_KLU(Mat F, Mat A, IS r, IS c, const Ma
   }
 
   /* symbolic factorization of A' */
-  if (r) {
+  if (r != NULL) {
     lu->PetscMatOrdering = PETSC_TRUE;
     lu->Symbolic         = klu_K_analyze_given(n, ai, aj, lu->perm_c, lu->perm_r, &lu->Common);
   } else { /* use klu internal ordering */
     lu->Symbolic = klu_K_analyze(n, ai, aj, &lu->Common);
   }
-  PetscCheck(lu->Symbolic, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Symbolic Factorization failed");
+  PetscCheck(lu->Symbolic != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "KLU Symbolic Factorization failed");
 
   lu->flg                 = DIFFERENT_NONZERO_PATTERN;
   lu->CleanUpKLU          = PETSC_TRUE;

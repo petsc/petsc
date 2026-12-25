@@ -1039,7 +1039,7 @@ PetscErrorCode PetscMergeIntArray(PetscInt an, const PetscInt aI[], PetscInt bn,
   PetscInt *L_ = *L, ak, bk, k;
 
   PetscFunctionBegin;
-  if (!L_) {
+  if (L_ == NULL) {
     PetscCall(PetscMalloc1(an + bn, L));
     L_ = *L;
   }
@@ -1108,9 +1108,9 @@ PetscErrorCode PetscMergeIntArrayPair(PetscInt an, const PetscInt aI[], const Pe
   PetscAssertPointer(J, 9);
   n_ = an + bn;
   *n = n_;
-  if (!*L) PetscCall(PetscMalloc1(n_, L));
+  if (*L == NULL) PetscCall(PetscMalloc1(n_, L));
   L_ = *L;
-  if (!*J) PetscCall(PetscMalloc1(n_, J));
+  if (*J == NULL) PetscCall(PetscMalloc1(n_, J));
   J_ = *J;
   k = ak = bk = 0;
   while (ak < an && bk < bn) {
@@ -1162,7 +1162,7 @@ PetscErrorCode PetscMergeMPIIntArray(PetscInt an, const PetscMPIInt aI[], PetscI
   PetscInt ai, bi, k;
 
   PetscFunctionBegin;
-  if (!*L) PetscCall(PetscMalloc1(an + bn, L));
+  if (*L == NULL) PetscCall(PetscMalloc1(an + bn, L));
   for (ai = 0, bi = 0, k = 0; ai < an || bi < bn;) {
     PetscInt t = -1;
     for (; ai < an && (!bn || aI[ai] <= bI[bi]); ai++) (*L)[k++] = t = aI[ai];

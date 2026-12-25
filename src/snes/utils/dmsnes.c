@@ -20,7 +20,7 @@ static PetscErrorCode DMSNESUnsetJacobianContext_DMSNES(DMSNES sdm)
 static PetscErrorCode DMSNESDestroy(DMSNES *kdm)
 {
   PetscFunctionBegin;
-  if (!*kdm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*kdm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*kdm, DMSNES_CLASSID, 1);
   if (--((PetscObject)*kdm)->refct > 0) {
     *kdm = NULL;
@@ -152,8 +152,8 @@ static PetscErrorCode DMSNESCopy(DMSNES kdm, DMSNES nkdm)
   nkdm->originaldm           = kdm->originaldm;
   nkdm->functionctxcontainer = kdm->functionctxcontainer;
   nkdm->jacobianctxcontainer = kdm->jacobianctxcontainer;
-  if (nkdm->functionctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "function ctx", (PetscObject)nkdm->functionctxcontainer));
-  if (nkdm->jacobianctxcontainer) PetscCall(PetscObjectCompose((PetscObject)nkdm, "jacobian ctx", (PetscObject)nkdm->jacobianctxcontainer));
+  if (nkdm->functionctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "function ctx", (PetscObject)nkdm->functionctxcontainer));
+  if (nkdm->jacobianctxcontainer != NULL) PetscCall(PetscObjectCompose((PetscObject)nkdm, "jacobian ctx", (PetscObject)nkdm->jacobianctxcontainer));
 
   /*
   nkdm->fortran_func_pointers[0] = kdm->fortran_func_pointers[0];
@@ -189,7 +189,7 @@ PetscErrorCode DMGetDMSNES(DM dm, DMSNES *snesdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   *snesdm = (DMSNES)dm->dmsnes;
-  if (!*snesdm) {
+  if (*snesdm == NULL) {
     PetscCall(PetscInfo(dm, "Creating new DMSNES\n"));
     PetscCall(DMSNESCreate(PetscObjectComm((PetscObject)dm), snesdm));
 
@@ -224,7 +224,7 @@ PetscErrorCode DMGetDMSNESWrite(DM dm, DMSNES *snesdm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  PetscCheck(sdm->originaldm, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMSNES has a NULL originaldm");
+  PetscCheck(sdm->originaldm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "DMSNES has a NULL originaldm");
   if (sdm->originaldm != dm) { /* Copy on write */
     DMSNES oldsdm = sdm;
     PetscCall(PetscInfo(dm, "Copying DMSNES due to write\n"));
@@ -259,7 +259,7 @@ PetscErrorCode DMCopyDMSNES(DM dmsrc, DM dmdest)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dmsrc, DM_CLASSID, 1);
   PetscValidHeaderSpecific(dmdest, DM_CLASSID, 2);
-  if (!dmdest->dmsnes) PetscCall(DMSNESCreate(PetscObjectComm((PetscObject)dmdest), (DMSNES *)&dmdest->dmsnes));
+  if (dmdest->dmsnes == NULL) PetscCall(DMSNESCreate(PetscObjectComm((PetscObject)dmdest), (DMSNES *)&dmdest->dmsnes));
   PetscCall(DMSNESCopy((DMSNES)dmsrc->dmsnes, (DMSNES)dmdest->dmsnes));
   PetscCall(DMCoarsenHookAdd(dmdest, DMCoarsenHook_DMSNES, NULL, NULL));
   PetscCall(DMRefineHookAdd(dmdest, DMRefineHook_DMSNES, NULL, NULL));
@@ -297,8 +297,8 @@ PetscErrorCode DMSNESSetFunction(DM dm, SNESFunctionFn *f, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (f) sdm->ops->computefunction = f;
-  if (ctx) {
+  if (f != NULL) sdm->ops->computefunction = f;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)sdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -306,7 +306,7 @@ PetscErrorCode DMSNESSetFunction(DM dm, SNESFunctionFn *f, PetscCtx ctx)
     sdm->functionctxcontainer = ctxcontainer;
     PetscCall(PetscContainerDestroy(&ctxcontainer));
   }
-  if (!f && !ctx) {
+  if (f == NULL && ctx == NULL) {
     sdm->ops->computefunction = NULL;
     PetscCall(DMSNESUnsetFunctionContext_DMSNES(sdm));
   }
@@ -333,7 +333,7 @@ PetscErrorCode DMSNESSetFunctionContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (sdm->functionctxcontainer) PetscCall(PetscContainerSetCtxDestroy(sdm->functionctxcontainer, f));
+  if (sdm->functionctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(sdm->functionctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -373,9 +373,9 @@ PetscErrorCode DMSNESSetMFFunction(DM dm, SNESFunctionFn *func, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (func) sdm->ops->computemffunction = func;
-  if (ctx) sdm->mffunctionctx = ctx;
-  if (!func && !ctx) {
+  if (func != NULL) sdm->ops->computemffunction = func;
+  if (ctx != NULL) sdm->mffunctionctx = ctx;
+  if (func == NULL && ctx == NULL) {
     sdm->ops->computemffunction = NULL;
     sdm->mffunctionctx          = NULL;
   }
@@ -409,9 +409,9 @@ PetscErrorCode DMSNESGetFunction(DM dm, SNESFunctionFn **f, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (f) *f = sdm->ops->computefunction;
-  if (ctx) {
-    if (sdm->functionctxcontainer) PetscCall(PetscContainerGetPointer(sdm->functionctxcontainer, ctx));
+  if (f != NULL) *f = sdm->ops->computefunction;
+  if (ctx != NULL) {
+    if (sdm->functionctxcontainer != NULL) PetscCall(PetscContainerGetPointer(sdm->functionctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -441,9 +441,9 @@ PetscErrorCode DMSNESSetObjective(DM dm, SNESObjectiveFn *obj, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (obj) sdm->ops->computeobjective = obj;
-  if (ctx) sdm->objectivectx = ctx;
-  if (!obj && !ctx) {
+  if (obj != NULL) sdm->ops->computeobjective = obj;
+  if (ctx != NULL) sdm->objectivectx = ctx;
+  if (obj == NULL && ctx == NULL) {
     sdm->ops->computeobjective = NULL;
     sdm->objectivectx          = NULL;
   }
@@ -477,8 +477,8 @@ PetscErrorCode DMSNESGetObjective(DM dm, SNESObjectiveFn **obj, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (obj) *obj = sdm->ops->computeobjective;
-  if (ctx) *(void **)ctx = sdm->objectivectx;
+  if (obj != NULL) *obj = sdm->ops->computeobjective;
+  if (ctx != NULL) *(void **)ctx = sdm->objectivectx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -512,9 +512,9 @@ PetscErrorCode DMSNESSetNGS(DM dm, PetscErrorCode (*f)(SNES, Vec, Vec, void *), 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (f) sdm->ops->computegs = f;
-  if (ctx) sdm->gsctx = ctx;
-  if (!f && !ctx) {
+  if (f != NULL) sdm->ops->computegs = f;
+  if (ctx != NULL) sdm->gsctx = ctx;
+  if (f == NULL && ctx == NULL) {
     sdm->ops->computegs = NULL;
     sdm->gsctx          = NULL;
   }
@@ -552,8 +552,8 @@ PetscErrorCode DMSNESGetNGS(DM dm, PetscErrorCode (**f)(SNES, Vec, Vec, void *),
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (f) *f = sdm->ops->computegs;
-  if (ctx) *(void **)ctx = sdm->gsctx;
+  if (f != NULL) *f = sdm->ops->computegs;
+  if (ctx != NULL) *(void **)ctx = sdm->gsctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -587,8 +587,8 @@ PetscErrorCode DMSNESSetJacobian(DM dm, SNESJacobianFn *J, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (J) sdm->ops->computejacobian = J;
-  if (ctx) {
+  if (J != NULL) sdm->ops->computejacobian = J;
+  if (ctx != NULL) {
     PetscContainer ctxcontainer;
     PetscCall(PetscContainerCreate(PetscObjectComm((PetscObject)sdm), &ctxcontainer));
     PetscCall(PetscContainerSetPointer(ctxcontainer, ctx));
@@ -596,7 +596,7 @@ PetscErrorCode DMSNESSetJacobian(DM dm, SNESJacobianFn *J, PetscCtx ctx)
     sdm->jacobianctxcontainer = ctxcontainer;
     PetscCall(PetscContainerDestroy(&ctxcontainer));
   }
-  if (!J && !ctx) {
+  if (J == NULL && ctx == NULL) {
     sdm->ops->computejacobian = NULL;
     PetscCall(DMSNESUnsetJacobianContext_DMSNES(sdm));
   }
@@ -623,7 +623,7 @@ PetscErrorCode DMSNESSetJacobianContextDestroy(DM dm, PetscCtxDestroyFn *f)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNESWrite(dm, &sdm));
-  if (sdm->jacobianctxcontainer) PetscCall(PetscContainerSetCtxDestroy(sdm->jacobianctxcontainer, f));
+  if (sdm->jacobianctxcontainer != NULL) PetscCall(PetscContainerSetCtxDestroy(sdm->jacobianctxcontainer, f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -669,9 +669,9 @@ PetscErrorCode DMSNESGetJacobian(DM dm, SNESJacobianFn **J, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (J) *J = sdm->ops->computejacobian;
-  if (ctx) {
-    if (sdm->jacobianctxcontainer) PetscCall(PetscContainerGetPointer(sdm->jacobianctxcontainer, ctx));
+  if (J != NULL) *J = sdm->ops->computejacobian;
+  if (ctx != NULL) {
+    if (sdm->jacobianctxcontainer != NULL) PetscCall(PetscContainerGetPointer(sdm->jacobianctxcontainer, ctx));
     else *(void **)ctx = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -699,9 +699,9 @@ PetscErrorCode DMSNESSetPicard(DM dm, SNESFunctionFn *b, SNESJacobianFn *J, Pets
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (b) sdm->ops->computepfunction = b;
-  if (J) sdm->ops->computepjacobian = J;
-  if (ctx) sdm->pctx = ctx;
+  if (b != NULL) sdm->ops->computepfunction = b;
+  if (J != NULL) sdm->ops->computepjacobian = J;
+  if (ctx != NULL) sdm->pctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -729,8 +729,8 @@ PetscErrorCode DMSNESGetPicard(DM dm, SNESFunctionFn **b, SNESJacobianFn **J, Pe
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (b) *b = sdm->ops->computepfunction;
-  if (J) *J = sdm->ops->computepjacobian;
-  if (ctx) *(void **)ctx = sdm->pctx;
+  if (b != NULL) *b = sdm->ops->computepfunction;
+  if (J != NULL) *J = sdm->ops->computepjacobian;
+  if (ctx != NULL) *(void **)ctx = sdm->pctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

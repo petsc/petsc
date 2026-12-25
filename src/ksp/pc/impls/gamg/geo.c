@@ -49,13 +49,13 @@ static PetscErrorCode PCSetCoordinates_GEO(PC pc, PetscInt ndm, PetscInt a_nloc,
   PetscCheck(nloc == a_nloc || aloc == a_nloc, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Number of local blocks %" PetscInt_FMT " must be %" PetscInt_FMT " or %" PetscInt_FMT ".", a_nloc, nloc, aloc);
 
   pc_gamg->data_cell_rows = 1;
-  PetscCheck(coords || (nloc <= 0), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Need coordinates for pc_gamg_type 'geo'.");
+  PetscCheck(coords != NULL || (nloc <= 0), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Need coordinates for pc_gamg_type 'geo'.");
   pc_gamg->data_cell_cols = ndm; /* coordinates */
 
   arrsz = nloc * pc_gamg->data_cell_rows * pc_gamg->data_cell_cols;
 
   /* create data - syntactic sugar that should be refactored at some point */
-  if (!pc_gamg->data || (pc_gamg->data_sz != arrsz)) {
+  if (pc_gamg->data == NULL || (pc_gamg->data_sz != arrsz)) {
     PetscCall(PetscFree(pc_gamg->data));
     PetscCall(PetscMalloc1(arrsz + 1, &pc_gamg->data));
   }
@@ -288,7 +288,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
         PetscCDIntNd  *pos;
 
         PetscCall(PetscCDGetHeadPos(agg_lists_1, lid, &pos));
-        while (pos) {
+        while (pos != NULL) {
           PetscInt flid;
           PetscCall(PetscCDIntNdGetID(pos, &flid));
           PetscCall(PetscCDGetNextPos(agg_lists_1, lid, &pos));
@@ -451,7 +451,7 @@ static PetscErrorCode getGIDsOnSquareGraph(PC pc, PetscInt nselected_1, const Pe
     PetscCallMPI(MPI_Scan(&kk, &myCrs0, 1, MPIU_INT, MPI_SUM, comm));
     myCrs0 -= nselected_1;
 
-    if (a_Gmat_2) { /* output */
+    if (a_Gmat_2 != NULL) { /* output */
       /* grow graph to get wider set of selected vertices to cover fine grid, invalidates 'llist' */
       PetscCall(PCGAMGSquareGraph_GAMG(pc, Gmat1, &Gmat2));
       *a_Gmat_2 = Gmat2;  /* output */
@@ -566,7 +566,7 @@ static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData *
     PetscCall(PetscFree(bIndexSet));
   }
   /* only sort locals */
-  if (gnodes) qsort(gnodes, nloc, sizeof(GAMGNode), petsc_geo_mg_compare);
+  if (gnodes != NULL) qsort(gnodes, nloc, sizeof(GAMGNode), petsc_geo_mg_compare);
   /* create IS of permutation */
   for (kk = 0; kk < nloc; kk++) permute[kk] = gnodes[kk].lid; /* locals only */
   PetscCall(PetscFree(gnodes));

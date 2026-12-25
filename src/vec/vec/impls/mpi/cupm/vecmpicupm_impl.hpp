@@ -61,7 +61,7 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode VecMPI_CUPM<T>::VecCreate_IMPL_Private_(Vec v, PetscBool *alloc_missing, PetscInt nghost, PetscScalar *) noexcept
 {
   PetscFunctionBegin;
-  if (alloc_missing) *alloc_missing = PETSC_TRUE;
+  if (alloc_missing != nullptr) *alloc_missing = PETSC_TRUE;
   // note host_array is always ignored, we never create it as part of the construction sequence
   // for VecMPI since we always want to either allocate it ourselves with pinned memory or set
   // it in Initialize_CUPMBase()
@@ -126,7 +126,8 @@ inline PetscErrorCode VecMPI_CUPM<T>::Duplicate(Vec v, Vec *y) noexcept
   PetscCall(Duplicate_CUPMBase(v, y, dctx, [=](Vec z) { return CreateMPICUPM_(z, dctx, PETSC_FALSE, nghost); }));
 
   /* save local representation of the parallel vector (and scatter) if it exists */
-  if (const auto locrep = vimpl->localrep) {
+  if (vimpl->localrep != nullptr) {
+    const auto   locrep  = vimpl->localrep;
     const auto   yimpl   = VecIMPLCast(*y);
     auto        &ylocrep = yimpl->localrep;
     PetscScalar *array;
@@ -134,8 +135,9 @@ inline PetscErrorCode VecMPI_CUPM<T>::Duplicate(Vec v, Vec *y) noexcept
     PetscCall(VecGetArray(*y, &array));
     PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, v->map->bs, v->map->n + nghost, array, &ylocrep));
     PetscCall(VecRestoreArray(*y, &array));
-    ylocrep->ops[0] = locrep->ops[0];
-    if (const auto scatter = (yimpl->localupdate = vimpl->localupdate)) PetscCall(PetscObjectReference(PetscObjectCast(scatter)));
+    ylocrep->ops[0]    = locrep->ops[0];
+    yimpl->localupdate = vimpl->localupdate;
+    if (yimpl->localupdate != nullptr) PetscCall(PetscObjectReference(PetscObjectCast(yimpl->localupdate)));
 
     yimpl->ghost = vimpl->ghost;
     PetscCall(PetscObjectReference((PetscObject)yimpl->ghost));

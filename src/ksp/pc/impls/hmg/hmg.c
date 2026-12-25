@@ -118,10 +118,10 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
   }
 
   /* Create an inner PC (GAMG or HYPRE) */
-  if (!hmg->innerpc) {
+  if (hmg->innerpc == NULL) {
     PetscCall(PCCreate(comm, &hmg->innerpc));
     /* If users do not set an inner pc type, we need to set a default value */
-    if (!hmg->innerpctype) {
+    if (hmg->innerpctype == NULL) {
       /* If hypre is available, use hypre, otherwise, use gamg */
 #if PetscDefined(HAVE_HYPRE)
       PetscCall(PetscStrallocpy(PCHYPRE, &hmg->innerpctype));

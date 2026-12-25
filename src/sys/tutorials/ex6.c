@@ -25,7 +25,7 @@ static PetscErrorCode MyEventBeginHandler(PetscLogEvent event, int _unused, Pets
   PetscCall(PetscLogEventGetName(event, &name));
   PrintData("event name: %s\n", name);
   for (int i = 0; i < 4; i++) {
-    if (objs[i]) {
+    if (objs[i] != NULL) {
       const char *obj_name;
       PetscCall(PetscObjectGetName(objs[i], &obj_name));
       PrintData("  associated object name: %s\n", obj_name);

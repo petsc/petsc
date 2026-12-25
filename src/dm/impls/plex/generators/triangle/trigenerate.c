@@ -103,7 +103,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
       for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
-      if (label) {
+      if (label != NULL) {
         PetscCall(DMLabelGetValue(label, v, &val));
         PetscCall(PetscCIntCast(val, &in.pointmarkerlist[idx]));
       }
@@ -125,7 +125,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
       PetscCall(PetscCIntCast(cone[0] - vStart, &in.segmentlist[idx * 2 + 0]));
       PetscCall(PetscCIntCast(cone[1] - vStart, &in.segmentlist[idx * 2 + 1]));
 
-      if (label) {
+      if (label != NULL) {
         PetscCall(DMLabelGetValue(label, e, &val));
         PetscCall(PetscCIntCast(val, &in.segmentmarkerlist[idx]));
       }
@@ -142,7 +142,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     }
     if (createConvexHull == PETSC_TRUE) PetscCall(PetscStrlcat(args, "c", sizeof(args)));
     if (constrained == PETSC_TRUE) PetscCall(PetscStrncpy(args, "zepDQ", sizeof(args)));
-    if (mesh->triangleOpts) {
+    if (mesh->triangleOpts != NULL) {
       triangulate(mesh->triangleOpts, &in, &out, NULL);
     } else {
       triangulate(args, &in, &out, NULL);
@@ -180,17 +180,17 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     PetscCall(DMPlexCreateFromCellListPetsc(comm, dim, numCells, numVertices, numCorners, interpolate, cells, dim, meshCoords, dm));
     if (sizeof(PetscReal) != sizeof(out.pointlist[0])) PetscCall(PetscFree(meshCoords));
     if (sizeof(PetscInt) != sizeof(out.trianglelist[0])) PetscCall(PetscFree(cells));
-    if (label) {
+    if (label != NULL) {
       PetscCall(DMCreateLabel(*dm, labelName));
       PetscCall(DMGetLabel(*dm, labelName, &glabel));
     }
-    if (label2) {
+    if (label2 != NULL) {
       PetscCall(DMCreateLabel(*dm, labelName2));
       PetscCall(DMGetLabel(*dm, labelName2, &glabel2));
     }
     /* Set labels */
     for (v = 0; v < numVertices; ++v) {
-      if (out.pointmarkerlist[v] && glabel) PetscCall(DMLabelSetValue(glabel, v + numCells, out.pointmarkerlist[v]));
+      if (out.pointmarkerlist[v] && glabel != NULL) PetscCall(DMLabelSetValue(glabel, v + numCells, out.pointmarkerlist[v]));
     }
     if (interpolate == PETSC_TRUE) {
       for (e = 0; e < out.numberofedges; e++) {
@@ -201,8 +201,8 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
 
           PetscCall(DMPlexGetJoin(*dm, 2, vertices, &numEdges, &edges));
           PetscCheck(numEdges == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Two vertices must cover only one edge, not %" PetscInt_FMT, numEdges);
-          if (glabel) PetscCall(DMLabelSetValue(glabel, edges[0], out.edgemarkerlist[e]));
-          if (glabel2) PetscCall(DMLabelSetValue(glabel2, edges[0], out.edgemarkerlist[e]));
+          if (glabel != NULL) PetscCall(DMLabelSetValue(glabel, edges[0], out.edgemarkerlist[e]));
+          if (glabel2 != NULL) PetscCall(DMLabelSetValue(glabel2, edges[0], out.edgemarkerlist[e]));
           PetscCall(DMPlexRestoreJoin(*dm, 2, vertices, &numEdges, &edges));
         }
       }
@@ -255,7 +255,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
       for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
-      if (label) {
+      if (label != NULL) {
         PetscCall(DMLabelGetValue(label, v, &val));
         PetscCall(PetscCIntCast(val, &in.pointmarkerlist[idx]));
       }
@@ -327,7 +327,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     }
 
     PetscCall(DMPlexCreateFromCellListPetsc(comm, dim, numCells, numVertices, numCorners, interpolate, cells, dim, meshCoords, dmRefined));
-    if (label) {
+    if (label != NULL) {
       PetscCall(DMCreateLabel(*dmRefined, labelName));
       PetscCall(DMGetLabel(*dmRefined, labelName, &rlabel));
     }
@@ -335,7 +335,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     if (sizeof(PetscInt) != sizeof(out.trianglelist[0])) PetscCall(PetscFree(cells));
     /* Set labels */
     for (v = 0; v < numVertices; ++v) {
-      if (out.pointmarkerlist[v] && rlabel) PetscCall(DMLabelSetValue(rlabel, v + numCells, out.pointmarkerlist[v]));
+      if (out.pointmarkerlist[v] && rlabel != NULL) PetscCall(DMLabelSetValue(rlabel, v + numCells, out.pointmarkerlist[v]));
     }
     if (interpolate == PETSC_TRUE) {
       for (PetscInt e = 0; e < out.numberofedges; e++) {
@@ -346,7 +346,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
 
           PetscCall(DMPlexGetJoin(*dmRefined, 2, vertices, &numEdges, &edges));
           PetscCheck(numEdges == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Two vertices must cover only one edge, not %" PetscInt_FMT, numEdges);
-          if (rlabel) PetscCall(DMLabelSetValue(rlabel, edges[0], out.edgemarkerlist[e]));
+          if (rlabel != NULL) PetscCall(DMLabelSetValue(rlabel, edges[0], out.edgemarkerlist[e]));
           PetscCall(DMPlexRestoreJoin(*dmRefined, 2, vertices, &numEdges, &edges));
         }
       }

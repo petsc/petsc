@@ -98,7 +98,7 @@ int main(int argc, char **argv)
   PetscCall(VecViewFromOptions(a, NULL, "-rhs_view"));
   PetscCall(KSPSolve(QRsolver, v, a));
   PetscCall(KSPLSQRGetStandardErrorVec(QRsolver, &se));
-  if (se) PetscCall(VecViewFromOptions(se, NULL, "-se_view"));
+  if (se != NULL) PetscCall(VecViewFromOptions(se, NULL, "-se_view"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-exact", &exact, NULL));
   if (exact == PETSC_TRUE) {
     PetscCall(KSPDestroy(&QRsolver));

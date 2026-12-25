@@ -166,7 +166,7 @@ static PetscErrorCode MatDestroy_LUSOL(Mat A)
   Mat_LUSOL *lusol = (Mat_LUSOL *)A->spptr;
 
   PetscFunctionBegin;
-  if (lusol && lusol->CleanUpLUSOL == PETSC_TRUE) {
+  if (lusol != NULL && lusol->CleanUpLUSOL == PETSC_TRUE) {
     PetscCall(PetscFree(lusol->ip));
     PetscCall(PetscFree(lusol->iq));
     PetscCall(PetscFree(lusol->lenc));

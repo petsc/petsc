@@ -12,7 +12,7 @@ static PetscErrorCode SNESSetFromOptions_Anderson(SNES snes, PetscOptionItems Pe
   PetscCall(PetscOptionsInt("-snes_anderson_restart", "Iterations before forced restart", "SNES", ngmres->restart_periodic, &ngmres->restart_periodic, NULL));
   PetscCall(PetscOptionsInt("-snes_anderson_restart_it", "Tolerance iterations before restart", "SNES", ngmres->restart_it, &ngmres->restart_it, NULL));
   PetscCall(PetscOptionsEnum("-snes_anderson_restart_type", "Restart type", "SNESNGMRESSetRestartType", SNESNGMRESRestartTypes, (PetscEnum)ngmres->restart_type, (PetscEnum *)&ngmres->restart_type, NULL));
-  PetscCall(PetscOptionsBool("-snes_anderson_monitor", "Monitor steps of Anderson Mixing", "SNES", ngmres->monitor ? PETSC_TRUE : PETSC_FALSE, &monitor, NULL));
+  PetscCall(PetscOptionsBool("-snes_anderson_monitor", "Monitor steps of Anderson Mixing", "SNES", ngmres->monitor != NULL ? PETSC_TRUE : PETSC_FALSE, &monitor, NULL));
   if (monitor == PETSC_TRUE) ngmres->monitor = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -36,7 +36,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   /* variable initialization */
@@ -61,7 +61,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
 
   /* r = F(x) */
 
-  if (snes->npc && snes->npcside == PC_LEFT) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
@@ -95,7 +95,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
     PetscTryTypeMethod(snes, update, snes->iter);
 
     /* select which vector of the stored subspace will be updated */
-    if (snes->npc && snes->npcside == PC_RIGHT) {
+    if (snes->npc != NULL && snes->npcside == PC_RIGHT) {
       PetscCall(VecCopy(X, XM));
       PetscCall(SNESSetInitialFunction(snes->npc, F));
 
@@ -127,7 +127,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
     } else if (ngmres->restart_type == SNES_NGMRES_RESTART_PERIODIC) {
       PetscCall(SNESNGMRESNorms_Private(snes, l, X, F, XM, FM, XA, FA, D, NULL, NULL, NULL, NULL, NULL, &xnorm, &fAnorm, &ynorm));
       if (k_restart > ngmres->restart_periodic) {
-        if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "periodic restart after %" PetscInt_FMT " iterations\n", k_restart));
+        if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "periodic restart after %" PetscInt_FMT " iterations\n", k_restart));
         restart_count = ngmres->restart_it;
       }
     } else {
@@ -135,7 +135,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
     }
     /* restart after restart conditions have persisted for a fixed number of iterations */
     if (restart_count >= ngmres->restart_it) {
-      if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "Restarted at iteration %" PetscInt_FMT "\n", k_restart));
+      if (ngmres->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "Restarted at iteration %" PetscInt_FMT "\n", k_restart));
       restart_count = 0;
       k_restart     = 0;
       l             = 0;
@@ -216,7 +216,7 @@ PETSC_EXTERN PetscErrorCode SNESCreate_Anderson(SNES snes)
   PetscObjectParameterSetDefault(snes, max_its, 10000);
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
 
   PetscCall(PetscNew(&ngmres));
   snes->data = (void *)ngmres;

@@ -18,7 +18,7 @@ static PetscErrorCode DMDAGetFieldsNamed(DM da, PetscBool *fieldsnamed)
   for (f = 0; f < bs; ++f) {
     const char *fieldname;
     PetscCall(DMDAGetFieldName(da, f, &fieldname));
-    if (fieldname) {
+    if (fieldname != NULL) {
       *fieldsnamed = PETSC_TRUE;
       break;
     }
@@ -50,7 +50,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
   PetscCall(DMDAGetInfo(da, &dim, &mx, &my, &mz, NULL, NULL, NULL, &bs, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMGetCoordinates(da, &Coords));
-  if (Coords) {
+  if (Coords != NULL) {
     PetscInt csize;
     PetscCall(VecGetSize(Coords, &csize));
     PetscCheck(csize % (mx * my * mz) == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Coordinate vector size mismatch");
@@ -98,7 +98,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
     PetscCall(PetscFPrintf(comm, fp, "      </Points>\n"));
 
     PetscCall(PetscFPrintf(comm, fp, "      <PointData Scalars=\"ScalarPointData\">\n"));
-    for (link = vtk->link; link; link = link->next) {
+    for (link = vtk->link; link != NULL; link = link->next) {
       Vec         X = (Vec)link->vec;
       PetscInt    bs;
       DM          daCurr;
@@ -109,7 +109,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
       PetscCall(DMDAGetInfo(daCurr, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &bs, NULL, NULL, NULL, NULL, NULL));
       maxbs = PetscMax(maxbs, bs);
 
-      if (((PetscObject)X)->name || link != vtk->link) PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
+      if (((PetscObject)X)->name != NULL || link != vtk->link) PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
 
       /* If any fields are named, add scalar fields. Otherwise, add a vector field */
       PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
@@ -118,7 +118,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
           char        buf[256];
           const char *fieldname;
           PetscCall(DMDAGetFieldName(daCurr, f, &fieldname));
-          if (!fieldname) {
+          if (fieldname == NULL) {
             PetscCall(PetscSNPrintf(buf, sizeof(buf), "%" PetscInt_FMT, f));
             fieldname = buf;
           }
@@ -157,7 +157,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
     }
 
     /* Write the coordinates */
-    if (Coords) {
+    if (Coords != NULL) {
       const PetscScalar *coords;
 
       PetscCall(VecGetArrayRead(Coords, &coords));
@@ -199,7 +199,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
     PetscCall(PetscViewerVTKFWrite(viewer, fp, array2, nnodes * 3, MPIU_SCALAR));
 
     /* Write each of the objects queued up for this file */
-    for (link = vtk->link; link; link = link->next) {
+    for (link = vtk->link; link != NULL; link = link->next) {
       Vec                X = (Vec)link->vec;
       const PetscScalar *x;
       PetscInt           bs;
@@ -309,7 +309,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
     boffset += zm * sizeof(PetscScalar) + sizeof(PetscInt64);
     PetscCall(PetscFPrintf(comm, fp, "      </Coordinates>\n"));
     PetscCall(PetscFPrintf(comm, fp, "      <PointData Scalars=\"ScalarPointData\">\n"));
-    for (link = vtk->link; link; link = link->next) {
+    for (link = vtk->link; link != NULL; link = link->next) {
       Vec         X = (Vec)link->vec;
       PetscInt    bs;
       DM          daCurr;
@@ -319,7 +319,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
       PetscCall(VecGetDM(X, &daCurr));
       PetscCall(DMDAGetInfo(daCurr, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &bs, NULL, NULL, NULL, NULL, NULL));
       maxbs = PetscMax(maxbs, bs);
-      if (((PetscObject)X)->name || link != vtk->link) PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
+      if (((PetscObject)X)->name != NULL || link != vtk->link) PetscCall(PetscObjectGetName((PetscObject)X, &vecname));
 
       /* If any fields are named, add scalar fields. Otherwise, add a vector field */
       PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
@@ -328,7 +328,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
           char        buf[256];
           const char *fieldname;
           PetscCall(DMDAGetFieldName(daCurr, f, &fieldname));
-          if (!fieldname) {
+          if (fieldname == NULL) {
             PetscCall(PetscSNPrintf(buf, sizeof(buf), "%" PetscInt_FMT, f));
             fieldname = buf;
           }
@@ -369,7 +369,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
       Vec Coords;
 
       PetscCall(DMGetCoordinates(da, &Coords));
-      if (Coords) {
+      if (Coords != NULL) {
         const PetscScalar *coords;
         PetscCall(VecGetArrayRead(Coords, &coords));
         if (rank == 0) {
@@ -434,7 +434,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
     }
 
     /* Write each of the objects queued up for this file */
-    for (link = vtk->link; link; link = link->next) {
+    for (link = vtk->link; link != NULL; link = link->next) {
       Vec                X = (Vec)link->vec;
       const PetscScalar *x;
       PetscInt           bs;

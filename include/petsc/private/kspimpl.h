@@ -224,7 +224,7 @@ static inline PetscErrorCode KSPLogResidualHistory(KSP ksp, PetscReal norm)
 {
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
-  if (ksp->res_hist && ksp->res_hist_max > ksp->res_hist_len) ksp->res_hist[ksp->res_hist_len++] = norm;
+  if (ksp->res_hist != NULL && ksp->res_hist_max > ksp->res_hist_len) ksp->res_hist[ksp->res_hist_len++] = norm;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -236,7 +236,7 @@ static inline PetscErrorCode KSPLogErrorHistory(KSP ksp)
   PetscFunctionBegin;
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   PetscCall(KSPGetDM(ksp, &dm));
-  if (dm && ksp->err_hist && ksp->err_hist_max > ksp->err_hist_len) {
+  if (dm != NULL && ksp->err_hist != NULL && ksp->err_hist_max > ksp->err_hist_len) {
     PetscSimplePointFn *exactSol;
     void               *exactCtx;
     PetscDS             ds;
@@ -271,9 +271,9 @@ static inline PetscErrorCode KSPSetNoisy_Private(Mat A, Vec v)
   MatNullSpace nullsp = NULL;
 
   PetscFunctionBegin;
-  if (A) PetscCall(MatGetNullSpace(A, &nullsp));
+  if (A != NULL) PetscCall(MatGetNullSpace(A, &nullsp));
   PetscCall(VecSetNoisy_Private(v));
-  if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, v));
+  if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -353,7 +353,7 @@ static inline PetscErrorCode KSP_RemoveNullSpace(KSP ksp, Vec y)
 
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
     PetscCall(MatGetNullSpace(A, &nullsp));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, y));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, y));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -367,7 +367,7 @@ static inline PetscErrorCode KSP_RemoveNullSpaceTranspose(KSP ksp, Vec y)
 
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
     PetscCall(MatGetTransposeNullSpace(A, &nullsp));
-    if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, y));
+    if (nullsp != NULL) PetscCall(MatNullSpaceRemove(nullsp, y));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -388,7 +388,7 @@ static inline PetscErrorCode KSP_RemoveNullSpaceMat(KSP ksp, Mat Y)
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
     if (ksp->transpose_solve == PETSC_TRUE) PetscCall(MatGetTransposeNullSpace(A, &nullsp));
     else PetscCall(MatGetNullSpace(A, &nullsp));
-    if (nullsp) {
+    if (nullsp != NULL) {
       /* a matrix-based null space removal with dense kernels could replace this column loop for BLAS-3 performance */
       PetscCall(MatGetSize(Y, NULL, &N));
       for (PetscInt i = 0; i < N; i++) {

@@ -110,7 +110,7 @@ static PetscErrorCode PCDestroy_NN(PC pc)
   PetscCall(VecDestroy(&pcnn->coarse_x));
   PetscCall(VecDestroy(&pcnn->coarse_b));
   PetscCall(KSPDestroy(&pcnn->ksp_coarse));
-  if (pcnn->DZ_IN) {
+  if (pcnn->DZ_IN != NULL) {
     PetscCall(PetscFree(pcnn->DZ_IN[0]));
     PetscCall(PetscFree(pcnn->DZ_IN));
   }
@@ -300,7 +300,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   PetscCall(PetscFree2(send_request, recv_request));
 
   /* Free the memory for DZ_OUT */
-  if (DZ_OUT) {
+  if (DZ_OUT != NULL) {
     PetscCall(PetscFree(DZ_OUT[0]));
     PetscCall(PetscFree(DZ_OUT));
   }
@@ -513,8 +513,8 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PC_ApplyCoarse, pc, 0, 0, 0));
-  if (u) {
-    if (!vec3_B) vec3_B = u;
+  if (u != NULL) {
+    if (vec3_B == NULL) vec3_B = u;
     PetscCall(VecPointwiseMult(vec1_B, pcis->D, u));
     PetscCall(VecSet(z, 0.0));
     PetscCall(VecScatterBegin(pcis->global_to_B, vec1_B, z, ADD_VALUES, SCATTER_REVERSE));
@@ -546,7 +546,7 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
     */
   }
   PetscCall(KSPSolve(pcnn->ksp_coarse, pcnn->coarse_b, pcnn->coarse_x));
-  if (!u) PetscCall(VecScale(pcnn->coarse_x, -1.0));
+  if (u == NULL) PetscCall(VecScale(pcnn->coarse_x, -1.0));
   PetscCall(VecGetArray(pcnn->coarse_x, &lambda));
   for (k = 0; k < pcis->n_shared[0]; k++) work_N[pcis->shared[0][k]] = *lambda * pcnn->DZ_IN[0][k];
   PetscCall(VecRestoreArray(pcnn->coarse_x, &lambda));
@@ -554,7 +554,7 @@ PetscErrorCode PCNNBalancing(PC pc, Vec r, Vec u, Vec z, Vec vec1_B, Vec vec2_B,
   PetscCall(VecSet(z, 0.0));
   PetscCall(VecScatterBegin(pcis->global_to_B, vec2_B, z, ADD_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(pcis->global_to_B, vec2_B, z, ADD_VALUES, SCATTER_REVERSE));
-  if (!u) {
+  if (u == NULL) {
     PetscCall(VecScatterBegin(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(pcis->global_to_B, z, vec2_B, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(PCISApplySchur(pc, vec2_B, vec1_B, (Vec)0, vec1_D, vec2_D));

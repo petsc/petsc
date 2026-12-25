@@ -59,7 +59,7 @@ static PetscErrorCode TaoSolve_OWLQN(Tao tao)
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
-  if (tao->XL || tao->XU || tao->ops->computebounds) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by owlqn algorithm\n"));
+  if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by owlqn algorithm\n"));
 
   /* Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
@@ -224,12 +224,12 @@ static PetscErrorCode TaoSetUp_OWLQN(Tao tao)
 
   PetscFunctionBegin;
   /* Existence of tao->solution checked in TaoSetUp() */
-  if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (!tao->stepdirection) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
-  if (!lmP->D) PetscCall(VecDuplicate(tao->solution, &lmP->D));
-  if (!lmP->GV) PetscCall(VecDuplicate(tao->solution, &lmP->GV));
-  if (!lmP->Xold) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
-  if (!lmP->Gold) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
+  if (tao->gradient == NULL) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->stepdirection == NULL) PetscCall(VecDuplicate(tao->solution, &tao->stepdirection));
+  if (lmP->D == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->D));
+  if (lmP->GV == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->GV));
+  if (lmP->Xold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Xold));
+  if (lmP->Gold == NULL) PetscCall(VecDuplicate(tao->solution, &lmP->Gold));
 
   /* Create matrix for the limited memory approximation */
   PetscCall(VecGetLocalSize(tao->solution, &n));

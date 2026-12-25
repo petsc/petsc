@@ -29,7 +29,7 @@ PetscErrorCode PetscGetHomeDirectory(char dir[], size_t maxlen)
 
   PetscFunctionBegin;
   d1 = getenv("HOME");
-  if (d1) PetscCall(PetscStrncpy(dir, d1, maxlen));
+  if (d1 != NULL) PetscCall(PetscStrncpy(dir, d1, maxlen));
   else if (maxlen > 0) dir[0] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -55,7 +55,7 @@ PetscErrorCode PetscFixFilename(const char filein[], char fileout[])
   size_t i, n;
 
   PetscFunctionBegin;
-  if (!filein || !fileout) PetscFunctionReturn(PETSC_SUCCESS);
+  if (filein == NULL || fileout == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscStrlen(filein, &n));
   for (i = 0; i < n; i++) {

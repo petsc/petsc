@@ -41,7 +41,7 @@ int main(int argc, char **argv)
     PetscCall(VecSet(x, 1.0));
     PetscCall(MatMult(A, x, y));
     PetscCall(MatGetMultPetscSF(A, &sf));
-    PetscCheck(sf, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetMultPetscSF() returned NULL on a parallel dense matrix after MatMult()");
+    PetscCheck(sf != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetMultPetscSF() returned NULL on a parallel dense matrix after MatMult()");
     PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, NULL, NULL));
     if (nleaves != N) ok = 0;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &ok, 1, MPIU_INT, MPI_LAND, PETSC_COMM_WORLD));
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&y));
   } else {
     PetscCall(MatGetMultPetscSF(A, &sf));
-    PetscCheck(sf, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetMultPetscSF() returned NULL on a parallel matrix");
+    PetscCheck(sf != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatGetMultPetscSF() returned NULL on a parallel matrix");
 
     /* Broadcast each owned global column index to the off-process columns that couple
        to local rows; every gathered value must lie outside the local column ownership range. */

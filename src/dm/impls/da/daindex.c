@@ -74,7 +74,7 @@ PetscErrorCode DMDASetAOType(DM da, AOType aotype)
   PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
   /* now we can safely dereference */
   dd = (DM_DA *)da->data;
-  if (dd->ao) { /* check if the already computed AO has the same type as requested */
+  if (dd->ao != NULL) { /* check if the already computed AO has the same type as requested */
     PetscBool match;
     PetscCall(PetscObjectTypeCompare((PetscObject)dd->ao, aotype, &match));
     PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot change AO type");
@@ -127,7 +127,7 @@ PetscErrorCode DMDAGetAO(DM da, AO *ao)
   /*
      Build the natural ordering to PETSc ordering mappings.
   */
-  if (!dd->ao) {
+  if (dd->ao == NULL) {
     IS       ispetsc, isnatural;
     PetscInt Nlocal;
 

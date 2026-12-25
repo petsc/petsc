@@ -272,7 +272,7 @@ int main(int argc, char *argv[])
 
   odm = dm;
   PetscCall(DMPlexDistributeOverlap(odm, 1, NULL, &dm));
-  if (!dm) {
+  if (dm == NULL) {
     dm = odm;
   } else PetscCall(DMDestroy(&odm));
 

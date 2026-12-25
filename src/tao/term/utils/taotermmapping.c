@@ -49,16 +49,16 @@ PETSC_INTERN PetscErrorCode TaoTermMappingReset(TaoTermMapping *mt)
 PETSC_INTERN PetscErrorCode TaoTermMappingGetData(TaoTermMapping *mt, const char **prefix, PetscReal *scale, TaoTerm *term, Mat *map)
 {
   PetscFunctionBegin;
-  if (prefix) *prefix = mt->prefix;
-  if (term) *term = mt->term;
-  if (scale) *scale = mt->scale;
-  if (map) *map = mt->map;
+  if (prefix != NULL) *prefix = mt->prefix;
+  if (term != NULL) *term = mt->term;
+  if (scale != NULL) *scale = mt->scale;
+  if (map != NULL) *map = mt->map;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 #define TaoTermMappingCheckInsertMode(mt, mode) \
   do { \
-    PetscCheck((mt)->term, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "TaoTermMapping has no TaoTerm set"); \
+    PetscCheck((mt)->term != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "TaoTermMapping has no TaoTerm set"); \
     PetscCheck((mode) == INSERT_VALUES || (mode) == ADD_VALUES, PetscObjectComm((PetscObject)(mt)->term), PETSC_ERR_ARG_OUTOFRANGE, "insert mode must be INSERT_VALUES or ADD_VALUES"); \
   } while (0)
 
@@ -66,8 +66,8 @@ static PetscErrorCode TaoTermMappingMap(TaoTermMapping *mt, Vec x, Vec *Ax)
 {
   PetscFunctionBegin;
   *Ax = x;
-  if (mt->map) {
-    if (!mt->_map_output) PetscCall(MatCreateVecs(mt->map, NULL, &mt->_map_output));
+  if (mt->map != NULL) {
+    if (mt->_map_output == NULL) PetscCall(MatCreateVecs(mt->map, NULL, &mt->_map_output));
     PetscCall(MatMult(mt->map, x, mt->_map_output));
     *Ax = mt->_map_output;
   }
@@ -97,12 +97,12 @@ static PetscErrorCode TaoTermMappingGetGradients(TaoTermMapping *mt, InsertMode 
   PetscFunctionBegin;
   *mapped_g = g;
   if (mode == ADD_VALUES) {
-    if (!mt->_mapped_gradient) PetscCall(VecDuplicate(g, &mt->_mapped_gradient));
+    if (mt->_mapped_gradient == NULL) PetscCall(VecDuplicate(g, &mt->_mapped_gradient));
     *mapped_g = mt->_mapped_gradient;
   }
   *unmapped_g = *mapped_g;
-  if (mt->map) {
-    if (!mt->_unmapped_gradient) PetscCall(TaoTermCreateSolutionVec(mt->term, &mt->_unmapped_gradient));
+  if (mt->map != NULL) {
+    if (mt->_unmapped_gradient == NULL) PetscCall(TaoTermCreateSolutionVec(mt->term, &mt->_unmapped_gradient));
     *unmapped_g = mt->_unmapped_gradient;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -111,7 +111,7 @@ static PetscErrorCode TaoTermMappingGetGradients(TaoTermMapping *mt, InsertMode 
 static PetscErrorCode TaoTermMappingSetGradients(TaoTermMapping *mt, InsertMode mode, Vec g, Vec mapped_g, Vec unmapped_g)
 {
   PetscFunctionBegin;
-  if (mt->map) PetscCall(MatMultHermitianTranspose(mt->map, unmapped_g, mapped_g));
+  if (mt->map != NULL) PetscCall(MatMultHermitianTranspose(mt->map, unmapped_g, mapped_g));
   else PetscAssert(mapped_g == unmapped_g, PETSC_COMM_SELF, PETSC_ERR_PLIB, "gradient not written to the right place");
   if (mode == ADD_VALUES) PetscCall(VecAXPY(g, mt->scale, mapped_g));
   else {
@@ -240,9 +240,9 @@ static PetscErrorCode TaoTermMappingGetHessians(TaoTermMapping *mt, InsertMode m
   PetscFunctionBegin;
   *mapped_H    = H;
   *mapped_Hpre = Hpre;
-  if (mode == ADD_VALUES || mt->map) {
+  if (mode == ADD_VALUES || mt->map != NULL) {
     // we will need _unmapped_H / _unmapped_Hpre
-    if (!mt->_unmapped_H) {
+    if (mt->_unmapped_H == NULL) {
       PetscBool is_defined = PETSC_FALSE;
 
       PetscCall(TaoTermIsCreateHessianMatricesDefined(mt->term, &is_defined));
@@ -250,7 +250,7 @@ static PetscErrorCode TaoTermMappingGetHessians(TaoTermMapping *mt, InsertMode m
         PetscCall(MatDestroy(&mt->_unmapped_Hpre));
         PetscCall(TaoTermCreateHessianMatrices(mt->term, &mt->_unmapped_H, &mt->_unmapped_Hpre));
       }
-      if (!mt->map) {
+      if (mt->map == NULL) {
         PetscCall(PetscObjectReference((PetscObject)mt->_unmapped_H));
         PetscCall(MatDestroy(&mt->_mapped_H));
         mt->_mapped_H = mt->_unmapped_H;
@@ -262,20 +262,20 @@ static PetscErrorCode TaoTermMappingGetHessians(TaoTermMapping *mt, InsertMode m
     }
   }
   if (mode == ADD_VALUES) {
-    if (H) {
-      if (!mt->_mapped_H) PetscCall(MatDuplicate(H, MAT_DO_NOT_COPY_VALUES, &mt->_mapped_H));
+    if (H != NULL) {
+      if (mt->_mapped_H == NULL) PetscCall(MatDuplicate(H, MAT_DO_NOT_COPY_VALUES, &mt->_mapped_H));
       *mapped_H = mt->_mapped_H;
     }
-    if (Hpre) {
-      if (!mt->_mapped_Hpre) PetscCall(MatDuplicate(Hpre, MAT_DO_NOT_COPY_VALUES, &mt->_mapped_Hpre));
+    if (Hpre != NULL) {
+      if (mt->_mapped_Hpre == NULL) PetscCall(MatDuplicate(Hpre, MAT_DO_NOT_COPY_VALUES, &mt->_mapped_Hpre));
       *mapped_Hpre = mt->_mapped_Hpre;
     }
   }
   *unmapped_H    = *mapped_H;
   *unmapped_Hpre = *mapped_Hpre;
-  if (mt->map) {
-    if (H) *unmapped_H = mt->_unmapped_H;
-    if (Hpre) *unmapped_Hpre = mt->_unmapped_Hpre;
+  if (mt->map != NULL) {
+    if (H != NULL) *unmapped_H = mt->_unmapped_H;
+    if (Hpre != NULL) *unmapped_Hpre = mt->_unmapped_Hpre;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -290,20 +290,20 @@ static PetscErrorCode TaoTermMappingGetHessians(TaoTermMapping *mt, InsertMode m
 static PetscErrorCode TaoTermMappingSetHessians(TaoTermMapping *mt, InsertMode mode, Mat H, Mat Hpre, Mat mapped_H, Mat mapped_Hpre, Mat unmapped_H, Mat unmapped_Hpre)
 {
   PetscFunctionBegin;
-  if (mt->map) {
+  if (mt->map != NULL) {
     // currently only implements Gauss-Newton Hessian approximation
-    if (mapped_H) PetscCall(TaoTermMappingMatPtAP(unmapped_H, mt->map, mapped_H, mt->_mapped_H_work));
-    if (mapped_Hpre && (mapped_Hpre != mapped_H)) PetscCall(TaoTermMappingMatPtAP(unmapped_Hpre, mt->map, mapped_Hpre, mt->_mapped_Hpre_work));
+    if (mapped_H != NULL) PetscCall(TaoTermMappingMatPtAP(unmapped_H, mt->map, mapped_H, mt->_mapped_H_work));
+    if (mapped_Hpre != NULL && (mapped_Hpre != mapped_H)) PetscCall(TaoTermMappingMatPtAP(unmapped_Hpre, mt->map, mapped_Hpre, mt->_mapped_Hpre_work));
   }
   if (mode == ADD_VALUES) {
-    if (H) PetscCall(MatAXPY(H, mt->scale, mapped_H, UNKNOWN_NONZERO_PATTERN));
-    if (Hpre) PetscCall(MatAXPY(Hpre, mt->scale, mapped_Hpre, UNKNOWN_NONZERO_PATTERN));
+    if (H != NULL) PetscCall(MatAXPY(H, mt->scale, mapped_H, UNKNOWN_NONZERO_PATTERN));
+    if (Hpre != NULL) PetscCall(MatAXPY(Hpre, mt->scale, mapped_Hpre, UNKNOWN_NONZERO_PATTERN));
   } else {
-    if (H) PetscCall(MatCopy(mapped_H, H, DIFFERENT_NONZERO_PATTERN));
-    if (Hpre && (H != Hpre)) PetscCall(MatCopy(mapped_Hpre, Hpre, DIFFERENT_NONZERO_PATTERN));
+    if (H != NULL) PetscCall(MatCopy(mapped_H, H, DIFFERENT_NONZERO_PATTERN));
+    if (Hpre != NULL && (H != Hpre)) PetscCall(MatCopy(mapped_Hpre, Hpre, DIFFERENT_NONZERO_PATTERN));
     if (mt->scale != 1.0) {
-      if (H) PetscCall(MatScale(H, mt->scale));
-      if (Hpre && Hpre != H) PetscCall(MatScale(Hpre, mt->scale));
+      if (H != NULL) PetscCall(MatScale(H, mt->scale));
+      if (Hpre != NULL && Hpre != H) PetscCall(MatScale(Hpre, mt->scale));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -334,12 +334,12 @@ PETSC_INTERN PetscErrorCode TaoTermMappingComputeHessian(TaoTermMapping *mt, Vec
   TaoTermMappingCheckInsertMode(mt, mode);
   if (TaoTermHessianMasked(mt->mask)) {
     if (mode == INSERT_VALUES) {
-      if (H) {
+      if (H != NULL) {
         PetscCall(MatZeroEntries(H));
         PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
         PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
       }
-      if (Hpre && Hpre != H) {
+      if (Hpre != NULL && Hpre != H) {
         PetscCall(MatZeroEntries(Hpre));
         PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
         PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));
@@ -358,14 +358,14 @@ PETSC_INTERN PetscErrorCode TaoTermMappingSetUp(TaoTermMapping *mt)
 {
   PetscFunctionBegin;
   PetscCall(TaoTermSetUp(mt->term));
-  if (mt->map) PetscCall(MatSetUp(mt->map));
+  if (mt->map != NULL) PetscCall(MatSetUp(mt->map));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PETSC_INTERN PetscErrorCode TaoTermMappingCreateSolutionVec(TaoTermMapping *mt, Vec *solution)
 {
   PetscFunctionBegin;
-  if (mt->map) PetscCall(MatCreateVecs(mt->map, solution, NULL));
+  if (mt->map != NULL) PetscCall(MatCreateVecs(mt->map, solution, NULL));
   else PetscCall(TaoTermCreateSolutionVec(mt->term, solution));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -445,7 +445,7 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatProductSetType(*H, MATPRODUCT_PtAP));
     PetscCall(MatProductSetFromOptions(*H));
     // TODO Some other default fallback?
-    if ((*H)->ops->productsymbolic) PetscCall(MatProductSymbolic(*H));
+    if ((*H)->ops->productsymbolic != NULL) PetscCall(MatProductSymbolic(*H));
     else SETERRQ(PetscObjectComm((PetscObject)map), PETSC_ERR_SUP, "Currently does not support PtAP routines for given pair of matrices");
     PetscCall(MatProductNumeric(*H));
     PetscCall(MatZeroEntries(*H));
@@ -484,31 +484,31 @@ PETSC_INTERN PetscErrorCode TaoTermMappingCreateHessianMatrices(TaoTermMapping *
   mH    = mt->_mapped_H;
   mHpre = mt->_mapped_Hpre;
   PetscCall(PetscObjectTypeCompare((PetscObject)mt->term, TAOTERMSUM, &is_sum));
-  if (is_sum == PETSC_TRUE && mt->map) PetscCall(PetscInfo(mt->term, "%s: TaoTermType is TAOTERMSUM, but Map is given. Ignoring it.\n", ((PetscObject)mt->term)->prefix));
-  PetscCheck(H, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input for H");
-  PetscCheck(Hpre, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input Hpre");
-  if (!mt->map) {
+  if (is_sum == PETSC_TRUE && mt->map != NULL) PetscCall(PetscInfo(mt->term, "%s: TaoTermType is TAOTERMSUM, but Map is given. Ignoring it.\n", ((PetscObject)mt->term)->prefix));
+  PetscCheck(H != NULL, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input for H");
+  PetscCheck(Hpre != NULL, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input Hpre");
+  if (mt->map == NULL) {
     // mt->_unmapped_{H,Hpre} == mt->_unmapped_{H,Hpre}
-    if (uH && mH) PetscCheck(uH == mH, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_USER, "For unmapped TaoTerm, mapped Hessian and unmapped Hessian must be same");
-    if (uHpre && mHpre) PetscCheck(uHpre == mHpre, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_USER, "For unmapped TaoTerm, mapped Hessian preconditioner and unmapped Hessian preconditioner needs to be same");
+    if (uH != NULL && mH != NULL) PetscCheck(uH == mH, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_USER, "For unmapped TaoTerm, mapped Hessian and unmapped Hessian must be same");
+    if (uHpre != NULL && mHpre != NULL) PetscCheck(uHpre == mHpre, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_USER, "For unmapped TaoTerm, mapped Hessian preconditioner and unmapped Hessian preconditioner needs to be same");
 
     // If mapped matrices are present, it should be set to unmapped matrices
-    if (mt->_mapped_H && !mt->_unmapped_H) {
+    if (mt->_mapped_H != NULL && mt->_unmapped_H == NULL) {
       PetscCall(PetscObjectReference((PetscObject)mt->_mapped_H));
       mt->_unmapped_H = mt->_mapped_H;
     }
-    if (mt->_mapped_Hpre && !mt->_unmapped_Hpre) {
+    if (mt->_mapped_Hpre != NULL && mt->_unmapped_Hpre == NULL) {
       PetscCall(PetscObjectReference((PetscObject)mt->_mapped_Hpre));
       mt->_unmapped_Hpre = mt->_mapped_Hpre;
     }
     // create _unmapped only if they are empty
-    PetscCall(TaoTermCreateHessianMatrices(mt->term, (mt->_unmapped_H) ? NULL : &mt->_unmapped_H, (mt->_unmapped_Hpre) ? NULL : &mt->_unmapped_Hpre));
+    PetscCall(TaoTermCreateHessianMatrices(mt->term, (mt->_unmapped_H != NULL) ? NULL : &mt->_unmapped_H, (mt->_unmapped_Hpre != NULL) ? NULL : &mt->_unmapped_Hpre));
     // If mapped matrices are NULL, it should be set to mapped matrices
-    if (mt->_unmapped_H && !mt->_mapped_H) {
+    if (mt->_unmapped_H != NULL && mt->_mapped_H == NULL) {
       PetscCall(PetscObjectReference((PetscObject)mt->_unmapped_H));
       mt->_mapped_H = mt->_unmapped_H;
     }
-    if (mt->_unmapped_Hpre && !mt->_mapped_Hpre) {
+    if (mt->_unmapped_Hpre != NULL && mt->_mapped_Hpre == NULL) {
       PetscCall(PetscObjectReference((PetscObject)mt->_unmapped_Hpre));
       mt->_mapped_Hpre = mt->_unmapped_Hpre;
     }
@@ -520,28 +520,28 @@ PETSC_INTERN PetscErrorCode TaoTermMappingCreateHessianMatrices(TaoTermMapping *
     *Hpre = mt->_unmapped_Hpre;
   } else {
     // create _unmapped only if they are empty
-    PetscCall(TaoTermCreateHessianMatrices(mt->term, (mt->_unmapped_H) ? NULL : &mt->_unmapped_H, (mt->_unmapped_Hpre) ? NULL : &mt->_unmapped_Hpre));
+    PetscCall(TaoTermCreateHessianMatrices(mt->term, (mt->_unmapped_H != NULL) ? NULL : &mt->_unmapped_H, (mt->_unmapped_Hpre != NULL) ? NULL : &mt->_unmapped_Hpre));
     // Hack to support  AIJ.... TODO
     PetscCall(MatAssemblyBegin(mt->_unmapped_H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(mt->_unmapped_H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(mt->_unmapped_H, 1.));
     // Create PtAP only if mt->_mapped_H is empty
-    if (mt->_unmapped_H && !mt->_mapped_H) PetscCall(TaoTermMappingCreatePtAP(mt->_unmapped_H, mt->map, &mt->_mapped_H));
+    if (mt->_unmapped_H != NULL && mt->_mapped_H == NULL) PetscCall(TaoTermMappingCreatePtAP(mt->_unmapped_H, mt->map, &mt->_mapped_H));
     // Creating expensive work matrix to store AP TODO remove when diag PtAP gets implemented
-    if (!mt->_mapped_H_work) PetscCall(TaoTermMappingCreateAPWorkMatrix(mt->map, mt->_unmapped_H, &mt->_mapped_H_work));
+    if (mt->_mapped_H_work == NULL) PetscCall(TaoTermMappingCreateAPWorkMatrix(mt->map, mt->_unmapped_H, &mt->_mapped_H_work));
     if (*H != mt->_mapped_H) PetscCall(PetscObjectReference((PetscObject)mt->_mapped_H));
     *H = mt->_mapped_H;
     if (mt->_unmapped_Hpre == mt->_unmapped_H) {
       // Hpre_is_H true, so mapped_H = mapped_Hpre
-      if (!mt->_mapped_Hpre) {
+      if (mt->_mapped_Hpre == NULL) {
         PetscCall(PetscObjectReference((PetscObject)mt->_mapped_H));
         mt->_mapped_Hpre = mt->_mapped_H;
       }
       if (*Hpre != mt->_mapped_Hpre) PetscCall(PetscObjectReference((PetscObject)*H));
       *Hpre = *H;
     } else {
-      if (!mt->_mapped_Hpre) PetscCall(TaoTermMappingCreatePtAP(mt->_unmapped_Hpre, mt->map, &mt->_mapped_Hpre));
-      if (!mt->_mapped_Hpre_work) PetscCall(TaoTermMappingCreateAPWorkMatrix(mt->map, mt->_unmapped_Hpre, &mt->_mapped_Hpre_work));
+      if (mt->_mapped_Hpre == NULL) PetscCall(TaoTermMappingCreatePtAP(mt->_unmapped_Hpre, mt->map, &mt->_mapped_Hpre));
+      if (mt->_mapped_Hpre_work == NULL) PetscCall(TaoTermMappingCreateAPWorkMatrix(mt->map, mt->_unmapped_Hpre, &mt->_mapped_Hpre_work));
       if (*Hpre != mt->_mapped_Hpre) PetscCall(PetscObjectReference((PetscObject)mt->_mapped_Hpre));
       *Hpre = mt->_mapped_Hpre;
     }

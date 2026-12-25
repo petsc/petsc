@@ -148,7 +148,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
 
   /* Local sizes */
   PetscCheck(stag->N[0] >= size, comm, PETSC_ERR_ARG_OUTOFRANGE, "More ranks (%d) than elements (%" PetscInt_FMT ") specified", size, stag->N[0]);
-  if (!stag->l[0]) {
+  if (stag->l[0] == NULL) {
     /* Divide equally, giving an extra elements to higher ranks */
     PetscCall(PetscMalloc1(stag->nRanks[0], &stag->l[0]));
     for (PetscInt j = 0; j < stag->nRanks[0]; ++j) stag->l[0][j] = stag->N[0] / stag->nRanks[0] + (stag->N[0] % stag->nRanks[0] > j ? 1 : 0);

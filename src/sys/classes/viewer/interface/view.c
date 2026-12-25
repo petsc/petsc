@@ -87,7 +87,7 @@ PetscErrorCode PetscViewerInitializePackage(void)
 PetscErrorCode PetscViewerDestroy(PetscViewer *viewer)
 {
   PetscFunctionBegin;
-  if (!*viewer) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*viewer == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*viewer, PETSC_VIEWER_CLASSID, 1);
 
   PetscCall(PetscViewerFlush(*viewer));
@@ -156,9 +156,9 @@ PetscErrorCode PetscViewerAndFormatCreate(PetscViewer viewer, PetscViewerFormat 
 PetscErrorCode PetscViewerAndFormatDestroy(PetscViewerAndFormat **vf)
 {
   PetscFunctionBegin;
-  if (!*vf) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*vf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerDestroy(&(*vf)->viewer));
-  if ((*vf)->data_destroy) PetscCall((*vf)->data_destroy(&(*vf)->data));
+  if ((*vf)->data_destroy != NULL) PetscCall((*vf)->data_destroy(&(*vf)->data));
   PetscCall(PetscFree(*vf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -346,7 +346,7 @@ PetscErrorCode PetscViewerView(PetscViewer v, PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 1);
   PetscValidType(v, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)v), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)v), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(v, 1, viewer, 2);
 
@@ -433,7 +433,7 @@ PetscErrorCode PetscViewerRead(PetscViewer viewer, void *data, PetscInt num, Pet
       s[i - 1] = '\0';
       c        = i;
     }
-    if (count) *count = c;
+    if (count != NULL) *count = c;
     else PetscCheck(c >= num, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_READ, "Insufficient data, only read %" PetscInt_FMT " < %" PetscInt_FMT " strings", c, num);
   } else PetscUseTypeMethod(viewer, read, data, num, count, dtype);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -469,7 +469,7 @@ PetscErrorCode PetscViewerReadable(PetscViewer viewer, PetscBool *flg)
   PetscAssertPointer(flg, 2);
   PetscCall(PetscObjectQueryFunction((PetscObject)viewer, "PetscViewerFileGetMode_C", &f));
   *flg = PETSC_FALSE;
-  if (!f) PetscFunctionReturn(PETSC_SUCCESS);
+  if (f == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall((*f)(viewer, &mode));
   switch (mode) {
   case FILE_MODE_READ:
@@ -511,7 +511,7 @@ PetscErrorCode PetscViewerWritable(PetscViewer viewer, PetscBool *flg)
   PetscAssertPointer(flg, 2);
   PetscCall(PetscObjectQueryFunction((PetscObject)viewer, "PetscViewerFileGetMode_C", &f));
   *flg = PETSC_TRUE;
-  if (!f) PetscFunctionReturn(PETSC_SUCCESS);
+  if (f == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall((*f)(viewer, &mode));
   if (mode == FILE_MODE_READ) *flg = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);

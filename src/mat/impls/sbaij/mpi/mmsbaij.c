@@ -202,7 +202,7 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
   PetscCall(VecDestroy(&baij->slvec1a));
   PetscCall(VecDestroy(&baij->slvec1b));
 
-  if (baij->colmap) {
+  if (baij->colmap != NULL) {
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&baij->colmap));
 #else

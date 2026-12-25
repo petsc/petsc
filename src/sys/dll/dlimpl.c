@@ -57,7 +57,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   */
 #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   dlhandle = LoadLibrary(name);
-  if (!dlhandle) {
+  if (dlhandle == NULL) {
     /* TODO: Seem to need fixing, why not just return with an error with SETERRQ() */
   #if PetscDefined(HAVE_GETLASTERROR)
     DWORD erc;
@@ -98,7 +98,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   dlerror(); /* clear any previous error */
   #endif
   dlhandle = dlopen(name, dlflags1 | dlflags2);
-  if (!dlhandle) {
+  if (dlhandle == NULL) {
   #if PetscDefined(HAVE_DLERROR)
     const char *errmsg = dlerror();
   #else
@@ -217,7 +217,7 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
      --- GetProcAddress ---
   */
   #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
-    if (handle) dlhandle = (dlhandle_t)handle;
+    if (handle != NULL) dlhandle = (dlhandle_t)handle;
     else dlhandle = (dlhandle_t)GetCurrentProcess();
     dlsymbol = (dlsymbol_t)GetProcAddress(dlhandle, symbol);
     #if PetscDefined(HAVE_SETLASTERROR)
@@ -228,7 +228,7 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
      --- dlsym ---
   */
   #elif PetscDefined(USE_DLOPEN_POSIX) /* PETSC_USE_LOADLIBRARY_WINDOWS */
-    if (handle) dlhandle = (dlhandle_t)handle;
+    if (handle != NULL) dlhandle = (dlhandle_t)handle;
     else {
       /* Attempt to retrieve the main executable's dlhandle. */
       #if !PetscDefined(HAVE_RTLD_DEFAULT)
@@ -257,7 +257,7 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
         #if PetscDefined(HAVE_DLERROR)
           {
             const char *e = (const char *)dlerror();
-            PetscCheck(!e, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error opening main executable as a dynamic library: error message from dlopen(): '%s'", e);
+            PetscCheck(e == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error opening main executable as a dynamic library: error message from dlopen(): '%s'", e);
           }
         #endif /* PETSC_HAVE_DLERROR */
       #endif /* !PETSC_HAVE_RTLD_DEFAULT */

@@ -51,7 +51,7 @@ PetscErrorCode PetscFEGetCeedBasis(PetscFE fe, CeedBasis *basis)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fe, PETSCFE_CLASSID, 1);
   PetscAssertPointer(basis, 2);
-  if (!fe->ceedBasis && fe->ceed) {
+  if (fe->ceedBasis == NULL && fe->ceed != NULL) {
     PetscCall(PetscFEGetSpatialDimension(fe, &dim));
     PetscCall(PetscFEGetNumComponents(fe, &Nc));
     PetscCall(PetscFEGetBasisSpace(fe, &sp));

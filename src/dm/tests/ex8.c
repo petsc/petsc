@@ -17,7 +17,7 @@ PetscErrorCode VecView_Shell(Vec v, PetscViewer viewer)
 
     PetscCall(VecGetDM(v, &dm));
     /* DMView() cannot be tested, as DMView_Shell defaults to VecView */
-    if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+    if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCall(VecView_GLVis(v, viewer));
   } else if (isascii == PETSC_TRUE) {
     const char *name;

@@ -118,7 +118,7 @@ static PetscErrorCode DMLabelView_Ephemeral_Ascii(DMLabel label, PetscViewer vie
   PetscCall(DMLabelEphemeralGetLabel(label, &olabel));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-  if (olabel) {
+  if (olabel != NULL) {
     IS              valueIS;
     const PetscInt *values;
     PetscInt        Nv;

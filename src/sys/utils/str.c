@@ -38,7 +38,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
   int       n, i, j, *lens, cnt = 0;
   PetscBool flg = PETSC_FALSE;
 
-  if (!s) n = 0;
+  if (s == NULL) n = 0;
   else n = (int)strlen(s);
   *argc = 0;
   *args = NULL;
@@ -58,9 +58,9 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     }
   }
   (*args) = (char **)malloc(((*argc) + 1) * sizeof(char *));
-  if (!*args) return PETSC_ERR_MEM;
+  if (*args == NULL) return PETSC_ERR_MEM;
   lens = (int *)malloc(((*argc) + 1) * sizeof(int));
-  if (!lens) return PETSC_ERR_MEM;
+  if (lens == NULL) return PETSC_ERR_MEM;
   for (i = 0; i < *argc; i++) lens[i] = 0;
 
   *argc = 0;
@@ -79,7 +79,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
 
   for (i = 0; i < *argc; i++) {
     (*args)[i] = (char *)malloc((lens[i] + 1) * sizeof(char));
-    if (!(*args)[i]) {
+    if ((*args)[i] == NULL) {
       free(lens);
       for (j = 0; j < i; j++) free((*args)[j]);
       free(*args);
@@ -153,7 +153,7 @@ PetscErrorCode PetscStrArrayallocpy(const char *const *list, char ***t)
   PetscInt n = 0;
 
   PetscFunctionBegin;
-  while (list[n++]);
+  while (list[n++] != NULL);
   PetscCall(PetscMalloc1(n + 1, t));
   for (PetscInt i = 0; i < n; i++) PetscCall(PetscStrallocpy(list[i], (*t) + i));
   (*t)[n] = NULL;
@@ -177,8 +177,8 @@ PetscErrorCode PetscStrArrayDestroy(char ***list)
   PetscInt n = 0;
 
   PetscFunctionBegin;
-  if (!*list) PetscFunctionReturn(PETSC_SUCCESS);
-  while ((*list)[n]) {
+  if (*list == NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  while ((*list)[n] != NULL) {
     PetscCall(PetscFree((*list)[n]));
     ++n;
   }
@@ -229,7 +229,7 @@ PetscErrorCode PetscStrNArrayallocpy(PetscInt n, const char *const *list, char *
 PetscErrorCode PetscStrNArrayDestroy(PetscInt n, char ***list)
 {
   PetscFunctionBegin;
-  if (!*list) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*list == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   for (PetscInt i = 0; i < n; i++) PetscCall(PetscFree((*list)[i]));
   PetscCall(PetscFree(*list));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -285,8 +285,8 @@ PetscErrorCode PetscStrcasecmp(const char a[], const char b[], PetscBool *t)
 
   PetscFunctionBegin;
   PetscAssertPointer(t, 3);
-  if (!a && !b) c = 0;
-  else if (!a || !b) c = 1;
+  if (a == NULL && b == NULL) c = 0;
+  else if (a == NULL || b == NULL) c = 1;
 #if PetscDefined(HAVE_STRCASECMP)
   else c = strcasecmp(a, b);
 #elif PetscDefined(HAVE_STRICMP)
@@ -332,7 +332,7 @@ PetscErrorCode PetscStrendswithwhich(const char a[], const char *const *bs, Pets
   PetscAssertPointer(bs, 2);
   PetscAssertPointer(cnt, 3);
   *cnt = 0;
-  while (bs[*cnt]) {
+  while (bs[*cnt] != NULL) {
     PetscBool flg;
 
     PetscCall(PetscStrendswith(a, bs[*cnt], &flg));
@@ -382,17 +382,17 @@ PetscErrorCode PetscTokenFind(PetscToken a, const char *result[])
   PetscAssertPointer(a, 1);
   PetscAssertPointer(result, 2);
   *result = ptr = a->current;
-  if (ptr && !*ptr) {
+  if (ptr != NULL && !*ptr) {
     *result = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   token = a->token;
-  if (ptr && (*ptr == '"')) {
+  if (ptr != NULL && (*ptr == '"')) {
     token = '"';
     (*result)++;
     ptr++;
   }
-  while (ptr) {
+  while (ptr != NULL) {
     if (*ptr == token) {
       *ptr++ = 0;
       while (*ptr == a->token) ptr++;
@@ -456,7 +456,7 @@ PetscErrorCode PetscTokenCreate(const char a[], char b, PetscToken *t)
 PetscErrorCode PetscTokenDestroy(PetscToken *a)
 {
   PetscFunctionBegin;
-  if (!*a) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*a == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFree((*a)->array));
   PetscCall(PetscFree(*a));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -489,7 +489,7 @@ PetscErrorCode PetscStrInList(const char str[], const char list[], char sep, Pet
   *found = PETSC_FALSE;
   PetscCall(PetscTokenCreate(list, sep, &token));
   PetscCall(PetscTokenFind(token, &item));
-  while (item) {
+  while (item != NULL) {
     PetscCall(PetscStrcmp(str, item, found));
     if (*found == PETSC_TRUE) break;
     PetscCall(PetscTokenFind(token, &item));
@@ -585,7 +585,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
 
   /* replace the requested strings */
   PetscCall(PetscStrncpy(b, a, len));
-  while (s[i]) {
+  while (s[i] != NULL) {
     PetscCall(PetscStrcmp(s[i], r[i], &flag));
     if (flag == PETSC_TRUE) {
       i++;
@@ -593,7 +593,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
     }
     PetscCall(PetscStrlen(s[i], &l));
     PetscCall(PetscStrstr(b, s[i], &par));
-    while (par) {
+    while (par != NULL) {
       *par = 0;
       par += l;
 
@@ -610,7 +610,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
     i++;
   }
   i = 0;
-  while (r[i]) {
+  while (r[i] != NULL) {
     tfree = r[i];
     PetscCall(PetscFree(tfree));
     i++;
@@ -618,7 +618,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
 
   /* look for any other ${xxx} strings to replace from environmental variables */
   PetscCall(PetscStrstr(b, "${", &par));
-  while (par) {
+  while (par != NULL) {
     *par = 0;
     par += 2;
     PetscCall(PetscStrncpy(work, b, len));
@@ -660,9 +660,9 @@ PetscErrorCode PetscStrcmpAny(const char src[], PetscBool *match, const char cmp
   PetscFunctionBegin;
   PetscAssertPointer(match, 2);
   *match = PETSC_FALSE;
-  if (!src) PetscFunctionReturn(PETSC_SUCCESS);
+  if (src == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   va_start(Argp, cmp);
-  while (cmp && cmp[0]) {
+  while (cmp != NULL && cmp[0]) {
     PetscBool found;
     PetscCall(PetscStrcmp(src, cmp, &found));
     if (found == PETSC_TRUE) {
@@ -696,7 +696,7 @@ PetscErrorCode PetscStrcmpAny(const char src[], PetscBool *match, const char cmp
 PetscErrorCode PetscEListFind(PetscInt n, const char *const *list, const char *str, PetscInt *value, PetscBool *found)
 {
   PetscFunctionBegin;
-  if (found) {
+  if (found != NULL) {
     PetscAssertPointer(found, 5);
     *found = PETSC_FALSE;
   }
@@ -705,7 +705,7 @@ PetscErrorCode PetscEListFind(PetscInt n, const char *const *list, const char *s
 
     PetscCall(PetscStrcasecmp(str, list[i], &matched));
     if (matched == PETSC_TRUE || !str[0]) {
-      if (found) *found = PETSC_TRUE;
+      if (found != NULL) *found = PETSC_TRUE;
       *value = i;
       break;
     }
@@ -737,7 +737,7 @@ PetscErrorCode PetscEnumFind(const char *const *enumlist, const char *str, Petsc
 
   PetscFunctionBegin;
   PetscAssertPointer(enumlist, 1);
-  while (enumlist[n++]) PetscCheck(n <= 50, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "List argument appears to be wrong or have more than 50 entries");
+  while (enumlist[n++] != NULL) PetscCheck(n <= 50, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "List argument appears to be wrong or have more than 50 entries");
   PetscCheck(n >= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "List argument must have at least two entries: typename and type prefix");
   n -= 3; /* drop enum name, prefix, and null termination */
   PetscCall(PetscEListFind(n, enumlist, str, &evalue, &efound));
@@ -745,7 +745,7 @@ PetscErrorCode PetscEnumFind(const char *const *enumlist, const char *str, Petsc
     PetscAssertPointer(value, 3);
     *value = (PetscEnum)evalue;
   }
-  if (found) {
+  if (found != NULL) {
     PetscAssertPointer(found, 4);
     *found = efound;
   }
@@ -828,7 +828,7 @@ int PetscCILinenumber(int linenumber)
 PetscErrorCode PetscStrcat(char s[], const char t[])
 {
   PetscFunctionBegin;
-  if (!t) PetscFunctionReturn(PETSC_SUCCESS);
+  if (t == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(s, 1);
   strcat(s, t);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -858,11 +858,11 @@ PetscErrorCode PetscStrcat(char s[], const char t[])
 PetscErrorCode PetscStrcpy(char s[], const char t[])
 {
   PetscFunctionBegin;
-  if (t) {
+  if (t != NULL) {
     PetscAssertPointer(s, 1);
     PetscAssertPointer(t, 2);
     strcpy(s, t);
-  } else if (s) {
+  } else if (s != NULL) {
     s[0] = '\0';
   }
   PetscFunctionReturn(PETSC_SUCCESS);

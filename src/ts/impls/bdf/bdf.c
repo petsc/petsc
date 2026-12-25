@@ -57,7 +57,7 @@ static PetscErrorCode TSBDF_GetVecs(TS ts, DM dm, Vec *Xdot, Vec *Ydot)
   TS_BDF *bdf = (TS_BDF *)ts->data;
 
   PetscFunctionBegin;
-  if (dm && dm != ts->dm) {
+  if (dm != NULL && dm != ts->dm) {
     PetscCall(DMGetNamedGlobalVector(dm, "TSBDF_Vec_Xdot", Xdot));
     PetscCall(DMGetNamedGlobalVector(dm, "TSBDF_Vec_Ydot", Ydot));
   } else {
@@ -72,7 +72,7 @@ static PetscErrorCode TSBDF_RestoreVecs(TS ts, DM dm, Vec *Xdot, Vec *Ydot)
   TS_BDF *bdf = (TS_BDF *)ts->data;
 
   PetscFunctionBegin;
-  if (dm && dm != ts->dm) {
+  if (dm != NULL && dm != ts->dm) {
     PetscCall(DMRestoreNamedGlobalVector(dm, "TSBDF_Vec_Xdot", Xdot));
     PetscCall(DMRestoreNamedGlobalVector(dm, "TSBDF_Vec_Ydot", Ydot));
   } else {
@@ -327,7 +327,7 @@ static PetscErrorCode TSEvaluateWLTE_BDF(TS ts, NormType wnormtype, PetscInt *or
   PetscCall(TSBDF_VecLTE(ts, k, Y));
   PetscCall(VecAXPY(Y, 1, X));
   PetscCall(TSErrorWeightedNorm(ts, X, Y, wnormtype, wlte, &wltea, &wlter));
-  if (order) *order = k + 1;
+  if (order != NULL) *order = k + 1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -344,7 +344,7 @@ static PetscErrorCode TSResizeRegister_BDF(TS ts, PetscBool reg)
   } else {
     for (i = 1; i < maxn; i++) {
       PetscCall(TSResizeRetrieveVec(ts, names[i], &bdf->work[i]));
-      if (!bdf->work[i]) break;
+      if (bdf->work[i] == NULL) break;
       PetscCall(PetscObjectReference((PetscObject)bdf->work[i]));
       if (bdf->transientvar == PETSC_TRUE) {
         PetscCall(VecDuplicate(bdf->work[i], &bdf->tvwork[i]));
@@ -416,7 +416,7 @@ static PetscErrorCode TSReset_BDF(TS ts)
   PetscCall(VecDestroy(&bdf->vec_dot));
   PetscCall(VecDestroy(&bdf->vec_wrk));
   PetscCall(VecDestroy(&bdf->vec_lte));
-  if (ts->dm) PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSBDF, DMRestrictHook_TSBDF, ts));
+  if (ts->dm != NULL) PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSBDF, DMRestrictHook_TSBDF, ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -440,9 +440,9 @@ static PetscErrorCode TSSetUp_BDF(TS ts)
   PetscFunctionBegin;
   PetscCall(TSHasTransientVariable(ts, &bdf->transientvar));
   for (size_t i = 0; i < n; i++) {
-    if (!bdf->work[i]) PetscCall(VecDuplicate(ts->vec_sol, &bdf->work[i]));
+    if (bdf->work[i] == NULL) PetscCall(VecDuplicate(ts->vec_sol, &bdf->work[i]));
     else cnt++;
-    if (i && bdf->transientvar == PETSC_TRUE && !bdf->tvwork[i]) PetscCall(VecDuplicate(ts->vec_sol, &bdf->tvwork[i]));
+    if (i && bdf->transientvar == PETSC_TRUE && bdf->tvwork[i] == NULL) PetscCall(VecDuplicate(ts->vec_sol, &bdf->tvwork[i]));
   }
   if (!cnt) bdf->k = bdf->n = 0;
   PetscCall(VecDuplicate(ts->vec_sol, &bdf->vec_dot));

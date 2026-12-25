@@ -65,7 +65,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
 
     /* Distribute mesh over processes */
     PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-    if (distributedMesh) {
+    if (distributedMesh != NULL) {
       PetscCall(DMDestroy(&celldm));
       celldm = distributedMesh;
     }

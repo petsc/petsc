@@ -165,18 +165,18 @@ static PetscErrorCode ElementCreate(TS ts, CheckpointType cptype, Stack *stack, 
   Vec *Y;
 
   PetscFunctionBegin;
-  if (stack->top < stack->stacksize - 1 && stack->container[stack->top + 1]) {
+  if (stack->top < stack->stacksize - 1 && stack->container[stack->top + 1] != NULL) {
     *e = stack->container[stack->top + 1];
-    if (HaveSolution(cptype) && !(*e)->X) {
+    if (HaveSolution(cptype) && (*e)->X == NULL) {
       PetscCall(TSGetSolution(ts, &X));
       PetscCall(VecDuplicate(X, &(*e)->X));
     }
-    if (cptype == 1 && (*e)->X) PetscCall(VecDestroy(&(*e)->X));
-    if (HaveStages(cptype) && !(*e)->Y) {
+    if (cptype == 1 && (*e)->X != NULL) PetscCall(VecDestroy(&(*e)->X));
+    if (HaveStages(cptype) && (*e)->Y == NULL) {
       PetscCall(TSGetStages(ts, &stack->numY, &Y));
       if (stack->numY) PetscCall(VecDuplicateVecs(Y[0], stack->numY, &(*e)->Y));
     }
-    if (cptype == 0 && (*e)->Y) PetscCall(VecDestroyVecs(stack->numY, &(*e)->Y));
+    if (cptype == 0 && (*e)->Y != NULL) PetscCall(VecDestroyVecs(stack->numY, &(*e)->Y));
     (*e)->cptype = cptype;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -225,7 +225,7 @@ static PetscErrorCode ElementDestroy(Stack *stack, StackElement e)
   PetscFunctionBegin;
   if (stack->use_dram == PETSC_TRUE) PetscCall(PetscMallocSetDRAM());
   PetscCall(VecDestroy(&e->X));
-  if (e->Y) PetscCall(VecDestroyVecs(stack->numY, &e->Y));
+  if (e->Y != NULL) PetscCall(VecDestroyVecs(stack->numY, &e->Y));
   PetscCall(PetscFree(e));
   if (stack->use_dram == PETSC_TRUE) PetscCall(PetscMallocResetDRAM());
   stack->nallocated--;
@@ -287,7 +287,7 @@ static PetscErrorCode StackDestroy(Stack *stack)
   const PetscInt n = stack->nallocated;
 
   PetscFunctionBegin;
-  if (!stack->container) PetscFunctionReturn(PETSC_SUCCESS);
+  if (stack->container == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(stack->top + 1 <= n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stack size does not match element counter %" PetscInt_FMT, n);
   for (PetscInt i = 0; i < n; i++) PetscCall(ElementDestroy(stack, stack->container[i]));
   PetscCall(PetscFree(stack->container));
@@ -349,7 +349,7 @@ static PetscErrorCode StackDumpAll(TSTrajectory tj, TS ts, Stack *stack, PetscIn
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIPushTab(tj->monitor));
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Dump stack id %" PetscInt_FMT " to file\n", id));
     PetscCall(PetscViewerASCIIPopTab(tj->monitor));
@@ -387,7 +387,7 @@ static PetscErrorCode StackLoadAll(TSTrajectory tj, TS ts, Stack *stack, PetscIn
   char         filename[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Load stack from file\n"));
     PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -431,7 +431,7 @@ static PetscErrorCode StackLoadLast(TSTrajectory tj, TS ts, Stack *stack, PetscI
   off_t off, offset;
 
   PetscFunctionBegin;
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Load last stack element from file\n"));
     PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -478,7 +478,7 @@ static PetscErrorCode DumpSingle(TSTrajectory tj, TS ts, Stack *stack, PetscInt 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)ts, &comm));
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Dump a single point from file\n"));
     PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -503,7 +503,7 @@ static PetscErrorCode LoadSingle(TSTrajectory tj, TS ts, Stack *stack, PetscInt 
   char        filename[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
-  if (tj->monitor) {
+  if (tj->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Load a single point from file\n"));
     PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -812,7 +812,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLNR(TSTrajectory tj, TS ts, TJSched
 static PetscErrorCode printwhattodo(PetscViewer viewer, PetscRevolveInt whattodo, RevolveCTX *rctx, PetscRevolveInt shift)
 {
   PetscFunctionBegin;
-  if (!viewer) PetscFunctionReturn(PETSC_SUCCESS);
+  if (viewer == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   switch (whattodo) {
   case 1:
@@ -846,7 +846,7 @@ static PetscErrorCode printwhattodo(PetscViewer viewer, PetscRevolveInt whattodo
 static PetscErrorCode printwhattodo2(PetscViewer viewer, PetscRevolveInt whattodo, RevolveCTX *rctx, PetscRevolveInt shift)
 {
   PetscFunctionBegin;
-  if (!viewer) PetscFunctionReturn(PETSC_SUCCESS);
+  if (viewer == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   switch (whattodo) {
   case 1:
@@ -1022,7 +1022,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_ROF(TSTrajectory tj, TS ts, TJSchedu
     PetscCall(printwhattodo(tj->monitor, whattodo, tjsch->rctx, shift));
   } else { /* 2 revolve actions: restore a checkpoint and then advance */
     PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx, rtotal_steps, rstepnum, rstepnum, PETSC_FALSE, &store));
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %d to %d (stage values already checkpointed)\n", tjsch->rctx->oldcapo, tjsch->rctx->oldcapo + 1));
       PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1107,7 +1107,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_RON(TSTrajectory tj, TS ts, TJSchedu
     PetscCall(printwhattodo(tj->monitor, whattodo, tjsch->rctx, shift));
     if (whattodo == 3 || whattodo == 4) tjsch->rctx->reverseonestep = PETSC_TRUE;
     if (whattodo == 1) tjsch->rctx->stepsleft = tjsch->rctx->capo - tjsch->rctx->oldcapo;
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %d to %d (stage values already checkpointed)\n", tjsch->rctx->oldcapo, tjsch->rctx->oldcapo + 1));
       PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1236,7 +1236,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLR(TSTrajectory tj, TS ts, TJSchedu
         PetscCall(InitRevolve(tjsch->stride, tjsch->max_cps_ram, tjsch->rctx));
         PetscCall(PetscRevolveIntCast((stridenum - 1) * tjsch->stride + 1, &rnum));
         PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx, rtotal_steps, rnum, 1, PETSC_FALSE, &store));
-        if (tj->monitor) {
+        if (tj->monitor != NULL) {
           PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
           PetscCall(
             PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %" PetscInt_FMT " to %" PetscInt_FMT " (stage values already checkpointed)\n", (stridenum - 1) * tjsch->stride + tjsch->rctx->oldcapo, (stridenum - 1) * tjsch->stride + tjsch->rctx->oldcapo + 1));
@@ -1256,7 +1256,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLR(TSTrajectory tj, TS ts, TJSchedu
     PetscCall(UpdateTS(ts, stack, e, stepnum, PETSC_TRUE));
     /* 2 revolve actions: restore a checkpoint and then advance */
     PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx, rtotal_steps, rstepnum, rlocalstepnum, PETSC_FALSE, &store));
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %" PetscInt_FMT " to %" PetscInt_FMT " (stage values already checkpointed)\n", stepnum - localstepnum + tjsch->rctx->oldcapo, stepnum - localstepnum + tjsch->rctx->oldcapo + 1));
       PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1370,7 +1370,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLTR(TSTrajectory tj, TS ts, TJSched
       PetscCall(PetscRevolveIntCast((tjsch->total_steps + tjsch->stride - 1) / tjsch->stride, &rtotal_steps));
       PetscCall(PetscRevolveIntCast(stridenum, &rstepnum));
       PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx2, rtotal_steps, rstepnum, rstepnum, PETSC_TRUE, &tjsch->store_stride));
-      if (tj->monitor) {
+      if (tj->monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(tj->monitor, "[Top Level] Skip the stride from %d to %d (stage values already checkpointed)\n", tjsch->rctx2->oldcapo, tjsch->rctx2->oldcapo + 1));
         PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1427,7 +1427,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLTR(TSTrajectory tj, TS ts, TJSched
           PetscCall(PetscRevolveIntCast(tjsch->total_steps, &rtotal_steps));
           PetscCall(PetscRevolveIntCast((restoredstridenum - 1) * tjsch->stride + 1, &rstepnum));
           PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx, rtotal_steps, rstepnum, 1, PETSC_FALSE, &store));
-          if (tj->monitor) {
+          if (tj->monitor != NULL) {
             PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
             PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %" PetscInt_FMT " to %" PetscInt_FMT " (stage values already checkpointed)\n", (restoredstridenum - 1) * tjsch->stride, (restoredstridenum - 1) * tjsch->stride + 1));
             PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1470,7 +1470,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLTR(TSTrajectory tj, TS ts, TJSched
     PetscCall(PetscRevolveIntCast(stridenum, &rstepnum));
     PetscCall(PetscRevolveIntCast(localstepnum, &rlocalstepnum));
     PetscCall(ApplyRevolve(tj->monitor, tjsch->stype, tjsch->rctx, rtotal_steps, rstepnum, rlocalstepnum, PETSC_FALSE, &store));
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %" PetscInt_FMT " to %" PetscInt_FMT " (stage values already checkpointed)\n", stepnum - localstepnum + tjsch->rctx->oldcapo, stepnum - localstepnum + tjsch->rctx->oldcapo + 1));
       PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1550,7 +1550,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_RMS(TSTrajectory tj, TS ts, TJSchedu
     PetscCall(printwhattodo(tj->monitor, whattodo, tjsch->rctx, shift));
     if (whattodo == 3 || whattodo == 4) tjsch->rctx->reverseonestep = PETSC_TRUE;
     if (whattodo == 1) tjsch->rctx->stepsleft = tjsch->rctx->capo - tjsch->rctx->oldcapo;
-    if (tj->monitor) {
+    if (tj->monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(tj->monitor, ((PetscObject)tj)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Skip the step from %d to %d (stage values already checkpointed)\n", tjsch->rctx->oldcapo, tjsch->rctx->oldcapo + 1));
       PetscCall(PetscViewerASCIISubtractTab(tj->monitor, ((PetscObject)tj)->tablevel));
@@ -1592,17 +1592,17 @@ static PetscErrorCode TSTrajectoryMemorySet_AOF(TSTrajectory tj, TS ts, TJSchedu
     PetscCheck(stepnum >= stack->top, PetscObjectComm((PetscObject)ts), PETSC_ERR_MEMC, "Illegal modification of a non-top stack element");
 
     if (tjsch->actx->nextcheckpointtype == 2) { /* solution + stage values */
-      if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " with stage values and solution (located in RAM)\n", stepnum));
+      if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " with stage values and solution (located in RAM)\n", stepnum));
       PetscCall(ElementCreate(ts, SOLUTION_STAGES, stack, &e));
       PetscCall(ElementSet(ts, stack, &e, stepnum, time, X));
     }
     if (tjsch->actx->nextcheckpointtype == 1) {
-      if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " with stage values (located in RAM)\n", stepnum));
+      if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " with stage values (located in RAM)\n", stepnum));
       PetscCall(ElementCreate(ts, STAGESONLY, stack, &e));
       PetscCall(ElementSet(ts, stack, &e, stepnum, time, X));
     }
     if (tjsch->actx->nextcheckpointtype == 0) { /* solution only */
-      if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " (located in RAM)\n", stepnum));
+      if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Store in checkpoint number %" PetscInt_FMT " (located in RAM)\n", stepnum));
       PetscCall(ElementCreate(ts, SOLUTIONONLY, stack, &e));
       PetscCall(ElementSet(ts, stack, &e, stepnum, time, X));
     }
@@ -1645,11 +1645,11 @@ static PetscErrorCode TSTrajectoryMemoryGet_AOF(TSTrajectory tj, TS ts, TJSchedu
   }
   /* Update TS with stage values if an adjoint step can be taken immediately */
   if (HaveStages(e->cptype)) {
-    if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Restore in checkpoint number %" PetscInt_FMT " with stage values (located in RAM)\n", e->stepnum));
+    if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Restore in checkpoint number %" PetscInt_FMT " with stage values (located in RAM)\n", e->stepnum));
     if (e->cptype == STAGESONLY) tjsch->actx->num_units_avail += tjsch->actx->num_stages;
     if (e->cptype == SOLUTION_STAGES) tjsch->actx->num_units_avail += tjsch->actx->num_stages + 1;
   } else {
-    if (tj->monitor) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Restore in checkpoint number %" PetscInt_FMT " (located in RAM)\n", e->stepnum));
+    if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Restore in checkpoint number %" PetscInt_FMT " (located in RAM)\n", e->stepnum));
     tjsch->actx->num_units_avail++;
   }
   PetscCall(UpdateTS(ts, stack, e, stepnum, PETSC_TRUE));
@@ -2040,7 +2040,7 @@ static PetscErrorCode TSTrajectorySetUp_Memory(TSTrajectory tj, TS ts)
   PetscBool fixedtimestep;
 
   PetscFunctionBegin;
-  if (ts->adapt) {
+  if (ts->adapt != NULL) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &fixedtimestep));
   } else {
     fixedtimestep = PETSC_TRUE;

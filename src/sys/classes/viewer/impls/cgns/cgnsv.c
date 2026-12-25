@@ -42,7 +42,7 @@ static PetscErrorCode PetscViewerView_CGNS(PetscViewer v, PetscViewer viewer)
   PetscViewer_CGNS *cgv = (PetscViewer_CGNS *)v->data;
 
   PetscFunctionBegin;
-  if (cgv->filename) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", cgv->filename));
+  if (cgv->filename != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Filename: %s\n", cgv->filename));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -63,7 +63,7 @@ static PetscErrorCode PetscViewerFileClose_CGNS(PetscViewer viewer)
     } else if (cgns_ier != CG_NODE_NOT_FOUND) PetscCallCGNS(cgns_ier);
   }
 
-  if (cgv->output_times) {
+  if (cgv->output_times != NULL) {
     PetscCount size, width = 32, *steps;
     char      *solnames;
     PetscReal *times;
@@ -118,7 +118,7 @@ PetscErrorCode PetscViewerCGNSFileOpen_Internal(PetscViewer viewer, PetscInt seq
 
   PetscFunctionBegin;
   PetscCheck((cgv->filename == NULL) ^ (sequence_number < 0), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Expect either a template filename or non-negative sequence number");
-  if (!cgv->filename) {
+  if (cgv->filename == NULL) {
     char filename_numbered[PETSC_MAX_PATH_LEN];
     // Cast sequence_number so %d can be used also when PetscInt is 64-bit. We could upgrade the format string if users
     // run more than 2B time steps.
@@ -152,7 +152,7 @@ PetscErrorCode PetscViewerCGNSCheckBatch_Internal(PetscViewer viewer)
   PetscCount        num_steps;
 
   PetscFunctionBegin;
-  if (!cgv->filename_template) PetscFunctionReturn(PETSC_SUCCESS); // Batches are closed when viewer is destroyed
+  if (cgv->filename_template == NULL) PetscFunctionReturn(PETSC_SUCCESS); // Batches are closed when viewer is destroyed
   PetscCall(PetscSegBufferGetSize(cgv->output_times, &num_steps));
   if (num_steps >= (PetscCount)cgv->batch_size) PetscCall(PetscViewerFileClose_CGNS(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -212,7 +212,7 @@ static PetscErrorCode PetscViewerFileSetName_CGNS(PetscViewer viewer, const char
   PetscCall(PetscFree(cgv->filename));
   PetscCall(PetscFree(cgv->filename_template));
   PetscCall(PetscStrchr(filename, '%', &has_pattern));
-  if (has_pattern) {
+  if (has_pattern != NULL) {
     PetscCall(PetscStrallocpy(filename, &cgv->filename_template));
     // Templated file names open lazily, once we know DMGetOutputSequenceNumber()
   } else {
@@ -291,14 +291,14 @@ static inline PetscErrorCode CGNS_Find_Array(MPI_Comm comm, const char name[], i
     PetscCall(PetscStrcmp(name, array_name, &matches_name));
     if (matches_name == PETSC_TRUE) {
       *A_index = i;
-      if (data_type) *data_type = data_type_local;
-      if (dim) *dim = _dim;
-      if (size) PetscArraycpy(size, _size, _dim);
-      if (found) *found = PETSC_TRUE;
+      if (data_type != NULL) *data_type = data_type_local;
+      if (dim != NULL) *dim = _dim;
+      if (size != NULL) PetscArraycpy(size, _size, _dim);
+      if (found != NULL) *found = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (found) *found = PETSC_FALSE;
+  if (found != NULL) *found = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

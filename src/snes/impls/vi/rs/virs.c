@@ -57,7 +57,7 @@ static PetscErrorCode DMCreateGlobalVector_SNESVI(DM dm, Vec *vec)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dm, "VI", (PetscObject *)&isnes));
-  PetscCheck(isnes, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Composed SNES is missing");
+  PetscCheck(isnes != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Composed SNES is missing");
   PetscCall(PetscContainerGetPointer(isnes, &dmsnesvi));
   PetscCall(VecCreateMPI(PetscObjectComm((PetscObject)dm), dmsnesvi->n, PETSC_DETERMINE, vec));
   PetscCall(VecSetDM(*vec, dm));
@@ -75,10 +75,10 @@ static PetscErrorCode DMCreateInterpolation_SNESVI(DM dm1, DM dm2, Mat *mat, Vec
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dm1, "VI", (PetscObject *)&isnes));
-  PetscCheck(isnes, PetscObjectComm((PetscObject)dm1), PETSC_ERR_PLIB, "Composed VI data structure is missing");
+  PetscCheck(isnes != NULL, PetscObjectComm((PetscObject)dm1), PETSC_ERR_PLIB, "Composed VI data structure is missing");
   PetscCall(PetscContainerGetPointer(isnes, &dmsnesvi1));
   PetscCall(PetscObjectQuery((PetscObject)dm2, "VI", (PetscObject *)&isnes));
-  PetscCheck(isnes, PetscObjectComm((PetscObject)dm2), PETSC_ERR_PLIB, "Composed VI data structure is missing");
+  PetscCheck(isnes != NULL, PetscObjectComm((PetscObject)dm2), PETSC_ERR_PLIB, "Composed VI data structure is missing");
   PetscCall(PetscContainerGetPointer(isnes, &dmsnesvi2));
 
   PetscCall((*dmsnesvi1->createinterpolation)(dm1, dm2, &interp, NULL));
@@ -104,7 +104,7 @@ static PetscErrorCode DMCoarsen_SNESVI(DM dm1, MPI_Comm comm, DM *dm2)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)dm1, "VI", (PetscObject *)&isnes));
-  PetscCheck(isnes, PetscObjectComm((PetscObject)dm1), PETSC_ERR_PLIB, "Composed VI data structure is missing");
+  PetscCheck(isnes != NULL, PetscObjectComm((PetscObject)dm1), PETSC_ERR_PLIB, "Composed VI data structure is missing");
   PetscCall(PetscContainerGetPointer(isnes, &dmsnesvi1));
 
   /* get the original coarsen */
@@ -204,12 +204,12 @@ PetscErrorCode DMSetVI(DM dm, IS inactive)
   DM_SNESVI     *dmsnesvi;
 
   PetscFunctionBegin;
-  if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectReference((PetscObject)inactive));
 
   PetscCall(PetscObjectQuery((PetscObject)dm, "VI", (PetscObject *)&isnes));
-  if (!isnes) {
+  if (isnes == NULL) {
     PetscCall(PetscNew(&dmsnesvi));
     PetscCall(PetscObjectContainerCompose((PetscObject)dm, "VI", dmsnesvi, DMDestroy_SNESVI));
 
@@ -250,7 +250,7 @@ PetscErrorCode DMSetVI(DM dm, IS inactive)
 PetscErrorCode DMDestroyVI(DM dm)
 {
   PetscFunctionBegin;
-  if (!dm) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectCompose((PetscObject)dm, "VI", (PetscObject)NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -379,9 +379,9 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
      */
     PetscCall(SNESVIGetActiveSetIS(snes, X, F, &IS_act));
 
-    if (vi->checkredundancy) {
+    if (vi->checkredundancy != NULL) {
       PetscCall((*vi->checkredundancy)(snes, IS_act, &IS_redact, vi->ctxP));
-      if (IS_redact) {
+      if (IS_redact != NULL) {
         PetscCall(ISSort(IS_redact));
         PetscCall(ISComplement(IS_redact, X->map->rstart, X->map->rend, &vi->IS_inact));
         PetscCall(ISDestroy(&IS_redact));
@@ -398,7 +398,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
     if (0) { /* Dead code (temporary developer hack) */
       IS keptrows;
       PetscCall(MatFindNonzeroRows(jac_inact_inact, &keptrows));
-      if (keptrows) {
+      if (keptrows != NULL) {
         PetscInt        cnt, *nrows, k;
         const PetscInt *krows, *inact;
         PetscInt        rstart;
@@ -717,7 +717,7 @@ static PetscErrorCode SNESSetUp_VINEWTONRSLS(SNES snes)
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)snes), n, indices, PETSC_OWN_POINTER, &vi->IS_inact_prev));
 
   /* set the line search functions */
-  if (!snes->linesearch) {
+  if (snes->linesearch == NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
     PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
   }
@@ -774,13 +774,13 @@ PETSC_EXTERN PetscErrorCode SNESCreate_VINEWTONRSLS(SNES snes)
   snes->ops->solve          = SNESSolve_VINEWTONRSLS;
   snes->ops->destroy        = SNESDestroy_VI;
   snes->ops->setfromoptions = SNESSetFromOptions_VI;
-  if (!snes->ops->converged || snes->ops->converged == SNESConvergedDefault) snes->ops->converged = SNESConvergedDefault_VI;
+  if (snes->ops->converged == NULL || snes->ops->converged == SNESConvergedDefault) snes->ops->converged = SNESConvergedDefault_VI;
 
   snes->usesksp = PETSC_TRUE;
   snes->usesnpc = PETSC_FALSE;
 
   PetscCall(SNESGetLineSearch(snes, &linesearch));
-  if (!((PetscObject)linesearch)->type_name) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
+  if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHBT));
   PetscCall(SNESLineSearchBTSetAlpha(linesearch, 0.0));
 
   snes->alwayscomputesfinalresidual = PETSC_TRUE;

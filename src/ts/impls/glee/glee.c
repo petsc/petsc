@@ -304,7 +304,7 @@ PetscErrorCode TSGLEERegisterDestroy(void)
   GLEETableauLink link;
 
   PetscFunctionBegin;
-  while ((link = GLEETableauList)) {
+  while ((link = GLEETableauList) != NULL) {
     GLEETableau t   = &link->tab;
     GLEETableauList = link->next;
     PetscCall(PetscFree5(t->A, t->B, t->U, t->V, t->c));
@@ -409,7 +409,7 @@ PetscErrorCode TSGLEERegister(TSGLEEType name, PetscInt order, PetscInt s, Petsc
   PetscCall(PetscArraycpy(t->V, V, r * r));
   PetscCall(PetscArraycpy(t->S, S, r));
   PetscCall(PetscArraycpy(t->F, F, r));
-  if (c) {
+  if (c != NULL) {
     PetscCall(PetscArraycpy(t->c, c, s));
   } else {
     for (i = 0; i < s; i++)
@@ -484,10 +484,10 @@ static PetscErrorCode TSEvaluateStep_GLEE(TS ts, PetscInt order, Vec X, PetscBoo
     for (j = 0; j < r; j++) wr[j] = Fembed[j];
     PetscCall(VecMAXPY(X, r, wr, Y));
 
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(done, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "GLEE '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT, tab->name, tab->order, order);
+  PetscCheck(done != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "GLEE '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT, tab->name, tab->order, order);
   *done = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -596,7 +596,7 @@ static PetscErrorCode TSInterpolate_GLEE(TS ts, PetscReal itime, Vec X)
   const PetscReal *B = glee->tableau->binterp;
 
   PetscFunctionBegin;
-  PetscCheck(B, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSGLEE %s does not have an interpolation formula", glee->tableau->name);
+  PetscCheck(B != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSGLEE %s does not have an interpolation formula", glee->tableau->name);
   switch (glee->status) {
   case TS_STEP_INCOMPLETE:
   case TS_STEP_PENDING:
@@ -627,7 +627,7 @@ static PetscErrorCode TSReset_GLEE(TS ts)
   PetscInt s, r;
 
   PetscFunctionBegin;
-  if (!glee->tableau) PetscFunctionReturn(PETSC_SUCCESS);
+  if (glee->tableau == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   s = glee->tableau->s;
   r = glee->tableau->r;
   PetscCall(VecDestroyVecs(r, &glee->Y));
@@ -646,8 +646,8 @@ static PetscErrorCode TSGLEEGetVecs(TS ts, DM dm, Vec *Ydot)
   TS_GLEE *glee = (TS_GLEE *)ts->data;
 
   PetscFunctionBegin;
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLEE_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSGLEE_Ydot", Ydot));
     else *Ydot = glee->Ydot;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -656,8 +656,8 @@ static PetscErrorCode TSGLEEGetVecs(TS ts, DM dm, Vec *Ydot)
 static PetscErrorCode TSGLEERestoreVecs(TS ts, DM dm, Vec *Ydot)
 {
   PetscFunctionBegin;
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLEE_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSGLEE_Ydot", Ydot));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -741,7 +741,7 @@ static PetscErrorCode TSSetUp_GLEE(TS ts)
   DM          dm;
 
   PetscFunctionBegin;
-  if (!glee->tableau) PetscCall(TSGLEESetType(ts, TSGLEEDefaultType));
+  if (glee->tableau == NULL) PetscCall(TSGLEESetType(ts, TSGLEEDefaultType));
   tab = glee->tableau;
   s   = tab->s;
   r   = tab->r;
@@ -787,9 +787,9 @@ static PetscErrorCode TSSetFromOptions_GLEE(TS ts, PetscOptionItems PetscOptions
     const char    **namelist;
 
     PetscCall(PetscStrncpy(gleetype, TSGLEEDefaultType, sizeof(gleetype)));
-    for (link = GLEETableauList, count = 0; link; link = link->next, count++);
+    for (link = GLEETableauList, count = 0; link != NULL; link = link->next, count++);
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
-    for (link = GLEETableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
+    for (link = GLEETableauList, count = 0; link != NULL; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-ts_glee_type", "Family of GLEE method", "TSGLEESetType", (const char *const *)namelist, count, gleetype, &choice, &flg));
     PetscCall(TSGLEESetType(ts, flg == PETSC_TRUE ? namelist[choice] : gleetype));
     PetscCall(PetscFree(namelist));
@@ -884,7 +884,7 @@ static PetscErrorCode TSGLEEGetType_GLEE(TS ts, TSGLEEType *gleetype)
   TS_GLEE *glee = (TS_GLEE *)ts->data;
 
   PetscFunctionBegin;
-  if (!glee->tableau) PetscCall(TSGLEESetType(ts, TSGLEEDefaultType));
+  if (glee->tableau == NULL) PetscCall(TSGLEESetType(ts, TSGLEEDefaultType));
   *gleetype = glee->tableau->name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -895,11 +895,11 @@ static PetscErrorCode TSGLEESetType_GLEE(TS ts, TSGLEEType gleetype)
   GLEETableauLink link;
 
   PetscFunctionBegin;
-  if (glee->tableau) {
+  if (glee->tableau != NULL) {
     PetscCall(PetscStrcmp(glee->tableau->name, gleetype, &match));
     if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (link = GLEETableauList; link; link = link->next) {
+  for (link = GLEETableauList; link != NULL; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, gleetype, &match));
     if (match == PETSC_TRUE) {
       PetscCall(TSReset_GLEE(ts));
@@ -915,8 +915,8 @@ static PetscErrorCode TSGetStages_GLEE(TS ts, PetscInt *ns, Vec **Y)
   TS_GLEE *glee = (TS_GLEE *)ts->data;
 
   PetscFunctionBegin;
-  if (ns) *ns = glee->tableau->s;
-  if (Y) *Y = glee->YStage;
+  if (ns != NULL) *ns = glee->tableau->s;
+  if (Y != NULL) *Y = glee->YStage;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -926,7 +926,7 @@ static PetscErrorCode TSGetSolutionComponents_GLEE(TS ts, PetscInt *n, Vec *Y)
   GLEETableau tab  = glee->tableau;
 
   PetscFunctionBegin;
-  if (!Y) *n = tab->r;
+  if (Y == NULL) *n = tab->r;
   else {
     PetscCheck(*n >= 0 && *n < tab->r, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Second argument (%" PetscInt_FMT ") out of range[0,%" PetscInt_FMT "].", *n, tab->r - 1);
     PetscCall(VecCopy(glee->Y[*n], *Y));
@@ -994,7 +994,7 @@ static PetscErrorCode TSDestroy_GLEE(TS ts)
 {
   PetscFunctionBegin;
   PetscCall(TSReset_GLEE(ts));
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSGLEE, DMRestrictHook_TSGLEE, ts));
     PetscCall(DMSubDomainHookRemove(ts->dm, DMSubDomainHook_TSGLEE, DMSubDomainRestrictHook_TSGLEE, ts));
   }

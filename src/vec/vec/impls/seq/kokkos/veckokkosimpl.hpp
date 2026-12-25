@@ -50,13 +50,13 @@ struct Vec_Kokkos {
     PetscScalarKokkosViewHost v_h(array_h, n);
     PetscScalarKokkosView     v_d;
 
-    if (array_d || !array_h) {
+    if (array_d != nullptr || array_h == nullptr) {
       v_d = PetscScalarKokkosView(array_d, n); /* Use the given device array, or none for an array-less vector */
     } else {
       v_d = Kokkos::create_mirror_view(Kokkos::WithoutInitializing, DefaultMemorySpace(), v_h); /* Create a mirror in DefaultMemorySpace but do not copy values */
     }
     v_dual = PetscScalarKokkosDualView(v_d, v_h);
-    if (array_h && !array_d) v_dual.modify_host();
+    if (array_h != nullptr && array_d == nullptr) v_dual.modify_host();
   }
 
   // Construct Vec_Kokkos with the given DualView. Use the sync state as is. With reference counting, Kokkos manages its lifespan.
@@ -87,9 +87,9 @@ struct Vec_Kokkos {
 
     PetscFunctionBegin;
     /* An array-less vector gets its device mirror with the first host array placed in it */
-    if (array && !v_d.data()) PetscCallCXX(v_d = Kokkos::create_mirror_view(Kokkos::WithoutInitializing, DefaultMemorySpace(), v_h));
+    if (array != nullptr && v_d.data() == nullptr) PetscCallCXX(v_d = Kokkos::create_mirror_view(Kokkos::WithoutInitializing, DefaultMemorySpace(), v_h));
     PetscCallCXX(v_dual = PetscScalarKokkosDualView(v_d, v_h));
-    if (array) PetscCallCXX(v_dual.modify_host());
+    if (array != nullptr) PetscCallCXX(v_dual.modify_host());
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -100,7 +100,7 @@ struct Vec_Kokkos {
 
     PetscFunctionBegin;
     PetscCallCXX(v_dual = PetscScalarKokkosDualView(v_d, v_dual.view_host()));
-    if (array) PetscCallCXX(v_dual.modify_device());
+    if (array != nullptr) PetscCallCXX(v_dual.modify_device());
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 

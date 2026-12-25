@@ -159,7 +159,7 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&dm2));
 
   /* if distributed DMs are NULL (sequential case), then quit */
-  if (!dmdist1 && !dmdist2) return 0;
+  if (dmdist1 == NULL && dmdist2 == NULL) return 0;
 
   PetscCall(DMViewFromOptions(dmdist1, NULL, "-dm_dist1_view"));
   PetscCall(DMViewFromOptions(dmdist2, NULL, "-dm_dist2_view"));

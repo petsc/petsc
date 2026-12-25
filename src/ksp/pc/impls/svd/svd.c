@@ -55,10 +55,10 @@ static PetscErrorCode PCSetUp_SVD(PC pc)
   } else {
     PetscCall(MatConvert(pc->pmat, MATSEQDENSE, MAT_INITIAL_MATRIX, &jac->A));
   }
-  if (!jac->diag) { /* assume square matrices */
+  if (jac->diag == NULL) { /* assume square matrices */
     PetscCall(MatCreateVecs(jac->A, &jac->diag, &jac->work));
   }
-  if (!jac->U) {
+  if (jac->U == NULL) {
     PetscCall(MatDuplicate(jac->A, MAT_DO_NOT_COPY_VALUES, &jac->U));
     PetscCall(MatDuplicate(jac->A, MAT_DO_NOT_COPY_VALUES, &jac->Vt));
   }
@@ -95,7 +95,7 @@ static PetscErrorCode PCSetUp_SVD(PC pc)
   for (i = n - 1; i >= 0; i--)
     if (PetscRealPart(d[i]) > jac->zerosing) break;
   jac->nzero = n - 1 - i;
-  if (jac->monitor) {
+  if (jac->monitor != NULL) {
     PetscCall(PetscViewerASCIIAddTab(jac->monitor, ((PetscObject)pc)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(jac->monitor, "    SVD: condition number %14.12e, %" PetscInt_FMT " of %" PetscInt_FMT " singular values are (nearly) zero\n", (double)PetscRealPart(d[0] / d[n - 1]), jac->nzero, n));
     if (n < 10 || jac->monitorformat == PETSC_VIEWER_ALL) {
@@ -137,7 +137,7 @@ static PetscErrorCode PCSVDGetVec(PC pc, PCSide side, AccessMode amode, Vec x, V
   case PC_LEFT:
     if (size == 1) *xred = x;
     else {
-      if (!jac->left2red) PetscCall(VecScatterCreateToAll(x, &jac->left2red, &jac->leftred));
+      if (jac->left2red == NULL) PetscCall(VecScatterCreateToAll(x, &jac->left2red, &jac->leftred));
       if (amode & READ) {
         PetscCall(VecScatterBegin(jac->left2red, x, jac->leftred, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(jac->left2red, x, jac->leftred, INSERT_VALUES, SCATTER_FORWARD));
@@ -148,7 +148,7 @@ static PetscErrorCode PCSVDGetVec(PC pc, PCSide side, AccessMode amode, Vec x, V
   case PC_RIGHT:
     if (size == 1) *xred = x;
     else {
-      if (!jac->right2red) PetscCall(VecScatterCreateToAll(x, &jac->right2red, &jac->rightred));
+      if (jac->right2red == NULL) PetscCall(VecScatterCreateToAll(x, &jac->right2red, &jac->rightred));
       if (amode & READ) {
         PetscCall(VecScatterBegin(jac->right2red, x, jac->rightred, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(jac->right2red, x, jac->rightred, INSERT_VALUES, SCATTER_FORWARD));

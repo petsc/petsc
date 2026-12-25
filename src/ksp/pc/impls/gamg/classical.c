@@ -167,7 +167,7 @@ static PetscErrorCode PCGAMGCoarsen_Classical(PC pc, Mat *G, PetscCoarsenData **
   const char *prefix;
 
   PetscFunctionBegin;
-  PetscCheck(G, fcomm, PETSC_ERR_ARG_WRONGSTATE, "Must set Graph in PC in PCGAMG before coarsening");
+  PetscCheck(G != NULL, fcomm, PETSC_ERR_ARG_WRONGSTATE, "Must set Graph in PC in PCGAMG before coarsening");
 
   PetscCall(MatCoarsenCreate(fcomm, &crs));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)pc, &prefix));
@@ -243,7 +243,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
     }
   }
 
-  if (gA) {
+  if (gA != NULL) {
     PetscCall(PetscSFBcastBegin(sf, MPIU_INT, lcid, gcid, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_INT, lcid, gcid, MPI_REPLACE));
   }
@@ -279,7 +279,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
       }
       PetscCall(MatRestoreRow(lA, i, &ncols, &rcol, &rval));
       /* off */
-      if (gA) {
+      if (gA != NULL) {
         PetscCall(MatGetRow(gA, i, &ncols, &rcol, &rval));
         for (j = 0; j < ncols; j++) {
           col = rcol[j];
@@ -337,7 +337,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
       PetscCall(MatRestoreRow(lA, i, &ncols, &rcol, &rval));
 
       /* ghosted connections */
-      if (gA) {
+      if (gA != NULL) {
         PetscCall(MatGetRow(gA, i, &ncols, &rcol, &rval));
         for (j = 0; j < ncols; j++) {
           col = rcol[j];
@@ -395,7 +395,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
       }
       PetscCall(MatRestoreRow(lA, i, &ncols, &rcol, &rval));
       /* off */
-      if (gA) {
+      if (gA != NULL) {
         PetscCall(MatGetRow(gA, i, &ncols, &rcol, &rval));
         for (j = 0; j < ncols; j++) {
           col = rcol[j];
@@ -427,7 +427,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
   PetscCall(PetscFree5(lsparse, gsparse, lcid, Amax_pos, Amax_neg));
 
   PetscCall(PetscFree2(pcols, pvals));
-  if (gA) PetscCall(PetscFree(gcid));
+  if (gA != NULL) PetscCall(PetscFree(gcid));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -853,7 +853,7 @@ static PetscErrorCode PCGAMGProlongator_Classical(PC pc, Mat A, PetscCoarsenData
 
   PetscFunctionBegin;
   PetscCall(PetscFunctionListFind(PCGAMGClassicalProlongatorList, cls->prolongtype, &f));
-  PetscCheck(f, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot find PCGAMG Classical prolongator type");
+  PetscCheck(f != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot find PCGAMG Classical prolongator type");
   PetscCall((*f)(pc, A, agg_lists, P));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -928,7 +928,7 @@ PetscErrorCode PCCreateGAMG_Classical(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCGAMGClassicalInitializePackage());
-  if (pc_gamg->subctx) {
+  if (pc_gamg->subctx != NULL) {
     /* call base class */
     PetscCall(PCDestroy_GAMG(pc));
   }

@@ -30,7 +30,7 @@ PetscErrorCode PetscDeviceContextSetRootStreamType_Internal(PetscStreamType type
 static PetscErrorCode PetscDeviceContextSetupGlobalContext_Private() noexcept
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!globalContext)) {
+  if (PetscUnlikely(globalContext == nullptr)) {
     PetscObject pobj;
     const auto  dtype     = rootDeviceType;
     const auto  finalizer = [] {

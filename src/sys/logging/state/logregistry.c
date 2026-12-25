@@ -21,7 +21,7 @@
 static PetscErrorCode PetscLogClassArrayEqual(PetscLogClassInfo *class_info, PetscLogClassInfo *key, PetscBool *is_equal)
 {
   PetscFunctionBegin;
-  if (key->name) {
+  if (key->name != NULL) {
     PetscCall(PetscStrcmp(class_info->name, key->name, is_equal));
   } else {
     *is_equal = (class_info->classid == key->classid) ? PETSC_TRUE : PETSC_FALSE;
@@ -379,8 +379,8 @@ PETSC_INTERN PetscErrorCode PetscLogGlobalNamesLocalGetGlobal(PetscLogGlobalName
 PETSC_INTERN PetscErrorCode PetscLogGlobalNamesGetSize(PetscLogGlobalNames global_names, PetscInt *local_size, PetscInt *global_size)
 {
   PetscFunctionBegin;
-  if (local_size) *local_size = global_names->count_local;
-  if (global_size) *global_size = global_names->count_global;
+  if (local_size != NULL) *local_size = global_names->count_local;
+  if (global_size != NULL) *global_size = global_names->count_global;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

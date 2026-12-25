@@ -199,7 +199,7 @@ static PetscErrorCode VecView_Network(Vec v, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(v, &dm));
-  PetscCheck(dm, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
 
@@ -367,7 +367,7 @@ PetscErrorCode DMClone_Network(DM dm, DM *newdm)
   PetscCall(DMNetworkInitializeToDefault_NonShared(*newdm));
   newnetwork->cloneshared = network->cloneshared; /* Share all data that can be cloneshared */
 
-  PetscCheck(network->plex, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "Must call DMNetworkLayoutSetUp() first");
+  PetscCheck(network->plex != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "Must call DMNetworkLayoutSetUp() first");
   PetscCall(DMClone(network->plex, &newnetwork->plex));
   PetscCall(DMNetworkCopyHeaderTopological(dm, *newdm));
   PetscCall(DMNetworkInitializeNonTopological(*newdm)); /* initialize all non-topological data to the state after DMNetworkLayoutSetUp as been called */

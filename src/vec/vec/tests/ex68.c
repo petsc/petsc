@@ -11,12 +11,12 @@ static PetscErrorCode CheckVectorLocks(Vec x, int remaining)
   PetscCall(VecLockReadPush(x));
   for (int i = 0; i < 2; ++i) {
     PetscCall(VecLockGetLocation(x, &file, &function, &line));
-    PetscCheck(file && function, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing lock location");
+    PetscCheck(file != NULL && function != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing lock location");
     if (petscstack.currentsize > PETSCSTACKSIZE) {
       char *match;
 
       PetscCall(PetscStrstr(file, "stack depth exceeds PETSCSTACKSIZE=", &match));
-      PetscCheck(match && !line, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing lock stack truncation diagnostic");
+      PetscCheck(match != NULL && !line, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing lock stack truncation diagnostic");
     } else {
       PetscBool filematch, functionmatch;
 
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, 1, &x));
   PetscCall(CheckVectorLocks(x, 2 * PETSCSTACKSIZE));
   PetscCall(VecLockGetLocation(x, &file, &function, &line));
-  PetscCheck(!file && !function && !line, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Lock stack was not restored");
+  PetscCheck(file == NULL && function == NULL && !line, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Lock stack was not restored");
   PetscCall(VecDestroy(&x));
   PetscCall(PetscFinalize());
   return 0;

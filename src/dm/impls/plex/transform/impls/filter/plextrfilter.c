@@ -12,7 +12,7 @@ static PetscErrorCode DMPlexTransformView_Filter(DMPlexTransform tr, PetscViewer
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Filter transformation %s\n", name ? name : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Filter transformation %s\n", name != NULL ? name : ""));
   } else {
     SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   }
@@ -28,14 +28,14 @@ static PetscErrorCode DMPlexTransformSetUp_Filter(DMPlexTransform tr)
   PetscFunctionBegin;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMPlexTransformGetActive(tr, &active));
-  if (active) {
+  if (active != NULL) {
     IS              filterIS;
     const PetscInt *filterCells;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Filter Type", &tr->trType));
     PetscCall(DMLabelGetStratumIS(active, DM_ADAPT_REFINE, &filterIS));
     PetscCall(DMLabelGetStratumSize(active, DM_ADAPT_REFINE, &Nc));
-    if (filterIS) PetscCall(ISGetIndices(filterIS, &filterCells));
+    if (filterIS != NULL) PetscCall(ISGetIndices(filterIS, &filterCells));
     for (PetscInt c = 0; c < Nc; ++c) {
       const PetscInt cell    = filterCells[c];
       PetscInt      *closure = NULL;
@@ -49,7 +49,7 @@ static PetscErrorCode DMPlexTransformSetUp_Filter(DMPlexTransform tr)
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &Ncl, &closure));
     }
-    if (filterIS) {
+    if (filterIS != NULL) {
       PetscCall(ISRestoreIndices(filterIS, &filterCells));
       PetscCall(ISDestroy(&filterIS));
     }
@@ -69,17 +69,17 @@ static PetscErrorCode DMPlexTransformDestroy_Filter(DMPlexTransform tr)
 static PetscErrorCode DMPlexTransformCellTransform_Filter(DMPlexTransform tr, DMPolytopeType source, PetscInt p, PetscInt *rt, PetscInt *Nt, DMPolytopeType *target[], PetscInt *size[], PetscInt *cone[], PetscInt *ornt[])
 {
   PetscFunctionBeginHot;
-  if (tr->trType && p >= 0) {
+  if (tr->trType != NULL && p >= 0) {
     PetscInt val;
 
     PetscCall(DMLabelGetValue(tr->trType, p, &val));
     if (val >= 0) {
-      if (rt) *rt = val;
+      if (rt != NULL) *rt = val;
       PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (rt) *rt = -1;
+  if (rt != NULL) *rt = -1;
   *Nt     = 0;
   *target = NULL;
   *size   = NULL;

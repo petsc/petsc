@@ -125,7 +125,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     /* Computations of current iteration done */
     i++;
 
-    if (pipegcr->modifypc) PetscCall((*pipegcr->modifypc)(ksp, ksp->its, 0 /* unused argument */, ksp->rnorm, pipegcr->modifypc_ctx));
+    if (pipegcr->modifypc != NULL) PetscCall((*pipegcr->modifypc)(ksp, ksp->its, 0 /* unused argument */, ksp->rnorm, pipegcr->modifypc_ctx));
 
     /* If needbe, allocate a new chunk of vectors */
     PetscCall(KSPAllocateVectors_PIPEGCR(ksp, i + 1, pipegcr->vecb));
@@ -379,7 +379,7 @@ static PetscErrorCode KSPReset_PIPEGCR(KSP ksp)
   KSP_PIPEGCR *pipegcr = (KSP_PIPEGCR *)ksp->data;
 
   PetscFunctionBegin;
-  if (pipegcr->modifypc_destroy) PetscCall((*pipegcr->modifypc_destroy)(&pipegcr->modifypc_ctx));
+  if (pipegcr->modifypc_destroy != NULL) PetscCall((*pipegcr->modifypc_destroy)(&pipegcr->modifypc_ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -31,9 +31,9 @@ static PetscErrorCode PCFieldSplitSetIS_Redistribute(PC pc, const char splitname
   PC_FieldSplitLink *next = &red->splitlinks;
 
   PetscFunctionBegin;
-  while (*next) next = &(*next)->next;
+  while (*next != NULL) next = &(*next)->next;
   PetscCall(PetscNew(next));
-  if (splitname) {
+  if (splitname != NULL) {
     PetscCall(PetscStrallocpy(splitname, &(*next)->splitname));
   } else {
     PetscCall(PetscMalloc1(8, &(*next)->splitname));
@@ -254,7 +254,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
     /* Map the PCFIELDSPLIT fields to redistributed KSP */
     PetscCall(KSPGetPC(red->ksp, &ipc));
     PetscCall(PetscObjectHasFunction((PetscObject)ipc, "PCFieldSplitSetIS_C", &fptr));
-    if (fptr == PETSC_TRUE && *next) {
+    if (fptr == PETSC_TRUE && *next != NULL) {
       PetscScalar       *atvec;
       const PetscScalar *ab;
       PetscInt           primes[] = {2, 3, 5, 7, 11, 13, 17, 19};
@@ -264,7 +264,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
       PetscCall(VecSet(tvec, 1.0));
       PetscCall(VecGetArray(tvec, &atvec));
 
-      while (*next) {
+      while (*next != NULL) {
         const PetscInt *indices;
         PetscInt        n;
 
@@ -281,7 +281,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
       cnt = 0;
       PetscCall(VecGetArrayRead(red->b, &ab));
       next = &red->splitlinks;
-      while (*next) {
+      while (*next != NULL) {
         PetscInt  n = 0;
         PetscInt *indices;
         IS        ris;
@@ -339,7 +339,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
   PetscBool          nonzero_guess;
 
   PetscFunctionBegin;
-  if (!red->work) PetscCall(VecDuplicate(b, &red->work));
+  if (red->work == NULL) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
   if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
@@ -389,7 +389,7 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
   PetscFunctionBegin;
   PetscCall(MatIsStructurallySymmetricKnown(pc->pmat, &set, &flg));
   PetscCheck(set == PETSC_TRUE || flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyTranspose() not implemented for structurally unsymmetric Mat");
-  if (!red->work) PetscCall(VecDuplicate(b, &red->work));
+  if (red->work == NULL) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
   if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
@@ -435,7 +435,7 @@ static PetscErrorCode PCDestroy_Redistribute(PC pc)
   PetscFunctionBegin;
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCFieldSplitSetIS_C", NULL));
 
-  while (next) {
+  while (next != NULL) {
     PC_FieldSplitLink ilink;
     PetscCall(PetscFree(next->splitname));
     PetscCall(ISDestroy(&next->is));

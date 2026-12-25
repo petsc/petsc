@@ -22,7 +22,7 @@ PetscErrorCode MatMultMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMult(matshellctx->MpTrans, matshellctx->ff, yy));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -34,7 +34,7 @@ PetscErrorCode MatMultAddMtM_SeqAIJ(Mat MtM, Vec xx, Vec yy, Vec zz)
 
   PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(MtM, &matshellctx));
-  PetscCheck(matshellctx, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
+  PetscCheck(matshellctx != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "No context");
   PetscCall(MatMult(matshellctx->Mp, xx, matshellctx->ff));
   PetscCall(MatMultAdd(matshellctx->MpTrans, matshellctx->ff, yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -140,7 +140,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "w_q", &ff));
 
   /* compute energy */
-  if (moments) {
+  if (moments != NULL) {
     PetscReal *wq, *coords;
     PetscCall(DMSwarmGetLocalSize(sw, &Np));
     PetscCall(DMSwarmGetField(sw, "w_q", &bs, &dtype, (void **)&wq));

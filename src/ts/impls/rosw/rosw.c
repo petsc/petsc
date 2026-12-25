@@ -756,7 +756,7 @@ PetscErrorCode TSRosWRegisterDestroy(void)
   RosWTableauLink link;
 
   PetscFunctionBegin;
-  while ((link = RosWTableauList)) {
+  while ((link = RosWTableauList) != NULL) {
     RosWTableau t   = &link->tab;
     RosWTableauList = link->next;
     PetscCall(PetscFree5(t->A, t->Gamma, t->b, t->ASum, t->GammaSum));
@@ -839,7 +839,7 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
   PetscAssertPointer(A, 4);
   PetscAssertPointer(Gamma, 5);
   PetscAssertPointer(b, 6);
-  if (bembed) PetscAssertPointer(bembed, 7);
+  if (bembed != NULL) PetscAssertPointer(bembed, 7);
 
   PetscCall(TSRosWInitializePackage());
   PetscCall(PetscNew(&link));
@@ -853,7 +853,7 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
   PetscCall(PetscArraycpy(t->Gamma, Gamma, s * s));
   PetscCall(PetscArraycpy(t->GammaExplicitCorr, Gamma, s * s));
   PetscCall(PetscArraycpy(t->b, b, s));
-  if (bembed) {
+  if (bembed != NULL) {
     PetscCall(PetscMalloc2(s, &t->bembed, s, &t->bembedt));
     PetscCall(PetscArraycpy(t->bembed, bembed, s));
   }
@@ -921,7 +921,7 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
     }
     t->bt[i] = 0;
     for (j = 0; j < s; j++) t->bt[i] += t->b[j] * t->GammaInv[j * s + i];
-    if (bembed) {
+    if (bembed != NULL) {
       t->bembedt[i] = 0;
       for (j = 0; j < s; j++) t->bembedt[i] += t->bembed[j] * t->GammaInv[j * s + i];
     }
@@ -1099,10 +1099,10 @@ static PetscErrorCode TSEvaluateStep_RosW(TS ts, PetscInt order, Vec U, PetscBoo
       for (i = 0; i < tab->s; i++) w[i] = tab->bt[i];
       PetscCall(VecMAXPY(U, tab->s, w, ros->Y));
     } else PetscCall(VecCopy(ts->vec_sol, U));
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   } else if (order == tab->order - 1) {
-    if (!tab->bembedt) goto unavailable;
+    if (tab->bembedt == NULL) goto unavailable;
     if (ros->status == TS_STEP_INCOMPLETE) { /* Use embedded completion formula */
       PetscCall(VecCopy(ts->vec_sol, U));
       for (i = 0; i < tab->s; i++) w[i] = tab->bembedt[i];
@@ -1112,11 +1112,11 @@ static PetscErrorCode TSEvaluateStep_RosW(TS ts, PetscInt order, Vec U, PetscBoo
       PetscCall(VecCopy(ts->vec_sol, U));
       PetscCall(VecMAXPY(U, tab->s, w, ros->Y));
     }
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 unavailable:
-  PetscCheck(done, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Rosenbrock-W '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT ". Consider using -ts_adapt_type none or a different method that has an embedded estimate.",
+  PetscCheck(done != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Rosenbrock-W '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT ". Consider using -ts_adapt_type none or a different method that has an embedded estimate.",
              tab->name, tab->order, order);
   *done = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1250,7 +1250,7 @@ static PetscErrorCode TSInterpolate_RosW(TS ts, PetscReal itime, Vec U)
   Vec             *Y        = ros->Y;
 
   PetscFunctionBegin;
-  PetscCheck(Bt, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRosW %s does not have an interpolation formula", ros->tableau->name);
+  PetscCheck(Bt != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRosW %s does not have an interpolation formula", ros->tableau->name);
 
   switch (ros->status) {
   case TS_STEP_INCOMPLETE:
@@ -1293,7 +1293,7 @@ static PetscErrorCode TSRosWTableauReset(TS ts)
   RosWTableau tab = ros->tableau;
 
   PetscFunctionBegin;
-  if (!tab) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tab == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecDestroyVecs(tab->s, &ros->Y));
   PetscCall(PetscFree(ros->work));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1318,20 +1318,20 @@ static PetscErrorCode TSRosWGetVecs(TS ts, DM dm, Vec *Ydot, Vec *Zdot, Vec *Yst
   TS_RosW *rw = (TS_RosW *)ts->data;
 
   PetscFunctionBegin;
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Ydot", Ydot));
     else *Ydot = rw->Ydot;
   }
-  if (Zdot) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Zdot", Zdot));
+  if (Zdot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Zdot", Zdot));
     else *Zdot = rw->Zdot;
   }
-  if (Ystage) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Ystage", Ystage));
+  if (Ystage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Ystage", Ystage));
     else *Ystage = rw->Ystage;
   }
-  if (Zstage) {
-    if (dm && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Zstage", Zstage));
+  if (Zstage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMGetNamedGlobalVector(dm, "TSRosW_Zstage", Zstage));
     else *Zstage = rw->Zstage;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1340,17 +1340,17 @@ static PetscErrorCode TSRosWGetVecs(TS ts, DM dm, Vec *Ydot, Vec *Zdot, Vec *Yst
 static PetscErrorCode TSRosWRestoreVecs(TS ts, DM dm, Vec *Ydot, Vec *Zdot, Vec *Ystage, Vec *Zstage)
 {
   PetscFunctionBegin;
-  if (Ydot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Ydot", Ydot));
+  if (Ydot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Ydot", Ydot));
   }
-  if (Zdot) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Zdot", Zdot));
+  if (Zdot != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Zdot", Zdot));
   }
-  if (Ystage) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Ystage", Ystage));
+  if (Ystage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Ystage", Ystage));
   }
-  if (Zstage) {
-    if (dm && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Zstage", Zstage));
+  if (Zstage != NULL) {
+    if (dm != NULL && dm != ts->dm) PetscCall(DMRestoreNamedGlobalVector(dm, "TSRosW_Zstage", Zstage));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1485,21 +1485,21 @@ static PetscErrorCode TSSetUp_RosW(TS ts)
   PetscCall(DMSubDomainHookAdd(dm, DMSubDomainHook_TSRosW, DMSubDomainRestrictHook_TSRosW, ts));
   /* Rosenbrock methods are linearly implicit, so set that unless the user has specifically asked for something else */
   PetscCall(TSGetSNES(ts, &snes));
-  if (!((PetscObject)snes)->type_name) PetscCall(SNESSetType(snes, SNESKSPONLY));
+  if (((PetscObject)snes)->type_name == NULL) PetscCall(SNESSetType(snes, SNESKSPONLY));
   PetscCall(DMTSGetRHSJacobian(dm, &rhsjacobian, NULL));
   if (rhsjacobian == TSComputeRHSJacobianConstant) {
     Mat Amat, Pmat;
 
     /* Set the SNES matrix to be different from the RHS matrix because there is no way to reconstruct shift*M-J */
     PetscCall(SNESGetJacobian(snes, &Amat, &Pmat, NULL, NULL));
-    if (Amat && Amat == ts->Arhs) {
+    if (Amat != NULL && Amat == ts->Arhs) {
       if (Amat == Pmat) {
         PetscCall(MatDuplicate(ts->Arhs, MAT_COPY_VALUES, &Amat));
         PetscCall(SNESSetJacobian(snes, Amat, Amat, NULL, NULL));
       } else {
         PetscCall(MatDuplicate(ts->Arhs, MAT_COPY_VALUES, &Amat));
         PetscCall(SNESSetJacobian(snes, Amat, NULL, NULL, NULL));
-        if (Pmat && Pmat == ts->Brhs) {
+        if (Pmat != NULL && Pmat == ts->Brhs) {
           PetscCall(MatDuplicate(ts->Brhs, MAT_COPY_VALUES, &Pmat));
           PetscCall(SNESSetJacobian(snes, NULL, Pmat, NULL, NULL));
           PetscCall(MatDestroy(&Pmat));
@@ -1524,9 +1524,9 @@ static PetscErrorCode TSSetFromOptions_RosW(TS ts, PetscOptionItems PetscOptions
     PetscBool       flg;
     const char    **namelist;
 
-    for (link = RosWTableauList, count = 0; link; link = link->next, count++);
+    for (link = RosWTableauList, count = 0; link != NULL; link = link->next, count++);
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
-    for (link = RosWTableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
+    for (link = RosWTableauList, count = 0; link != NULL; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-ts_rosw_type", "Family of Rosenbrock-W method", "TSRosWSetType", (const char *const *)namelist, count, ros->tableau->name, &choice, &flg));
     if (flg == PETSC_TRUE) PetscCall(TSRosWSetType(ts, namelist[choice]));
     PetscCall(PetscFree(namelist));
@@ -1536,7 +1536,7 @@ static PetscErrorCode TSSetFromOptions_RosW(TS ts, PetscOptionItems PetscOptions
   PetscOptionsHeadEnd();
   /* Rosenbrock methods are linearly implicit, so set that unless the user has specifically asked for something else */
   PetscCall(TSGetSNES(ts, &snes));
-  if (!((PetscObject)snes)->type_name) PetscCall(SNESSetType(snes, SNESKSPONLY));
+  if (((PetscObject)snes)->type_name == NULL) PetscCall(SNESSetType(snes, SNESKSPONLY));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1661,17 +1661,17 @@ static PetscErrorCode TSRosWSetType_RosW(TS ts, TSRosWType rostype)
   RosWTableauLink link;
 
   PetscFunctionBegin;
-  if (ros->tableau) {
+  if (ros->tableau != NULL) {
     PetscCall(PetscStrcmp(ros->tableau->name, rostype, &match));
     if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (link = RosWTableauList; link; link = link->next) {
+  for (link = RosWTableauList; link != NULL; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, rostype, &match));
     if (match == PETSC_TRUE) {
       if (ts->setupcalled == PETSC_TRUE) PetscCall(TSRosWTableauReset(ts));
       ros->tableau = &link->tab;
       if (ts->setupcalled == PETSC_TRUE) PetscCall(TSRosWTableauSetUp(ts));
-      ts->default_adapt_type = ros->tableau->bembed ? TSADAPTBASIC : TSADAPTNONE;
+      ts->default_adapt_type = ros->tableau->bembed != NULL ? TSADAPTBASIC : TSADAPTNONE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
@@ -1691,7 +1691,7 @@ static PetscErrorCode TSDestroy_RosW(TS ts)
 {
   PetscFunctionBegin;
   PetscCall(TSReset_RosW(ts));
-  if (ts->dm) {
+  if (ts->dm != NULL) {
     PetscCall(DMCoarsenHookRemove(ts->dm, DMCoarsenHook_TSRosW, DMRestrictHook_TSRosW, ts));
     PetscCall(DMSubDomainHookRemove(ts->dm, DMSubDomainHook_TSRosW, DMSubDomainRestrictHook_TSRosW, ts));
   }

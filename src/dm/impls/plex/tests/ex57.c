@@ -98,7 +98,7 @@ static PetscErrorCode CreateConcreteMesh(DMPlexTransform tr, DM *rdm)
   PetscCall(DMPlexTransformCreateDiscLabels(tr, *rdm));
   PetscCall(DMSetCoarseDM(*rdm, cdm));
   PetscCall(DMPlexSetRegularRefinement(*rdm, PETSC_TRUE));
-  if (rdm) {
+  if (rdm != NULL) {
     ((DM_Plex *)(*rdm)->data)->printFEM = ((DM_Plex *)cdm->data)->printFEM;
     ((DM_Plex *)(*rdm)->data)->printL2  = ((DM_Plex *)cdm->data)->printL2;
   }

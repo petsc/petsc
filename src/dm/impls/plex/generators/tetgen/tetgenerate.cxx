@@ -159,7 +159,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
       PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
     }
 #endif
-    if (mesh->tetgenOpts) {
+    if (mesh->tetgenOpts != nullptr) {
       ::tetrahedralize(mesh->tetgenOpts, &in, &out);
     } else {
       ::tetrahedralize(args, &in, &out);
@@ -227,9 +227,9 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
     }
 
     PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADS Model", (PetscObject *)&modelObj));
-    if (!modelObj) PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
+    if (modelObj == nullptr) PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
 
-    if (modelObj) {
+    if (modelObj != nullptr) {
 #if PetscDefined(HAVE_EGADS)
       DMLabel   bodyLabel;
       PetscInt  cStart, cEnd, c, eStart, eEnd, fStart, fEnd;
@@ -242,18 +242,18 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 
       // Get Attached EGADS Model from Original DMPlex
       PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADS Model", (PetscObject *)&modelObj));
-      if (modelObj) {
+      if (modelObj != nullptr) {
         PetscCall(PetscContainerGetPointer(modelObj, &model));
         PetscCall(EG_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
       } else {
         PetscCall(PetscObjectQuery((PetscObject)boundary, "EGADSlite Model", (PetscObject *)&modelObj));
-        if (modelObj) {
+        if (modelObj != nullptr) {
           PetscCall(PetscContainerGetPointer(modelObj, &model));
           PetscCall(EGlite_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
           islite = PETSC_TRUE;
         }
       }
-      if (!modelObj) goto skip_egads;
+      if (modelObj == nullptr) goto skip_egads;
 
       /* Set Cell Labels */
       PetscCall(DMGetLabel(*dm, "EGADS Body ID", &bodyLabel));
@@ -508,7 +508,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
     }
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-    if (modelObj) {
+    if (modelObj != nullptr) {
 #if PetscDefined(HAVE_EGADS)
       DMLabel   bodyLabel;
       PetscInt  cStart, cEnd, c, eStart, eEnd, fStart, fEnd;
@@ -521,18 +521,18 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
 
       /* Get Attached EGADS Model from Original DMPlex */
       PetscCall(PetscObjectQuery((PetscObject)dm, "EGADS Model", (PetscObject *)&modelObj));
-      if (modelObj) {
+      if (modelObj != nullptr) {
         PetscCall(PetscContainerGetPointer(modelObj, &model));
         PetscCall(EG_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
       } else {
         PetscCall(PetscObjectQuery((PetscObject)dm, "EGADSlite Model", (PetscObject *)&modelObj));
-        if (modelObj) {
+        if (modelObj != nullptr) {
           PetscCall(PetscContainerGetPointer(modelObj, &model));
           PetscCall(EGlite_getTopology(model, &geom, &oclass, &mtype, nullptr, &Nb, &bodies, &senses));
           islite = PETSC_TRUE;
         }
       }
-      if (!modelObj) goto skip_egads;
+      if (modelObj == nullptr) goto skip_egads;
 
       /* Set Cell Labels */
       PetscCall(DMGetLabel(*dmRefined, "EGADS Body ID", &bodyLabel));

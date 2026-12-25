@@ -403,7 +403,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)snes), &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)snes), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(snes, 1, viewer, 2);
 
@@ -423,7 +423,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
 
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)snes, viewer));
     if (snes->setupcalled == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "  SNES has not been set up so information may be incomplete\n"));
-    if (snes->ops->view) {
+    if (snes->ops->view != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscUseTypeMethod(snes, view, viewer);
       PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -441,7 +441,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
     if (snes->gridsequence) PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of grid sequence refinements=%" PetscInt_FMT "\n", snes->gridsequence));
     if (snes->ksp_ewconv == PETSC_TRUE) {
       kctx = (SNESKSPEW *)snes->kspconvctx;
-      if (kctx) {
+      if (kctx != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Eisenstat-Walker computation of KSP relative tolerance (version %" PetscInt_FMT ")\n", kctx->version));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    rtol_0=%g, rtol_max=%g, threshold=%g\n", (double)kctx->rtol_0, (double)kctx->rtol_max, (double)kctx->threshold));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    gamma=%g, alpha=%g, alpha2=%g\n", (double)kctx->gamma, (double)kctx->alpha, (double)kctx->alpha2));
@@ -471,7 +471,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
     } else if (cJ == SNESComputeJacobian_DMDA) {
       MatFDColoring fdcoloring;
       PetscCall(PetscObjectQuery((PetscObject)dm, "DMDASNES_FDCOLORING", (PetscObject *)&fdcoloring));
-      if (fdcoloring) {
+      if (fdcoloring != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  %sJacobian is built using colored finite differences on a DMDA\n", pre));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  %sJacobian is built using a DMDA local Jacobian\n", pre));
@@ -524,19 +524,19 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
       PetscCall(PetscObjectViewSAWs((PetscObject)snes, viewer));
       PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Objects/%s/its", name));
       PetscCallSAWs(SAWs_Register, dir, &snes->iter, 1, SAWs_READ, SAWs_INT);
-      if (!snes->conv_hist) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, PETSC_DECIDE, PETSC_TRUE));
+      if (snes->conv_hist == NULL) PetscCall(SNESSetConvergenceHistory(snes, NULL, NULL, PETSC_DECIDE, PETSC_TRUE));
       PetscCall(PetscSNPrintf(dir, 1024, "/PETSc/Objects/%s/conv_hist", name));
       PetscCallSAWs(SAWs_Register, dir, snes->conv_hist, 10, SAWs_READ, SAWs_DOUBLE);
     }
 #endif
   }
-  if (snes->linesearch) {
+  if (snes->linesearch != NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(SNESLineSearchView(linesearch, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
-  if (snes->npc && snes->usesnpc == PETSC_TRUE) {
+  if (snes->npc != NULL && snes->usesnpc == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(SNESView(snes->npc, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -555,7 +555,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
 
     PetscCall(SNESGetSolution(snes, &u));
     PetscCall(PetscViewerGetFormat(viewer, &format));
-    if (u && isascii == PETSC_TRUE) {
+    if (u != NULL && isascii == PETSC_TRUE) {
       if (format != PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
       PetscCall(PetscViewerASCIIPrintf(viewer, "solution vector:\n"));
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -611,9 +611,9 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
 
-  if (!snes->vec_func && (snes->jacobian || snes->jacobian_pre)) {
+  if (snes->vec_func == NULL && (snes->jacobian != NULL || snes->jacobian_pre != NULL)) {
     Mat A = snes->jacobian, B = snes->jacobian_pre;
-    PetscCall(MatCreateVecs(A ? A : B, NULL, &snes->vec_func));
+    PetscCall(MatCreateVecs(A != NULL ? A : B, NULL, &snes->vec_func));
   }
 
   PetscCheck(version == 1 || version == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "matrix-free operator routines, only version 1 and 2");
@@ -623,7 +623,7 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
     PetscCall(MatSetFromOptions_MFFD(J, NULL));
     /* TODO: the version 2 code should be merged into the MatCreateSNESMF() and MatCreateMFFD() infrastructure and then removed */
   } else /* if (version == 2) */ {
-    PetscCheck(snes->vec_func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "SNESSetFunction() must be called first");
+    PetscCheck(snes->vec_func != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "SNESSetFunction() must be called first");
 #if !PetscDefined(USE_COMPLEX) && !PetscDefined(USE_REAL_SINGLE) && !PetscDefined(USE_REAL___FLOAT128) && !PetscDefined(USE_REAL___FP16)
     PetscCall(MatCreateSNESMFMore(snes, snes->vec_func, &J));
 #else
@@ -632,7 +632,7 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
   }
 
   // Preserve both null spaces when the matrix-free operator replaces Amat.
-  if (snes->jacobian) {
+  if (snes->jacobian != NULL) {
     PetscCall(MatGetNullSpace(snes->jacobian, &nullsp));
     if (nullsp != NULL) PetscCall(MatSetNullSpace(J, nullsp));
     PetscCall(MatGetTransposeNullSpace(snes->jacobian, &nullsp));
@@ -647,8 +647,8 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
   } else {
     /* This version replaces both the user-provided Jacobian and the user-
      provided preconditioner Jacobian with the default matrix-free version. */
-    if (snes->npcside == PC_LEFT && snes->npc) {
-      if (!snes->jacobian) PetscCall(SNESSetJacobian(snes, J, NULL, NULL, NULL));
+    if (snes->npcside == PC_LEFT && snes->npc != NULL) {
+      if (snes->jacobian == NULL) PetscCall(SNESSetJacobian(snes, J, NULL, NULL, NULL));
     } else PetscCall(SNESSetJacobian(snes, J, J, MatMFFDComputeJacobian, NULL));
   }
   PetscCall(MatDestroy(&J));
@@ -675,14 +675,14 @@ static PetscErrorCode DMRestrictHook_SNESVecSol(DM dmfine, Mat Restrict, Vec Rsc
     Xfine = Xfine_named;
   }
   PetscCall(DMGetNamedGlobalVector(dmcoarse, "SNESVecSol", &Xcoarse));
-  if (Inject) {
+  if (Inject != NULL) {
     PetscCall(MatRestrict(Inject, Xfine, Xcoarse));
   } else {
     PetscCall(MatRestrict(Restrict, Xfine, Xcoarse));
     PetscCall(VecPointwiseMult(Xcoarse, Xcoarse, Rscale));
   }
   PetscCall(DMRestoreNamedGlobalVector(dmcoarse, "SNESVecSol", &Xcoarse));
-  if (Xfine_named) PetscCall(DMRestoreNamedGlobalVector(dmfine, "SNESVecSol", &Xfine_named));
+  if (Xfine_named != NULL) PetscCall(DMRestoreNamedGlobalVector(dmfine, "SNESVecSol", &Xfine_named));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -723,7 +723,7 @@ static PetscErrorCode KSPComputeOperators_SNES(KSP ksp, Mat A, Mat B, PetscCtx c
 
   /* Compute the operators */
   PetscCall(DMGetDMSNES(snes->dm, &sdm));
-  if (Xnamed && sdm->ops->computefunction) {
+  if (Xnamed != NULL && sdm->ops->computefunction != NULL) {
     /* The SNES contract with the user is that ComputeFunction is always called before ComputeJacobian.
        We make sure of this here. Disable affine shift since it is for the finest level */
     Vec F, saverhs = snes->vec_rhs;
@@ -736,13 +736,13 @@ static PetscErrorCode KSPComputeOperators_SNES(KSP ksp, Mat A, Mat B, PetscCtx c
     snes->nfuncs--; /* Do not log coarser level evaluations */
   }
   /* Make sure KSP DM has the Jacobian computation routine */
-  if (!sdm->ops->computejacobian) PetscCall(DMCopyDMSNES(dmsave, snes->dm));
+  if (sdm->ops->computejacobian == NULL) PetscCall(DMCopyDMSNES(dmsave, snes->dm));
   PetscCall(SNESComputeJacobian(snes, X, A, B)); /* cannot handle previous SNESSetJacobianDomainError() calls */
 
   /* Put the previous context back */
   if (snes->dm != dmsave && jac == SNESComputeJacobianDefaultColor) PetscCall(SNESSetJacobian(snes, NULL, NULL, jac, ctxsave));
 
-  if (Xnamed) PetscCall(DMRestoreNamedGlobalVector(snes->dm, "SNESVecSol", &Xnamed));
+  if (Xnamed != NULL) PetscCall(DMRestoreNamedGlobalVector(snes->dm, "SNESVecSol", &Xnamed));
   snes->dm = dmsave;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -775,7 +775,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (!snes->jacobian && snes->mf == PETSC_TRUE && snes->mf_operator == PETSC_FALSE && !snes->jacobian_pre) {
+  if (snes->jacobian == NULL && snes->mf == PETSC_TRUE && snes->mf_operator == PETSC_FALSE && snes->jacobian_pre == NULL) {
     Mat   J;
     void *functx;
     PetscCall(MatCreateSNESMF(snes, &J));
@@ -784,7 +784,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     PetscCall(SNESGetFunction(snes, NULL, NULL, &functx));
     PetscCall(SNESSetJacobian(snes, J, J, NULL, NULL));
     PetscCall(MatDestroy(&J));
-  } else if (snes->mf_operator == PETSC_TRUE && !snes->jacobian_pre && !snes->jacobian) {
+  } else if (snes->mf_operator == PETSC_TRUE && snes->jacobian_pre == NULL && snes->jacobian == NULL) {
     Mat J, B;
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
@@ -794,18 +794,18 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     PetscCall(SNESSetJacobian(snes, J, B, NULL, NULL));
     PetscCall(MatDestroy(&J));
     PetscCall(MatDestroy(&B));
-  } else if (!snes->jacobian_pre) {
+  } else if (snes->jacobian_pre == NULL) {
     PetscDS   prob;
     Mat       J, B;
     PetscBool hasPrec = PETSC_FALSE;
 
     J = snes->jacobian;
     PetscCall(DMGetDS(dm, &prob));
-    if (prob) PetscCall(PetscDSHasJacobianPreconditioner(prob, &hasPrec));
-    if (!J && hasPrec == PETSC_TRUE) PetscCall(DMCreateMatrix(snes->dm, &J));
+    if (prob != NULL) PetscCall(PetscDSHasJacobianPreconditioner(prob, &hasPrec));
+    if (J == NULL && hasPrec == PETSC_TRUE) PetscCall(DMCreateMatrix(snes->dm, &J));
     else PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(DMCreateMatrix(snes->dm, &B));
-    PetscCall(SNESSetJacobian(snes, J ? J : B, B, NULL, NULL));
+    PetscCall(SNESSetJacobian(snes, J != NULL ? J : B, B, NULL, NULL));
     PetscCall(MatDestroy(&J));
     PetscCall(MatDestroy(&B));
   }
@@ -876,7 +876,7 @@ PetscErrorCode SNESMonitorSetFromOptions(SNES snes, const char name[], const cha
     PetscViewerAndFormat *vf;
     PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
     PetscCall(PetscViewerDestroy(&viewer));
-    if (monitorsetup) PetscCall((*monitorsetup)(snes, vf));
+    if (monitorsetup != NULL) PetscCall((*monitorsetup)(snes, vf));
     PetscCall(SNESMonitorSet(snes, (PetscErrorCode (*)(SNES, PetscInt, PetscReal, PetscCtx))monitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -993,10 +993,10 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(SNESRegisterAll());
   PetscObjectOptionsBegin((PetscObject)snes);
-  if (((PetscObject)snes)->type_name) deft = ((PetscObject)snes)->type_name;
+  if (((PetscObject)snes)->type_name != NULL) deft = ((PetscObject)snes)->type_name;
   PetscCall(PetscOptionsFList("-snes_type", "Nonlinear solver method", "SNESSetType", SNESList, deft, type, sizeof(type), &flg));
   if (flg == PETSC_TRUE) PetscCall(SNESSetType(snes, type));
-  else if (!((PetscObject)snes)->type_name) PetscCall(SNESSetType(snes, deft));
+  else if (((PetscObject)snes)->type_name == NULL) PetscCall(SNESSetType(snes, deft));
 
   abstol    = snes->abstol;
   rtol      = snes->rtol;
@@ -1067,7 +1067,7 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   PetscCall(PetscOptionsBool("-snes_ksp_ew", "Use Eisentat-Walker linear system convergence test", "SNESKSPSetUseEW", snes->ksp_ewconv, &snes->ksp_ewconv, NULL));
 
   PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
-  PetscCall(PetscSNPrintf(ewprefix, sizeof(ewprefix), "%s%s", optionsprefix ? optionsprefix : "", "snes_"));
+  PetscCall(PetscSNPrintf(ewprefix, sizeof(ewprefix), "%s%s", optionsprefix != NULL ? optionsprefix : "", "snes_"));
   PetscCall(SNESEWSetFromOptions_Private(kctx, PETSC_TRUE, PetscObjectComm((PetscObject)snes), ewprefix));
 
   flg = PETSC_FALSE;
@@ -1179,7 +1179,7 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)snes, PetscOptionsObject));
   PetscOptionsEnd();
 
-  if (snes->linesearch) {
+  if (snes->linesearch != NULL) {
     PetscCall(SNESGetLineSearch(snes, &snes->linesearch));
     PetscCall(SNESLineSearchSetFromOptions(snes->linesearch));
   }
@@ -1187,13 +1187,13 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   /* if user has set the SNES NPC type via options database, create it. */
   PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
   PetscCall(PetscOptionsHasName(((PetscObject)snes)->options, optionsprefix, "-npc_snes_type", &pcset));
-  if (pcset == PETSC_TRUE && !snes->npc) PetscCall(SNESGetNPC(snes, &snes->npc));
+  if (pcset == PETSC_TRUE && snes->npc == NULL) PetscCall(SNESGetNPC(snes, &snes->npc));
 
   if (snes->usesksp == PETSC_TRUE) {
     PC     pc;
     PCType pctype;
 
-    if (!snes->ksp) PetscCall(SNESGetKSP(snes, &snes->ksp));
+    if (snes->ksp == NULL) PetscCall(SNESGetKSP(snes, &snes->ksp));
     PetscCall(KSPSetOperators(snes->ksp, snes->jacobian, snes->jacobian_pre));
     PetscCall(KSPGetPC(snes->ksp, &pc));
     PetscCall(PCGetType(pc, &pctype));
@@ -1207,14 +1207,14 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
        matrix-free Mat would be needed to eliminate the next line of code. Note that if the PC type
        has already been set (third condition), we do not override it. The fourth condition exempts
        left-side nonlinear preconditioners, which require a real PC */
-    if (snes->mf == PETSC_TRUE && snes->mf_operator == PETSC_FALSE && !pctype && !(snes->npcside == PC_LEFT && snes->npc)) {
+    if (snes->mf == PETSC_TRUE && snes->mf_operator == PETSC_FALSE && pctype == NULL && !(snes->npcside == PC_LEFT && snes->npc != NULL)) {
       PetscCall(PetscInfo(snes, "Setting PCNONE since no PC type was set and the Jacobian will be matrix-free\n"));
       PetscCall(PCSetType(pc, PCNONE));
     }
     PetscCall(KSPSetFromOptions(snes->ksp));
   }
 
-  if (snes->npc) PetscCall(SNESSetFromOptions(snes->npc));
+  if (snes->npc != NULL) PetscCall(SNESSetFromOptions(snes->npc));
   snes->setfromoptionscalled++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1396,8 +1396,8 @@ PetscErrorCode SNESGetUseMatrixFree(SNES snes, PetscBool *mf_operator, PetscBool
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (mf) *mf = snes->mf;
-  if (mf_operator) *mf_operator = snes->mf_operator;
+  if (mf != NULL) *mf = snes->mf;
+  if (mf_operator != NULL) *mf_operator = snes->mf_operator;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1995,7 +1995,7 @@ PetscErrorCode SNESSetFunction(SNES snes, Vec r, SNESFunctionFn *f, PetscCtx ctx
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (r) {
+  if (r != NULL) {
     PetscValidHeaderSpecific(r, VEC_CLASSID, 2);
     PetscCheckSameComm(snes, 1, r, 2);
     PetscCall(PetscObjectReference((PetscObject)r));
@@ -2007,7 +2007,7 @@ PetscErrorCode SNESSetFunction(SNES snes, Vec r, SNESFunctionFn *f, PetscCtx ctx
      (which allows to disable the callbacks when both f and ctx are NULL),
      or, if r is specified, when at least one of f and ctx is not NULL */
   PetscCall(SNESGetDM(snes, &dm));
-  if (!r || f || ctx) PetscCall(DMSNESSetFunction(dm, f, ctx));
+  if (r == NULL || f != NULL || ctx != NULL) PetscCall(DMSNESSetFunction(dm, f, ctx));
   if (f == SNESPicardComputeFunction) PetscCall(DMSNESSetMFFunction(dm, SNESPicardComputeMFFunction, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2311,11 +2311,11 @@ PetscErrorCode SNESPicardComputeMFFunction(SNES snes, Vec x, Vec f, PetscCtx ctx
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
   /*  A(x)*x - b(x) */
-  if (sdm->ops->computepfunction) {
+  if (sdm->ops->computepfunction != NULL) {
     PetscCallBack("SNES Picard callback function", (*sdm->ops->computepfunction)(snes, x, f, sdm->pctx));
     PetscCall(VecScale(f, -1.0));
     /* Cannot share nonzero pattern because of the possible use of SNESComputeJacobianDefault() */
-    if (!snes->picard) PetscCall(MatDuplicate(snes->jacobian_pre, MAT_DO_NOT_COPY_VALUES, &snes->picard));
+    if (snes->picard == NULL) PetscCall(MatDuplicate(snes->jacobian_pre, MAT_DO_NOT_COPY_VALUES, &snes->picard));
     PetscCallBack("SNES Picard callback Jacobian", (*sdm->ops->computepjacobian)(snes, x, snes->picard, snes->picard, sdm->pctx));
     PetscCall(MatMultAdd(snes->picard, x, f, f));
   } else {
@@ -2351,7 +2351,7 @@ PetscErrorCode SNESPicardComputeFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
   /*  A(x)*x - b(x) */
-  if (sdm->ops->computepfunction) {
+  if (sdm->ops->computepfunction != NULL) {
     PetscCallBack("SNES Picard callback function", (*sdm->ops->computepfunction)(snes, x, f, sdm->pctx));
     PetscCall(VecScale(f, -1.0));
     PetscCallBack("SNES Picard callback Jacobian", (*sdm->ops->computepjacobian)(snes, x, snes->jacobian, snes->jacobian_pre, sdm->pctx));
@@ -2505,8 +2505,8 @@ PetscErrorCode SNESSetComputeInitialGuess(SNES snes, SNESInitialGuessFn *func, P
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) snes->ops->computeinitialguess = func;
-  if (ctx) snes->initialguessP = ctx;
+  if (func != NULL) snes->ops->computeinitialguess = func;
+  if (ctx != NULL) snes->initialguessP = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2580,8 +2580,8 @@ PetscErrorCode SNESComputeFunction(SNES snes, Vec x, Vec f)
 
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  PetscCheck(sdm->ops->computefunction || snes->vec_rhs, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() before SNESComputeFunction(), likely called from SNESSolve().");
-  if (sdm->ops->computefunction) {
+  PetscCheck(sdm->ops->computefunction != NULL || snes->vec_rhs != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() before SNESComputeFunction(), likely called from SNESSolve().");
+  if (sdm->ops->computefunction != NULL) {
     if (sdm->ops->computefunction != SNESObjectiveComputeFunctionDefaultFD) PetscCall(PetscLogEventBegin(SNES_FunctionEval, snes, x, f, 0));
     PetscCall(VecLockReadPush(x));
     /* ensure domainerror is false prior to computefunction evaluation (may not have been reset) */
@@ -2597,7 +2597,7 @@ PetscErrorCode SNESComputeFunction(SNES snes, Vec x, Vec f)
   } else /* if (snes->vec_rhs) */ {
     PetscCall(MatMult(snes->jacobian, x, f));
   }
-  if (snes->vec_rhs) PetscCall(VecAXPY(f, -1.0, snes->vec_rhs));
+  if (snes->vec_rhs != NULL) PetscCall(VecAXPY(f, -1.0, snes->vec_rhs));
   snes->nfuncs++;
   /*
      domainerror might not be set on all processes; so we tag vector locally with infinity and the next inner product or norm will
@@ -2692,17 +2692,17 @@ PetscErrorCode SNESComputeNGS(SNES snes, Vec b, Vec x)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 3);
-  if (b) PetscValidHeaderSpecific(b, VEC_CLASSID, 2);
+  if (b != NULL) PetscValidHeaderSpecific(b, VEC_CLASSID, 2);
   PetscCheckSameComm(snes, 1, x, 3);
-  if (b) PetscCheckSameComm(snes, 1, b, 2);
-  if (b) PetscCall(VecValidValues_Internal(b, 2, PETSC_TRUE));
+  if (b != NULL) PetscCheckSameComm(snes, 1, b, 2);
+  if (b != NULL) PetscCall(VecValidValues_Internal(b, 2, PETSC_TRUE));
   PetscCall(PetscLogEventBegin(SNES_NGSEval, snes, x, b, 0));
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  PetscCheck(sdm->ops->computegs, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetNGS() before SNESComputeNGS(), likely called from SNESSolve().");
-  if (b) PetscCall(VecLockReadPush(b));
+  PetscCheck(sdm->ops->computegs != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetNGS() before SNESComputeNGS(), likely called from SNESSolve().");
+  if (b != NULL) PetscCall(VecLockReadPush(b));
   PetscCallBack("SNES callback NGS", (*sdm->ops->computegs)(snes, x, b, sdm->gsctx));
-  if (b) PetscCall(VecLockReadPop(b));
+  if (b != NULL) PetscCall(VecLockReadPop(b));
   PetscCall(PetscLogEventEnd(SNES_NGSEval, snes, x, b, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2774,7 +2774,7 @@ PetscErrorCode SNESTestFunction(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESGetObjective(snes, &objective, NULL));
-  if (!objective) PetscFunctionReturn(PETSC_SUCCESS);
+  if (objective == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscObjectOptionsBegin((PetscObject)snes);
   PetscCall(PetscOptionsViewer("-snes_test_function_view", "View difference between hand-coded and finite difference function element entries", "None", &mviewer, &format, &complete_print));
@@ -2905,7 +2905,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
   if (flg == PETSC_FALSE) jacobian = snes->jacobian;
   else jacobian = snes->jacobian_pre;
 
-  if (!x) PetscCall(MatCreateVecs(jacobian, &x, NULL));
+  if (x == NULL) PetscCall(MatCreateVecs(jacobian, &x, NULL));
   else PetscCall(PetscObjectReference((PetscObject)x));
   PetscCall(VecDuplicate(x, &f));
 
@@ -2913,7 +2913,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
   PetscCall(SNESComputeFunction(snes, x, f));
   PetscCall(VecDestroy(&f));
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESKSPTRANSPOSEONLY, &istranspose));
-  while (jacobian) {
+  while (jacobian != NULL) {
     Mat JT = NULL, Jsave = NULL;
 
     if (istranspose == PETSC_TRUE) {
@@ -2984,7 +2984,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
     PetscCall(MatDestroy(&A));
     PetscCall(MatDestroy(&B));
     PetscCall(MatDestroy(&JT));
-    if (Jsave) jacobian = Jsave;
+    if (Jsave != NULL) jacobian = Jsave;
     if (jacobian != snes->jacobian_pre) {
       jacobian = snes->jacobian_pre;
       if (silent == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Jacobian for preconditioner -------------\n"));
@@ -2995,8 +2995,8 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
   PetscCall(PetscViewerDestroy(&mviewer));
   PetscCall(PetscViewerASCIISetTab(viewer, tabs));
 
-  if (Jnorm) *Jnorm = gnorm;
-  if (diffNorm) *diffNorm = nrm;
+  if (Jnorm != NULL) *Jnorm = gnorm;
+  if (diffNorm != NULL) *diffNorm = nrm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3070,7 +3070,7 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
     if (flag == PETSC_TRUE) PetscCall(MatMFFDComputeJacobian(snes, X, A, B, NULL));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (snes->npc && snes->npcside == PC_LEFT) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     /* SNESASPIN uses SNESNASM as the nonlinear preconditioner. When SNESNASM
        is done solving the sub-systems it calls the user-provided Jacobian function
        (corresponding to the unpreconditioned residual) retrieved through the DM.
@@ -3166,14 +3166,14 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
       } else vdraw = NULL;
       PetscCall(PetscViewerASCIIPrintf(vstdout, "Explicit %s\n", flag_operator == PETSC_TRUE ? "Jacobian" : "preconditioning Jacobian"));
       if (flag == PETSC_TRUE) PetscCall(MatView(Bexp, vstdout));
-      if (vdraw) PetscCall(MatView(Bexp, vdraw));
+      if (vdraw != NULL) PetscCall(MatView(Bexp, vdraw));
       PetscCall(PetscViewerASCIIPrintf(vstdout, "Finite difference Jacobian\n"));
       if (flag == PETSC_TRUE) PetscCall(MatView(FDexp, vstdout));
-      if (vdraw) PetscCall(MatView(FDexp, vdraw));
+      if (vdraw != NULL) PetscCall(MatView(FDexp, vdraw));
       PetscCall(MatAYPX(FDexp, -1.0, Bexp, SAME_NONZERO_PATTERN));
       PetscCall(PetscViewerASCIIPrintf(vstdout, "User-provided matrix minus finite difference Jacobian\n"));
       if (flag == PETSC_TRUE) PetscCall(MatView(FDexp, vstdout));
-      if (vdraw) { /* Always use contour for the difference */
+      if (vdraw != NULL) { /* Always use contour for the difference */
         PetscCall(PetscViewerPushFormat(vdraw, PETSC_VIEWER_DRAW_CONTOUR));
         PetscCall(MatView(FDexp, vdraw));
         PetscCall(PetscViewerPopFormat(vdraw));
@@ -3233,17 +3233,17 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
       } else vdraw = NULL;
       PetscCall(PetscViewerASCIIPrintf(vstdout, "Explicit preconditioning Jacobian\n"));
       if (flag_display == PETSC_TRUE) PetscCall(MatView(B, vstdout));
-      if (vdraw) PetscCall(MatView(B, vdraw));
+      if (vdraw != NULL) PetscCall(MatView(B, vdraw));
       PetscCall(PetscViewerASCIIPrintf(vstdout, "Colored Finite difference Jacobian\n"));
       if (flag_display == PETSC_TRUE) PetscCall(MatView(Bfd, vstdout));
-      if (vdraw) PetscCall(MatView(Bfd, vdraw));
+      if (vdraw != NULL) PetscCall(MatView(Bfd, vdraw));
       PetscCall(MatAYPX(Bfd, -1.0, B, SAME_NONZERO_PATTERN));
       PetscCall(MatNorm(Bfd, NORM_1, &norm1));
       PetscCall(MatNorm(Bfd, NORM_FROBENIUS, &norm2));
       PetscCall(MatNorm(Bfd, NORM_MAX, &normmax));
       PetscCall(PetscViewerASCIIPrintf(vstdout, "User-provided matrix minus finite difference Jacobian, norm1=%g normFrob=%g normmax=%g\n", (double)norm1, (double)norm2, (double)normmax));
       if (flag_display == PETSC_TRUE) PetscCall(MatView(Bfd, vstdout));
-      if (vdraw) { /* Always use contour for the difference */
+      if (vdraw != NULL) { /* Always use contour for the difference */
         PetscCall(PetscViewerPushFormat(vdraw, PETSC_VIEWER_DRAW_CONTOUR));
         PetscCall(MatView(Bfd, vdraw));
         PetscCall(PetscViewerPopFormat(vdraw));
@@ -3335,23 +3335,23 @@ PetscErrorCode SNESSetJacobian(SNES snes, Mat Amat, Mat Pmat, SNESJacobianFn *J,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (Amat) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
-  if (Pmat) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 3);
-  if (Amat) PetscCheckSameComm(snes, 1, Amat, 2);
-  if (Pmat) PetscCheckSameComm(snes, 1, Pmat, 3);
+  if (Amat != NULL) PetscValidHeaderSpecific(Amat, MAT_CLASSID, 2);
+  if (Pmat != NULL) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 3);
+  if (Amat != NULL) PetscCheckSameComm(snes, 1, Amat, 2);
+  if (Pmat != NULL) PetscCheckSameComm(snes, 1, Pmat, 3);
   /* update DMSNES
      We support incremental information; so update the function context only if both Amat and Pmat are not specified
      (which allows to disable the callbacks when both J and ctx are NULL),
      or, if any of the mats is specified, when at least one of J and ctx is not NULL */
   PetscCall(SNESGetDM(snes, &dm));
-  if ((!Amat && !Pmat) || J || ctx) PetscCall(DMSNESSetJacobian(dm, J, ctx));
-  if (Amat) {
+  if ((Amat == NULL && Pmat == NULL) || J != NULL || ctx != NULL) PetscCall(DMSNESSetJacobian(dm, J, ctx));
+  if (Amat != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Amat));
     PetscCall(MatDestroy(&snes->jacobian));
 
     snes->jacobian = Amat;
   }
-  if (Pmat) {
+  if (Pmat != NULL) {
     PetscCall(PetscObjectReference((PetscObject)Pmat));
     PetscCall(MatDestroy(&snes->jacobian_pre));
 
@@ -3385,8 +3385,8 @@ PetscErrorCode SNESGetJacobian(SNES snes, Mat *Amat, Mat *Pmat, SNESJacobianFn *
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (Amat) *Amat = snes->jacobian;
-  if (Pmat) *Pmat = snes->jacobian_pre;
+  if (Amat != NULL) *Amat = snes->jacobian;
+  if (Pmat != NULL) *Pmat = snes->jacobian_pre;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMSNESGetJacobian(dm, J, ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3400,7 +3400,7 @@ static PetscErrorCode SNESSetDefaultComputeJacobian(SNES snes)
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
-  if (!sdm->ops->computejacobian && snes->jacobian_pre) {
+  if (sdm->ops->computejacobian == NULL && snes->jacobian_pre != NULL) {
     DM        dm;
     PetscBool isdense, ismf;
 
@@ -3454,7 +3454,7 @@ PetscErrorCode SNESSetUp(SNES snes)
   if (snes->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(SNES_SetUp, snes, 0, 0, 0));
 
-  if (!((PetscObject)snes)->type_name) PetscCall(SNESSetType(snes, SNESNEWTONLS));
+  if (((PetscObject)snes)->type_name == NULL) PetscCall(SNESSetType(snes, SNESNEWTONLS));
 
   PetscCall(SNESGetFunction(snes, &snes->vec_func, NULL, NULL));
 
@@ -3462,28 +3462,28 @@ PetscErrorCode SNESSetUp(SNES snes)
   PetscCall(DMGetDMSNES(dm, &sdm));
   PetscCall(SNESSetDefaultComputeJacobian(snes));
 
-  if (!snes->vec_func) PetscCall(DMCreateGlobalVector(dm, &snes->vec_func));
+  if (snes->vec_func == NULL) PetscCall(DMCreateGlobalVector(dm, &snes->vec_func));
 
-  if (snes->usesksp == PETSC_TRUE && !snes->ksp) PetscCall(SNESGetKSP(snes, &snes->ksp));
+  if (snes->usesksp == PETSC_TRUE && snes->ksp == NULL) PetscCall(SNESGetKSP(snes, &snes->ksp));
 
-  if (snes->linesearch) {
+  if (snes->linesearch != NULL) {
     PetscCall(SNESGetLineSearch(snes, &snes->linesearch));
     PetscCall(SNESLineSearchSetFunction(snes->linesearch, SNESComputeFunction));
   }
 
   PetscCall(SNESGetUseMatrixFree(snes, &mf_operator, &mf));
-  if (snes->npc && snes->npcside == PC_LEFT) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     snes->mf          = PETSC_TRUE;
     snes->mf_operator = PETSC_FALSE;
   }
-  if (snes->ops->ctxcompute && !snes->ctx) PetscCallBack("SNES callback compute application context", (*snes->ops->ctxcompute)(snes, &snes->ctx));
+  if (snes->ops->ctxcompute != NULL && snes->ctx == NULL) PetscCallBack("SNES callback compute application context", (*snes->ops->ctxcompute)(snes, &snes->ctx));
   if (snes->mf == PETSC_TRUE) PetscCall(SNESSetUpMatrixFree_Private(snes, snes->mf_operator, snes->mf_version));
 
-  if (snes->npc) {
+  if (snes->npc != NULL) {
     SNESNormSchedule npc_norm_schedule;
 
     /* copy the DM over and the functions if NPC DM is not present */
-    if (!snes->npc->dm) {
+    if (snes->npc->dm == NULL) {
       PetscCall(SNESGetDM(snes, &dm));
       PetscCall(SNESSetDM(snes->npc, dm));
 
@@ -3500,8 +3500,8 @@ PetscErrorCode SNESSetUp(SNES snes)
 
       /* Propagate app context if not present */
       PetscCall(SNESGetApplicationContext(snes->npc, &appctx));
-      if (!appctx && !snes->npc->ops->ctxcompute) {
-        if (snes->ops->ctxcompute) {
+      if (appctx == NULL && snes->npc->ops->ctxcompute == NULL) {
+        if (snes->ops->ctxcompute != NULL) {
           PetscCall(SNESSetComputeApplicationContext(snes->npc, snes->ops->ctxcompute, snes->ops->ctxdestroy));
         } else {
           PetscCall(SNESGetApplicationContext(snes, &appctx));
@@ -3520,7 +3520,7 @@ PetscErrorCode SNESSetUp(SNES snes)
     PetscCall(SNESSetFromOptions(snes->npc));
 
     /* copy the line search context over */
-    if (snes->dm == snes->npc->dm && snes->linesearch && snes->npc->linesearch) {
+    if (snes->dm == snes->npc->dm && snes->linesearch != NULL && snes->npc->linesearch != NULL) {
       PetscCall(SNESGetLineSearch(snes, &linesearch));
       PetscCall(SNESGetLineSearch(snes->npc, &pclinesearch));
       PetscCall(SNESLineSearchGetPreCheck(linesearch, &precheck, &lsprectx));
@@ -3538,9 +3538,9 @@ PetscErrorCode SNESSetUp(SNES snes)
 
   PetscCall(SNESSetDefaultComputeJacobian(snes));
 
-  if (snes->npc && snes->npcside == PC_LEFT) {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
-      if (snes->linesearch) {
+      if (snes->linesearch != NULL) {
         PetscCall(SNESGetLineSearch(snes, &linesearch));
         PetscCall(SNESLineSearchSetFunction(linesearch, SNESComputeFunctionDefaultNPC));
       }
@@ -3574,16 +3574,16 @@ PetscErrorCode SNESReset(SNES snes)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (snes->ops->ctxdestroy && snes->ctx) {
+  if (snes->ops->ctxdestroy != NULL && snes->ctx != NULL) {
     PetscCallBack("SNES callback destroy application context", (*snes->ops->ctxdestroy)(&snes->ctx));
     snes->ctx = NULL;
   }
-  if (snes->npc) PetscCall(SNESReset(snes->npc));
+  if (snes->npc != NULL) PetscCall(SNESReset(snes->npc));
 
   PetscTryTypeMethod(snes, reset);
-  if (snes->ksp) PetscCall(KSPReset(snes->ksp));
+  if (snes->ksp != NULL) PetscCall(KSPReset(snes->ksp));
 
-  if (snes->linesearch) PetscCall(SNESLineSearchReset(snes->linesearch));
+  if (snes->linesearch != NULL) PetscCall(SNESLineSearchReset(snes->linesearch));
 
   PetscCall(VecDestroy(&snes->vec_rhs));
   PetscCall(VecDestroy(&snes->vec_sol));
@@ -3620,7 +3620,7 @@ PetscErrorCode SNESConvergedReasonViewCancel(SNES snes)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   for (PetscInt i = 0; i < snes->numberreasonviews; i++) {
-    if (snes->reasonviewdestroy[i]) PetscCall((*snes->reasonviewdestroy[i])(&snes->reasonviewcontext[i]));
+    if (snes->reasonviewdestroy[i] != NULL) PetscCall((*snes->reasonviewdestroy[i])(&snes->reasonviewcontext[i]));
   }
   snes->numberreasonviews = 0;
   PetscCall(PetscViewerDestroy(&snes->convergedreasonviewer));
@@ -3645,7 +3645,7 @@ PetscErrorCode SNESDestroy(SNES *snes)
   DM dm;
 
   PetscFunctionBegin;
-  if (!*snes) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*snes == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*snes, SNES_CLASSID, 1);
   if (--((PetscObject)*snes)->refct > 0) {
     *snes = NULL;
@@ -3660,7 +3660,7 @@ PetscErrorCode SNESDestroy(SNES *snes)
   PetscTryTypeMethod(*snes, destroy);
 
   dm = (*snes)->dm;
-  while (dm) {
+  while (dm != NULL) {
     PetscCall(DMCoarsenHookRemove(dm, DMCoarsenHook_SNESVecSol, DMRestrictHook_SNESVecSol, *snes));
     PetscCall(DMGetCoarseDM(dm, &dm));
   }
@@ -3670,7 +3670,7 @@ PetscErrorCode SNESDestroy(SNES *snes)
   PetscCall(SNESLineSearchDestroy(&(*snes)->linesearch));
 
   PetscCall(PetscFree((*snes)->kspconvctx));
-  if ((*snes)->ops->convergeddestroy) PetscCall((*(*snes)->ops->convergeddestroy)(&(*snes)->cnvP));
+  if ((*snes)->ops->convergeddestroy != NULL) PetscCall((*(*snes)->ops->convergeddestroy)(&(*snes)->cnvP));
   if ((*snes)->conv_hist_alloc == PETSC_TRUE) PetscCall(PetscFree2((*snes)->conv_hist, (*snes)->conv_hist_its));
   PetscCall(SNESMonitorCancel(*snes));
   PetscCall(SNESConvergedReasonViewCancel(*snes));
@@ -4147,11 +4147,11 @@ PetscErrorCode SNESGetTolerances(SNES snes, PetscReal *atol, PetscReal *rtol, Pe
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (atol) *atol = snes->abstol;
-  if (rtol) *rtol = snes->rtol;
-  if (stol) *stol = snes->stol;
-  if (maxit) *maxit = snes->max_its;
-  if (maxf) *maxf = snes->max_funcs;
+  if (atol != NULL) *atol = snes->abstol;
+  if (rtol != NULL) *rtol = snes->rtol;
+  if (stol != NULL) *stol = snes->stol;
+  if (maxit != NULL) *maxit = snes->max_its;
+  if (maxf != NULL) *maxf = snes->max_funcs;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4172,7 +4172,7 @@ PetscErrorCode SNESGetDivergenceTolerance(SNES snes, PetscReal *divtol)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (divtol) *divtol = snes->divtol;
+  if (divtol != NULL) *divtol = snes->divtol;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4429,7 +4429,7 @@ PetscErrorCode SNESMonitorCancel(SNES snes)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   for (PetscInt i = 0; i < snes->numbermonitors; i++) {
-    if (snes->monitordestroy[i]) PetscCall((*snes->monitordestroy[i])(&snes->monitorcontext[i]));
+    if (snes->monitordestroy[i] != NULL) PetscCall((*snes->monitordestroy[i])(&snes->monitorcontext[i]));
   }
   snes->numbermonitors = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -4464,8 +4464,8 @@ PetscErrorCode SNESSetConvergenceTest(SNES snes, PetscErrorCode (*func)(SNES sne
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (!func) func = SNESConvergedSkip;
-  if (snes->ops->convergeddestroy) PetscCall((*snes->ops->convergeddestroy)(&snes->cnvP));
+  if (func == NULL) func = SNESConvergedSkip;
+  if (snes->ops->convergeddestroy != NULL) PetscCall((*snes->ops->convergeddestroy)(&snes->cnvP));
   snes->ops->converged        = func;
   snes->ops->convergeddestroy = destroy;
   snes->cnvP                  = ctx;
@@ -4583,9 +4583,9 @@ PetscErrorCode SNESSetConvergenceHistory(SNES snes, PetscReal a[], PetscInt its[
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (a) PetscAssertPointer(a, 2);
-  if (its) PetscAssertPointer(its, 3);
-  if (!a) {
+  if (a != NULL) PetscAssertPointer(a, 2);
+  if (its != NULL) PetscAssertPointer(its, 3);
+  if (a == NULL) {
     if (na == PETSC_DECIDE) na = 1000;
     PetscCall(PetscCalloc2(na, &a, na, &its));
     snes->conv_hist_alloc = PETSC_TRUE;
@@ -4650,9 +4650,9 @@ PetscErrorCode SNESGetConvergenceHistory(SNES snes, PetscReal *a[], PetscInt *it
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (a) *a = snes->conv_hist;
-  if (its) *its = snes->conv_hist_its;
-  if (na) *na = (PetscInt)snes->conv_hist_len;
+  if (a != NULL) *a = snes->conv_hist;
+  if (its != NULL) *its = snes->conv_hist_its;
+  if (na != NULL) *na = (PetscInt)snes->conv_hist_len;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4738,7 +4738,7 @@ PetscErrorCode SNESConvergedReasonView(SNES snes, PetscViewer viewer)
   PetscBool         isAscii;
 
   PetscFunctionBegin;
-  if (!viewer) viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
+  if (viewer == NULL) viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
   if (isAscii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -4764,13 +4764,13 @@ PetscErrorCode SNESConvergedReasonView(SNES snes, PetscViewer viewer)
       else PetscCall(PetscViewerASCIIPrintf(viewer, "L_2 Error: %g\n", (double)error));
     }
     if (snes->reason > 0 && format != PETSC_VIEWER_FAILED) {
-      if (((PetscObject)snes)->prefix) {
+      if (((PetscObject)snes)->prefix != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Nonlinear %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)snes)->prefix, SNESConvergedReasons[snes->reason], snes->iter));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Nonlinear solve converged due to %s iterations %" PetscInt_FMT "\n", SNESConvergedReasons[snes->reason], snes->iter));
       }
     } else if (snes->reason <= 0) {
-      if (((PetscObject)snes)->prefix) {
+      if (((PetscObject)snes)->prefix != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Nonlinear %s solve did not converge due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)snes)->prefix, SNESConvergedReasons[snes->reason], snes->iter));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Nonlinear solve did not converge due to %s iterations %" PetscInt_FMT "\n", SNESConvergedReasons[snes->reason], snes->iter));
@@ -4858,7 +4858,7 @@ PetscErrorCode SNESConvergedReasonViewFromOptions(SNES snes)
   for (PetscInt i = 0; i < snes->numberreasonviews; i++) PetscCall((*snes->reasonview[i])(snes, snes->reasonviewcontext[i]));
 
   /* Call PETSc default routine if users ask for it */
-  if (snes->convergedreasonviewer) {
+  if (snes->convergedreasonviewer != NULL) {
     PetscCall(PetscViewerPushFormat(snes->convergedreasonviewer, snes->convergedreasonformat));
     PetscCall(SNESConvergedReasonView(snes, snes->convergedreasonviewer));
     PetscCall(PetscViewerPopFormat(snes->convergedreasonviewer));
@@ -4895,10 +4895,10 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 3);
-  if (x) PetscCheckSameComm(snes, 1, x, 3);
-  if (b) PetscValidHeaderSpecific(b, VEC_CLASSID, 2);
-  if (b) PetscCheckSameComm(snes, 1, b, 2);
+  if (x != NULL) PetscValidHeaderSpecific(x, VEC_CLASSID, 3);
+  if (x != NULL) PetscCheckSameComm(snes, 1, x, 3);
+  if (b != NULL) PetscValidHeaderSpecific(b, VEC_CLASSID, 2);
+  if (b != NULL) PetscCheckSameComm(snes, 1, b, 2);
 
   /* High level operations using the nonlinear solver */
   {
@@ -4972,8 +4972,8 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
       }
     }
   }
-  if (!x) x = snes->vec_sol;
-  if (!x) {
+  if (x == NULL) x = snes->vec_sol;
+  if (x == NULL) {
     PetscCall(SNESGetDM(snes, &dm));
     PetscCall(DMCreateGlobalVector(dm, &xcreated));
     x = xcreated;
@@ -4993,15 +4993,15 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
     PetscCall(VecDestroy(&snes->vec_rhs));
     snes->vec_rhs = b;
 
-    if (snes->vec_rhs) PetscCheck(snes->vec_func != snes->vec_rhs, PETSC_COMM_SELF, PETSC_ERR_ARG_IDN, "Right hand side vector cannot be function vector");
+    if (snes->vec_rhs != NULL) PetscCheck(snes->vec_func != snes->vec_rhs, PETSC_COMM_SELF, PETSC_ERR_ARG_IDN, "Right hand side vector cannot be function vector");
     PetscCheck(snes->vec_func != snes->vec_sol, PETSC_COMM_SELF, PETSC_ERR_ARG_IDN, "Solution vector cannot be function vector");
     PetscCheck(snes->vec_rhs != snes->vec_sol, PETSC_COMM_SELF, PETSC_ERR_ARG_IDN, "Solution vector cannot be right-hand side vector");
-    if (!snes->vec_sol_update /* && snes->vec_sol */) PetscCall(VecDuplicate(snes->vec_sol, &snes->vec_sol_update));
+    if (snes->vec_sol_update == NULL /* && snes->vec_sol */) PetscCall(VecDuplicate(snes->vec_sol, &snes->vec_sol_update));
     PetscCall(DMShellSetGlobalVector(dm, snes->vec_sol));
     PetscCall(SNESSetUp(snes));
 
     if (!grid) {
-      if (snes->ops->computeinitialguess) PetscCallBack("SNES callback compute initial guess", (*snes->ops->computeinitialguess)(snes, snes->vec_sol, snes->initialguessP));
+      if (snes->ops->computeinitialguess != NULL) PetscCallBack("SNES callback compute initial guess", (*snes->ops->computeinitialguess)(snes, snes->vec_sol, snes->initialguessP));
     }
 
     if (snes->conv_hist_reset == PETSC_TRUE) snes->conv_hist_len = 0;
@@ -5034,7 +5034,7 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
       Mat interp;
 
       PetscCall(DMRefine(snes->dm, PetscObjectComm((PetscObject)snes), &fine));
-      if (!fine) {
+      if (fine == NULL) {
         PetscCall(PetscInfo(snes, "DMRefine() did not refine the DM, grid sequencing stops after %" PetscInt_FMT " refinements\n", grid));
         for (PetscInt level = grid; level < snes->gridsequence; level++) PetscCall(PetscViewerASCIIPopTab(PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes))));
         break;
@@ -5117,7 +5117,7 @@ PetscErrorCode SNESSetType(SNES snes, SNESType type)
   if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(SNESList, type, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested SNES type %s", type);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested SNES type %s", type);
   /* Destroy the previous private SNES context */
   PetscTryTypeMethod(snes, destroy);
   /* Reinitialize type-specific function pointers in SNESOps structure */
@@ -5129,7 +5129,7 @@ PetscErrorCode SNESSetType(SNES snes, SNESType type)
   snes->ops->destroy        = NULL;
 
   /* It may happen the user has customized the line search before calling SNESSetType */
-  if (((PetscObject)snes)->type_name) PetscCall(SNESLineSearchDestroy(&snes->linesearch));
+  if (((PetscObject)snes)->type_name != NULL) PetscCall(SNESLineSearchDestroy(&snes->linesearch));
 
   /* Reinitialize default parameters */
   PetscCall(SNESParametersInitialize(snes));
@@ -5274,13 +5274,13 @@ PetscErrorCode SNESGetFunction(SNES snes, Vec *r, SNESFunctionFn **f, PetscCtxRt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (r) {
-    if (!snes->vec_func) {
-      if (snes->vec_rhs) {
+  if (r != NULL) {
+    if (snes->vec_func == NULL) {
+      if (snes->vec_rhs != NULL) {
         PetscCall(VecDuplicate(snes->vec_rhs, &snes->vec_func));
-      } else if (snes->vec_sol) {
+      } else if (snes->vec_sol != NULL) {
         PetscCall(VecDuplicate(snes->vec_sol, &snes->vec_func));
-      } else if (snes->dm) {
+      } else if (snes->dm != NULL) {
         PetscCall(DMCreateGlobalVector(snes->dm, &snes->vec_func));
       }
     }
@@ -5339,8 +5339,8 @@ PetscErrorCode SNESSetOptionsPrefix(SNES snes, const char prefix[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)snes, prefix));
-  if (!snes->ksp) PetscCall(SNESGetKSP(snes, &snes->ksp));
-  if (snes->linesearch) {
+  if (snes->ksp == NULL) PetscCall(SNESGetKSP(snes, &snes->ksp));
+  if (snes->linesearch != NULL) {
     PetscCall(SNESGetLineSearch(snes, &snes->linesearch));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)snes->linesearch, prefix));
   }
@@ -5371,8 +5371,8 @@ PetscErrorCode SNESAppendOptionsPrefix(SNES snes, const char prefix[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)snes, prefix));
-  if (!snes->ksp) PetscCall(SNESGetKSP(snes, &snes->ksp));
-  if (snes->linesearch) {
+  if (snes->ksp == NULL) PetscCall(SNESGetKSP(snes, &snes->ksp));
+  if (snes->linesearch != NULL) {
     PetscCall(SNESGetLineSearch(snes, &snes->linesearch));
     PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)snes->linesearch, prefix));
   }
@@ -5517,7 +5517,7 @@ PetscErrorCode SNESGetLineSearch(SNES snes, SNESLineSearch *linesearch)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscAssertPointer(linesearch, 2);
-  if (!snes->linesearch) {
+  if (snes->linesearch == NULL) {
     PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
     PetscCall(SNESLineSearchCreate(PetscObjectComm((PetscObject)snes), &snes->linesearch));
     PetscCall(SNESLineSearchSetSNES(snes->linesearch, snes));
@@ -5629,7 +5629,7 @@ PetscErrorCode SNESKSPSetParametersEW(SNES snes, PetscInt version, PetscReal rto
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   kctx = (SNESKSPEW *)snes->kspconvctx;
-  PetscCheck(kctx, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No Eisenstat-Walker context existing");
+  PetscCheck(kctx != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No Eisenstat-Walker context existing");
   PetscValidLogicalCollectiveInt(snes, version, 2);
   PetscValidLogicalCollectiveReal(snes, rtol_0, 3);
   PetscValidLogicalCollectiveReal(snes, rtol_max, 4);
@@ -5685,14 +5685,14 @@ PetscErrorCode SNESKSPGetParametersEW(SNES snes, PetscInt *version, PetscReal *r
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   kctx = (SNESKSPEW *)snes->kspconvctx;
-  PetscCheck(kctx, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No Eisenstat-Walker context existing");
-  if (version) *version = kctx->version;
-  if (rtol_0) *rtol_0 = kctx->rtol_0;
-  if (rtol_max) *rtol_max = kctx->rtol_max;
-  if (gamma) *gamma = kctx->gamma;
-  if (alpha) *alpha = kctx->alpha;
-  if (alpha2) *alpha2 = kctx->alpha2;
-  if (threshold) *threshold = kctx->threshold;
+  PetscCheck(kctx != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No Eisenstat-Walker context existing");
+  if (version != NULL) *version = kctx->version;
+  if (rtol_0 != NULL) *rtol_0 = kctx->rtol_0;
+  if (rtol_max != NULL) *rtol_max = kctx->rtol_max;
+  if (gamma != NULL) *gamma = kctx->gamma;
+  if (alpha != NULL) *alpha = kctx->alpha;
+  if (alpha2 != NULL) *alpha2 = kctx->alpha2;
+  if (threshold != NULL) *threshold = kctx->threshold;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5820,7 +5820,7 @@ PetscErrorCode SNESGetKSP(SNES snes, KSP *ksp)
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscAssertPointer(ksp, 2);
 
-  if (!snes->ksp) {
+  if (snes->ksp == NULL) {
     PetscCall(KSPCreate(PetscObjectComm((PetscObject)snes), &snes->ksp));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)snes->ksp, (PetscObject)snes, 1));
 
@@ -5866,8 +5866,8 @@ PetscErrorCode SNESSetDM(SNES snes, DM dm)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   PetscCall(PetscObjectReference((PetscObject)dm));
   odm = snes->dm;
-  if (snes->dm) { /* Move the DMSNES context over to the new DM unless the new DM already has one */
-    if (snes->dm->dmsnes && !dm->dmsnes) {
+  if (snes->dm != NULL) { /* Move the DMSNES context over to the new DM unless the new DM already has one */
+    if (snes->dm->dmsnes != NULL && dm->dmsnes == NULL) {
       PetscCall(DMCopyDMSNES(snes->dm, dm));
       PetscCall(DMGetDMSNES(snes->dm, &sdm));
       if (sdm->originaldm == snes->dm) sdm->originaldm = dm; /* Grant write privileges to the replacement DM */
@@ -5883,7 +5883,7 @@ PetscErrorCode SNESSetDM(SNES snes, DM dm)
   PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
   /* Propagate DM to NPC if npc does not have one yet or
      if it has the same DM SNES had before (like for gridsequencing) */
-  if (snes->npc && (!snes->npc->dm || snes->npc->dm == odm)) PetscCall(SNESSetDM(snes->npc, snes->dm));
+  if (snes->npc != NULL && (snes->npc->dm == NULL || snes->npc->dm == odm)) PetscCall(SNESSetDM(snes->npc, snes->dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5906,7 +5906,7 @@ PetscErrorCode SNESGetDM(SNES snes, DM *dm)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (!snes->dm) {
+  if (snes->dm == NULL) {
     PetscCall(DMShellCreate(PetscObjectComm((PetscObject)snes), &snes->dm));
     snes->dmAuto = PETSC_TRUE;
   }
@@ -5979,7 +5979,7 @@ PetscErrorCode SNESGetNPC(SNES snes, SNES *npc)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscAssertPointer(npc, 2);
-  if (!snes->npc) {
+  if (snes->npc == NULL) {
     PetscCall(SNESCreate(PetscObjectComm((PetscObject)snes), &snes->npc));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)snes->npc, (PetscObject)snes, 1));
     PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
@@ -6015,7 +6015,7 @@ PetscErrorCode SNESHasNPC(SNES snes, PetscBool *has_npc)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscAssertPointer(has_npc, 2);
-  *has_npc = snes->npc ? PETSC_TRUE : PETSC_FALSE;
+  *has_npc = snes->npc != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

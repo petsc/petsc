@@ -20,7 +20,7 @@ PETSC_EXTERN void pcfieldsplitschurgetsubksp_(PC *pc, PetscInt *n_local, F90Arra
   CHKFORTRANNULLINTEGER(n_local);
   *ierr = PCFieldSplitSchurGetSubKSP(*pc, &nloc, &tksp);
   if (*ierr) return;
-  if (n_local) *n_local = nloc;
+  if (n_local != NULL) *n_local = nloc;
   *ierr = F90Array1dCreate(tksp, MPIU_FORTRANADDR, 1, nloc, ksp PETSC_F90_2PTR_PARAM(ptrd));
 }
 
@@ -31,7 +31,7 @@ PETSC_EXTERN void pcfieldsplitgetsubksp_(PC *pc, PetscInt *n_local, F90Array1d *
   CHKFORTRANNULLINTEGER(n_local);
   *ierr = PCFieldSplitGetSubKSP(*pc, &nloc, &tksp);
   if (*ierr) return;
-  if (n_local) *n_local = nloc;
+  if (n_local != NULL) *n_local = nloc;
   *ierr = F90Array1dCreate(tksp, MPIU_FORTRANADDR, 1, nloc, ksp PETSC_F90_2PTR_PARAM(ptrd));
 }
 

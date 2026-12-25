@@ -65,11 +65,11 @@ PetscErrorCode DMGetLocalBoundingBox_DA(DM da, PetscReal lmin[], PetscReal lmax[
   if (zs != Zs && Zs >= 0) zs -= 1;
 
   PetscCall(DMGetCoordinatesLocal(da, &coordinates));
-  if (!coordinates) {
+  if (coordinates == NULL) {
     PetscCall(DMGetLocalBoundingIndices_DMDA(da, lmin, lmax));
     for (PetscInt d = 0; d < dim; ++d) {
-      if (cs) cs[d] = lmin[d];
-      if (ce) ce[d] = lmax[d];
+      if (cs != NULL) cs[d] = lmin[d];
+      if (ce != NULL) ce[d] = lmax[d];
     }
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -97,7 +97,7 @@ PetscErrorCode DMGetLocalBoundingBox_DA(DM da, PetscReal lmin[], PetscReal lmax[
   PetscCall(VecRestoreArrayRead(coordinates, &coor));
 
   PetscCall(DMGetPeriodicity(da, NULL, &Lstart, &L));
-  if (L) {
+  if (L != NULL) {
     for (PetscInt d = 0; d < dim; ++d)
       if (L[d] > 0.0) gmax[d] = Lstart[d] + L[d];
   }
@@ -114,12 +114,12 @@ PetscErrorCode DMGetLocalBoundingBox_DA(DM da, PetscReal lmin[], PetscReal lmax[
     lmax[2] = gmax[2];
     ++ze;
   }
-  if (cs) {
+  if (cs != NULL) {
     cs[0] = xs;
     if (dim > 1) cs[1] = ys;
     if (dim > 2) cs[2] = zs;
   }
-  if (ce) {
+  if (ce != NULL) {
     ce[0] = xe;
     if (dim > 1) ce[1] = ye;
     if (dim > 2) ce[2] = ze;

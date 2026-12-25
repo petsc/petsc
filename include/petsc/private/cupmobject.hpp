@@ -9,7 +9,7 @@ inline PetscErrorCode PetscStrFreeAllocpy(const char target[], char **dest) noex
 {
   PetscFunctionBegin;
   PetscAssertPointer(dest, 2);
-  if (*dest) {
+  if (*dest != nullptr) {
     PetscAssertPointer(*dest, 2);
     PetscCall(PetscFree(*dest));
   }
@@ -254,19 +254,19 @@ inline PetscErrorCode CUPMObject<T>::GetFromHandleDispatch_(PetscDeviceContext d
 {
   PetscFunctionBegin;
   PetscValidDeviceContext(dctx, 1);
-  if (blas_handle) {
+  if (blas_handle != nullptr) {
     PetscAssertPointer(blas_handle, 2);
     *blas_handle = nullptr;
   }
-  if (sparse_handle) {
+  if (sparse_handle != nullptr) {
     PetscAssertPointer(sparse_handle, 3);
     *sparse_handle = nullptr;
   }
-  if (solver_handle) {
+  if (solver_handle != nullptr) {
     PetscAssertPointer(solver_handle, 4);
     *solver_handle = nullptr;
   }
-  if (stream_handle) {
+  if (stream_handle != nullptr) {
     PetscAssertPointer(stream_handle, 5);
     *stream_handle = nullptr;
   }
@@ -276,10 +276,10 @@ inline PetscErrorCode CUPMObject<T>::GetFromHandleDispatch_(PetscDeviceContext d
     PetscCall(PetscDeviceContextGetDeviceType(dctx, &dtype));
     PetscCheckCompatibleDeviceTypes(PETSC_DEVICE_CUPM(), -1, dtype, 1);
   }
-  if (blas_handle) PetscCall(PetscDeviceContextGetBLASHandle_Internal(dctx, blas_handle));
-  if (sparse_handle) PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, sparse_handle));
-  if (solver_handle) PetscCall(PetscDeviceContextGetSOLVERHandle_Internal(dctx, solver_handle));
-  if (stream_handle) {
+  if (blas_handle != nullptr) PetscCall(PetscDeviceContextGetBLASHandle_Internal(dctx, blas_handle));
+  if (sparse_handle != nullptr) PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, sparse_handle));
+  if (solver_handle != nullptr) PetscCall(PetscDeviceContextGetSOLVERHandle_Internal(dctx, solver_handle));
+  if (stream_handle != nullptr) {
     cupmStream_t *stream = nullptr;
 
     PetscCall(PetscDeviceContextGetStreamHandle_Internal(dctx, (void **)&stream));
@@ -295,10 +295,10 @@ inline PetscErrorCode CUPMObject<T>::GetHandleDispatch_(PetscDeviceContext *dctx
 
   PetscFunctionBegin;
   // silence uninitialized variable warnings
-  if (dctx) *dctx = nullptr;
+  if (dctx != nullptr) *dctx = nullptr;
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx_loc));
   PetscCall(GetFromHandleDispatch_(dctx_loc, blas_handle, sparse_handle, solver_handle, stream));
-  if (dctx) *dctx = dctx_loc;
+  if (dctx != nullptr) *dctx = dctx_loc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -396,7 +396,7 @@ template <DeviceType T>
 inline PetscErrorCode CUPMObject<T>::CheckPointerMatchesMemType_(const void *ptr, PetscMemType mtype) noexcept
 {
   PetscFunctionBegin;
-  if (PetscDefined(USE_DEBUG) && ptr) {
+  if (PetscDefined(USE_DEBUG) && ptr != nullptr) {
     PetscMemType ptr_mtype;
     PetscBool    managed;
 

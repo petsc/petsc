@@ -22,7 +22,7 @@ static PetscErrorCode PCKSPCreateKSP_KSP(PC pc)
   PetscCall(KSPSetOptionsPrefix(jac->ksp, prefix));
   PetscCall(KSPAppendOptionsPrefix(jac->ksp, "ksp_"));
   PetscCall(PCGetDM(pc, &dm));
-  if (dm) {
+  if (dm != NULL) {
     PetscCall(KSPSetDM(jac->ksp, dm));
     PetscCall(KSPSetDMActive(jac->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
   }
@@ -35,7 +35,7 @@ static PetscErrorCode PCApply_KSP(PC pc, Vec x, Vec y)
   PC_KSP  *jac = (PC_KSP *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->ksp->presolve) {
+  if (jac->ksp->presolve != NULL) {
     PetscCall(VecCopy(x, y));
     PetscCall(KSPSolve(jac->ksp, y, y));
   } else {
@@ -53,7 +53,7 @@ static PetscErrorCode PCMatApply_KSP(PC pc, Mat X, Mat Y)
   PC_KSP  *jac = (PC_KSP *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->ksp->presolve) {
+  if (jac->ksp->presolve != NULL) {
     PetscCall(MatCopy(X, Y, SAME_NONZERO_PATTERN));
     PetscCall(KSPMatSolve(jac->ksp, Y, Y)); /* TODO FIXME: this will fail since KSPMatSolve() does not allow inplace solve yet */
   } else {
@@ -71,7 +71,7 @@ static PetscErrorCode PCApplyTranspose_KSP(PC pc, Vec x, Vec y)
   PC_KSP  *jac = (PC_KSP *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->ksp->presolve) {
+  if (jac->ksp->presolve != NULL) {
     PetscCall(VecCopy(x, y));
     PetscCall(KSPSolveTranspose(jac->ksp, y, y));
   } else {
@@ -89,7 +89,7 @@ static PetscErrorCode PCMatApplyTranspose_KSP(PC pc, Mat X, Mat Y)
   PC_KSP  *jac = (PC_KSP *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->ksp->presolve) {
+  if (jac->ksp->presolve != NULL) {
     PetscCall(MatCopy(X, Y, SAME_NONZERO_PATTERN));
     PetscCall(KSPMatSolveTranspose(jac->ksp, Y, Y)); /* TODO FIXME: this will fail since KSPMatSolveTranspose() does not allow inplace solve yet */
   } else {
@@ -107,7 +107,7 @@ static PetscErrorCode PCSetUp_KSP(PC pc)
   Mat     mat;
 
   PetscFunctionBegin;
-  if (!jac->ksp) {
+  if (jac->ksp == NULL) {
     PetscCall(PCKSPCreateKSP_KSP(pc));
     PetscCall(KSPSetFromOptions(jac->ksp));
   }
@@ -146,7 +146,7 @@ static PetscErrorCode PCView_KSP(PC pc, PetscViewer viewer)
   PetscBool isascii;
 
   PetscFunctionBegin;
-  if (!jac->ksp) PetscCall(PCKSPCreateKSP_KSP(pc));
+  if (jac->ksp == NULL) PetscCall(PCKSPCreateKSP_KSP(pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using Amat (not Pmat) as operator on inner solve\n"));
@@ -204,7 +204,7 @@ static PetscErrorCode PCKSPGetKSP_KSP(PC pc, KSP *ksp)
   PC_KSP *jac = (PC_KSP *)pc->data;
 
   PetscFunctionBegin;
-  if (!jac->ksp) PetscCall(PCKSPCreateKSP_KSP(pc));
+  if (jac->ksp == NULL) PetscCall(PCKSPCreateKSP_KSP(pc));
   *ksp = jac->ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -242,7 +242,7 @@ static PetscErrorCode PCSetFromOptions_KSP(PC pc, PetscOptionItems PetscOptionsO
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "PC KSP options");
-  if (!jac->ksp) PetscCall(PCKSPCreateKSP_KSP(pc));
+  if (jac->ksp == NULL) PetscCall(PCKSPCreateKSP_KSP(pc));
   PetscCall(KSPSetFromOptions(jac->ksp));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

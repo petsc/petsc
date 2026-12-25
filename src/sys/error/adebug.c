@@ -77,7 +77,7 @@ PetscErrorCode PetscSetDebugTerminal(const char terminal[])
 PetscErrorCode PetscSetDebugger(const char debugger[], PetscBool usedebugterminal)
 {
   PetscFunctionBegin;
-  if (debugger) PetscCall(PetscStrncpy(PetscDebugger, debugger, sizeof(PetscDebugger)));
+  if (debugger != NULL) PetscCall(PetscStrncpy(PetscDebugger, debugger, sizeof(PetscDebugger)));
   if (UseDebugTerminal == PETSC_TRUE) UseDebugTerminal = usedebugterminal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -111,7 +111,7 @@ static PetscErrorCode PetscCheckDebugger_Private(const char defaultDbg[], const 
 
   PetscFunctionBegin;
   PetscCall(PetscStrstr(string, defaultDbg, &f));
-  if (f) {
+  if (f != NULL) {
     PetscBool exists;
 
     PetscCall(PetscTestFile(string, 'x', &exists));
@@ -142,11 +142,11 @@ PetscErrorCode PetscSetDebuggerFromString(const char string[])
 
   PetscFunctionBegin;
   PetscCall(PetscStrstr(string, "noxterm", &f));
-  if (f) useterminal = PETSC_FALSE;
+  if (f != NULL) useterminal = PETSC_FALSE;
   PetscCall(PetscStrstr(string, "ddd", &f));
-  if (f) useterminal = PETSC_FALSE;
+  if (f != NULL) useterminal = PETSC_FALSE;
   PetscCall(PetscStrstr(string, "noterminal", &f));
-  if (f) useterminal = PETSC_FALSE;
+  if (f != NULL) useterminal = PETSC_FALSE;
   PetscCall(PetscCheckDebugger_Private("xdb", string, &debugger));
   PetscCall(PetscCheckDebugger_Private("dbx", string, &debugger));
   PetscCall(PetscCheckDebugger_Private("gdb", string, &debugger));
@@ -350,7 +350,7 @@ PetscErrorCode PetscAttachDebugger(void)
         }
         while (*tmp) {
           PetscCall(PetscStrchr(tmp, ' ', &tmp1));
-          if (!tmp1) break;
+          if (tmp1 == NULL) break;
           *tmp1     = 0;
           tmp       = tmp1 + 1;
           args[j++] = tmp;
@@ -480,9 +480,9 @@ PetscErrorCode PetscAttachDebuggerErrorHandler(MPI_Comm comm, int line, const ch
   (void)num;
   (void)p;
   (void)ctx;
-  if (!mess) mess = " ";
+  if (mess == NULL) mess = " ";
 
-  if (fun) (void)(*PetscErrorPrintf)("%s() at %s:%d %s\n", fun, file, line, mess);
+  if (fun != NULL) (void)(*PetscErrorPrintf)("%s() at %s:%d %s\n", fun, file, line, mess);
   else (void)(*PetscErrorPrintf)("%s:%d %s\n", file, line, mess);
 
   (void)PetscAttachDebugger();

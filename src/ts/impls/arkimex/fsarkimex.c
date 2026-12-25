@@ -13,14 +13,14 @@ static PetscErrorCode TSARKIMEXSetSplits(TS ts)
   PetscCall(TSRHSSplitGetSubTS(ts, "fast", &ark->subts_fast));
   /* Only copy the DM */
   PetscCall(TSGetDM(ts, &dm));
-  if (ark->subts_slow) {
+  if (ark->subts_slow != NULL) {
     PetscCall(DMClone(dm, &newdm));
     PetscCall(TSGetDM(ark->subts_slow, &subdm));
     PetscCall(DMCopyDMTS(subdm, newdm));
     PetscCall(TSSetDM(ark->subts_slow, newdm));
     PetscCall(DMDestroy(&newdm));
   }
-  if (ark->subts_fast) {
+  if (ark->subts_fast != NULL) {
     PetscCall(DMClone(dm, &newdm));
     PetscCall(TSGetDM(ark->subts_fast, &subdm));
     PetscCall(DMCopyDMTS(subdm, newdm));
@@ -43,7 +43,7 @@ static PetscErrorCode SNESTSFormFunction_ARKIMEX_FastSlowSplit(SNES snes, Vec X,
 
   PetscReal shift = ark->scoeff / ts->time_step;
   PetscCall(VecAXPBYPCZ(Ydot, -shift, shift, 0, Z, X)); /* Ydot = shift*(X-Z) */
-  if (ark->is_slow) PetscCall(VecISCopy(Y, ark->is_fast, SCATTER_FORWARD, X));
+  if (ark->is_slow != NULL) PetscCall(VecISCopy(Y, ark->is_fast, SCATTER_FORWARD, X));
   else Y = Z;
   PetscCall(TSComputeIFunction(ark->subts_fast, ark->stage_time, Y, Ydot, F, ark->imex));
 
@@ -64,7 +64,7 @@ static PetscErrorCode SNESTSFormJacobian_ARKIMEX_FastSlowSplit(SNES snes, Vec X,
   ts->dm = dm;
 
   shift = ark->scoeff / ts->time_step;
-  if (ark->is_slow) PetscCall(VecISCopy(Y, ark->is_fast, SCATTER_FORWARD, X));
+  if (ark->is_slow != NULL) PetscCall(VecISCopy(Y, ark->is_fast, SCATTER_FORWARD, X));
   else Y = Z;
   PetscCall(TSComputeIJacobian(ark->subts_fast, ark->stage_time, Y, Ydot, shift, A, B, ark->imex));
 
@@ -83,7 +83,7 @@ static PetscErrorCode TSExtrapolate_ARKIMEX_FastSlowSplit(TS ts, PetscReal c, Ve
   PetscBool        fasthasE;
 
   PetscFunctionBegin;
-  PetscCheck(Bt && B, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSARKIMEX %s does not have an interpolation formula", ark->tableau->name);
+  PetscCheck(Bt != NULL && B != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSARKIMEX %s does not have an interpolation formula", ark->tableau->name);
   h      = ts->time_step;
   h_prev = ts->ptime - ts->ptime_prev;
   t      = 1 + h / h_prev * c;
@@ -94,7 +94,7 @@ static PetscErrorCode TSExtrapolate_ARKIMEX_FastSlowSplit(TS ts, PetscReal c, Ve
       b[i] += h * B[i * pinterp + j] * tt;
     }
   }
-  PetscCheck(ark->Y_prev, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Stages from previous step have not been stored");
+  PetscCheck(ark->Y_prev != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Stages from previous step have not been stored");
   PetscCall(VecCopy(ark->Y_prev[0], X));
   PetscCall(VecMAXPY(X, s, bt, ark->YdotI_prev));
   PetscCall(TSHasRHSFunction(ark->subts_fast, &fasthasE));
@@ -139,17 +139,17 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX_FastSlowSplit(TS ts, PetscInt order
   default:
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
-  if (ark->is_fast) PetscCall(TSHasRHSFunction(ark->subts_fast, &fasthasE));
+  if (ark->is_fast != NULL) PetscCall(TSHasRHSFunction(ark->subts_fast, &fasthasE));
   if (order == tab->order) {
     if (ark->status == TS_STEP_INCOMPLETE) {
       PetscCall(VecCopy(ts->vec_sol, X));
       for (j = 0; j < s; j++) w[j] = h * tab->b[j];
-      if (ark->is_slow) {
+      if (ark->is_slow != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_slow, &Xslow));
         PetscCall(VecMAXPY(Xslow, s, w, ark->YdotRHS_slow));
         PetscCall(VecRestoreSubVector(X, ark->is_slow, &Xslow));
       }
-      if (ark->is_fast) {
+      if (ark->is_fast != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_fast, &Xfast));
         if (fasthasE == PETSC_TRUE) PetscCall(VecMAXPY(Xfast, s, w, ark->YdotRHS_fast));
         for (j = 0; j < s; j++) w[j] = h * tab->bt[j];
@@ -157,19 +157,19 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX_FastSlowSplit(TS ts, PetscInt order
         PetscCall(VecRestoreSubVector(X, ark->is_fast, &Xfast));
       }
     } else PetscCall(VecCopy(ts->vec_sol, X));
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   } else if (order == tab->order - 1) {
-    if (!tab->bembedt) goto unavailable;
+    if (tab->bembedt == NULL) goto unavailable;
     if (ark->status == TS_STEP_INCOMPLETE) { /* Complete with the embedded method (bet,be) */
       PetscCall(VecCopy(ts->vec_sol, X));
       for (j = 0; j < s; j++) w[j] = h * tab->bembed[j];
-      if (ark->is_slow) {
+      if (ark->is_slow != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_slow, &Xslow));
         PetscCall(VecMAXPY(Xslow, s, w, ark->YdotRHS_slow));
         PetscCall(VecRestoreSubVector(X, ark->is_slow, &Xslow));
       }
-      if (ark->is_fast) {
+      if (ark->is_fast != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_fast, &Xfast));
         if (fasthasE == PETSC_TRUE) PetscCall(VecMAXPY(Xfast, s, w, ark->YdotRHS_fast));
         for (j = 0; j < s; j++) w[j] = h * tab->bembedt[j];
@@ -179,12 +179,12 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX_FastSlowSplit(TS ts, PetscInt order
     } else { /* Rollback and re-complete using (bet-be,be-b) */
       PetscCall(VecCopy(ts->vec_sol, X));
       for (j = 0; j < s; j++) w[j] = h * (tab->bembed[j] - tab->b[j]);
-      if (ark->is_slow) {
+      if (ark->is_slow != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_slow, &Xslow));
         PetscCall(VecMAXPY(Xslow, s, w, ark->YdotRHS_slow));
         PetscCall(VecRestoreSubVector(X, ark->is_slow, &Xslow));
       }
-      if (ark->is_fast) {
+      if (ark->is_fast != NULL) {
         PetscCall(VecGetSubVector(X, ark->is_fast, &Xfast));
         if (fasthasE == PETSC_TRUE) PetscCall(VecMAXPY(Xfast, tab->s, w, ark->YdotRHS_fast));
         for (j = 0; j < s; j++) w[j] = h * (tab->bembedt[j] - tab->bt[j]);
@@ -192,11 +192,11 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX_FastSlowSplit(TS ts, PetscInt order
         PetscCall(VecRestoreSubVector(X, ark->is_fast, &Xfast));
       }
     }
-    if (done) *done = PETSC_TRUE;
+    if (done != NULL) *done = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 unavailable:
-  PetscCheck(done, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "ARKIMEX '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT ". Consider using -ts_adapt_type none or a different method that has an embedded estimate.",
+  PetscCheck(done != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "ARKIMEX '%s' of order %" PetscInt_FMT " cannot evaluate step at order %" PetscInt_FMT ". Consider using -ts_adapt_type none or a different method that has an embedded estimate.",
              tab->name, tab->order, order);
   *done = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -228,8 +228,8 @@ static PetscErrorCode TSStep_ARKIMEX_FastSlowSplit(TS ts)
   PetscReal        next_time_step = ts->time_step;
 
   PetscFunctionBegin;
-  if (ark->is_fast) PetscCall(TSHasRHSFunction(ark->subts_fast, &fasthasE));
-  if (ark->extrapolate == PETSC_TRUE && !ark->Y_prev) {
+  if (ark->is_fast != NULL) PetscCall(TSHasRHSFunction(ark->subts_fast, &fasthasE));
+  if (ark->extrapolate == PETSC_TRUE && ark->Y_prev == NULL) {
     PetscCall(VecGetSubVector(ts->vec_sol, ark->is_fast, &Xfast));
     PetscCall(VecDuplicateVecs(Xfast, tab->s, &ark->Y_prev));
     PetscCall(VecDuplicateVecs(Xfast, tab->s, &ark->YdotI_prev));
@@ -294,7 +294,7 @@ static PetscErrorCode TSStep_ARKIMEX_FastSlowSplit(TS ts)
       PetscCall(TSPreStage(ts, ark->stage_time));
       PetscCall(VecCopy(ts->vec_sol, Y[i]));
       /* fast components */
-      if (ark->is_fast) {
+      if (ark->is_fast != NULL) {
         if (At[i * s + i] == 0) { /* This stage is explicit */
           PetscCheck(i == 0 || ts->equation_type < TS_EQ_IMPLICIT, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Explicit stages other than the first one are not supported for implicit problems");
           PetscCall(VecGetSubVector(Y[i], ark->is_fast, &Yfast));
@@ -316,7 +316,7 @@ static PetscErrorCode TSStep_ARKIMEX_FastSlowSplit(TS ts)
             PetscCall(VecMAXPY(Z, i, w, YdotRHS_fast));
           }
           PetscCall(TSRHSSplitGetSNES(ts, &snes));
-          if (ark->is_slow) PetscCall(VecCopy(i > 0 ? Y[i - 1] : ts->vec_sol, ark->Y_snes));
+          if (ark->is_slow != NULL) PetscCall(VecCopy(i > 0 ? Y[i - 1] : ts->vec_sol, ark->Y_snes));
           else ark->Y_snes = Y[i];
           PetscCall(VecGetSubVector(Y[i], ark->is_fast, &Yfast));
           if (extrapolate == PETSC_TRUE && ts->steprestart == PETSC_FALSE) {
@@ -366,7 +366,7 @@ static PetscErrorCode TSStep_ARKIMEX_FastSlowSplit(TS ts)
         }
       }
       /* slow components */
-      if (ark->is_slow) {
+      if (ark->is_slow != NULL) {
         for (j = 0; j < i; j++) w[j] = h * A[i * s + j];
         PetscCall(VecGetSubVector(Y[i], ark->is_slow, &Yslow));
         PetscCall(VecMAXPY(Yslow, i, w, YdotRHS_slow));
@@ -415,20 +415,20 @@ static PetscErrorCode TSSetUp_ARKIMEX_FastSlowSplit(TS ts)
   PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->Y));
   PetscCall(TSRHSSplitGetIS(ts, "slow", &ark->is_slow));
   PetscCall(TSRHSSplitGetIS(ts, "fast", &ark->is_fast));
-  PetscCheck(ark->is_slow || ark->is_fast, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' or 'fast' or both in order to use -ts_arkimex_fastslow true");
+  PetscCheck(ark->is_slow != NULL || ark->is_fast != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set up RHSSplits with TSRHSSplitSetIS() using split names 'slow' or 'fast' or both in order to use -ts_arkimex_fastslow true");
   /* The following vectors need to be resized */
   PetscCall(VecDestroy(&ark->Ydot));
   PetscCall(VecDestroy(&ark->Ydot0));
   PetscCall(VecDestroy(&ark->Z));
   PetscCall(VecDestroyVecs(tab->s, &ark->YdotI_fast));
-  if (ark->extrapolate == PETSC_TRUE && ark->is_slow) { // need to resize these vectors if the fast subvectors is smaller than their original counterparts (which means IS)
+  if (ark->extrapolate == PETSC_TRUE && ark->is_slow != NULL) { // need to resize these vectors if the fast subvectors is smaller than their original counterparts (which means IS)
     PetscCall(VecDestroyVecs(tab->s, &ark->Y_prev));
     PetscCall(VecDestroyVecs(tab->s, &ark->YdotI_prev));
     PetscCall(VecDestroyVecs(tab->s, &ark->YdotRHS_prev));
   }
   /* Allocate working vectors */
-  if (ark->is_fast && ark->is_slow) PetscCall(VecDuplicate(ts->vec_sol, &ark->Y_snes)); // need an additional work vector for SNES
-  if (ark->is_fast) {
+  if (ark->is_fast != NULL && ark->is_slow != NULL) PetscCall(VecDuplicate(ts->vec_sol, &ark->Y_snes)); // need an additional work vector for SNES
+  if (ark->is_fast != NULL) {
     PetscCall(VecGetSubVector(ts->vec_sol, ark->is_fast, &Xfast));
     PetscCall(VecDuplicateVecs(Xfast, tab->s, &ark->YdotRHS_fast));
     PetscCall(VecDuplicateVecs(Xfast, tab->s, &ark->YdotI_fast));
@@ -442,7 +442,7 @@ static PetscErrorCode TSSetUp_ARKIMEX_FastSlowSplit(TS ts)
     }
     PetscCall(VecRestoreSubVector(ts->vec_sol, ark->is_fast, &Xfast));
   }
-  if (ark->is_slow) {
+  if (ark->is_slow != NULL) {
     PetscCall(VecGetSubVector(ts->vec_sol, ark->is_slow, &Xslow));
     PetscCall(VecDuplicateVecs(Xslow, tab->s, &ark->YdotRHS_slow));
     PetscCall(VecRestoreSubVector(ts->vec_sol, ark->is_slow, &Xslow));
@@ -450,7 +450,7 @@ static PetscErrorCode TSSetUp_ARKIMEX_FastSlowSplit(TS ts)
   ts->ops->step         = TSStep_ARKIMEX_FastSlowSplit;
   ts->ops->evaluatestep = TSEvaluateStep_ARKIMEX_FastSlowSplit;
   PetscCall(TSARKIMEXSetSplits(ts));
-  if (ark->subts_fast) { // subts SNESJacobian is set when users set the subts Jacobian, but the main ts SNESJacobian needs to be set too
+  if (ark->subts_fast != NULL) { // subts SNESJacobian is set when users set the subts Jacobian, but the main ts SNESJacobian needs to be set too
     SNES snes, snes_fast;
     Mat  Amat, Pmat;
     PetscErrorCode (*func)(SNES, Vec, Mat, Mat, void *);
@@ -470,10 +470,10 @@ static PetscErrorCode TSReset_ARKIMEX_FastSlowSplit(TS ts)
   ARKTableau  tab = ark->tableau;
 
   PetscFunctionBegin;
-  if (tab) {
+  if (tab != NULL) {
     PetscCall(PetscFree(ark->work));
     PetscCall(VecDestroyVecs(tab->s, &ark->Y));
-    if (ark->is_fast && ark->is_slow) PetscCall(VecDestroy(&ark->Y_snes));
+    if (ark->is_fast != NULL && ark->is_slow != NULL) PetscCall(VecDestroy(&ark->Y_snes));
     PetscCall(VecDestroyVecs(tab->s, &ark->YdotRHS_slow));
     PetscCall(VecDestroyVecs(tab->s, &ark->YdotRHS_fast));
     PetscCall(VecDestroyVecs(tab->s, &ark->YdotI_fast));

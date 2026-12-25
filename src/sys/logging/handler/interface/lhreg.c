@@ -102,7 +102,7 @@ PetscErrorCode PetscLogHandlerSetType(PetscLogHandler handler, PetscLogHandlerTy
 
   PetscCall(PetscLogHandlerRegisterAll());
   PetscCall(PetscFunctionListFind(PetscLogHandlerList, name, &r));
-  PetscCheck(r, PetscObjectComm((PetscObject)handler), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLogHandler type: %s", name);
+  PetscCheck(r != NULL, PetscObjectComm((PetscObject)handler), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscLogHandler type: %s", name);
 
   PetscTryTypeMethod(handler, destroy);
   handler->ops->destroy = NULL;

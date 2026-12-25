@@ -42,7 +42,7 @@ static PetscErrorCode PetscSpaceDestroy_Ptrimmed(PetscSpace sp)
   PetscFunctionBegin;
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePTrimmedGetFormDegree_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePTrimmedSetFormDegree_C", NULL));
-  if (pt->subspaces) {
+  if (pt->subspaces != NULL) {
     for (PetscInt d = 0; d < sp->Nv; ++d) PetscCall(PetscSpaceDestroy(&pt->subspaces[d]));
   }
   PetscCall(PetscFree(pt->subspaces));
@@ -77,7 +77,7 @@ static PetscErrorCode PetscSpaceSetUp_Ptrimmed(PetscSpace sp)
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)sp, &prefix));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)subsp, prefix));
     PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)subsp, "sumcomp_"));
-    if (((PetscObject)sp)->name) {
+    if (((PetscObject)sp)->name != NULL) {
       PetscCall(PetscObjectGetName((PetscObject)sp, &name));
       PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s sum component", name));
       PetscCall(PetscObjectSetName((PetscObject)subsp, subname));
@@ -146,9 +146,9 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
     PetscCall(PetscSpaceEvaluate(sp, npoints, points, B, D, H));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (H) {
+  if (H != NULL) {
     jet = 2;
-  } else if (D) {
+  } else if (D != NULL) {
     jet = 1;
   } else {
     jet = 0;
@@ -162,7 +162,7 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
   PetscCall(PetscDTPTrimmedSize(dim, degree, f, &Nb));
   PetscCall(DMGetWorkArray(dm, Nb * Nf * Njet * npoints, MPIU_REAL, &eval));
   PetscCall(PetscDTPTrimmedEvalJet(dim, npoints, points, degree, f, jet, eval));
-  if (B) {
+  if (B != NULL) {
     PetscInt p_strl = Nf * Nb;
     PetscInt b_strl = Nf;
     PetscInt v_strl = 1;
@@ -177,7 +177,7 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
       }
     }
   }
-  if (D) {
+  if (D != NULL) {
     PetscInt p_strl = dim * Nf * Nb;
     PetscInt b_strl = dim * Nf;
     PetscInt v_strl = dim;
@@ -196,7 +196,7 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
       }
     }
   }
-  if (H) {
+  if (H != NULL) {
     PetscInt p_strl  = dim * dim * Nf * Nb;
     PetscInt b_strl  = dim * dim * Nf;
     PetscInt v_strl  = dim * dim;
@@ -303,9 +303,9 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Ptrimmed(PetscSpace sp, PetscI
   PetscFunctionBegin;
   PetscCall(PetscSpaceGetNumVariables(sp, &dim));
   PetscCheck(height <= dim && height >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Asked for space at height %" PetscInt_FMT " for dimension %" PetscInt_FMT " space", height, dim);
-  if (!pt->subspaces) PetscCall(PetscCalloc1(dim, &pt->subspaces));
+  if (pt->subspaces == NULL) PetscCall(PetscCalloc1(dim, &pt->subspaces));
   if (dim - height <= PetscAbsInt(pt->formDegree)) {
-    if (!pt->subspaces[height - 1]) {
+    if (pt->subspaces[height - 1] == NULL) {
       PetscInt    Nc, degree, Nf, Ncopies, Nfsub;
       PetscSpace  sub;
       const char *name;

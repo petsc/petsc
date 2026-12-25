@@ -29,7 +29,7 @@ static PetscErrorCode TaoTermView_Quadratic(TaoTerm term, PetscViewer viewer)
   TaoTerm_Quadratic *quad = (TaoTerm_Quadratic *)term->data;
 
   PetscFunctionBegin;
-  if (quad->A) {
+  if (quad->A != NULL) {
     PetscBool iascii;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
@@ -54,7 +54,7 @@ static PetscErrorCode TaoTermQuadraticDiff(TaoTerm term, Vec x, Vec params, Vec 
 {
   PetscFunctionBegin;
   *diff = x;
-  if (params) {
+  if (params != NULL) {
     TaoTerm_Quadratic *quad = (TaoTerm_Quadratic *)term->data;
     if (quad->_diff == NULL) PetscCall(VecDuplicate(x, &quad->_diff));
     PetscCall(VecCopy(x, quad->_diff));
@@ -71,7 +71,7 @@ static PetscErrorCode TaoTermComputeObjective_Quadratic(TaoTerm term, Vec x, Vec
   PetscScalar        sval;
 
   PetscFunctionBegin;
-  PetscCheck(quad->A, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
+  PetscCheck(quad->A != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
   PetscCall(TaoTermQuadraticDiff(term, x, params, &diff));
   if (quad->Adiff == NULL) PetscCall(VecDuplicate(diff, &quad->Adiff));
   PetscCall(MatMult(quad->A, diff, quad->Adiff));
@@ -86,7 +86,7 @@ static PetscErrorCode TaoTermComputeGradient_Quadratic(TaoTerm term, Vec x, Vec 
   Vec                diff;
 
   PetscFunctionBegin;
-  PetscCheck(quad->A, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
+  PetscCheck(quad->A != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
   PetscCall(TaoTermQuadraticDiff(term, x, params, &diff));
   PetscCall(MatMult(quad->A, diff, g));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -99,7 +99,7 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Quadratic(TaoTerm term,
   PetscScalar        sval;
 
   PetscFunctionBegin;
-  PetscCheck(quad->A, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
+  PetscCheck(quad->A != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
   PetscCall(TaoTermQuadraticDiff(term, x, params, &diff));
   PetscCall(MatMult(quad->A, diff, g));
   PetscCall(VecDot(diff, g, &sval));
@@ -112,10 +112,10 @@ static PetscErrorCode TaoTermComputeHessian_Quadratic(TaoTerm term, Vec x, Vec p
   TaoTerm_Quadratic *quad = (TaoTerm_Quadratic *)term->data;
 
   PetscFunctionBegin;
-  PetscCheck(quad->A, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
+  PetscCheck(quad->A != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
   // TODO caching to avoid unnecessary computation
-  if (H) PetscCall(MatCopy(quad->A, H, UNKNOWN_NONZERO_PATTERN));
-  if (Hpre && Hpre != H) PetscCall(MatCopy(quad->A, Hpre, UNKNOWN_NONZERO_PATTERN));
+  if (H != NULL) PetscCall(MatCopy(quad->A, H, UNKNOWN_NONZERO_PATTERN));
+  if (Hpre != NULL && Hpre != H) PetscCall(MatCopy(quad->A, Hpre, UNKNOWN_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -124,11 +124,11 @@ static PetscErrorCode TaoTermCreateHessianMatrices_Quadratic(TaoTerm term, Mat *
   TaoTerm_Quadratic *quad = (TaoTerm_Quadratic *)term->data;
 
   PetscFunctionBegin;
-  PetscCheck(quad->A, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
+  PetscCheck(quad->A != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ORDER, "Quadratic matrix not set, call TaoTermQuadraticSetMat() first");
   PetscCall(PetscInfo(term, "%s: Creating TAOTERMQUADRATIC Hessian Matrices by duplicating quadratic matrix set by TaoTermQuadraticSetMat, overriding custom MatType options.\n", ((PetscObject)term)->prefix));
-  if (H) PetscCall(MatDuplicate(quad->A, MAT_DO_NOT_COPY_VALUES, H));
-  if (Hpre) {
-    if (term->Hpre_is_H == PETSC_TRUE && H) {
+  if (H != NULL) PetscCall(MatDuplicate(quad->A, MAT_DO_NOT_COPY_VALUES, H));
+  if (Hpre != NULL) {
+    if (term->Hpre_is_H == PETSC_TRUE && H != NULL) {
       PetscCall(PetscObjectReference((PetscObject)*H));
       *Hpre = *H;
     } else PetscCall(MatDuplicate(quad->A, MAT_DO_NOT_COPY_VALUES, Hpre));

@@ -74,9 +74,9 @@ static PetscErrorCode PetscViewerFlush_VTK(PetscViewer viewer)
   PetscViewerVTKObjectLink link, next;
 
   PetscFunctionBegin;
-  PetscCheck(!vtk->link || !(!vtk->dm || !vtk->write), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "No fields or no grid");
-  if (vtk->write) PetscCall((*vtk->write)(vtk->dm, viewer));
-  for (link = vtk->link; link; link = next) {
+  PetscCheck(vtk->link == NULL || !(vtk->dm == NULL || vtk->write == NULL), PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONGSTATE, "No fields or no grid");
+  if (vtk->write != NULL) PetscCall((*vtk->write)(vtk->dm, viewer));
+  for (link = vtk->link; link != NULL; link = next) {
     next = link->next;
     PetscCall(PetscObjectDestroy(&link->vec));
     PetscCall(PetscFree(link));
@@ -154,7 +154,7 @@ static PetscErrorCode PetscViewerVTKAddField_VTK(PetscViewer viewer, PetscObject
   PetscViewerVTKObjectLink link, tail = vtk->link;
 
   PetscFunctionBegin;
-  if (vtk->dm) {
+  if (vtk->dm != NULL) {
     PetscCheck(checkdm == PETSC_FALSE || dm == vtk->dm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Refusing to write a field from more than one grid to the same VTK file. Set checkdm = PETSC_FALSE to skip this check.");
   } else {
     PetscCall(PetscObjectReference(dm));
@@ -167,8 +167,8 @@ static PetscErrorCode PetscViewerVTKAddField_VTK(PetscViewer viewer, PetscObject
   link->field = fieldnum;
   link->next  = NULL;
   /* Append to list */
-  if (tail) {
-    while (tail->next) tail = tail->next;
+  if (tail != NULL) {
+    while (tail->next != NULL) tail = tail->next;
     tail->next = link;
   } else vtk->link = link;
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -16,9 +16,9 @@ PetscErrorCode PCFactorSetUpMatSolverType_Factor(PC pc)
   PC_Factor *icc = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(pc->pmat, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "You can only call this routine after the matrix object has been provided to the solver, for example with KSPSetOperators() or SNESSetJacobian()");
-  if (!icc->fact) PetscCall(MatGetFactor(pc->pmat, icc->solvertype, icc->factortype, &icc->fact));
-  PetscCheck(icc->fact, PetscObjectComm((PetscObject)pc->pmat), PETSC_ERR_SUP, "MatFactor type %s not supported by this matrix instance of type %s and solver type %s. Rerun with \"-info :mat | grep MatGetFactor_\" for additional information.",
+  PetscCheck(pc->pmat != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "You can only call this routine after the matrix object has been provided to the solver, for example with KSPSetOperators() or SNESSetJacobian()");
+  if (icc->fact == NULL) PetscCall(MatGetFactor(pc->pmat, icc->solvertype, icc->factortype, &icc->fact));
+  PetscCheck(icc->fact != NULL, PetscObjectComm((PetscObject)pc->pmat), PETSC_ERR_SUP, "MatFactor type %s not supported by this matrix instance of type %s and solver type %s. Rerun with \"-info :mat | grep MatGetFactor_\" for additional information.",
              MatFactorTypes[icc->factortype], ((PetscObject)pc->pmat)->type_name, icc->solvertype);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -176,7 +176,7 @@ PetscErrorCode PCFactorGetMatrix_Factor(PC pc, Mat *mat)
   PC_Factor *ilu = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(ilu->fact, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Matrix not yet factored; call after KSPSetUp() or PCSetUp()");
+  PetscCheck(ilu->fact != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Matrix not yet factored; call after KSPSetUp() or PCSetUp()");
   *mat = ilu->fact;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -189,7 +189,7 @@ PetscErrorCode PCFactorSetMatSolverType_Factor(PC pc, MatSolverType stype)
   PC_Factor *lu = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  if (lu->fact && lu->fact->assembled == PETSC_TRUE) {
+  if (lu->fact != NULL && lu->fact->assembled == PETSC_TRUE) {
     MatSolverType ltype;
     PetscBool     flg;
 
@@ -297,11 +297,11 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
     }
 
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerance for zero pivot %g\n", (double)factor->info.zeropivot));
-    if (MatFactorShiftTypesDetail[(int)factor->info.shifttype]) { /* Only print when using a nontrivial shift */
+    if (MatFactorShiftTypesDetail[(int)factor->info.shifttype] != NULL) { /* Only print when using a nontrivial shift */
       PetscCall(PetscViewerASCIIPrintf(viewer, "  using %s [%s]\n", MatFactorShiftTypesDetail[(int)factor->info.shifttype], MatFactorShiftTypes[(int)factor->info.shifttype]));
     }
 
-    if (factor->fact) {
+    if (factor->fact != NULL) {
       PetscCall(MatFactorGetCanUseOrdering(factor->fact, &canuseordering));
       if (canuseordering == PETSC_FALSE) ordering = MATORDERINGEXTERNAL;
       else ordering = factor->ordering;

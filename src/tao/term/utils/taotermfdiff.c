@@ -72,7 +72,7 @@ PetscErrorCode TaoTermComputeGradientFD(TaoTerm term, Vec x, Vec params, Vec g)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
-  if (params) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
+  if (params != NULL) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(g, VEC_CLASSID, 4);
   h = term->fd_delta;
 
@@ -145,10 +145,10 @@ PetscErrorCode TaoTermComputeHessianFD(TaoTerm term, Vec x, Vec params, Mat H, M
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
-  if (params) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
-  if (H) PetscValidHeaderSpecific(H, MAT_CLASSID, 4);
-  if (Hpre) PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 5);
-  PetscCheck(H || Hpre, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_NULL, "At least one of H or Hpre must be non-NULL");
+  if (params != NULL) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
+  if (H != NULL) PetscValidHeaderSpecific(H, MAT_CLASSID, 4);
+  if (Hpre != NULL) PetscValidHeaderSpecific(Hpre, MAT_CLASSID, 5);
+  PetscCheck(H != NULL || Hpre != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_NULL, "At least one of H or Hpre must be non-NULL");
   // Note: Request for FD takes higher precedence over MATMFFD. Ignore MFFD
   PetscCall(PetscInfo(term, "%s: TaoTerm using finite differences w/o coloring to compute Hessian matrix.\n", ((PetscObject)term)->prefix));
   // Note: same routine as in fdiff.c
@@ -160,7 +160,7 @@ PetscErrorCode TaoTermComputeHessianFD(TaoTerm term, Vec x, Vec params, Mat H, M
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMShellSetGlobalVector(dm, x));
   PetscCall(SNESSetUp(snes));
-  if (H) {
+  if (H != NULL) {
     PetscInt n, N;
 
     PetscCall(VecGetSize(x, &N));
@@ -168,7 +168,7 @@ PetscErrorCode TaoTermComputeHessianFD(TaoTerm term, Vec x, Vec params, Mat H, M
     PetscCall(MatSetSizes(H, n, n, N, N));
     PetscCall(MatSetUp(H));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscInt n, N;
 
     PetscCall(VecGetSize(x, &N));
@@ -176,7 +176,7 @@ PetscErrorCode TaoTermComputeHessianFD(TaoTerm term, Vec x, Vec params, Mat H, M
     PetscCall(MatSetSizes(Hpre, n, n, N, N));
     PetscCall(MatSetUp(Hpre));
   }
-  PetscCall(SNESComputeJacobianDefault(snes, x, H ? H : Hpre, Hpre ? Hpre : H, NULL));
+  PetscCall(SNESComputeJacobianDefault(snes, x, H != NULL ? H : Hpre, Hpre != NULL ? Hpre : H, NULL));
   PetscCall(SNESDestroy(&snes));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -279,14 +279,14 @@ PetscErrorCode TaoTermComputeHessianMFFD(TaoTerm term, Vec x, Vec params, Mat H,
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
-  if (params) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
+  if (params != NULL) PetscValidHeaderSpecific(params, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(H, MAT_CLASSID, 4);
-  if (B) PetscValidHeaderSpecific(B, MAT_CLASSID, 5);
+  if (B != NULL) PetscValidHeaderSpecific(B, MAT_CLASSID, 5);
   PetscCall(PetscObjectQuery((PetscObject)H, "__TaoTermWithParameters", (PetscObject *)&container));
-  if (!container) {
+  if (container == NULL) {
     PetscCall(TaoTermInitializeHessianMFFD(term, H));
     PetscCall(PetscObjectQuery((PetscObject)H, "__TaoTermWithParameters", (PetscObject *)&container));
-    PetscCheck(container, PetscObjectComm((PetscObject)term), PETSC_ERR_PLIB, "failed to initialize mffd matrix");
+    PetscCheck(container != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_PLIB, "failed to initialize mffd matrix");
   }
   PetscCall(PetscContainerGetPointer(container, (void **)&tp));
   PetscCheck(tp->term == term, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_INCOMP, "Hessian shell matrix does not come from this TaoTerm");

@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   PetscCall(PetscMalloc1(nLocal, &indices));
   for (i = 0; i < nLocal; i++) indices[i] = i + rank;
   nGlobal = size - 1 + nLocal;
-  if (viewer) {
+  if (viewer != NULL) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(PetscViewerASCIIPrintf(viewer, "nGlobal: %" PetscInt_FMT "\n", nGlobal));
   }
@@ -34,7 +34,7 @@ int main(int argc, char **argv)
   {
     PetscCall(ISLocalToGlobalMappingCreate(comm, 1, nLocal, indices, PETSC_USE_POINTER, &l2g0));
     PetscCall(ISLocalToGlobalMappingSetFromOptions(l2g0));
-    if (viewer) {
+    if (viewer != NULL) {
       PetscCall(PetscObjectSetName((PetscObject)l2g0, "l2g0"));
       PetscCall(ISLocalToGlobalMappingView(l2g0, viewer));
     }
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     PetscCall(PetscSFSetGraphLayout(sf, rootLayout, nLocal, NULL, PETSC_USE_POINTER, indices));
     PetscCall(PetscSFSetFromOptions(sf));
     PetscCall(ISLocalToGlobalMappingCreateSF(sf, auto_offset == PETSC_TRUE ? PETSC_DECIDE : rootLayout->rstart, &l2g1));
-    if (viewer) {
+    if (viewer != NULL) {
       PetscCall(PetscObjectSetName((PetscObject)sf, "sf1"));
       PetscCall(PetscObjectSetName((PetscObject)l2g1, "l2g1"));
       PetscCall(PetscSFView(sf, viewer));
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
     PetscCall(ISCreateStride(comm, nLocal, 0, 1, &input));
     PetscCall(ISLocalToGlobalMappingApplyIS(l2g0, input, &output0));
     PetscCall(ISLocalToGlobalMappingApplyIS(l2g1, input, &output1));
-    if (viewer) {
+    if (viewer != NULL) {
       PetscCall(PetscObjectSetName((PetscObject)input, "input"));
       PetscCall(PetscObjectSetName((PetscObject)output0, "output0"));
       PetscCall(PetscObjectSetName((PetscObject)output1, "output1"));
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
     PetscCall(ISDestroy(&output1));
   }
 
-  if (viewer) {
+  if (viewer != NULL) {
     PetscCall(PetscViewerPopFormat(viewer));
     PetscCall(PetscViewerDestroy(&viewer));
   }

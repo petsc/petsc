@@ -269,26 +269,26 @@ static inline PetscErrorCode PetscSFLinkGetMPIBuffersAndRequests(PetscSF sf, Pet
   const PetscInt     rootdirect_mpi = link->rootdirect_mpi, leafdirect_mpi = link->leafdirect_mpi;
 
   PetscFunctionBegin;
-  if (link->InitMPIRequests) PetscCall((*link->InitMPIRequests)(sf, link, direction)); // init (persistent) MPI requests
+  if (link->InitMPIRequests != NULL) PetscCall((*link->InitMPIRequests)(sf, link, direction)); // init (persistent) MPI requests
 
-  if (rootbuf) *rootbuf = link->rootbuf[PETSCSF_REMOTE][rootmtype_mpi];
-  if (leafbuf) *leafbuf = link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi];
-  if (rootreqs) *rootreqs = link->rootreqs[direction][rootmtype_mpi][rootdirect_mpi];
-  if (leafreqs) *leafreqs = link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi];
+  if (rootbuf != NULL) *rootbuf = link->rootbuf[PETSCSF_REMOTE][rootmtype_mpi];
+  if (leafbuf != NULL) *leafbuf = link->leafbuf[PETSCSF_REMOTE][leafmtype_mpi];
+  if (rootreqs != NULL) *rootreqs = link->rootreqs[direction][rootmtype_mpi][rootdirect_mpi];
+  if (leafreqs != NULL) *leafreqs = link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode PetscSFLinkStartCommunication(PetscSF sf, PetscSFLink link, PetscSFDirection direction)
 {
   PetscFunctionBegin;
-  if (link->StartCommunication) PetscCall((*link->StartCommunication)(sf, link, direction));
+  if (link->StartCommunication != NULL) PetscCall((*link->StartCommunication)(sf, link, direction));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static inline PetscErrorCode PetscSFLinkFinishCommunication(PetscSF sf, PetscSFLink link, PetscSFDirection direction)
 {
   PetscFunctionBegin;
-  if (link->FinishCommunication) PetscCall((*link->FinishCommunication)(sf, link, direction));
+  if (link->FinishCommunication != NULL) PetscCall((*link->FinishCommunication)(sf, link, direction));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -379,8 +379,8 @@ static inline PetscErrorCode PetscSFLinkGetRootPackOptAndIndices(PetscSF sf, Pet
       *indices = bas->irootloc + offset;
     } else {
       size_t size;
-      if (bas->rootpackopt[scope]) {
-        if (!bas->rootpackopt_d[scope]) {
+      if (bas->rootpackopt[scope] != NULL) {
+        if (bas->rootpackopt_d[scope] == NULL) {
           PetscCall(PetscMalloc1(1, &bas->rootpackopt_d[scope]));
           PetscCall(PetscArraycpy(bas->rootpackopt_d[scope], bas->rootpackopt[scope], 1)); /* Make pointers in bas->rootpackopt_d[] still work on host */
           size = (bas->rootpackopt[scope]->n * 7 + 2) * sizeof(PetscInt);                  /* See comments at struct _n_PetscSFPackOpt*/
@@ -389,7 +389,7 @@ static inline PetscErrorCode PetscSFLinkGetRootPackOptAndIndices(PetscSF sf, Pet
         }
         *opt = bas->rootpackopt_d[scope];
       } else { /* On device, we only provide indices when there is no optimization. We're reluctant to copy indices to device. */
-        if (!bas->irootloc_d[scope]) {
+        if (bas->irootloc_d[scope] == NULL) {
           size = bas->rootbuflen[scope] * sizeof(PetscInt);
           PetscCall(PetscSFMalloc(sf, PETSC_MEMTYPE_DEVICE, size, (void **)&bas->irootloc_d[scope]));
           PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, bas->irootloc_d[scope], PETSC_MEMTYPE_HOST, bas->irootloc + offset, size));
@@ -421,8 +421,8 @@ static inline PetscErrorCode PetscSFLinkGetLeafPackOptAndIndices(PetscSF sf, Pet
       *indices = sf->rmine + offset;
     } else {
       size_t size;
-      if (sf->leafpackopt[scope]) {
-        if (!sf->leafpackopt_d[scope]) {
+      if (sf->leafpackopt[scope] != NULL) {
+        if (sf->leafpackopt_d[scope] == NULL) {
           PetscCall(PetscMalloc1(1, &sf->leafpackopt_d[scope]));
           PetscCall(PetscArraycpy(sf->leafpackopt_d[scope], sf->leafpackopt[scope], 1));
           size = (sf->leafpackopt[scope]->n * 7 + 2) * sizeof(PetscInt);                                       /* See comments at struct _n_PetscSFPackOpt*/
@@ -431,7 +431,7 @@ static inline PetscErrorCode PetscSFLinkGetLeafPackOptAndIndices(PetscSF sf, Pet
         }
         *opt = sf->leafpackopt_d[scope];
       } else {
-        if (!sf->rmine_d[scope]) {
+        if (sf->rmine_d[scope] == NULL) {
           size = sf->leafbuflen[scope] * sizeof(PetscInt);
           PetscCall(PetscSFMalloc(sf, PETSC_MEMTYPE_DEVICE, size, (void **)&sf->rmine_d[scope]));
           PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, sf->rmine_d[scope], PETSC_MEMTYPE_HOST, sf->rmine + offset, size));

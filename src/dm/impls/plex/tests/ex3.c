@@ -332,7 +332,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
       PetscCall(DMPlexSetReferenceTree(*dm, refTree));
       PetscCall(DMDestroy(&refTree));
       PetscCall(DMPlexTreeRefineCell(*dm, user->treeCell, &ncdm));
-      if (ncdm) {
+      if (ncdm != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = ncdm;
         PetscCall(DMPlexSetRefinementUniform(*dm, PETSC_FALSE));
@@ -451,7 +451,7 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
     IS           aIS;
 
     PetscCall(DMPlexGetAnchors(dm, &aSec, &aIS));
-    if (aSec) {
+    if (aSec != NULL) {
       PetscDS         ds;
       PetscSection    cSec, section;
       PetscInt        cStart, cEnd, c, numComp;
@@ -580,7 +580,7 @@ static PetscErrorCode TestInjector(DM dm, AppCtx *user)
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetReferenceTree(dm, &refTree));
-  if (refTree) {
+  if (refTree != NULL) {
     Mat inj;
 
     PetscCall(DMPlexComputeInjectorReferenceTree(refTree, &inj));
@@ -611,7 +611,7 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   dmRedist = NULL;
   if (size > 1) PetscCall(DMPlexDistributeOverlap(dm, 1, NULL, &dmRedist));
-  if (!dmRedist) {
+  if (dmRedist == NULL) {
     dmRedist = dm;
     PetscCall(PetscObjectReference((PetscObject)dmRedist));
   }
@@ -640,7 +640,7 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
   PetscCall(DMSetField(dmfv, 0, NULL, (PetscObject)fv));
   PetscCall(DMCreateDS(dmfv));
   PetscCall(DMPlexGetReferenceTree(dm, &refTree));
-  if (refTree) PetscCall(DMCopyDisc(dmfv, refTree));
+  if (refTree != NULL) PetscCall(DMCopyDisc(dmfv, refTree));
   PetscCall(DMPlexGetGradientDM(dmfv, fv, &dmgrad));
   PetscCall(DMPlexGetHeightStratum(dmfv, 0, &cStart, &cEnd));
   nvecs = dim * (dim + 1) / 2;

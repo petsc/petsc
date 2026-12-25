@@ -11,7 +11,7 @@ static PetscErrorCode CheckLocal(Mat A, Mat B, PetscScalar *a, PetscScalar *b)
   PetscInt  lda, i, j, m, n;
 
   PetscFunctionBegin;
-  if (a) {
+  if (a != NULL) {
     const PetscScalar *Aa;
     PetscCall(MatDenseGetArrayRead(A, &Aa));
     wA = (PetscBool)(a != Aa);
@@ -24,7 +24,7 @@ static PetscErrorCode CheckLocal(Mat A, Mat B, PetscScalar *a, PetscScalar *b)
     }
     PetscCall(MatDenseRestoreArrayRead(A, &Aa));
   }
-  if (b) {
+  if (b != NULL) {
     const PetscScalar *Bb;
     PetscCall(MatDenseGetArrayRead(B, &Bb));
     wB = (PetscBool)(b != Bb);
@@ -53,7 +53,7 @@ PetscErrorCode proj_destroy(PetscCtxRt ctx)
   proj_data *userdata = *(proj_data **)ctx;
 
   PetscFunctionBegin;
-  PetscCheck(userdata, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing userdata");
+  PetscCheck(userdata != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing userdata");
   PetscCall(MatDestroy(&userdata->A));
   PetscCall(MatDestroy(&userdata->P));
   PetscCall(MatDestroy(&userdata->R));
@@ -70,23 +70,23 @@ PetscErrorCode proj_mult(Mat S, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(S, &userdata));
-  PetscCheck(userdata, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing userdata");
+  PetscCheck(userdata != NULL, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing userdata");
   A = userdata->A;
   R = userdata->R;
   P = userdata->P;
-  PetscCheck(A, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing matrix");
-  PetscCheck(R || P, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing projectors");
-  PetscCheck(!R || !P, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Both projectors");
+  PetscCheck(A != NULL, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing matrix");
+  PetscCheck(R != NULL || P != NULL, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Missing projectors");
+  PetscCheck(R == NULL || P == NULL, PetscObjectComm((PetscObject)S), PETSC_ERR_PLIB, "Both projectors");
   PetscCall(MatCreateVecs(A, &Ax, &Ay));
-  if (R) PetscCall(MatCreateVecs(R, &Py, &Px));
+  if (R != NULL) PetscCall(MatCreateVecs(R, &Py, &Px));
   else PetscCall(MatCreateVecs(P, &Px, &Py));
   PetscCall(VecCopy(X, Px));
-  if (P) PetscCall(MatMult(P, Px, Py));
+  if (P != NULL) PetscCall(MatMult(P, Px, Py));
   else PetscCall(MatMultTranspose(R, Px, Py));
   PetscCall(VecCopy(Py, Ax));
   PetscCall(MatMult(A, Ax, Ay));
   PetscCall(VecCopy(Ay, Py));
-  if (P) PetscCall(MatMultTranspose(P, Py, Px));
+  if (P != NULL) PetscCall(MatMultTranspose(P, Py, Px));
   else PetscCall(MatMult(R, Py, Px));
   PetscCall(VecCopy(Px, Y));
   PetscCall(VecDestroy(&Px));
@@ -553,8 +553,8 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&r));
 
   /* recompute projections, test reusage */
-  if (PtAP) PetscCall(MatPtAP(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &PtAP));
-  if (RARt) PetscCall(MatRARt(A, R, MAT_REUSE_MATRIX, PETSC_DETERMINE, &RARt));
+  if (PtAP != NULL) PetscCall(MatPtAP(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &PtAP));
+  if (RARt != NULL) PetscCall(MatRARt(A, R, MAT_REUSE_MATRIX, PETSC_DETERMINE, &RARt));
   if (testshellops == PETSC_TRUE) { /* test callbacks for user defined MatProducts */
     PetscCall(MatShellSetMatProductOperation(T2, MATPRODUCT_AB, NULL, MyMatShellMatMultNumeric, NULL, MATDENSE, MATDENSE));
     PetscCall(MatShellSetMatProductOperation(T2, MATPRODUCT_AB, NULL, MyMatShellMatMultNumeric, NULL, MATDENSECUDA, MATDENSECUDA));
@@ -601,7 +601,7 @@ int main(int argc, char **args)
       }
       PetscCall(MatDestroy(&T));
     }
-    if (RARt) {
+    if (RARt != NULL) {
       PetscCall(MatRARtMultEqual(T2, R, RARt, 10, &flg));
       if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with RARt (MATSHELL)\n"));
     }
@@ -615,7 +615,7 @@ int main(int argc, char **args)
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with RARt (MATSHELL user defined)\n"));
         PetscCall(MatComputeOperator(T, MATDENSE, &TE));
         PetscCall(MatView(TE, NULL));
-        if (RARt) {
+        if (RARt != NULL) {
           PetscCall(MatView(RARt, NULL));
           PetscCall(MatAXPY(TE, -1.0, RARt, SAME_NONZERO_PATTERN));
           PetscCall(MatView(TE, NULL));

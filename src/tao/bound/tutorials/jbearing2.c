@@ -136,7 +136,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetVariableBounds(tao, xl, xu));
 
   PetscCall(TaoGetKSP(tao, &ksp));
-  if (ksp) PetscCall(KSPSetType(ksp, KSPCG));
+  if (ksp != NULL) PetscCall(KSPSetType(ksp, KSPCG));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testmonitor", &flg));
   if (flg == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, Monitor, &user, NULL));

@@ -39,7 +39,7 @@ PetscErrorCode PetscFOpen(MPI_Comm comm, const char name[], const char mode[], F
     PetscBool isstdout, isstderr;
     PetscCall(PetscStrcmp(name, "stdout", &isstdout));
     PetscCall(PetscStrcmp(name, "stderr", &isstderr));
-    if (isstdout == PETSC_TRUE || !name) fd = PETSC_STDOUT;
+    if (isstdout == PETSC_TRUE || name == NULL) fd = PETSC_STDOUT;
     else if (isstderr == PETSC_TRUE) fd = PETSC_STDERR;
     else {
       PetscBool devnull = PETSC_FALSE;
@@ -49,7 +49,7 @@ PetscErrorCode PetscFOpen(MPI_Comm comm, const char name[], const char mode[], F
       if (devnull == PETSC_TRUE) PetscCall(PetscStrncpy(fname, "/dev/null", sizeof(fname)));
       PetscCall(PetscInfo(0, "Opening file %s\n", fname));
       fd = fopen(fname, mode);
-      PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file %s", fname);
+      PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file %s", fname);
     }
   } else fd = NULL;
   *fp = fd;
@@ -113,7 +113,7 @@ PetscErrorCode PetscPClose(MPI_Comm comm, FILE *fd)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     char buf[1024];
-    while (fgets(buf, 1024, fd)); /* wait till it prints everything */
+    while (fgets(buf, 1024, fd) != NULL); /* wait till it prints everything */
     (void)pclose(fd);
   }
 #else
@@ -164,7 +164,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
   PetscFunctionBegin;
 #if PetscDefined(HAVE_POPEN)
   /* all processors have to do the string manipulation because PetscStrreplace() is a collective operation */
-  if (PetscPOpenMachine[0] || (machine && machine[0])) {
+  if (PetscPOpenMachine[0] || (machine != NULL && machine[0])) {
     PetscCall(PetscStrncpy(command, "ssh ", sizeof(command)));
     if (PetscPOpenMachine[0]) {
       PetscCall(PetscStrlcat(command, PetscPOpenMachine, sizeof(command)));
@@ -193,8 +193,8 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscInfo(NULL, "Running command :%s\n", commandt));
-    PetscCheck(fd = popen(commandt, mode), PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot run command %s", commandt);
-    if (fp) *fp = fd;
+    PetscCheck((fd = popen(commandt, mode)) != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot run command %s", commandt);
+    if (fp != NULL) *fp = fd;
   }
 #else
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "popen() - system routine is unavailable.");
@@ -220,7 +220,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
 PetscErrorCode PetscPOpenSetMachine(const char machine[])
 {
   PetscFunctionBegin;
-  if (machine) {
+  if (machine != NULL) {
     PetscCall(PetscStrncpy(PetscPOpenMachine, machine, sizeof(PetscPOpenMachine)));
   } else {
     PetscPOpenMachine[0] = 0;

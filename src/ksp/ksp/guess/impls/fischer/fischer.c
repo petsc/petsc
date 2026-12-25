@@ -27,20 +27,20 @@ static PetscErrorCode KSPGuessReset_Fischer(KSPGuess guess)
   PetscFunctionBegin;
   itg->curl = 0;
   /* destroy vectors if the size of the linear system has changed */
-  if (guess->A) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
-  if (itg->xtilde) PetscCall(VecGetLayout(itg->xtilde[0], &vlay));
+  if (guess->A != NULL) PetscCall(MatGetLayouts(guess->A, &Alay, NULL));
+  if (itg->xtilde != NULL) PetscCall(VecGetLayout(itg->xtilde[0], &vlay));
   cong = PETSC_FALSE;
-  if (vlay && Alay) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
+  if (vlay != NULL && Alay != NULL) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
   if (cong == PETSC_FALSE) {
     PetscCall(VecDestroyVecs(itg->maxl, &itg->btilde));
     PetscCall(VecDestroyVecs(itg->maxl, &itg->xtilde));
     PetscCall(VecDestroy(&itg->guess));
     PetscCall(VecDestroy(&itg->Ax));
   }
-  if (itg->corr) PetscCall(PetscMemzero(itg->corr, sizeof(*itg->corr) * itg->maxl * itg->maxl));
+  if (itg->corr != NULL) PetscCall(PetscMemzero(itg->corr, sizeof(*itg->corr) * itg->maxl * itg->maxl));
   itg->last_b       = NULL;
   itg->last_b_state = 0;
-  if (itg->last_b_coefs) PetscCall(PetscMemzero(itg->last_b_coefs, sizeof(*itg->last_b_coefs) * itg->maxl));
+  if (itg->last_b_coefs != NULL) PetscCall(PetscMemzero(itg->last_b_coefs, sizeof(*itg->last_b_coefs) * itg->maxl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -49,13 +49,13 @@ static PetscErrorCode KSPGuessSetUp_Fischer(KSPGuess guess)
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
 
   PetscFunctionBegin;
-  if (!itg->alpha) PetscCall(PetscMalloc1(itg->maxl, &itg->alpha));
-  if (!itg->xtilde) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->xtilde, 0, NULL));
-  if (!itg->btilde && (itg->method == 1 || itg->method == 3)) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->btilde, 0, NULL));
-  if (!itg->Ax && itg->method == 2) PetscCall(VecDuplicate(itg->xtilde[0], &itg->Ax));
-  if (!itg->guess && (itg->method == 1 || itg->method == 2)) PetscCall(VecDuplicate(itg->xtilde[0], &itg->guess));
-  if (!itg->corr && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl * itg->maxl, &itg->corr));
-  if (!itg->last_b_coefs && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl, &itg->last_b_coefs));
+  if (itg->alpha == NULL) PetscCall(PetscMalloc1(itg->maxl, &itg->alpha));
+  if (itg->xtilde == NULL) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->xtilde, 0, NULL));
+  if (itg->btilde == NULL && (itg->method == 1 || itg->method == 3)) PetscCall(KSPCreateVecs(guess->ksp, itg->maxl, &itg->btilde, 0, NULL));
+  if (itg->Ax == NULL && itg->method == 2) PetscCall(VecDuplicate(itg->xtilde[0], &itg->Ax));
+  if (itg->guess == NULL && (itg->method == 1 || itg->method == 2)) PetscCall(VecDuplicate(itg->xtilde[0], &itg->guess));
+  if (itg->corr == NULL && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl * itg->maxl, &itg->corr));
+  if (itg->last_b_coefs == NULL && itg->method == 3) PetscCall(PetscCalloc1(itg->maxl, &itg->last_b_coefs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

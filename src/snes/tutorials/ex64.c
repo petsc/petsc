@@ -224,14 +224,14 @@ static PetscErrorCode SetupProblem(DM dm, PetscErrorCode (*setupEqn)(DM, AppCtx 
 
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, prefix[f], -1, &fe));
     PetscCall(PetscObjectSetName((PetscObject)fe, name[f]));
-    if (!q) PetscCall(PetscFEGetQuadrature(fe, &q));
+    if (q == NULL) PetscCall(PetscFEGetQuadrature(fe, &q));
     PetscCall(PetscFESetQuadrature(fe, q));
     PetscCall(DMSetField(dm, f, NULL, (PetscObject)fe));
     PetscCall(PetscFEDestroy(&fe));
   }
   PetscCall(DMCreateDS(dm));
   PetscCall((*setupEqn)(dm, user));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

@@ -61,9 +61,12 @@ inline PetscErrorCode CUPMEventPool<T, flags>::allocate(cupmEvent_t *event) noex
 template <DeviceType T, unsigned long flags>
 inline PetscErrorCode CUPMEventPool<T, flags>::deallocate(cupmEvent_t *in_event) noexcept
 {
+  cupmEvent_t event;
+
   PetscFunctionBegin;
   PetscAssertPointer(in_event, 1);
-  if (auto event = std::exchange(*in_event, cupmEvent_t{})) {
+  event = std::exchange(*in_event, cupmEvent_t{});
+  if (event != nullptr) {
     if (this->registered()) {
       PetscCallCXX(pool_.push(std::move(event)));
     } else {
@@ -153,7 +156,7 @@ template <DeviceType T>
 inline typename CUPMEvent<T>::cupmEvent_t CUPMEvent<T>::get() noexcept
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!event_)) PetscCallAbort(PETSC_COMM_SELF, cupm_fast_event_pool<T>().allocate(&event_));
+  if (PetscUnlikely(event_ == nullptr)) PetscCallAbort(PETSC_COMM_SELF, cupm_fast_event_pool<T>().allocate(&event_));
   PetscFunctionReturn(event_);
 }
 

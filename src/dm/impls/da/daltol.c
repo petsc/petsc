@@ -21,7 +21,7 @@ PetscErrorCode DMLocalToLocalCreate_DA(DM da)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, DM_CLASSID, 1);
 
-  if (dd->ltol) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dd->ltol != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   /*
      We simply remap the values in the from part of
      global to local to read from an array with the ghost values
@@ -68,7 +68,7 @@ PetscErrorCode DMLocalToLocalBegin_DA(DM da, Vec g, InsertMode mode, Vec l)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, DM_CLASSID, 1);
-  if (!dd->ltol) PetscCall(DMLocalToLocalCreate_DA(da));
+  if (dd->ltol == NULL) PetscCall(DMLocalToLocalCreate_DA(da));
   PetscCall(VecScatterBegin(dd->ltol, g, l, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

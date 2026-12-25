@@ -85,7 +85,7 @@ PetscErrorCode PetscDrawBarSetData(PetscDrawBar bar, PetscInt bins, const PetscR
   }
   PetscCall(PetscArraycpy(bar->values, data, bins));
   PetscCall(PetscCIntCast(bins, &bar->numBins));
-  if (labels) PetscCall(PetscStrArrayallocpy(labels, &bar->labels));
+  if (labels != NULL) PetscCall(PetscStrArrayallocpy(labels, &bar->labels));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -104,7 +104,7 @@ PetscErrorCode PetscDrawBarSetData(PetscDrawBar bar, PetscInt bins, const PetscR
 PetscErrorCode PetscDrawBarDestroy(PetscDrawBar *bar)
 {
   PetscFunctionBegin;
-  if (!*bar) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*bar == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*bar, PETSC_DRAWBAR_CLASSID, 1);
   if (--((PetscObject)*bar)->refct > 0) PetscFunctionReturn(PETSC_SUCCESS);
 
@@ -200,7 +200,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
       PetscCall(PetscDrawLine(draw, binLeft, ymin, binLeft, values[idx], PETSC_DRAW_BLACK));
       PetscCall(PetscDrawLine(draw, binRight, ymin, binRight, values[idx], PETSC_DRAW_BLACK));
       PetscCall(PetscDrawLine(draw, binLeft, values[idx], binRight, values[idx], PETSC_DRAW_BLACK));
-      if (labels) {
+      if (labels != NULL) {
         PetscReal h;
 
         PetscCall(PetscDrawStringGetSize(draw, NULL, &h));

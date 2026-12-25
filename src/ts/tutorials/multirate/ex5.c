@@ -667,13 +667,13 @@ int main(int argc, char *argv[])
 
   /* Choose the limiter from the list of registered limiters */
   PetscCall(PetscFunctionListFind(limiters, lname, &ctx.limit));
-  PetscCheck(ctx.limit, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Limiter '%s' not found", lname);
+  PetscCheck(ctx.limit != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Limiter '%s' not found", lname);
 
   /* Choose the physics from the list of registered models */
   {
     PetscErrorCode (*r)(FVCtx *);
     PetscCall(PetscFunctionListFind(physics, physname, &r));
-    PetscCheck(r, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Physics '%s' not found", physname);
+    PetscCheck(r != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Physics '%s' not found", physname);
     /* Create the physics, will set the number of fields and their names */
     PetscCall((*r)(&ctx));
   }

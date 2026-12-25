@@ -104,7 +104,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
   PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
   while (tao->reason == TAO_CONTINUE_ITERATING) {
     /* Call general purpose update function */
-    if (tao->ops->update) {
+    if (tao->ops->update != NULL) {
       PetscUseTypeMethod(tao, update, tao->niter, tao->user_update);
       PetscCall(TaoComputeObjective(tao, tao->solution, &tron->f));
     }
@@ -274,7 +274,7 @@ static PetscErrorCode TaoComputeDual_TRON(Tao tao, Vec DXL, Vec DXU)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidHeaderSpecific(DXL, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(DXU, VEC_CLASSID, 3);
-  PetscCheck(tron->Work && tao->gradient, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
+  PetscCheck(tron->Work != NULL && tao->gradient != NULL, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Dual variables don't exist yet or no longer exist.");
 
   PetscCall(VecBoundGradientProjection(tao->gradient, tao->solution, tao->XL, tao->XU, tron->Work));
   PetscCall(VecCopy(tron->Work, DXL));

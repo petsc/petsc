@@ -558,7 +558,7 @@ PetscErrorCode VecStrideMaxAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(nrm, 3);
-  PetscCheck(!idex, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for returning index; send mail to petsc-maint@mcs.anl.gov asking for it");
+  PetscCheck(idex == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for returning index; send mail to petsc-maint@mcs.anl.gov asking for it");
   PetscCall(VecGetLocalSize(v, &n));
   PetscCall(VecGetArrayRead(v, &x));
   PetscCall(PetscObjectGetComm((PetscObject)v, &comm));
@@ -619,7 +619,7 @@ PetscErrorCode VecStrideMinAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(nrm, 3);
-  PetscCheck(!idex, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for returning index; send mail to petsc-maint@mcs.anl.gov asking for it");
+  PetscCheck(idex == NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support yet for returning index; send mail to petsc-maint@mcs.anl.gov asking for it");
   PetscCall(VecGetLocalSize(v, &n));
   PetscCall(VecGetArrayRead(v, &x));
   PetscCall(PetscObjectGetComm((PetscObject)v, &comm));
@@ -1126,11 +1126,11 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
       PetscCheck(idxv[j] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is negative", j, idxv[j]);
       PetscCheck(idxv[j] < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is greater than or equal to vector blocksize %" PetscInt_FMT, j, idxv[j], bs);
     }
-    PetscCheck(idxs || bss == nidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must provide idxs when not gathering into all locations");
+    PetscCheck(idxs != NULL || bss == nidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must provide idxs when not gathering into all locations");
   }
 
   if (addv == INSERT_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) y[bss * i + j] = x[bs * i + idxv[j]];
       }
@@ -1140,7 +1140,7 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
       }
     }
   } else if (addv == ADD_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) y[bss * i + j] += x[bs * i + idxv[j]];
       }
@@ -1151,7 +1151,7 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
     }
 #if !PetscDefined(USE_COMPLEX)
   } else if (addv == MAX_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) y[bss * i + j] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
       }
@@ -1187,16 +1187,16 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(n == ns / bss, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible layout of vectors");
     for (j = 0; j < bss; j++) {
-      if (idxs) {
+      if (idxs != NULL) {
         PetscCheck(idxs[j] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is negative", j, idxs[j]);
         PetscCheck(idxs[j] < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is greater than or equal to vector blocksize %" PetscInt_FMT, j, idxs[j], bs);
       }
     }
-    PetscCheck(idxs || bss == nidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must provide idxs when not scattering from all locations");
+    PetscCheck(idxs != NULL || bss == nidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must provide idxs when not scattering from all locations");
   }
 
   if (addv == INSERT_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = y[bss * i + j];
       }
@@ -1206,7 +1206,7 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
       }
     }
   } else if (addv == ADD_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + j];
       }
@@ -1217,7 +1217,7 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
     }
 #if !PetscDefined(USE_COMPLEX)
   } else if (addv == MAX_VALUES) {
-    if (!idxs) {
+    if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
       }
@@ -1239,16 +1239,16 @@ static PetscErrorCode VecApplyUnary_Private(Vec v, PetscDeviceContext dctx, cons
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscCall(VecSetErrorIfLocked(v, 1));
-  if (dctx) {
+  if (dctx != NULL) {
     PetscErrorCode (*unary_op_async)(Vec, PetscDeviceContext);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)v, async_name, &unary_op_async));
-    if (unary_op_async) {
+    if (unary_op_async != NULL) {
       PetscCall((*unary_op_async)(v, dctx));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (unary_op) {
+  if (unary_op != NULL) {
     PetscValidFunction(unary_op, 2);
     PetscCall((*unary_op)(v));
   } else {
@@ -1588,7 +1588,7 @@ PetscErrorCode VecDotNorm2(Vec s, Vec t, PetscScalar *dp, PetscReal *nm)
   PetscCheck(s->map->n == t->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Incompatible vector local lengths");
 
   PetscCall(PetscLogEventBegin(VEC_DotNorm2, s, t, 0, 0));
-  if (s->ops->dotnorm2) {
+  if (s->ops->dotnorm2 != NULL) {
     PetscUseTypeMethod(s, dotnorm2, t, work, work + 1);
   } else {
     const PetscScalar *sx, *tx;
@@ -1636,7 +1636,7 @@ PetscErrorCode VecSum(Vec v, PetscScalar *sum)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
   PetscAssertPointer(sum, 2);
-  if (v->ops->sum) PetscUseTypeMethod(v, sum, &tmp);
+  if (v->ops->sum != NULL) PetscUseTypeMethod(v, sum, &tmp);
   else {
     const PetscScalar *x;
     PetscInt           n;
@@ -1684,9 +1684,9 @@ PetscErrorCode VecShiftAsync_Private(Vec v, PetscScalar shift, PetscDeviceContex
   PetscErrorCode (*shift_async)(Vec, PetscScalar, PetscDeviceContext) = NULL;
 
   PetscFunctionBegin;
-  if (dctx) PetscCall(PetscObjectQueryFunction((PetscObject)v, VecAsyncFnName(Shift), &shift_async));
-  if (shift_async) PetscCall((*shift_async)(v, shift, dctx));
-  else if (v->ops->shift) PetscUseTypeMethod(v, shift, shift);
+  if (dctx != NULL) PetscCall(PetscObjectQueryFunction((PetscObject)v, VecAsyncFnName(Shift), &shift_async));
+  if (shift_async != NULL) PetscCall((*shift_async)(v, shift, dctx));
+  else if (v->ops->shift != NULL) PetscUseTypeMethod(v, shift, shift);
   else {
     PetscInt     n;
     PetscScalar *x;
@@ -1875,7 +1875,7 @@ PetscErrorCode VecUniqueEntries(Vec vec, PetscInt *n, PetscScalar *e[])
 #else
   *n = displs[size];
   PetscCall(PetscSortRemoveDupsReal(n, vals));
-  if (e) {
+  if (e != NULL) {
     PetscAssertPointer(e, 3);
     PetscCall(PetscMalloc1(*n, e));
     for (i = 0; i < *n; ++i) (*e)[i] = vals[i];

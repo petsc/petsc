@@ -135,8 +135,8 @@ PetscErrorCode SNESNewtonTRDCSetPreCheck(SNES snes, PetscErrorCode (*func)(SNES 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) tr->precheck = func;
-  if (ctx) tr->precheckctx = ctx;
+  if (func != NULL) tr->precheck = func;
+  if (ctx != NULL) tr->precheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -169,8 +169,8 @@ PetscErrorCode SNESNewtonTRDCGetPreCheck(SNES snes, PetscErrorCode (**func)(SNES
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) *func = tr->precheck;
-  if (ctx) *(void **)ctx = tr->precheckctx;
+  if (func != NULL) *func = tr->precheck;
+  if (ctx != NULL) *(void **)ctx = tr->precheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -208,8 +208,8 @@ PetscErrorCode SNESNewtonTRDCSetPostCheck(SNES snes, PetscErrorCode (*func)(SNES
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) tr->postcheck = func;
-  if (ctx) tr->postcheckctx = ctx;
+  if (func != NULL) tr->postcheck = func;
+  if (ctx != NULL) tr->postcheckctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -244,8 +244,8 @@ PetscErrorCode SNESNewtonTRDCGetPostCheck(SNES snes, PetscErrorCode (**func)(SNE
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (func) *func = tr->postcheck;
-  if (ctx) *(void **)ctx = tr->postcheckctx;
+  if (func != NULL) *func = tr->postcheck;
+  if (ctx != NULL) *(void **)ctx = tr->postcheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -273,7 +273,7 @@ static PetscErrorCode SNESNewtonTRDCPreCheck(SNES snes, Vec X, Vec Y, PetscBool 
 
   PetscFunctionBegin;
   *changed_Y = PETSC_FALSE;
-  if (tr->precheck) {
+  if (tr->precheck != NULL) {
     PetscCall((*tr->precheck)(snes, X, Y, changed_Y, tr->precheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 4);
   }
@@ -310,7 +310,7 @@ static PetscErrorCode SNESNewtonTRDCPostCheck(SNES snes, Vec X, Vec Y, Vec W, Pe
   PetscFunctionBegin;
   *changed_Y = PETSC_FALSE;
   *changed_W = PETSC_FALSE;
-  if (tr->postcheck) {
+  if (tr->postcheck != NULL) {
     PetscCall((*tr->postcheck)(snes, X, Y, W, changed_Y, changed_W, tr->postcheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 5);
     PetscValidLogicalCollectiveBool(snes, *changed_W, 6);
@@ -354,7 +354,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
   YNtmp  = snes->work[4];  /* Newton solution */
   YCtmp  = snes->work[5];  /* Cauchy solution */
 
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(VecGetBlockSize(YNtmp, &bs));
 

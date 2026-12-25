@@ -134,7 +134,7 @@ static PetscErrorCode PetscQuadratureClearPermutations_Private(PetscQuadrature q
 PetscErrorCode PetscQuadratureDestroy(PetscQuadrature *q)
 {
   PetscFunctionBegin;
-  if (!*q) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*q == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*q, PETSCQUADRATURE_CLASSID, 1);
   if (--((PetscObject)*q)->refct > 0) {
     *q = NULL;
@@ -318,23 +318,23 @@ PetscErrorCode PetscQuadratureGetData(PetscQuadrature q, PeOp PetscInt *dim, PeO
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(q, PETSCQUADRATURE_CLASSID, 1);
-  if (dim) {
+  if (dim != NULL) {
     PetscAssertPointer(dim, 2);
     *dim = q->dim;
   }
-  if (Nc) {
+  if (Nc != NULL) {
     PetscAssertPointer(Nc, 3);
     *Nc = q->Nc;
   }
-  if (npoints) {
+  if (npoints != NULL) {
     PetscAssertPointer(npoints, 4);
     *npoints = q->numPoints;
   }
-  if (points) {
+  if (points != NULL) {
     PetscAssertPointer(points, 5);
     *points = q->points;
   }
-  if (weights) {
+  if (weights != NULL) {
     PetscAssertPointer(weights, 6);
     *weights = q->weights;
   }
@@ -366,11 +366,11 @@ PetscErrorCode PetscQuadratureEqual(PetscQuadrature A, PetscQuadrature B, PetscB
   for (PetscInt i = 0; i < A->numPoints * A->dim; i++) {
     if (PetscAbsReal(A->points[i] - B->points[i]) > PETSC_SMALL) PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!A->weights && !B->weights) {
+  if (A->weights == NULL && B->weights == NULL) {
     *equal = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (A->weights && B->weights) {
+  if (A->weights != NULL && B->weights != NULL) {
     for (PetscInt i = 0; i < A->numPoints; i++) {
       if (PetscAbsReal(A->weights[i] - B->weights[i]) > PETSC_SMALL) PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -575,11 +575,11 @@ PetscErrorCode PetscQuadratureSetData(PetscQuadrature q, PetscInt dim, PetscInt 
   if (dim >= 0) q->dim = dim;
   if (Nc >= 0) q->Nc = Nc;
   if (npoints >= 0) q->numPoints = npoints;
-  if (points) {
+  if (points != NULL) {
     PetscAssertPointer(points, 5);
     q->points = points;
   }
-  if (weights) {
+  if (weights != NULL) {
     PetscAssertPointer(weights, 6);
     q->weights = weights;
   }
@@ -637,8 +637,8 @@ PetscErrorCode PetscQuadratureView(PetscQuadrature quad, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeader(quad, 1);
-  if (viewer) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)quad), &viewer));
+  if (viewer != NULL) PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)quad), &viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   if (isascii == PETSC_TRUE) PetscCall(PetscQuadratureView_Ascii(quad, viewer));
@@ -925,9 +925,9 @@ PetscErrorCode PetscDTJacobiEval(PetscInt npoints, PetscReal alpha, PetscReal be
   PetscCheck(alpha > -1., PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "alpha must be > -1.");
   PetscCheck(beta > -1., PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "beta must be > -1.");
   if (!npoints || !ndegree) PetscFunctionReturn(PETSC_SUCCESS);
-  if (B) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 0, points, ndegree, degrees, B));
-  if (D) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 1, points, ndegree, degrees, D));
-  if (D2) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 2, points, ndegree, degrees, D2));
+  if (B != NULL) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 0, points, ndegree, degrees, B));
+  if (D != NULL) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 1, points, ndegree, degrees, D));
+  if (D2 != NULL) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, 2, points, ndegree, degrees, D2));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3133,7 +3133,7 @@ PetscErrorCode PetscGaussLobattoLegendreElementGradientCreate(PetscInt n, PetscR
   PetscCall(PetscMalloc1(n * n, &A[0]));
   for (i = 1; i < n; i++) A[i] = A[i - 1] + n;
 
-  if (AAT) {
+  if (AAT != NULL) {
     PetscCall(PetscMalloc1(n, &AT));
     PetscCall(PetscMalloc1(n * n, &AT[0]));
     for (i = 1; i < n; i++) AT[i] = AT[i - 1] + n;
@@ -3149,10 +3149,10 @@ PetscErrorCode PetscGaussLobattoLegendreElementGradientCreate(PetscInt n, PetscR
       if (i != j) A[i][j] = Li / (Lj * (gllnodes[i] - gllnodes[j]));
       if (j == i && i == 0) A[i][j] = -d0;
       if (j == i && i == p) A[i][j] = d0;
-      if (AT) AT[j][i] = A[i][j];
+      if (AT != NULL) AT[j][i] = A[i][j];
     }
   }
-  if (AAT) *AAT = AT;
+  if (AAT != NULL) *AAT = AT;
   *AA = A;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3178,7 +3178,7 @@ PetscErrorCode PetscGaussLobattoLegendreElementGradientDestroy(PetscInt n, Petsc
   PetscFunctionBegin;
   PetscCall(PetscFree((*AA)[0]));
   PetscCall(PetscFree(*AA));
-  if (AAT) {
+  if (AAT != NULL) {
     PetscCall(PetscFree((*AAT)[0]));
     PetscCall(PetscFree(*AAT));
   }
@@ -3449,7 +3449,7 @@ PetscErrorCode PetscQuadratureComputePermutations(PetscQuadrature quad, PeOp Pet
   Na  = DMPolytopeTypeGetNumArrangements(ct);
   PetscCheck(Na > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot compute permutations for quadrature cell type %s. Set the cell type with PetscQuadratureSetCellType()", DMPolytopeTypes[ct]);
   PetscCall(PetscMalloc1(Na, perm));
-  if (Np) *Np = Na;
+  if (Np != NULL) *Np = Na;
   Na /= 2;
   for (o = -Na; o < Na; ++o) {
     DM        refdm;

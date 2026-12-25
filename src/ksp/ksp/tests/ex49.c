@@ -96,7 +96,7 @@ int main(int argc, char **args)
   /*
      Set operators.
   */
-  PetscCall(KSPSetOperators(ksp, A2 ? A2 : A, A));
+  PetscCall(KSPSetOperators(ksp, A2 != NULL ? A2 : A, A));
 
   PetscCall(KSPSetFromOptions(ksp));
 

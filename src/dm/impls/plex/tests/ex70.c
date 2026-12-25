@@ -52,7 +52,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 
     PetscCall(DMSetAdjacency(*dm, -1, PETSC_FALSE, PETSC_TRUE));
     PetscCall(DMPlexDistribute(*dm, user->overlap, NULL, &dmDist));
-    if (dmDist) {
+    if (dmDist != NULL) {
       PetscCall(DMDestroy(dm));
       *dm = dmDist;
     }

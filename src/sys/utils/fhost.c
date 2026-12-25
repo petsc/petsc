@@ -71,7 +71,7 @@ PetscErrorCode PetscGetHostName(char name[], size_t nlen)
 
   /* See if this name includes the domain */
   PetscCall(PetscStrchr(name, '.', &domain));
-  if (!domain) {
+  if (domain == NULL) {
     size_t l, ll;
 
     PetscCall(PetscStrlen(name, &l));
@@ -88,7 +88,7 @@ PetscErrorCode PetscGetHostName(char name[], size_t nlen)
       PetscInt    index;
 
       PetscCall(PetscStrendswithwhich(name, suffixes, &index));
-      if (!suffixes[index]) {
+      if (suffixes[index] == NULL) {
         PetscCall(PetscInfo(NULL, "Rejecting domainname, likely is NIS %s\n", name));
         name[l - 1] = 0;
       }

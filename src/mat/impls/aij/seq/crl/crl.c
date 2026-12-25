@@ -16,7 +16,7 @@ static PetscErrorCode MatDestroy_SeqAIJCRL(Mat A)
 
   PetscFunctionBegin;
   /* Free everything in the Mat_AIJCRL data structure. */
-  if (aijcrl) PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
+  if (aijcrl != NULL) PetscCall(PetscFree2(aijcrl->acols, aijcrl->icols));
   PetscCall(PetscFree(A->spptr));
   PetscCall(PetscObjectChangeTypeName((PetscObject)A, MATSEQAIJ));
   PetscCall(MatDestroy_SeqAIJ(A));
@@ -100,7 +100,7 @@ PetscErrorCode MatMult_AIJCRL(Mat A, Vec xx, Vec yy)
 #endif
 
   PetscFunctionBegin;
-  if (aijcrl->xscat) {
+  if (aijcrl->xscat != NULL) {
     PetscCall(VecCopy(xx, aijcrl->xwork));
     /* get remote values needed for local part of multiply */
     PetscCall(VecScatterBegin(aijcrl->xscat, xx, aijcrl->fwork, INSERT_VALUES, SCATTER_FORWARD));

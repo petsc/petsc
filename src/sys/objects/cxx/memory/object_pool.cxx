@@ -123,9 +123,12 @@ constexpr PoolAllocator::size_type PoolAllocator::total_size_(size_type size, al
 */
 PetscErrorCode PoolAllocator::delete_ptr_(void **in_ptr) noexcept
 {
+  void *ptr;
+
   PetscFunctionBegin;
   PetscAssertPointer(in_ptr, 1);
-  if (const auto ptr = util::exchange(*in_ptr, nullptr)) {
+  ptr = util::exchange(*in_ptr, nullptr);
+  if (ptr != nullptr) {
     AllocationHeader *header = nullptr;
 
     PetscCall(extract_header_(ptr, &header, false));
@@ -176,7 +179,7 @@ PetscErrorCode PoolAllocator::clear_(size_type *remaining) noexcept
   size_type remain = 0;
 
   PetscFunctionBegin;
-  if (remaining) PetscAssertPointer(remaining, 1);
+  if (remaining != nullptr) PetscAssertPointer(remaining, 1);
   // clang-format off
   PetscCall(
     this->for_each([&](void *&ptr)
@@ -189,7 +192,7 @@ PetscErrorCode PoolAllocator::clear_(size_type *remaining) noexcept
   );
   // clang-format on
   PetscCallCXX(this->pool().clear());
-  if (remaining) *remaining = remain;
+  if (remaining != nullptr) *remaining = remain;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -326,14 +329,14 @@ PetscErrorCode PoolAllocator::allocate_ptr_(size_type size, align_type align, vo
   //                       total_size_()
   //
   base_ptr = ::new (std::nothrow) unsigned char[total_size];
-  PetscAssert(base_ptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "operator new() failed to allocate %zu bytes", total_size);
+  PetscAssert(base_ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_MEM, "operator new() failed to allocate %zu bytes", total_size);
   PetscCallCXX(base_ptr = reinterpret_cast<unsigned char *>(util::construct_at(reinterpret_cast<AllocationHeader *>(base_ptr), size, align)));
   aligned_ptr = base_ptr + header_size;
   // storing to ret_ptr and not aligned_ptr is deliberate! std::align() returns nullptr if it
   // fails, so we do not want to clobber aligned_ptr
   *ret_ptr = std::align(util::to_underlying(align), size, aligned_ptr, usable_size);
   // note usable_size is has now shrunk by alignment_offset
-  PetscAssert(*ret_ptr, PETSC_COMM_SELF, PETSC_ERR_LIB, "std::align() failed to align pointer %p (size %zu, alignment %zu)", aligned_ptr, size, util::to_underlying(align));
+  PetscAssert(*ret_ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_LIB, "std::align() failed to align pointer %p (size %zu, alignment %zu)", aligned_ptr, size, util::to_underlying(align));
   {
     constexpr auto max_align        = util::to_underlying(AllocationHeader::max_alignment());
     const auto     alignment_offset = size_before - usable_size;
@@ -388,15 +391,15 @@ PetscErrorCode PoolAllocator::get_attributes(const void *ptr, size_type *size, a
   PetscFunctionBegin;
   // ptr may be poisoned, so cannot check it here
   // PetscAssertPointer(out_ptr, 1);
-  if (size) PetscAssertPointer(size, 2);
-  if (align) PetscAssertPointer(align, 3);
-  if (PetscLikely(size || align)) {
+  if (size != nullptr) PetscAssertPointer(size, 2);
+  if (align != nullptr) PetscAssertPointer(align, 3);
+  if (PetscLikely(size != nullptr || align != nullptr)) {
     AllocationHeader *header = nullptr;
 
     PetscCall(extract_header_(const_cast<void *>(ptr), &header, /* check ptr = */ false));
     PetscCall(PetscUnpoisonMemoryRegion(header, sizeof(*header)));
-    if (size) *size = header->size;
-    if (align) *align = header->align;
+    if (size != nullptr) *size = header->size;
+    if (align != nullptr) *align = header->align;
     PetscCall(PetscPoisonMemoryRegion(header, sizeof(*header)));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -475,10 +478,10 @@ PetscErrorCode PoolAllocator::allocate(void **out_ptr, size_type size, align_typ
 
   PetscFunctionBegin;
   PetscAssertPointer(out_ptr, 1);
-  if (allocated_from_pool) PetscAssertPointer(allocated_from_pool, 3);
+  if (allocated_from_pool != nullptr) PetscAssertPointer(allocated_from_pool, 3);
   PetscCall(try_allocate(out_ptr, size, align, &success));
   if (!success) PetscCall(allocate_ptr_(size, align, out_ptr));
-  if (allocated_from_pool) *allocated_from_pool = success;
+  if (allocated_from_pool != nullptr) *allocated_from_pool = success;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -499,9 +502,12 @@ PetscErrorCode PoolAllocator::allocate(void **out_ptr, size_type size, align_typ
 */
 PetscErrorCode PoolAllocator::deallocate(void **in_ptr, size_type size, align_type align) noexcept
 {
+  void *ptr;
+
   PetscFunctionBegin;
   PetscAssertPointer(in_ptr, 1);
-  if (auto ptr = util::exchange(*in_ptr, nullptr)) {
+  ptr = util::exchange(*in_ptr, nullptr);
+  if (ptr != nullptr) {
     if (locked_) {
       // This is necessary if an object is "reclaimed" within another PetscFinalize()
       // registered cleanup after this pool has returned from its finalizer. In this case,
@@ -591,7 +597,7 @@ void *PoolAllocated::operator new(size_type size) noexcept
 void PoolAllocated::operator delete(void *ptr) noexcept
 {
   PetscFunctionBegin;
-  if (PetscLikely(ptr)) {
+  if (PetscLikely(ptr != nullptr)) {
     size_type       size{};
     align_type      align{};
     allocator_type &allocated = pool();
@@ -615,7 +621,7 @@ void *PoolAllocated::operator new(size_type size, std::align_val_t align) noexce
 void PoolAllocated::operator delete(void *ptr, std::align_val_t align) noexcept
 {
   PetscFunctionBegin;
-  if (PetscLikely(ptr)) {
+  if (PetscLikely(ptr != nullptr)) {
     size_type size{};
 
     PetscCallAbort(PETSC_COMM_SELF, pool().get_attributes(ptr, &size, nullptr));

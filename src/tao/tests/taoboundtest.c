@@ -45,10 +45,10 @@ static PetscErrorCode TestActiveBounds(Vec x, Vec bound, Vec g, Vec s, Vec work,
   PetscCall(VecSet(s, 0.0));
   PetscCall(TaoEstimateActiveBounds(x, lower == PETSC_TRUE ? bound : NULL, lower == PETSC_TRUE ? NULL : bound, g, s, work, 1.0, &bound_tol, &active_lower, &active_upper, &active_fixed, &active, &inactive));
   active_bound = lower == PETSC_TRUE ? active_lower : active_upper;
-  PetscCheck(active_bound, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected an active bound");
+  PetscCheck(active_bound != NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected an active bound");
   PetscCall(ISGetSize(active_bound, &n));
   PetscCheck(n == 1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected one active bound, got %" PetscInt_FMT, n);
-  PetscCheck(!(lower == PETSC_TRUE ? active_upper : active_lower), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected active bound on the unbounded side");
+  PetscCheck((lower == PETSC_TRUE ? active_upper : active_lower) == NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected active bound on the unbounded side");
   PetscCall(ISDestroy(&active_lower));
   PetscCall(ISDestroy(&active_upper));
   PetscCall(ISDestroy(&active_fixed));

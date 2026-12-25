@@ -110,7 +110,7 @@ static PetscErrorCode TestCustomLocation(DM dm, AppCtx *user)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSynchronizedPrintf(comm, "[%d] Found %" PetscInt_FMT " particles\n", rank, Nfd));
   for (PetscInt p = 0; p < Nfd; ++p) {
-    const PetscInt     point = found ? found[p] : p;
+    const PetscInt     point = found != NULL ? found[p] : p;
     const PetscScalar *array;
     PetscScalar       *ccoords = NULL;
     PetscInt           numCoords;

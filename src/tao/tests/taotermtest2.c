@@ -220,7 +220,7 @@ static PetscErrorCode FormFunctionGradient(TaoTerm term, Vec x, Vec params, Pets
 
   PetscFunctionBeginUser;
   PetscCall(TaoTermShellGetContext(term, &ctx));
-  if (params) {
+  if (params != NULL) {
     PetscCall(VecWAXPY(G, -1.0, params, x));
     PetscCall(VecDot(G, G, &v));
   } else {
@@ -250,13 +250,13 @@ static PetscErrorCode FormFunctionGradient(TaoTerm term, Vec x, Vec params, Pets
 static PetscErrorCode FormHessian(TaoTerm term, Vec x, Vec params, Mat H, Mat Hpre)
 {
   PetscFunctionBeginUser;
-  if (H) {
+  if (H != NULL) {
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(H, 1.0));
   }
-  if (Hpre && Hpre != H) {
+  if (Hpre != NULL && Hpre != H) {
     PetscCall(MatZeroEntries(Hpre));
     PetscCall(MatAssemblyBegin(Hpre, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Hpre, MAT_FINAL_ASSEMBLY));
@@ -270,7 +270,7 @@ static PetscErrorCode CtxDestroy(PetscCtxRt ctx_ptr)
   HalfL2Ctx *ctx = *(HalfL2Ctx **)ctx_ptr;
 
   PetscFunctionBeginUser;
-  if (ctx) {
+  if (ctx != NULL) {
     PetscCall(VecDestroy(&ctx->pdiff_work));
     PetscCall(PetscFree(ctx));
     *(void **)ctx_ptr = NULL;
@@ -333,7 +333,7 @@ static PetscErrorCode FormHessian_Callback(Tao tao, Vec x, Mat H, Mat Hpre, void
 {
   PetscFunctionBeginUser;
   /* Hessian is constant: A^T * A, which should already be set in H */
-  if (Hpre && Hpre != H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
+  if (Hpre != NULL && Hpre != H) PetscCall(MatCopy(H, Hpre, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

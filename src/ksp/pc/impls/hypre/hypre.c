@@ -98,27 +98,27 @@ PetscErrorCode PCHYPRESetInterpolations(PC pc, PetscInt dim, Mat RT_PiFull, Mat 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (RT_PiFull) {
+  if (RT_PiFull != NULL) {
     PetscValidHeaderSpecific(RT_PiFull, MAT_CLASSID, 3);
     PetscCheckSameComm(pc, 1, RT_PiFull, 3);
   }
-  if (RT_Pi) {
+  if (RT_Pi != NULL) {
     PetscAssertPointer(RT_Pi, 4);
     for (PetscInt i = 0; i < dim; ++i) {
-      if (RT_Pi[i]) {
+      if (RT_Pi[i] != NULL) {
         PetscValidHeaderSpecific(RT_Pi[i], MAT_CLASSID, 4);
         PetscCheckSameComm(pc, 1, RT_Pi[i], 4);
       }
     }
   }
-  if (ND_PiFull) {
+  if (ND_PiFull != NULL) {
     PetscValidHeaderSpecific(ND_PiFull, MAT_CLASSID, 5);
     PetscCheckSameComm(pc, 1, ND_PiFull, 5);
   }
-  if (ND_Pi) {
+  if (ND_Pi != NULL) {
     PetscAssertPointer(ND_Pi, 6);
     for (PetscInt i = 0; i < dim; ++i) {
-      if (ND_Pi[i]) {
+      if (ND_Pi[i] != NULL) {
         PetscValidHeaderSpecific(ND_Pi[i], MAT_CLASSID, 6);
         PetscCheckSameComm(pc, 1, ND_Pi[i], 6);
       }
@@ -184,7 +184,7 @@ PetscErrorCode PCHYPRESetBetaPoissonMatrix(PC pc, Mat A)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (A) {
+  if (A != NULL) {
     PetscValidHeaderSpecific(A, MAT_CLASSID, 2);
     PetscCheckSameComm(pc, 1, A, 2);
   }
@@ -216,10 +216,10 @@ PetscErrorCode PCHYPRESetEdgeConstantVectors(PC pc, Vec ozz, Vec zoz, Vec zzo)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidHeaderSpecific(ozz, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(zoz, VEC_CLASSID, 3);
-  if (zzo) PetscValidHeaderSpecific(zzo, VEC_CLASSID, 4);
+  if (zzo != NULL) PetscValidHeaderSpecific(zzo, VEC_CLASSID, 4);
   PetscCheckSameComm(pc, 1, ozz, 2);
   PetscCheckSameComm(pc, 1, zoz, 3);
-  if (zzo) PetscCheckSameComm(pc, 1, zzo, 4);
+  if (zzo != NULL) PetscCheckSameComm(pc, 1, zzo, 4);
   PetscTryMethod(pc, "PCHYPRESetEdgeConstantVectors_C", (PC, Vec, Vec, Vec), (pc, ozz, zoz, zzo));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

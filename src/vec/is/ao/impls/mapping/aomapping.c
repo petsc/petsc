@@ -269,7 +269,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
   ao->n = aomap->N;
 
   /* If mypetsc is 0 then use "natural" numbering */
-  if (!mypetsc) {
+  if (mypetsc == NULL) {
     start = disp[rank];
     PetscCall(PetscMalloc1(napp + 1, &petsc));
     for (PetscInt i = 0; i < napp; i++) petsc[i] = start + i;
@@ -313,7 +313,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
     for (PetscInt i = 0; i < N; i++) PetscCheck(i == aomap->appPerm[aomap->petscPerm[i]], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid ordering");
   }
   /* Cleanup */
-  if (!mypetsc) PetscCall(PetscFree(petsc));
+  if (mypetsc == NULL) PetscCall(PetscFree(petsc));
   PetscCall(PetscFree4(allapp, appPerm, allpetsc, petscPerm));
   PetscCall(AOViewFromOptions(ao, NULL, "-ao_view"));
   *aoout = ao;
@@ -350,7 +350,7 @@ PetscErrorCode AOCreateMappingIS(IS isapp, IS ispetsc, AO *aoout)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)isapp, &comm));
   PetscCall(ISGetLocalSize(isapp, &napp));
-  if (ispetsc) {
+  if (ispetsc != NULL) {
     PetscCall(ISGetLocalSize(ispetsc, &npetsc));
     PetscCheck(napp == npetsc, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local IS lengths must match");
     PetscCall(ISGetIndices(ispetsc, &mypetsc));
@@ -362,6 +362,6 @@ PetscErrorCode AOCreateMappingIS(IS isapp, IS ispetsc, AO *aoout)
   PetscCall(AOCreateMapping(comm, napp, myapp, mypetsc, aoout));
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
-  if (ispetsc) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
+  if (ispetsc != NULL) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

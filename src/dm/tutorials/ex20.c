@@ -149,7 +149,7 @@ PetscErrorCode pic_insert_DMPLEX_with_cell_list(PetscInt dim)
 
   /* Distribute mesh over processes */
   PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-  if (distributedMesh) {
+  if (distributedMesh != NULL) {
     PetscCall(DMDestroy(&celldm));
     celldm = distributedMesh;
   }
@@ -218,7 +218,7 @@ PetscErrorCode pic_insert_DMPLEX(PetscBool is_simplex, PetscInt dim)
 
   /* Distribute mesh over processes */
   PetscCall(DMPlexDistribute(celldm, 0, NULL, &distributedMesh));
-  if (distributedMesh) {
+  if (distributedMesh != NULL) {
     PetscCall(DMDestroy(&celldm));
     celldm = distributedMesh;
   }

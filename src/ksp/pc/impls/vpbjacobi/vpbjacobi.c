@@ -208,7 +208,7 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
 PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi   *jac = (PC_VPBJacobi *)pc->data;
-  Mat             A   = diagVPB ? diagVPB : pc->pmat;
+  Mat             A   = diagVPB != NULL ? diagVPB : pc->pmat;
   MatFactorError  err;
   PetscInt        i, nsize = 0, nlocal;
   PetscInt        nblocks;
@@ -218,7 +218,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
   PetscCall(MatGetLocalSize(pc->pmat, &nlocal, NULL));
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
-  if (!jac->diag) {
+  if (jac->diag == NULL) {
     PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
     for (i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
@@ -254,12 +254,12 @@ static PetscErrorCode PCSetUp_VPBJacobi(PC pc)
 #if PetscDefined(HAVE_CUDA)
   PetscBool isCuda;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-  if (isCuda == PETSC_FALSE && diagVPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagVPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
+  if (isCuda == PETSC_FALSE && diagVPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagVPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
   PetscBool isKok;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
-  if (isKok == PETSC_FALSE && diagVPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagVPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
+  if (isKok == PETSC_FALSE && diagVPB != NULL) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagVPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
 #endif
 
 #if PetscDefined(HAVE_CUDA)

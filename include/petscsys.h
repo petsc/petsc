@@ -875,9 +875,9 @@ typedef PetscInt64 MPIU_Count;
 static inline PetscErrorCode PetscIntCast(MPIU_Count a, PetscInt *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(sizeof(MPIU_Count) <= sizeof(PetscInt) || (a <= (MPIU_Count)PETSC_INT_MAX && a >= (MPIU_Count)PETSC_INT_MIN), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big for PetscInt, you may need to ./configure using --with-64-bit-indices", (PetscInt64)a);
-  if (b) *b = (PetscInt)a;
+  if (b != NULL) *b = (PetscInt)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -903,10 +903,10 @@ static inline PetscErrorCode PetscIntCast(MPIU_Count a, PetscInt *b)
 static inline PetscErrorCode PetscBLASIntCast(MPIU_Count a, PetscBLASInt *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(sizeof(MPIU_Count) <= sizeof(PetscBLASInt) || a <= (MPIU_Count)PETSC_BLAS_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big for BLAS/LAPACK, which is restricted to 32-bit integers. Either you have an invalidly large integer error in your code or you must ./configure PETSc with --with-64-bit-blas-indices for the case you are running", (PetscInt64)a);
   PetscCheck(a >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Passing negative integer to BLAS/LAPACK routine");
-  if (b) *b = (PetscBLASInt)a;
+  if (b != NULL) *b = (PetscBLASInt)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -931,10 +931,10 @@ static inline PetscErrorCode PetscBLASIntCast(MPIU_Count a, PetscBLASInt *b)
 static inline PetscErrorCode PetscCuBLASIntCast(MPIU_Count a, PetscCuBLASInt *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(sizeof(MPIU_Count) <= sizeof(PetscCuBLASInt) || a <= (MPIU_Count)PETSC_CUBLAS_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big for cuBLAS, which is restricted to 32-bit integers.", (PetscInt64)a);
   PetscCheck(a >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Passing negative integer %" PetscInt64_FMT "to cuBLAS routine", (PetscInt64)a);
-  if (b) *b = (PetscCuBLASInt)a;
+  if (b != NULL) *b = (PetscCuBLASInt)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -959,10 +959,10 @@ static inline PetscErrorCode PetscCuBLASIntCast(MPIU_Count a, PetscCuBLASInt *b)
 static inline PetscErrorCode PetscHipBLASIntCast(MPIU_Count a, PetscHipBLASInt *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(sizeof(MPIU_Count) <= sizeof(PetscHipBLASInt) || a <= (MPIU_Count)PETSC_HIPBLAS_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big for hipBLAS, which is restricted to 32-bit integers.", (PetscInt64)a);
   PetscCheck(a >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Passing negative integer %" PetscInt64_FMT "to hipBLAS routine", (PetscInt64)a);
-  if (b) *b = (PetscHipBLASInt)a;
+  if (b != NULL) *b = (PetscHipBLASInt)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -985,9 +985,9 @@ static inline PetscErrorCode PetscHipBLASIntCast(MPIU_Count a, PetscHipBLASInt *
 static inline PetscErrorCode PetscMPIIntCast(MPIU_Count a, PetscMPIInt *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(a <= (MPIU_Count)PETSC_MPI_INT_MAX && a >= (MPIU_Count)PETSC_MPI_INT_MIN, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big for MPI buffer length. Maximum supported value is %d", (PetscInt64)a, PETSC_MPI_INT_MAX);
-  if (b) *b = (PetscMPIInt)a;
+  if (b != NULL) *b = (PetscMPIInt)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1009,9 +1009,9 @@ static inline PetscErrorCode PetscMPIIntCast(MPIU_Count a, PetscMPIInt *b)
 static inline PetscErrorCode PetscCIntCast(MPIU_Count a, int *b)
 {
   PetscFunctionBegin;
-  if (b) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
+  if (b != NULL) *b = 0; /* to prevent compilers erroneously suggesting uninitialized variable */
   PetscCheck(a <= INT_MAX && a >= INT_MIN, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt64_FMT " is too big to be casted to an int. Maximum supported value is %d", (PetscInt64)a, INT_MAX);
-  if (b) *b = (int)a;
+  if (b != NULL) *b = (int)a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1187,9 +1187,9 @@ static inline PetscErrorCode PetscIntMultError(PetscInt a, PetscInt b, PetscInt 
 
   PetscFunctionBegin;
 #if PetscDefined(USE_64BIT_INDICES)
-  if (result) *result = r;
+  if (result != NULL) *result = r;
 #else
-  if (result) *result = (PetscInt)r;
+  if (result != NULL) *result = (PetscInt)r;
 #endif
   if (!PetscDefined(USE_64BIT_INDICES)) {
     PetscCheck(r <= PETSC_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_SUP, "Product of two integers %" PetscInt_FMT " %" PetscInt_FMT " overflow, either you have an invalidly large integer error in your code or you must ./configure PETSc with --with-64-bit-indices for the case you are running", a, b);
@@ -1225,9 +1225,9 @@ static inline PetscErrorCode PetscIntSumError(PetscInt a, PetscInt b, PetscInt *
   PetscFunctionBegin;
   r += b;
 #if PetscDefined(USE_64BIT_INDICES)
-  if (result) *result = r;
+  if (result != NULL) *result = r;
 #else
-  if (result) *result = (PetscInt)r;
+  if (result != NULL) *result = (PetscInt)r;
 #endif
   if (!PetscDefined(USE_64BIT_INDICES)) {
     PetscCheck(r <= PETSC_INT_MAX, PETSC_COMM_SELF, PETSC_ERR_SUP, "Sum of two integers %" PetscInt_FMT " %" PetscInt_FMT " overflow, either you have an invalidly large integer error in your code or you must ./configure PETSc with --with-64-bit-indices for the case you are running", a, b);
@@ -1443,8 +1443,8 @@ PETSC_EXTERN PetscErrorCode PetscCommBuildTwoSidedGetType(MPI_Comm, PetscBuildTw
 
 PETSC_DEPRECATED_FUNCTION(3, 24, 0, "PetscSSEIsEnabled()", ) static inline PetscErrorCode PetscSSEIsEnabled(PETSC_UNUSED MPI_Comm comm, PetscBool *lflag, PetscBool *gflag)
 {
-  if (lflag) *lflag = PETSC_FALSE;
-  if (gflag) *gflag = PETSC_FALSE;
+  if (lflag != NULL) *lflag = PETSC_FALSE;
+  if (gflag != NULL) *gflag = PETSC_FALSE;
   return PETSC_SUCCESS;
 }
 
@@ -1844,7 +1844,7 @@ PETSC_EXTERN PetscErrorCode PetscBLASGetNumThreads(PetscInt *);
 
 .seealso: `PetscInitialize()`
 M*/
-#define PetscSafePointerPlusOffset(ptr, offset) ((ptr) ? (ptr) + (offset) : NULL)
+#define PetscSafePointerPlusOffset(ptr, offset) ((ptr) != NULL ? (ptr) + (offset) : NULL)
 
 /* this is required to force PetscDevice to be visible at the system level for the Fortran interface */
 #include <petscdevicetypes.h>

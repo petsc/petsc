@@ -29,9 +29,9 @@ static PetscErrorCode SNESNewtonTRGetTolerances_TR(SNES snes, PetscReal *delta_m
   SNES_NEWTONTR *tr = (SNES_NEWTONTR *)snes->data;
 
   PetscFunctionBegin;
-  if (delta_min) *delta_min = tr->deltam;
-  if (delta_max) *delta_max = tr->deltaM;
-  if (delta_0) *delta_0 = tr->delta0;
+  if (delta_min != NULL) *delta_min = tr->deltam;
+  if (delta_max != NULL) *delta_max = tr->deltaM;
+  if (delta_0 != NULL) *delta_0 = tr->delta0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -217,8 +217,8 @@ PetscErrorCode SNESNewtonTRSetPreCheck(SNES snes, PetscErrorCode (*func)(SNES sn
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   if (flg == PETSC_TRUE) {
-    if (func) tr->precheck = func;
-    if (ctx) tr->precheckctx = ctx;
+    if (func != NULL) tr->precheck = func;
+    if (ctx != NULL) tr->precheckctx = ctx;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -255,8 +255,8 @@ PetscErrorCode SNESNewtonTRGetPreCheck(SNES snes, PetscErrorCode (**func)(SNES s
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   PetscAssert(flg == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)snes)->type_name);
-  if (func) *func = tr->precheck;
-  if (ctx) *(void **)ctx = tr->precheckctx;
+  if (func != NULL) *func = tr->precheck;
+  if (ctx != NULL) *(void **)ctx = tr->precheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -297,8 +297,8 @@ PetscErrorCode SNESNewtonTRSetPostCheck(SNES snes, PetscErrorCode (*func)(SNES s
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   if (flg == PETSC_TRUE) {
-    if (func) tr->postcheck = func;
-    if (ctx) tr->postcheckctx = ctx;
+    if (func != NULL) tr->postcheck = func;
+    if (ctx != NULL) tr->postcheckctx = ctx;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -337,8 +337,8 @@ PetscErrorCode SNESNewtonTRGetPostCheck(SNES snes, PetscErrorCode (**func)(SNES 
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   PetscAssert(flg == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)snes)->type_name);
-  if (func) *func = tr->postcheck;
-  if (ctx) *(void **)ctx = tr->postcheckctx;
+  if (func != NULL) *func = tr->postcheck;
+  if (ctx != NULL) *(void **)ctx = tr->postcheckctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -369,7 +369,7 @@ PetscErrorCode SNESNewtonTRPreCheck(SNES snes, Vec X, Vec Y, PetscBool *changed_
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   PetscAssert(flg == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)snes)->type_name);
   *changed_Y = PETSC_FALSE;
-  if (tr->precheck) {
+  if (tr->precheck != NULL) {
     PetscCall((*tr->precheck)(snes, X, Y, changed_Y, tr->precheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 4);
   }
@@ -409,7 +409,7 @@ PetscErrorCode SNESNewtonTRPostCheck(SNES snes, Vec X, Vec Y, Vec W, PetscBool *
   PetscAssert(flg == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)snes)->type_name);
   *changed_Y = PETSC_FALSE;
   *changed_W = PETSC_FALSE;
-  if (tr->postcheck) {
+  if (tr->postcheck != NULL) {
     PetscCall((*tr->postcheck)(snes, X, Y, W, changed_Y, changed_W, tr->postcheckctx));
     PetscValidLogicalCollectiveBool(snes, *changed_Y, 5);
     PetscValidLogicalCollectiveBool(snes, *changed_W, 6);
@@ -438,8 +438,8 @@ static PetscErrorCode SNESNewtonTRQuadraticDelta(SNES snes, Mat J, PetscBool has
   else PetscCall(VecDotRealPart(W, W, &yTHy)); /* Gauss-Newton approximation J^t * J */
   PetscCall(VecDotRealPart(GradF, Y, &gTy));
   *deltaqm = -(-gTy + 0.5 * yTHy); /* difference in quadratic model, -gTy because SNES solves it this way */
-  if (yTHy_) *yTHy_ = yTHy;
-  if (gTy_) *gTy_ = gTy;
+  if (yTHy_ != NULL) *yTHy_ = yTHy;
+  if (gTy_ != NULL) *gTy_ = gTy;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -536,7 +536,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(SNESGetObjective(snes, &objective, NULL));
-  has_objective = objective ? PETSC_TRUE : PETSC_FALSE;
+  has_objective = objective != NULL ? PETSC_TRUE : PETSC_FALSE;
 
   maxits = snes->max_its;                                                 /* maximum number of iterations */
   X      = snes->vec_sol;                                                 /* solution vector */
@@ -548,7 +548,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
   YU     = snes->work[3];                                                 /* work vector for dogleg method */
   Yc     = snes->work[4];                                                 /* Cauchy point */
 
-  PetscCheck(!snes->xl && !snes->xu && !snes->ops->computevariablebounds, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->iter = 0;
@@ -608,7 +608,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
       PetscTryTypeMethod(snes, update, snes->iter);
 
       /* apply the nonlinear preconditioner */
-      if (snes->npc && snes->npcside == PC_RIGHT) {
+      if (snes->npc != NULL && snes->npcside == PC_RIGHT) {
         SNESConvergedReason reason;
 
         PetscCall(SNESSetInitialFunction(snes->npc, F));
@@ -627,7 +627,7 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
       /* Jacobian */
       J  = NULL;
       Jp = NULL;
-      if (!neP->qnB) {
+      if (neP->qnB == NULL) {
         PetscCall(SNESComputeJacobian(snes, X, snes->jacobian, snes->jacobian_pre));
         SNESCheckJacobianDomainError(snes);
         J  = snes->jacobian;
@@ -1000,9 +1000,9 @@ PetscErrorCode SNESNewtonTRGetTolerances(SNES snes, PetscReal *delta_min, PetscR
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (delta_min) PetscAssertPointer(delta_min, 2);
-  if (delta_max) PetscAssertPointer(delta_max, 3);
-  if (delta_0) PetscAssertPointer(delta_0, 4);
+  if (delta_min != NULL) PetscAssertPointer(delta_min, 2);
+  if (delta_max != NULL) PetscAssertPointer(delta_max, 3);
+  if (delta_0 != NULL) PetscAssertPointer(delta_0, 4);
   PetscUseMethod(snes, "SNESNewtonTRGetTolerances_C", (SNES, PetscReal *, PetscReal *, PetscReal *), (snes, delta_min, delta_max, delta_0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1106,19 +1106,19 @@ PetscErrorCode SNESNewtonTRGetUpdateParameters(SNES snes, PetscReal *eta1, Petsc
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
-  if (eta1) PetscAssertPointer(eta1, 2);
-  if (eta2) PetscAssertPointer(eta2, 3);
-  if (eta3) PetscAssertPointer(eta3, 4);
-  if (t1) PetscAssertPointer(t1, 5);
-  if (t2) PetscAssertPointer(t2, 6);
+  if (eta1 != NULL) PetscAssertPointer(eta1, 2);
+  if (eta2 != NULL) PetscAssertPointer(eta2, 3);
+  if (eta3 != NULL) PetscAssertPointer(eta3, 4);
+  if (t1 != NULL) PetscAssertPointer(t1, 5);
+  if (t2 != NULL) PetscAssertPointer(t2, 6);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
   PetscAssert(flg == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)snes)->type_name);
   tr = (SNES_NEWTONTR *)snes->data;
-  if (eta1) *eta1 = tr->eta1;
-  if (eta2) *eta2 = tr->eta2;
-  if (eta3) *eta3 = tr->eta3;
-  if (t1) *t1 = tr->t1;
-  if (t2) *t2 = tr->t2;
+  if (eta1 != NULL) *eta1 = tr->eta1;
+  if (eta2 != NULL) *eta2 = tr->eta2;
+  if (eta3 != NULL) *eta3 = tr->eta3;
+  if (t1 != NULL) *t1 = tr->t1;
+  if (t2 != NULL) *t2 = tr->t2;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

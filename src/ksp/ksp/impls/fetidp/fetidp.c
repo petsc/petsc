@@ -66,7 +66,7 @@ static PetscErrorCode KSPFETIDPSetPressureOperator_FETIDP(KSP ksp, Mat P)
   KSP_FETIDP *fetidp = (KSP_FETIDP *)ksp->data;
 
   PetscFunctionBegin;
-  if (P) fetidp->saddlepoint = PETSC_TRUE;
+  if (P != NULL) fetidp->saddlepoint = PETSC_TRUE;
   PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_PPmat", (PetscObject)P));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -100,7 +100,7 @@ PetscErrorCode KSPFETIDPSetPressureOperator(KSP ksp, Mat P)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  if (P) PetscValidHeaderSpecific(P, MAT_CLASSID, 2);
+  if (P != NULL) PetscValidHeaderSpecific(P, MAT_CLASSID, 2);
   PetscTryMethod(ksp, "KSPFETIDPSetPressureOperator_C", (KSP, Mat), (ksp, P));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -217,7 +217,7 @@ static PetscErrorCode KSPBuildSolution_FETIDP(KSP ksp, Vec v, Vec *V)
   PetscFunctionBegin;
   PetscCall(KSPGetOperators(fetidp->innerksp, &F, NULL));
   PetscCall(KSPBuildSolution(fetidp->innerksp, NULL, &Xl));
-  if (v) {
+  if (v != NULL) {
     PetscCall(PCBDDCMatFETIDPGetSolution(F, Xl, v));
     *V = v;
   } else {
@@ -306,7 +306,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecSet(test_vec, 1.));
   PetscCall(VecScatterBegin(fetidpmat_ctx->l2g_lambda, fetidp_global, fetidpmat_ctx->lambda_local, INSERT_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(fetidpmat_ctx->l2g_lambda, fetidp_global, fetidpmat_ctx->lambda_local, INSERT_VALUES, SCATTER_REVERSE));
-  if (fetidpmat_ctx->l2g_p) {
+  if (fetidpmat_ctx->l2g_p != NULL) {
     PetscCall(VecDuplicate(fetidpmat_ctx->vP, &test_vec_p));
     PetscCall(VecSet(test_vec_p, 1.));
     PetscCall(VecScatterBegin(fetidpmat_ctx->l2g_p, fetidp_global, fetidpmat_ctx->vP, INSERT_VALUES, SCATTER_REVERSE));
@@ -318,7 +318,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCallMPI(MPI_Reduce(&val, &rval, 1, MPIU_REAL, MPIU_MAX, 0, comm));
   PetscCall(PetscViewerASCIIPrintf(viewer, "A: CHECK glob to loc: % 1.14e\n", (double)rval));
 
-  if (fetidpmat_ctx->l2g_p) {
+  if (fetidpmat_ctx->l2g_p != NULL) {
     PetscCall(VecAXPY(test_vec_p, -1.0, fetidpmat_ctx->vP));
     PetscCall(VecNorm(test_vec_p, NORM_INFINITY, &val));
     PetscCallMPI(MPI_Reduce(&val, &rval, 1, MPIU_REAL, MPIU_MAX, 0, comm));
@@ -336,7 +336,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "B: CHECK loc to glob: % 1.14e\n", (double)rval));
   }
 
-  if (fetidpmat_ctx->l2g_p) {
+  if (fetidpmat_ctx->l2g_p != NULL) {
     PetscCall(VecSet(pcis->vec1_N, 1.0));
     PetscCall(VecSet(pcis->vec1_global, 0.0));
     PetscCall(VecScatterBegin(matis->rctx, pcis->vec1_N, pcis->vec1_global, ADD_VALUES, SCATTER_REVERSE));
@@ -390,7 +390,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecGetArray(pcis->vec1_N, &array));
   for (i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
   PetscCall(PCBDDCGraphGetDirichletDofs(pcbddc->mat_graph, &dirdofs));
-  if (dirdofs) {
+  if (dirdofs != NULL) {
     const PetscInt *idxs;
     PetscInt        ndir;
 
@@ -438,7 +438,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   /* set zero at vertices and essential dofs */
   PetscCall(VecGetArray(pcis->vec1_N, &array));
   for (i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
-  if (dirdofs) {
+  if (dirdofs != NULL) {
     const PetscInt *idxs;
     PetscInt        ndir;
 
@@ -474,7 +474,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
     /******************************************************************/
     PetscCall(VecDuplicate(fetidp_global, &test_vec));
     PetscCall(VecSetRandom(fetidp_global, NULL));
-    if (fetidpmat_ctx->l2g_p) {
+    if (fetidpmat_ctx->l2g_p != NULL) {
       PetscCall(VecSet(fetidpmat_ctx->vP, 0.));
       PetscCall(VecScatterBegin(fetidpmat_ctx->l2g_p, fetidpmat_ctx->vP, fetidp_global, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(fetidpmat_ctx->l2g_p, fetidpmat_ctx->vP, fetidp_global, INSERT_VALUES, SCATTER_FORWARD));
@@ -550,7 +550,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
     PetscCall(KSPGetDM(ksp, &dm));
     PetscCall(PetscObjectQuery((PetscObject)A, "_convert_nest_lfields", (PetscObject *)&c));
-    if (dm) {
+    if (dm != NULL) {
       IS      *fields;
       PetscInt nf, i;
 
@@ -558,7 +558,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       PetscCall(PCBDDCSetDofsSplitting(fetidp->innerbddc, nf, fields));
       for (i = 0; i < nf; i++) PetscCall(ISDestroy(&fields[i]));
       PetscCall(PetscFree(fields));
-    } else if (c) {
+    } else if (c != NULL) {
       MatISLocalFields lf;
 
       PetscCall(PetscContainerGetPointer(c, &lf));
@@ -578,7 +578,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
     PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_lA", (PetscObject)lA));
 
     pP = fetidp->pP;
-    if (!pP) { /* first time, need to compute pressure dofs */
+    if (pP == NULL) { /* first time, need to compute pressure dofs */
       PC_IS                 *pcis  = (PC_IS *)fetidp->innerbddc->data;
       Mat_IS                *matis = (Mat_IS *)A->data;
       ISLocalToGlobalMapping l2g;
@@ -594,7 +594,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       PetscCall(MatGetLocalSize(lA, &n, NULL));
       PetscCall(MatISGetLocalToGlobalMapping(A, &l2g, NULL));
 
-      if (!pcis->is_I_local) { /* need to compute interior dofs */
+      if (pcis->is_I_local == NULL) { /* need to compute interior dofs */
         PetscCall(PetscCalloc1(n, &count));
         PetscCall(ISLocalToGlobalMappingGetInfo(l2g, &n_neigh, &neigh, &n_shared, &shared));
         for (i = 1; i < n_neigh; i++)
@@ -639,7 +639,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
           PetscCall(PCBDDCSetDofsSplitting(fetidp->innerbddc, 1, &Pall));
         }
       }
-      if (!Pall) { /* look for registered fields when no zero block has been found */
+      if (Pall == NULL) { /* look for registered fields when no zero block has been found */
         IS *tis;
 
         PetscCall(PetscMalloc1(nfp, &tis));
@@ -703,7 +703,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCall(ISCreateGeneral(PETSC_COMM_SELF, ni, widxs, PETSC_COPY_VALUES, &lPall));
       }
 
-      if (!Pall) {
+      if (Pall == NULL) {
         PetscCall(PetscArrayzero(matis->sf_leafdata, n));
         PetscCall(PetscArrayzero(matis->sf_rootdata, nl));
         PetscCall(ISGetLocalSize(lPall, &ni));
@@ -740,7 +740,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       if (ploc == PETSC_FALSE) {
         PetscInt *widxs2;
 
-        PetscCheck(pP, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Missing parallel pressure IS");
+        PetscCheck(pP != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Missing parallel pressure IS");
         PetscCall(ISGetLocalSize(pP, &ni));
         PetscCall(ISGetIndices(pP, &idxs));
         for (i = 0; i < ni; i++) matis->sf_rootdata[idxs[i] - rst] = 1;
@@ -757,7 +757,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_gP", (PetscObject)is1));
         PetscCall(ISDestroy(&is1));
       } else {
-        PetscCheck(lP, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing sequential pressure IS");
+        PetscCheck(lP != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing sequential pressure IS");
         PetscCall(ISGetLocalSize(lP, &ni));
         PetscCall(ISGetIndices(lP, &idxs));
         for (i = 0; i < ni; i++)
@@ -800,7 +800,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       }
 
       /* exclude selected pressures from the inner BDDC */
-      if (pcbddc->DirichletBoundariesLocal) {
+      if (pcbddc->DirichletBoundariesLocal != NULL) {
         IS list[2], plP, isout;
 
         /* need a parallel IS */
@@ -812,7 +812,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCall(ISDestroy(&plP));
         PetscCall(PCBDDCSetDirichletBoundariesLocal(fetidp->innerbddc, isout));
         PetscCall(ISDestroy(&isout));
-      } else if (pcbddc->DirichletBoundaries) {
+      } else if (pcbddc->DirichletBoundaries != NULL) {
         IS list[2], isout;
 
         list[0] = pP;
@@ -897,13 +897,13 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
     PetscCall(ISGetSize(fetidp->pP, &totP));
 
     /* Set operator for inner BDDC */
-    if (totP || fetidp->rhs_flip) {
+    if (totP || fetidp->rhs_flip != NULL) {
       PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &nA));
     } else {
       PetscCall(PetscObjectReference((PetscObject)A));
       nA = A;
     }
-    if (fetidp->rhs_flip) {
+    if (fetidp->rhs_flip != NULL) {
       PetscCall(MatDiagonalScale(nA, fetidp->rhs_flip, NULL));
       if (totP) {
         Mat lA2;
@@ -924,9 +924,9 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_lA", NULL));
     }
     PetscCall(MatGetNearNullSpace(Ap, &nnsp));
-    if (!nnsp) PetscCall(MatGetNullSpace(Ap, &nnsp));
-    if (!nnsp) PetscCall(MatGetNearNullSpace(A, &nnsp));
-    if (!nnsp) PetscCall(MatGetNullSpace(A, &nnsp));
+    if (nnsp == NULL) PetscCall(MatGetNullSpace(Ap, &nnsp));
+    if (nnsp == NULL) PetscCall(MatGetNearNullSpace(A, &nnsp));
+    if (nnsp == NULL) PetscCall(MatGetNullSpace(A, &nnsp));
     PetscCall(MatSetNearNullSpace(nA, nnsp));
     PetscCall(PCSetOperators(fetidp->innerbddc, nA, nA));
     PetscCall(MatDestroy(&nA));
@@ -949,7 +949,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
         PetscCall(MatCreateSubMatrix(A, fetidp->pP, fetidp->pP, MAT_INITIAL_MATRIX, &C));
         PetscCall(MatFindNonzeroRows(C, &nzrows));
-        if (nzrows) {
+        if (nzrows != NULL) {
           PetscInt i;
 
           PetscCall(ISGetSize(nzrows, &i));
@@ -963,7 +963,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCall(MatDestroy(&C));
       }
       /* Divergence mat */
-      if (!pcbddc->divudotp) {
+      if (pcbddc->divudotp == NULL) {
         Mat       B;
         IS        P;
         IS        l2l = NULL;
@@ -1004,11 +1004,11 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_PPmat", (PetscObject *)&PPmat));
 
       /* PPmat not present, use some default choice */
-      if (!PPmat) {
+      if (PPmat == NULL) {
         Mat C;
 
         PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_C", (PetscObject *)&C));
-        if (schp == PETSC_FALSE && C) { /* non-zero pressure block, most likely Almost Incompressible Elasticity */
+        if (schp == PETSC_FALSE && C != NULL) { /* non-zero pressure block, most likely Almost Incompressible Elasticity */
           PetscCall(KSPFETIDPSetPressureOperator(ksp, C));
         } else if (pisz == PETSC_FALSE && schp == PETSC_TRUE) { /* we need the whole pressure mass matrix to define the interface BDDC */
           IS P;
@@ -1037,7 +1037,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
       /* Preconditioned operator for the pressure block */
       PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_PPmat", (PetscObject *)&PPmat));
-      if (PPmat) {
+      if (PPmat != NULL) {
         Mat      C;
         IS       Pall;
         PetscInt AM, PAM, PAN, pam, pan, am, an, pl, pIl, pAg, pIg;
@@ -1101,7 +1101,7 @@ static PetscErrorCode KSPSetUp_FETIDP(KSP ksp)
   PetscCall(PCSetErrorIfFailure(fetidp->innerbddc, ksp->errorifnotconverged));
   PetscCall(PCSetUp(fetidp->innerbddc));
   /* FETI-DP as it is implemented needs an exact coarse solver */
-  if (pcbddc->coarse_ksp) {
+  if (pcbddc->coarse_ksp != NULL) {
     PetscCall(KSPSetTolerances(pcbddc->coarse_ksp, PETSC_SMALL, PETSC_SMALL, PETSC_CURRENT, 1000));
     PetscCall(KSPSetNormType(pcbddc->coarse_ksp, KSP_NORM_DEFAULT));
   }
@@ -1130,7 +1130,7 @@ static PetscErrorCode KSPSetUp_FETIDP(KSP ksp)
     if (fetidp->check == PETSC_TRUE) {
       PetscViewer viewer;
 
-      if (!pcbddc->dbg_viewer) {
+      if (pcbddc->dbg_viewer == NULL) {
         viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp));
       } else {
         viewer = pcbddc->dbg_viewer;
@@ -1144,7 +1144,7 @@ static PetscErrorCode KSPSetUp_FETIDP(KSP ksp)
   /* propagate settings to the inner solve */
   PetscCall(KSPGetComputeSingularValues(ksp, &flg));
   PetscCall(KSPSetComputeSingularValues(fetidp->innerksp, flg));
-  if (ksp->res_hist) PetscCall(KSPSetResidualHistory(fetidp->innerksp, ksp->res_hist, ksp->res_hist_max, ksp->res_hist_reset));
+  if (ksp->res_hist != NULL) PetscCall(KSPSetResidualHistory(fetidp->innerksp, ksp->res_hist, ksp->res_hist_max, ksp->res_hist_reset));
   PetscCall(KSPSetErrorIfNotConverged(fetidp->innerksp, ksp->errorifnotconverged));
   PetscCall(KSPSetUp(fetidp->innerksp));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1192,7 +1192,7 @@ static PetscErrorCode KSPSolve_FETIDP(KSP ksp)
   }
   PetscCall(PCBDDCMatFETIDPGetSolution(F, Xl, X));
   PetscCall(MatGetNullSpace(A, &nsp));
-  if (nsp) PetscCall(MatNullSpaceRemove(nsp, X));
+  if (nsp != NULL) PetscCall(MatNullSpaceRemove(nsp, X));
   /* update ksp with stats from inner ksp */
   PetscCall(KSPGetConvergedReason(fetidp->innerksp, &ksp->reason));
   PetscCall(KSPGetIterationNumber(fetidp->innerksp, &ksp->its));

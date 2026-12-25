@@ -28,7 +28,7 @@ static PetscErrorCode DMTSDuplicate_DMDA(DMTS oldsdm, DMTS sdm)
 {
   PetscFunctionBegin;
   PetscCall(PetscNew((DMTS_DA **)&sdm->data));
-  if (oldsdm->data) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMTS_DA)));
+  if (oldsdm->data != NULL) PetscCall(PetscMemcpy(sdm->data, oldsdm->data, sizeof(DMTS_DA)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -36,7 +36,7 @@ static PetscErrorCode DMDATSGetContext(DM dm, DMTS sdm, DMTS_DA **dmdats)
 {
   PetscFunctionBegin;
   *dmdats = NULL;
-  if (!sdm->data) {
+  if (sdm->data == NULL) {
     PetscCall(PetscNew((DMTS_DA **)&sdm->data));
     sdm->ops->destroy   = DMTSDestroy_DMDA;
     sdm->ops->duplicate = DMTSDuplicate_DMDA;
@@ -57,7 +57,7 @@ static PetscErrorCode TSComputeIFunction_DMDA(TS ts, PetscReal ptime, Vec X, Vec
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 5);
-  PetscCheck(dmdats->ifunctionlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdats->ifunctionlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetLocalVector(dm, &Xdotloc));
   PetscCall(DMGlobalToLocalBegin(dm, Xdot, INSERT_VALUES, Xdotloc));
@@ -109,10 +109,10 @@ static PetscErrorCode TSComputeIJacobian_DMDA(TS ts, PetscReal ptime, Vec X, Vec
   void         *x, *xdot;
 
   PetscFunctionBegin;
-  PetscCheck(dmdats->ifunctionlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdats->ifunctionlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(TSGetDM(ts, &dm));
 
-  PetscCheck(dmdats->ijacobianlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "TSComputeIJacobian_DMDA() called without calling DMDATSSetIJacobian()");
+  PetscCheck(dmdats->ijacobianlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "TSComputeIJacobian_DMDA() called without calling DMDATSSetIJacobian()");
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
@@ -149,7 +149,7 @@ static PetscErrorCode TSComputeRHSFunction_DMDA(TS ts, PetscReal ptime, Vec X, V
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 3);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 4);
-  PetscCheck(dmdats->rhsfunctionlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdats->rhsfunctionlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
@@ -195,10 +195,10 @@ static PetscErrorCode TSComputeRHSJacobian_DMDA(TS ts, PetscReal ptime, Vec X, M
   void         *x;
 
   PetscFunctionBegin;
-  PetscCheck(dmdats->rhsfunctionlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
+  PetscCheck(dmdats->rhsfunctionlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Corrupt context");
   PetscCall(TSGetDM(ts, &dm));
 
-  PetscCheck(dmdats->rhsjacobianlocal, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "TSComputeRHSJacobian_DMDA() called without calling DMDATSSetRHSJacobian()");
+  PetscCheck(dmdats->rhsjacobianlocal != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "TSComputeRHSJacobian_DMDA() called without calling DMDATSSetRHSJacobian()");
   PetscCall(DMGetLocalVector(dm, &Xloc));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
@@ -396,7 +396,7 @@ PetscErrorCode TSMonitorDMDARay(TS ts, PetscInt steps, PetscReal time, Vec u, vo
   PetscCall(TSGetSolution(ts, &solution));
   PetscCall(VecScatterBegin(rayctx->scatter, solution, rayctx->ray, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(rayctx->scatter, solution, rayctx->ray, INSERT_VALUES, SCATTER_FORWARD));
-  if (rayctx->viewer) PetscCall(VecView(rayctx->ray, rayctx->viewer));
+  if (rayctx->viewer != NULL) PetscCall(VecView(rayctx->ray, rayctx->viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

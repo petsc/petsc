@@ -37,7 +37,7 @@ PETSC_EXTERN void petscsfgetgraph_(PetscSF *sf, PetscInt *nroots, PetscInt *nlea
   *ierr = PetscSFGetGraph(*sf, nroots, nleaves, &ilocal, &iremote);
   if (*ierr) return;
   nl = *nleaves;
-  if (!ilocal) nl = 0;
+  if (ilocal == NULL) nl = 0;
   *ierr = F90Array1dCreate((void *)ilocal, MPIU_INT, 1, nl, ailocal PETSC_F90_2PTR_PARAM(pilocal));
   /* this creates a memory leak */
   f90array1dcreatesfnode_(iremote, &one, nleaves, airemote PETSC_F90_2PTR_PARAM(piremote));

@@ -227,7 +227,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
     if (flg == PETSC_TRUE) {
       DM dmConv;
       PetscCall(DMConvert(*dm, convType, &dmConv));
-      if (dmConv) {
+      if (dmConv != NULL) {
         PetscCall(DMDestroy(dm));
         *dm = dmConv;
         PetscCall(DMSetFromOptions(*dm));
@@ -306,7 +306,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
     PetscCall(PetscDSSetImplicit(ds, 0, PETSC_FALSE));
   }
   PetscCall(SetupProblem(dm, ctx));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

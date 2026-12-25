@@ -18,7 +18,7 @@ static inline void TSEventCalcSigns(PetscInt nev, const PetscReal *f, const Pets
 PetscErrorCode TSEventInitialize(TSEvent event, TS ts, PetscReal t, Vec U)
 {
   PetscFunctionBegin;
-  if (!event) PetscFunctionReturn(PETSC_SUCCESS);
+  if (event == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(event, 1);
   PetscValidHeaderSpecific(ts, TS_CLASSID, 2);
   PetscValidHeaderSpecific(U, VEC_CLASSID, 4);
@@ -35,7 +35,7 @@ PetscErrorCode TSEventDestroy(TSEvent *event)
 {
   PetscFunctionBegin;
   PetscAssertPointer(event, 1);
-  if (!*event) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*event == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (--(*event)->refct > 0) {
     *event = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -236,11 +236,11 @@ PetscErrorCode TSSetEventTolerances(TS ts, PetscReal tol, PetscReal vtol[])
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (vtol) PetscAssertPointer(vtol, 3);
-  PetscCheck(ts->event, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set the events first by calling TSSetEventHandler()");
+  if (vtol != NULL) PetscAssertPointer(vtol, 3);
+  PetscCheck(ts->event != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set the events first by calling TSSetEventHandler()");
 
   event = ts->event;
-  if (vtol) {
+  if (vtol != NULL) {
     for (PetscInt i = 0; i < event->nevents; i++) event->vtol[i] = vtol[i];
   } else {
     if (tol != (PetscReal)PETSC_CURRENT) {
@@ -443,7 +443,7 @@ static PetscErrorCode TSPostEvent(TS ts, PetscReal t, Vec U)
   PetscBool forwardsolve = PETSC_TRUE; // Flag indicating that TS is doing a forward solve
 
   PetscFunctionBegin;
-  if (event->postevent) {
+  if (event->postevent != NULL) {
     PetscObjectState state_prev, state_post;
     PetscCall(PetscObjectStateGet((PetscObject)U, &state_prev));
     PetscCallBack("TSEvent post-event processing", (*event->postevent)(ts, event->nevents_zero, event->events_zero, t, U, forwardsolve, event->ctx)); // TODO update 'restart' here?
@@ -476,7 +476,7 @@ static PetscErrorCode TSPostEvent(TS ts, PetscReal t, Vec U)
     resulting in a more consistent behaviour of fsign's.
   */
   if (statechanged == PETSC_TRUE) {
-    if (event->monitor) PetscCall(PetscPrintf(((PetscObject)ts)->comm, "TSEvent: at time %g the vector state has been changed by PostEvent, recalculating fvalues and signs\n", (double)t));
+    if (event->monitor != NULL) PetscCall(PetscPrintf(((PetscObject)ts)->comm, "TSEvent: at time %g the vector state has been changed by PostEvent, recalculating fvalues and signs\n", (double)t));
     PetscCall(VecLockReadPush(U));
     PetscCallBack("TSEvent indicator", (*event->indicator)(ts, t, U, event->fvalue, event->ctx));
     PetscCall(VecLockReadPop(U));
@@ -607,7 +607,7 @@ static inline PetscReal TSEvent_dt_cap(TS ts, PetscReal t, PetscReal dt, PetscBo
     PetscReal maxdt    = ts->max_time - t; // this may be overridden by eval_times
     PetscBool cut_made = PETSC_FALSE;
     PetscReal eps      = 10 * PETSC_MACHINE_EPSILON;
-    if (ts->eval_times) {
+    if (ts->eval_times != NULL) {
       PetscInt   idx = ts->eval_times->time_point_idx;
       PetscInt   Ns  = ts->eval_times->num_time_points;
       PetscReal *st  = ts->eval_times->time_points;
@@ -628,7 +628,7 @@ static inline PetscReal TSEvent_dt_cap(TS ts, PetscReal t, PetscReal dt, PetscBo
         cut_made = PETSC_TRUE;
       } else res = dt; // no cut
     }
-    if (ts->adapt && user_dt == PETSC_TRUE) { // only update dt_span_cached for the user-defined step
+    if (ts->adapt != NULL && user_dt == PETSC_TRUE) { // only update dt_span_cached for the user-defined step
       if (cut_made == PETSC_TRUE) ts->adapt->dt_eval_times_cached = dt;
       else ts->adapt->dt_eval_times_cached = 0;
     }
@@ -783,7 +783,7 @@ PetscErrorCode TSEventHandler(TS ts)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
 
-  if (!ts->event) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->event == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   event               = ts->event;
   event->nevents_zero = 0;
   revisit_right_cache = event->revisit_right;
@@ -837,7 +837,7 @@ PetscErrorCode TSEventHandler(TS ts)
       dt_next              = bracket_size; // need one more step to get to event->ptime_right
       event->revisit_right = PETSC_TRUE;
       TSEvent_update_left(event, t);
-      if (event->monitor)
+      if (event->monitor != NULL)
         PetscCall(PetscViewerASCIIPrintf(event->monitor, "[%d] TSEvent: iter %" PetscInt_FMT " - reached too small bracket [%g - %g], next stepping to its right end %g (revisiting)\n", PetscGlobalRank, event->iterctr, (double)event->ptime_prev,
                                          (double)event->ptime_right, (double)(event->ptime_prev + dt_next)));
     } else { // the bracket is not very small -> refine it
@@ -865,7 +865,7 @@ PetscErrorCode TSEventHandler(TS ts)
       for (PetscInt i = 0; i < event->nevents; i++) { // update the "Anderson-Bjorck" flags
         if (event->side[i] == minsideout) {
           event->justrefined_AB[i] = PETSC_TRUE; // only for these i's Anderson-Bjorck was invoked
-          if (event->monitor)
+          if (event->monitor != NULL)
             PetscCall(PetscViewerASCIIPrintf(event->monitor, "[%d] TSEvent: iter %" PetscInt_FMT " - Event %" PetscInt_FMT " refining the bracket with sign change [%g - %g], next stepping to %g\n", PetscGlobalRank, event->iterctr, i, (double)event->ptime_prev,
                                              (double)event->ptime_right, (double)(event->ptime_prev + dt_next)));
         } else event->justrefined_AB[i] = PETSC_FALSE; // for these i's Anderson-Bjorck was not invoked
@@ -881,11 +881,11 @@ PetscErrorCode TSEventHandler(TS ts)
       if (event->side[i] == minsideout) {
         event->events_zero[event->nevents_zero++] = i;
         if (event->fsign[i] == 0) { // vtol was engaged
-          if (event->monitor)
+          if (event->monitor != NULL)
             PetscCall(PetscViewerASCIIPrintf(event->monitor, "[%d] TSEvent: iter %" PetscInt_FMT " - Event %" PetscInt_FMT " zero crossing located at time %g (tol=%g)\n", PetscGlobalRank, event->iterctr, i, (double)t, (double)event->vtol[i]));
         } else {               // dt_min was engaged
           event->fsign[i] = 0; // sign = 0 is enforced further
-          if (event->monitor)
+          if (event->monitor != NULL)
             PetscCall(PetscViewerASCIIPrintf(event->monitor, "[%d] TSEvent: iter %" PetscInt_FMT " - Event %" PetscInt_FMT " accepting time %g as event location, due to reaching too small bracket [%g - %g]\n", PetscGlobalRank, event->iterctr, i, (double)t,
                                              (double)event->ptime_prev, (double)t));
         }
@@ -945,7 +945,7 @@ PetscErrorCode TSAdjointEventHandler(TS ts)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (!ts->event) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->event == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   event = ts->event;
 
   PetscCall(TSGetTime(ts, &t));
@@ -954,7 +954,7 @@ PetscErrorCode TSAdjointEventHandler(TS ts)
   ctr = event->recorder.ctr - 1;
   if (ctr >= 0 && PetscAbsReal(t - event->recorder.time[ctr]) < PETSC_SMALL) {
     // Call the user post-event function
-    if (event->postevent) {
+    if (event->postevent != NULL) {
       PetscCallBack("TSEvent post-event processing", (*event->postevent)(ts, event->recorder.nevents[ctr], event->recorder.eventidx[ctr], t, U, forwardsolve, event->ctx));
       event->recorder.ctr--;
     }

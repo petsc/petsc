@@ -90,7 +90,7 @@ static PetscErrorCode PCISSetSubdomainScalingFactor_IS(PC pc, PetscScalar scal)
 
   PetscFunctionBegin;
   pcis->scaling_factor = scal;
-  if (pcis->D) PetscCall(VecSet(pcis->D, pcis->scaling_factor));
+  if (pcis->D != NULL) PetscCall(VecSet(pcis->D, pcis->scaling_factor));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -211,7 +211,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(MatCreateVecs(pc->pmat, &pcis->vec1_global, NULL));
     PetscCall(PetscMalloc1(pcis->n, &pcis->work_N));
     /* scaling vector */
-    if (!pcis->D) { /* it can happen that the user passed in a scaling vector via PCISSetSubdomainDiagonalScaling */
+    if (pcis->D == NULL) { /* it can happen that the user passed in a scaling vector via PCISSetSubdomainDiagonalScaling */
       PetscCall(VecDuplicate(pcis->vec1_B, &pcis->D));
       PetscCall(VecSet(pcis->D, pcis->scaling_factor));
     }
@@ -302,7 +302,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscScalar *a;
     PetscInt     i, n;
 
-    if (pcis->A_BB) PetscCall(MatGetDiagonal(pcis->A_BB, pcis->D));
+    if (pcis->A_BB != NULL) PetscCall(MatGetDiagonal(pcis->A_BB, pcis->D));
     else {
       PetscCall(MatGetDiagonal(matis->A, pcis->vec1_N));
       PetscCall(VecScatterBegin(pcis->N_to_B, pcis->vec1_N, pcis->D, INSERT_VALUES, SCATTER_FORWARD));
@@ -417,7 +417,7 @@ PetscErrorCode PCISReset(PC pc)
   PetscBool correcttype;
 
   PetscFunctionBegin;
-  if (!pc) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pc == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc, &correcttype, PCBDDC, PCNN, ""));
   PetscCheck(correcttype == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
   PetscCall(ISDestroy(&pcis->is_B_local));
@@ -477,7 +477,7 @@ PetscErrorCode PCISInitialize(PC pc)
   PetscBool correcttype;
 
   PetscFunctionBegin;
-  PetscCheck(pcis, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC_IS context must be created by caller");
+  PetscCheck(pcis != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC_IS context must be created by caller");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc, &correcttype, PCBDDC, PCNN, ""));
   PetscCheck(correcttype == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PC must be of type PCNN or PCBDDC");
   pcis->n_neigh          = -1;
@@ -511,7 +511,7 @@ PetscErrorCode PCISApplySchur(PC pc, Vec v, Vec vec1_B, Vec vec2_B, Vec vec1_D, 
   PC_IS *pcis = (PC_IS *)pc->data;
 
   PetscFunctionBegin;
-  if (!vec2_B) vec2_B = v;
+  if (vec2_B == NULL) vec2_B = v;
 
   PetscCall(MatMult(pcis->A_BB, v, vec1_B));
   PetscCall(MatMult(pcis->A_IB, v, vec1_D));

@@ -98,7 +98,7 @@ static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalTo
   PetscCall(ISGetIndices(is, &idx));
   PetscCall(ISGetBlockSize(is, &bs));
   PetscCall(PetscMalloc1(m, &idxm));
-  if (ltog) PetscCall(ISLocalToGlobalMappingApply(ltog, m, idx, idxm));
+  if (ltog != NULL) PetscCall(ISLocalToGlobalMappingApply(ltog, m, idx, idxm));
   else PetscCall(PetscArraycpy(idxm, idx, m));
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)is), bs, m, idxm, PETSC_OWN_POINTER, cltog));
   PetscCall(ISRestoreIndices(is, &idx));
@@ -118,7 +118,7 @@ static PetscErrorCode ISL2GComposeBlock(IS is, ISLocalToGlobalMapping ltog, ISLo
   PetscCall(ISBlockGetIndices(is, &idx));
   PetscCall(ISLocalToGlobalMappingGetBlockSize(ltog, &bs));
   PetscCall(PetscMalloc1(m, &idxm));
-  if (ltog) PetscCall(ISLocalToGlobalMappingApplyBlock(ltog, m, idx, idxm));
+  if (ltog != NULL) PetscCall(ISLocalToGlobalMappingApplyBlock(ltog, m, idx, idxm));
   else PetscCall(PetscArraycpy(idxm, idx, m));
   PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)is), bs, m, idxm, PETSC_OWN_POINTER, cltog));
   PetscCall(ISBlockRestoreIndices(is, &idx));
@@ -194,7 +194,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
   PetscValidHeaderSpecific(isrow, IS_CLASSID, 2);
   PetscValidHeaderSpecific(iscol, IS_CLASSID, 3);
   PetscAssertPointer(newmat, 4);
-  PetscCheck(A->rmap->mapping, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
+  PetscCheck(A->rmap->mapping != NULL, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Matrix must have local to global mapping provided before this call");
   *newmat = NULL;
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &B));

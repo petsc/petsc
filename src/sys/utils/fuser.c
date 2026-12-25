@@ -37,7 +37,7 @@ PetscErrorCode PetscGetUserName(char name[], size_t nlen)
 
   PetscFunctionBegin;
   user = getenv("USER");
-  if (!user) user = "Unknown";
+  if (user == NULL) user = "Unknown";
   PetscCall(PetscStrncpy(name, user, nlen));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

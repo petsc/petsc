@@ -11,7 +11,7 @@
 PetscErrorCode MatMatMultNumeric_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C)
 {
   PetscFunctionBegin;
-  if (C->ops->matmultnumeric) PetscCall((*C->ops->matmultnumeric)(A, B, C));
+  if (C->ops->matmultnumeric != NULL) PetscCall((*C->ops->matmultnumeric)(A, B, C));
   else PetscCall(MatMatMultNumeric_SeqAIJ_SeqAIJ_Sorted(A, B, C));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -28,7 +28,7 @@ PETSC_INTERN PetscErrorCode MatSetSeqAIJWithArrays_private(MPI_Comm comm, PetscI
   PetscCall(MatSetSizes(mat, m, n, m, n));
 
   if (mat->structure_only == PETSC_TRUE) PetscCall(MatSetType(mat, MATSEQAIJ));
-  else if (!mtype) {
+  else if (mtype == NULL) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQAIJ, &isseqaij));
     if (isseqaij == PETSC_FALSE) PetscCall(MatSetType(mat, MATSEQAIJ));
   } else PetscCall(MatSetType(mat, mtype));
@@ -78,7 +78,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal fill, Ma
   PetscBool           flg;
 
   PetscFunctionBegin;
-  if (product) {
+  if (product != NULL) {
     alg = product->alg;
   } else {
     alg = "sorted";
@@ -86,7 +86,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal fill, Ma
   /* sorted */
   PetscCall(PetscStrcmp(alg, "sorted", &flg));
   if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
-    if (C->structure_only == PETSC_TRUE && product) PetscCall(MatProductSetAlgorithm(C, "sorted"));
+    if (C->structure_only == PETSC_TRUE && product != NULL) PetscCall(MatProductSetAlgorithm(C, "sorted"));
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_Sorted(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -261,7 +261,7 @@ PetscErrorCode MatMatMultNumeric_SeqAIJ_SeqAIJ_Sorted(Mat A, Mat B, Mat C)
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(MatSeqAIJGetArrayRead(B, &ba));
-  if (!c->a) { /* first call of MatMatMultNumeric_SeqAIJ_SeqAIJ, allocate ca and matmult_abdense */
+  if (c->a == NULL) { /* first call of MatMatMultNumeric_SeqAIJ_SeqAIJ, allocate ca and matmult_abdense */
     PetscCall(PetscMalloc1(ci[cm] + 1, &ca));
     c->a      = ca;
     c->free_a = PETSC_TRUE;
@@ -271,7 +271,7 @@ PetscErrorCode MatMatMultNumeric_SeqAIJ_SeqAIJ_Sorted(Mat A, Mat B, Mat C)
   /* However, this function is so heavily used (sometimes in an hidden way through multnumeric function pointers
      that is hard to eradicate) */
   PetscCall(PetscObjectQuery((PetscObject)C, "__PETSc__ab_dense", (PetscObject *)&cab_dense));
-  if (!cab_dense) {
+  if (cab_dense == NULL) {
     PetscCall(PetscMalloc1(B->cmap->N, &ab_dense));
     PetscCall(PetscObjectContainerCompose((PetscObject)C, "__PETSc__ab_dense", ab_dense, PetscCtxDestroyDefault));
   } else PetscCall(PetscContainerGetPointer(cab_dense, &ab_dense));
@@ -333,7 +333,7 @@ PetscErrorCode MatMatMultNumeric_SeqAIJ_SeqAIJ_Scalable(Mat A, Mat B, Mat C)
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(MatSeqAIJGetArrayRead(B, &ba));
-  if (!ca) { /* first call of MatMatMultNumeric_SeqAIJ_SeqAIJ, allocate ca and matmult_abdense */
+  if (ca == NULL) { /* first call of MatMatMultNumeric_SeqAIJ_SeqAIJ, allocate ca and matmult_abdense */
     PetscCall(PetscMalloc1(ci[cm] + 1, &ca));
     c->a      = ca;
     c->free_a = PETSC_TRUE;
@@ -749,7 +749,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_BTHeap(Mat A, Mat B, PetscReal f
       }
       PetscCall(PetscHeapPop(h, &j, &col));
     }
-    if (fptr) { /* Clear the bits for this row */
+    if (fptr != NULL) { /* Clear the bits for this row */
       for (; fptr < current_space->array; fptr++) PetscCall(PetscBTClear(bt, *fptr));
     } else { /* We reallocated so we don't remember (easily) how to clear only the bits we changed */
       PetscCall(PetscBTMemzero(bn, bt));
@@ -1207,8 +1207,8 @@ PetscErrorCode MatMatTransposeMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
   char                          *alg;
 
   PetscFunctionBegin;
-  PetscCheck(product, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
-  PetscCheck(!product->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
+  PetscCheck(product != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
+  PetscCheck(product->data == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
 
   /* create symbolic Bt */
   PetscCall(MatTransposeSymbolic(B, &Bt));
@@ -1295,11 +1295,11 @@ PetscErrorCode MatMatTransposeMultNumeric_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C)
   Mat_Product                   *product = C->product;
 
   PetscFunctionBegin;
-  PetscCheck(product, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
+  PetscCheck(product != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
   abt = (MatProductCtx_MatMatTransMult *)product->data;
-  PetscCheck(abt, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
+  PetscCheck(abt != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
   /* clear old values in C */
-  if (!c->a) {
+  if (c->a == NULL) {
     PetscCall(PetscCalloc1(ci[cm] + 1, &ca));
     c->a      = ca;
     c->free_a = PETSC_TRUE;
@@ -1366,7 +1366,7 @@ PetscErrorCode MatProductCtxDestroy_SeqAIJ_MatTransMatMult(PetscCtxRt data)
 
   PetscFunctionBegin;
   PetscCall(MatDestroy(&atb->At));
-  if (atb->destroy) PetscCall((*atb->destroy)(&atb->data));
+  if (atb->destroy != NULL) PetscCall((*atb->destroy)(&atb->data));
   PetscCall(PetscFree(atb));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1413,7 +1413,7 @@ PetscErrorCode MatTransposeMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
   if (flg == PETSC_TRUE || def == PETSC_TRUE) {
     MatProductCtx_MatTransMatMult *atb;
 
-    PetscCheck(!product->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
+    PetscCheck(product->data == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
     PetscCall(PetscNew(&atb));
     if (square == PETSC_FALSE) PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &At));
     PetscCall(MatProductSetAlgorithm(C, "sorted"));
@@ -1439,7 +1439,7 @@ PetscErrorCode MatTransposeMatMultNumeric_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C)
   MatScalar     *aa    = a->a, *ba, *ca, *caj;
 
   PetscFunctionBegin;
-  if (!c->a) {
+  if (c->a == NULL) {
     PetscCall(PetscCalloc1(ci[cm] + 1, &ca));
 
     c->a      = ca;
@@ -1510,7 +1510,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
   PetscCall(MatDenseGetLDA(C, &clda));
   am4 = 4 * clda;
   bm4 = 4 * bm;
-  if (b) {
+  if (b != NULL) {
     b1 = b;
     b2 = b1 + bm;
     b3 = b2 + bm;
@@ -1546,7 +1546,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
         c4[i] = r4;
       }
     }
-    if (b) {
+    if (b != NULL) {
       b1 += bm4;
       b2 += bm4;
       b3 += bm4;
@@ -1713,7 +1713,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_SeqXBAIJ_SeqDense(Mat C)
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
-  PetscCheck(product->A, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing A");
+  PetscCheck(product->A != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing A");
   if (product->type == MATPRODUCT_AB || (product->type == MATPRODUCT_AtB && product->A->symmetric == PETSC_BOOL3_TRUE)) PetscCall(MatProductSetFromOptions_SeqXBAIJ_SeqDense_AB(C));
   else if (product->type == MATPRODUCT_AtB) {
     PetscBool flg;
@@ -1942,21 +1942,21 @@ static PetscErrorCode MatProductNumeric_AtB_SeqAIJ_SeqAIJ(Mat C)
   Mat          A = product->A, B = product->B;
 
   PetscFunctionBegin;
-  if (C->ops->mattransposemultnumeric) {
+  if (C->ops->mattransposemultnumeric != NULL) {
     /* Alg: "outerproduct" */
     PetscCall((*C->ops->mattransposemultnumeric)(A, B, C));
   } else {
     /* Alg: "matmatmult" -- C = At*B */
     MatProductCtx_MatTransMatMult *atb = (MatProductCtx_MatTransMatMult *)product->data;
 
-    PetscCheck(atb, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
-    if (atb->At) {
+    PetscCheck(atb != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing product struct");
+    if (atb->At != NULL) {
       /* At is computed in MatTransposeMatMultSymbolic_SeqAIJ_SeqAIJ();
          user may have called MatProductReplaceMats() to get this A=product->A */
       PetscCall(MatTransposeSetPrecursor(A, atb->At));
       PetscCall(MatTranspose(A, MAT_REUSE_MATRIX, &atb->At));
     }
-    PetscCall(MatMatMultNumeric_SeqAIJ_SeqAIJ(atb->At ? atb->At : A, B, C));
+    PetscCall(MatMatMultNumeric_SeqAIJ_SeqAIJ(atb->At != NULL ? atb->At : A, B, C));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

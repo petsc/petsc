@@ -213,11 +213,11 @@ static PetscErrorCode PetscFunctionListDLAllPop_Private(PetscFunctionList fl)
     PetscFunctionListDLAll current = dlallhead, prev = NULL;
 
     /* Remove this entry from the main DL list (if it is in it) */
-    while (current) {
+    while (current != NULL) {
       const PetscFunctionListDLAll next = current->next;
 
       if (current->data == fl) {
-        if (prev) {
+        if (prev != NULL) {
           // somewhere in the middle (or end) of the list
           prev->next = next;
         } else {
@@ -241,9 +241,9 @@ static PetscErrorCode PetscHMapFuncInsert_Private(PetscHMapFunc map, const char 
 
   PetscFunctionBegin;
   PetscAssertPointer(name, 2);
-  if (fnc) PetscValidFunction(fnc, 3);
+  if (fnc != NULL) PetscValidFunction(fnc, 3);
   PetscCall(PetscHMapFuncFind(map, name, &it, &found));
-  if (fnc) {
+  if (fnc != NULL) {
     if (found == PETSC_TRUE) {
       PetscCall(PetscHMapFuncIterSet(map, it, fnc));
     } else {
@@ -265,7 +265,7 @@ static PetscErrorCode PetscHMapFuncInsert_Private(PetscHMapFunc map, const char 
 static PetscErrorCode PetscFunctionListCreate_Private(PetscInt size, PetscFunctionList *fl)
 {
   PetscFunctionBegin;
-  if (*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fl != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscNew(fl));
   PetscCall(PetscHMapFuncCreateWithSize(size, &(*fl)->map));
   PetscCall(PetscFunctionListDLAllPush_Private(*fl));
@@ -276,9 +276,9 @@ PetscErrorCode PetscFunctionListAdd_Private(PetscFunctionList *fl, const char na
 {
   PetscFunctionBegin;
   PetscAssertPointer(fl, 1);
-  if (name) PetscAssertPointer(name, 2);
-  if (fptr) PetscValidFunction(fptr, 3);
-  if (!fptr && !*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (name != NULL) PetscAssertPointer(name, 2);
+  if (fptr != NULL) PetscValidFunction(fptr, 3);
+  if (fptr == NULL && *fl == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListCreate_Private(0, fl));
   PetscCall(PetscHMapFuncInsert_Private((*fl)->map, name, fptr));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -297,7 +297,7 @@ PetscErrorCode PetscFunctionListAdd_Private(PetscFunctionList *fl, const char na
 PetscErrorCode PetscFunctionListDestroy(PetscFunctionList *fl)
 {
   PetscFunctionBegin;
-  if (!*fl) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*fl == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListDLAllPop_Private(*fl));
   /* free this list */
   PetscCall(PetscFunctionListClear(*fl));
@@ -343,7 +343,7 @@ PetscErrorCode PetscFunctionListDestroy(PetscFunctionList *fl)
 PetscErrorCode PetscFunctionListClear(PetscFunctionList fl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     PetscHMapFuncForEach(fl, name, func, PetscCall(PetscFree(name)));
     PetscCall(PetscHMapFuncClear(fl->map));
   }
@@ -368,8 +368,8 @@ PetscErrorCode PetscFunctionListPrintAll(void)
   PetscFunctionListDLAll current = dlallhead;
 
   PetscFunctionBegin;
-  if (current) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Registered PetscFunctionLists\n", PetscGlobalRank));
-  while (current) {
+  if (current != NULL) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Registered PetscFunctionLists\n", PetscGlobalRank));
+  while (current != NULL) {
     PetscCall(PetscFunctionListPrintNonEmpty(current->data));
     current = current->next;
   }
@@ -391,7 +391,7 @@ PetscErrorCode PetscFunctionListPrintAll(void)
 PetscErrorCode PetscFunctionListPrintNonEmpty(PetscFunctionList fl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     // clang-format off
     PetscHMapFuncForEach(
       fl,
@@ -409,7 +409,7 @@ PetscErrorCode PetscFunctionListFind_Private(PetscFunctionList fl, const char na
   PetscAssertPointer(name, 2);
   PetscAssertPointer(fptr, 3);
   *fptr = NULL;
-  if (fl) PetscCall(PetscHMapFuncGet(fl->map, name, fptr));
+  if (fl != NULL) PetscCall(PetscHMapFuncGet(fl->map, name, fptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -432,7 +432,7 @@ PetscErrorCode PetscFunctionListView(PetscFunctionList list, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscAssertPointer(list, 1);
-  if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
+  if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_SELF, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
@@ -484,7 +484,7 @@ PetscErrorCode PetscFunctionListGet(PetscFunctionList list, const char ***array,
   PetscFunctionBegin;
   PetscAssertPointer(array, 2);
   *array = NULL;
-  if (list) {
+  if (list != NULL) {
     const PetscHMapFunc map = list->map;
     PetscInt            off = 0;
 
@@ -523,10 +523,10 @@ PetscErrorCode PetscFunctionListPrintTypes(MPI_Comm comm, FILE *fd, const char p
   PetscFunctionBegin;
   (void)fd;
   PetscCall(PetscStrncpy(p, "-", sizeof(p)));
-  if (prefix) PetscCall(PetscStrlcat(p, prefix, sizeof(p)));
+  if (prefix != NULL) PetscCall(PetscStrlcat(p, prefix, sizeof(p)));
   PetscCall((*PetscHelpPrintf)(comm, "  %s%s <now %s : formerly %s>: %s (one of)", p, name + 1, newv, def, text));
 
-  if (list) PetscHMapFuncForEach(list, name, func, PetscCall((*PetscHelpPrintf)(comm, " %s", name)));
+  if (list != NULL) PetscHMapFuncForEach(list, name, func, PetscCall((*PetscHelpPrintf)(comm, " %s", name)));
   PetscCall((*PetscHelpPrintf)(comm, " (%s)\n", man));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -547,10 +547,10 @@ PetscErrorCode PetscFunctionListPrintTypes(MPI_Comm comm, FILE *fd, const char p
 PetscErrorCode PetscFunctionListDuplicate(PetscFunctionList fl, PetscFunctionList *nl)
 {
   PetscFunctionBegin;
-  if (fl) {
+  if (fl != NULL) {
     PetscHMapFunc dup_map;
 
-    if (!*nl) {
+    if (*nl == NULL) {
       PetscInt n;
 
       PetscCall(PetscHMapFuncGetSize(fl->map, &n));

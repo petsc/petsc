@@ -188,7 +188,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
 
   /* If mypetsc is 0 then use "natural" numbering */
   if (napp) {
-    if (!ispetsc) {
+    if (ispetsc == NULL) {
       start = disp[rank];
       PetscCall(PetscMalloc1(napp + 1, &petsc));
       for (i = 0; i < napp; i++) petsc[i] = start + i;
@@ -230,7 +230,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
     PetscCheck(!aobasic->petsc[ia], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Duplicate in Application ordering at position %" PetscInt_FMT ". Already mapped to %" PetscInt_FMT ", not %" PetscInt_FMT ".", i, aobasic->petsc[ia] - 1, ip);
     aobasic->petsc[ia] = ip + 1;
   }
-  if (napp && !mypetsc) PetscCall(PetscFree(petsc));
+  if (napp && mypetsc == NULL) PetscCall(PetscFree(petsc));
   PetscCall(PetscFree2(allpetsc, allapp));
   /* shift indices down by one */
   for (i = 0; i < N; i++) {
@@ -240,7 +240,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
   if (napp) {
-    if (ispetsc) {
+    if (ispetsc != NULL) {
       PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
     } else {
       PetscCall(PetscFree(petsc));
@@ -282,14 +282,14 @@ PetscErrorCode AOCreateBasic(MPI_Comm comm, PetscInt napp, const PetscInt myapp[
 
   PetscFunctionBegin;
   PetscCall(ISCreateGeneral(comm, napp, app, PETSC_USE_POINTER, &isapp));
-  if (mypetsc) {
+  if (mypetsc != NULL) {
     PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
   } else {
     ispetsc = NULL;
   }
   PetscCall(AOCreateBasicIS(isapp, ispetsc, aoout));
   PetscCall(ISDestroy(&isapp));
-  if (mypetsc) PetscCall(ISDestroy(&ispetsc));
+  if (mypetsc != NULL) PetscCall(ISDestroy(&ispetsc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -1439,7 +1439,7 @@ static PetscErrorCode GetCellDM(DM dm, AppCtx *user, DM *dmCell)
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
-  if (user->dmCell) PetscCall(DMPlexGetSimplexOrBoxCells(user->dmCell, 0, &cellStart, &cellEnd));
+  if (user->dmCell != NULL) PetscCall(DMPlexGetSimplexOrBoxCells(user->dmCell, 0, &cellStart, &cellEnd));
   if (cStart != cellStart || cEnd != cellEnd) PetscCall(CreateCellDM(dm, user));
   *dmCell = user->dmCell;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1478,7 +1478,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
   PetscCall(PetscBagGetData(user->bag, &param));
-  while (cdm) {
+  while (cdm != NULL) {
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

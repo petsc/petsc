@@ -13,7 +13,7 @@ char *read_file(const char *filename)
 
   /* open in read binary mode */
   file = fopen(filename, "rb");
-  if (file) {
+  if (file != NULL) {
     /* get the length */
     fseek(file, 0, SEEK_END);
     length = ftell(file);
@@ -32,7 +32,7 @@ void write_file(const char *filename, const char *content)
 {
   FILE *file = NULL;
   file       = fopen(filename, "w");
-  if (file) fputs(content, file);
+  if (file != NULL) fputs(content, file);
   fclose(file);
 }
 
@@ -44,9 +44,9 @@ int ParseJSON(const char *const inputjsonfile, char ***outputfilenames, char ***
   const cJSON *item = NULL;
   char       **filenames, **groupnames, **matnames;
   int          i, n;
-  if (!content) return 0;
+  if (content == NULL) return 0;
   matrix_json = cJSON_Parse(content);
-  if (!matrix_json) return 0;
+  if (matrix_json == NULL) return 0;
   n          = cJSON_GetArraySize(matrix_json);
   *nmat      = n;
   filenames  = (char **)malloc(sizeof(char *) * n);
@@ -79,18 +79,18 @@ int UpdateJSON(const char *const inputjsonfile, PetscReal *spmv_times, PetscReal
   cJSON *matrix_json = NULL;
   cJSON *elem        = NULL;
   int    i, n;
-  if (!content) return 0;
+  if (content == NULL) return 0;
   matrix_json = cJSON_Parse(content);
-  if (!matrix_json) return 0;
+  if (matrix_json == NULL) return 0;
   n = cJSON_GetArraySize(matrix_json);
   for (i = 0; i < n; i++) {
     cJSON *spmv   = NULL;
     cJSON *format = NULL;
     elem          = cJSON_GetArrayItem(matrix_json, i);
     spmv          = cJSON_GetObjectItem(elem, "spmv");
-    if (spmv) {
+    if (spmv != NULL) {
       format = cJSON_GetObjectItem(spmv, matformat);
-      if (format) {
+      if (format != NULL) {
         cJSON_SetNumberValue(cJSON_GetObjectItem(format, "time"), (spmv_times[i] - ((i == 0) ? starting_spmv_time : spmv_times[i - 1])) / repetitions);
         cJSON_SetIntValue(cJSON_GetObjectItem(format, "repetitions"), repetitions);
       } else {
@@ -140,7 +140,7 @@ PetscErrorCode TimedSpMV(Mat A, Vec b, PetscReal *time, const char *petscmatform
   if (isaijkokkos == PETSC_TRUE) PetscCall(VecSetType(b, VECKOKKOS));
   if (isaijhipsparse == PETSC_TRUE || issellhip == PETSC_TRUE) PetscCall(VecSetType(b, VECHIP));
   PetscCall(VecDuplicate(b, &u));
-  if (time) *time = 0.0;
+  if (time != NULL) *time = 0.0;
   for (PetscInt i = 0; i < repetitions; i++) {
     if (use_gpu == PETSC_TRUE) {
       PetscCall(MatDestroy(&A2));
@@ -149,11 +149,11 @@ PetscErrorCode TimedSpMV(Mat A, Vec b, PetscReal *time, const char *petscmatform
       PetscCall(MatSetFromOptions(A2)); // This allows to change parameters such as slice height in SpMV kernels for SELL
     } else A2 = A;
     /* Timing MatMult */
-    if (time) PetscCall(PetscTime(&vstart));
+    if (time != NULL) PetscCall(PetscTime(&vstart));
 
     PetscCall(MatMult(A2, b, u));
 
-    if (time) {
+    if (time != NULL) {
       PetscCall(PetscTime(&vend));
       *time += (PetscReal)(vend - vstart);
     }
@@ -211,10 +211,10 @@ PetscErrorCode PetscLogSpMVTime(PetscReal *gputime, PetscReal *cputime, PetscRea
   PetscCall(PetscLogEventGetPerfInfo(PETSC_DETERMINE, event, &eventInfo));
   // gpuflopRate = eventInfo.GpuFlops/eventInfo.GpuTime;
   // PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%.2f %.4e %.4e\n", gpuflopRate/1.e6, eventInfo.GpuTime, eventInfo.time));
-  if (cputime) *cputime = eventInfo.time;
+  if (cputime != NULL) *cputime = eventInfo.time;
 #if PetscDefined(HAVE_DEVICE)
-  if (gputime) *gputime = eventInfo.GpuTime;
-  if (gpuflops) *gpuflops = eventInfo.GpuFlops / 1.e6;
+  if (gputime != NULL) *gputime = eventInfo.GpuTime;
+  if (gpuflops != NULL) *gpuflops = eventInfo.GpuFlops / 1.e6;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -326,7 +326,7 @@ int main(int argc, char **args)
   for (j = 0; j < nformats; j++) {
     char *petscmatformat = NULL;
     PetscCall(MapToPetscMatType(matformats[j], use_gpu, &petscmatformat));
-    PetscCheck(petscmatformat, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Invalid mat format %s, supported options include csr and sell.", matformats[j]);
+    PetscCheck(petscmatformat != NULL, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Invalid mat format %s, supported options include csr and sell.", matformats[j]);
     if (flg3 == PETSC_TRUE) { // mat names specified in a JSON file
       for (i = 0; i < nmat; i++) {
         PetscCall(MatCreateFromMTX(&A, filenames[i], PETSC_TRUE));

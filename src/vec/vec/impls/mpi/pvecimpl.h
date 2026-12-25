@@ -118,7 +118,7 @@ static inline PetscErrorCode VecMinMax_MPI_Default(Vec xin, PetscInt *idx, Petsc
   PetscCall(VecMinMax_SeqFn(xin, idx, z));
   if (PetscDefined(HAVE_MPIUNI)) PetscFunctionReturn(PETSC_SUCCESS);
   /* Find the global max */
-  if (idx) {
+  if (idx != NULL) {
     struct {
       PetscReal v;
       PetscInt  i;

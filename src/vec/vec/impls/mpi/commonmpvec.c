@@ -81,7 +81,7 @@ PetscErrorCode VecGhostGetLocalForm(Vec g, Vec *l)
   } else {
     *l = NULL;
   }
-  if (*l) PetscCall(VecGhostStateSync_Private(g, *l));
+  if (*l != NULL) PetscCall(VecGhostStateSync_Private(g, *l));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -138,7 +138,7 @@ PetscErrorCode VecGhostIsLocalForm(Vec g, Vec l, PetscBool *flg)
 PetscErrorCode VecGhostRestoreLocalForm(Vec g, Vec *l)
 {
   PetscFunctionBegin;
-  if (*l) PetscCall(VecGhostStateSync_Private(g, *l));
+  if (*l != NULL) PetscCall(VecGhostStateSync_Private(g, *l));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -191,8 +191,8 @@ PetscErrorCode VecGhostUpdateBegin(Vec g, InsertMode insertmode, ScatterMode sca
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)g, VECSEQ, &isseq));
   if (ismpi == PETSC_TRUE) {
     v = (Vec_MPI *)g->data;
-    PetscCheck(v->localrep, PetscObjectComm((PetscObject)g), PETSC_ERR_ARG_WRONG, "Vector is not ghosted");
-    if (!v->localupdate) PetscFunctionReturn(PETSC_SUCCESS);
+    PetscCheck(v->localrep != NULL, PetscObjectComm((PetscObject)g), PETSC_ERR_ARG_WRONG, "Vector is not ghosted");
+    if (v->localupdate == NULL) PetscFunctionReturn(PETSC_SUCCESS);
     if (scattermode == SCATTER_REVERSE) {
       PetscCall(VecScatterBegin(v->localupdate, v->localrep, g, insertmode, scattermode));
     } else {
@@ -250,8 +250,8 @@ PetscErrorCode VecGhostUpdateEnd(Vec g, InsertMode insertmode, ScatterMode scatt
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)g, VECMPI, &ismpi));
   if (ismpi == PETSC_TRUE) {
     v = (Vec_MPI *)g->data;
-    PetscCheck(v->localrep, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector is not ghosted");
-    if (!v->localupdate) PetscFunctionReturn(PETSC_SUCCESS);
+    PetscCheck(v->localrep != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector is not ghosted");
+    if (v->localupdate == NULL) PetscFunctionReturn(PETSC_SUCCESS);
     if (scattermode == SCATTER_REVERSE) {
       PetscCall(VecScatterEnd(v->localupdate, v->localrep, g, insertmode, scattermode));
     } else {

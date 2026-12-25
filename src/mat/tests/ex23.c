@@ -962,14 +962,14 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
   PetscReal error;
 
   PetscFunctionBeginUser;
-  if (usemult == PETSC_FALSE && B) {
+  if (usemult == PETSC_FALSE && B != NULL) {
     PetscBool hasnorm;
 
     PetscCall(MatHasOperation(B, MATOP_NORM, &hasnorm));
     if (hasnorm == PETSC_FALSE) usemult = PETSC_TRUE;
   }
   if (usemult == PETSC_FALSE) {
-    if (B) {
+    if (B != NULL) {
       MatType Btype;
 
       PetscCall(MatGetType(B, &Btype));
@@ -977,7 +977,7 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
     } else {
       PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &Bcheck));
     }
-    if (B) { /* if B is present, subtract it */
+    if (B != NULL) { /* if B is present, subtract it */
       PetscCall(MatAXPY(Bcheck, -1., B, DIFFERENT_NONZERO_PATTERN));
     }
     PetscCall(MatNorm(Bcheck, NORM_INFINITY, &error));
@@ -986,7 +986,7 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
 
       PetscCall(PetscObjectSetName((PetscObject)Bcheck, "Bcheck"));
       PetscCall(MatView(Bcheck, NULL));
-      if (B) {
+      if (B != NULL) {
         PetscCall(PetscObjectSetName((PetscObject)B, "B"));
         PetscCall(MatView(B, NULL));
         PetscCall(MatDestroy(&Bcheck));
@@ -998,8 +998,8 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
       PetscCall(PetscObjectSetName((PetscObject)A, "A"));
       PetscCall(MatView(A, NULL));
       PetscCall(MatGetLocalToGlobalMapping(A, &rl2g, &cl2g));
-      if (rl2g) PetscCall(ISLocalToGlobalMappingView(rl2g, NULL));
-      if (cl2g) PetscCall(ISLocalToGlobalMappingView(cl2g, NULL));
+      if (rl2g != NULL) PetscCall(ISLocalToGlobalMappingView(rl2g, NULL));
+      if (cl2g != NULL) PetscCall(ISLocalToGlobalMappingView(cl2g, NULL));
       SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "ERROR ON %s: %g", func, (double)error);
     }
     PetscCall(MatDestroy(&Bcheck));
@@ -1308,7 +1308,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
   }
   PetscCall(MatDestroy(&B));
 
-  if (B2) { /* test MatZeroRowsColumns */
+  if (B2 != NULL) { /* test MatZeroRowsColumns */
     PetscCall(MatDuplicate(Afull, MAT_COPY_VALUES, &B));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
     if (local == PETSC_TRUE) {

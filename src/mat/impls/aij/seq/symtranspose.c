@@ -68,7 +68,7 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) {
     PetscCall(PetscObjectQuery((PetscObject)*B, "MatTransposeParent", (PetscObject *)&rB));
-    PetscCheck(rB, PetscObjectComm((PetscObject)*B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose()");
+    PetscCheck(rB != NULL, PetscObjectComm((PetscObject)*B), PETSC_ERR_ARG_WRONG, "Reuse matrix used was not generated from call to MatTranspose()");
     PetscCall(PetscContainerGetPointer(rB, &rb));
     if (rb->nonzerostate != A->nonzerostate) nonzerochange = PETSC_TRUE;
   }
@@ -98,7 +98,7 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
   PetscCall(PetscArraycpy(atfill, ati, an));
 
   /* Walk through A row-wise and mark nonzero entries of A^T. */
-  if (aa) {
+  if (aa != NULL) {
     for (i = 0; i < am; i++) {
       anzj = ai[i + 1] - ai[i];
       for (j = 0; j < anzj; j++) {

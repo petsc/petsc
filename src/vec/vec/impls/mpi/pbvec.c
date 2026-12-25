@@ -10,10 +10,10 @@ PetscErrorCode VecPlaceArray_MPI(Vec vin, const PetscScalar *a)
   Vec_MPI *v = (Vec_MPI *)vin->data;
 
   PetscFunctionBegin;
-  PetscCheck(!v->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
+  PetscCheck(v->unplacedarray == NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "VecPlaceArray() was already called on this vector, without a call to VecResetArray()");
   v->unplacedarray = v->array; /* save previous array so reset can bring it back */
   v->array         = (PetscScalar *)a;
-  if (v->localrep) PetscCall(VecPlaceArray(v->localrep, a));
+  if (v->localrep != NULL) PetscCall(VecPlaceArray(v->localrep, a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -32,7 +32,7 @@ PetscErrorCode VecDuplicateWithArray_MPI(Vec win, const PetscScalar *array, Vec 
   (*v)->ops[0] = win->ops[0];
 
   /* save local representation of the parallel vector (and scatter) if it exists */
-  if (w->localrep) {
+  if (w->localrep != NULL) {
     PetscScalar *arr = ((Vec_MPI *)(*v)->data)->array;
 
     PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, win->map->bs, win->map->n + w->nghost, arr, &vw->localrep));
@@ -71,7 +71,7 @@ static PetscErrorCode VecDuplicateVecs_MPI_GEMV(Vec w, PetscInt m, Vec *V[])
   PetscFunctionBegin;
   // Currently only do GEMV for vectors without ghosts. Note w might be a VECMPI subclass object.
   // This routine relies on the duplicate operation being VecDuplicate_MPI. If not, bail out to the default.
-  if (wmpi->localrep || w->ops->duplicate != VecDuplicate_MPI) {
+  if (wmpi->localrep != NULL || w->ops->duplicate != VecDuplicate_MPI) {
     w->ops->duplicatevecs = VecDuplicateVecs_Default;
     PetscCall(VecDuplicateVecs(w, m, V));
   } else {
@@ -134,7 +134,7 @@ PetscErrorCode VecResetArray_MPI(Vec vin)
   PetscFunctionBegin;
   v->array         = v->unplacedarray;
   v->unplacedarray = NULL;
-  if (v->localrep) PetscCall(VecResetArray(v->localrep));
+  if (v->localrep != NULL) PetscCall(VecResetArray(v->localrep));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -150,11 +150,11 @@ static PetscErrorCode VecAssemblySend_MPI_Private(MPI_Comm comm, const PetscMPII
      messages can be empty, but we have to send them this time if we sent them before because the
      receiver is expecting them.
    */
-  if (hdr->count || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].ints)) {
+  if (hdr->count || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].ints != NULL)) {
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].ints, hdr->count, MPIU_INT, rank, tag[0], comm, &req[0]));
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].scalars, hdr->count, MPIU_SCALAR, rank, tag[1], comm, &req[1]));
   }
-  if (hdr->bcount || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].intb)) {
+  if (hdr->bcount || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].intb != NULL)) {
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].intb, hdr->bcount, MPIU_INT, rank, tag[2], comm, &req[2]));
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].scalarb, hdr->bcount * bs, MPIU_SCALAR, rank, tag[3], comm, &req[3]));
   }
@@ -221,7 +221,7 @@ static PetscErrorCode VecAssemblyBegin_MPI_BTS(Vec X)
   PetscCall(VecStashSortCompress_Private(&X->stash));
   PetscCall(VecStashSortCompress_Private(&X->bstash));
 
-  if (!x->sendranks) {
+  if (x->sendranks == NULL) {
     PetscMPIInt nowners, bnowners, *owners, *bowners;
     PetscInt    ntmp;
 
@@ -255,9 +255,9 @@ static PetscErrorCode VecAssemblyBegin_MPI_BTS(Vec X)
     }
   }
 
-  if (!x->segrecvint) PetscCall(PetscSegBufferCreate(sizeof(PetscInt), 1000, &x->segrecvint));
-  if (!x->segrecvscalar) PetscCall(PetscSegBufferCreate(sizeof(PetscScalar), 1000, &x->segrecvscalar));
-  if (!x->segrecvframe) PetscCall(PetscSegBufferCreate(sizeof(VecAssemblyFrame), 50, &x->segrecvframe));
+  if (x->segrecvint == NULL) PetscCall(PetscSegBufferCreate(sizeof(PetscInt), 1000, &x->segrecvint));
+  if (x->segrecvscalar == NULL) PetscCall(PetscSegBufferCreate(sizeof(PetscScalar), 1000, &x->segrecvscalar));
+  if (x->segrecvframe == NULL) PetscCall(PetscSegBufferCreate(sizeof(VecAssemblyFrame), 50, &x->segrecvframe));
   if (x->first_assembly_done == PETSC_TRUE) { /* this is not the first assembly */
     PetscMPIInt tag[4];
     for (i = 0; i < 4; i++) PetscCall(PetscCommGetNewTag(comm, &tag[i]));
@@ -300,7 +300,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  PetscCheck(x->segrecvframe, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing segrecvframe! Probably you forgot to call VecAssemblyBegin() first");
+  PetscCheck(x->segrecvframe != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing segrecvframe! Probably you forgot to call VecAssemblyBegin() first");
   PetscCall(VecGetArray(X, &xarray));
   PetscCall(PetscSegBufferExtractInPlace(x->segrecvframe, &frame));
   PetscCall(PetscMalloc2(4 * x->nrecvranks, &some_indices, (x->use_status == PETSC_TRUE ? (size_t)4 * x->nrecvranks : 0), &some_statuses));
@@ -431,9 +431,9 @@ static PetscErrorCode VecGetLocalToGlobalMapping_MPI_VecGhost(Vec X, ISLocalToGl
 
   PetscFunctionBegin;
   *ltg = X->map->mapping;
-  if (X->map->mapping) PetscFunctionReturn(PETSC_SUCCESS);
+  if (X->map->mapping != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGhostGetGhostIS(X, &ghostis));
-  if (!ghostis) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ghostis == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(ISGetLocalSize(ghostis, &nghost));
   PetscCall(VecGetLocalSize(X, &n));
   PetscCall(ISGetIndices(ghostis, &ghostidx));
@@ -580,13 +580,13 @@ PetscErrorCode VecCreate_MPI_Private(Vec v, PetscBool alloc, PetscInt nghost, co
 
   s->nghost      = nghost;
   v->petscnative = PETSC_TRUE;
-  if (array) v->offloadmask = PETSC_OFFLOAD_CPU;
+  if (array != NULL) v->offloadmask = PETSC_OFFLOAD_CPU;
 
   PetscCall(PetscLayoutSetUp(v->map));
 
   s->array           = (PetscScalar *)array;
   s->array_allocated = NULL;
-  if (alloc == PETSC_TRUE && !array) {
+  if (alloc == PETSC_TRUE && array == NULL) {
     PetscInt n = v->map->n + nghost;
     PetscCall(PetscCalloc1(n, &s->array));
     s->array_allocated = s->array;
@@ -916,7 +916,7 @@ PetscErrorCode VecMPISetGhost(Vec vv, PetscInt nghost, const PetscInt ghosts[])
     PetscCall(PetscFree(savedType));
   } else {
     PetscCheck(vv->ops->create != VecCreate_MPI, PetscObjectComm((PetscObject)vv), PETSC_ERR_ARG_WRONGSTATE, "Must set local or global size before setting ghosting");
-    PetscCheck(((PetscObject)vv)->type_name, PetscObjectComm((PetscObject)vv), PETSC_ERR_ARG_WRONGSTATE, "Must set type to VECMPI before ghosting");
+    PetscCheck(((PetscObject)vv)->type_name != NULL, PetscObjectComm((PetscObject)vv), PETSC_ERR_ARG_WRONGSTATE, "Must set type to VECMPI before ghosting");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -303,7 +303,7 @@ static PetscErrorCode TestExplicitBackendContext(Vec x, PetscDeviceType type, Pe
   PetscCall(VecRestoreArrayAndMemType(x, &a));
   PetscCall(VecRestoreArrayReadAndMemType(src, &s));
   PetscCall(PetscObjectQueryFunction((PetscObject)x, VecAsyncFnName(Shift), &shift));
-  PetscCheck(shift, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing asynchronous shift implementation");
+  PetscCheck(shift != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing asynchronous shift implementation");
   PetscCall((*shift)(x, 3, other));
   PetscCall(PetscDeviceContextWaitForContext(current, other));
   PetscCall(Check(x, ref, "explicit context"));

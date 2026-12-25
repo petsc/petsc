@@ -103,9 +103,9 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     ms = 0;
     ns = 0;
     ps = 0;
-    if (lx) me = lx[0];
-    if (ly) ne = ly[0];
-    if (lz) pe = lz[0];
+    if (lx != NULL) me = lx[0];
+    if (ly != NULL) ne = ly[0];
+    if (lz != NULL) pe = lz[0];
     /*
        If no indices are to be returned, create an empty is,
        this prevents hanging in while loops
@@ -282,7 +282,7 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
   PetscCall(DMDAGetNumLocalSubDomains(dm, &size));
   PetscCall(PetscMalloc1(size, &da));
 
-  if (nlocal) *nlocal = size;
+  if (nlocal != NULL) *nlocal = size;
 
   dim = info.dim;
 
@@ -436,9 +436,9 @@ PetscErrorCode DMCreateDomainDecompositionScatters_DA(DM dm, PetscInt nsubdms, D
 
   PetscFunctionBegin;
   /* allocate the arrays of scatters */
-  if (iscat) PetscCall(PetscMalloc1(nsubdms, iscat));
-  if (oscat) PetscCall(PetscMalloc1(nsubdms, oscat));
-  if (lscat) PetscCall(PetscMalloc1(nsubdms, lscat));
+  if (iscat != NULL) PetscCall(PetscMalloc1(nsubdms, iscat));
+  if (oscat != NULL) PetscCall(PetscMalloc1(nsubdms, oscat));
+  if (lscat != NULL) PetscCall(PetscMalloc1(nsubdms, lscat));
 
   PetscCall(DMDAGetLocalInfo(dm, &info));
   for (i = 0; i < nsubdms; i++) {
@@ -481,9 +481,9 @@ PetscErrorCode DMCreateDomainDecompositionScatters_DA(DM dm, PetscInt nsubdms, D
     PetscCall(DMGetGlobalVector(subdm, &svec));
     PetscCall(DMGetLocalVector(subdm, &slvec));
 
-    if (iscat) PetscCall(VecScatterCreate(dvec, idis, svec, isis, &(*iscat)[i]));
-    if (oscat) PetscCall(VecScatterCreate(dvec, odis, svec, osis, &(*oscat)[i]));
-    if (lscat) PetscCall(VecScatterCreate(dvec, gdis, slvec, NULL, &(*lscat)[i]));
+    if (iscat != NULL) PetscCall(VecScatterCreate(dvec, idis, svec, isis, &(*iscat)[i]));
+    if (oscat != NULL) PetscCall(VecScatterCreate(dvec, odis, svec, osis, &(*oscat)[i]));
+    if (lscat != NULL) PetscCall(VecScatterCreate(dvec, gdis, slvec, NULL, &(*lscat)[i]));
 
     PetscCall(DMRestoreGlobalVector(dm, &dvec));
     PetscCall(DMRestoreGlobalVector(subdm, &svec));
@@ -509,12 +509,12 @@ static PetscErrorCode DMDASubDomainIS_Private(DM dm, PetscInt n, DM *subdm, IS *
 
   PetscFunctionBegin;
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  if (iis) PetscCall(PetscMalloc1(n, iis));
-  if (ois) PetscCall(PetscMalloc1(n, ois));
+  if (iis != NULL) PetscCall(PetscMalloc1(n, iis));
+  if (ois != NULL) PetscCall(PetscMalloc1(n, ois));
 
   for (i = 0; i < n; i++) {
     PetscCall(DMDAGetLocalInfo(subdm[i], &subinfo));
-    if (iis) {
+    if (iis != NULL) {
       /* create the inner IS */
       lower.i = info.xs;
       lower.j = info.ys;
@@ -525,7 +525,7 @@ static PetscErrorCode DMDASubDomainIS_Private(DM dm, PetscInt n, DM *subdm, IS *
       PetscCall(DMDACreatePatchIS(dm, &lower, &upper, &(*iis)[i], patchis_offproc));
     }
 
-    if (ois) {
+    if (ois != NULL) {
       /* create the outer IS */
       lower.i = subinfo.xs;
       lower.j = subinfo.ys;
@@ -546,15 +546,15 @@ PetscErrorCode DMCreateDomainDecomposition_DA(DM dm, PetscInt *len, char ***name
 
   PetscFunctionBegin;
   PetscCall(DMDASubDomainDA_Private(dm, &n, &sdm));
-  if (names) {
+  if (names != NULL) {
     PetscCall(PetscMalloc1(n, names));
     for (i = 0; i < n; i++) (*names)[i] = NULL;
   }
   PetscCall(DMDASubDomainIS_Private(dm, n, sdm, iis, ois));
-  if (subdm) *subdm = sdm;
+  if (subdm != NULL) *subdm = sdm;
   else {
     for (i = 0; i < n; i++) PetscCall(DMDestroy(&sdm[i]));
   }
-  if (len) *len = n;
+  if (len != NULL) *len = n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
