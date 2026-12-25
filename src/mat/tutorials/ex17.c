@@ -7,7 +7,8 @@ int main(int argc, char **args)
   Mat             A;
   MatPartitioning part;
   IS              is;
-  PetscInt        i, m, N, rstart, rend, nemptyranks, *emptyranks, nbigranks, *bigranks;
+  PetscInt        m, N, rstart, rend, nemptyranks, nbigranks;
+  PetscInt       *emptyranks, *bigranks;
   PetscMPIInt     rank, size;
 
   PetscFunctionBeginUser;
@@ -25,9 +26,9 @@ int main(int argc, char **args)
   PetscOptionsEnd();
 
   m = 1;
-  for (i = 0; i < nemptyranks; i++)
+  for (PetscInt i = 0; i < nemptyranks; i++)
     if (rank == emptyranks[i]) m = 0;
-  for (i = 0; i < nbigranks; i++)
+  for (PetscInt i = 0; i < nbigranks; i++)
     if (rank == bigranks[i]) m = 5;
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
@@ -42,7 +43,7 @@ int main(int argc, char **args)
 
   PetscCall(MatGetSize(A, NULL, &N));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     const PetscInt    cols[] = {(i + N - 1) % N, i, (i + 1) % N};
     const PetscScalar vals[] = {1, 1, 1};
     PetscCall(MatSetValues(A, 1, &i, 3, cols, vals, INSERT_VALUES));

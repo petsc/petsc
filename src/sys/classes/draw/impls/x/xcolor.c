@@ -36,10 +36,8 @@ static unsigned char     gCpalette[PETSC_DRAW_MAXCOLOR][3];
 
 static PetscErrorCode PetscDrawSetUpColormap_Shared(Display *display, int screen, Visual *visual, Colormap colormap)
 {
-  int           i, k, ncolors = PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS;
-  unsigned char R[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
-  unsigned char G[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
-  unsigned char B[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
+  int           ncolors = PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS;
+  unsigned char R[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS], G[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS], B[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
   XColor        colordef, ecolordef;
   PetscBool     fast = PETSC_FALSE;
 
@@ -48,7 +46,7 @@ static PetscErrorCode PetscDrawSetUpColormap_Shared(Display *display, int screen
   else gColormap = DefaultColormap(display, screen);
 
   /* set the basic colors into the color map */
-  for (i = 0; i < PETSC_DRAW_BASIC_COLORS; i++) {
+  for (int i = 0; i < PETSC_DRAW_BASIC_COLORS; i++) {
     XAllocNamedColor(display, gColormap, colornames[i], &colordef, &ecolordef);
     gCmapping[i]    = colordef.pixel;
     gCpalette[i][0] = (unsigned char)(colordef.red >> 8);
@@ -59,7 +57,7 @@ static PetscErrorCode PetscDrawSetUpColormap_Shared(Display *display, int screen
   /* set the contour colors into the colormap */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_fast", &fast, NULL));
   PetscCall(PetscDrawUtilitySetCmap(NULL, ncolors, R, G, B));
-  for (i = 0, k = PETSC_DRAW_BASIC_COLORS; i < ncolors; i++, k++) {
+  for (int i = 0, k = PETSC_DRAW_BASIC_COLORS; i < ncolors; i++, k++) {
     colordef.red   = (unsigned short)(R[i] << 8);
     colordef.green = (unsigned short)(G[i] << 8);
     colordef.blue  = (unsigned short)(B[i] << 8);
@@ -86,10 +84,8 @@ static int       cmap_base = 0;
 
 static PetscErrorCode PetscDrawSetUpColormap_Private(Display *display, int screen, Visual *visual, Colormap colormap)
 {
-  int           found, i, k, ncolors = PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS;
-  unsigned char R[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
-  unsigned char G[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
-  unsigned char B[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
+  int           found, ncolors = PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS;
+  unsigned char R[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS], G[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS], B[PETSC_DRAW_MAXCOLOR - PETSC_DRAW_BASIC_COLORS];
   Colormap      defaultmap = DefaultColormap(display, screen);
   XColor        colordef;
   PetscBool     fast = PETSC_FALSE;
@@ -103,7 +99,7 @@ static PetscErrorCode PetscDrawSetUpColormap_Private(Display *display, int scree
   PetscCall(PetscMemzero(cmap_pixvalues_used, sizeof(cmap_pixvalues_used)));
 
   /* set the basic colors into the color map */
-  for (i = 0; i < PETSC_DRAW_BASIC_COLORS; i++) {
+  for (int i = 0; i < PETSC_DRAW_BASIC_COLORS; i++) {
     XParseColor(display, gColormap, colornames[i], &colordef);
     /* try to allocate the color in the default-map */
     found = XAllocColor(display, defaultmap, &colordef);
@@ -126,7 +122,7 @@ static PetscErrorCode PetscDrawSetUpColormap_Private(Display *display, int scree
   /* set the contour colors into the colormap */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_fast", &fast, NULL));
   PetscCall(PetscDrawUtilitySetCmap(NULL, ncolors, R, G, B));
-  for (i = 0, k = PETSC_DRAW_BASIC_COLORS; i < ncolors; i++, k++) {
+  for (int i = 0, k = PETSC_DRAW_BASIC_COLORS; i < ncolors; i++, k++) {
     colordef.red   = (unsigned short)(R[i] << 8);
     colordef.green = (unsigned short)(G[i] << 8);
     colordef.blue  = (unsigned short)(B[i] << 8);

@@ -45,8 +45,7 @@ PetscErrorCode MatDenseGetLocalMatrix(Mat A, Mat *B)
 
 static PetscErrorCode MatCopy_MPIDense(Mat A, Mat B, MatStructure s)
 {
-  Mat_MPIDense *Amat = (Mat_MPIDense *)A->data;
-  Mat_MPIDense *Bmat = (Mat_MPIDense *)B->data;
+  Mat_MPIDense *Amat = (Mat_MPIDense *)A->data, *Bmat = (Mat_MPIDense *)B->data;
 
   PetscFunctionBegin;
   /* If the two matrices don't have the same copy implementation, they aren't compatible for fast copy. */
@@ -61,7 +60,7 @@ static PetscErrorCode MatCopy_MPIDense(Mat A, Mat B, MatStructure s)
 PetscErrorCode MatShift_MPIDense(Mat A, PetscScalar alpha)
 {
   Mat_MPIDense *mat = (Mat_MPIDense *)A->data;
-  PetscInt      j, lda, rstart = A->rmap->rstart, rend = A->rmap->rend, rend2;
+  PetscInt      lda, rstart = A->rmap->rstart, rend = A->rmap->rend, rend2;
   PetscScalar  *v;
 
   PetscFunctionBegin;
@@ -69,7 +68,7 @@ PetscErrorCode MatShift_MPIDense(Mat A, PetscScalar alpha)
   PetscCall(MatDenseGetLDA(mat->A, &lda));
   rend2 = PetscMin(rend, A->cmap->N);
   if (rend2 > rstart) {
-    for (j = rstart; j < rend2; j++) v[j - rstart + j * lda] += alpha;
+    for (PetscInt j = rstart; j < rend2; j++) v[j - rstart + j * lda] += alpha;
     PetscCall(PetscLogFlops(rend2 - rstart));
   }
   PetscCall(MatDenseRestoreArray(mat->A, &v));
@@ -137,19 +136,19 @@ static PetscErrorCode MatGetDiagonalBlock_MPIDense(Mat A, Mat *a)
 
 static PetscErrorCode MatSetValues_MPIDense(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt n, const PetscInt idxn[], const PetscScalar v[], InsertMode addv)
 {
-  Mat_MPIDense *A = (Mat_MPIDense *)mat->data;
-  PetscInt      i, j, rstart = mat->rmap->rstart, rend = mat->rmap->rend, row;
+  Mat_MPIDense *A      = (Mat_MPIDense *)mat->data;
+  PetscInt      rstart = mat->rmap->rstart, rend = mat->rmap->rend, row;
   PetscBool     roworiented = A->roworiented;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if (idxm[i] < 0) continue;
     PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large");
     if (idxm[i] >= rstart && idxm[i] < rend) {
       row = idxm[i] - rstart;
       if (roworiented == PETSC_TRUE) PetscCall(MatSetValues(A->A, 1, &row, n, idxn, PetscSafePointerPlusOffset(v, i * n), addv));
       else {
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           if (idxn[j] < 0) continue;
           PetscCheck(idxn[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large");
           PetscCall(MatSetValues(A->A, 1, &row, 1, &idxn[j], PetscSafePointerPlusOffset(v, i + j * m), addv));
@@ -166,18 +165,18 @@ static PetscErrorCode MatSetValues_MPIDense(Mat mat, PetscInt m, const PetscInt 
 
 static PetscErrorCode MatGetValues_MPIDense(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt n, const PetscInt idxn[], PetscScalar v[])
 {
-  Mat_MPIDense *mdn = (Mat_MPIDense *)mat->data;
-  PetscInt      i, j, rstart = mat->rmap->rstart, rend = mat->rmap->rend, row;
+  Mat_MPIDense *mdn    = (Mat_MPIDense *)mat->data;
+  PetscInt      rstart = mat->rmap->rstart, rend = mat->rmap->rend, row;
   PetscBool     roworiented = mdn->roworiented;
   PetscScalar  *value;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if (idxm[i] < 0) continue; /* negative row */
     PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large");
     PetscCheck(idxm[i] >= rstart && idxm[i] < rend, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only local values currently supported");
     row = idxm[i] - rstart;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       if (idxn[j] < 0) continue; /* negative column */
       PetscCheck(idxn[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large");
       value = roworiented == PETSC_TRUE ? &v[j + i * n] : &v[i + j * m];
@@ -289,7 +288,7 @@ static PetscErrorCode MatDenseReplaceArray_MPIDense(Mat A, const PetscScalar *ar
 static PetscErrorCode MatCreateSubMatrix_MPIDense(Mat A, IS isrow, IS iscol, MatReuse scall, Mat *B)
 {
   Mat_MPIDense      *mat = (Mat_MPIDense *)A->data;
-  PetscInt           lda, i, j, rstart, rend, nrows, ncols, Ncols, nlrows, nlcols;
+  PetscInt           lda, rstart, rend, nrows, ncols, Ncols, nlrows, nlcols;
   const PetscInt    *irow, *icol;
   const PetscScalar *v;
   PetscScalar       *bv;
@@ -332,9 +331,9 @@ static PetscErrorCode MatCreateSubMatrix_MPIDense(Mat A, IS isrow, IS iscol, Mat
   PetscCall(MatDenseGetArray(newmat, &bv));
   PetscCall(MatDenseGetArrayRead(mat->A, &v));
   PetscCall(MatDenseGetLDA(mat->A, &lda));
-  for (i = 0; i < Ncols; i++) {
+  for (PetscInt i = 0; i < Ncols; i++) {
     const PetscScalar *av = v + lda * icol[i];
-    for (j = 0; j < nrows; j++) *bv++ = av[irow[j] - rstart];
+    for (PetscInt j = 0; j < nrows; j++) *bv++ = av[irow[j] - rstart];
   }
   PetscCall(MatDenseRestoreArrayRead(mat->A, &v));
   PetscCall(MatDenseRestoreArray(newmat, &bv));
@@ -391,7 +390,7 @@ static PetscErrorCode MatAssemblyBegin_MPIDense(Mat mat, MatAssemblyType mode)
 static PetscErrorCode MatAssemblyEnd_MPIDense(Mat mat, MatAssemblyType mode)
 {
   Mat_MPIDense *mdn = (Mat_MPIDense *)mat->data;
-  PetscInt      i, *row, *col, flg, j, rstart, ncols;
+  PetscInt     *row, *col, flg, j, rstart, ncols;
   PetscMPIInt   n;
   PetscScalar  *val;
 
@@ -402,7 +401,7 @@ static PetscErrorCode MatAssemblyEnd_MPIDense(Mat mat, MatAssemblyType mode)
       PetscCall(MatStashScatterGetMesg_Private(&mat->stash, &n, &row, &col, &val, &flg));
       if (!flg) break;
 
-      for (i = 0; i < n;) {
+      for (PetscInt i = 0; i < n;) {
         /* Now identify the consecutive vals belonging to the same row */
         for (j = i, rstart = row[j]; j < n; j++) {
           if (row[j] != rstart) break;
@@ -443,7 +442,7 @@ static PetscErrorCode MatSetInf_MPIDense(Mat A)
 static PetscErrorCode MatZeroRows_MPIDense(Mat A, PetscInt n, const PetscInt rows[], PetscScalar diag, Vec x, Vec b)
 {
   Mat_MPIDense *l = (Mat_MPIDense *)A->data;
-  PetscInt      i, len, *lrows;
+  PetscInt      len, *lrows;
 
   PetscFunctionBegin;
   /* get locally owned rows */
@@ -455,7 +454,7 @@ static PetscErrorCode MatZeroRows_MPIDense(Mat A, PetscInt n, const PetscInt row
 
     PetscCall(VecGetArrayRead(x, &xx));
     PetscCall(VecGetArrayWrite(b, &bb));
-    for (i = 0; i < len; ++i) bb[lrows[i]] = diag * xx[lrows[i]];
+    for (PetscInt i = 0; i < len; ++i) bb[lrows[i]] = diag * xx[lrows[i]];
     PetscCall(VecRestoreArrayRead(x, &xx));
     PetscCall(VecRestoreArrayWrite(b, &bb));
   }
@@ -568,8 +567,7 @@ static PetscErrorCode MatMultHermitianTransposeColumnRange_MPIDense(Mat A, Vec x
   const PetscScalar *ax;
   PetscScalar       *ay;
   PetscMemType       axmtype, aymtype;
-  PetscInt           r_start, r_end;
-  PetscInt           c_start_local, c_end_local;
+  PetscInt           r_start, r_end, c_start_local, c_end_local;
 
   PetscFunctionBegin;
   if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
@@ -852,7 +850,7 @@ static PetscErrorCode MatView_MPIDense_ASCIIorDraworSocket(Mat mat, PetscViewer 
   {
     /* assemble the entire matrix onto first processor. */
     Mat          A;
-    PetscInt     M = mat->rmap->N, N = mat->cmap->N, m, row, i, nz;
+    PetscInt     M = mat->rmap->N, N = mat->cmap->N, m, row, nz;
     PetscInt    *cols;
     PetscScalar *vals;
 
@@ -869,7 +867,7 @@ static PetscErrorCode MatView_MPIDense_ASCIIorDraworSocket(Mat mat, PetscViewer 
 
     row = mat->rmap->rstart;
     m   = mdn->A->rmap->n;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow_MPIDense(mat, row, &nz, &cols, &vals));
       PetscCall(MatSetValues_MPIDense(A, 1, &row, nz, cols, vals, INSERT_VALUES));
       PetscCall(MatRestoreRow_MPIDense(mat, row, &nz, &cols, &vals));
@@ -1015,7 +1013,7 @@ static PetscErrorCode MatDiagonalScale_MPIDense(Mat A, Vec ll, Vec rr)
 static PetscErrorCode MatNorm_MPIDense(Mat A, NormType type, PetscReal *nrm)
 {
   Mat_MPIDense      *mdn = (Mat_MPIDense *)A->data;
-  PetscInt           i, j, lda;
+  PetscInt           lda;
   PetscMPIInt        size;
   const PetscScalar *av;
 
@@ -1035,12 +1033,12 @@ static PetscErrorCode MatNorm_MPIDense(Mat A, NormType type, PetscReal *nrm)
       *nrm = 0.0;
       PetscCall(MatDenseGetArrayRead(mdn->A, &av));
       PetscCall(MatDenseGetLDA(mdn->A, &lda));
-      for (j = 0; j < mdn->A->cmap->n; j++) {
-        for (i = 0; i < mdn->A->rmap->n; i++) tmp[j] += PetscAbsScalar(av[i + j * lda]);
+      for (PetscInt j = 0; j < mdn->A->cmap->n; j++) {
+        for (PetscInt i = 0; i < mdn->A->rmap->n; i++) tmp[j] += PetscAbsScalar(av[i + j * lda]);
       }
       PetscCall(MatDenseRestoreArrayRead(mdn->A, &av));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, tmp, A->cmap->N, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)A)));
-      for (j = 0; j < A->cmap->N; j++) {
+      for (PetscInt j = 0; j < A->cmap->N; j++) {
         if (tmp[j] > *nrm) *nrm = tmp[j];
       }
       PetscCall(PetscFree(tmp));
@@ -1059,8 +1057,8 @@ static PetscErrorCode MatTranspose_MPIDense(Mat A, MatReuse reuse, Mat *matout)
 {
   Mat_MPIDense *a = (Mat_MPIDense *)A->data;
   Mat           B;
-  PetscInt      M = A->rmap->N, N = A->cmap->N, m, n, *rwork, rstart = A->rmap->rstart;
-  PetscInt      j, i, lda;
+  PetscInt      M = A->rmap->N, N = A->cmap->N, m, n, rstart = A->rmap->rstart, lda;
+  PetscInt     *rwork;
   PetscScalar  *v;
 
   PetscFunctionBegin;
@@ -1077,8 +1075,8 @@ static PetscErrorCode MatTranspose_MPIDense(Mat A, MatReuse reuse, Mat *matout)
   PetscCall(MatDenseGetArrayRead(a->A, (const PetscScalar **)&v));
   PetscCall(MatDenseGetLDA(a->A, &lda));
   PetscCall(PetscMalloc1(m, &rwork));
-  for (i = 0; i < m; i++) rwork[i] = rstart + i;
-  for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) rwork[i] = rstart + i;
+  for (PetscInt j = 0; j < n; j++) {
     PetscCall(MatSetValues(B, 1, &j, m, rwork, v, INSERT_VALUES));
     v = PetscSafePointerPlusOffset(v, lda);
   }
@@ -1154,7 +1152,7 @@ PETSC_INTERN PetscErrorCode MatGetColumnReductions_SeqDense(Mat, PetscInt, Petsc
 
 static PetscErrorCode MatGetColumnReductions_MPIDense(Mat A, PetscInt type, PetscReal *reductions)
 {
-  PetscInt      i, m, n;
+  PetscInt      m, n;
   Mat_MPIDense *a = (Mat_MPIDense *)A->data;
 
   PetscFunctionBegin;
@@ -1163,13 +1161,13 @@ static PetscErrorCode MatGetColumnReductions_MPIDense(Mat A, PetscInt type, Pets
   else if (type == REDUCTION_MEAN_IMAGINARYPART) PetscCall(MatGetColumnReductions_SeqDense(a->A, (PetscInt)REDUCTION_SUM_IMAGINARYPART, reductions));
   else PetscCall(MatGetColumnReductions_SeqDense(a->A, type, reductions));
   if (type == NORM_2)
-    for (i = 0; i < n; i++) reductions[i] *= reductions[i];
+    for (PetscInt i = 0; i < n; i++) reductions[i] *= reductions[i];
   if (type == NORM_INFINITY) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, reductions, n, MPIU_REAL, MPIU_MAX, A->hdr.comm));
   else PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, reductions, n, MPIU_REAL, MPIU_SUM, A->hdr.comm));
   if (type == NORM_2)
-    for (i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
+    for (PetscInt i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
   else if (type == REDUCTION_MEAN_REALPART || type == REDUCTION_MEAN_IMAGINARYPART)
-    for (i = 0; i < n; i++) reductions[i] /= m;
+    for (PetscInt i = 0; i < n; i++) reductions[i] /= m;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1414,7 +1412,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIDense_Elemental(Mat A, MatType newtype
   Mat_MPIDense *a = (Mat_MPIDense *)A->data;
   Mat           mat_elemental;
   PetscScalar  *v;
-  PetscInt      m = A->rmap->n, N = A->cmap->N, rstart = A->rmap->rstart, i, *rows, *cols, lda;
+  PetscInt      m = A->rmap->n, N = A->cmap->N, rstart = A->rmap->rstart, *rows, *cols, lda;
 
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) {
@@ -1429,15 +1427,15 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIDense_Elemental(Mat A, MatType newtype
   }
 
   PetscCall(PetscMalloc2(m, &rows, N, &cols));
-  for (i = 0; i < N; i++) cols[i] = i;
-  for (i = 0; i < m; i++) rows[i] = rstart + i;
+  for (PetscInt i = 0; i < N; i++) cols[i] = i;
+  for (PetscInt i = 0; i < m; i++) rows[i] = rstart + i;
 
   /* PETSc-Elemental interface uses axpy for setting off-processor entries, only ADD_VALUES is allowed */
   PetscCall(MatDenseGetArray(A, &v));
   PetscCall(MatDenseGetLDA(a->A, &lda));
   if (lda == m) PetscCall(MatSetValues(mat_elemental, m, rows, N, cols, v, ADD_VALUES));
   else
-    for (i = 0; i < N; i++) PetscCall(MatSetValues(mat_elemental, m, rows, 1, &i, v + lda * i, ADD_VALUES));
+    for (PetscInt i = 0; i < N; i++) PetscCall(MatSetValues(mat_elemental, m, rows, 1, &i, v + lda * i, ADD_VALUES));
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatDenseRestoreArray(A, &v));
@@ -1610,8 +1608,7 @@ static PetscErrorCode MatDenseSetUpSubLayout_Private(MPI_Comm comm, PetscLayout 
 
 static PetscErrorCode MatDenseGetSubMatrix_MPIDense(Mat A, PetscInt rbegin, PetscInt rend, PetscInt cbegin, PetscInt cend, Mat *v)
 {
-  Mat_MPIDense *a = (Mat_MPIDense *)A->data;
-  Mat_MPIDense *c;
+  Mat_MPIDense *a = (Mat_MPIDense *)A->data, *c;
   MPI_Comm      comm;
   PetscInt      prbegin, prend;
 
@@ -1668,8 +1665,7 @@ static PetscErrorCode MatDenseGetSubMatrix_MPIDense(Mat A, PetscInt rbegin, Pets
 
 static PetscErrorCode MatDenseRestoreSubMatrix_MPIDense(Mat A, Mat *v)
 {
-  Mat_MPIDense *a = (Mat_MPIDense *)A->data;
-  Mat_MPIDense *c;
+  Mat_MPIDense *a = (Mat_MPIDense *)A->data, *c;
 
   PetscFunctionBegin;
   PetscCheck(a->matinuse, PetscObjectComm((PetscObject)A), PETSC_ERR_ORDER, "Need to call MatDenseGetSubMatrix() first");
@@ -2059,7 +2055,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
   PetscMPIInt                      size;
   PetscScalar                     *carray, *sendbuf;
   const PetscScalar               *atbarray;
-  PetscInt                         i, cN = C->cmap->N, proc, k, j, lda;
+  PetscInt                         cN = C->cmap->N, lda;
   const PetscInt                  *ranges;
 
   PetscFunctionBegin;
@@ -2086,10 +2082,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
   if (ranges[1] == C->rmap->N) {
     /* all of the values are being reduced to rank 0: optimize this case to use MPI_Reduce and GPU aware MPI if available */
     PetscInt           atb_lda, c_lda;
-    Mat                atb_local = atb->atb;
-    Mat                atb_alloc = NULL;
-    Mat                c_local   = c->A;
-    Mat                c_alloc   = NULL;
+    Mat                atb_local = atb->atb, atb_alloc = NULL, c_local = c->A, c_alloc = NULL;
     PetscMemType       atb_memtype, c_memtype = PETSC_MEMTYPE_HOST;
     const PetscScalar *atb_array = NULL;
     MPI_Datatype       vector_type;
@@ -2149,9 +2142,9 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
   /* arrange atbarray into sendbuf */
   PetscCall(MatDenseGetArrayRead(atb->atb, &atbarray));
   PetscCall(MatDenseGetLDA(atb->atb, &lda));
-  for (proc = 0, k = 0; proc < size; proc++) {
-    for (j = 0; j < cN; j++) {
-      for (i = ranges[proc]; i < ranges[proc + 1]; i++) sendbuf[k++] = atbarray[i + j * lda];
+  for (PetscInt proc = 0, k = 0; proc < size; proc++) {
+    for (PetscInt j = 0; j < cN; j++) {
+      for (PetscInt i = ranges[proc]; i < ranges[proc + 1]; i++) sendbuf[k++] = atbarray[i + j * lda];
     }
   }
   PetscCall(MatDenseRestoreArrayRead(atb->atb, &atbarray));
@@ -2165,7 +2158,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
     /* the local product is no longer needed after packing sendbuf; reuse its storage for the contiguous reduction */
     PetscCall(MatDenseGetArrayWrite(atb->atb, &recvbuf));
     PetscCallMPI(MPI_Reduce_scatter(sendbuf, recvbuf, atb->recvcounts, MPIU_SCALAR, MPIU_SUM, comm));
-    for (j = 0; j < cN; j++) PetscCall(PetscArraycpy(carray + (size_t)j * lda, recvbuf + (size_t)j * C->rmap->n, C->rmap->n));
+    for (PetscInt j = 0; j < cN; j++) PetscCall(PetscArraycpy(carray + (size_t)j * lda, recvbuf + (size_t)j * C->rmap->n, C->rmap->n));
     PetscCall(MatDenseRestoreArrayWrite(atb->atb, &recvbuf));
   } else PetscCallMPI(MPI_Reduce_scatter(sendbuf, carray, atb->recvcounts, MPIU_SCALAR, MPIU_SUM, comm));
   PetscCall(MatDenseRestoreArrayWrite(c->A, &carray));
@@ -2206,10 +2199,8 @@ static PetscErrorCode MatTransposeMatMultSymbolic_MPIDense_MPIDense(Mat A, Mat B
 static PetscErrorCode MatMatTransposeMultSymbolic_MPIDense_MPIDense(Mat A, Mat B, PetscReal fill, Mat C)
 {
   MPI_Comm                         comm;
-  PetscMPIInt                      i, size;
-  PetscInt                         maxRows, bufsiz;
-  PetscMPIInt                      tag;
-  PetscInt                         alg;
+  PetscMPIInt                      i, size, tag;
+  PetscInt                         maxRows, bufsiz, alg;
   MatProductCtx_MatTransMultDense *abt;
   Mat_Product                     *product = C->product;
   PetscMemType                     amtype, bmtype, cmtype;
@@ -2273,7 +2264,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Cyclic(Mat A,
   MPI_Comm                         comm;
   PetscMPIInt                      rank, size, sendto, recvfrom, recvisfrom;
   PetscScalar                     *sendbuf, *recvbuf = NULL, *cv;
-  PetscInt                         i, cK             = A->cmap->N, sendsiz, recvsiz, k, j, bn;
+  PetscInt                         i, cK             = A->cmap->N, sendsiz, recvsiz, k, bn;
   PetscScalar                      _DOne = 1.0, _DZero = 0.0;
   const PetscScalar               *av, *bv;
   PetscBLASInt                     cm, cn, ck, alda, blda = 0, clda;
@@ -2302,7 +2293,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Cyclic(Mat A,
   else {
     sendbuf = abt->buf[0];
     for (k = 0, i = 0; i < cK; i++) {
-      for (j = 0; j < bn; j++, k++) sendbuf[k] = bv[i * blda + j];
+      for (PetscInt j = 0; j < bn; j++, k++) sendbuf[k] = bv[i * blda + j];
     }
   }
   if (size > 1) {
@@ -2352,7 +2343,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Allgatherv(Ma
   PetscMPIInt                      size, ibn;
   PetscScalar                     *cv, *sendbuf, *recvbuf;
   const PetscScalar               *av, *bv;
-  PetscInt                         blda, i, cK = A->cmap->N, k, j, bn;
+  PetscInt                         blda, i, cK = A->cmap->N, bn;
   PetscScalar                      _DOne = 1.0, _DZero = 0.0;
   PetscBLASInt                     cm, cn, ck, alda, clda;
 
@@ -2380,7 +2371,7 @@ static PetscErrorCode MatMatTransposeMultNumeric_MPIDense_MPIDense_Allgatherv(Ma
   bn      = B->rmap->n;
   sendbuf = abt->buf[0];
   recvbuf = abt->buf[1];
-  for (k = 0, j = 0; j < bn; j++) {
+  for (PetscInt k = 0, j = 0; j < bn; j++) {
     for (i = 0; i < cK; i++, k++) sendbuf[k] = bv[i * blda + j];
   }
   PetscCall(MatDenseRestoreArrayRead(b->A, &bv));
@@ -2429,8 +2420,7 @@ static PetscErrorCode MatProductCtxDestroy_MatMatMult_MPIDense_MPIDense(PetscCtx
 static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
 {
   MatProductCtx_MatMultDense *ab;
-  Mat_MPIDense               *mdn = (Mat_MPIDense *)A->data;
-  Mat_MPIDense               *b   = (Mat_MPIDense *)B->data;
+  Mat_MPIDense               *mdn = (Mat_MPIDense *)A->data, *b = (Mat_MPIDense *)B->data;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
@@ -2459,10 +2449,7 @@ static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
     if (ranges[1] == ranges[size]) {
       // optimize for the case where the B matrix is broadcast from rank 0
       PetscInt           b_lda, be_lda;
-      Mat                b_local   = b->A;
-      Mat                b_alloc   = NULL;
-      Mat                be_local  = ab->Be;
-      Mat                be_alloc  = NULL;
+      Mat                b_local = b->A, b_alloc = NULL, be_local = ab->Be, be_alloc = NULL;
       PetscMemType       b_memtype = PETSC_MEMTYPE_HOST, be_memtype;
       const PetscScalar *b_array   = NULL;
       MPI_Datatype       vector_type;

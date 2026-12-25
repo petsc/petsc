@@ -53,7 +53,6 @@ int main(int argc, char **argv)
   Vec       w;    /* weights */
   Mat       J;    /* Jacobian matrix */
   Tao       tao;  /* Tao solver context */
-  PetscInt  i;    /* iteration information */
   PetscReal hist[100], resid[100];
   PetscInt  lits[100];
   PetscInt  w_row[NOBSERVATIONS]; /* explicit weights */
@@ -74,7 +73,7 @@ int main(int argc, char **argv)
 
   /* no correlation, but set in different ways */
   PetscCall(VecSet(w, 1.0));
-  for (i = 0; i < NOBSERVATIONS; i++) {
+  for (PetscInt i = 0; i < NOBSERVATIONS; i++) {
     w_row[i]  = i;
     w_col[i]  = i;
     w_vals[i] = 1.0;
@@ -83,9 +82,9 @@ int main(int argc, char **argv)
   /* Create the Jacobian matrix. */
   PetscCall(MatCreateSeqDense(MPI_COMM_SELF, NOBSERVATIONS, NPARAMETERS, NULL, &J));
 
-  for (i = 0; i < NOBSERVATIONS; i++) user.idm[i] = i;
+  for (PetscInt i = 0; i < NOBSERVATIONS; i++) user.idm[i] = i;
 
-  for (i = 0; i < NPARAMETERS; i++) user.idn[i] = i;
+  for (PetscInt i = 0; i < NPARAMETERS; i++) user.idn[i] = i;
 
   /* Create TAO solver and set desired solution method */
   PetscCall(TaoCreate(PETSC_COMM_SELF, &tao));

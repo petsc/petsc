@@ -130,8 +130,6 @@ PetscErrorCode DMSwarmDataExCreate(MPI_Comm comm, const PetscInt count, DMSwarmD
 */
 PetscErrorCode DMSwarmDataExView(DMSwarmDataEx d)
 {
-  PetscMPIInt p;
-
   PetscFunctionBegin;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "DMSwarmDataEx: instance=%" PetscInt_FMT "\n", d->instance));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  topology status:        %s \n", status_names[d->topology_status]));
@@ -142,15 +140,16 @@ PetscErrorCode DMSwarmDataExView(DMSwarmDataEx d)
   if (d->topology_status == DEOBJECT_FINALIZED) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Topology:\n"));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d] neighbours: %d \n", d->rank, d->n_neighbour_procs));
-    for (p = 0; p < d->n_neighbour_procs; p++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d]   neighbour[%d] = %d \n", d->rank, p, d->neighbour_procs[p]));
+    for (PetscMPIInt p = 0; p < d->n_neighbour_procs; p++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d]   neighbour[%d] = %d \n", d->rank, p, d->neighbour_procs[p]));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, stdout));
   }
 
   if (d->message_lengths_status == DEOBJECT_FINALIZED) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Message lengths:\n"));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d] atomic size: %ld \n", d->rank, (long int)d->unit_message_size));
-    for (p = 0; p < d->n_neighbour_procs; p++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d] >>>>> ( %" PetscInt_FMT " units :: tag = %d) >>>>> [%d] \n", d->rank, d->messages_to_be_sent[p], d->send_tags[p], d->neighbour_procs[p]));
-    for (p = 0; p < d->n_neighbour_procs; p++) {
+    for (PetscMPIInt p = 0; p < d->n_neighbour_procs; p++)
+      PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d] >>>>> ( %" PetscInt_FMT " units :: tag = %d) >>>>> [%d] \n", d->rank, d->messages_to_be_sent[p], d->send_tags[p], d->neighbour_procs[p]));
+    for (PetscMPIInt p = 0; p < d->n_neighbour_procs; p++) {
       PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "    [%d] <<<<< ( %" PetscInt_FMT " units :: tag = %d) <<<<< [%d] \n", d->rank, d->messages_to_be_recvieved[p], d->recv_tags[p], d->neighbour_procs[p]));
     }
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, stdout));
@@ -196,8 +195,7 @@ PetscErrorCode DMSwarmDataExTopologyInitialize(DMSwarmDataEx d)
 
 PetscErrorCode DMSwarmDataExTopologyAddNeighbour(DMSwarmDataEx d, const PetscMPIInt proc_id)
 {
-  PetscMPIInt n, found;
-  PetscMPIInt size;
+  PetscMPIInt found, size;
 
   PetscFunctionBegin;
   PetscCheck(d->topology_status != DEOBJECT_FINALIZED, d->comm, PETSC_ERR_ARG_WRONGSTATE, "Topology has been finalized. To modify or update call DMSwarmDataExTopologyInitialize() first");
@@ -211,7 +209,7 @@ PetscErrorCode DMSwarmDataExTopologyAddNeighbour(DMSwarmDataEx d, const PetscMPI
   if (d->n_neighbour_procs == 0) PetscCall(PetscMalloc1(1, &d->neighbour_procs));
   /* check for proc_id */
   found = 0;
-  for (n = 0; n < d->n_neighbour_procs; n++) {
+  for (PetscMPIInt n = 0; n < d->n_neighbour_procs; n++) {
     if (d->neighbour_procs[n] == proc_id) found = 1;
   }
   if (found == 0) { /* add it to list */
@@ -272,19 +270,18 @@ Makes the communication map symmetric
 static PetscErrorCode DMSwarmDataExCompleteCommunicationMap_Private(MPI_Comm comm, PetscMPIInt n, const PetscMPIInt proc_neighbours[], PetscMPIInt *n_new, PetscMPIInt **proc_neighbours_new)
 {
   Mat                A;
-  PetscInt           i, j, nc;
-  PetscInt           n_, *proc_neighbours_;
-  PetscInt           rank_;
-  PetscMPIInt        size, rank;
+  PetscInt           nc, n_, rank_;
+  PetscInt          *proc_neighbours_;
+  PetscMPIInt        size, rank, _n_new;
   PetscScalar       *vals;
   const PetscInt    *cols;
   const PetscScalar *red_vals;
-  PetscMPIInt        _n_new, *_proc_neighbours_new;
+  PetscMPIInt       *_proc_neighbours_new;
 
   PetscFunctionBegin;
   n_ = n;
   PetscCall(PetscMalloc1(n_, &proc_neighbours_));
-  for (i = 0; i < n_; ++i) proc_neighbours_[i] = proc_neighbours[i];
+  for (PetscInt i = 0; i < n_; ++i) proc_neighbours_[i] = proc_neighbours[i];
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   rank_ = rank;
@@ -297,13 +294,13 @@ static PetscErrorCode DMSwarmDataExCompleteCommunicationMap_Private(MPI_Comm com
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
   /* Build original map */
   PetscCall(PetscMalloc1(n_, &vals));
-  for (i = 0; i < n_; ++i) vals[i] = 1.0;
+  for (PetscInt i = 0; i < n_; ++i) vals[i] = 1.0;
   PetscCall(MatSetValues(A, 1, &rank_, n_, proc_neighbours_, vals, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FLUSH_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FLUSH_ASSEMBLY));
   /* Now force all other connections if they are not already there */
   /* It's more efficient to do them all at once */
-  for (i = 0; i < n_; ++i) vals[i] = 2.0;
+  for (PetscInt i = 0; i < n_; ++i) vals[i] = 2.0;
   PetscCall(MatSetValues(A, n_, proc_neighbours_, 1, &rank_, vals, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -316,7 +313,7 @@ static PetscErrorCode DMSwarmDataExCompleteCommunicationMap_Private(MPI_Comm com
     PetscCall(MatGetRow(A, rank_, &nc, &cols, &red_vals));
     PetscCall(PetscMPIIntCast(nc, &_n_new));
     PetscCall(PetscMalloc1(_n_new, &_proc_neighbours_new));
-    for (j = 0; j < nc; ++j) PetscCall(PetscMPIIntCast(cols[j], &_proc_neighbours_new[j]));
+    for (PetscInt j = 0; j < nc; ++j) PetscCall(PetscMPIIntCast(cols[j], &_proc_neighbours_new[j]));
     PetscCall(MatRestoreRow(A, rank_, &nc, &cols, &red_vals));
     *n_new               = _n_new;
     *proc_neighbours_new = _proc_neighbours_new;
@@ -330,7 +327,7 @@ static PetscErrorCode DMSwarmDataExCompleteCommunicationMap_Private(MPI_Comm com
 
 PetscErrorCode DMSwarmDataExTopologyFinalize(DMSwarmDataEx d)
 {
-  PetscMPIInt symm_nn = 0, *symm_procs = NULL, r0, n, st, rt, size, *maxtag, iflg;
+  PetscMPIInt symm_nn = 0, *symm_procs = NULL, r0, st, rt, size, *maxtag, iflg;
 
   PetscFunctionBegin;
   PetscCheck(d->topology_status == DEOBJECT_INITIALIZED, d->comm, PETSC_ERR_ARG_WRONGSTATE, "Topology must be initialised. Call DMSwarmDataExTopologyInitialize() first");
@@ -356,7 +353,7 @@ PetscErrorCode DMSwarmDataExTopologyFinalize(DMSwarmDataEx d)
   PetscCallMPI(MPI_Comm_get_attr(MPI_COMM_WORLD, MPI_TAG_UB, &maxtag, &iflg));
   PetscCheck(iflg, d->comm, PETSC_ERR_LIB, "MPI error: MPI_Comm_get_attr() is not returning a MPI_TAG_UB");
   r0 = d->rank;
-  for (n = 0; n < d->n_neighbour_procs; ++n) {
+  for (PetscMPIInt n = 0; n < d->n_neighbour_procs; ++n) {
     PetscMPIInt r1 = d->neighbour_procs[n];
 
     _get_tags(d->instance, size, r0, r1, *maxtag, &st, &rt);
@@ -371,12 +368,12 @@ PetscErrorCode DMSwarmDataExTopologyFinalize(DMSwarmDataEx d)
 /* === Phase B === */
 static PetscErrorCode _DMSwarmDataExConvertProcIdToLocalIndex(DMSwarmDataEx de, PetscMPIInt proc_id, PetscMPIInt *local)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
 
   PetscFunctionBegin;
   np     = de->n_neighbour_procs;
   *local = -1;
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     if (proc_id == de->neighbour_procs[i]) {
       *local = i;
       break;
@@ -387,13 +384,11 @@ static PetscErrorCode _DMSwarmDataExConvertProcIdToLocalIndex(DMSwarmDataEx de, 
 
 PetscErrorCode DMSwarmDataExInitializeSendCount(DMSwarmDataEx de)
 {
-  PetscMPIInt i;
-
   PetscFunctionBegin;
   PetscCheck(de->topology_status == DEOBJECT_FINALIZED, de->comm, PETSC_ERR_ORDER, "Topology not finalized");
   PetscCall(PetscLogEventBegin(DMSWARM_DataExchangerSendCount, 0, 0, 0, 0));
   de->message_lengths_status = DEOBJECT_INITIALIZED;
-  for (i = 0; i < de->n_neighbour_procs; ++i) de->messages_to_be_sent[i] = 0;
+  for (PetscMPIInt i = 0; i < de->n_neighbour_procs; ++i) de->messages_to_be_sent[i] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -435,11 +430,11 @@ PetscErrorCode DMSwarmDataExFinalizeSendCount(DMSwarmDataEx de)
 */
 static PetscErrorCode _DMSwarmDataExInitializeTmpStorage(DMSwarmDataEx de)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
 
   PetscFunctionBegin;
   np = de->n_neighbour_procs;
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     /*  de->messages_to_be_sent[i] = -1; */
     de->messages_to_be_recvieved[i] = -1;
   }
@@ -456,7 +451,7 @@ static PetscErrorCode _DMSwarmDataExInitializeTmpStorage(DMSwarmDataEx de)
 */
 PetscErrorCode DMSwarmDataExPackInitialize(DMSwarmDataEx de, size_t unit_message_size)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
   PetscInt    total;
 
   PetscFunctionBegin;
@@ -468,7 +463,7 @@ PetscErrorCode DMSwarmDataExPackInitialize(DMSwarmDataEx de, size_t unit_message
   np                    = de->n_neighbour_procs;
   de->unit_message_size = unit_message_size;
   total                 = 0;
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     if (de->messages_to_be_sent[i] == -1) {
       PetscMPIInt proc_neighour = de->neighbour_procs[i];
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ORDER, "Messages_to_be_sent[neighbour_proc=%d] is un-initialised. Call DMSwarmDataExSetSendCount() first", proc_neighour);
@@ -483,13 +478,13 @@ PetscErrorCode DMSwarmDataExPackInitialize(DMSwarmDataEx de, size_t unit_message
   de->send_message_length = total;
   de->message_offsets[0]  = 0;
   total                   = de->messages_to_be_sent[0];
-  for (i = 1; i < np; ++i) {
+  for (PetscMPIInt i = 1; i < np; ++i) {
     de->message_offsets[i] = total;
     total                  = total + de->messages_to_be_sent[i];
   }
   /* init the packer counters */
   de->total_pack_cnt = 0;
-  for (i = 0; i < np; ++i) de->pack_cnt[i] = 0;
+  for (PetscMPIInt i = 0; i < np; ++i) de->pack_cnt[i] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -525,24 +520,24 @@ PetscErrorCode DMSwarmDataExPackData(DMSwarmDataEx de, PetscMPIInt proc_id, Pets
 */
 PetscErrorCode DMSwarmDataExPackFinalize(DMSwarmDataEx de)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
   PetscInt    total;
 
   PetscFunctionBegin;
   PetscCheck(de->packer_status == DEOBJECT_INITIALIZED, de->comm, PETSC_ERR_ORDER, "Packer has not been initialized. Must call DMSwarmDataExPackInitialize() first.");
   np = de->n_neighbour_procs;
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     PetscCheck(de->pack_cnt[i] == de->messages_to_be_sent[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not all messages for neighbour[%d] have been packed. Expected %" PetscInt_FMT " : Inserted %" PetscInt_FMT, de->neighbour_procs[i], de->messages_to_be_sent[i], de->pack_cnt[i]);
   }
   /* init */
-  for (i = 0; i < np; ++i) de->messages_to_be_recvieved[i] = -1;
+  for (PetscMPIInt i = 0; i < np; ++i) de->messages_to_be_recvieved[i] = -1;
   /* figure out the recv counts here */
-  for (i = 0; i < np; ++i) PetscCallMPI(MPIU_Isend(&de->messages_to_be_sent[i], 1, MPIU_INT, de->neighbour_procs[i], de->send_tags[i], de->comm, &de->_requests[i]));
-  for (i = 0; i < np; ++i) PetscCallMPI(MPIU_Irecv(&de->messages_to_be_recvieved[i], 1, MPIU_INT, de->neighbour_procs[i], de->recv_tags[i], de->comm, &de->_requests[np + i]));
+  for (PetscMPIInt i = 0; i < np; ++i) PetscCallMPI(MPIU_Isend(&de->messages_to_be_sent[i], 1, MPIU_INT, de->neighbour_procs[i], de->send_tags[i], de->comm, &de->_requests[i]));
+  for (PetscMPIInt i = 0; i < np; ++i) PetscCallMPI(MPIU_Irecv(&de->messages_to_be_recvieved[i], 1, MPIU_INT, de->neighbour_procs[i], de->recv_tags[i], de->comm, &de->_requests[np + i]));
   PetscCallMPI(MPI_Waitall(2 * np, de->_requests, de->_stats));
   /* create space for the data to be recvieved */
   total = 0;
-  for (i = 0; i < np; ++i) total = total + de->messages_to_be_recvieved[i];
+  for (PetscMPIInt i = 0; i < np; ++i) total = total + de->messages_to_be_recvieved[i];
   PetscCall(PetscMalloc(de->unit_message_size * (total + 1), &de->recv_message));
   /* initialize memory */
   PetscCall(PetscMemzero(de->recv_message, de->unit_message_size * (total + 1)));
@@ -557,7 +552,7 @@ PetscErrorCode DMSwarmDataExPackFinalize(DMSwarmDataEx de)
 /* do the actual message passing */
 PetscErrorCode DMSwarmDataExBegin(DMSwarmDataEx de)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
   void       *dest;
 
   PetscFunctionBegin;
@@ -569,7 +564,7 @@ PetscErrorCode DMSwarmDataExBegin(DMSwarmDataEx de)
   PetscCall(PetscLogEventBegin(DMSWARM_DataExchangerBegin, 0, 0, 0, 0));
   np = de->n_neighbour_procs;
   /* == NON BLOCKING == */
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     dest = ((char *)de->send_message) + de->unit_message_size * de->message_offsets[i];
     PetscCallMPI(MPIU_Isend(dest, de->messages_to_be_sent[i] * de->unit_message_size, MPI_CHAR, de->neighbour_procs[i], de->send_tags[i], de->comm, &de->_requests[i]));
   }
@@ -580,7 +575,7 @@ PetscErrorCode DMSwarmDataExBegin(DMSwarmDataEx de)
 /* do the actual message passing now */
 PetscErrorCode DMSwarmDataExEnd(DMSwarmDataEx de)
 {
-  PetscMPIInt i, np;
+  PetscMPIInt np;
   PetscInt    total;
   PetscInt   *message_recv_offsets;
   void       *dest;
@@ -593,12 +588,12 @@ PetscErrorCode DMSwarmDataExEnd(DMSwarmDataEx de)
   PetscCall(PetscMalloc1(np + 1, &message_recv_offsets));
   message_recv_offsets[0] = 0;
   total                   = de->messages_to_be_recvieved[0];
-  for (i = 1; i < np; ++i) {
+  for (PetscMPIInt i = 1; i < np; ++i) {
     message_recv_offsets[i] = total;
     total                   = total + de->messages_to_be_recvieved[i];
   }
   /* == NON BLOCKING == */
-  for (i = 0; i < np; ++i) {
+  for (PetscMPIInt i = 0; i < np; ++i) {
     dest = ((char *)de->recv_message) + de->unit_message_size * message_recv_offsets[i];
     PetscCallMPI(MPIU_Irecv(dest, de->messages_to_be_recvieved[i] * de->unit_message_size, MPI_CHAR, de->neighbour_procs[i], de->recv_tags[i], de->comm, &de->_requests[np + i]));
   }

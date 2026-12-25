@@ -89,8 +89,7 @@ typedef struct {
 static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
   PetscFunctionBeginUser;
-  PetscInt d                         = 2;
-  PetscInt maxSpecies                = 2;
+  PetscInt d = 2, maxSpecies = 2;
   options->error                     = PETSC_FALSE;
   options->efield_monitor            = PETSC_FALSE;
   options->moment_monitor            = PETSC_FALSE;
@@ -366,25 +365,22 @@ PetscErrorCode PetscPDFPertubedConstant1D(const PetscReal x[], const PetscReal d
 
 PetscErrorCode PetscPDFCosine1D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale != NULL ? scale[0] : 0.0;
-  const PetscReal k     = scale != NULL ? scale[1] : 1.;
-  p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
+  const PetscReal alpha = scale != NULL ? scale[0] : 0.0, k = scale != NULL ? scale[1] : 1.;
+  p[0] = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscPDFCosine2D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale != NULL ? scale[0] : 0.;
-  const PetscReal k     = scale != NULL ? scale[1] : 1.;
-  p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
+  const PetscReal alpha = scale != NULL ? scale[0] : 0., k = scale != NULL ? scale[1] : 1.;
+  p[0] = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode PetscPDFCosine3D(const PetscReal x[], const PetscReal scale[], PetscReal p[])
 {
-  const PetscReal alpha = scale != NULL ? scale[0] : 0.;
-  const PetscReal k     = scale != NULL ? scale[1] : 1.;
-  p[0]                  = (1 + alpha * PetscCosReal(k * x[0]));
+  const PetscReal alpha = scale != NULL ? scale[0] : 0., k = scale != NULL ? scale[1] : 1.;
+  p[0] = (1 + alpha * PetscCosReal(k * x[0]));
   return PETSC_SUCCESS;
 }
 
@@ -521,8 +517,7 @@ static PetscErrorCode InitializeParticles_Centroid(DM sw)
     PetscCall(DMPlexComputeCellGeometryFVM(xdm, cell, &volume, centroid, NULL));
     for (PetscInt s = 0; s < Ns; ++s) {
       for (PetscInt q = 0; q < Npc / Ns; ++q) {
-        const PetscInt p  = pidx[q * Ns + s];
-        const PetscInt vc = vcStart + q;
+        const PetscInt p = pidx[q * Ns + s], vc = vcStart + q;
         PetscReal      vcentroid[3], vvolume;
 
         PetscCall(DMPlexComputeCellGeometryFVM(vdm, vc, &vvolume, vcentroid, NULL));
@@ -579,8 +574,7 @@ static PetscErrorCode InitializeWeights(DM sw, PetscReal totalWeight, PetscProbF
   const PetscInt   order = 5;
   PetscReal        xi0[3];
   PetscReal        xwtot = 0., pwtot = 0.;
-  PetscInt         xNq;
-  PetscInt         dim, Ns, xcStart, xcEnd, vcStart, vcEnd, debug = ((DM_Swarm *)sw->data)->printWeights;
+  PetscInt         xNq, dim, Ns, xcStart, xcEnd, vcStart, vcEnd, debug = ((DM_Swarm *)sw->data)->printWeights;
   MPI_Comm         comm;
   PetscMPIInt      rank;
 
@@ -606,8 +600,8 @@ static PetscErrorCode InitializeWeights(DM sw, PetscReal totalWeight, PetscProbF
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&weight));
   for (PetscInt c = xcStart; c < xcEnd; ++c) {
     PetscReal          xv0[3], xJ[9], xinvJ[9], xdetJ, xqr[3], xden, xw = 0.;
-    PetscInt          *pidx, Npc;
-    PetscInt           xNc;
+    PetscInt          *pidx;
+    PetscInt           Npc, xNc;
     const PetscScalar *xarray;
     PetscScalar       *xcoords = NULL;
     PetscBool          xisDG;
@@ -646,8 +640,7 @@ static PetscErrorCode InitializeWeights(DM sw, PetscReal totalWeight, PetscProbF
       PetscCall(DMPlexGetCellCoordinates(vdm, vc, &visDG, &vNc, &varray, &vcoords));
       PetscCheck(vNc > 0 && vNc % dim == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Velocity cell %" PetscInt_FMT " has invalid coordinates (vNc=%" PetscInt_FMT ", dim=%" PetscInt_FMT ")", vc, vNc, dim);
       {
-        PetscReal vmin[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL};
-        PetscReal vmax[3] = {-PETSC_MAX_REAL, -PETSC_MAX_REAL, -PETSC_MAX_REAL};
+        PetscReal vmin[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL}, vmax[3] = {-PETSC_MAX_REAL, -PETSC_MAX_REAL, -PETSC_MAX_REAL};
         PetscInt  numVert = vNc / dim;
         for (PetscInt i = 0; i < numVert; ++i) {
           for (PetscInt d = 0; d < dim; ++d) {
@@ -847,8 +840,7 @@ static void ion_f0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 
 static void laplacian_f1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = u_x[d];
 }
 
 static void laplacian_g3(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
@@ -1145,7 +1137,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, void *ctx)
   const PetscScalar *u;
   PetscScalar       *g;
   PetscReal         *E, m_p = 1., q_p = -1.;
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1157,8 +1149,8 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec G, void *ctx)
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(G, &g));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g[(p * 2 + 0) * dim + d] = u[(p * 2 + 1) * dim + d];
       g[(p * 2 + 1) * dim + d] = q_p * E[p * dim + d] / m_p;
     }
@@ -1179,7 +1171,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, void 
 {
   DM               sw;
   const PetscReal *coords, *vel;
-  PetscInt         dim, d, Np, p, rStart;
+  PetscInt         dim, Np, rStart;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1189,11 +1181,11 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat J, Mat P, void 
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&vel));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     // TODO This is not right because dv/dx has the electric field in it
     PetscScalar vals[4] = {0., 1., -1, 0.};
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       const PetscInt rows[2] = {(p * 2 + 0) * dim + d + rStart, (p * 2 + 1) * dim + d + rStart};
       PetscCall(MatSetValues(J, 2, rows, 2, rows, vals, INSERT_VALUES));
     }
@@ -1211,7 +1203,7 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, void *ct
   DM                 sw;
   const PetscScalar *v;
   PetscScalar       *xres;
-  PetscInt           Np, p, d, dim;
+  PetscInt           Np, dim;
 
   PetscFunctionBeginUser;
   PetscCall(PetscLogEventBegin(user->RhsXEvent, ts, 0, 0, 0));
@@ -1221,8 +1213,8 @@ static PetscErrorCode RHSFunctionX(TS ts, PetscReal t, Vec V, Vec Xres, void *ct
   PetscCall(VecGetArrayRead(V, &v));
   PetscCall(VecGetArray(Xres, &xres));
   Np /= dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) xres[p * dim + d] = v[p * dim + d];
   }
   PetscCall(VecRestoreArrayRead(V, &v));
   PetscCall(VecRestoreArray(Xres, &xres));
@@ -1238,7 +1230,7 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, void *ct
   const PetscScalar *x;
   PetscScalar       *vres;
   PetscReal         *E, m_p, q_p;
-  PetscInt           Np, p, dim, d;
+  PetscInt           Np, dim;
   Parameter         *param;
 
   PetscFunctionBeginUser;
@@ -1255,8 +1247,8 @@ static PetscErrorCode RHSFunctionV(TS ts, PetscReal t, Vec X, Vec Vres, void *ct
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(Vres, &vres));
   Np /= dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) vres[p * dim + d] = q_p * E[p * dim + d] / m_p;
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) vres[p * dim + d] = q_p * E[p * dim + d] / m_p;
   }
   PetscCall(VecRestoreArrayRead(X, &x));
   /*
@@ -1286,7 +1278,7 @@ PetscErrorCode RHSJacobianS(TS ts, PetscReal t, Vec U, Mat S, void *ctx)
 {
   PetscScalar vals[4] = {0., 1., -1., 0.};
   DM          sw;
-  PetscInt    dim, d, Np, p, rStart;
+  PetscInt    dim, Np, rStart;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1294,8 +1286,8 @@ PetscErrorCode RHSJacobianS(TS ts, PetscReal t, Vec U, Mat S, void *ctx)
   PetscCall(VecGetLocalSize(U, &Np));
   PetscCall(MatGetOwnershipRange(S, &rStart, NULL));
   Np /= 2 * dim;
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       const PetscInt rows[2] = {(p * 2 + 0) * dim + d + rStart, (p * 2 + 1) * dim + d + rStart};
       PetscCall(MatSetValues(S, 2, rows, 2, rows, vals, INSERT_VALUES));
     }
@@ -1359,7 +1351,7 @@ PetscErrorCode RHSFunctionG(TS ts, PetscReal t, Vec U, Vec G, void *ctx)
   const PetscScalar *u;
   PetscScalar       *g;
   PetscReal          m_p = 1., q_p = -1.;
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
@@ -1376,8 +1368,8 @@ PetscErrorCode RHSFunctionG(TS ts, PetscReal t, Vec U, Vec G, void *ctx)
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&vel));
   PetscCall(DMSwarmGetField(sw, "E_field", NULL, NULL, (void **)&E));
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       g[(p * 2 + 0) * dim + d] = -(q_p / m_p) * E[p * dim + d];
       g[(p * 2 + 1) * dim + d] = u[(p * 2 + 1) * dim + d];
     }

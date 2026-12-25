@@ -213,11 +213,9 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   DM            cda;
   DMDACoor2d  **coors;
   PetscScalar **p, **f, **pdot;
-  PetscInt      j;
   PetscInt      xs, ys, xm, ym, M, N;
   Vec           localX, gc, localXdot;
-  PetscScalar   p_adv1 = 0.0, p_adv2 = 0.0, p_diff = 0;
-  PetscScalar   diffuse1, gamma;
+  PetscScalar   p_adv1 = 0.0, p_adv2 = 0.0, p_diff = 0, diffuse1, gamma;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(user->da, NULL, &M, &N, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
@@ -244,7 +242,7 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   user->disper_coe = user->ws * user->ws / (4 * user->H * user->H) * diffuse1;
 
   for (PetscInt i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PetscCall(adv1(p, coors[j][i].y, i, j, M, &p_adv1, user));
       PetscCall(adv2(p, coors[j][i].x, coors[j][i].y, i, j, N, &p_adv2, user));
       PetscCall(diffuse(p, i, j, t, &p_diff, user));

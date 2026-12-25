@@ -428,8 +428,7 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
   PetscBool   flg    = PETSC_FALSE;
   Vec         r      = NULL;
   Mat         A      = NULL,B = NULL,J = NULL;
-  void*       funP   = NULL;
-  void*       jacP   = NULL;
+  void       *funP   = NULL, *jacP = NULL;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes,SNES_CLASSID,1);

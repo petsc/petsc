@@ -26,14 +26,13 @@ static PetscErrorCode KSPIDRInitShadowSpace_IDR(KSP ksp)
 {
   KSP_IDR     *idr = (KSP_IDR *)ksp->data;
   PetscScalar *dot;
-  PetscInt     k;
 
   PetscFunctionBegin;
   PetscCall(KSPIDRGetRandom(ksp, &idr->rand));
   PetscCall(PetscMalloc1(idr->s, &dot));
-  for (k = 0; k < idr->s; k++) PetscCall(VecSetRandom(idr->PP[k], idr->rand));
+  for (PetscInt k = 0; k < idr->s; k++) PetscCall(VecSetRandom(idr->PP[k], idr->rand));
   /* Gram-Schmidt orthonormalization */
-  for (k = 0; k < idr->s; k++) {
+  for (PetscInt k = 0; k < idr->s; k++) {
     PetscCall((*ksp->orthog)(ksp, idr->PP, k, NULL, dot));
     PetscCall(VecNormalize(idr->PP[k], NULL));
   }
@@ -83,7 +82,7 @@ static PetscErrorCode KSPSetUp_IDR(KSP ksp)
 static PetscErrorCode KSPSolve_IDR(KSP ksp)
 {
   KSP_IDR      *idr = (KSP_IDR *)ksp->data;
-  PetscInt      s   = idr->s, i, j, k;
+  PetscInt      s   = idr->s;
   PetscScalar  *M = idr->M, *f = idr->f, *c = idr->c;
   PetscScalar   alpha, beta, om, tr, sum;
   PetscReal     dp = 0.0, nr, nt, rho;
@@ -138,31 +137,31 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
 
   if (!ksp->reason) {
     /* Initialize the IDR data: G = U = 0, M = I, omega = 1 */
-    for (k = 0; k < s; k++) {
+    for (PetscInt k = 0; k < s; k++) {
       PetscCall(VecSet(G[k], 0.0));
       PetscCall(VecSet(U[k], 0.0));
     }
     PetscCall(PetscArrayzero(M, s * s));
-    for (k = 0; k < s; k++) M[k + k * s] = 1.0;
+    for (PetscInt k = 0; k < s; k++) M[k + k * s] = 1.0;
     om = 1.0;
 
     while (ksp->its < ksp->max_it && !ksp->reason) {
       /* f = P^H r */
       PetscCall(VecMDot(R, s, P, f));
 
-      for (k = 0; k < s; k++) {
+      for (PetscInt k = 0; k < s; k++) {
         /* Forward substitution: solve lower-triangular M[k:s-1,k:s-1] c[k:s-1] = f[k:s-1] */
-        for (i = k; i < s; i++) {
+        for (PetscInt i = k; i < s; i++) {
           sum = f[i];
-          for (j = k; j < i; j++) sum -= M[i + j * s] * c[j];
+          for (PetscInt j = k; j < i; j++) sum -= M[i + j * s] * c[j];
           c[i] = sum / M[i + i * s];
         }
 
         /* v = r - sum_{j=k}^{s-1} c[j] G[j] */
         PetscCall(VecCopy(R, V));
-        for (j = k; j < s; j++) c[j] = -c[j];
+        for (PetscInt j = k; j < s; j++) c[j] = -c[j];
         PetscCall(VecMAXPY(V, s - k, c + k, G + k));
-        for (j = k; j < s; j++) c[j] = -c[j];
+        for (PetscInt j = k; j < s; j++) c[j] = -c[j];
 
         /* U[k] = omega*v + sum_{j=k}^{s-1} c[j] U[j]  (scale U[k] by c[k] first to avoid aliasing) */
         PetscCall(VecAXPBY(U[k], om, c[k], V));
@@ -172,7 +171,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
         PetscCall(KSP_PCApplyBAorAB(ksp, U[k], G[k], T));
 
         /* Bi-orthogonalize G[k], U[k] against p_0,...,p_{k-1} */
-        for (i = 0; i < k; i++) {
+        for (PetscInt i = 0; i < k; i++) {
           PetscCall(VecDot(G[k], P[i], &alpha));
           alpha /= M[i + i * s];
           PetscCall(VecAXPY(G[k], -alpha, G[i]));
@@ -210,7 +209,7 @@ static PetscErrorCode KSPSolve_IDR(KSP ksp)
         if (ksp->reason || ksp->its >= ksp->max_it) break;
 
         /* Update remaining shadow projections: f[j] -= beta M[j][k], j > k */
-        for (i = k + 1; i < s; i++) f[i] -= beta * M[i + k * s];
+        for (PetscInt i = k + 1; i < s; i++) f[i] -= beta * M[i + k * s];
       }
       if (ksp->reason || ksp->its >= ksp->max_it) break;
 

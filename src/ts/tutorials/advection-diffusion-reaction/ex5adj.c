@@ -150,7 +150,7 @@ int main(int argc, char **argv)
 /* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -173,9 +173,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if (PetscApproximateGTE(x, 1.0) && PetscApproximateLTE(x, 1.5) && PetscApproximateGTE(y, 1.0) && PetscApproximateLTE(y, 1.5))
         u[j][i].v = PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0) / 4.0;

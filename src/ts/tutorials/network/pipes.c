@@ -19,8 +19,8 @@ static char help[] = "This example demonstrates DMNetwork. It is used for testin
 PetscErrorCode WashNetworkDistribute(MPI_Comm comm, Wash wash)
 {
   PetscMPIInt rank, size, tag = 0;
-  PetscInt    i, e, v, numEdges, numVertices, nedges, *eowners = NULL, estart, eend, *vtype = NULL, nvertices;
-  PetscInt   *edgelist = wash->edgelist, *nvtx = NULL, *vtxDone = NULL;
+  PetscInt    v, numEdges, numVertices, nedges, estart, eend, nvertices;
+  PetscInt   *eowners = NULL, *vtype = NULL, *edgelist = wash->edgelist, *nvtx = NULL, *vtxDone = NULL;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -41,7 +41,7 @@ PetscErrorCode WashNetworkDistribute(MPI_Comm comm, Wash wash)
   PetscCall(PetscCalloc3(size + 1, &eowners, size, &nvtx, numVertices, &vtxDone));
   PetscCallMPI(MPI_Allgather(&nedges, 1, MPIU_INT, eowners + 1, 1, MPIU_INT, PETSC_COMM_WORLD));
   eowners[0] = 0;
-  for (i = 2; i <= size; i++) eowners[i] += eowners[i - 1];
+  for (PetscInt i = 2; i <= size; i++) eowners[i] += eowners[i - 1];
 
   estart = eowners[rank];
   eend   = eowners[rank + 1];
@@ -50,7 +50,7 @@ PetscErrorCode WashNetworkDistribute(MPI_Comm comm, Wash wash)
   /* (2) distribute row block edgelist to all processors */
   if (rank == 0) {
     vtype = wash->vtype;
-    for (i = 1; i < size; i++) {
+    for (PetscInt i = 1; i < size; i++) {
       /* proc[0] sends edgelist to proc[i] */
       PetscCallMPI(MPI_Send(edgelist + 2 * eowners[i], 2 * (eowners[i + 1] - eowners[i]), MPIU_INT, i, tag, comm));
 
@@ -70,8 +70,8 @@ PetscErrorCode WashNetworkDistribute(MPI_Comm comm, Wash wash)
 
   /* (3) all processes get global and local number of vertices, without ghost vertices */
   if (rank == 0) {
-    for (i = 0; i < size; i++) {
-      for (e = eowners[i]; e < eowners[i + 1]; e++) {
+    for (PetscInt i = 0; i < size; i++) {
+      for (PetscInt e = eowners[i]; e < eowners[i + 1]; e++) {
         v = edgelist[2 * e];
         if (!vtxDone[v]) {
           nvtx[i]++;
@@ -101,9 +101,7 @@ PetscErrorCode WASHIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCt
   DM                 networkdm;
   Vec                localX, localXdot, localF, localXold;
   const PetscInt    *cone;
-  PetscInt           vfrom, vto, offsetfrom, offsetto, varoffset;
-  PetscInt           v, vStart, vEnd, e, eStart, eEnd;
-  PetscInt           nend, type;
+  PetscInt           vfrom, vto, offsetfrom, offsetto, varoffset, vStart, vEnd, eStart, eEnd, nend, type;
   PetscBool          ghost;
   PetscScalar       *farr, *juncf, *pipef;
   PetscReal          dt;
@@ -147,7 +145,7 @@ PetscErrorCode WASHIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCt
   */
   /* Vertex/junction initialization */
   PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
     if (ghost == PETSC_TRUE) continue;
 
@@ -166,7 +164,7 @@ PetscErrorCode WASHIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCt
 
   /* Edge/pipe */
   PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     PetscCall(DMNetworkGetComponent(networkdm, e, 0, &type, (void **)&pipe, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, e, ALL_COMPONENTS, &varoffset));
     pipex    = (PipeField *)(xarr + varoffset);
@@ -225,9 +223,7 @@ PetscErrorCode WASHIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCt
 
 PetscErrorCode WASHSetInitialSolution(DM networkdm, Vec X, Wash wash)
 {
-  PetscInt           k, nx, vkey, vfrom, vto, offsetfrom, offsetto;
-  PetscInt           type, varoffset;
-  PetscInt           e, eStart, eEnd;
+  PetscInt           nx, vkey, vfrom, vto, offsetfrom, offsetto, type, varoffset, eStart, eEnd;
   Vec                localX;
   PetscScalar       *xarr;
   Pipe               pipe;
@@ -242,7 +238,7 @@ PetscErrorCode WASHSetInitialSolution(DM networkdm, Vec X, Wash wash)
 
   /* Edge */
   PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, e, ALL_COMPONENTS, &varoffset));
     PetscCall(DMNetworkGetComponent(networkdm, e, 0, &type, (void **)&pipe, NULL));
 
@@ -252,7 +248,7 @@ PetscErrorCode WASHSetInitialSolution(DM networkdm, Vec X, Wash wash)
 
     PetscCall(VecGetArrayRead(pipe->x, &xarray));
     /* copy pipe->x to xarray */
-    for (k = 0; k < nx; k++) (xarr + varoffset)[k] = xarray[k];
+    for (PetscInt k = 0; k < nx; k++) (xarr + varoffset)[k] = xarray[k];
 
     /* set boundary values into vfrom and vto */
     PetscCall(DMNetworkGetConnectedVertices(networkdm, e, &cone));
@@ -297,7 +293,7 @@ PetscErrorCode TSDMNetworkMonitor(TS ts, PetscInt step, PetscReal t, Vec x, void
 
 PetscErrorCode PipesView(DM networkdm, PetscInt KeyPipe, Vec X)
 {
-  PetscInt   i, numkeys = 1, *blocksize, *numselectedvariable, **selectedvariables, n;
+  PetscInt   numkeys = 1, *blocksize, *numselectedvariable, **selectedvariables, n;
   IS         isfrom_q, isfrom_h, isfrom;
   Vec        Xto;
   VecScatter ctx;
@@ -308,7 +304,7 @@ PetscErrorCode PipesView(DM networkdm, PetscInt KeyPipe, Vec X)
 
   /* 1. Create isfrom_q for q-variable of pipes */
   PetscCall(PetscMalloc3(numkeys, &blocksize, numkeys, &numselectedvariable, numkeys, &selectedvariables));
-  for (i = 0; i < numkeys; i++) {
+  for (PetscInt i = 0; i < numkeys; i++) {
     blocksize[i]           = 2;
     numselectedvariable[i] = 1;
     PetscCall(PetscMalloc1(numselectedvariable[i], &selectedvariables[i]));
@@ -335,7 +331,7 @@ PetscErrorCode PipesView(DM networkdm, PetscInt KeyPipe, Vec X)
   PetscCall(VecView(Xto, PETSC_VIEWER_STDOUT_WORLD));
 
   /* 5. Create isfrom_h for h-variable of pipes; Create scatter; Scatter to Xh */
-  for (i = 0; i < numkeys; i++) selectedvariables[i][0] = 1; /* h-variable */
+  for (PetscInt i = 0; i < numkeys; i++) selectedvariables[i][0] = 1; /* h-variable */
   PetscCall(DMNetworkCreateIS(networkdm, numkeys, &KeyPipe, blocksize, numselectedvariable, selectedvariables, &isfrom_h));
 
   PetscCall(VecScatterCreate(X, isfrom_h, Xto, NULL, &ctx));
@@ -349,7 +345,7 @@ PetscErrorCode PipesView(DM networkdm, PetscInt KeyPipe, Vec X)
   PetscCall(VecDestroy(&Xto));
 
   /* 6. Create isfrom for all pipe variables; Create scatter; Scatter to Xpipes */
-  for (i = 0; i < numkeys; i++) blocksize[i] = -1; /* select all the variables of the i-th component */
+  for (PetscInt i = 0; i < numkeys; i++) blocksize[i] = -1; /* select all the variables of the i-th component */
   PetscCall(DMNetworkCreateIS(networkdm, numkeys, &KeyPipe, blocksize, NULL, NULL, &isfrom));
   PetscCall(ISDestroy(&isfrom));
   PetscCall(DMNetworkCreateIS(networkdm, numkeys, &KeyPipe, NULL, NULL, NULL, &isfrom));
@@ -369,7 +365,7 @@ PetscErrorCode PipesView(DM networkdm, PetscInt KeyPipe, Vec X)
   PetscCall(VecView(Xto, PETSC_VIEWER_STDOUT_WORLD));
 
   /* 7. Free spaces */
-  for (i = 0; i < numkeys; i++) PetscCall(PetscFree(selectedvariables[i]));
+  for (PetscInt i = 0; i < numkeys; i++) PetscCall(PetscFree(selectedvariables[i]));
   PetscCall(PetscFree3(blocksize, numselectedvariable, selectedvariables));
   PetscCall(VecDestroy(&Xto));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -416,11 +412,10 @@ PetscErrorCode WashNetworkCleanUp(Wash wash)
 
 PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_ptr)
 {
-  PetscInt    npipes;
+  PetscInt    npipes, numVertices, numEdges;
   PetscMPIInt rank;
   Wash        wash = NULL;
-  PetscInt    i, numVertices, numEdges, *vtype;
-  PetscInt   *edgelist;
+  PetscInt   *vtype, *edgelist;
   Junction    junctions = NULL;
   Pipe        pipes     = NULL;
   PetscBool   washdist  = PETSC_TRUE;
@@ -466,7 +461,7 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       numEdges    = wash->nedge;
 
       PetscCall(PetscCalloc1(2 * numEdges, &edgelist));
-      for (i = 0; i < numEdges; i++) {
+      for (PetscInt i = 0; i < numEdges; i++) {
         edgelist[2 * i]     = i;
         edgelist[2 * i + 1] = i + 1;
       }
@@ -476,7 +471,7 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
 
       /* vertex */
-      for (i = 0; i < numVertices; i++) {
+      for (PetscInt i = 0; i < numVertices; i++) {
         junctions[i].id   = i;
         junctions[i].type = JUNCTION;
       }
@@ -517,7 +512,7 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       /*------------------------*/
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
       /* vertex */
-      for (i = 0; i < numVertices; i++) {
+      for (PetscInt i = 0; i < numVertices; i++) {
         junctions[i].id   = i;
         junctions[i].type = JUNCTION;
       }
@@ -558,7 +553,7 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       /*------------------------*/
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
       /* vertex */
-      for (i = 0; i < numVertices; i++) {
+      for (PetscInt i = 0; i < numVertices; i++) {
         junctions[i].id   = i;
         junctions[i].type = JUNCTION;
       }
@@ -573,12 +568,12 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
   }
 
   /* set edge global id */
-  for (i = 0; i < numEdges; i++) pipes[i].id = i;
+  for (PetscInt i = 0; i < numEdges; i++) pipes[i].id = i;
 
   if (rank == 0) { /* set vtype for proc[0] */
     PetscInt v;
     PetscCall(PetscMalloc1(2 * numEdges, &vtype));
-    for (i = 0; i < 2 * numEdges; i++) {
+    for (PetscInt i = 0; i < 2 * numEdges; i++) {
       v        = edgelist[i];
       vtype[i] = junctions[v].type;
     }
@@ -609,9 +604,8 @@ int main(int argc, char **argv)
   Wash              wash;
   Junction          junctions, junction;
   Pipe              pipe, pipes;
-  PetscInt          KeyPipe, KeyJunction, *edgelist = NULL, *vtype = NULL;
-  PetscInt          i, e, v, eStart, eEnd, vStart, vEnd, key, vkey, type;
-  PetscInt          steps = 1, nedges, nnodes = 6;
+  PetscInt         *edgelist = NULL, *vtype = NULL;
+  PetscInt          KeyPipe, KeyJunction, eStart, eEnd, vStart, vEnd, key, vkey, type, steps = 1, nedges, nnodes = 6;
   const PetscInt   *cone;
   DM                networkdm;
   PetscMPIInt       size, rank;
@@ -672,7 +666,7 @@ int main(int argc, char **argv)
   }
 
   /* Add Pipe component and number of variables to all local edges */
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     pipes[e - eStart].nnodes = nnodes;
     PetscCall(DMNetworkAddComponent(networkdm, e, KeyPipe, &pipes[e - eStart], 2 * pipes[e - eStart].nnodes));
 
@@ -684,7 +678,7 @@ int main(int argc, char **argv)
   }
 
   /* Add Junction component and number of variables to all local vertices */
-  for (v = vStart; v < vEnd; v++) PetscCall(DMNetworkAddComponent(networkdm, v, KeyJunction, &junctions[v - vStart], 2));
+  for (PetscInt v = vStart; v < vEnd; v++) PetscCall(DMNetworkAddComponent(networkdm, v, KeyJunction, &junctions[v - vStart], 2));
 
   if (size > 1) { /* must be called before DMSetUp()???. Other partitioners do not work yet??? -- cause crash in proc[0]! */
     DM               plexdm;
@@ -703,7 +697,7 @@ int main(int argc, char **argv)
   }
 
   /* Set user physical parameters to the components */
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     PetscCall(DMNetworkGetConnectedVertices(networkdm, e, &cone));
     /* vfrom */
     PetscCall(DMNetworkGetComponent(networkdm, cone[0], 0, &vkey, (void **)&junction, NULL));
@@ -735,7 +729,7 @@ int main(int argc, char **argv)
   userJac = PETSC_TRUE;
   PetscCall(DMNetworkHasJacobian(networkdm, userJac, userJac));
   PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-  for (e = eStart; e < eEnd; e++) { /* each edge has only one component, pipe */
+  for (PetscInt e = eStart; e < eEnd; e++) { /* each edge has only one component, pipe */
     PetscCall(DMNetworkGetComponent(networkdm, e, 0, &type, (void **)&pipe, NULL));
 
     wash->nnodes_loc += pipe->nnodes;        /* local total number of nodes, will be used by PipesView() */
@@ -755,7 +749,7 @@ int main(int argc, char **argv)
 
   if (userJac == PETSC_TRUE) {
     PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
-    for (v = vStart; v < vEnd; v++) {
+    for (PetscInt v = vStart; v < vEnd; v++) {
       Mat *J;
       PetscCall(JunctionCreateJacobian(networkdm, v, NULL, &J));
       PetscCall(DMNetworkVertexSetMatrix(networkdm, v, J));
@@ -819,12 +813,12 @@ int main(int argc, char **argv)
 
   /* Destroy objects from each pipe that are created in PipeSetUp() */
   PetscCall(DMNetworkGetEdgeRange(networkdm, &eStart, &eEnd));
-  for (i = eStart; i < eEnd; i++) {
+  for (PetscInt i = eStart; i < eEnd; i++) {
     PetscCall(DMNetworkGetComponent(networkdm, i, 0, &key, (void **)&pipe, NULL));
     PetscCall(PipeDestroy(&pipe));
   }
   if (userJac == PETSC_TRUE) {
-    for (v = vStart; v < vEnd; v++) {
+    for (PetscInt v = vStart; v < vEnd; v++) {
       PetscCall(DMNetworkGetComponent(networkdm, v, 0, &vkey, (void **)&junction, NULL));
       PetscCall(JunctionDestroyJacobian(networkdm, v, junction));
     }

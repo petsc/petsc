@@ -25,14 +25,14 @@ static void f3(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[],
 static PetscErrorCode CheckResidual(PetscWeakForm wf, PetscFormKey key, PetscInt in0, PetscPointFn *if0[], PetscInt in1, PetscPointFn *if1[])
 {
   PetscPointFn **f0, **f1;
-  PetscInt       n0, n1, i;
+  PetscInt       n0, n1;
 
   PetscFunctionBeginUser;
   PetscCall(PetscWeakFormGetResidual(wf, key.label, key.value, key.field, key.part, &n0, &f0, &n1, &f1));
   PetscCheck(n0 == in0, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Found %" PetscInt_FMT " f0 functions != %" PetscInt_FMT " functions input", n0, in0);
-  for (i = 0; i < n0; ++i) PetscCheck(f0[i] == if0[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "f0[%" PetscInt_FMT "] != input f0[%" PetscInt_FMT "]", i, i);
+  for (PetscInt i = 0; i < n0; ++i) PetscCheck(f0[i] == if0[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "f0[%" PetscInt_FMT "] != input f0[%" PetscInt_FMT "]", i, i);
   PetscCheck(n1 == in1, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Found %" PetscInt_FMT " f1 functions != %" PetscInt_FMT " functions input", n0, in0);
-  for (i = 0; i < n1; ++i) PetscCheck(f1[i] == if1[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "f1[%" PetscInt_FMT "] != input f1[%" PetscInt_FMT "]", i, i);
+  for (PetscInt i = 0; i < n1; ++i) PetscCheck(f1[i] == if1[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "f1[%" PetscInt_FMT "] != input f1[%" PetscInt_FMT "]", i, i);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -42,7 +42,6 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
   DMLabel        label;
   const PetscInt value = 3, field = 1, part = 2;
   PetscFormKey   key;
-  PetscInt       i, j, k, l;
 
   PetscFunctionBeginUser;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test", &label));
@@ -51,12 +50,12 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
   key.field = field;
   key.part  = part;
   /* Check f0 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, i, f[i], 0, NULL));
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, j, f[j], 0, NULL));
@@ -69,12 +68,12 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
     }
   }
   /* Check f1 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, 0, NULL, i, f[i]));
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, 0, NULL, j, f[j]));
@@ -87,12 +86,12 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
     }
   }
   /* Check f0 and f1 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, i, f[i], i, f[i]));
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, j, f[j], j, f[j]));
@@ -105,12 +104,12 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
     }
   }
   /* Check f0 and f1 in different orders */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, l, f[l], i, f[i]));
           PetscCall(PetscWeakFormSetIndexResidual(wf, key.label, key.value, key.field, key.part, k, f[k], j, f[j]));
@@ -132,7 +131,6 @@ static PetscErrorCode TestAdd(PetscWeakForm wf)
   DMLabel        label;
   const PetscInt value = 3, field = 1, part = 2;
   PetscFormKey   key;
-  PetscInt       i, j, k, l;
 
   PetscFunctionBeginUser;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test", &label));
@@ -141,12 +139,12 @@ static PetscErrorCode TestAdd(PetscWeakForm wf)
   key.field = field;
   key.part  = part;
   /* Check f0 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, f[i], NULL));
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, f[j], NULL));
@@ -163,12 +161,12 @@ static PetscErrorCode TestAdd(PetscWeakForm wf)
     }
   }
   /* Check f1 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, NULL, f[i]));
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, NULL, f[j]));
@@ -185,12 +183,12 @@ static PetscErrorCode TestAdd(PetscWeakForm wf)
     }
   }
   /* Check f0 and f1 */
-  for (i = 0; i < 4; ++i) {
-    for (j = 0; j < 4; ++j) {
+  for (PetscInt i = 0; i < 4; ++i) {
+    for (PetscInt j = 0; j < 4; ++j) {
       if (j == i) continue;
-      for (k = 0; k < 4; ++k) {
+      for (PetscInt k = 0; k < 4; ++k) {
         if (k == i || k == j) continue;
-        for (l = 0; l < 4; ++l) {
+        for (PetscInt l = 0; l < 4; ++l) {
           if (l == i || l == j || l == k) continue;
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, f[i], f[i]));
           PetscCall(PetscWeakFormAddResidual(wf, key.label, key.value, key.field, key.part, f[j], f[j]));

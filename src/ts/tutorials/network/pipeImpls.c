@@ -11,7 +11,7 @@ PetscErrorCode PipeComputeSteadyState(Pipe pipe, PetscScalar Q0, PetscScalar H0)
 {
   DM           cda;
   PipeField   *x;
-  PetscInt     i, start, n;
+  PetscInt     start, n;
   Vec          local;
   PetscScalar *coords, c = pipe->R / (GRAV * pipe->A);
 
@@ -22,7 +22,7 @@ PetscErrorCode PipeComputeSteadyState(Pipe pipe, PetscScalar Q0, PetscScalar H0)
   PetscCall(DMDAVecGetArrayRead(cda, local, &coords));
   PetscCall(DMDAGetCorners(pipe->da, &start, 0, 0, &n, 0, 0));
 
-  for (i = start; i < start + n; i++) {
+  for (PetscInt i = start; i < start + n; i++) {
     x[i].q = Q0;
     x[i].h = H0 - c * Q0 * PetscAbsScalar(Q0) * coords[i];
   }
@@ -51,9 +51,8 @@ static inline PetscScalar dhdx(PipeField *x, PetscInt i, PetscInt ilast, PetscRe
 
 PetscErrorCode PipeIFunctionLocal_Lax(DMDALocalInfo *info, PetscReal ptime, PipeField *x, PipeField *xdot, PetscScalar *f, Pipe pipe)
 {
-  PetscInt    i, start, n, ilast;
-  PetscReal   a = pipe->a, A = pipe->A, R = pipe->R, c = a * a / (GRAV * A);
-  PetscReal   dx = pipe->length / (info->mx - 1), dt = pipe->dt;
+  PetscInt    start, n, ilast;
+  PetscReal   a = pipe->a, A = pipe->A, R = pipe->R, c = a * a / (GRAV * A), dx = pipe->length / (info->mx - 1), dt = pipe->dt;
   PetscScalar qavg, xold_i, ha, hb, qa, qb;
   PipeField  *xold = pipe->xold;
 
@@ -62,7 +61,7 @@ PetscErrorCode PipeIFunctionLocal_Lax(DMDALocalInfo *info, PetscReal ptime, Pipe
 
   /* interior and boundary */
   ilast = start + n - 1;
-  for (i = start + 1; i < start + n - 1; i++) {
+  for (PetscInt i = start + 1; i < start + n - 1; i++) {
     qavg = (xold[i + 1].q + xold[i - 1].q) / 2.0;
     qa   = xold[i - 1].q;
     qb   = xold[i + 1].q;

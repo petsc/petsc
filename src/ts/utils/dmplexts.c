@@ -133,13 +133,13 @@ PetscErrorCode DMPlexTSComputeIFunctionFEM(DM dm, PetscReal time, Vec locX, Vec 
 {
   DM       plex;
   IS       allcellIS;
-  PetscInt Nds, s;
+  PetscInt Nds;
 
   PetscFunctionBegin;
   PetscCall(DMTSConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMPlexGetAllCells_Internal(plex, &allcellIS));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS      ds;
     IS           cellIS;
     PetscFormKey key;
@@ -399,9 +399,8 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   {
     PetscRandom rand;
     Vec         du, uhat, uhat_t, r, rhat, df;
-    PetscReal   h;
+    PetscReal   h, hMax = 1.0, hMin = 1e-6, hMult = 0.1;
     PetscReal  *es, *hs, *errors;
-    PetscReal   hMax = 1.0, hMin = 1e-6, hMult = 0.1;
     PetscInt    Nv, v;
 
     /* Choose a perturbation direction */

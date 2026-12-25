@@ -244,9 +244,7 @@ static inline PetscCount PetscBTCountSet(PetscBT array, PetscCount m)
   PetscCount cnt = 0;
   for (size_t j = 0; j < PetscBTLength(m); j++) {
     PetscByte       byte = array[j];
-    const PetscByte c1   = 0x55;
-    const PetscByte c2   = 0x33;
-    const PetscByte c4   = 0x0F;
+    const PetscByte c1 = 0x55, c2 = 0x33, c4 = 0x0F;
 
     byte -= (byte >> 1) & c1;
     byte = ((byte >> 2) & c2) + (byte & c2);

@@ -5,7 +5,7 @@ static char help[] = "Tests various 2-dimensional DMDA routines.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt       M = 10, N = 8, dof = 1, s = 1, bx = 0, by = 0, i, n, j, k, m, wrap, xs, ys;
+  PetscInt       M = 10, N = 8, dof = 1, s = 1, bx = 0, by = 0, n, m, wrap, xs, ys;
   DM             da, dac;
   PetscViewer    viewer;
   Vec            local, global, coors;
@@ -33,7 +33,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0));
-  for (i = 0; i < dof; i++) {
+  for (PetscInt i = 0; i < dof; i++) {
     PetscCall(PetscSNPrintf(fname, PETSC_STATIC_ARRAY_LENGTH(fname), "Field %" PetscInt_FMT, i));
     PetscCall(DMDASetFieldName(da, i, fname));
   }
@@ -48,9 +48,9 @@ int main(int argc, char **argv)
   PetscCall(DMDAVecGetArrayDOFRead(dac, coors, &xy));
   PetscCall(DMDAVecGetArrayDOF(da, global, &aglobal));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &m, &n, NULL));
-  for (k = 0; k < dof; k++) {
-    for (j = ys; j < ys + n; j++) {
-      for (i = xs; i < xs + m; i++) aglobal[j][i][k] = PetscSinScalar(2.0 * PETSC_PI * (k + 1) * xy[j][i][0]);
+  for (PetscInt k = 0; k < dof; k++) {
+    for (PetscInt j = ys; j < ys + n; j++) {
+      for (PetscInt i = xs; i < xs + m; i++) aglobal[j][i][k] = PetscSinScalar(2.0 * PETSC_PI * (k + 1) * xy[j][i][0]);
     }
   }
   PetscCall(DMDAVecRestoreArrayDOF(da, global, &aglobal));

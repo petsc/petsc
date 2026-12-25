@@ -109,8 +109,8 @@ static PetscErrorCode ZLayoutCreate(PetscMPIInt size, const PetscInt eextent[3],
   layout->zstarts[0]   = 0;
   // This loop traverses all vertices in the global domain, so is worth making fast. We use ZStepBound
   for (PetscMPIInt r = 0; r < size; r++) {
-    PetscInt elems_needed = (total_elems / size) + (total_elems % size > r), count;
-    for (count = 0; count < elems_needed; z++) {
+    PetscInt elems_needed = (total_elems / size) + (total_elems % size > r);
+    for (PetscInt count = 0; count < elems_needed; z++) {
       ZCode skip = ZStepOct(z); // optimistically attempt a longer step
       for (ZCode s = skip;; s >>= 3) {
         Ijk trial = ZCodeSplit(z + s);
@@ -224,14 +224,12 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
 
   PetscInt num_directions = 0;
   for (PetscInt direction = 0; direction < dim; direction++) {
-    PetscCount   num_faces;
+    PetscCount   num_faces, num_multiroots = 0;
     PetscInt    *faces;
     ZCode       *donor_verts, *donor_minz;
     PetscSFNode *leaf;
-    PetscCount   num_multiroots = 0;
-    PetscInt     pStart, pEnd;
+    PetscInt     pStart, pEnd, inum_faces;
     PetscBool    sorted;
-    PetscInt     inum_faces;
 
     if (periodicity[direction] != DM_BOUNDARY_PERIODIC) continue;
     PetscCall(PetscSegBufferGetSize(per_faces[direction], &num_faces));
@@ -290,8 +288,9 @@ static PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Periodicity_Private(DM dm, 
     PetscCall(PetscSegBufferExtractInPlace(my_donor_faces[direction], &my_donors));
     PetscCall(PetscMalloc1(vEnd - vStart, &my_donor_indices));
     for (PetscCount i = 0; i < num_my_donors; i++) {
-      PetscInt f = my_donors[i];
-      PetscInt num_points, *points = NULL, minv = PETSC_INT_MAX;
+      PetscInt  f      = my_donors[i], num_points;
+      PetscInt *points = NULL;
+      PetscInt  minv   = PETSC_INT_MAX;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &num_points, &points));
       for (PetscInt j = 0; j < num_points; j++) {
@@ -484,8 +483,7 @@ static PetscErrorCode CreateDonorToPeriodicSF(DM dm, PetscSF face_sf, PetscInt p
   PetscCall(PetscMalloc1(leaf_offset, &closure_leaf));
   leaf_offset = 0;
   for (PetscInt i = 0; i < nleaves; i++) {
-    PetscInt point   = filocal[i];
-    PetscInt cl_size = leafdata[2 * point + 1];
+    PetscInt point = filocal[i], cl_size = leafdata[2 * point + 1];
     if (cl_size < 0) continue;
     for (PetscInt j = 0; j < cl_size; j++) {
       closure_leaf[leaf_offset].rank  = firemote[i].rank;
@@ -537,9 +535,11 @@ static inline PetscErrorCode TranslateConeP2D(const PetscInt periodic_cone[], Pe
 static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
 {
   MPI_Comm        comm;
-  DM_Plex        *plex = (DM_Plex *)dm->data;
-  PetscInt        nroots, nleaves;
-  PetscInt       *local_vec_perm = NULL, local_vec_length = 0, *global_vec_perm = NULL, global_vec_length = 0;
+  DM_Plex        *plex           = (DM_Plex *)dm->data;
+  PetscInt       *local_vec_perm = NULL;
+  PetscInt        nroots, nleaves, local_vec_length = 0;
+  PetscInt       *global_vec_perm   = NULL;
+  PetscInt        global_vec_length = 0;
   const PetscInt *filocal, coords_field_id = 0;
   DM              cdm;
   PetscSection    csection, localSection = NULL;
@@ -691,8 +691,8 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
 
     { // Determine periodic orientation w/rt donor vertices and reorient
       PetscReal tol = PetscSqr(PETSC_MACHINE_EPSILON * 1e3);
-      PetscInt *periodic2donor, dm_depth, maxConeSize;
-      PetscInt  coords_offset = 0, cones_offset = 0;
+      PetscInt *periodic2donor;
+      PetscInt  dm_depth, maxConeSize, coords_offset = 0, cones_offset = 0;
 
       PetscCall(DMPlexGetDepth(dm, &dm_depth));
       PetscCall(DMPlexGetMaxSizes(dm, &maxConeSize, NULL));
@@ -701,8 +701,7 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
       // Translate the periodic face vertices into the donor vertices
       // Translation stored in periodic2donor
       for (PetscInt i = 0; i < nleaves; i++) {
-        PetscInt  periodic_face = filocal[i], cl_size, num_verts = face_vertices_size[periodic_face - fStart];
-        PetscInt  cones_size = face_cones_size[periodic_face - fStart], p2d_count = 0;
+        PetscInt  periodic_face = filocal[i], cl_size, num_verts = face_vertices_size[periodic_face - fStart], cones_size = face_cones_size[periodic_face - fStart], p2d_count = 0;
         PetscInt *closure = NULL;
 
         PetscCall(DMPlexGetTransitiveClosure(dm, periodic_face, PETSC_TRUE, &cl_size, &closure));
@@ -880,10 +879,9 @@ static PetscErrorCode DMPlexCreateIsoperiodicPointSF_Private(DM dm, PetscInt num
   PetscCall(DMPlexCorrectOrientationForIsoperiodic(dm));
 
   for (PetscInt f = 0; f < num_face_sfs; f++) {
-    PetscSF   face_sf = face_sfs[f];
+    PetscSF   face_sf = face_sfs[f], sf_closure;
     PetscInt *cl_sizes;
     PetscInt  fStart, fEnd, rootbuffersize, leafbuffersize;
-    PetscSF   sf_closure;
     PetscBT   rootbt;
 
     PetscCall(DMPlexGetHeightStratum(dm, 1, &fStart, &fEnd));
@@ -1181,15 +1179,11 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
   };
   const Ijk *const closure_dim[] = {NULL, closure_1, closure_2, closure_3};
   // This must be kept consistent with DMPlexCreateCubeMesh_Internal
-  const PetscInt        face_marker_1[]   = {1, 2};
-  const PetscInt        face_marker_2[]   = {4, 2, 1, 3};
-  const PetscInt        face_marker_3[]   = {6, 5, 3, 4, 1, 2};
+  const PetscInt        face_marker_1[] = {1, 2}, face_marker_2[] = {4, 2, 1, 3}, face_marker_3[] = {6, 5, 3, 4, 1, 2};
   const PetscInt *const face_marker_dim[] = {NULL, face_marker_1, face_marker_2, face_marker_3};
   // Orient faces so the normal is in the positive axis and the first vertex is the one closest to zero.
   // These orientations can be determined by examining cones of a reference quad and hex element.
-  const PetscInt        face_orient_1[]   = {0, 0};
-  const PetscInt        face_orient_2[]   = {-1, 0, 0, -1};
-  const PetscInt        face_orient_3[]   = {-2, 0, -2, 1, -2, 0};
+  const PetscInt        face_orient_1[] = {0, 0}, face_orient_2[] = {-1, 0, 0, -1}, face_orient_3[] = {-2, 0, -2, 1, -2, 0};
   const PetscInt *const face_orient_dim[] = {NULL, face_orient_1, face_orient_2, face_orient_3};
 
   PetscFunctionBegin;
@@ -1220,9 +1214,8 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
       local_elems++;
       // Add all neighboring vertices to set
       for (PetscInt n = 0; n < PetscPowInt(2, dim); n++) {
-        Ijk   inc  = closure_dim[dim][n];
-        Ijk   nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
-        ZCode v    = ZEncode(nloc);
+        Ijk   inc = closure_dim[dim][n], nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
+        ZCode v = ZEncode(nloc);
         PetscCall(PetscZSetAdd(vset, v));
       }
     }
@@ -1249,10 +1242,9 @@ PetscErrorCode DMPlexCreateBoxMesh_Tensor_SFC_Internal(DM dm, PetscInt dim, cons
       }
       PetscInt cone[8], orient[8] = {0};
       for (PetscInt n = 0; n < PetscPowInt(2, dim); n++) {
-        Ijk      inc  = closure_dim[dim][n];
-        Ijk      nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
-        ZCode    v    = ZEncode(nloc);
-        PetscInt ci   = ZCodeFind(v, local_verts, vert_z);
+        Ijk      inc = closure_dim[dim][n], nloc = {loc.i + inc.i, loc.j + inc.j, loc.k + inc.k};
+        ZCode    v  = ZEncode(nloc);
+        PetscInt ci = ZCodeFind(v, local_verts, vert_z);
         PetscAssert(ci >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Did not find neighbor vertex in set");
         cone[n] = local_elems + ci;
       }
@@ -1611,8 +1603,7 @@ typedef struct {
 // cache locality. It never partitions, so equal codes are harmless there and a bare code suffices.
 static int ZCodeCompare(const void *a, const void *b, void *ctx)
 {
-  ZCode x = *(const ZCode *)a;
-  ZCode y = *(const ZCode *)b;
+  ZCode x = *(const ZCode *)a, y = *(const ZCode *)b;
 
   (void)ctx;
   return x < y ? -1 : (x > y ? 1 : 0);
@@ -1620,8 +1611,7 @@ static int ZCodeCompare(const void *a, const void *b, void *ctx)
 
 static int ZKeyCompare(const void *a, const void *b, void *ctx)
 {
-  const ZKey *x = (const ZKey *)a;
-  const ZKey *y = (const ZKey *)b;
+  const ZKey *x = (const ZKey *)a, *y = (const ZKey *)b;
 
   (void)ctx;
   if (x->z != y->z) return x->z < y->z ? -1 : 1;
@@ -1947,8 +1937,7 @@ PetscErrorCode DMPlexReorderCellListByCurveFromCentroids(MPI_Comm comm, DMPlexCu
     // to any one destination are contiguous too.
     PetscCall(PetscCalloc4(size, &scounts, size, &rcounts, size + 1, &sdispls, size + 1, &rdispls));
     for (PetscMPIInt d = 0; d < size; ++d) {
-      const PetscInt first = PetscMax(base, ranges[d]);
-      const PetscInt last  = PetscMin(base + nrecv, ranges[d + 1]);
+      const PetscInt first = PetscMax(base, ranges[d]), last = PetscMin(base + nrecv, ranges[d + 1]);
 
       PetscCall(PetscMPIIntCast(PetscMax(0, last - first), &scounts[d]));
     }

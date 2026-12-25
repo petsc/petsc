@@ -192,9 +192,8 @@ static const PetscReal QuadQDeriv[4][4][2] = {
 
 static void HexGrad(const PetscReal dphi[][3], const PetscReal zn[], PetscReal dz[])
 {
-  PetscInt i;
   dz[0] = dz[1] = dz[2] = 0;
-  for (i = 0; i < 8; i++) {
+  for (PetscInt i = 0; i < 8; i++) {
     dz[0] += dphi[i][0] * zn[i];
     dz[1] += dphi[i][1] * zn[i];
     dz[2] += dphi[i][2] * zn[i];
@@ -214,9 +213,8 @@ static void HexComputeGeometry(PetscInt q, PetscReal hx, PetscReal hy, const Pet
     {-jac[2][0] / (jac[0][0] * jac[2][2]), -jac[2][1] / (jac[1][1] * jac[2][2]), 1 / jac[2][2]}
   };
   const PetscReal jdet = jac[0][0] * jac[1][1] * jac[2][2];
-  PetscInt        i;
 
-  for (i = 0; i < 8; i++) {
+  for (PetscInt i = 0; i < 8; i++) {
     const PetscReal *dphir = HexQDeriv[q][i];
     phi[i]                 = HexQInterp[q][i];
     dphi[i][0]             = dphir[0] * ijac[0][0] + dphir[1] * ijac[1][0] + dphir[2] * ijac[2][0];
@@ -567,14 +565,14 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
 static PetscErrorCode THIInitializePrm(THI thi, DM da2prm, Vec prm)
 {
   PrmNode **p;
-  PetscInt  i, j, xs, xm, ys, ym, mx, my;
+  PetscInt  xs, xm, ys, ym, mx, my;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetGhostCorners(da2prm, &ys, &xs, NULL, &ym, &xm, NULL));
   PetscCall(DMDAGetInfo(da2prm, NULL, &my, &mx, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAVecGetArray(da2prm, prm, &p));
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PetscReal xx = thi->Lx * i / mx, yy = thi->Ly * j / my;
       thi->initialize(thi, xx, yy, &p[i][j]);
     }
@@ -677,7 +675,7 @@ static PetscErrorCode THIDARestorePrm(DM da, PrmNode ***prm)
 static PetscErrorCode THIInitial(SNES snes, Vec X, PetscCtx ctx)
 {
   THI       thi;
-  PetscInt  i, j, k, xs, xm, ys, ym, zs, zm, mx, my;
+  PetscInt  xs, xm, ys, ym, zs, zm, mx, my;
   PetscReal hx, hy;
   PrmNode **prm;
   Node   ***x;
@@ -692,9 +690,9 @@ static PetscErrorCode THIInitial(SNES snes, Vec X, PetscCtx ctx)
   PetscCall(THIDAGetPrm(da, &prm));
   hx = thi->Lx / mx;
   hy = thi->Ly / my;
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (k = zs; k < zs + zm; k++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt k = zs; k < zs + zm; k++) {
         const PetscScalar zm1 = zm - 1, drivingx = thi->rhog * (prm[i + 1][j].b + prm[i + 1][j].h - prm[i - 1][j].b - prm[i - 1][j].h) / (2 * hx), drivingy = thi->rhog * (prm[i][j + 1].b + prm[i][j + 1].h - prm[i][j - 1].b - prm[i][j - 1].h) / (2 * hy);
         x[i][j][k].u = 0. * drivingx * prm[i][j].h * (PetscScalar)k / zm1;
         x[i][j][k].v = 0. * drivingy * prm[i][j].h * (PetscScalar)k / zm1;
@@ -708,17 +706,16 @@ static PetscErrorCode THIInitial(SNES snes, Vec X, PetscCtx ctx)
 
 static void PointwiseNonlinearity(THI thi, const Node n[PETSC_RESTRICT], const PetscReal phi[PETSC_RESTRICT], PetscReal dphi[PETSC_RESTRICT][3], PetscScalar *PETSC_RESTRICT u, PetscScalar *PETSC_RESTRICT v, PetscScalar du[PETSC_RESTRICT], PetscScalar dv[PETSC_RESTRICT], PetscReal *eta, PetscReal *deta)
 {
-  PetscInt    l, ll;
   PetscScalar gam;
 
   du[0] = du[1] = du[2] = 0;
   dv[0] = dv[1] = dv[2] = 0;
   *u                    = 0;
   *v                    = 0;
-  for (l = 0; l < 8; l++) {
+  for (PetscInt l = 0; l < 8; l++) {
     *u += phi[l] * n[l].u;
     *v += phi[l] * n[l].v;
-    for (ll = 0; ll < 3; ll++) {
+    for (PetscInt ll = 0; ll < 3; ll++) {
       du[ll] += dphi[l][ll] * n[l].u;
       dv[ll] += dphi[l][ll] * n[l].v;
     }
@@ -729,17 +726,16 @@ static void PointwiseNonlinearity(THI thi, const Node n[PETSC_RESTRICT], const P
 
 static void PointwiseNonlinearity2D(THI thi, Node n[], PetscReal phi[], PetscReal dphi[4][2], PetscScalar *u, PetscScalar *v, PetscScalar du[], PetscScalar dv[], PetscReal *eta, PetscReal *deta)
 {
-  PetscInt    l, ll;
   PetscScalar gam;
 
   du[0] = du[1] = 0;
   dv[0] = dv[1] = 0;
   *u            = 0;
   *v            = 0;
-  for (l = 0; l < 4; l++) {
+  for (PetscInt l = 0; l < 4; l++) {
     *u += phi[l] * n[l].u;
     *v += phi[l] * n[l].v;
-    for (ll = 0; ll < 2; ll++) {
+    for (PetscInt ll = 0; ll < 2; ll++) {
       du[ll] += dphi[l][ll] * n[l].u;
       dv[ll] += dphi[l][ll] * n[l].v;
     }
@@ -750,7 +746,7 @@ static void PointwiseNonlinearity2D(THI thi, Node n[], PetscReal phi[], PetscRea
 
 static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f, THI thi)
 {
-  PetscInt  xs, ys, xm, ym, zm, i, j, k, q, l;
+  PetscInt  xs, ys, xm, ym, zm;
   PetscReal hx, hy, etamin, etamax, beta2min, beta2max;
   PrmNode **prm;
 
@@ -770,11 +766,11 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
 
   PetscCall(THIDAGetPrm(info->da, &prm));
 
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PrmNode pn[4];
       QuadExtract(prm, i, j, pn);
-      for (k = 0; k < zm - 1; k++) {
+      for (PetscInt k = 0; k < zm - 1; k++) {
         PetscInt  ls = 0;
         Node      n[8], *fn[8];
         PetscReal zn[8], etabase = 0;
@@ -782,11 +778,11 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
         HexExtract(x, i, j, k, n);
         HexExtractRef(f, i, j, k, fn);
         if (thi->no_slip == PETSC_TRUE && k == 0) {
-          for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
+          for (PetscInt l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           /* The first 4 basis functions lie on the bottom layer, so their contribution is exactly 0, hence we can skip them */
           ls = 4;
         }
-        for (q = 0; q < 8; q++) {
+        for (PetscInt q = 0; q < 8; q++) {
           PetscReal   dz[3], phi[8], dphi[8][3], jw, eta, deta;
           PetscScalar du[3], dv[3], u, v;
           HexGrad(HexQDeriv[q], zn, dz);
@@ -795,7 +791,7 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
           jw /= thi->rhog; /* scales residuals to be O(1) */
           if (q == 0) etabase = eta;
           RangeUpdate(&etamin, &etamax, eta);
-          for (l = ls; l < 8; l++) { /* test functions */
+          for (PetscInt l = ls; l < 8; l++) { /* test functions */
             const PetscReal ds[2] = {-PetscSinReal(thi->alpha), 0};
             const PetscReal pp = phi[l], *dp = dphi[l];
             fn[l]->u += dp[0] * jw * eta * (4. * du[0] + 2. * dv[1]) + dp[1] * jw * eta * (du[1] + dv[0]) + dp[2] * jw * eta * du[2] + pp * jw * thi->rhog * ds[0];
@@ -822,18 +818,18 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
             fn[0]->u = thi->dirichlet_scale * diagu * x[i][j][k].u;
             fn[0]->v = thi->dirichlet_scale * diagv * x[i][j][k].v;
           } else { /* Integrate over bottom face to apply boundary condition */
-            for (q = 0; q < 4; q++) {
+            for (PetscInt q = 0; q < 4; q++) {
               const PetscReal jw = 0.25 * hx * hy / thi->rhog, *phi = QuadQInterp[q];
               PetscScalar     u = 0, v = 0, rbeta2 = 0;
               PetscReal       beta2, dbeta2;
-              for (l = 0; l < 4; l++) {
+              for (PetscInt l = 0; l < 4; l++) {
                 u += phi[l] * n[l].u;
                 v += phi[l] * n[l].v;
                 rbeta2 += phi[l] * pn[l].beta2;
               }
               THIFriction(thi, PetscRealPart(rbeta2), PetscRealPart(u * u + v * v) / 2, &beta2, &dbeta2);
               RangeUpdate(&beta2min, &beta2max, beta2);
-              for (l = 0; l < 4; l++) {
+              for (PetscInt l = 0; l < 4; l++) {
                 const PetscReal pp = phi[l];
                 fn[ls + l]->u += pp * jw * beta2 * u;
                 fn[ls + l]->v += pp * jw * beta2 * v;
@@ -875,7 +871,7 @@ static PetscErrorCode THIMatrixStatistics(THI thi, Mat B, PetscViewer viewer)
 static PetscErrorCode THISurfaceStatistics(DM da, Vec X, PetscReal *min, PetscReal *max, PetscReal *mean)
 {
   Node     ***x;
-  PetscInt    i, j, xs, ys, zs, xm, ym, zm, mx, my, mz;
+  PetscInt    xs, ys, zs, xm, ym, zm, mx, my, mz;
   PetscScalar gusum = 0.0;
 
   PetscFunctionBeginUser;
@@ -886,8 +882,8 @@ static PetscErrorCode THISurfaceStatistics(DM da, Vec X, PetscReal *min, PetscRe
   PetscCall(DMDAGetCorners(da, &zs, &ys, &xs, &zm, &ym, &xm));
   PetscCheck(zs == 0 && zm == mz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected decomposition");
   PetscCall(DMDAVecGetArray(da, X, &x));
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PetscReal u = PetscRealPart(x[i][j][zm - 1].u);
       RangeUpdate(min, max, u);
       gusum += u;
@@ -922,12 +918,12 @@ static PetscErrorCode THISolveStatistics(THI thi, SNES snes, PetscInt coarsened,
   }
   {
     PetscReal          nrm2, min[3] = {1e100, 1e100, 1e100}, max[3] = {-1e100, -1e100, -1e100};
-    PetscInt           i, j, m;
+    PetscInt           m;
     const PetscScalar *x;
     PetscCall(VecNorm(X, NORM_2, &nrm2));
     PetscCall(VecGetLocalSize(X, &m));
     PetscCall(VecGetArrayRead(X, &x));
-    for (i = 0; i < m; i += 2) {
+    for (PetscInt i = 0; i < m; i += 2) {
       PetscReal u = PetscRealPart(x[i]), v = PetscRealPart(x[i + 1]), c = PetscSqrtReal(u * u + v * v);
       min[0] = PetscMin(u, min[0]);
       min[1] = PetscMin(v, min[1]);
@@ -941,7 +937,7 @@ static PetscErrorCode THISolveStatistics(THI thi, SNES snes, PetscInt coarsened,
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, max, 3, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)thi)));
     /* Dimensionalize to meters/year */
     nrm2 *= thi->units->year / thi->units->meter;
-    for (j = 0; j < 3; j++) {
+    for (PetscInt j = 0; j < 3; j++) {
       min[j] *= thi->units->year / thi->units->meter;
       max[j] *= thi->units->year / thi->units->meter;
     }
@@ -964,7 +960,7 @@ static PetscErrorCode THISolveStatistics(THI thi, SNES snes, PetscInt coarsened,
 
 static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, Mat B, THI thi)
 {
-  PetscInt  xs, ys, xm, ym, i, j, q, l, ll;
+  PetscInt  xs, ys, xm, ym;
   PetscReal hx, hy;
   PrmNode **prm;
 
@@ -979,18 +975,18 @@ static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, 
   PetscCall(MatZeroEntries(B));
   PetscCall(THIDAGetPrm(info->da, &prm));
 
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       Node        n[4];
       PrmNode     pn[4];
       PetscScalar Ke[4 * 2][4 * 2];
       QuadExtract(prm, i, j, pn);
       QuadExtract(x, i, j, n);
       PetscCall(PetscMemzero(Ke, sizeof(Ke)));
-      for (q = 0; q < 4; q++) {
+      for (PetscInt q = 0; q < 4; q++) {
         PetscReal   phi[4], dphi[4][2], jw, eta, deta, beta2, dbeta2;
         PetscScalar u, v, du[2], dv[2], h = 0, rbeta2 = 0;
-        for (l = 0; l < 4; l++) {
+        for (PetscInt l = 0; l < 4; l++) {
           phi[l]     = QuadQInterp[q][l];
           dphi[l][0] = QuadQDeriv[q][l][0] * 2. / hx;
           dphi[l][1] = QuadQDeriv[q][l][1] * 2. / hy;
@@ -1000,9 +996,9 @@ static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, 
         jw = 0.25 * hx * hy / thi->rhog; /* rhog is only scaling */
         PointwiseNonlinearity2D(thi, n, phi, dphi, &u, &v, du, dv, &eta, &deta);
         THIFriction(thi, PetscRealPart(rbeta2), PetscRealPart(u * u + v * v) / 2, &beta2, &dbeta2);
-        for (l = 0; l < 4; l++) {
+        for (PetscInt l = 0; l < 4; l++) {
           const PetscReal pp = phi[l], *dp = dphi[l];
-          for (ll = 0; ll < 4; ll++) {
+          for (PetscInt ll = 0; ll < 4; ll++) {
             const PetscReal ppl = phi[ll], *dpl = dphi[ll];
             PetscScalar     dgdu, dgdv;
             dgdu = 2. * du[0] * dpl[0] + dv[1] * dpl[0] + 0.5 * (du[1] + dv[0]) * dpl[1];
@@ -1042,7 +1038,7 @@ static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, 
 
 static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B, THI thi, THIAssemblyMode amode)
 {
-  PetscInt  xs, ys, xm, ym, zm, i, j, k, q, l, ll;
+  PetscInt  xs, ys, xm, ym, zm;
   PetscReal hx, hy;
   PrmNode **prm;
 
@@ -1059,11 +1055,11 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
   PetscCall(MatSetOption(B, MAT_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
   PetscCall(THIDAGetPrm(info->da, &prm));
 
-  for (i = xs; i < xs + xm; i++) {
-    for (j = ys; j < ys + ym; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
       PrmNode pn[4];
       QuadExtract(prm, i, j, pn);
-      for (k = 0; k < zm - 1; k++) {
+      for (PetscInt k = 0; k < zm - 1; k++) {
         Node        n[8];
         PetscReal   zn[8], etabase = 0;
         PetscScalar Ke[8 * 2][8 * 2];
@@ -1073,10 +1069,10 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
         HexExtract(x, i, j, k, n);
         PetscCall(PetscMemzero(Ke, sizeof(Ke)));
         if (thi->no_slip == PETSC_TRUE && k == 0) {
-          for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
+          for (PetscInt l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           ls = 4;
         }
-        for (q = 0; q < 8; q++) {
+        for (PetscInt q = 0; q < 8; q++) {
           PetscReal   dz[3], phi[8], dphi[8][3], jw, eta, deta;
           PetscScalar du[3], dv[3], u, v;
           HexGrad(HexQDeriv[q], zn, dz);
@@ -1084,7 +1080,7 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
           PointwiseNonlinearity(thi, n, phi, dphi, &u, &v, du, dv, &eta, &deta);
           jw /= thi->rhog; /* residuals are scaled by this factor */
           if (q == 0) etabase = eta;
-          for (l = ls; l < 8; l++) { /* test functions */
+          for (PetscInt l = ls; l < 8; l++) { /* test functions */
             const PetscReal *PETSC_RESTRICT dp = dphi[l];
 #if USE_SSE2_KERNELS
             /* gcc (up to my 4.5 snapshot) is really bad at hoisting intrinsics so we do it manually */
@@ -1096,10 +1092,10 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
               t2         = _mm_mul_pd(dp1, p4dv1p2du0);                          /* dp1 (4 dv1 + 2 du0) */
 
 #endif
-#if defined(COMPUTE_LOWER_TRIANGULAR)     /* The element matrices are always symmetric so computing the lower-triangular part is not necessary */
-            for (ll = ls; ll < 8; ll++) { /* trial functions */
+#if defined(COMPUTE_LOWER_TRIANGULAR)              /* The element matrices are always symmetric so computing the lower-triangular part is not necessary */
+            for (PetscInt ll = ls; ll < 8; ll++) { /* trial functions */
 #else
-            for (ll = l; ll < 8; ll++) {
+            for (PetscInt ll = l; ll < 8; ll++) {
 #endif
               const PetscReal *PETSC_RESTRICT dpl = dphi[ll];
               if (amode == THIASSEMBLY_TRIDIAGONAL && (l - ll) % 4) continue; /* these entries would not be inserted */
@@ -1145,19 +1141,19 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
             Ke[0][0] = thi->dirichlet_scale * diagu;
             Ke[1][1] = thi->dirichlet_scale * diagv;
           } else {
-            for (q = 0; q < 4; q++) {
+            for (PetscInt q = 0; q < 4; q++) {
               const PetscReal jw = 0.25 * hx * hy / thi->rhog, *phi = QuadQInterp[q];
               PetscScalar     u = 0, v = 0, rbeta2 = 0;
               PetscReal       beta2, dbeta2;
-              for (l = 0; l < 4; l++) {
+              for (PetscInt l = 0; l < 4; l++) {
                 u += phi[l] * n[l].u;
                 v += phi[l] * n[l].v;
                 rbeta2 += phi[l] * pn[l].beta2;
               }
               THIFriction(thi, PetscRealPart(rbeta2), PetscRealPart(u * u + v * v) / 2, &beta2, &dbeta2);
-              for (l = 0; l < 4; l++) {
+              for (PetscInt l = 0; l < 4; l++) {
                 const PetscReal pp = phi[l];
-                for (ll = 0; ll < 4; ll++) {
+                for (PetscInt ll = 0; ll < 4; ll++) {
                   const PetscReal ppl = phi[ll];
                   Ke[l * 2 + 0][ll * 2 + 0] += pp * jw * beta2 * ppl + pp * jw * dbeta2 * u * u * ppl;
                   Ke[l * 2 + 0][ll * 2 + 1] += pp * jw * dbeta2 * u * v * ppl;
@@ -1180,7 +1176,7 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
             {i,     j + 1, k + 1, 0}
           };
           if (amode == THIASSEMBLY_TRIDIAGONAL) {
-            for (l = 0; l < 4; l++) { /* Copy out each of the blocks, discarding horizontal coupling */
+            for (PetscInt l = 0; l < 4; l++) { /* Copy out each of the blocks, discarding horizontal coupling */
               const PetscInt   l4     = l + 4;
               const MatStencil rcl[2] = {
                 {rc[l].k,  rc[l].j,  rc[l].i,  0},
@@ -1206,8 +1202,8 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
             }
           } else {
 #if !defined(COMPUTE_LOWER_TRIANGULAR) /* fill in lower-triangular part, this is really cheap compared to computing the entries */
-            for (l = 0; l < 8; l++) {
-              for (ll = l + 1; ll < 8; ll++) {
+            for (PetscInt l = 0; l < 8; l++) {
+              for (PetscInt ll = l + 1; ll < 8; ll++) {
                 Ke[ll * 2 + 0][l * 2 + 0] = Ke[l * 2 + 0][ll * 2 + 0];
                 Ke[ll * 2 + 1][l * 2 + 0] = Ke[l * 2 + 0][ll * 2 + 1];
                 Ke[ll * 2 + 0][l * 2 + 1] = Ke[l * 2 + 1][ll * 2 + 0];
@@ -1294,7 +1290,7 @@ static PetscErrorCode DMCreateInterpolation_DA_THI(DM dac, DM daf, Mat *A, Vec *
     /* We are in the 2D problem and use normal DMDA interpolation */
     PetscCall(DMCreateInterpolation(dac, daf, A, scale));
   } else {
-    PetscInt i, j, k, xs, ys, zs, xm, ym, zm, mx, my, mz, rstart, cstart;
+    PetscInt xs, ys, zs, xm, ym, zm, mx, my, mz, rstart, cstart;
     Mat      B;
 
     PetscCall(DMDAGetInfo(daf, NULL, &mz, &my, &mx, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
@@ -1308,9 +1304,9 @@ static PetscErrorCode DMCreateInterpolation_DA_THI(DM dac, DM daf, Mat *A, Vec *
     PetscCall(MatMPIAIJSetPreallocation(B, 1, NULL, 0, NULL));
     PetscCall(MatGetOwnershipRange(B, &rstart, NULL));
     PetscCall(MatGetOwnershipRangeColumn(B, &cstart, NULL));
-    for (i = xs; i < xs + xm; i++) {
-      for (j = ys; j < ys + ym; j++) {
-        for (k = zs; k < zs + zm; k++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
+        for (PetscInt k = zs; k < zs + zm; k++) {
           PetscInt    i2 = i * ym + j, i3 = i2 * zm + k;
           PetscScalar val = ((k == 0 || k == mz - 1) ? 0.5 : 1.) / (mz - 1.); /* Integration using trapezoid rule */
           PetscCall(MatSetValue(B, cstart + i3, rstart + i2, val, INSERT_VALUES));
@@ -1381,7 +1377,7 @@ static PetscErrorCode THIDAVecView_VTK_XML(THI thi, DM da, Vec X, const char fil
     PetscScalar *array;
     PetscCall(PetscMalloc1(nmax, &array));
     for (PetscMPIInt r = 0; r < size; r++) {
-      PetscInt           i, j, k, xs, xm, ys, ym, zs, zm;
+      PetscInt           xs, xm, ys, ym, zs, zm;
       const PetscScalar *ptr;
       MPI_Status         status;
       if (r) PetscCallMPI(MPIU_Recv(range, 6, MPIU_INT, r, tag, comm, MPI_STATUS_IGNORE));
@@ -1402,9 +1398,9 @@ static PetscErrorCode THIDAVecView_VTK_XML(THI thi, DM da, Vec X, const char fil
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "      <Points>\n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        <DataArray type=\"Float32\" NumberOfComponents=\"3\" format=\"ascii\">\n"));
-      for (i = xs; i < xs + xm; i++) {
-        for (j = ys; j < ys + ym; j++) {
-          for (k = zs; k < zs + zm; k++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
+        for (PetscInt j = ys; j < ys + ym; j++) {
+          for (PetscInt k = zs; k < zs + zm; k++) {
             PrmNode   p;
             PetscReal xx = thi->Lx * i / mx, yy = thi->Ly * j / my, zz;
             thi->initialize(thi, xx, yy, &p);
@@ -1418,11 +1414,11 @@ static PetscErrorCode THIDAVecView_VTK_XML(THI thi, DM da, Vec X, const char fil
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "      <PointData>\n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        <DataArray type=\"Float32\" Name=\"velocity\" NumberOfComponents=\"3\" format=\"ascii\">\n"));
-      for (i = 0; i < nn; i += dof) PetscCall(PetscViewerASCIIPrintf(viewer, "%f %f %f\n", (double)(PetscRealPart(ptr[i]) * units->year / units->meter), (double)(PetscRealPart(ptr[i + 1]) * units->year / units->meter), 0.0));
+      for (PetscInt i = 0; i < nn; i += dof) PetscCall(PetscViewerASCIIPrintf(viewer, "%f %f %f\n", (double)(PetscRealPart(ptr[i]) * units->year / units->meter), (double)(PetscRealPart(ptr[i + 1]) * units->year / units->meter), 0.0));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        </DataArray>\n"));
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "        <DataArray type=\"Int32\" Name=\"rank\" NumberOfComponents=\"1\" format=\"ascii\">\n"));
-      for (i = 0; i < nn; i += dof) PetscCall(PetscViewerASCIIPrintf(viewer, "%d\n", r));
+      for (PetscInt i = 0; i < nn; i += dof) PetscCall(PetscViewerASCIIPrintf(viewer, "%d\n", r));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        </DataArray>\n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "      </PointData>\n"));
 

@@ -78,10 +78,8 @@ int main(int argc, char **argv)
   PetscMPIInt  size;
   AppCtx       ctx;
   PetscScalar *u;
-  IS           iss;
-  IS           isf;
-  PetscInt    *indicess;
-  PetscInt    *indicesf;
+  IS           iss, isf;
+  PetscInt    *indicess, *indicesf;
   PetscInt     n = 2;
   PetscReal    error, tt;
 

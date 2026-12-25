@@ -88,9 +88,8 @@ static PetscErrorCode TaoLineSearchView_Armijo(TaoLineSearch ls, PetscViewer pv)
 static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscReal *f, Vec g, Vec s)
 {
   TaoLineSearch_ARMIJO *armP = (TaoLineSearch_ARMIJO *)ls->data;
-  PetscInt              i, its = 0;
+  PetscInt              its  = 0, idx;
   PetscReal             fact, ref, gdx;
-  PetscInt              idx;
   PetscBool             g_computed = PETSC_FALSE; /* to prevent extra gradient computation */
 
   PetscFunctionBegin;
@@ -145,7 +144,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
   if (armP->memory == NULL) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
 
   if (armP->memorySetup == PETSC_FALSE) {
-    for (i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
+    for (PetscInt i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
 
     armP->current       = 0;
     armP->lastReference = armP->memory[0];
@@ -155,7 +154,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
   /* Calculate reference value (MAX) */
   ref = *f;
   idx = armP->current;
-  for (i = 0; i < armP->memorySize; i++) {
+  for (PetscInt i = 0; i < armP->memorySize; i++) {
     if (armP->memory[i] > ref) {
       ref = armP->memory[i];
       idx = i;
@@ -164,7 +163,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
 
   if (armP->referencePolicy == REFERENCE_AVE) {
     ref = 0;
-    for (i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
+    for (PetscInt i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
     ref = ref / armP->memorySize;
     ref = PetscMax(ref, armP->memory[armP->current]);
   } else if (armP->referencePolicy == REFERENCE_MEAN) ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));

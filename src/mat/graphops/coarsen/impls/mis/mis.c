@@ -25,8 +25,9 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   Mat_SeqAIJ       *matA, *matB = NULL;
   Mat_MPIAIJ       *mpimat = NULL;
   MPI_Comm          comm;
-  PetscInt          num_fine_ghosts, kk, n, ix, j, *idx, *ii, Iend, my0, nremoved, gid, lid, cpid, lidj, sgid, t2, slid, nDone, nselected = 0, state, statej;
-  PetscInt         *cpcol_gid, *cpcol_state, *lid_cprowID, *lid_gid, *cpcol_sel_gid, *icpcol_gid, *lid_state, *lid_parent_gid = NULL, nrm_tot = 0;
+  PetscInt          num_fine_ghosts, kk, n, ix, Iend, my0, nremoved, gid, lid, cpid, lidj, sgid, t2, slid, nDone, nselected = 0, state, statej;
+  PetscInt         *idx, *ii, *cpcol_gid, *cpcol_state, *lid_cprowID, *lid_gid, *cpcol_sel_gid, *icpcol_gid, *lid_state, *lid_parent_gid = NULL;
+  PetscInt          nrm_tot = 0;
   PetscBool        *lid_removed;
   PetscBool         isMPI, isAIJ, isOK;
   const PetscInt   *perm_ix;
@@ -100,7 +101,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
           ii  = matB->compressedrow.i;
           n   = ii[ix + 1] - ii[ix];
           idx = matB->j + ii[ix];
-          for (j = 0; j < n; j++) {
+          for (PetscInt j = 0; j < n; j++) {
             cpid   = idx[j]; /* compressed row ID in B mat */
             gid    = cpcol_gid[cpid];
             statej = cpcol_state[cpid];
@@ -134,7 +135,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
           else PetscCall(PetscCDAppendID(agg_lists, lid, lid));
           /* delete local adj */
           idx = matA->j + ii[lid];
-          for (j = 0; j < n; j++) {
+          for (PetscInt j = 0; j < n; j++) {
             lidj   = idx[j];
             statej = lid_state[lidj];
             if (statej == MIS_NOT_DONE) {
@@ -150,7 +151,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
               ii  = matB->compressedrow.i;
               n   = ii[ix + 1] - ii[ix];
               idx = matB->j + ii[ix];
-              for (j = 0; j < n; j++) {
+              for (PetscInt j = 0; j < n; j++) {
                 cpid   = idx[j]; /* compressed row ID in B mat */
                 statej = cpcol_state[cpid];
                 if (statej == MIS_NOT_DONE) PetscCall(PetscCDAppendID(agg_lists, lid, nloc + cpid));
@@ -174,7 +175,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
           /* look at ghosts */
           n   = ii[ix + 1] - ii[ix];
           idx = matB->j + ii[ix];
-          for (j = 0; j < n; j++) {
+          for (PetscInt j = 0; j < n; j++) {
             cpid   = idx[j]; /* compressed row ID in B mat */
             statej = cpcol_state[cpid];
             if (MIS_IS_SELECTED(statej)) { /* lid is now deleted, do it */

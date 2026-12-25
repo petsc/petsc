@@ -5,7 +5,7 @@ static char help[] = "Tests copying and ordering uniprocessor row-based sparse m
 int main(int argc, char **args)
 {
   Mat         C, A;
-  PetscInt    i, j, m = 5, n = 5, Ii, J;
+  PetscInt    m = 5, n = 5, Ii, J;
   PetscScalar v;
   IS          perm, iperm;
 
@@ -13,8 +13,8 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, m * n, m * n, 5, NULL, &C));
   /* create the matrix for the five point stencil, YET AGAIN*/
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

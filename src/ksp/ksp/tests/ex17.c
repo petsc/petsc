@@ -115,7 +115,7 @@ int main(int argc, char **args)
 PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
 {
   PetscScalar val[5];
-  PetscInt    i, j, Ii, J, col[5], Istart, Iend;
+  PetscInt    i, j, J, col[5], Istart, Iend;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -213,7 +213,7 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
     h2 = 1.0 / ((n + 1) * (n + 1));
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       *val = -1.0;
       i    = Ii / n;
       j    = Ii - i * n;
@@ -253,7 +253,7 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-sigma1", &sigma1, NULL));
     h2      = 1.0 / ((n + 1) * (n + 1));
     alpha_h = (PETSC_i * 10.0) / (PetscReal)(n + 1); /* alpha_h = alpha * h */
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       *val = -1.0;
       i    = Ii / n;
       j    = Ii - i * n;

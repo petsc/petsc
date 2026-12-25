@@ -112,7 +112,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   DM           da = (DM)ctx;
   PetscScalar *xx, *ff;
   PetscReal    h;
-  PetscInt     i, M, xs, xm;
+  PetscInt     M, xs, xm;
   Vec          xlocal;
 
   PetscFunctionBeginUser;
@@ -149,7 +149,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
      Note the [i-1] and [i+1] will automatically access the ghost points from other processes or the periodic points.
   */
   h = 1.0 / M;
-  for (i = xs; i < xs + xm; i++) ff[i] = (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) / (h * h) - PetscSinReal(2.0 * PETSC_PI * i * h);
+  for (PetscInt i = xs; i < xs + xm; i++) ff[i] = (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) / (h * h) - PetscSinReal(2.0 * PETSC_PI * i * h);
 
   /*
      Restore vectors
@@ -175,7 +175,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
 PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
 {
   PetscScalar *xx, A[3];
-  PetscInt     i, M, xs, xm;
+  PetscInt     M, xs, xm;
   DM           da = (DM)ctx;
   MatStencil   row, cols[3];
   PetscReal    h;
@@ -195,7 +195,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   PetscCall(MatZeroEntries(jac));
   h = 1.0 / M;
   /* because of periodic boundary conditions we can simply loop over all local nodes and access to the left and right */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i     = i;
     cols[0].i = i - 1;
     cols[1].i = i;

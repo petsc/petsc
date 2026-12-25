@@ -30,11 +30,9 @@ typedef struct {
 
 static PetscErrorCode MatCompositeDestroyMergedMvctx_Private(Mat_Composite *shell)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (shell->Mvctx != NULL) {
-    for (i = 0; i < shell->nmat; i++) PetscCall(VecDestroy(&shell->lvecs[i]));
+    for (PetscInt i = 0; i < shell->nmat; i++) PetscCall(VecDestroy(&shell->lvecs[i]));
     PetscCall(PetscFree3(shell->location, shell->larray, shell->lvecs));
     PetscCall(VecDestroy(&shell->gvec));
     PetscCall(VecScatterDestroy(&shell->Mvctx));

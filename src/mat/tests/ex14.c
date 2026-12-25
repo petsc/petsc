@@ -5,7 +5,7 @@ static char help[] = "Tests sequential and parallel MatGetRow() and MatRestoreRo
 int main(int argc, char **args)
 {
   Mat                C;
-  PetscInt           i, j, m = 5, n = 5, Ii, J, nz, rstart, rend;
+  PetscInt           m = 5, n = 5, Ii, J, nz, rstart, rend;
   PetscMPIInt        rank;
   const PetscInt    *idx;
   PetscScalar        v;
@@ -18,8 +18,8 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(C, PETSC_DECIDE, PETSC_DECIDE, m * n, m * n));
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {
@@ -48,10 +48,10 @@ int main(int argc, char **args)
 
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(MatGetRow(C, i, &nz, &idx, &values));
     if (rank == 0) {
-      for (j = 0; j < nz; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " %g ", idx[j], (double)PetscRealPart(values[j])));
+      for (PetscInt j = 0; j < nz; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " %g ", idx[j], (double)PetscRealPart(values[j])));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
     }
     PetscCall(MatRestoreRow(C, i, &nz, &idx, &values));

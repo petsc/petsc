@@ -61,8 +61,8 @@ PetscErrorCode PetscFreeSpaceContiguous(PetscFreeSpaceList *head, PetscInt *spac
 PetscErrorCode PetscFreeSpaceContiguous_LU(PetscFreeSpaceList *head, PetscInt *space, PetscInt n, PetscInt *bi, PetscInt *bdiag)
 {
   PetscFreeSpaceList a;
-  PetscInt           row, nnz, *bj, *array, total, bi_temp;
-  PetscInt           nnzL, nnzU;
+  PetscInt           row, nnz, total, bi_temp, nnzL, nnzU;
+  PetscInt          *bj, *array;
 
   PetscFunctionBegin;
   bi_temp = bi[n];

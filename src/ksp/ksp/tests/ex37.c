@@ -15,12 +15,11 @@ int main(int argc, char **args)
   PetscViewer  fd;
   char         file[PETSC_MAX_PATH_LEN];
   PetscBool    flg;
-  PetscInt     i, m, n, its;
   PetscReal    norm;
   PetscMPIInt  rank, size;
   MPI_Comm     comm, subcomm;
   PetscSubcomm psubcomm;
-  PetscInt     nsubcomm = 1, id;
+  PetscInt     m, n, its, nsubcomm = 1, id;
   PetscScalar *barray, *xarray, *uarray, *array, one = 1.0;
   PetscInt     type = 1;
 
@@ -152,11 +151,11 @@ int main(int argc, char **args)
   if (flg == PETSC_TRUE && rank == id) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] subb:\n", rank));
     PetscCall(VecGetArray(subb, &array));
-    for (i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(subb, &array));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] subx:\n", rank));
     PetscCall(VecGetArray(subx, &array));
-    for (i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(subx, &array));
   }
 

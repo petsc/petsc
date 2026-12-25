@@ -12,10 +12,8 @@ static char help[] = "Tests MatMPIBAIJSetPreallocationCSR()\n\n";
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt   *ia, *ja, bs = 2;
-  PetscInt    N = 9, n;
-  PetscInt    rstart, rend, row, col;
-  PetscInt    i;
+  PetscInt   *ia, *ja;
+  PetscInt    bs = 2, N = 9, n, rstart, rend, col, i;
   PetscMPIInt rank, size;
   Vec         v;
 
@@ -37,7 +35,7 @@ int main(int argc, char **args)
   /* Construct a tri-diagonal CSR indexing */
   i     = 1;
   ia[0] = 0;
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     ia[i] = ia[i - 1];
 
     /* diagonal */

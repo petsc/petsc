@@ -96,14 +96,14 @@ static PetscErrorCode MatShellPreScaleLeft(Mat A, Vec x, Vec *xx, PetscBool conj
   else {
     if (shell->left_work == NULL) PetscCall(VecDuplicate(shell->left, &shell->left_work));
     if (conjugate == PETSC_TRUE) { /* get arrays because there is no VecPointwiseMultConj() */
-      PetscInt           i, m;
+      PetscInt           m;
       const PetscScalar *d, *xarray;
       PetscScalar       *w;
       PetscCall(VecGetLocalSize(x, &m));
       PetscCall(VecGetArrayRead(shell->left, &d));
       PetscCall(VecGetArrayRead(x, &xarray));
       PetscCall(VecGetArrayWrite(shell->left_work, &w));
-      for (i = 0; i < m; i++) w[i] = PetscConj(d[i]) * xarray[i];
+      for (PetscInt i = 0; i < m; i++) w[i] = PetscConj(d[i]) * xarray[i];
       PetscCall(VecRestoreArrayRead(shell->dshift, &d));
       PetscCall(VecRestoreArrayRead(x, &xarray));
       PetscCall(VecRestoreArrayWrite(shell->left_work, &w));
@@ -153,13 +153,13 @@ static PetscErrorCode MatShellPostScaleRight(Mat A, Vec x, PetscBool conjugate)
   PetscFunctionBegin;
   if (shell->right != NULL) {
     if (conjugate == PETSC_TRUE) { /* get arrays because there is no VecPointwiseMultConj() */
-      PetscInt           i, m;
+      PetscInt           m;
       const PetscScalar *d;
       PetscScalar       *xarray;
       PetscCall(VecGetLocalSize(x, &m));
       PetscCall(VecGetArrayRead(shell->right, &d));
       PetscCall(VecGetArray(x, &xarray));
-      for (i = 0; i < m; i++) xarray[i] = PetscConj(d[i]) * xarray[i];
+      for (PetscInt i = 0; i < m; i++) xarray[i] = PetscConj(d[i]) * xarray[i];
       PetscCall(VecRestoreArrayRead(shell->dshift, &d));
       PetscCall(VecRestoreArray(x, &xarray));
     } else PetscCall(VecPointwiseMult(x, x, shell->right));
@@ -177,12 +177,11 @@ static PetscErrorCode MatShellPostScaleRight(Mat A, Vec x, PetscBool conjugate)
 static PetscErrorCode MatShellShiftAndScale(Mat A, Vec X, Vec Y, PetscBool conjugate)
 {
   Mat_Shell  *shell  = (Mat_Shell *)A->data;
-  PetscScalar vscale = conjugate == PETSC_TRUE ? PetscConj(shell->vscale) : shell->vscale;
-  PetscScalar vshift = conjugate == PETSC_TRUE ? PetscConj(shell->vshift) : shell->vshift;
+  PetscScalar vscale = conjugate == PETSC_TRUE ? PetscConj(shell->vscale) : shell->vscale, vshift = conjugate == PETSC_TRUE ? PetscConj(shell->vshift) : shell->vshift;
 
   PetscFunctionBegin;
   if (shell->dshift != NULL) { /* get arrays because there is no VecPointwiseMultAdd() */
-    PetscInt           i, m;
+    PetscInt           m;
     const PetscScalar *x, *d;
     PetscScalar       *y;
     PetscCall(VecGetLocalSize(X, &m));
@@ -190,9 +189,9 @@ static PetscErrorCode MatShellShiftAndScale(Mat A, Vec X, Vec Y, PetscBool conju
     PetscCall(VecGetArrayRead(X, &x));
     PetscCall(VecGetArray(Y, &y));
     if (conjugate == PETSC_TRUE)
-      for (i = 0; i < m; i++) y[i] = vscale * y[i] + PetscConj(d[i]) * x[i];
+      for (PetscInt i = 0; i < m; i++) y[i] = vscale * y[i] + PetscConj(d[i]) * x[i];
     else
-      for (i = 0; i < m; i++) y[i] = vscale * y[i] + d[i] * x[i];
+      for (PetscInt i = 0; i < m; i++) y[i] = vscale * y[i] + d[i] * x[i];
     PetscCall(VecRestoreArrayRead(shell->dshift, &d));
     PetscCall(VecRestoreArrayRead(X, &x));
     PetscCall(VecRestoreArray(Y, &y));

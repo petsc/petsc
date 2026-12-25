@@ -42,7 +42,7 @@ int main(int argc, char **args)
   PetscReal      norm;    /* norm of solution error */
   SampleShellPC *shell;   /* user-defined preconditioner context */
   PetscScalar    v, one = 1.0, none = -1.0;
-  PetscInt       i, j, Ii, J, Istart, Iend, m = 8, n = 7, its;
+  PetscInt       i, j, J, Istart, Iend, m = 8, n = 7, its;
   PetscBool      user_defined_pc = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -79,7 +79,7 @@ int main(int argc, char **args)
         appropriate processor during matrix assembly).
       - Always specify global rows and columns of matrix entries.
    */
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

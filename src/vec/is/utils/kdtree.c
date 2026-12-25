@@ -169,8 +169,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCount num_coords = tree->num_coords;
     uint8_t    axis       = (uint8_t)(depth % dim);
     PetscBool  is_greater_leaf, is_less_equal_leaf;
-    PetscCount median     = start + PetscCeilInt64(end - start, 2) - 1, lower;
-    PetscCount median_idx = sorted_indices[median], medianp1_idx = sorted_indices[median + 1];
+    PetscCount median = start + PetscCeilInt64(end - start, 2) - 1, lower, median_idx = sorted_indices[median], medianp1_idx = sorted_indices[median + 1];
 
     PetscCall(PetscSegBufferGetSize(kd_build->stems, node_handle));
     PetscCall(PetscSegBufferGet(kd_build->stems, 1, &stem));
@@ -274,8 +273,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   }
   PetscCall(PetscFree(kd_ctx));
 
-  PetscInt    num_leaves = (PetscInt)PetscCeilInt64(num_coords, tree->max_bucket_size);
-  PetscInt    num_stems  = RoundToNextPowerOfTwo((uint32_t)num_leaves);
+  PetscInt    num_leaves = (PetscInt)PetscCeilInt64(num_coords, tree->max_bucket_size), num_stems = RoundToNextPowerOfTwo((uint32_t)num_leaves);
   KDTreeBuild kd_build;
   PetscCall(PetscNew(&kd_build));
   kd_build->tree        = tree;

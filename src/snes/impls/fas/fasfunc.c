@@ -73,7 +73,6 @@ PetscErrorCode SNESFASGetType(SNES snes, SNESFASType *fastype)
 @*/
 PetscErrorCode SNESFASSetLevels(SNES snes, PetscInt levels, MPI_Comm *comms)
 {
-  PetscInt    i;
   const char *optionsprefix;
   char        tprefix[128];
   SNES_FAS   *fas;
@@ -96,7 +95,7 @@ PetscErrorCode SNESFASSetLevels(SNES snes, PetscInt levels, MPI_Comm *comms)
   /* setup the finest level */
   PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
   PetscCall(PetscObjectComposedDataSetInt((PetscObject)snes, PetscMGLevelId, levels - 1));
-  for (i = levels - 1; i >= 0; i--) {
+  for (PetscInt i = levels - 1; i >= 0; i--) {
     if (comms != NULL) comm = comms[i];
     fas->level  = i;
     fas->levels = levels;
@@ -164,7 +163,6 @@ PetscErrorCode SNESFASGetLevels(SNES snes, PetscInt *levels)
 PetscErrorCode SNESFASGetCycleSNES(SNES snes, PetscInt level, SNES *lsnes)
 {
   SNES_FAS *fas;
-  PetscInt  i;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(snes, SNES_CLASSID, 1, SNESFAS);
@@ -174,7 +172,7 @@ PetscErrorCode SNESFASGetCycleSNES(SNES snes, PetscInt level, SNES *lsnes)
   PetscCheck(fas->level == fas->levels - 1, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_OUTOFRANGE, "SNESFASGetCycleSNES may only be called on the finest-level SNES");
 
   *lsnes = snes;
-  for (i = fas->level; i > level; i--) {
+  for (PetscInt i = fas->level; i > level; i--) {
     *lsnes = fas->next;
     fas    = (SNES_FAS *)(*lsnes)->data;
   }

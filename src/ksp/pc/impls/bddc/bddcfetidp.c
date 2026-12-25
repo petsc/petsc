@@ -124,21 +124,16 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   MPI_Comm        comm;
   Mat             ScalingMat, BD1, BD2;
   Vec             fetidp_global;
-  IS              IS_l2g_lambda;
-  IS              subset, subset_mult, subset_n, isvert;
+  IS              IS_l2g_lambda, subset, subset_mult, subset_n, isvert;
   PetscBool       skip_node, fully_redundant;
-  PetscInt        i, j, k, s, n_boundary_dofs, n_global_lambda, n_vertices, partial_sum;
-  PetscInt        cum, n_local_lambda, n_lambda_for_dof, dual_size, n_neg_values, n_pos_values, buf_size;
+  PetscInt        i, j, k, s, n_boundary_dofs, n_global_lambda, n_vertices, partial_sum, cum, n_local_lambda, n_lambda_for_dof, dual_size, n_neg_values, n_pos_values, buf_size;
   PetscMPIInt     rank, size, neigh;
   PetscScalar     scalar_value;
-  const PetscInt *vertex_indices;
-  PetscInt       *dual_dofs_boundary_indices, *aux_local_numbering_1;
-  const PetscInt *aux_global_numbering;
-  PetscInt       *aux_sums, *cols_B_delta, *l2g_indices;
+  const PetscInt *vertex_indices, *aux_global_numbering;
+  PetscInt       *dual_dofs_boundary_indices, *aux_local_numbering_1, *aux_sums, *cols_B_delta, *l2g_indices, *aux_local_numbering_2, *count;
   PetscScalar    *array, *scaling_factors, *vals_B_delta;
   PetscScalar   **all_factors;
-  PetscInt       *aux_local_numbering_2;
-  PetscInt       *count, **neighbours_set;
+  PetscInt      **neighbours_set;
   PetscLayout     llay;
 
   /* saddlepoint */

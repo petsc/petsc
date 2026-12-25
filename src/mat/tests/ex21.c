@@ -6,7 +6,7 @@ static char help[] = "Tests converting a parallel AIJ formatted matrix to the pa
 int main(int argc, char **args)
 {
   Mat                C, A;
-  PetscInt           i, j, m = 3, n = 2, Ii, J, rstart, rend, nz;
+  PetscInt           m = 3, n = 2, Ii, J, rstart, rend, nz;
   PetscMPIInt        rank, size;
   const PetscInt    *idx;
   PetscScalar        v;
@@ -24,8 +24,8 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatMPIAIJSetPreallocation(C, 5, NULL, 5, NULL));
   PetscCall(MatSeqAIJSetPreallocation(C, 5, NULL));
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {
@@ -56,10 +56,10 @@ int main(int argc, char **args)
   PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(MatGetRow(C, i, &nz, &idx, &values));
     PetscCall(PetscSynchronizedFPrintf(PETSC_COMM_WORLD, stdout, "[%d] get row %" PetscInt_FMT ": ", rank, i));
-    for (j = 0; j < nz; j++) PetscCall(PetscSynchronizedFPrintf(PETSC_COMM_WORLD, stdout, "%" PetscInt_FMT " %g  ", idx[j], (double)PetscRealPart(values[j])));
+    for (PetscInt j = 0; j < nz; j++) PetscCall(PetscSynchronizedFPrintf(PETSC_COMM_WORLD, stdout, "%" PetscInt_FMT " %g  ", idx[j], (double)PetscRealPart(values[j])));
     PetscCall(PetscSynchronizedFPrintf(PETSC_COMM_WORLD, stdout, "\n"));
     PetscCall(MatRestoreRow(C, i, &nz, &idx, &values));
   }

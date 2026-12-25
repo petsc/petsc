@@ -53,12 +53,8 @@ static PetscErrorCode TSResizeRegister_Alpha(TS ts, PetscBool reg)
 
 static PetscErrorCode TSAlpha_StageTime(TS ts)
 {
-  TS_Alpha *th      = (TS_Alpha *)ts->data;
-  PetscReal t       = ts->ptime;
-  PetscReal dt      = ts->time_step;
-  PetscReal Alpha_m = th->Alpha_m;
-  PetscReal Alpha_f = th->Alpha_f;
-  PetscReal Gamma   = th->Gamma;
+  TS_Alpha *th = (TS_Alpha *)ts->data;
+  PetscReal t = ts->ptime, dt = ts->time_step, Alpha_m = th->Alpha_m, Alpha_f = th->Alpha_f, Gamma = th->Gamma;
 
   PetscFunctionBegin;
   th->stage_time = t + Alpha_f * dt;
@@ -70,13 +66,8 @@ static PetscErrorCode TSAlpha_StageTime(TS ts)
 static PetscErrorCode TSAlpha_StageVecs(TS ts, Vec X)
 {
   TS_Alpha *th = (TS_Alpha *)ts->data;
-  Vec       X1 = X, V1 = th->V1;
-  Vec       Xa = th->Xa, Va = th->Va;
-  Vec       X0 = th->X0, V0 = th->V0;
-  PetscReal dt      = ts->time_step;
-  PetscReal Alpha_m = th->Alpha_m;
-  PetscReal Alpha_f = th->Alpha_f;
-  PetscReal Gamma   = th->Gamma;
+  Vec       X1 = X, V1 = th->V1, Xa = th->Xa, Va = th->Va, X0 = th->X0, V0 = th->V0;
+  PetscReal dt = ts->time_step, Alpha_m = th->Alpha_m, Alpha_f = th->Alpha_f, Gamma = th->Gamma;
 
   PetscFunctionBegin;
   /* V1 = 1/(Gamma*dT)*(X1-X0) + (1-1/Gamma)*V0 */
@@ -113,8 +104,7 @@ static PetscErrorCode TSAlpha_SNESSolve(TS ts, Vec b, Vec x)
 static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
 {
   TS_Alpha *th = (TS_Alpha *)ts->data;
-  PetscReal time_step;
-  PetscReal alpha_m, alpha_f, gamma;
+  PetscReal time_step, alpha_m, alpha_f, gamma;
   Vec       X0 = ts->vec_sol, X1, X2 = th->X1;
   PetscBool stageok;
 
@@ -253,8 +243,7 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
     PetscCall(VecAXPY(Y, 1, X));
   } else {
     /* Compute LTE using backward differences with non-constant time step */
-    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev;
-    PetscReal   a = 1 + h_prev / h;
+    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev, a = 1 + h_prev / h;
     PetscScalar scal[3];
     Vec         vecs[3];
     scal[0] = +1 / a;
@@ -273,9 +262,8 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
 
 static PetscErrorCode TSInterpolate_Alpha(TS ts, PetscReal t, Vec X)
 {
-  TS_Alpha *th    = (TS_Alpha *)ts->data;
-  PetscReal dt    = t - ts->ptime;
-  PetscReal Gamma = th->Gamma;
+  TS_Alpha *th = (TS_Alpha *)ts->data;
+  PetscReal dt = t - ts->ptime, Gamma = th->Gamma;
 
   PetscFunctionBegin;
   PetscCall(VecWAXPY(th->V1, -1.0, th->X0, ts->vec_sol));
@@ -415,8 +403,7 @@ static PetscErrorCode TSAlphaSetRadius_Alpha(TS ts, PetscReal radius)
 static PetscErrorCode TSAlphaSetParams_Alpha(TS ts, PetscReal alpha_m, PetscReal alpha_f, PetscReal gamma)
 {
   TS_Alpha *th  = (TS_Alpha *)ts->data;
-  PetscReal tol = 100 * PETSC_MACHINE_EPSILON;
-  PetscReal res = ((PetscReal)0.5 + alpha_m - alpha_f) - gamma;
+  PetscReal tol = 100 * PETSC_MACHINE_EPSILON, res = ((PetscReal)0.5 + alpha_m - alpha_f) - gamma;
 
   PetscFunctionBegin;
   th->Alpha_m = alpha_m;

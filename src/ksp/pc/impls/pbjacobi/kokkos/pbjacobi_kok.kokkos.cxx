@@ -32,8 +32,7 @@ static PetscErrorCode PCApplyOrTranspose_PBJacobi_Kokkos(PC pc, Vec x, Vec y)
   PC_PBJacobi               *jac   = (PC_PBJacobi *)pc->data;
   PC_PBJacobi_Kokkos        *pckok = static_cast<PC_PBJacobi_Kokkos *>(jac->spptr);
   ConstPetscScalarKokkosView xv;
-  PetscScalarKokkosView      yv;
-  PetscScalarKokkosView      Av = pckok->diag_dual.view_device();
+  PetscScalarKokkosView      yv, Av = pckok->diag_dual.view_device();
   const PetscInt             bs = jac->bs, mbs = jac->mbs, bs2 = bs * bs;
   const char                *label = transpose == PETSC_TRUE ? "PCApplyTranspose_PBJacobi_Kokkos" : "PCApply_PBJacobi_Kokkos";
 
@@ -47,7 +46,7 @@ static PetscErrorCode PCApplyOrTranspose_PBJacobi_Kokkos(PC pc, Vec x, Vec y)
     label, Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, bs * mbs), KOKKOS_LAMBDA(PetscInt row) {
       const PetscScalar *Ap, *xp;
       PetscScalar       *yp;
-      PetscInt           i, j, k;
+      PetscInt           i, k;
 
       k  = row / bs;                                              /* k-th block */
       i  = row % bs;                                              /* this thread deals with i-th row of the block */
@@ -56,7 +55,7 @@ static PetscErrorCode PCApplyOrTranspose_PBJacobi_Kokkos(PC pc, Vec x, Vec y)
       yp = &yv(bs * k);
       /* multiply i-th row (column) with x */
       yp[i] = 0.0;
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         yp[i] += Ap[0] * xp[j];
         Ap += (transpose == PETSC_TRUE ? 1 : bs); /* block is in column major order */
       }

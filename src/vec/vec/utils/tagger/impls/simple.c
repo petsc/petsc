@@ -14,8 +14,7 @@ static PetscErrorCode VecTaggerDestroy_Simple(VecTagger tagger)
 PetscErrorCode VecTaggerSetFromOptions_Simple(VecTagger tagger, PetscOptionItems PetscOptionsObject)
 {
   PetscInt     nvals, bs;
-  char         headstring[BUFSIZ];
-  char         funcstring[BUFSIZ];
+  char         headstring[BUFSIZ], funcstring[BUFSIZ];
   const char  *name;
   PetscBool    set;
   PetscScalar *inBoxVals;

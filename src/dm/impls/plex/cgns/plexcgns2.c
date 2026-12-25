@@ -471,10 +471,8 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Serial(MPI_Comm comm, PetscInt cgid, Pe
   PetscInt    *cellStart, *vertStart;
   PetscInt     labelIdRange[2];
   /* Read from file */
-  char      basename[CGIO_MAX_NAME_LENGTH + 1];
-  char      buffer[CGIO_MAX_NAME_LENGTH + 1];
-  int       dim = 0, physDim = 0, coordDim = 0;
-  int       nzones      = 0;
+  char      basename[CGIO_MAX_NAME_LENGTH + 1], buffer[CGIO_MAX_NAME_LENGTH + 1];
+  int       dim = 0, physDim = 0, coordDim = 0, nzones = 0;
   PetscInt  numVertices = 0, numCells = 0;
   const int B = 1; // Only support single base
 
@@ -643,8 +641,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Serial(MPI_Comm comm, PetscInt cgid, Pe
     for (int z = 1; z <= nzones; z++) {
       CGNS_ENUMT(DataType_t) datatype;
       cgsize_t sizes[3]; /* Number of vertices, number of cells, number of boundary vertices */
-      cgsize_t range_min[3] = {1, 1, 1};
-      cgsize_t range_max[3] = {1, 1, 1};
+      cgsize_t range_min[3] = {1, 1, 1}, range_max[3] = {1, 1, 1};
       int      ngrids, ncoords;
 
       PetscCallCGNSRead(cg_zone_read(cgid, B, z, buffer, sizes), *dm, 0);
@@ -1034,9 +1031,8 @@ static PetscErrorCode PetscSFFindMatchingIndices(PetscLayout layout, PetscInt nu
   PetscMPIInt  rank;
   PetscSF      sf1;
   PetscSection sectionBuffer, matchSection_;
-  PetscInt     numMatches;
+  PetscInt     numMatches, N, n, pStart, pEnd;
   PetscSFNode *roots, *buffer, *matches_;
-  PetscInt     N, n, pStart, pEnd;
   PetscBool    areIndicesSame;
 
   PetscFunctionBegin;
@@ -1399,8 +1395,7 @@ static PetscErrorCode DMPlexCGNS_MatchCGNSFacesToPlexFaces(DM dm, PetscInt nuniq
     // For every face in connDistSection, find the transitive support of a vertex in that face connectivity.
     // Loop through the faces of the transitive support and find the matching face
     PetscBT  plex_face_found;
-    PetscInt fplexStart, fplexEnd, vplexStart, vplexEnd;
-    PetscInt fdistStart, fdistEnd, numfdist;
+    PetscInt fplexStart, fplexEnd, vplexStart, vplexEnd, fdistStart, fdistEnd, numfdist;
     PetscCall(DMPlexGetHeightStratum(dm, 1, &fplexStart, &fplexEnd));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vplexStart, &vplexEnd));
     PetscCall(PetscSectionGetChart(connDistSection, &fdistStart, &fdistEnd));
@@ -1546,8 +1541,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
 {
   PetscMPIInt num_proc, rank;
   /* Read from file */
-  char     basename[CGIO_MAX_NAME_LENGTH + 1];
-  char     buffer[CGIO_MAX_NAME_LENGTH + 1];
+  char     basename[CGIO_MAX_NAME_LENGTH + 1], buffer[CGIO_MAX_NAME_LENGTH + 1];
   int      dim = 0, physDim = 0, coordDim = 0;
   PetscInt NVertices = 0, NCells = 0;
   int      nzones = 0, nbases;
@@ -1655,9 +1649,8 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
   // -- Create SF for naive nodal-data read to elements
   PetscSF plex_to_cgns_sf;
   {
-    PetscInt     nleaves, num_comp;
-    PetscInt    *leaf, num_leaves = 0;
-    PetscInt     cStart, cEnd;
+    PetscInt     nleaves, num_comp, num_leaves = 0, cStart, cEnd;
+    PetscInt    *leaf;
     const int   *perm;
     PetscSF      cgns_to_local_sf;
     PetscSection local_section;
@@ -1744,8 +1737,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
     PetscCall(PetscMalloc1(myownedv * coordDim, &coords));
     {
       cgsize_t sizes[3]; /* Number of vertices, number of cells, number of boundary vertices */
-      cgsize_t range_min[3] = {mystartv + 1, 1, 1};
-      cgsize_t range_max[3] = {myendv, 1, 1};
+      cgsize_t range_min[3] = {mystartv + 1, 1, 1}, range_max[3] = {myendv, 1, 1};
       int      ngrids, ncoords;
       // We assume that the coordinates array are in the CGNS file in the expected order (X,Y,Z, or whatever other coordinate system). This could be verified using `cg_coord_info()`, but ignoring for now
       int coord_indices[] = {1, 2, 3};
@@ -2017,9 +2009,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
 {
   MPI_Comm          comm = PetscObjectComm((PetscObject)dm);
   PetscViewer_CGNS *cgv  = (PetscViewer_CGNS *)viewer->data;
-  PetscInt          fvGhostStart;
-  PetscInt          topo_dim, coord_dim, num_global_elems;
-  PetscInt          cStart, cEnd, num_local_nodes, num_global_nodes, nStart, nEnd, fStart, fEnd;
+  PetscInt          fvGhostStart, topo_dim, coord_dim, num_global_elems, cStart, cEnd, num_local_nodes, num_global_nodes, nStart, nEnd, fStart, fEnd;
   const PetscInt   *node_l2g;
   Vec               coord;
   DM                colloc_dm, cdm;
@@ -2406,8 +2396,7 @@ PetscErrorCode VecView_Plex_Local_CGNS(Vec V, PetscViewer viewer)
 
   if (cgv->node_l2g == NULL) PetscCall(DMView(dm, viewer));
   if (!cgv->grid_loc) { // Determine if writing to cell-centers or to nodes
-    PetscInt cStart, cEnd;
-    PetscInt local_grid_loc, global_grid_loc;
+    PetscInt cStart, cEnd, local_grid_loc, global_grid_loc;
 
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
     if (fvGhostStart >= 0) cEnd = fvGhostStart;
@@ -2597,8 +2586,7 @@ PetscErrorCode VecLoad_Plex_CGNS_Internal(Vec V, PetscViewer viewer)
       PetscCallCGNSRead(cg_nfields(cgid, B, z, isol, &numComp), V, viewer);
       PetscCheck(V_numComps == numComp || V_numComps == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Vec sized for  % " PetscInt_FMT " components per node, but file has %d components per node", V_numComps, numComp);
 
-      cgsize_t range_min[3] = {mystartv + 1, 1, 1};
-      cgsize_t range_max[3] = {myendv, 1, 1};
+      cgsize_t range_min[3] = {mystartv + 1, 1, 1}, range_max[3] = {myendv, 1, 1};
       int     *field_ids;
       PetscCall(PetscMalloc2(numComp, &fields_CGNS, numComp, &field_ids));
       for (PetscInt i = 0; i < numComp; i++) {

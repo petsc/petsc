@@ -24,15 +24,11 @@
 static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *rows, PetscInt n, const PetscInt *cols, const PetscScalar *values, InsertMode addv)
 {
   PetscConcat(Mat_MPI, TYPE) *a = (PetscConcat(Mat_MPI, TYPE) *)A->data;
-  const PetscInt rStart         = A->rmap->rstart;
-  const PetscInt rEnd           = A->rmap->rend;
-  const PetscInt cStart         = A->cmap->rstart;
-  const PetscInt cEnd           = A->cmap->rend;
+  const PetscInt rStart = A->rmap->rstart, rEnd = A->rmap->rend, cStart = A->cmap->rstart, cEnd = A->cmap->rend;
 #if defined(TYPE_SBAIJ)
   const PetscInt bs = A->rmap->bs;
 #endif
-  const PetscBool structure_only    = a->A->structure_only;
-  const PetscBool ignorezeroentries = (PetscBool)(structure_only == PETSC_FALSE && ((Mat_SeqAIJ *)a->A->data)->ignorezeroentries == PETSC_TRUE);
+  const PetscBool structure_only = a->A->structure_only, ignorezeroentries = (PetscBool)(structure_only == PETSC_FALSE && ((Mat_SeqAIJ *)a->A->data)->ignorezeroentries == PETSC_TRUE);
 
   PetscFunctionBegin;
   for (PetscInt r = 0; r < m; ++r) {

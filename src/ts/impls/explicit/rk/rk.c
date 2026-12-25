@@ -193,8 +193,7 @@ PetscErrorCode TSRKRegisterAll(void)
       {0,       0},
       {RC(1.0), 0}
     };
-    const PetscReal b[2]      = {RC(0.5), RC(0.5)};
-    const PetscReal bembed[2] = {RC(1.0), 0};
+    const PetscReal b[2] = {RC(0.5), RC(0.5)}, bembed[2] = {RC(1.0), 0};
     PetscCall(TSRKRegister(TSRK2A, 2, 2, &A[0][0], b, NULL, bembed, 0, NULL));
   }
   {
@@ -221,8 +220,7 @@ PetscErrorCode TSRKRegisterAll(void)
       {0,                 RC(3.0) / RC(4.0), 0,                 0},
       {RC(2.0) / RC(9.0), RC(1.0) / RC(3.0), RC(4.0) / RC(9.0), 0}
     };
-    const PetscReal b[4]      = {RC(2.0) / RC(9.0), RC(1.0) / RC(3.0), RC(4.0) / RC(9.0), 0};
-    const PetscReal bembed[4] = {RC(7.0) / RC(24.0), RC(1.0) / RC(4.0), RC(1.0) / RC(3.0), RC(1.0) / RC(8.0)};
+    const PetscReal b[4] = {RC(2.0) / RC(9.0), RC(1.0) / RC(3.0), RC(4.0) / RC(9.0), 0}, bembed[4] = {RC(7.0) / RC(24.0), RC(1.0) / RC(4.0), RC(1.0) / RC(3.0), RC(1.0) / RC(8.0)};
     PetscCall(TSRKRegister(TSRK3BS, 3, 4, &A[0][0], b, NULL, bembed, 0, NULL));
   }
   {
@@ -433,7 +431,7 @@ PetscErrorCode TSRKRegister(TSRKType name, PetscInt order, PetscInt s, const Pet
 {
   RKTableauLink link;
   RKTableau     t;
-  PetscInt      i, j;
+  PetscInt      j;
 
   PetscFunctionBegin;
   PetscAssertPointer(name, 1);
@@ -455,13 +453,13 @@ PetscErrorCode TSRKRegister(TSRKType name, PetscInt order, PetscInt s, const Pet
   PetscCall(PetscArraycpy(t->A, A, s * s));
   if (b != NULL) PetscCall(PetscArraycpy(t->b, b, s));
   else
-    for (i = 0; i < s; i++) t->b[i] = A[(s - 1) * s + i];
+    for (PetscInt i = 0; i < s; i++) t->b[i] = A[(s - 1) * s + i];
   if (c != NULL) PetscCall(PetscArraycpy(t->c, c, s));
   else
-    for (i = 0; i < s; i++)
+    for (PetscInt i = 0; i < s; i++)
       for (j = 0, t->c[i] = 0; j < s; j++) t->c[i] += A[i * s + j];
   t->FSAL = PETSC_TRUE;
-  for (i = 0; i < s; i++)
+  for (PetscInt i = 0; i < s; i++)
     if (t->A[(s - 1) * s + i] != t->b[i]) t->FSAL = PETSC_FALSE;
 
   if (bembed != NULL) {
@@ -554,7 +552,7 @@ static PetscErrorCode TSEvaluateStep_RK(TS ts, PetscInt order, Vec X, PetscBool 
   RKTableau    tab = rk->tableau;
   PetscScalar *w   = rk->work;
   PetscReal    h;
-  PetscInt     s = tab->s, j;
+  PetscInt     s = tab->s;
 
   PetscFunctionBegin;
   switch (rk->status) {
@@ -571,7 +569,7 @@ static PetscErrorCode TSEvaluateStep_RK(TS ts, PetscInt order, Vec X, PetscBool 
   if (order == tab->order) {
     if (rk->status == TS_STEP_INCOMPLETE) {
       PetscCall(VecCopy(ts->vec_sol, X));
-      for (j = 0; j < s; j++) w[j] = h * tab->b[j] / rk->dtratio;
+      for (PetscInt j = 0; j < s; j++) w[j] = h * tab->b[j] / rk->dtratio;
       PetscCall(VecMAXPY(X, s, w, rk->YdotRHS));
     } else PetscCall(VecCopy(ts->vec_sol, X));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -579,11 +577,11 @@ static PetscErrorCode TSEvaluateStep_RK(TS ts, PetscInt order, Vec X, PetscBool 
     if (tab->bembed == NULL) goto unavailable;
     if (rk->status == TS_STEP_INCOMPLETE) { /*Complete with the embedded method (be)*/
       PetscCall(VecCopy(ts->vec_sol, X));
-      for (j = 0; j < s; j++) w[j] = h * tab->bembed[j];
+      for (PetscInt j = 0; j < s; j++) w[j] = h * tab->bembed[j];
       PetscCall(VecMAXPY(X, s, w, rk->YdotRHS));
     } else { /*Rollback and re-complete using (be-b) */
       PetscCall(VecCopy(ts->vec_sol, X));
-      for (j = 0; j < s; j++) w[j] = h * (tab->bembed[j] - tab->b[j]);
+      for (PetscInt j = 0; j < s; j++) w[j] = h * (tab->bembed[j] - tab->b[j]);
       PetscCall(VecMAXPY(X, s, w, rk->YdotRHS));
     }
     if (done != NULL) *done = PETSC_TRUE;
@@ -604,11 +602,10 @@ static PetscErrorCode TSForwardCostIntegral_RK(TS ts)
   const PetscInt   s      = tab->s;
   const PetscReal *b = tab->b, *c = tab->c;
   Vec             *Y = rk->Y;
-  PetscInt         i;
 
   PetscFunctionBegin;
   /* No need to backup quadts->vec_sol since it can be reverted in TSRollBack_RK */
-  for (i = s - 1; i >= 0; i--) {
+  for (PetscInt i = s - 1; i >= 0; i--) {
     /* Evolve quadrature TS solution to compute integrals */
     PetscCall(TSComputeRHSFunction(quadts, rk->ptime + rk->time_step * c[i], Y[i], ts->vec_costintegrand));
     PetscCall(VecAXPY(quadts->vec_sol, rk->time_step * b[i], ts->vec_costintegrand));
@@ -624,10 +621,9 @@ static PetscErrorCode TSAdjointCostIntegral_RK(TS ts)
   const PetscInt   s      = tab->s;
   const PetscReal *b = tab->b, *c = tab->c;
   Vec             *Y = rk->Y;
-  PetscInt         i;
 
   PetscFunctionBegin;
-  for (i = s - 1; i >= 0; i--) {
+  for (PetscInt i = s - 1; i >= 0; i--) {
     /* Evolve quadrature TS solution to compute integrals */
     PetscCall(TSComputeRHSFunction(quadts, ts->ptime + ts->time_step * (1.0 - c[i]), Y[i], ts->vec_costintegrand));
     PetscCall(VecAXPY(quadts->vec_sol, -ts->time_step * b[i], ts->vec_costintegrand));
@@ -644,7 +640,6 @@ static PetscErrorCode TSRollBack_RK(TS ts)
   const PetscReal *b = tab->b, *c = tab->c;
   PetscScalar     *w = rk->work;
   Vec             *Y = rk->Y, *YdotRHS = rk->YdotRHS;
-  PetscInt         j;
   PetscReal        h;
 
   PetscFunctionBegin;
@@ -659,10 +654,10 @@ static PetscErrorCode TSRollBack_RK(TS ts)
   default:
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
-  for (j = 0; j < s; j++) w[j] = -h * b[j];
+  for (PetscInt j = 0; j < s; j++) w[j] = -h * b[j];
   PetscCall(VecMAXPY(ts->vec_sol, s, w, YdotRHS));
   if (quadts != NULL && ts->costintegralfwd == PETSC_TRUE) {
-    for (j = 0; j < s; j++) {
+    for (PetscInt j = 0; j < s; j++) {
       /* Revert the quadrature TS solution */
       PetscCall(TSComputeRHSFunction(quadts, rk->ptime + h * c[j], Y[j], ts->vec_costintegrand));
       PetscCall(VecAXPY(quadts->vec_sol, -h * b[j], ts->vec_costintegrand));
@@ -679,7 +674,6 @@ static PetscErrorCode TSForwardStep_RK(TS ts)
   const PetscInt   s = tab->s;
   const PetscReal *A = tab->A, *c = tab->c, *b = tab->b;
   Vec             *Y = rk->Y;
-  PetscInt         i, j;
   PetscReal        stage_time, h = ts->time_step;
   PetscBool        zero;
 
@@ -687,7 +681,7 @@ static PetscErrorCode TSForwardStep_RK(TS ts)
   PetscCall(MatCopy(ts->mat_sensip, rk->MatFwdSensip0, SAME_NONZERO_PATTERN));
   PetscCall(TSGetRHSJacobian(ts, &J, NULL, NULL, NULL));
 
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s; i++) {
     stage_time = ts->ptime + h * c[i];
     zero       = PETSC_FALSE;
     if (b[i] == 0 && i == s - 1) zero = PETSC_TRUE;
@@ -695,7 +689,7 @@ static PetscErrorCode TSForwardStep_RK(TS ts)
     if (!i) PetscCall(MatCopy(ts->mat_sensip, rk->MatsFwdStageSensip[i], SAME_NONZERO_PATTERN));
     else if (zero == PETSC_FALSE) {
       PetscCall(MatZeroEntries(rk->MatsFwdStageSensip[i]));
-      for (j = 0; j < i; j++) PetscCall(MatAXPY(rk->MatsFwdStageSensip[i], h * A[i * s + j], MatsFwdSensipTemp[j], SAME_NONZERO_PATTERN));
+      for (PetscInt j = 0; j < i; j++) PetscCall(MatAXPY(rk->MatsFwdStageSensip[i], h * A[i * s + j], MatsFwdSensipTemp[j], SAME_NONZERO_PATTERN));
       PetscCall(MatAXPY(rk->MatsFwdStageSensip[i], 1., ts->mat_sensip, SAME_NONZERO_PATTERN));
     } else PetscCall(MatZeroEntries(rk->MatsFwdStageSensip[i]));
 
@@ -714,7 +708,7 @@ static PetscErrorCode TSForwardStep_RK(TS ts)
     }
   }
 
-  for (i = 0; i < s; i++) PetscCall(MatAXPY(ts->mat_sensip, h * b[i], rk->MatsFwdSensipTemp[i], SAME_NONZERO_PATTERN));
+  for (PetscInt i = 0; i < s; i++) PetscCall(MatAXPY(ts->mat_sensip, h * b[i], rk->MatsFwdSensipTemp[i], SAME_NONZERO_PATTERN));
   rk->status = TS_STEP_COMPLETE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -734,7 +728,6 @@ static PetscErrorCode TSForwardSetUp_RK(TS ts)
 {
   TS_RK    *rk  = (TS_RK *)ts->data;
   RKTableau tab = rk->tableau;
-  PetscInt  i;
 
   PetscFunctionBegin;
   /* backup sensitivity results for roll-backs */
@@ -742,7 +735,7 @@ static PetscErrorCode TSForwardSetUp_RK(TS ts)
 
   PetscCall(PetscMalloc1(tab->s, &rk->MatsFwdStageSensip));
   PetscCall(PetscMalloc1(tab->s, &rk->MatsFwdSensipTemp));
-  for (i = 0; i < tab->s; i++) {
+  for (PetscInt i = 0; i < tab->s; i++) {
     PetscCall(MatDuplicate(ts->mat_sensip, MAT_DO_NOT_COPY_VALUES, &rk->MatsFwdStageSensip[i]));
     PetscCall(MatDuplicate(ts->mat_sensip, MAT_DO_NOT_COPY_VALUES, &rk->MatsFwdSensipTemp[i]));
   }
@@ -754,16 +747,15 @@ static PetscErrorCode TSForwardReset_RK(TS ts)
 {
   TS_RK    *rk  = (TS_RK *)ts->data;
   RKTableau tab = rk->tableau;
-  PetscInt  i;
 
   PetscFunctionBegin;
   PetscCall(MatDestroy(&rk->MatFwdSensip0));
   if (rk->MatsFwdStageSensip != NULL) {
-    for (i = 0; i < tab->s; i++) PetscCall(MatDestroy(&rk->MatsFwdStageSensip[i]));
+    for (PetscInt i = 0; i < tab->s; i++) PetscCall(MatDestroy(&rk->MatsFwdStageSensip[i]));
     PetscCall(PetscFree(rk->MatsFwdStageSensip));
   }
   if (rk->MatsFwdSensipTemp != NULL) {
-    for (i = 0; i < tab->s; i++) PetscCall(MatDestroy(&rk->MatsFwdSensipTemp[i]));
+    for (PetscInt i = 0; i < tab->s; i++) PetscCall(MatDestroy(&rk->MatsFwdSensipTemp[i]));
     PetscCall(PetscFree(rk->MatsFwdSensipTemp));
   }
   PetscCall(VecDestroy(&rk->VecDeltaFwdSensipCol));
@@ -780,7 +772,6 @@ static PetscErrorCode TSStep_RK(TS ts)
   Vec             *Y = rk->Y, *YdotRHS = rk->YdotRHS;
   PetscBool        FSAL = (PetscBool)(tab->FSAL == PETSC_TRUE && rk->newtableau == PETSC_FALSE);
   TSAdapt          adapt;
-  PetscInt         i, j;
   PetscInt         rejections = 0;
   PetscBool        stageok, accept = PETSC_TRUE;
   PetscReal        next_time_step = ts->time_step;
@@ -792,13 +783,12 @@ static PetscErrorCode TSStep_RK(TS ts)
 
   rk->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && rk->status != TS_STEP_COMPLETE) {
-    PetscReal t = ts->ptime;
-    PetscReal h = ts->time_step;
-    for (i = 0; i < s; i++) {
+    PetscReal t = ts->ptime, h = ts->time_step;
+    for (PetscInt i = 0; i < s; i++) {
       rk->stage_time = t + h * c[i];
       PetscCall(TSPreStage(ts, rk->stage_time));
       PetscCall(VecCopy(ts->vec_sol, Y[i]));
-      for (j = 0; j < i; j++) w[j] = h * A[i * s + j];
+      for (PetscInt j = 0; j < i; j++) w[j] = h * A[i * s + j];
       PetscCall(VecMAXPY(Y[i], i, w, YdotRHS));
       PetscCall(TSPostStage(ts, rk->stage_time, i, Y));
       PetscCall(TSGetAdapt(ts, &adapt));
@@ -875,19 +865,20 @@ static PetscErrorCode TSAdjointStep_RK(TS ts)
   const PetscInt   s = tab->s;
   const PetscReal *A = tab->A, *b = tab->b, *c = tab->c;
   PetscScalar     *w = rk->work, *xarr;
-  Vec             *Y = rk->Y, *VecsDeltaLam = rk->VecsDeltaLam, VecDeltaMu = rk->VecDeltaMu, *VecsSensiTemp = rk->VecsSensiTemp;
-  Vec             *VecsDeltaLam2 = rk->VecsDeltaLam2, VecDeltaMu2 = rk->VecDeltaMu2, *VecsSensi2Temp = rk->VecsSensi2Temp;
+  Vec             *Y = rk->Y, *VecsDeltaLam = rk->VecsDeltaLam;
+  Vec              VecDeltaMu    = rk->VecDeltaMu;
+  Vec             *VecsSensiTemp = rk->VecsSensiTemp, *VecsDeltaLam2 = rk->VecsDeltaLam2;
+  Vec              VecDeltaMu2     = rk->VecDeltaMu2;
+  Vec             *VecsSensi2Temp  = rk->VecsSensi2Temp;
   Vec              VecDRDUTransCol = ts->vec_drdu_col, VecDRDPTransCol = ts->vec_drdp_col;
-  PetscInt         i, j, nadj;
-  PetscReal        t = ts->ptime;
-  PetscReal        h = ts->time_step;
+  PetscReal        t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
   rk->status = TS_STEP_INCOMPLETE;
 
   PetscCall(TSGetRHSJacobian(ts, &J, &Jpre, NULL, NULL));
   if (quadts != NULL) PetscCall(TSGetRHSJacobian(quadts, &Jquad, NULL, NULL, NULL));
-  for (i = s - 1; i >= 0; i--) {
+  for (PetscInt i = s - 1; i >= 0; i--) {
     if (tab->FSAL == PETSC_TRUE && i == s - 1) {
       /* VecsDeltaLam[nadj*s+s-1] are initialized with zeros and the values never change.*/
       continue;
@@ -901,12 +892,12 @@ static PetscErrorCode TSAdjointStep_RK(TS ts)
     }
 
     if (b[i]) {
-      for (j = i + 1; j < s; j++) w[j - i - 1] = A[j * s + i] / b[i]; /* coefficients for computing VecsSensiTemp */
+      for (PetscInt j = i + 1; j < s; j++) w[j - i - 1] = A[j * s + i] / b[i]; /* coefficients for computing VecsSensiTemp */
     } else {
-      for (j = i + 1; j < s; j++) w[j - i - 1] = A[j * s + i]; /* coefficients for computing VecsSensiTemp */
+      for (PetscInt j = i + 1; j < s; j++) w[j - i - 1] = A[j * s + i]; /* coefficients for computing VecsSensiTemp */
     }
 
-    for (nadj = 0; nadj < ts->numcost; nadj++) {
+    for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) {
       /* Stage values of lambda */
       if (b[i]) {
         /* lambda_{n+1} + \sum_{j=i+1}^s a_{ji}/b[i]*lambda_{s,j} */
@@ -979,7 +970,7 @@ static PetscErrorCode TSAdjointStep_RK(TS ts)
       PetscCall(VecResetArray(ts->vec_sensip_col));
       PetscCall(MatDenseRestoreColumn(rk->MatsFwdStageSensip[i], &xarr));
 
-      for (nadj = 0; nadj < ts->numcost; nadj++) {
+      for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) {
         /* Stage values of lambda */
         if (b[i]) {
           /* J_i^T*(Lambda_{n+1}+\sum_{j=i+1}^s a_{ji}/b_i*Lambda_{s,j} */
@@ -1015,8 +1006,8 @@ static PetscErrorCode TSAdjointStep_RK(TS ts)
     }
   }
 
-  for (j = 0; j < s; j++) w[j] = 1.0;
-  for (nadj = 0; nadj < ts->numcost; nadj++) { /* no need to do this for mu's */
+  for (PetscInt j = 0; j < s; j++) w[j] = 1.0;
+  for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) { /* no need to do this for mu's */
     PetscCall(VecMAXPY(ts->vecs_sensi[nadj], s, w, &VecsDeltaLam[nadj * s]));
     if (ts->vecs_sensi2 != NULL) PetscCall(VecMAXPY(ts->vecs_sensi2[nadj], s, w, &VecsDeltaLam2[nadj * s]));
   }
@@ -1042,9 +1033,8 @@ static PetscErrorCode TSAdjointReset_RK(TS ts)
 static PetscErrorCode TSInterpolate_RK(TS ts, PetscReal itime, Vec X)
 {
   TS_RK           *rk = (TS_RK *)ts->data;
-  PetscInt         s = rk->tableau->s, p = rk->tableau->p, i, j;
-  PetscReal        h;
-  PetscReal        tt, t;
+  PetscInt         s = rk->tableau->s, p = rk->tableau->p, j;
+  PetscReal        h, tt, t;
   PetscScalar     *b;
   const PetscReal *B = rk->tableau->binterp;
 
@@ -1065,9 +1055,9 @@ static PetscErrorCode TSInterpolate_RK(TS ts, PetscReal itime, Vec X)
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
   PetscCall(PetscMalloc1(s, &b));
-  for (i = 0; i < s; i++) b[i] = 0;
+  for (PetscInt i = 0; i < s; i++) b[i] = 0;
   for (j = 0, tt = t; j < p; j++, tt *= t) {
-    for (i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
+    for (PetscInt i = 0; i < s; i++) b[i] += h * B[i * p + j] * tt;
   }
   PetscCall(VecCopy(rk->Y[0], X));
   PetscCall(VecMAXPY(X, s, b, rk->YdotRHS));

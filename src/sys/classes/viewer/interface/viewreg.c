@@ -378,9 +378,8 @@ static PetscErrorCode PetscOptionsCreateViewers_Internal(MPI_Comm comm, PetscOpt
       do {
         PetscViewer       *this_viewer;
         PetscViewerFormat *this_viewer_format;
-        char              *next_viewer_string = NULL;
-        char              *comma_separator    = NULL;
-        PetscInt           n                  = *n_max_p;
+        char              *next_viewer_string = NULL, *comma_separator = NULL;
+        PetscInt           n = *n_max_p;
 
         PetscCheck(n < n_max, comm, PETSC_ERR_PLIB, "More viewers than max available (%" PetscInt_FMT ")", n_max);
 

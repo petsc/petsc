@@ -84,8 +84,7 @@ PetscErrorCode PetscFEGeomDestroy(PetscFEGeom **geom)
 @*/
 PetscErrorCode PetscFEGeomGetChunk(PetscFEGeom *geom, PetscInt cStart, PetscInt cEnd, PetscFEGeom *chunkGeom[])
 {
-  PetscInt Nq;
-  PetscInt dE;
+  PetscInt Nq, dE;
 
   PetscFunctionBegin;
   PetscAssertPointer(geom, 1);
@@ -159,9 +158,7 @@ PetscErrorCode PetscFEGeomRestoreChunk(PetscFEGeom *geom, PetscInt cStart, Petsc
 @*/
 PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, const PetscReal pcoords[], PetscFEGeom *pgeom)
 {
-  const PetscInt dim = geom->dim;
-  const PetscInt dE  = geom->dimEmbed;
-  const PetscInt Np  = geom->numPoints;
+  const PetscInt dim = geom->dim, dE = geom->dimEmbed, Np = geom->numPoints;
 
   PetscFunctionBeginHot;
   pgeom->mode     = geom->mode;
@@ -213,9 +210,7 @@ PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, co
 PetscErrorCode PetscFEGeomGetCellPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, PetscFEGeom *pgeom)
 {
   const PetscBool bd  = geom->mode == PETSC_FEGEOM_BOUNDARY ? PETSC_TRUE : PETSC_FALSE;
-  const PetscInt  dim = bd == PETSC_TRUE ? geom->dimEmbed : geom->dim;
-  const PetscInt  dE  = geom->dimEmbed;
-  const PetscInt  Np  = geom->numPoints;
+  const PetscInt  dim = bd == PETSC_TRUE ? geom->dimEmbed : geom->dim, dE = geom->dimEmbed, Np = geom->numPoints;
 
   PetscFunctionBeginHot;
   pgeom->mode     = geom->mode;
@@ -261,34 +256,34 @@ PetscErrorCode PetscFEGeomGetCellPoint(PetscFEGeom *geom, PetscInt c, PetscInt p
 @*/
 PetscErrorCode PetscFEGeomComplete(PetscFEGeom *geom)
 {
-  PetscInt i, j, N, dE;
+  PetscInt N, dE;
 
   PetscFunctionBeginHot;
   N  = geom->numPoints * geom->numCells;
   dE = geom->dimEmbed;
   switch (dE) {
   case 3:
-    for (i = 0; i < N; i++) {
+    for (PetscInt i = 0; i < N; i++) {
       DMPlex_Det3D_Internal(&geom->detJ[i], &geom->J[dE * dE * i]);
       if (geom->invJ != NULL) DMPlex_Invert3D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
     }
     break;
   case 2:
-    for (i = 0; i < N; i++) {
+    for (PetscInt i = 0; i < N; i++) {
       DMPlex_Det2D_Internal(&geom->detJ[i], &geom->J[dE * dE * i]);
       if (geom->invJ != NULL) DMPlex_Invert2D_Internal(&geom->invJ[dE * dE * i], &geom->J[dE * dE * i], geom->detJ[i]);
     }
     break;
   case 1:
-    for (i = 0; i < N; i++) {
+    for (PetscInt i = 0; i < N; i++) {
       geom->detJ[i] = PetscAbsReal(geom->J[i]);
       if (geom->invJ != NULL) geom->invJ[i] = 1. / geom->J[i];
     }
     break;
   }
   if (geom->n != NULL) {
-    for (i = 0; i < N; i++) {
-      for (j = 0; j < dE; j++) geom->n[dE * i + j] = geom->J[dE * dE * i + dE * j + dE - 1] * ((dE == 2) ? -1. : 1.);
+    for (PetscInt i = 0; i < N; i++) {
+      for (PetscInt j = 0; j < dE; j++) geom->n[dE * i + j] = geom->J[dE * dE * i + dE * j + dE - 1] * ((dE == 2) ? -1. : 1.);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

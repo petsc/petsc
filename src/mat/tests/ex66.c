@@ -5,8 +5,7 @@ static char help[] = "Tests MATH2OPUS\n\n";
 
 static PetscScalar GenEntry_Symm(PetscInt sdim, PetscReal x[], PetscReal y[], PetscCtx ctx)
 {
-  PetscReal clength = sdim == 3 ? 0.2 : 0.1;
-  PetscReal dist, diff = 0.0;
+  PetscReal clength = sdim == 3 ? 0.2 : 0.1, dist, diff = 0.0;
 
   for (PetscInt d = 0; d < sdim; d++) diff += (x[d] - y[d]) * (x[d] - y[d]);
   dist = PetscSqrtReal(diff);
@@ -15,8 +14,7 @@ static PetscScalar GenEntry_Symm(PetscInt sdim, PetscReal x[], PetscReal y[], Pe
 
 static PetscScalar GenEntry_Unsymm(PetscInt sdim, PetscReal x[], PetscReal y[], PetscCtx ctx)
 {
-  PetscReal clength = sdim == 3 ? 0.2 : 0.1;
-  PetscReal dist, diff = 0.0, nx = 0.0, ny = 0.0;
+  PetscReal clength = sdim == 3 ? 0.2 : 0.1, dist, diff = 0.0, nx = 0.0, ny = 0.0;
 
   for (PetscInt d = 0; d < sdim; d++) nx += x[d] * x[d];
   for (PetscInt d = 0; d < sdim; d++) ny += y[d] * y[d];
@@ -33,13 +31,11 @@ int main(int argc, char **argv)
   PetscLayout       map;
   PetscScalar      *Adata = NULL, *Cdata = NULL, scale = 1.0;
   PetscReal        *coords, nA, nD, nB, err, nX, norms[3];
-  PetscInt          N, n = 64, dim = 1, i, j, nrhs = 11, lda = 0, ldc = 0, ldu = 0, nlr = 7, nt, ntrials = 2;
+  PetscInt          N, n = 64, dim = 1, nrhs = 11, lda = 0, ldc = 0, ldu = 0, nlr = 7, ntrials = 2;
   PetscMPIInt       size, rank;
-  PetscBool         testlayout = PETSC_FALSE, flg, symm = PETSC_FALSE, Asymm = PETSC_TRUE, kernel = PETSC_TRUE;
-  PetscBool         checkexpl = PETSC_FALSE, agpu = PETSC_FALSE, bgpu = PETSC_FALSE, cgpu = PETSC_FALSE, flgglob;
+  PetscBool         testlayout = PETSC_FALSE, flg, symm = PETSC_FALSE, Asymm = PETSC_TRUE, kernel = PETSC_TRUE, checkexpl = PETSC_FALSE, agpu = PETSC_FALSE, bgpu = PETSC_FALSE, cgpu = PETSC_FALSE, flgglob;
   PetscBool         testtrans, testnorm, randommat = PETSC_TRUE, testorthog, testcompress, testhlru;
-  PetscErrorCodeFn *approxnormfunc;
-  PetscErrorCodeFn *Anormfunc;
+  PetscErrorCodeFn *approxnormfunc, *Anormfunc;
 
 #if PetscDefined(HAVE_MPI_INIT_THREAD)
   PETSC_MPI_THREAD_REQUIRED = MPI_THREAD_MULTIPLE;
@@ -113,8 +109,8 @@ int main(int argc, char **argv)
     PetscInt           ist, ien;
 
     PetscCall(MatGetOwnershipRange(A, &ist, &ien));
-    for (i = ist; i < ien; i++) {
-      for (j = 0; j < N; j++) PetscCall(MatSetValue(A, i, j, (*k)(dim, coords + i * dim, coords + j * dim, NULL), INSERT_VALUES));
+    for (PetscInt i = ist; i < ien; i++) {
+      for (PetscInt j = 0; j < N; j++) PetscCall(MatSetValue(A, i, j, (*k)(dim, coords + i * dim, coords + j * dim, NULL), INSERT_VALUES));
     }
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -233,14 +229,14 @@ int main(int argc, char **argv)
   PetscCall(MatDenseSetLDA(C, n + ldc));
   PetscCall(MatSetRandom(C, NULL));
   if (cgpu == PETSC_TRUE) PetscCall(MatConvert(C, MATDENSECUDA, MAT_INPLACE_MATRIX, &C));
-  for (nt = 0; nt < ntrials; nt++) {
+  for (PetscInt nt = 0; nt < ntrials; nt++) {
     PetscCall(MatMatMult(B, C, nt ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &D));
     PetscCall(MatViewFromOptions(D, NULL, "-bc_view"));
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)D, &flg, MATSEQDENSE, MATMPIDENSE, ""));
     if (flg == PETSC_TRUE) {
       PetscCall(MatCreateVecs(B, &x, &y));
       PetscCall(MatCreateVecs(D, NULL, &v));
-      for (i = 0; i < nrhs; i++) {
+      for (PetscInt i = 0; i < nrhs; i++) {
         PetscCall(MatGetColumnVector(D, v, i));
         PetscCall(MatGetColumnVector(C, x, i));
         PetscCall(MatMult(B, x, y));
@@ -257,14 +253,14 @@ int main(int argc, char **argv)
 
   /* Test MatTransposeMatMult */
   if (testtrans == PETSC_TRUE) { /* MatMultTranspose for nonsymmetric matrices not implemented */
-    for (nt = 0; nt < ntrials; nt++) {
+    for (PetscInt nt = 0; nt < ntrials; nt++) {
       PetscCall(MatTransposeMatMult(B, C, nt ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &D));
       PetscCall(MatViewFromOptions(D, NULL, "-btc_view"));
       PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)D, &flg, MATSEQDENSE, MATMPIDENSE, ""));
       if (flg == PETSC_TRUE) {
         PetscCall(MatCreateVecs(B, &y, &x));
         PetscCall(MatCreateVecs(D, NULL, &v));
-        for (i = 0; i < nrhs; i++) {
+        for (PetscInt i = 0; i < nrhs; i++) {
           PetscCall(MatGetColumnVector(D, v, i));
           PetscCall(MatGetColumnVector(C, x, i));
           PetscCall(MatMultTranspose(B, x, y));

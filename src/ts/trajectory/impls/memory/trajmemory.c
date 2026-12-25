@@ -199,14 +199,13 @@ static PetscErrorCode ElementCreate(TS ts, CheckpointType cptype, Stack *stack, 
 static PetscErrorCode ElementSet(TS ts, Stack *stack, StackElement *e, PetscInt stepnum, PetscReal time, Vec X)
 {
   Vec      *Y;
-  PetscInt  i;
   PetscReal timeprev;
 
   PetscFunctionBegin;
   if (HaveSolution((*e)->cptype)) PetscCall(VecCopy(X, (*e)->X));
   if (HaveStages((*e)->cptype)) {
     PetscCall(TSGetStages(ts, &stack->numY, &Y));
-    for (i = 0; i < stack->numY; i++) PetscCall(VecCopy(Y[i], (*e)->Y[i]));
+    for (PetscInt i = 0; i < stack->numY; i++) PetscCall(VecCopy(Y[i], (*e)->Y[i]));
   }
   (*e)->stepnum = stepnum;
   (*e)->time    = time;
@@ -380,7 +379,7 @@ static PetscErrorCode StackDumpAll(TSTrajectory tj, TS ts, Stack *stack, PetscIn
 static PetscErrorCode StackLoadAll(TSTrajectory tj, TS ts, Stack *stack, PetscInt id)
 {
   Vec         *Y;
-  PetscInt     i, nloaded, cptype_int;
+  PetscInt     nloaded, cptype_int;
   StackElement e;
   PetscViewer  viewer;
   char         filename[PETSC_MAX_PATH_LEN];
@@ -396,7 +395,7 @@ static PetscErrorCode StackLoadAll(TSTrajectory tj, TS ts, Stack *stack, PetscIn
   PetscCall(PetscViewerBinarySetSkipInfo(viewer, PETSC_TRUE));
   PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
   PetscCall(PetscViewerBinaryRead(viewer, &nloaded, 1, NULL, PETSC_INT));
-  for (i = 0; i < nloaded; i++) {
+  for (PetscInt i = 0; i < nloaded; i++) {
     PetscCall(PetscViewerBinaryRead(viewer, &cptype_int, 1, NULL, PETSC_INT));
     PetscCall(ElementCreate(ts, (CheckpointType)cptype_int, stack, &e));
     PetscCall(StackPush(stack, e));
@@ -1328,8 +1327,7 @@ static PetscErrorCode TSTrajectoryMemoryGet_TLTR(TSTrajectory tj, TS ts, TJSched
   DiskStack      *diskstack = &tjsch->diskstack;
   PetscInt        localstepnum, stridenum, restoredstridenum, laststridesize, store;
   StackElement    e;
-  PetscRevolveInt whattodo, shift;
-  PetscRevolveInt rtotal_steps, rstepnum, rlocalstepnum;
+  PetscRevolveInt whattodo, shift, rtotal_steps, rstepnum, rlocalstepnum;
 
   PetscFunctionBegin;
   localstepnum = stepnum % tjsch->stride;

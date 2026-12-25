@@ -37,8 +37,7 @@ static PetscErrorCode SNESDestroy_FAS(SNES snes)
 
 static PetscErrorCode SNESFASSetUpLineSearch_Private(SNES snes, SNES smooth)
 {
-  SNESLineSearch linesearch;
-  SNESLineSearch slinesearch;
+  SNESLineSearch linesearch, slinesearch;
   void          *lsprectx, *lspostctx;
   PetscErrorCode (*precheck)(SNESLineSearch, Vec, Vec, PetscBool *, void *);
   PetscErrorCode (*postcheck)(SNESLineSearch, Vec, Vec, Vec, PetscBool *, PetscBool *, void *);
@@ -205,14 +204,12 @@ static PetscErrorCode SNESFASSetUpCoarseCorrectionLineSearch_Private(SNES snes)
 static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOptionsObject)
 {
   SNES_FAS      *fas    = (SNES_FAS *)snes->data;
-  PetscInt       levels = 1;
-  PetscBool      flg = PETSC_FALSE, upflg = PETSC_FALSE, downflg = PETSC_FALSE, monflg = PETSC_FALSE, galerkinflg = PETSC_FALSE, continuationflg = PETSC_FALSE;
+  PetscInt       levels = 1, m, n_up, n_down;
+  PetscBool      flg = PETSC_FALSE, upflg = PETSC_FALSE, downflg = PETSC_FALSE, monflg = PETSC_FALSE, galerkinflg = PETSC_FALSE, continuationflg = PETSC_FALSE, isFine;
   SNESFASType    fastype;
   const char    *optionsprefix;
   SNESLineSearch linesearch = NULL;
-  PetscInt       m, n_up, n_down;
   SNES           next;
-  PetscBool      isFine;
 
   PetscFunctionBegin;
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
@@ -305,8 +302,7 @@ static PetscErrorCode SNESSetFromOptions_FAS(SNES snes, PetscOptionItems PetscOp
 #include <petscdraw.h>
 static PetscErrorCode SNESView_FAS(SNES snes, PetscViewer viewer)
 {
-  SNES_FAS *fas = (SNES_FAS *)snes->data;
-  SNES_FAS *levelfas;
+  SNES_FAS *fas = (SNES_FAS *)snes->data, *levelfas;
   PetscBool isFine, isascii, isdraw;
   SNES      smoothu, smoothd, levelsnes;
 
@@ -577,11 +573,9 @@ b^c = F^c(Rx) - R(F(x) - b)
  */
 static PetscErrorCode SNESFASCoarseCorrection(SNES snes, Vec X, Vec F)
 {
-  SNES_FAS           *fas = (SNES_FAS *)snes->data;
-  SNES_FAS           *fasc;
-  PetscBool           monitorCorrection = fas->monitorCorrection;
-  PetscBool           uselinesearch;
-  PetscReal           xonorm = 0.0;
+  SNES_FAS           *fas               = (SNES_FAS *)snes->data, *fasc;
+  PetscBool           monitorCorrection = fas->monitorCorrection, uselinesearch;
+  PetscReal           xonorm            = 0.0;
   Vec                 X_c, Xo_c, F_c, B_c, Xhat;
   SNESConvergedReason reason;
   SNES                next;
@@ -694,8 +688,7 @@ With the coarse RHS (defect correction) as below.
  */
 static PetscErrorCode SNESFASCycle_Additive(SNES snes, Vec X)
 {
-  Vec                 F, B, Xhat;
-  Vec                 X_c, Xo_c, F_c, B_c;
+  Vec                 F, B, Xhat, X_c, Xo_c, F_c, B_c;
   SNESConvergedReason reason;
   PetscReal           xnorm, fnorm, ynorm;
   SNES                next;

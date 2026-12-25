@@ -26,8 +26,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat_Kokkos(PetscDALETK
   using DevScalar1D  = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, MemSpace>;
   using HostInt1D    = Kokkos::View<PetscInt *, Kokkos::LayoutLeft, Kokkos::HostSpace>;
   using HostScalar1D = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, Kokkos::HostSpace>;
-  PetscInt                                                  dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand;
-  PetscInt                                                  total_nnz   = 0;
+  PetscInt                                                  dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand, total_nnz = 0;
   PetscInt64                                                total_nnz64 = 0;
   PetscInt                                                  row_max     = 0;
   PetscInt                                                 *obs_global_idx_host;

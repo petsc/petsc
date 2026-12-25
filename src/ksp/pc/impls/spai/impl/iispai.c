@@ -324,13 +324,10 @@ PETSC_EXTERN PetscErrorCode PCCreate_SPAI(PC pc)
 static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **B)
 {
   matrix                  *M;
-  int                      i, j, col;
-  int                      row_indx;
-  int                      len, pe, local_indx, start_indx;
+  int                      col, row_indx, len, pe, local_indx, start_indx, n, mnl, nnl, nz, rstart, rend;
   int                     *mapping;
   const int               *cols;
   const double            *vals;
-  int                      n, mnl, nnl, nz, rstart, rend;
   PetscMPIInt              size, rank;
   struct compressed_lines *rows;
 
@@ -355,19 +352,19 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
   M->start_indices = (int *)malloc(sizeof(int) * size);
   M->pe            = (int *)malloc(sizeof(int) * n);
   M->block_sizes   = (int *)malloc(sizeof(int) * n);
-  for (i = 0; i < n; i++) M->block_sizes[i] = 1;
+  for (int i = 0; i < n; i++) M->block_sizes[i] = 1;
 
   PetscCallMPI(MPI_Allgather(&mnl, 1, MPI_INT, M->mnls, 1, MPI_INT, comm));
 
   M->start_indices[0] = 0;
-  for (i = 1; i < size; i++) M->start_indices[i] = M->start_indices[i - 1] + M->mnls[i - 1];
+  for (int i = 1; i < size; i++) M->start_indices[i] = M->start_indices[i - 1] + M->mnls[i - 1];
 
   M->mnl            = M->mnls[M->myid];
   M->my_start_index = M->start_indices[M->myid];
 
-  for (i = 0; i < size; i++) {
+  for (int i = 0; i < size; i++) {
     start_indx = M->start_indices[i];
-    for (j = 0; j < M->mnls[i]; j++) M->pe[start_indx + j] = i;
+    for (int j = 0; j < M->mnls[i]; j++) M->pe[start_indx + j] = i;
   }
 
   if (AT != NULL) M->lines = new_compressed_lines(M->mnls[rank], 1);
@@ -379,7 +376,7 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
   PetscCall(PetscMalloc1(M->n, &mapping));
   pe         = 0;
   local_indx = 0;
-  for (i = 0; i < M->n; i++) {
+  for (int i = 0; i < M->n; i++) {
     if (local_indx >= M->mnls[pe]) {
       pe++;
       local_indx = 0;
@@ -391,14 +388,14 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
   /************** Set up the row structure *****************/
 
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (int i = rstart; i < rend; i++) {
     row_indx = i - rstart;
     PetscCall(MatGetRow(A, i, &nz, &cols, &vals));
     /* allocate buffers */
     rows->ptrs[row_indx] = (int *)malloc(nz * sizeof(int));
     rows->A[row_indx]    = (double *)malloc(nz * sizeof(double));
     /* copy the matrix */
-    for (j = 0; j < nz; j++) {
+    for (int j = 0; j < nz; j++) {
       col = cols[j];
       len = rows->len[row_indx]++;
 
@@ -413,13 +410,13 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
   /************** Set up the column structure *****************/
 
   if (AT != NULL) {
-    for (i = rstart; i < rend; i++) {
+    for (int i = rstart; i < rend; i++) {
       row_indx = i - rstart;
       PetscCall(MatGetRow(AT, i, &nz, &cols, &vals));
       /* allocate buffers */
       rows->rptrs[row_indx] = (int *)malloc(nz * sizeof(int));
       /* copy the matrix (i.e., the structure) */
-      for (j = 0; j < nz; j++) {
+      for (int j = 0; j < nz; j++) {
         col = cols[j];
         len = rows->rlen[row_indx]++;
 
@@ -445,10 +442,8 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
 static PetscErrorCode ConvertMatrixToMat(MPI_Comm comm, matrix *B, Mat *PB)
 {
   PetscMPIInt size, rank;
-  int         m, n, M, N;
-  int         d_nz, o_nz;
+  int         m, n, M, N, d_nz, o_nz, global_row, global_col, first_diag_col, last_diag_col;
   int        *d_nnz, *o_nnz;
-  int         i, k, global_row, global_col, first_diag_col, last_diag_col;
   PetscScalar val;
 
   PetscFunctionBegin;
@@ -461,11 +456,11 @@ static PetscErrorCode ConvertMatrixToMat(MPI_Comm comm, matrix *B, Mat *PB)
   /* Determine preallocation for MatCreateAIJ */
   PetscCall(PetscMalloc1(m, &d_nnz));
   PetscCall(PetscMalloc1(m, &o_nnz));
-  for (i = 0; i < m; i++) d_nnz[i] = o_nnz[i] = 0;
+  for (int i = 0; i < m; i++) d_nnz[i] = o_nnz[i] = 0;
   first_diag_col = B->start_indices[rank];
   last_diag_col  = first_diag_col + B->mnls[rank];
-  for (i = 0; i < B->mnls[rank]; i++) {
-    for (k = 0; k < B->lines->len[i]; k++) {
+  for (int i = 0; i < B->mnls[rank]; i++) {
+    for (int k = 0; k < B->lines->len[i]; k++) {
       global_col = B->lines->ptrs[i][k];
       if (global_col >= first_diag_col && global_col < last_diag_col) d_nnz[i]++;
       else o_nnz[i]++;
@@ -480,9 +475,9 @@ static PetscErrorCode ConvertMatrixToMat(MPI_Comm comm, matrix *B, Mat *PB)
   PetscCall(MatSeqAIJSetPreallocation(*PB, d_nz, d_nnz));
   PetscCall(MatMPIAIJSetPreallocation(*PB, d_nz, d_nnz, o_nz, o_nnz));
 
-  for (i = 0; i < B->mnls[rank]; i++) {
+  for (int i = 0; i < B->mnls[rank]; i++) {
     global_row = B->start_indices[rank] + i;
-    for (k = 0; k < B->lines->len[i]; k++) {
+    for (int k = 0; k < B->lines->len[i]; k++) {
       global_col = B->lines->ptrs[i][k];
 
       val = B->lines->A[i][k];

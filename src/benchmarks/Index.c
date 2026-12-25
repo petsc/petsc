@@ -17,7 +17,7 @@ int test1(void)
 {
   PetscLogDouble t1, t2;
   double         value;
-  int            i, ierr, *z, *zi, intval;
+  int            ierr, *z, *zi, intval;
   PetscScalar   *x, *y;
   PetscRandom    r;
 
@@ -33,13 +33,13 @@ int test1(void)
   PetscCall(PetscTime(&t1));
 
   /* Form the random set of integers */
-  for (i = 0; i < 2000; i++) {
+  for (int i = 0; i < 2000; i++) {
     PetscCall(PetscRandomGetValue(r, &value));
     intval = (int)(value * 20000.0);
     z[i]   = intval;
   }
 
-  for (i = 0; i < 2000; i++) {
+  for (int i = 0; i < 2000; i++) {
     PetscCall(PetscRandomGetValue(r, &value));
     intval = (int)(value * 20000.0);
     zi[i]  = intval;
@@ -49,14 +49,14 @@ int test1(void)
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[i] = y[i];
+  for (int i = 0; i < 2000; i++) x[i] = y[i];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[i] = y[i]", (t2 - t1) / 2000.0);
 
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 500; i += 4) {
+  for (int i = 0; i < 500; i += 4) {
     x[i]     = y[z[i]];
     x[1 + i] = y[z[1 + i]];
     x[2 + i] = y[z[2 + i]];
@@ -68,14 +68,14 @@ int test1(void)
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[i] = y[z[i]];
+  for (int i = 0; i < 2000; i++) x[i] = y[z[i]];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[i] = y[idx[i]]", (t2 - t1) / 2000.0);
 
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 1000; i += 2) {
+  for (int i = 0; i < 1000; i += 2) {
     x[i]     = y[z[i]];
     x[1 + i] = y[z[1 + i]];
   }
@@ -85,14 +85,14 @@ int test1(void)
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[z[i]] = y[i];
+  for (int i = 0; i < 2000; i++) x[z[i]] = y[i];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[z[i]] = y[i]", (t2 - t1) / 2000.0);
 
   PetscCall(BlastCache());
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[z[i]] = y[zi[i]];
+  for (int i = 0; i < 2000; i++) x[z[i]] = y[zi[i]];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[z[i]] = y[zi[i]]", (t2 - t1) / 2000.0);
 
@@ -110,7 +110,7 @@ int test2(void)
 {
   PetscLogDouble t1, t2;
   double         value;
-  int            i, ierr, z[20000], zi[20000], intval, tmp;
+  int            ierr, z[20000], zi[20000], intval, tmp;
   PetscScalar    x[20000], y[20000];
   PetscRandom    r;
 
@@ -120,7 +120,7 @@ int test2(void)
   /* Take care of paging effects */
   PetscCall(PetscTime(&t1));
 
-  for (i = 0; i < 20000; i++) {
+  for (int i = 0; i < 20000; i++) {
     x[i]  = i;
     y[i]  = i;
     z[i]  = i;
@@ -128,7 +128,7 @@ int test2(void)
   }
 
   /* Form the random set of integers */
-  for (i = 0; i < 20000; i++) {
+  for (int i = 0; i < 20000; i++) {
     PetscCall(PetscRandomGetValue(r, &value));
     intval    = (int)(value * 20000.0);
     tmp       = z[i];
@@ -136,7 +136,7 @@ int test2(void)
     z[intval] = tmp;
   }
 
-  for (i = 0; i < 20000; i++) {
+  for (int i = 0; i < 20000; i++) {
     PetscCall(PetscRandomGetValue(r, &value));
     intval     = (int)(value * 20000.0);
     tmp        = zi[i];
@@ -148,28 +148,28 @@ int test2(void)
   /* PetscCall(BlastCache()); */
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[i] = y[i];
+  for (int i = 0; i < 2000; i++) x[i] = y[i];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[i] = y[i]", (t2 - t1) / 2000.0);
 
   /* PetscCall(BlastCache()); */
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) y[i] = x[z[i]];
+  for (int i = 0; i < 2000; i++) y[i] = x[z[i]];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[i] = y[idx[i]]", (t2 - t1) / 2000.0);
 
   /* PetscCall(BlastCache()); */
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) x[z[i]] = y[i];
+  for (int i = 0; i < 2000; i++) x[z[i]] = y[i];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[z[i]] = y[i]", (t2 - t1) / 2000.0);
 
   /* PetscCall(BlastCache()); */
 
   PetscCall(PetscTime(&t1));
-  for (i = 0; i < 2000; i++) y[z[i]] = x[zi[i]];
+  for (int i = 0; i < 2000; i++) y[z[i]] = x[zi[i]];
   PetscCall(PetscTime(&t2));
   fprintf(stdout, "%-27s : %e sec\n", "x[z[i]] = y[zi[i]]", (t2 - t1) / 2000.0);
 
@@ -179,7 +179,7 @@ int test2(void)
 
 int BlastCache(void)
 {
-  int          i, ierr, n = 1000000;
+  int          ierr, n = 1000000;
   PetscScalar *x, *y, *z, *a, *b;
 
   PetscCall(PetscMalloc1(5 * n, &x));
@@ -188,7 +188,7 @@ int BlastCache(void)
   a = z + n;
   b = a + n;
 
-  for (i = 0; i < n; i++) {
+  for (int i = 0; i < n; i++) {
     a[i] = (PetscScalar)i;
     y[i] = (PetscScalar)i;
     z[i] = (PetscScalar)i;
@@ -196,9 +196,9 @@ int BlastCache(void)
     x[i] = (PetscScalar)i;
   }
 
-  for (i = 0; i < n; i++) a[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * z[i] - 25. * b[i];
-  for (i = 0; i < n; i++) b[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * a[i] - 25. * b[i];
-  for (i = 0; i < n; i++) z[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * a[i] - 25. * b[i];
+  for (int i = 0; i < n; i++) a[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * z[i] - 25. * b[i];
+  for (int i = 0; i < n; i++) b[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * a[i] - 25. * b[i];
+  for (int i = 0; i < n; i++) z[i] = 3.0 * x[i] + 2.0 * y[i] + 3.3 * a[i] - 25. * b[i];
   PetscCall(PetscFree(x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

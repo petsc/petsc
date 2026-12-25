@@ -152,11 +152,11 @@ static PetscErrorCode CreateElementMapping(DM dm, PetscSection section, PetscInt
 {
   PetscInt  *indices, *l2gIndices, *subs, *globalField, *fieldCounts, *fieldCursor;
   PetscInt **fieldIndices;
-  PetscInt   cStart, cEnd, pStart, pEnd, c, n, nlocal = 0, off = 0;
+  PetscInt   cStart, cEnd, pStart, pEnd, n, nlocal = 0, off = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
     nlocal += n;
     PetscCall(DMPlexRestoreClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
@@ -179,7 +179,7 @@ static PetscErrorCode CreateElementMapping(DM dm, PetscSection section, PetscInt
       }
     }
   }
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &n, &indices, NULL, NULL));
     for (PetscInt i = 0; i < n; i++) {
       PetscCheck(indices[i] >= 0 && indices[i] < *numDofs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid section index %" PetscInt_FMT " not in [0,%" PetscInt_FMT ")", indices[i], *numDofs);
@@ -273,8 +273,7 @@ static PetscErrorCode CompareGraphs(PetscInt numCells, const PetscInt plexXadj[]
 {
   PetscFunctionBeginUser;
   for (PetscInt c = 0; c < numCells; c++) {
-    const PetscInt plexDegree = plexXadj[c + 1] - plexXadj[c];
-    const PetscInt bddcDegree = bddcXadj[c + 1] - bddcXadj[c];
+    const PetscInt plexDegree = plexXadj[c + 1] - plexXadj[c], bddcDegree = bddcXadj[c + 1] - bddcXadj[c];
 
     PetscCheck(plexDegree == bddcDegree, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT " has DMPlex degree %" PetscInt_FMT " and PCBDDCGraph degree %" PetscInt_FMT, c, plexDegree, bddcDegree);
     for (PetscInt i = 0; i < plexDegree; i++)

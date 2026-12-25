@@ -39,14 +39,14 @@ PetscErrorCode monitor(Tao tao, AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  Vec          p;
+  Vec          p, lowerb, upperb;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   AppCtx       ctx;
   Tao          tao;
   KSP          ksp;
   PC           pc;
-  Vec          lambda[1], mu[1], lowerb, upperb;
+  Vec          lambda[1], mu[1];
   PetscBool    printtofile;
   PetscInt     direction[2];
   PetscBool    terminate[2];
@@ -237,11 +237,9 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCtx ctx0)
 {
   AppCtx      *ctx = (AppCtx *)ctx0;
-  PetscInt     nadj;
+  PetscInt     nadj, steps;
   PetscReal    ftime;
-  PetscInt     steps;
-  PetscScalar *u;
-  PetscScalar *x_ptr, *y_ptr;
+  PetscScalar *u, *x_ptr, *y_ptr;
   Vec          q;
   Mat          qgrad;
 

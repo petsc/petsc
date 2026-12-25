@@ -7,15 +7,13 @@ int main(int argc, char **argv)
   Mat                mat, mat2;
   Mat                A, B;   // diag, offdiag of mat
   Mat                A2, B2; // diag, offdiag of mat2
-  PetscInt           M, N, m = 5, n = 6, d_nz = 3, o_nz = 4;
-  PetscInt          *bi, *bj, nd;
+  PetscInt           M, N, m = 5, n = 6, d_nz = 3, o_nz = 4, nd;
+  PetscInt          *bi, *bj, *garray_h;
   const PetscScalar *ba;
   const PetscInt    *garray;
-  PetscInt          *garray_h;
-  PetscBool          equal, done;
+  PetscBool          equal, done, flg;
   PetscMPIInt        size;
   char               mat_type[PETSC_MAX_PATH_LEN];
-  PetscBool          flg;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

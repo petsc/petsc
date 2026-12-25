@@ -7,8 +7,7 @@
 static PetscErrorCode TaoSolve_LMVM(Tao tao)
 {
   TAO_LMVM                    *lmP = (TAO_LMVM *)tao->data;
-  PetscReal                    f, fold, gdx, gnorm;
-  PetscReal                    step      = 1.0;
+  PetscReal                    f, fold, gdx, gnorm, step = 1.0;
   PetscInt                     stepType  = LMVM_STEP_GRAD, nupdates;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 

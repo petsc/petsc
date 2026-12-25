@@ -11,10 +11,9 @@ static char help[] = " Demonstrate the use of MatConvert_Nest_AIJ\n";
 
 int main(int argc, char **args)
 {
-  Mat         A1, A2, A3, A4, A5, B, C, C1, nest;
-  Mat         aij;
+  Mat         A1, A2, A3, A4, A5, B, C, C1, nest, aij;
   MPI_Comm    comm;
-  PetscInt    m, M, n, istart, iend, ii, i, J, j, K = 10;
+  PetscInt    m, M, n, istart, iend, i, J, j, K = 10;
   PetscScalar v;
   PetscMPIInt size;
   PetscBool   equal, test = PETSC_FALSE, test_null = PETSC_FALSE;
@@ -33,7 +32,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A1));
   PetscCall(MatSetUp(A1));
   PetscCall(MatGetOwnershipRange(A1, &istart, &iend));
-  for (ii = istart; ii < iend; ii++) {
+  for (PetscInt ii = istart; ii < iend; ii++) {
     v = -1.0;
     i = ii / n;
     j = ii - i * n;

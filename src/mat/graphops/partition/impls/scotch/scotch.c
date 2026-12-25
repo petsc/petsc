@@ -265,9 +265,8 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
   Mat                       mat    = part->adj;
   Mat_MPIAdj               *adj    = (Mat_MPIAdj *)mat->data;
   PetscBool                 flg, proc_weight_flg, useedgeweights;
-  PetscInt                  i, j, bs = 1, nold, nparts = part->n;
-  PetscInt                 *NDorder = NULL;
-  PetscInt                 *locals, *velotab, *veloloctab, *edloloctab;
+  PetscInt                  bs = 1, nold, nparts = part->n;
+  PetscInt                 *NDorder = NULL, *locals, *velotab, *veloloctab, *edloloctab;
   PetscReal                *vwgttab, deltval;
 
   PetscFunctionBegin;
@@ -302,7 +301,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     PetscCall(PetscMalloc3(2 * size, &sizes, 4 * size, &seps, size, &level));
     SCOTCH_ParMETIS_V3_NodeND(mat->rmap->range, adj->i, adj->j, &base, NULL, NDorder, sizes, &comm);
     PetscCall(MatPartitioningSizesToSep_Private(subd, sizes, seps, level));
-    for (i = 0; i < mat->rmap->n; i++) {
+    for (PetscInt i = 0; i < mat->rmap->n; i++) {
       PetscInt loc;
 
       PetscCall(PetscFindInt(NDorder[i], 2 * subd, seps, &loc));
@@ -326,16 +325,16 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     if (proc_weight_flg == PETSC_TRUE) {
       PetscCall(PetscMalloc1(nparts, &vwgttab));
       PetscCall(PetscMalloc1(nparts, &velotab));
-      for (j = 0; j < nparts; j++) {
+      for (PetscInt j = 0; j < nparts; j++) {
         if (part->part_weights != NULL) vwgttab[j] = part->part_weights[j] * nparts;
         else vwgttab[j] = 1.0;
       }
-      for (i = 0; i < nparts; i++) {
+      for (PetscInt i = 0; i < nparts; i++) {
         deltval = PetscAbsReal(vwgttab[i] - PetscFloorReal(vwgttab[i] + 0.5));
         if (deltval > 0.01)
-          for (j = 0; j < nparts; j++) vwgttab[j] /= deltval;
+          for (PetscInt j = 0; j < nparts; j++) vwgttab[j] /= deltval;
       }
-      for (i = 0; i < nparts; i++) velotab[i] = (PetscInt)(vwgttab[i] + 0.5);
+      for (PetscInt i = 0; i < nparts; i++) velotab[i] = (PetscInt)(vwgttab[i] + 0.5);
       PetscCall(PetscFree(vwgttab));
     }
 
@@ -352,8 +351,8 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
   if (bs > 1) {
     PetscInt *newlocals;
     PetscCall(PetscMalloc1(bs * mat->rmap->n, &newlocals));
-    for (i = 0; i < mat->rmap->n; i++) {
-      for (j = 0; j < bs; j++) newlocals[bs * i + j] = locals[i];
+    for (PetscInt i = 0; i < mat->rmap->n; i++) {
+      for (PetscInt j = 0; j < bs; j++) newlocals[bs * i + j] = locals[i];
     }
     PetscCall(PetscFree(locals));
     PetscCall(ISCreateGeneral(pcomm, bs * mat->rmap->n, newlocals, PETSC_OWN_POINTER, partitioning));

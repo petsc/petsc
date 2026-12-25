@@ -40,10 +40,9 @@ int ParseJSON(const char *const inputjsonfile, char ***outputfilenames, char ***
 {
   char        *content     = read_file(inputjsonfile);
   cJSON       *matrix_json = NULL;
-  const cJSON *problem = NULL, *elem = NULL;
-  const cJSON *item = NULL;
+  const cJSON *problem = NULL, *elem = NULL, *item = NULL;
   char       **filenames, **groupnames, **matnames;
-  int          i, n;
+  int          n;
   if (content == NULL) return 0;
   matrix_json = cJSON_Parse(content);
   if (matrix_json == NULL) return 0;
@@ -52,7 +51,7 @@ int ParseJSON(const char *const inputjsonfile, char ***outputfilenames, char ***
   filenames  = (char **)malloc(sizeof(char *) * n);
   groupnames = (char **)malloc(sizeof(char *) * n);
   matnames   = (char **)malloc(sizeof(char *) * n);
-  for (i = 0; i < n; i++) {
+  for (int i = 0; i < n; i++) {
     elem         = cJSON_GetArrayItem(matrix_json, i);
     item         = cJSON_GetObjectItemCaseSensitive(elem, "filename");
     filenames[i] = (char *)malloc(sizeof(char) * (strlen(item->valuestring) + 1));
@@ -76,18 +75,16 @@ int ParseJSON(const char *const inputjsonfile, char ***outputfilenames, char ***
 int UpdateJSON(const char *const inputjsonfile, PetscReal *spmv_times, PetscReal starting_spmv_time, const char *const matformat, PetscBool use_gpu, PetscInt repetitions)
 {
   char  *content     = read_file(inputjsonfile);
-  cJSON *matrix_json = NULL;
-  cJSON *elem        = NULL;
-  int    i, n;
+  cJSON *matrix_json = NULL, *elem = NULL;
+  int    n;
   if (content == NULL) return 0;
   matrix_json = cJSON_Parse(content);
   if (matrix_json == NULL) return 0;
   n = cJSON_GetArraySize(matrix_json);
-  for (i = 0; i < n; i++) {
-    cJSON *spmv   = NULL;
-    cJSON *format = NULL;
-    elem          = cJSON_GetArrayItem(matrix_json, i);
-    spmv          = cJSON_GetObjectItem(elem, "spmv");
+  for (int i = 0; i < n; i++) {
+    cJSON *spmv = NULL, *format = NULL;
+    elem = cJSON_GetArrayItem(matrix_json, i);
+    spmv = cJSON_GetObjectItem(elem, "spmv");
     if (spmv != NULL) {
       format = cJSON_GetObjectItem(spmv, matformat);
       if (format != NULL) {
@@ -255,12 +252,10 @@ PetscErrorCode MapToPetscMatType(const char *matformat, PetscBool use_gpu, char 
 
 int main(int argc, char **args)
 {
-  PetscInt    nmat = 1, nformats = 5, i, j, repetitions = 1;
+  PetscInt    nmat = 1, nformats = 5, repetitions = 1;
   Mat         A;
   Vec         b;
-  char        jfilename[PETSC_MAX_PATH_LEN];
-  char        filename[PETSC_MAX_PATH_LEN], bfilename[PETSC_MAX_PATH_LEN];
-  char        groupname[PETSC_MAX_PATH_LEN], matname[PETSC_MAX_PATH_LEN];
+  char        jfilename[PETSC_MAX_PATH_LEN], filename[PETSC_MAX_PATH_LEN], bfilename[PETSC_MAX_PATH_LEN], groupname[PETSC_MAX_PATH_LEN], matname[PETSC_MAX_PATH_LEN];
   char       *matformats[5];
   char      **filenames = NULL, **groupnames = NULL, **matnames = NULL;
   char        ordering[256] = MATORDERINGRCM;
@@ -322,12 +317,12 @@ int main(int argc, char **args)
     PetscCall(PetscViewerDestroy(&fb));
   }
 
-  for (j = 0; j < nformats; j++) {
+  for (PetscInt j = 0; j < nformats; j++) {
     char *petscmatformat = NULL;
     PetscCall(MapToPetscMatType(matformats[j], use_gpu, &petscmatformat));
     PetscCheck(petscmatformat != NULL, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Invalid mat format %s, supported options include csr and sell.", matformats[j]);
     if (flg3 == PETSC_TRUE) { // mat names specified in a JSON file
-      for (i = 0; i < nmat; i++) {
+      for (PetscInt i = 0; i < nmat; i++) {
         PetscCall(MatCreateFromMTX(&A, filenames[i], PETSC_TRUE));
         if (bflg == PETSC_FALSE) {
           PetscCall(MatCreateVecs(A, &b, NULL));
@@ -355,7 +350,7 @@ int main(int argc, char **args)
     PetscCall(PetscFree(petscmatformat));
   }
   if (flg3 == PETSC_TRUE) {
-    for (i = 0; i < nmat; i++) {
+    for (PetscInt i = 0; i < nmat; i++) {
       free(filenames[i]);
       free(groupnames[i]);
       free(matnames[i]);
@@ -365,7 +360,7 @@ int main(int argc, char **args)
     free(matnames);
     PetscCall(PetscFree(spmv_times));
   }
-  for (j = 0; j < nformats; j++) PetscCall(PetscFree(matformats[j]));
+  for (PetscInt j = 0; j < nformats; j++) PetscCall(PetscFree(matformats[j]));
   if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(MatDestroy(&A));
   if (bflg == PETSC_TRUE) PetscCall(VecDestroy(&b));
   PetscCall(ISDestroy(&rowperm));

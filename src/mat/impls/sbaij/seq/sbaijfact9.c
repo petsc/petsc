@@ -7,11 +7,9 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6(Mat C, Mat A, const MatFactor
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
   IS              perm = b->row;
   const PetscInt *ai, *aj, *perm_ptr, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt        i, j, *a2anew, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
-  MatScalar      *ba = b->a, *aa, *ap, *dk, *uik;
-  MatScalar      *u, *d, *w, *wp, u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12;
-  MatScalar       u13, u14, u15, u16, u17, u18, u19, u20, u21, u22, u23, u24, u25, u26, u27;
-  MatScalar       u28, u29, u30, u31, u32, u33, u34, u35;
+  PetscInt        i, j, *a2anew, k, jmin, jmax, *jl, *il, vj, nexti, ili;
+  MatScalar      *ba = b->a, *aa, *ap, *dk, *uik, *u, *d, *w, *wp;
+  MatScalar       u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12, u13, u14, u15, u16, u17, u18, u19, u20, u21, u22, u23, u24, u25, u26, u27, u28, u29, u30, u31, u32, u33, u34, u35;
   PetscReal       shift = info->shiftamount;
   PetscBool       allowzeropivot, zeropivotdetected;
 
@@ -47,7 +45,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6(Mat C, Mat A, const MatFactor
           k         = a2anew[j];
           a2anew[j] = a2anew[k];
           a2anew[k] = k;
-          for (k1 = 0; k1 < 36; k1++) {
+          for (PetscInt k1 = 0; k1 < 36; k1++) {
             dk[k1]          = aa[k * 36 + k1];
             aa[k * 36 + k1] = aa[j * 36 + k1];
             aa[j * 36 + k1] = dk[k1];
@@ -59,7 +57,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6(Mat C, Mat A, const MatFactor
           ap = aa + j * 36;                       /* ptr to the beginning of j-th block of aa */
           for (k = 0; k < 36; k++) dk[k] = ap[k]; /* dk <- j-th block of aa */
           for (k = 0; k < 6; k++) {               /* j-th block of aa <- dk^T */
-            for (k1 = 0; k1 < 6; k1++) *ap++ = dk[k + 6 * k1];
+            for (PetscInt k1 = 0; k1 < 6; k1++) *ap++ = dk[k + 6 * k1];
           }
         }
       }
@@ -336,7 +334,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_6(Mat C, Mat A, const MatFactor
         vj = bj[j]; /* block col. index of U */
         u  = ba + j * 36;
         wp = w + vj * 36;
-        for (k1 = 0; k1 < 36; k1++) {
+        for (PetscInt k1 = 0; k1 < 36; k1++) {
           *u++  = *wp;
           *wp++ = 0.0;
         }

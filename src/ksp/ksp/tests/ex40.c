@@ -22,7 +22,7 @@ int main(int argc, char **args)
   KSP         ksp;     /* linear solver context */
   PetscRandom rctx;    /* random number generator context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, m = 8, n = 7, its;
+  PetscInt    i, j, J, m = 8, n = 7, its;
   PetscBool   flg = PETSC_FALSE;
   PetscScalar v;
   PetscMPIInt rank;
@@ -54,7 +54,7 @@ int main(int argc, char **args)
   if (rank == 0) {
     PetscInt M, N;
     PetscCall(MatGetSize(A, &M, &N));
-    for (Ii = 0; Ii < M; Ii++) {
+    for (PetscInt Ii = 0; Ii < M; Ii++) {
       v = -1.0;
       i = Ii / n;
       j = Ii - i * n;

@@ -828,7 +828,6 @@ PetscErrorCode DMMoabIsEntityOnBoundary(DM dm, const moab::EntityHandle ent, Pet
 PetscErrorCode DMMoabCheckBoundaryVertices(DM dm, PetscInt nconn, const moab::EntityHandle *cnt, PetscBool *isbdvtx)
 {
   DM_Moab *dmmoab;
-  PetscInt i;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -836,7 +835,7 @@ PetscErrorCode DMMoabCheckBoundaryVertices(DM dm, PetscInt nconn, const moab::En
   PetscAssertPointer(isbdvtx, 4);
   dmmoab = (DM_Moab *)dm->data;
 
-  for (i = 0; i < nconn; ++i) isbdvtx[i] = (dmmoab->bndyvtx->index(cnt[i]) >= 0 ? PETSC_TRUE : PETSC_FALSE);
+  for (PetscInt i = 0; i < nconn; ++i) isbdvtx[i] = (dmmoab->bndyvtx->index(cnt[i]) >= 0 ? PETSC_TRUE : PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -871,7 +870,6 @@ PetscErrorCode DMMoabGetBoundaryMarkers(DM dm, const moab::Range **bdvtx, const 
 
 static PetscErrorCode DMDestroy_Moab(DM dm)
 {
-  PetscInt i;
   DM_Moab *dmmoab = (DM_Moab *)dm->data;
 
   PetscFunctionBegin;
@@ -894,7 +892,7 @@ static PetscErrorCode DMDestroy_Moab(DM dm)
     PetscCall(PetscFree(dmmoab->ofill));
     PetscCall(PetscFree(dmmoab->materials));
     if (dmmoab->fieldNames != nullptr) {
-      for (i = 0; i < dmmoab->numFields; i++) PetscCall(PetscFree(dmmoab->fieldNames[i]));
+      for (PetscInt i = 0; i < dmmoab->numFields; i++) PetscCall(PetscFree(dmmoab->fieldNames[i]));
       PetscCall(PetscFree(dmmoab->fieldNames));
     }
 
@@ -943,7 +941,7 @@ static PetscErrorCode DMSetUp_Moab(DM dm)
   Vec                   local, global;
   IS                    from, to;
   moab::Range::iterator iter;
-  PetscInt              i, j, f, bs, vent, totsize, *lgmap;
+  PetscInt              i, j, bs, vent, totsize, *lgmap;
   DM_Moab              *dmmoab = (DM_Moab *)dm->data;
   moab::Range           adjs;
 
@@ -1072,14 +1070,14 @@ static PetscErrorCode DMSetUp_Moab(DM dm)
       vent                 = dmmoab->mbiface->id_from_handle(*iter) - dmmoab->seqstart;
       dmmoab->gidmap[vent] = dmmoab->gsindices[i];
       dmmoab->lidmap[vent] = i;
-      for (f = 0; f < dmmoab->numFields; f++, j++) lgmap[j] = (bs > 1 ? dmmoab->gsindices[i] * dmmoab->numFields + f : totsize * f + dmmoab->gsindices[i]);
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, j++) lgmap[j] = (bs > 1 ? dmmoab->gsindices[i] * dmmoab->numFields + f : totsize * f + dmmoab->gsindices[i]);
     }
     /* next arrange all the ghosted data information */
     for (moab::Range::iterator iter = dmmoab->vghost->begin(); iter != dmmoab->vghost->end(); iter++, i++) {
       vent                 = dmmoab->mbiface->id_from_handle(*iter) - dmmoab->seqstart;
       dmmoab->gidmap[vent] = dmmoab->gsindices[i];
       dmmoab->lidmap[vent] = i;
-      for (f = 0; f < dmmoab->numFields; f++, j++) lgmap[j] = (bs > 1 ? dmmoab->gsindices[i] * dmmoab->numFields + f : totsize * f + dmmoab->gsindices[i]);
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, j++) lgmap[j] = (bs > 1 ? dmmoab->gsindices[i] * dmmoab->numFields + f : totsize * f + dmmoab->gsindices[i]);
     }
 
     /* We need to create the Global to Local Vector Scatter Contexts
@@ -1283,8 +1281,7 @@ PetscErrorCode DMMoabCreateElement(DM dm, const moab::EntityType type, const moa
 @*/
 PetscErrorCode DMMoabCreateSubmesh(DM dm, DM *newdm)
 {
-  DM_Moab *dmmoab;
-  DM_Moab *ndmmoab;
+  DM_Moab *dmmoab, *ndmmoab;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);

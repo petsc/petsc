@@ -20,8 +20,8 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
   PetscCall(DMPlexGetAnchors(dm, &aSec, &aIS));
   if (aSec != NULL) {
     const PetscInt *anchors;
-    PetscInt        p, q, a, aSize, *offsets, aStart, aEnd, *inverse, iSize, *adj, adjSize;
-    PetscInt       *tmpAdjP = NULL, *tmpAdjQ = NULL;
+    PetscInt        q, a, aSize, aStart, aEnd, iSize, adjSize;
+    PetscInt       *offsets, *inverse, *adj, *tmpAdjP = NULL, *tmpAdjQ = NULL;
     PetscSection    inverseSec;
 
     /* invert the constraint-to-anchor map */
@@ -30,7 +30,7 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
     PetscCall(ISGetLocalSize(aIS, &aSize));
     PetscCall(ISGetIndices(aIS, &anchors));
 
-    for (p = 0; p < aSize; p++) {
+    for (PetscInt p = 0; p < aSize; p++) {
       PetscInt a = anchors[p];
 
       PetscCall(PetscSectionAddDof(inverseSec, a, 1));
@@ -40,7 +40,7 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
     PetscCall(PetscMalloc1(iSize, &inverse));
     PetscCall(PetscCalloc1(pEnd - pStart, &offsets));
     PetscCall(PetscSectionGetChart(aSec, &aStart, &aEnd));
-    for (p = aStart; p < aEnd; p++) {
+    for (PetscInt p = aStart; p < aEnd; p++) {
       PetscInt dof, off;
 
       PetscCall(PetscSectionGetDof(aSec, p, &dof));
@@ -74,19 +74,19 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
      *   sort, unique, reduce dof count
      * optional: compactify
      */
-    for (p = pStart; p < pEnd; p++) {
-      PetscInt iDof, iOff, i, r, s, numAdjP = PETSC_DETERMINE;
+    for (PetscInt p = pStart; p < pEnd; p++) {
+      PetscInt iDof, iOff, s, numAdjP = PETSC_DETERMINE;
 
       PetscCall(PetscSectionGetDof(inverseSec, p, &iDof));
       if (!iDof) continue;
       PetscCall(PetscSectionGetOffset(inverseSec, p, &iOff));
       PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, PETSC_TRUE, &numAdjP, &tmpAdjP));
-      for (i = 0; i < iDof; i++) {
+      for (PetscInt i = 0; i < iDof; i++) {
         PetscInt iNew = 0, qAdj, qAdjDof, qAdjCDof, numAdjQ = PETSC_DETERMINE;
 
         q = inverse[iOff + i];
         PetscCall(DMPlexGetAdjacency_Internal(dm, q, useCone, useClosure, PETSC_TRUE, &numAdjQ, &tmpAdjQ));
-        for (r = 0; r < numAdjQ; r++) {
+        for (PetscInt r = 0; r < numAdjQ; r++) {
           qAdj = tmpAdjQ[r];
           if (qAdj < pStart || qAdj >= pEnd) continue;
           for (s = 0; s < numAdjP; s++) {
@@ -105,8 +105,8 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
     PetscCall(PetscSectionGetStorageSize(adjSec, &adjSize));
     PetscCall(PetscMalloc1(adjSize, &adj));
 
-    for (p = pStart; p < pEnd; p++) {
-      PetscInt iDof, iOff, i, r, s, aOff, aOffOrig, aDof, numAdjP = PETSC_DETERMINE;
+    for (PetscInt p = pStart; p < pEnd; p++) {
+      PetscInt iDof, iOff, s, aOff, aOffOrig, aDof, numAdjP = PETSC_DETERMINE;
 
       PetscCall(PetscSectionGetDof(inverseSec, p, &iDof));
       if (!iDof) continue;
@@ -115,12 +115,12 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
       PetscCall(PetscSectionGetDof(adjSec, p, &aDof));
       PetscCall(PetscSectionGetOffset(adjSec, p, &aOff));
       aOffOrig = aOff;
-      for (i = 0; i < iDof; i++) {
-        PetscInt qAdj, qAdjDof, qAdjCDof, qAdjOff, nd, numAdjQ = PETSC_DETERMINE;
+      for (PetscInt i = 0; i < iDof; i++) {
+        PetscInt qAdj, qAdjDof, qAdjCDof, qAdjOff, numAdjQ = PETSC_DETERMINE;
 
         q = inverse[iOff + i];
         PetscCall(DMPlexGetAdjacency_Internal(dm, q, useCone, useClosure, PETSC_TRUE, &numAdjQ, &tmpAdjQ));
-        for (r = 0; r < numAdjQ; r++) {
+        for (PetscInt r = 0; r < numAdjQ; r++) {
           qAdj = tmpAdjQ[r];
           if (qAdj < pStart || qAdj >= pEnd) continue;
           for (s = 0; s < numAdjP; s++) {
@@ -130,7 +130,7 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
           PetscCall(PetscSectionGetDof(section, qAdj, &qAdjDof));
           PetscCall(PetscSectionGetConstraintDof(section, qAdj, &qAdjCDof));
           PetscCall(PetscSectionGetOffset(sectionGlobal, qAdj, &qAdjOff));
-          for (nd = 0; nd < qAdjDof - qAdjCDof; ++nd) adj[aOff++] = (qAdjOff < 0 ? -(qAdjOff + 1) : qAdjOff) + nd;
+          for (PetscInt nd = 0; nd < qAdjDof - qAdjCDof; ++nd) adj[aOff++] = (qAdjOff < 0 ? -(qAdjOff + 1) : qAdjOff) + nd;
         }
       }
       PetscCall(PetscSortRemoveDupsInt(&aDof, PetscSafePointerPlusOffset(adj, aOffOrig)));
@@ -155,7 +155,7 @@ static PetscErrorCode DMPlexComputeAnchorAdjacencies(DM dm, PetscBool useCone, P
 static PetscErrorCode PetscIntViewPairs(PetscInt N, PetscInt Ncol, const PetscInt idx1[], const PetscInt idx2[], PetscViewer viewer)
 {
   PetscMPIInt rank, size;
-  PetscInt    j, i, n = N / Ncol, p = N % Ncol;
+  PetscInt    n = N / Ncol, p = N % Ncol;
   PetscBool   isascii;
   MPI_Comm    comm;
 
@@ -171,16 +171,16 @@ static PetscErrorCode PetscIntViewPairs(PetscInt N, PetscInt Ncol, const PetscIn
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * i));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * i));
-      for (j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[i * Ncol + j], idx2[i * Ncol + j]));
+      for (PetscInt j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[i * Ncol + j], idx2[i * Ncol + j]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     if (p) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * n));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * n));
-      for (i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[Ncol * n + i], idx2[Ncol * n + i]));
+      for (PetscInt i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[Ncol * n + i], idx2[Ncol * n + i]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     PetscCall(PetscViewerFlush(viewer));
@@ -237,10 +237,9 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   PetscBool          doComm, debug = PETSC_FALSE;
   PetscSF            sf, sfAdj;
   PetscSection       section, sectionGlobal, leafSectionAdj, rootSectionAdj, sectionAdj, anchorSectionAdj, myRankPairSection;
-  PetscInt           nroots, nleaves, l, p, r;
+  PetscInt           nroots, nleaves, l, p, r, dim, pStart, pEnd, numDof, globalOffStart, globalOffEnd, numCols, adjSize;
   const PetscInt    *leaves;
   const PetscSFNode *remotes;
-  PetscInt           dim, pStart, pEnd, numDof, globalOffStart, globalOffEnd, numCols, adjSize;
   PetscInt          *tmpAdj = NULL, *adj, *rootAdj, *anchorAdj = NULL, *cols, *remoteOffsets, *myRankPairRoots = NULL, *myRankPairLeaves = NULL;
 
   PetscFunctionBegin;
@@ -346,25 +345,24 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   */
   PetscCall(DMPlexComputeAnchorAdjacencies(dm, useCone, useClosure, &anchorSectionAdj, &anchorAdj));
   for (l = 0; l < nleaves; ++l) {
-    PetscInt dof, off, d, q, anDof;
-    PetscInt p = leaves[l], numAdj = PETSC_DETERMINE;
+    PetscInt dof, off, anDof, p = leaves[l], numAdj = PETSC_DETERMINE;
 
     if (p < pStart || p >= pEnd) continue;
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetOffset(section, p, &off));
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));
-    for (q = 0; q < numAdj; ++q) {
+    for (PetscInt q = 0; q < numAdj; ++q) {
       const PetscInt padj = tmpAdj[q];
       PetscInt       ndof, ncdof;
 
       if (padj < pStart || padj >= pEnd) continue;
       PetscCall(PetscSectionGetDof(section, padj, &ndof));
       PetscCall(PetscSectionGetConstraintDof(section, padj, &ncdof));
-      for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, ndof - ncdof));
+      for (PetscInt d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     if (anDof)
-      for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, anDof));
+      for (PetscInt d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, anDof));
   }
   PetscCall(PetscSectionSetUp(leafSectionAdj));
   if (debug == PETSC_TRUE) {
@@ -383,7 +381,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   }
   /* Add in local adjacency sizes for owned dofs on interface (roots) */
   for (p = pStart; p < pEnd; ++p) {
-    PetscInt numAdj = PETSC_DETERMINE, adof, dof, off, d, q, anDof;
+    PetscInt numAdj = PETSC_DETERMINE, adof, dof, off, anDof;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetOffset(section, p, &off));
@@ -391,18 +389,18 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     PetscCall(PetscSectionGetDof(rootSectionAdj, off, &adof));
     if (adof <= 0) continue;
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));
-    for (q = 0; q < numAdj; ++q) {
+    for (PetscInt q = 0; q < numAdj; ++q) {
       const PetscInt padj = tmpAdj[q];
       PetscInt       ndof, ncdof;
 
       if (padj < pStart || padj >= pEnd) continue;
       PetscCall(PetscSectionGetDof(section, padj, &ndof));
       PetscCall(PetscSectionGetConstraintDof(section, padj, &ncdof));
-      for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, ndof - ncdof));
+      for (PetscInt d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     if (anDof)
-      for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, anDof));
+      for (PetscInt d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, anDof));
   }
   PetscCall(PetscSectionSetUp(rootSectionAdj));
   if (debug == PETSC_TRUE) {
@@ -422,8 +420,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   PetscCall(PetscSectionGetStorageSize(leafSectionAdj, &adjSize));
   PetscCall(PetscCalloc1(adjSize, &adj));
   for (l = 0; l < nleaves; ++l) {
-    PetscInt dof, off, d, q, anDof, anOff;
-    PetscInt p = leaves[l], numAdj = PETSC_DETERMINE;
+    PetscInt dof, off, anDof, anOff, p = leaves[l], numAdj = PETSC_DETERMINE;
 
     if (p < pStart || p >= pEnd) continue;
     PetscCall(PetscSectionGetDof(section, p, &dof));
@@ -431,24 +428,24 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     PetscCall(PetscSectionGetOffset(anchorSectionAdj, p, &anOff));
-    for (d = off; d < off + dof; ++d) {
+    for (PetscInt d = off; d < off + dof; ++d) {
       PetscInt aoff, i = 0;
 
       PetscCall(PetscSectionGetOffset(leafSectionAdj, d, &aoff));
-      for (q = 0; q < numAdj; ++q) {
+      for (PetscInt q = 0; q < numAdj; ++q) {
         const PetscInt padj = tmpAdj[q];
-        PetscInt       ndof, ncdof, ngoff, nd;
+        PetscInt       ndof, ncdof, ngoff;
 
         if (padj < pStart || padj >= pEnd) continue;
         PetscCall(PetscSectionGetDof(section, padj, &ndof));
         PetscCall(PetscSectionGetConstraintDof(section, padj, &ncdof));
         PetscCall(PetscSectionGetOffset(sectionGlobal, padj, &ngoff));
-        for (nd = 0; nd < ndof - ncdof; ++nd) {
+        for (PetscInt nd = 0; nd < ndof - ncdof; ++nd) {
           adj[aoff + i] = (ngoff < 0 ? -(ngoff + 1) : ngoff) + nd;
           ++i;
         }
       }
-      for (q = 0; q < anDof; q++) {
+      for (PetscInt q = 0; q < anDof; q++) {
         adj[aoff + i] = anchorAdj[anOff + q];
         ++i;
       }
@@ -489,7 +486,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   }
   /* Add in local adjacency indices for owned dofs on interface (roots) */
   for (p = pStart; p < pEnd; ++p) {
-    PetscInt numAdj = PETSC_DETERMINE, adof, dof, off, d, q, anDof, anOff;
+    PetscInt numAdj = PETSC_DETERMINE, adof, dof, off, anDof, anOff;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetOffset(section, p, &off));
@@ -499,25 +496,25 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     PetscCall(PetscSectionGetOffset(anchorSectionAdj, p, &anOff));
-    for (d = off; d < off + dof; ++d) {
+    for (PetscInt d = off; d < off + dof; ++d) {
       PetscInt adof, aoff, i;
 
       PetscCall(PetscSectionGetDof(rootSectionAdj, d, &adof));
       PetscCall(PetscSectionGetOffset(rootSectionAdj, d, &aoff));
       i = adof - 1;
-      for (q = 0; q < anDof; q++) {
+      for (PetscInt q = 0; q < anDof; q++) {
         rootAdj[aoff + i] = anchorAdj[anOff + q];
         --i;
       }
-      for (q = 0; q < numAdj; ++q) {
+      for (PetscInt q = 0; q < numAdj; ++q) {
         const PetscInt padj = tmpAdj[q];
-        PetscInt       ndof, ncdof, ngoff, nd;
+        PetscInt       ndof, ncdof, ngoff;
 
         if (padj < pStart || padj >= pEnd) continue;
         PetscCall(PetscSectionGetDof(section, padj, &ndof));
         PetscCall(PetscSectionGetConstraintDof(section, padj, &ncdof));
         PetscCall(PetscSectionGetOffset(sectionGlobal, padj, &ngoff));
-        for (nd = 0; nd < ndof - ncdof; ++nd) {
+        for (PetscInt nd = 0; nd < ndof - ncdof; ++nd) {
           rootAdj[aoff + i] = ngoff < 0 ? -(ngoff + 1) + nd : ngoff + nd;
           --i;
         }
@@ -532,8 +529,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   /* Compress indices */
   PetscCall(PetscSectionSetUp(rootSectionAdj));
   for (p = pStart; p < pEnd; ++p) {
-    PetscInt dof, cdof, off, d;
-    PetscInt adof, aoff;
+    PetscInt dof, cdof, off, adof, aoff;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
@@ -541,7 +537,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     if (!dof) continue;
     PetscCall(PetscSectionGetDof(rootSectionAdj, off, &adof));
     if (adof <= 0) continue;
-    for (d = off; d < off + dof - cdof; ++d) {
+    for (PetscInt d = off; d < off + dof - cdof; ++d) {
       PetscCall(PetscSectionGetDof(rootSectionAdj, d, &adof));
       PetscCall(PetscSectionGetOffset(rootSectionAdj, d, &aoff));
       PetscCall(PetscSortRemoveDupsInt(&adof, &rootAdj[aoff]));
@@ -563,14 +559,14 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   PetscCall(PetscMalloc1(max_adjacency_size, &exclude_leaves));
 
   for (p = pStart; p < pEnd; ++p) {
-    PetscInt  numAdj = PETSC_DETERMINE, dof, cdof, off, goff, d, q, anDof;
+    PetscInt  numAdj = PETSC_DETERMINE, dof, cdof, off, goff, anDof;
     PetscBool found  = PETSC_TRUE;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
     PetscCall(PetscSectionGetOffset(section, p, &off));
     PetscCall(PetscSectionGetOffset(sectionGlobal, p, &goff));
-    for (d = 0; d < dof - cdof; ++d) {
+    for (PetscInt d = 0; d < dof - cdof; ++d) {
       PetscInt ldof, rdof;
 
       PetscCall(PetscSectionGetDof(leafSectionAdj, off + d, &ldof));
@@ -585,7 +581,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     PetscCall(PetscSectionGetOffset(sectionGlobal, p, &goff));
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));
     PetscCall(AdjancencyContainsLeafRootPair(myRankPairSection, myRankPairLeaves, myRankPairRoots, numAdj, tmpAdj, &num_exclude_leaves, exclude_leaves));
-    for (q = 0; q < numAdj; ++q) {
+    for (PetscInt q = 0; q < numAdj; ++q) {
       const PetscInt padj = tmpAdj[q];
       PetscInt       ndof, ncdof, noff, count;
 
@@ -596,11 +592,11 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       // If leaf-root pair are both on this rank, only count root
       PetscCall(PetscFindInt(padj, num_exclude_leaves, exclude_leaves, &count));
       if (count >= 0) continue;
-      for (d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, ndof - ncdof));
+      for (PetscInt d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     if (anDof)
-      for (d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, anDof));
+      for (PetscInt d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, anDof));
   }
   PetscCall(PetscSectionSetUp(sectionAdj));
   if (debug == PETSC_TRUE) {
@@ -611,14 +607,14 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
   PetscCall(PetscSectionGetStorageSize(sectionAdj, &numCols));
   PetscCall(PetscMalloc1(numCols, &cols));
   for (p = pStart; p < pEnd; ++p) {
-    PetscInt  numAdj = PETSC_DETERMINE, dof, cdof, off, goff, d, q, anDof, anOff;
+    PetscInt  numAdj = PETSC_DETERMINE, dof, cdof, off, goff, anDof, anOff;
     PetscBool found  = PETSC_TRUE;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
     PetscCall(PetscSectionGetOffset(section, p, &off));
     PetscCall(PetscSectionGetOffset(sectionGlobal, p, &goff));
-    for (d = 0; d < dof - cdof; ++d) {
+    for (PetscInt d = 0; d < dof - cdof; ++d) {
       PetscInt ldof, rdof;
 
       PetscCall(PetscSectionGetDof(leafSectionAdj, off + d, &ldof));
@@ -638,14 +634,14 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
     PetscCall(AdjancencyContainsLeafRootPair(myRankPairSection, myRankPairLeaves, myRankPairRoots, numAdj, tmpAdj, &num_exclude_leaves, exclude_leaves));
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
     PetscCall(PetscSectionGetOffset(anchorSectionAdj, p, &anOff));
-    for (d = goff; d < goff + dof - cdof; ++d) {
+    for (PetscInt d = goff; d < goff + dof - cdof; ++d) {
       PetscInt adof, aoff, i = 0;
 
       PetscCall(PetscSectionGetDof(sectionAdj, d, &adof));
       PetscCall(PetscSectionGetOffset(sectionAdj, d, &aoff));
-      for (q = 0; q < numAdj; ++q) {
+      for (PetscInt q = 0; q < numAdj; ++q) {
         const PetscInt padj = tmpAdj[q], *ncind;
-        PetscInt       ndof, ncdof, ngoff, nd, count;
+        PetscInt       ndof, ncdof, ngoff, count;
 
         /* Adjacent points may not be in the section chart */
         if ((padj < pStart) || (padj >= pEnd)) continue;
@@ -656,9 +652,9 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
         // If leaf-root pair are both on this rank, only count root
         PetscCall(PetscFindInt(padj, num_exclude_leaves, exclude_leaves, &count));
         if (count >= 0) continue;
-        for (nd = 0; nd < ndof - ncdof; ++nd, ++i) cols[aoff + i] = ngoff < 0 ? -(ngoff + 1) + nd : ngoff + nd;
+        for (PetscInt nd = 0; nd < ndof - ncdof; ++nd, ++i) cols[aoff + i] = ngoff < 0 ? -(ngoff + 1) + nd : ngoff + nd;
       }
-      for (q = 0; q < anDof; q++, i++) cols[aoff + i] = anchorAdj[anOff + q];
+      for (PetscInt q = 0; q < anDof; q++, i++) cols[aoff + i] = anchorAdj[anOff + q];
       PetscCheck(i == adof, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid number of entries %" PetscInt_FMT " != %" PetscInt_FMT " for dof %" PetscInt_FMT " (point %" PetscInt_FMT ")", i, adof, d, p);
       // Sorted columns let MatSetValues() append each entry instead of shifting the row
       PetscCall(PetscSortInt(adof, &cols[aoff]));
@@ -688,7 +684,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
 static PetscErrorCode DMPlexUpdateAllocation_Static(DM dm, PetscLayout rLayout, PetscInt bs, PetscInt f, PetscSection sectionAdj, const PetscInt cols[], PetscInt dnz[], PetscInt onz[], PetscInt dnzu[], PetscInt onzu[])
 {
   PetscSection section;
-  PetscInt     rStart, rEnd, r, pStart, pEnd, p;
+  PetscInt     rStart, rEnd, pStart, pEnd;
 
   PetscFunctionBegin;
   /* This loop needs to change to a loop over points, then field dofs, which means we need to look both sections */
@@ -697,16 +693,16 @@ static PetscErrorCode DMPlexUpdateAllocation_Static(DM dm, PetscLayout rLayout, 
   if (f >= 0 && bs == 1) {
     PetscCall(DMGetLocalSection(dm, &section));
     PetscCall(PetscSectionGetChart(section, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt rS, rE;
 
       PetscCall(DMGetGlobalFieldOffset_Private(dm, p, f, &rS, &rE));
-      for (r = rS; r < rE; ++r) {
-        PetscInt numCols, cStart, c;
+      for (PetscInt r = rS; r < rE; ++r) {
+        PetscInt numCols, cStart;
 
         PetscCall(PetscSectionGetDof(sectionAdj, r, &numCols));
         PetscCall(PetscSectionGetOffset(sectionAdj, r, &cStart));
-        for (c = cStart; c < cStart + numCols; ++c) {
+        for (PetscInt c = cStart; c < cStart + numCols; ++c) {
           if ((cols[c] >= rStart) && (cols[c] < rEnd)) {
             ++dnz[r - rStart];
             if (cols[c] >= r) ++dnzu[r - rStart];
@@ -719,13 +715,13 @@ static PetscErrorCode DMPlexUpdateAllocation_Static(DM dm, PetscLayout rLayout, 
     }
   } else {
     /* Only loop over blocks of rows */
-    for (r = rStart / bs; r < rEnd / bs; ++r) {
+    for (PetscInt r = rStart / bs; r < rEnd / bs; ++r) {
       const PetscInt row = r * bs;
-      PetscInt       numCols, cStart, c;
+      PetscInt       numCols, cStart;
 
       PetscCall(PetscSectionGetDof(sectionAdj, row, &numCols));
       PetscCall(PetscSectionGetOffset(sectionAdj, row, &cStart));
-      for (c = cStart; c < cStart + numCols; ++c) {
+      for (PetscInt c = cStart; c < cStart + numCols; ++c) {
         if ((cols[c] >= rStart) && (cols[c] < rEnd)) {
           ++dnz[r - rStart / bs];
           if (cols[c] >= row) ++dnzu[r - rStart / bs];
@@ -735,7 +731,7 @@ static PetscErrorCode DMPlexUpdateAllocation_Static(DM dm, PetscLayout rLayout, 
         }
       }
     }
-    for (r = 0; r < (rEnd - rStart) / bs; ++r) {
+    for (PetscInt r = 0; r < (rEnd - rStart) / bs; ++r) {
       dnz[r] /= bs;
       onz[r] /= bs;
       dnzu[r] /= bs;
@@ -749,11 +745,11 @@ static PetscErrorCode DMPlexFillMatrix_Static(DM dm, PetscLayout rLayout, PetscI
 {
   PetscSection section;
   PetscScalar *values;
-  PetscInt     rStart, rEnd, r, pStart, pEnd, p, len, maxRowLen = 0;
+  PetscInt     rStart, rEnd, pStart, pEnd, len, maxRowLen = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetRange(rLayout, &rStart, &rEnd));
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     PetscCall(PetscSectionGetDof(sectionAdj, r, &len));
     maxRowLen = PetscMax(maxRowLen, len);
   }
@@ -761,11 +757,11 @@ static PetscErrorCode DMPlexFillMatrix_Static(DM dm, PetscLayout rLayout, PetscI
   if (f >= 0 && bs == 1) {
     PetscCall(DMGetLocalSection(dm, &section));
     PetscCall(PetscSectionGetChart(section, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt rS, rE;
 
       PetscCall(DMGetGlobalFieldOffset_Private(dm, p, f, &rS, &rE));
-      for (r = rS; r < rE; ++r) {
+      for (PetscInt r = rS; r < rE; ++r) {
         PetscInt numCols, cStart;
 
         PetscCall(PetscSectionGetDof(sectionAdj, r, &numCols));
@@ -774,7 +770,7 @@ static PetscErrorCode DMPlexFillMatrix_Static(DM dm, PetscLayout rLayout, PetscI
       }
     }
   } else {
-    for (r = rStart; r < rEnd; ++r) {
+    for (PetscInt r = rStart; r < rEnd; ++r) {
       PetscInt numCols, cStart;
 
       PetscCall(PetscSectionGetDof(sectionAdj, r, &numCols));
@@ -817,10 +813,9 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
   PetscInt    *remoteOffsets;
   PetscSection sectionAdj[4] = {NULL, NULL, NULL, NULL};
   PetscInt    *cols[4]       = {NULL, NULL, NULL, NULL};
-  PetscBool    useCone, useClosure;
-  PetscInt     Nf, f, idx, locRows;
+  PetscBool    useCone, useClosure, isSymBlock, isSymSeqBlock, isSymMPIBlock, debug = PETSC_FALSE;
+  PetscInt     Nf, idx, locRows;
   PetscLayout  rLayout;
-  PetscBool    isSymBlock, isSymSeqBlock, isSymMPIBlock, debug = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -870,7 +865,7 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
     PetscCall(DMPlexCreateAdjacencySection_Static(dm, bs, sfDof, useCone, useClosure, PETSC_TRUE, &sectionAdj[idx], &cols[idx]));
     PetscCall(DMPlexUpdateAllocation_Static(dm, rLayout, bs, -1, sectionAdj[idx], cols[idx], dnz, onz, dnzu, onzu));
   } else {
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscCall(DMGetAdjacency(dm, f, &useCone, &useClosure));
       idx = (useCone == PETSC_TRUE ? 1 : 0) + (useClosure == PETSC_TRUE ? 2 : 0);
       if (sectionAdj[idx] == NULL) PetscCall(DMPlexCreateAdjacencySection_Static(dm, bs, sfDof, useCone, useClosure, PETSC_TRUE, &sectionAdj[idx], &cols[idx]));
@@ -894,7 +889,7 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
       idx = (useCone == PETSC_TRUE ? 1 : 0) + (useClosure == PETSC_TRUE ? 2 : 0);
       PetscCall(DMPlexFillMatrix_Static(dm, rLayout, bs, -1, sectionAdj[idx], cols[idx], A));
     } else {
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscCall(DMGetAdjacency(dm, f, &useCone, &useClosure));
         idx = (useCone == PETSC_TRUE ? 1 : 0) + (useClosure == PETSC_TRUE ? 2 : 0);
         PetscCall(DMPlexFillMatrix_Static(dm, rLayout, bs, f, sectionAdj[idx], cols[idx], A));
@@ -916,7 +911,7 @@ PetscErrorCode DMPlexPreallocateOperator(DM dm, PetscInt bs, PetscInt dnz[], Pet
 PetscErrorCode DMPlexPreallocateOperator_2(DM dm, PetscInt bs, PetscSection section, PetscSection sectionGlobal, PetscInt dnz[], PetscInt onz[], PetscInt dnzu[], PetscInt onzu[], Mat A, PetscBool fillMatrix)
 {
   PetscInt       *tmpClosure,*tmpAdj,*visits;
-  PetscInt        c,cStart,cEnd,pStart,pEnd;
+  PetscInt        cStart, cEnd, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
@@ -932,7 +927,7 @@ PetscErrorCode DMPlexPreallocateOperator_2(DM dm, PetscInt bs, PetscSection sect
   PetscCall(PetscArrayzero(lvisits,pEnd-pStart));
   PetscCall(PetscArrayzero(visits,pEnd-pStart));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c=cStart; c<cEnd; c++) {
+  for (PetscInt c=cStart; c<cEnd; c++) {
     PetscInt *support = tmpClosure;
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_FALSE, &supportSize, (PetscInt**)&support));
     for (p=0; p<supportSize; p++) lvisits[support[p]]++;
@@ -945,7 +940,7 @@ PetscErrorCode DMPlexPreallocateOperator_2(DM dm, PetscInt bs, PetscSection sect
   PetscCall(PetscSFGetRootRanks());
 
   PetscCall(PetscMalloc2(maxClosureSize*maxClosureSize,&cellmat,npoints,&owner));
-  for (c=cStart; c<cEnd; c++) {
+  for (PetscInt c=cStart; c<cEnd; c++) {
     PetscCall(PetscArrayzero(cellmat,maxClosureSize*maxClosureSize));
     /*
      Depth-first walk of transitive closure.

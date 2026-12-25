@@ -61,8 +61,7 @@ PetscErrorCode PCTFS_comm_init(void)
 /***********************************comm.c*************************************/
 PetscErrorCode PCTFS_giop(PetscInt *vals, PetscInt *work, PetscInt n, PetscInt *oprs)
 {
-  PetscInt   mask, edge;
-  PetscInt   type, dest;
+  PetscInt   mask, edge, type, dest;
   vfp        fp;
   MPI_Status status;
 
@@ -130,8 +129,7 @@ PetscErrorCode PCTFS_giop(PetscInt *vals, PetscInt *work, PetscInt n, PetscInt *
 /***********************************comm.c*************************************/
 PetscErrorCode PCTFS_grop(PetscScalar *vals, PetscScalar *work, PetscInt n, PetscInt *oprs)
 {
-  PetscInt   mask, edge;
-  PetscInt   type, dest;
+  PetscInt   mask, edge, type, dest;
   vfp        fp;
   MPI_Status status;
 
@@ -198,8 +196,7 @@ PetscErrorCode PCTFS_grop(PetscScalar *vals, PetscScalar *work, PetscInt n, Pets
 /***********************************comm.c*************************************/
 PetscErrorCode PCTFS_grop_hc(PetscScalar *vals, PetscScalar *work, PetscInt n, PetscInt *oprs, PetscInt dim)
 {
-  PetscInt   mask, edge;
-  PetscInt   type, dest;
+  PetscInt   mask, edge, type, dest;
   vfp        fp;
   MPI_Status status;
 
@@ -257,8 +254,7 @@ PetscErrorCode PCTFS_grop_hc(PetscScalar *vals, PetscScalar *work, PetscInt n, P
 /******************************************************************************/
 PetscErrorCode PCTFS_ssgl_radd(PetscScalar *vals, PetscScalar *work, PetscInt level, PetscInt *segs)
 {
-  PetscInt     edge, type, dest, mask;
-  PetscInt     stage_n;
+  PetscInt     edge, type, dest, mask, stage_n;
   MPI_Status   status;
   PetscMPIInt *maxval, iflg;
 
@@ -305,8 +301,7 @@ PetscErrorCode PCTFS_ssgl_radd(PetscScalar *vals, PetscScalar *work, PetscInt le
 /***********************************comm.c*************************************/
 PetscErrorCode PCTFS_giop_hc(PetscInt *vals, PetscInt *work, PetscInt n, PetscInt *oprs, PetscInt dim)
 {
-  PetscInt   mask, edge;
-  PetscInt   type, dest;
+  PetscInt   mask, edge, type, dest;
   vfp        fp;
   MPI_Status status;
 

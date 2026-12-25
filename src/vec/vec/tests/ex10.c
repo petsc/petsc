@@ -5,7 +5,7 @@ uses block index sets\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt    bs = 1, n = 5, ix0[3] = {5, 7, 9}, ix1[3] = {2, 3, 4}, i, iy0[3] = {1, 2, 4}, iy1[3] = {0, 1, 3};
+  PetscInt    bs = 1, n = 5, ix0[3] = {5, 7, 9}, ix1[3] = {2, 3, 4}, iy0[3] = {1, 2, 4}, iy1[3] = {0, 1, 3};
   PetscMPIInt size, rank;
   PetscScalar value;
   Vec         x, y;
@@ -38,7 +38,7 @@ int main(int argc, char **argv)
   }
 
   /* fill local part of parallel vector */
-  for (i = n * rank; i < n * (rank + 1); i++) {
+  for (PetscInt i = n * rank; i < n * (rank + 1); i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
   }
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
   /* fill local part of parallel vector */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     value = -(PetscScalar)(i + 100 * rank);
     PetscCall(VecSetValues(y, 1, &i, &value, INSERT_VALUES));
   }

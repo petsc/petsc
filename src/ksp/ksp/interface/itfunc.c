@@ -331,8 +331,7 @@ PetscErrorCode KSPSetSkipPCSetFromOptions(KSP ksp, PetscBool flag)
 @*/
 PetscErrorCode KSPSetUp(KSP ksp)
 {
-  Mat            A, B;
-  Mat            mat;
+  Mat            A, B, mat;
   MatNullSpace   nullsp;
   PCFailedReason pcreason;
   PC             pc;
@@ -563,11 +562,9 @@ PetscErrorCode KSPConvergedReasonViewSet(KSP ksp, KSPConvergedReasonViewFn *f, P
 @*/
 PetscErrorCode KSPConvergedReasonViewCancel(KSP ksp)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  for (i = 0; i < ksp->numberreasonviews; i++) {
+  for (PetscInt i = 0; i < ksp->numberreasonviews; i++) {
     if (ksp->reasonviewdestroy[i] != NULL) PetscCall((*ksp->reasonviewdestroy[i])(&ksp->reasonviewcontext[i]));
   }
   ksp->numberreasonviews = 0;
@@ -678,7 +675,7 @@ PetscErrorCode KSPConvergedRateView(KSP ksp, PetscViewer viewer)
 static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit, PetscViewer viewer, PetscViewerFormat format)
 {
   PetscReal  *r, *c;
-  PetscInt    n, i, neig;
+  PetscInt    n, neig;
   PetscBool   isascii, isdraw;
   PetscMPIInt rank;
 
@@ -705,7 +702,7 @@ static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit,
   }
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s computed eigenvalues\n", isExplicit == PETSC_TRUE ? "Explicitly" : "Iteratively"));
-    for (i = 0; i < neig; ++i) {
+    for (PetscInt i = 0; i < neig; ++i) {
       if (c[i] >= 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %gi\n", (double)r[i], (double)c[i]));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %gi\n", (double)r[i], -(double)c[i]));
     }
@@ -718,7 +715,7 @@ static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit,
       PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
       PetscCall(PetscDrawSPCreate(draw, 1, &drawsp));
       PetscCall(PetscDrawSPReset(drawsp));
-      for (i = 0; i < neig; ++i) PetscCall(PetscDrawSPAddPoint(drawsp, r + i, c + i));
+      for (PetscInt i = 0; i < neig; ++i) PetscCall(PetscDrawSPAddPoint(drawsp, r + i, c + i));
       PetscCall(PetscDrawSPDraw(drawsp, PETSC_TRUE));
       PetscCall(PetscDrawSPSave(drawsp));
       PetscCall(PetscDrawSPDestroy(&drawsp));
@@ -2321,10 +2318,10 @@ PetscErrorCode KSPGetPC(KSP ksp, PC *pc)
 @*/
 PetscErrorCode KSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm)
 {
-  PetscInt i, n = ksp->numbermonitors;
+  PetscInt n = ksp->numbermonitors;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) PetscCall((*ksp->monitor[i])(ksp, it, rnorm, ksp->monitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*ksp->monitor[i])(ksp, it, rnorm, ksp->monitorcontext[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

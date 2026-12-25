@@ -66,7 +66,7 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
 int main(int argc, char **argv)
 {
   Mat         mat, tmat = NULL;
-  PetscInt    m = 7, n, i, j, rstart, rend, rect = 0;
+  PetscInt    m = 7, n, j, rstart, rend, rect = 0;
   PetscMPIInt size, rank;
   PetscBool   flg;
   PetscScalar v, alpha;
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(mat));
   PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     for (j = 0; j < n; j++) {
       v = 10.0 * i + j + 1.0;
       PetscCall(MatSetValues(mat, 1, &i, 1, &j, &v, INSERT_VALUES));
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetSizes(D, m, n, m, n));
     PetscCall(MatSetFromOptions(D));
     PetscCall(MatSetUp(D));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         v = -(i + j + rank + 1.0);
         PetscCall(MatSetValues(D, 1, &i, 1, &j, &v, INSERT_VALUES));
@@ -244,7 +244,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetUp(matB));
     PetscCall(MatGetOwnershipRange(matB, &rstart, &rend));
     if (rstart % 2 != 0) rstart++;
-    for (i = rstart; i < rend; i += 2) {
+    for (PetscInt i = rstart; i < rend; i += 2) {
       for (j = 0; j < n; j += 2) {
         v = 10.0 * i + j + 1.0;
         PetscCall(MatSetValues(matB, 1, &i, 1, &j, &v, INSERT_VALUES));

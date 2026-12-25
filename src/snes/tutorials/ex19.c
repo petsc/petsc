@@ -185,7 +185,7 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt  i, j, mx, xs, ys, xm, ym;
+  PetscInt  mx, xs, ys, xm, ym;
   PetscReal grashof, dx;
   Field   **x;
 
@@ -215,8 +215,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
      Compute initial guess over the locally owned part of the grid
      Initial condition is motionless fluid and equilibrium temperature
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x[j][i].u     = 0.0;
       x[j][i].v     = 0.0;
       x[j][i].omega = 0.0;
@@ -235,8 +235,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    xints, xinte, yints, yinte, i, j;
-  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal   grashof, prandtl, lid;
+  PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid;
   PetscScalar u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
 
   PetscFunctionBeginUser;
@@ -372,22 +371,10 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   Field       **x, **b;
   Vec           localX, localB;
   DM            da;
-  PetscInt      xints, xinte, yints, yinte, i, j, k, l;
-  PetscInt      max_its, tot_its;
-  PetscInt      sweeps;
-  PetscReal     rtol, atol, stol;
-  PetscReal     hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal     grashof, prandtl, lid;
-  PetscScalar   u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
-  PetscScalar   fu, fv, fomega, ftemp;
-  PetscScalar   dfudu;
-  PetscScalar   dfvdv;
-  PetscScalar   dfodu, dfodv, dfodo;
-  PetscScalar   dftdu, dftdv, dftdt;
-  PetscScalar   yu = 0, yv = 0, yo = 0, yt = 0;
-  PetscScalar   bjiu, bjiv, bjiomega, bjitemp;
+  PetscInt      xints, xinte, yints, yinte, i, j, max_its, tot_its, sweeps;
+  PetscReal     rtol, atol, stol, hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid, pfnorm, pfnorm0, pynorm, pxnorm;
+  PetscScalar   u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym, fu, fv, fomega, ftemp, dfudu, dfvdv, dfodu, dfodv, dfodo, dftdu, dftdv, dftdt, yu = 0, yv = 0, yo = 0, yt = 0, bjiu, bjiv, bjiomega, bjitemp;
   PetscBool     ptconverged;
-  PetscReal     pfnorm, pfnorm0, pynorm, pxnorm;
   AppCtx       *user = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
@@ -495,7 +482,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
     }
   }
 
-  for (k = 0; k < sweeps; k++) {
+  for (PetscInt k = 0; k < sweeps; k++) {
     for (j = info.ys; j < info.ys + info.ym; j++) {
       for (i = info.xs; i < info.xs + info.xm; i++) {
         ptconverged = PETSC_FALSE;
@@ -505,7 +492,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
         fomega      = 0.0;
         ftemp       = 0.0;
         /*  Run Newton's method on a single grid point */
-        for (l = 0; l < max_its && ptconverged == PETSC_FALSE; l++) {
+        for (PetscInt l = 0; l < max_its && ptconverged == PETSC_FALSE; l++) {
           if (B != NULL) {
             bjiu     = b[j][i].u;
             bjiv     = b[j][i].v;

@@ -71,13 +71,10 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscInt    triSizes_n3[3]  = {3, 2, 3};
   PetscInt    triPoints_n3[8] = {3, 5, 6, 1, 7, 0, 2, 4};
   PetscInt    triSizes_n4[4]  = {2, 2, 2, 2};
-  PetscInt    triPoints_n4[8] = {0, 7, 1, 5, 2, 3, 4, 6};
-  PetscInt    triSizes_n8[8]  = {1, 1, 1, 1, 1, 1, 1, 1};
-  PetscInt    triPoints_n8[8] = {0, 1, 2, 3, 4, 5, 6, 7};
-  PetscInt    quadSizes[2]    = {2, 2};
-  PetscInt    quadPoints[4]   = {2, 3, 0, 1};
-  PetscInt    overlap         = user->overlap >= 0 ? user->overlap : 0;
-  PetscInt    dim;
+  PetscInt    triPoints_n4[8] = {0, 7, 1, 5, 2, 3, 4, 6}, triSizes_n8[8] = {1, 1, 1, 1, 1, 1, 1, 1}, triPoints_n8[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+  PetscInt    quadSizes[2]  = {2, 2};
+  PetscInt    quadPoints[4] = {2, 3, 0, 1};
+  PetscInt    overlap       = user->overlap >= 0 ? user->overlap : 0, dim;
   PetscBool   simplex;
   PetscMPIInt rank, size;
 
@@ -91,8 +88,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMGetDimension(*dm, &dim));
   if (user->testSection == PETSC_TRUE) {
-    PetscInt     numComp[] = {1};
-    PetscInt     numDof[]  = {0, 0, 0, 1};
+    PetscInt     numComp[] = {1}, numDof[] = {0, 0, 0, 1};
     PetscSection section;
 
     PetscCall(DMSetNumFields(*dm, 1));
@@ -113,8 +109,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscPartitionerViewFromOptions(part, NULL, "-view_partitioner_pre"));
     PetscCall(DMPlexSetPartitionBalance(*dm, user->partitionBalance));
     if (user->testPartition == PETSC_TRUE) {
-      const PetscInt *sizes  = NULL;
-      const PetscInt *points = NULL;
+      const PetscInt *sizes = NULL, *points = NULL;
 
       if (rank == 0) {
         if (dim == 2 && simplex == PETSC_TRUE && size == 2) {

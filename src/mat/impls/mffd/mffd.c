@@ -462,7 +462,7 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
   PetscScalar h, *aa, *ww, v;
   PetscReal   epsilon = PETSC_SQRT_MACHINE_EPSILON, umin = 100.0 * PETSC_SQRT_MACHINE_EPSILON;
   Vec         w, U;
-  PetscInt    i, rstart, rend;
+  PetscInt    rstart, rend;
   PetscLayout layout;
   PetscBool   congruent;
 
@@ -482,7 +482,7 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
 
   PetscCall(VecGetOwnershipRange(a, &rstart, &rend));
   PetscCall(VecGetArray(a, &aa));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscCall(VecGetArray(w, &ww));
     h = ww[i - rstart];
     if (h == 0.0) h = 1.0;

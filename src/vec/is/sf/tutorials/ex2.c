@@ -6,12 +6,8 @@ static const char help[] = "Test overlapped communication on a single star fores
 int main(int argc, char **argv)
 {
   PetscSF      sf;
-  Vec          A, Aout;
-  Vec          B, Bout;
-  PetscScalar *bufA;
-  PetscScalar *bufAout;
-  PetscScalar *bufB;
-  PetscScalar *bufBout;
+  Vec          A, Aout, B, Bout;
+  PetscScalar *bufA, *bufAout, *bufB, *bufBout;
   PetscMPIInt  rank, size;
   PetscInt     nroots, nleaves;
   PetscInt    *ilocal;

@@ -428,12 +428,10 @@ static PetscErrorCode PetscSFWindowAttach(PetscSF sf, PetscSFWinLink link, void 
 static PetscErrorCode PetscSFGetWindow(PetscSF sf, MPI_Datatype unit, void *rootdata, void *leafdata, PetscSFWindowSyncType sync, PetscBool epoch, PetscMPIInt fenceassert, PetscMPIInt postassert, PetscMPIInt startassert, const MPI_Aint **target_disp, MPI_Request **reqs, MPI_Win *win)
 {
   PetscSF_Window *w = (PetscSF_Window *)sf->data;
-  MPI_Aint        bytes;
+  MPI_Aint        bytes, wsize;
   PetscSFWinLink  link;
-  PetscBool       reuse = PETSC_FALSE, update = PETSC_FALSE;
-  MPI_Aint        wsize;
+  PetscBool       reuse = PETSC_FALSE, update = PETSC_FALSE, is_empty;
   MPI_Comm        wcomm;
-  PetscBool       is_empty;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetDatatypeSize_Internal(PetscObjectComm((PetscObject)sf), unit, &bytes));
@@ -956,12 +954,12 @@ static PetscErrorCode PetscSFView_Window(PetscSF sf, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  current flavor=%s synchronization=%s MultiSF sort=%s\n", PetscSFWindowFlavorTypes[w->flavor], PetscSFWindowSyncTypes[w->sync], sf->rankorder == PETSC_TRUE ? "rank-order" : "unordered"));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       if (w->info != MPI_INFO_NULL) {
-        PetscMPIInt k, nkeys;
+        PetscMPIInt nkeys;
         char        key[MPI_MAX_INFO_KEY], value[MPI_MAX_INFO_VAL];
 
         PetscCallMPI(MPI_Info_get_nkeys(w->info, &nkeys));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    current info with %d keys. Ordered key-value pairs follow:\n", nkeys));
-        for (k = 0; k < nkeys; k++) {
+        for (PetscMPIInt k = 0; k < nkeys; k++) {
           PetscMPIInt flag;
 
           PetscCallMPI(MPI_Info_get_nthkey(w->info, k, key));

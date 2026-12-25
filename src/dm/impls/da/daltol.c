@@ -15,7 +15,7 @@
 */
 PetscErrorCode DMLocalToLocalCreate_DA(DM da)
 {
-  PetscInt *idx, left, j, count, up, down, i, bottom, top, k, dim = da->dim;
+  PetscInt *idx, left, count, up, down, bottom, top, dim = da->dim;
   DM_DA    *dd = (DM_DA *)da->data;
 
   PetscFunctionBegin;
@@ -31,15 +31,15 @@ PetscErrorCode DMLocalToLocalCreate_DA(DM da)
   if (dim == 1) {
     left = dd->xs - dd->Xs;
     PetscCall(PetscMalloc1(dd->xe - dd->xs, &idx));
-    for (j = 0; j < dd->xe - dd->xs; j++) idx[j] = left + j;
+    for (PetscInt j = 0; j < dd->xe - dd->xs; j++) idx[j] = left + j;
   } else if (dim == 2) {
     left = dd->xs - dd->Xs;
     down = dd->ys - dd->Ys;
     up   = down + dd->ye - dd->ys;
     PetscCall(PetscMalloc1((dd->xe - dd->xs) * (up - down), &idx));
     count = 0;
-    for (i = down; i < up; i++) {
-      for (j = 0; j < dd->xe - dd->xs; j++) idx[count++] = left + i * (dd->Xe - dd->Xs) + j;
+    for (PetscInt i = down; i < up; i++) {
+      for (PetscInt j = 0; j < dd->xe - dd->xs; j++) idx[count++] = left + i * (dd->Xe - dd->Xs) + j;
     }
   } else {
     PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_CORRUPT, "DMDA has invalid dimension %" PetscInt_FMT, dim);
@@ -51,9 +51,9 @@ PetscErrorCode DMLocalToLocalCreate_DA(DM da)
     count  = (dd->xe - dd->xs) * (top - bottom) * (up - down);
     PetscCall(PetscMalloc1(count, &idx));
     count = 0;
-    for (i = down; i < up; i++) {
-      for (j = bottom; j < top; j++) {
-        for (k = 0; k < dd->xe - dd->xs; k++) idx[count++] = (left + j * (dd->Xe - dd->Xs)) + i * (dd->Xe - dd->Xs) * (dd->Ye - dd->Ys) + k;
+    for (PetscInt i = down; i < up; i++) {
+      for (PetscInt j = bottom; j < top; j++) {
+        for (PetscInt k = 0; k < dd->xe - dd->xs; k++) idx[count++] = (left + j * (dd->Xe - dd->Xs)) + i * (dd->Xe - dd->Xs) * (dd->Ye - dd->Ys) + k;
       }
     }
   }

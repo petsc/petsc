@@ -24,7 +24,7 @@ PetscErrorCode PCGAMGGetDataWithGhosts(Mat Gmat, PetscInt data_sz, PetscReal dat
 {
   Vec          tmp_crds;
   Mat_MPIAIJ  *mpimat;
-  PetscInt     nnodes, num_ghosts, dir, kk, jj, my0, Iend, nloc;
+  PetscInt     nnodes, num_ghosts, my0, Iend, nloc;
   PetscScalar *data_arr;
   PetscReal   *datas;
   PetscBool    isMPIAIJ;
@@ -41,9 +41,9 @@ PetscErrorCode PCGAMGGetDataWithGhosts(Mat Gmat, PetscInt data_sz, PetscReal dat
   PetscCall(MatCreateVecs(Gmat, &tmp_crds, NULL));
 
   PetscCall(PetscMalloc1(data_sz * nnodes, &datas));
-  for (dir = 0; dir < data_sz; dir++) {
+  for (PetscInt dir = 0; dir < data_sz; dir++) {
     /* set local, and global */
-    for (kk = 0; kk < nloc; kk++) {
+    for (PetscInt kk = 0; kk < nloc; kk++) {
       PetscInt    gid          = my0 + kk;
       PetscScalar crd          = data_in[dir * nloc + kk]; /* col oriented */
       datas[dir * nnodes + kk] = PetscRealPart(crd);       // get local part now
@@ -56,7 +56,7 @@ PetscErrorCode PCGAMGGetDataWithGhosts(Mat Gmat, PetscInt data_sz, PetscReal dat
     PetscCall(VecScatterBegin(mpimat->Mvctx, tmp_crds, mpimat->lvec, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(mpimat->Mvctx, tmp_crds, mpimat->lvec, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecGetArray(mpimat->lvec, &data_arr));
-    for (kk = nloc, jj = 0; jj < num_ghosts; kk++, jj++) datas[dir * nnodes + kk] = PetscRealPart(data_arr[jj]);
+    for (PetscInt kk = nloc, jj = 0; jj < num_ghosts; kk++, jj++) datas[dir * nnodes + kk] = PetscRealPart(data_arr[jj]);
     PetscCall(VecRestoreArray(mpimat->lvec, &data_arr));
   }
   PetscCall(VecDestroy(&tmp_crds));

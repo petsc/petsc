@@ -1656,7 +1656,6 @@ PetscErrorCode PetscFVCreateTabulation(PetscFV fvm, PetscInt nrepl, PetscInt npo
   PetscInt pdim; // Dimension of approximation space P
   PetscInt cdim; // Spatial dimension
   PetscInt Nc;   // Field components
-  PetscInt k, p, d, c, e;
 
   PetscFunctionBegin;
   if (!npoints || K < 0) {
@@ -1677,23 +1676,23 @@ PetscErrorCode PetscFVCreateTabulation(PetscFV fvm, PetscInt nrepl, PetscInt npo
   (*T)->Nc   = Nc;
   (*T)->cdim = cdim;
   PetscCall(PetscMalloc1((*T)->K + 1, &(*T)->T));
-  for (k = 0; k <= (*T)->K; ++k) PetscCall(PetscMalloc1(nrepl * npoints * pdim * Nc * PetscPowInt(cdim, k), &(*T)->T[k]));
+  for (PetscInt k = 0; k <= (*T)->K; ++k) PetscCall(PetscMalloc1(nrepl * npoints * pdim * Nc * PetscPowInt(cdim, k), &(*T)->T[k]));
   if (K >= 0) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c) (*T)->T[0][(p * pdim + d) * Nc + c] = 1.;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c) (*T)->T[0][(p * pdim + d) * Nc + c] = 1.;
   }
   if (K >= 1) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c)
-          for (e = 0; e < cdim; ++e) (*T)->T[1][((p * pdim + d) * Nc + c) * cdim + e] = 0.0;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c)
+          for (PetscInt e = 0; e < cdim; ++e) (*T)->T[1][((p * pdim + d) * Nc + c) * cdim + e] = 0.0;
   }
   if (K >= 2) {
-    for (p = 0; p < nrepl * npoints; ++p)
-      for (d = 0; d < pdim; ++d)
-        for (c = 0; c < Nc; ++c)
-          for (e = 0; e < cdim * cdim; ++e) (*T)->T[2][((p * pdim + d) * Nc + c) * cdim * cdim + e] = 0.0;
+    for (PetscInt p = 0; p < nrepl * npoints; ++p)
+      for (PetscInt d = 0; d < pdim; ++d)
+        for (PetscInt c = 0; c < Nc; ++c)
+          for (PetscInt e = 0; e < cdim * cdim; ++e) (*T)->T[2][((p * pdim + d) * Nc + c) * cdim * cdim + e] = 0.0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1816,9 +1815,8 @@ PetscErrorCode PetscFVRefine(PetscFV fv, PetscFV *fvRef)
   PetscQuadrature q, qref;
   DMPolytopeType  ct;
   DMPlexTransform tr;
-  PetscReal      *v0;
-  PetscReal      *jac, *invjac;
-  PetscInt        numComp, numSubelements, s;
+  PetscReal      *v0, *jac, *invjac;
+  PetscInt        numComp, numSubelements;
 
   PetscFunctionBegin;
   PetscCall(PetscFVGetDualSpace(fv, &Q));
@@ -1843,7 +1841,7 @@ PetscErrorCode PetscFVRefine(PetscFV fv, PetscFV *fvRef)
   PetscCall(DMPlexRefineRegularGetAffineTransforms(tr, ct, &numSubelements, &v0, &jac, &invjac));
   PetscCall(PetscQuadratureExpandComposite(q, numSubelements, v0, jac, &qref));
   PetscCall(PetscDualSpaceSimpleSetDimension(Qref, numSubelements));
-  for (s = 0; s < numSubelements; ++s) {
+  for (PetscInt s = 0; s < numSubelements; ++s) {
     PetscQuadrature  qs;
     const PetscReal *points, *weights;
     PetscReal       *p, *w;
@@ -1926,7 +1924,7 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_Upwind(PetscFV fvm, PetscDS pr
   void              *rctx;
   PetscScalar       *flux = fvm->fluxWork;
   const PetscScalar *constants;
-  PetscInt           dim, numConstants, pdim, totDim, Nc, off, f, d;
+  PetscInt           dim, numConstants, pdim, totDim, Nc, off;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetTotalComponents(prob, &Nc));
@@ -1937,9 +1935,9 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_Upwind(PetscFV fvm, PetscDS pr
   PetscCall(PetscDSGetConstants(prob, &numConstants, &constants));
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
   PetscCall(PetscFVGetNumComponents(fvm, &pdim));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     (*riemann)(dim, pdim, fgeom[f].centroid, fgeom[f].normal, &uL[f * Nc], &uR[f * Nc], numConstants, constants, flux, rctx);
-    for (d = 0; d < pdim; ++d) {
+    for (PetscInt d = 0; d < pdim; ++d) {
       fluxL[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 0];
       fluxR[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 1];
     }
@@ -2069,24 +2067,22 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverse_Static(PetscInt m, PetscI
 /* Overwrites A. Can handle degenerate problems and m<n. */
 static PetscErrorCode PetscFVLeastSquaresPseudoInverseSVD_Static(PetscInt m, PetscInt mstride, PetscInt n, PetscScalar *A, PetscScalar *Ainv, PetscScalar *tau, PetscInt worksize, PetscScalar *work)
 {
-  PetscScalar *Brhs;
-  PetscScalar *tmpwork;
+  PetscScalar *Brhs, *tmpwork;
   PetscReal    rcond;
 #if PetscDefined(USE_COMPLEX)
   PetscInt   rworkSize;
   PetscReal *rwork, *rtau;
 #endif
-  PetscInt     i, j, maxmn;
-  PetscBLASInt M, N, lda, ldb, ldwork;
-  PetscBLASInt nrhs, irank;
+  PetscInt     maxmn;
+  PetscBLASInt M, N, lda, ldb, ldwork, nrhs, irank;
 
   PetscFunctionBegin;
   /* initialize to identity */
   tmpwork = work;
   Brhs    = Ainv;
   maxmn   = PetscMax(m, n);
-  for (j = 0; j < maxmn; j++) {
-    for (i = 0; i < maxmn; i++) Brhs[i + j * maxmn] = 1.0 * (i == j);
+  for (PetscInt j = 0; j < maxmn; j++) {
+    for (PetscInt i = 0; i < maxmn; i++) Brhs[i + j * maxmn] = 1.0 * (i == j);
   }
 
   PetscCall(PetscBLASIntCast(m, &M));
@@ -2104,7 +2100,7 @@ static PetscErrorCode PetscFVLeastSquaresPseudoInverseSVD_Static(PetscInt m, Pet
   PetscCallLAPACKInfo("LAPACKgelss", LAPACKgelss_(&M, &N, &nrhs, A, &lda, Brhs, &ldb, rtau, &rcond, &irank, tmpwork, &ldwork, rwork, &info));
   PetscCall(PetscFPTrapPop());
   PetscCall(PetscFree(rwork));
-  for (i = 0; i < PetscMin(M, N); i++) tau[i] = rtau[i];
+  for (PetscInt i = 0; i < PetscMin(M, N); i++) tau[i] = rtau[i];
   PetscCall(PetscFree(rtau));
 #else
   nrhs = M;
@@ -2122,12 +2118,12 @@ static PetscErrorCode PetscFVLeastSquaresDebugCell_Static(PetscFV fvm, PetscInt 
 {
   PetscReal       grad[2] = {0, 0};
   const PetscInt *faces;
-  PetscInt        numFaces, f;
+  PetscInt        numFaces;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetConeSize(dm, cell, &numFaces));
   PetscCall(DMPlexGetCone(dm, cell, &faces));
-  for (f = 0; f < numFaces; ++f) {
+  for (PetscInt f = 0; f < numFaces; ++f) {
     const PetscInt *fcells;
     const CellGeom *cg1;
     const FaceGeom *fg;
@@ -2166,7 +2162,7 @@ static PetscErrorCode PetscFVComputeGradient_LeastSquares(PetscFV fvm, PetscInt 
   PetscFV_LeastSquares *ls       = (PetscFV_LeastSquares *)fvm->data;
   const PetscBool       useSVD   = PETSC_TRUE;
   const PetscInt        maxFaces = ls->maxFaces;
-  PetscInt              dim, f, d;
+  PetscInt              dim;
 
   PetscFunctionBegin;
   if (numFaces > maxFaces) {
@@ -2174,22 +2170,22 @@ static PetscErrorCode PetscFVComputeGradient_LeastSquares(PetscFV fvm, PetscInt 
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of input faces %" PetscInt_FMT " > %" PetscInt_FMT " maxfaces", numFaces, maxFaces);
   }
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
-  for (f = 0; f < numFaces; ++f) {
-    for (d = 0; d < dim; ++d) ls->B[d * maxFaces + f] = dx[f * dim + d];
+  for (PetscInt f = 0; f < numFaces; ++f) {
+    for (PetscInt d = 0; d < dim; ++d) ls->B[d * maxFaces + f] = dx[f * dim + d];
   }
   /* Overwrites B with garbage, returns Binv in row-major format */
   if (useSVD == PETSC_TRUE) {
     PetscInt maxmn = PetscMax(numFaces, dim);
     PetscCall(PetscFVLeastSquaresPseudoInverseSVD_Static(numFaces, maxFaces, dim, ls->B, ls->Binv, ls->tau, ls->workSize, ls->work));
     /* Binv shaped in column-major, coldim=maxmn.*/
-    for (f = 0; f < numFaces; ++f) {
-      for (d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d + maxmn * f];
+    for (PetscInt f = 0; f < numFaces; ++f) {
+      for (PetscInt d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d + maxmn * f];
     }
   } else {
     PetscCall(PetscFVLeastSquaresPseudoInverse_Static(numFaces, maxFaces, dim, ls->B, ls->Binv, ls->tau, ls->workSize, ls->work));
     /* Binv shaped in row-major, rowdim=maxFaces.*/
-    for (f = 0; f < numFaces; ++f) {
-      for (d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d * maxFaces + f];
+    for (PetscInt f = 0; f < numFaces; ++f) {
+      for (PetscInt d = 0; d < dim; ++d) grad[f * dim + d] = ls->Binv[d * maxFaces + f];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2205,7 +2201,7 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_LeastSquares(PetscFV fvm, Pets
   void              *rctx;
   PetscScalar       *flux = fvm->fluxWork;
   const PetscScalar *constants;
-  PetscInt           dim, numConstants, pdim, Nc, totDim, off, f, d;
+  PetscInt           dim, numConstants, pdim, Nc, totDim, off;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetTotalComponents(prob, &Nc));
@@ -2216,9 +2212,9 @@ static PetscErrorCode PetscFVIntegrateRHSFunction_LeastSquares(PetscFV fvm, Pets
   PetscCall(PetscDSGetConstants(prob, &numConstants, &constants));
   PetscCall(PetscFVGetSpatialDimension(fvm, &dim));
   PetscCall(PetscFVGetNumComponents(fvm, &pdim));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     (*riemann)(dim, pdim, fgeom[f].centroid, fgeom[f].normal, &uL[f * Nc], &uR[f * Nc], numConstants, constants, flux, rctx);
-    for (d = 0; d < pdim; ++d) {
+    for (PetscInt d = 0; d < pdim; ++d) {
       fluxL[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 0];
       fluxR[f * totDim + off + d] = flux[d] / neighborVol[f * 2 + 1];
     }

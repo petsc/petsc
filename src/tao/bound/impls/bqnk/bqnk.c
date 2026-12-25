@@ -60,9 +60,8 @@ PetscErrorCode TaoSolve_BQNK(Tao tao)
 {
   TAO_BNK  *bnk  = (TAO_BNK *)tao->data;
   TAO_BQNK *bqnk = (TAO_BQNK *)bnk->ctx;
-  Mat_LMVM *lmvm = (Mat_LMVM *)bqnk->B->data;
-  Mat_LMVM *J0;
-  PetscBool flg = PETSC_FALSE;
+  Mat_LMVM *lmvm = (Mat_LMVM *)bqnk->B->data, *J0;
+  PetscBool flg  = PETSC_FALSE;
 
   PetscFunctionBegin;
   if (tao->recycle == PETSC_FALSE) {

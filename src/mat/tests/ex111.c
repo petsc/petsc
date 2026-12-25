@@ -38,7 +38,7 @@ int main(int argc, char **argv)
 {
   AppCtx          user;
   PetscMPIInt     size, rank;
-  PetscInt        m, n, M, N, i, nrows;
+  PetscInt        m, n, M, N, nrows;
   PetscScalar     one  = 1.0;
   PetscReal       fill = 2.0;
   Mat             A, P, R, C, PtAP, D;
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(A, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(A, &array));
     }
     PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
@@ -105,14 +105,14 @@ int main(int argc, char **argv)
     PetscCall(MatGetRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AA, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AA, &array));
     }
     PetscCall(MatRestoreRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     PetscCall(MatGetRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AB, &array));
-      for (i = 0; i < ia[nrows]; i++) array[i] = one;
+      for (PetscInt i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AB, &array));
     }
     PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));

@@ -57,14 +57,14 @@ static PetscErrorCode PetscDrawPixelToCoordinate_X(PetscDraw draw, int i, int j,
 static PetscErrorCode PetscDrawPoint_X(PetscDraw draw, PetscReal x, PetscReal y, int c)
 {
   PetscDraw_X *XiWin = (PetscDraw_X *)draw->data;
-  int          xx, yy, i, j;
+  int          xx, yy;
 
   PetscFunctionBegin;
   xx = XTRANS(draw, XiWin, x);
   yy = YTRANS(draw, XiWin, y);
   PetscDrawXiSetColor(XiWin, c);
-  for (i = -1; i < 2; i++) {
-    for (j = -1; j < 2; j++) XDrawPoint(XiWin->disp, PetscDrawXiDrawable(XiWin), XiWin->gc.set, xx + i, yy + j);
+  for (int i = -1; i < 2; i++) {
+    for (int j = -1; j < 2; j++) XDrawPoint(XiWin->disp, PetscDrawXiDrawable(XiWin), XiWin->gc.set, xx + i, yy + j);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -288,8 +288,7 @@ static PetscErrorCode PetscDrawClear_X(PetscDraw draw)
 {
   PetscDraw_X *XiWin = (PetscDraw_X *)draw->data;
   int          xmax = XiWin->w - 1, ymax = XiWin->h - 1;
-  PetscReal    xl = draw->port_xl, yl = draw->port_yl;
-  PetscReal    xr = draw->port_xr, yr = draw->port_yr;
+  PetscReal    xl = draw->port_xl, yl = draw->port_yl, xr = draw->port_xr, yr = draw->port_yr;
   PetscMPIInt  rank;
 
   PetscFunctionBegin;
@@ -303,10 +302,8 @@ static PetscErrorCode PetscDrawClear_X(PetscDraw draw)
   PetscDrawCollectiveBegin(draw);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
   if (rank == 0) {
-    int          xa = (int)(xl * xmax), ya = ymax - (int)(yr * ymax);
-    int          xb = (int)(xr * xmax), yb = ymax - (int)(yl * ymax);
-    unsigned int w = (unsigned int)(xb + 1 - xa);
-    unsigned int h = (unsigned int)(yb + 1 - ya);
+    int          xa = (int)(xl * xmax), ya = ymax - (int)(yr * ymax), xb = (int)(xr * xmax), yb = ymax - (int)(yl * ymax);
+    unsigned int w = (unsigned int)(xb + 1 - xa), h = (unsigned int)(yb + 1 - ya);
     PetscDrawXiSetPixVal(XiWin, XiWin->background);
     XFillRectangle(XiWin->disp, PetscDrawXiDrawable(XiWin), XiWin->gc.set, xa, ya, w, h);
     XSync(XiWin->disp, False);
@@ -445,8 +442,7 @@ static PetscErrorCode PetscDrawGetMouseButton_X(PetscDraw draw, PetscDrawButton 
   XEvent       report;
   Window       root, child;
   int          root_x, root_y, px = 0, py = 0;
-  unsigned int w, h, border, depth;
-  unsigned int keys_button;
+  unsigned int w, h, border, depth, keys_button;
   PetscMPIInt  rank;
   PetscReal    xx, yy;
 
@@ -616,8 +612,7 @@ static PetscErrorCode PetscDrawRestoreSingleton_X(PetscDraw draw, PetscDraw *sdr
   PetscFunctionBegin;
   if (draw->popup != NULL && (*sdraw)->popup != NULL) {
     PetscBool    isdrawx;
-    PetscDraw_X *pXwin = (PetscDraw_X *)draw->popup->data;
-    PetscDraw_X *sXwin = (PetscDraw_X *)(*sdraw)->popup->data;
+    PetscDraw_X *pXwin = (PetscDraw_X *)draw->popup->data, *sXwin = (PetscDraw_X *)(*sdraw)->popup->data;
     PetscCall(PetscObjectTypeCompare((PetscObject)draw->popup, PETSC_DRAW_X, &isdrawx));
     if (isdrawx == PETSC_FALSE) goto finally;
     PetscCall(PetscObjectTypeCompare((PetscObject)(*sdraw)->popup, PETSC_DRAW_X, &isdrawx));

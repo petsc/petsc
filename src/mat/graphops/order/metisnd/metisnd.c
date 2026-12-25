@@ -8,7 +8,7 @@
 */
 PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type, IS *row, IS *col)
 {
-  PetscInt        i, j, iptr, ival, nrow, *xadj, *adjncy, *perm, *iperm;
+  PetscInt        iptr, ival, nrow, *xadj, *adjncy, *perm, *iperm;
   const PetscInt *ia, *ja;
   Mat             B = NULL;
   idx_t           options[METIS_NOPTIONS];
@@ -47,8 +47,8 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_METISND(Mat mat, MatOrderingType type
   */
   iptr       = 0;
   xadj[iptr] = 0;
-  for (j = 0; j < nrow; j++) {
-    for (i = ia[j]; i < ia[j + 1]; i++) {
+  for (PetscInt j = 0; j < nrow; j++) {
+    for (PetscInt i = ia[j]; i < ia[j + 1]; i++) {
       if (ja[i] != j) adjncy[iptr++] = ja[i];
     }
     xadj[j + 1] = iptr;

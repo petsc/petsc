@@ -21,16 +21,10 @@ int main(int argc, char **argv)
   PetscInt    m          = 100; // data size
   PetscInt    n          = 20;  // model size
   PetscInt    k          = 10;  // dictionary size
-  PetscBool   set_prefix = PETSC_TRUE;
-  PetscBool   set_name   = PETSC_FALSE;
-  PetscBool   check_eps  = PETSC_FALSE;
-  TaoTerm     data_term;
-  TaoTerm     l2_reg_term;
-  TaoTerm     l1_reg_term;
-  TaoTerm     full_objective;
+  PetscBool   set_prefix = PETSC_TRUE, set_name = PETSC_FALSE, check_eps = PETSC_FALSE;
+  TaoTerm     data_term, l2_reg_term, l1_reg_term, full_objective;
   PetscRandom rand;
-  PetscReal   lambda_1 = 0.1;
-  PetscReal   lambda_2 = 0.1;
+  PetscReal   lambda_1 = 0.1, lambda_2 = 0.1;
   Tao         tao;
 
   PetscFunctionBeginUser;
@@ -120,15 +114,12 @@ int main(int argc, char **argv)
   }
 
   if (check_eps == PETSC_TRUE) {
-    PetscReal scale_get;
-    TaoTerm   get_term;
+    PetscReal scale_get, epsilon;
+    TaoTerm   get_term, last_subterm;
     Vec       get_vec;
     Mat       get_mat;
-    PetscInt  n_terms;
-    PetscInt  last_index;
+    PetscInt  n_terms, last_index;
     PetscBool is_l1;
-    TaoTerm   last_subterm;
-    PetscReal epsilon;
 
     PetscCall(TaoGetTerm(tao, &scale_get, &get_term, &get_vec, &get_mat));
     PetscCall(TaoTermSumGetNumberTerms(get_term, &n_terms));

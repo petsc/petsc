@@ -21,7 +21,7 @@
 @*/
 PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscReal xmax, PetscReal ymin, PetscReal ymax, int c, PetscErrorCode (*indicator)(PetscCtx, PetscReal, PetscReal, PetscBool *), PetscCtx ctx)
 {
-  int       i, j, xstart, ystart, xend, yend;
+  int       xstart, ystart, xend, yend;
   PetscReal x, y;
   PetscBool isnull, flg;
 
@@ -38,8 +38,8 @@ PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscR
     yend    = tmp;
   }
 
-  for (i = xstart; i <= xend; i++) {
-    for (j = ystart; j <= yend; j++) {
+  for (int i = xstart; i <= xend; i++) {
+    for (int j = ystart; j <= yend; j++) {
       PetscCall(PetscDrawPixelToCoordinate(draw, i, j, &x, &y));
       PetscCall(indicator(ctx, x, y, &flg));
       if (flg == PETSC_TRUE) PetscCall(PetscDrawPointPixel(draw, i, j, c));

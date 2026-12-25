@@ -100,13 +100,12 @@ int main(int argc, char **argv)
 PetscErrorCode testPTAPRectangular(void)
 {
   const int rows = 3, cols = 5;
-  int       i;
   Mat       A, P, C;
 
   PetscFunctionBegin;
   /* set up A  */
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, rows, rows, 1, NULL, &A));
-  for (i = 0; i < rows; i++) PetscCall(MatSetValue(A, i, i, 1.0, INSERT_VALUES));
+  for (int i = 0; i < rows; i++) PetscCall(MatSetValue(A, i, i, 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 

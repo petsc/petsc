@@ -16,9 +16,7 @@ static char help[] = "Tests implementation of PetscSpace_Sum by solving the Pois
    */
 static PetscErrorCode linear_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-
-  for (c = 0; c < Nc; ++c) u[c] = x[c];
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = x[c];
   return PETSC_SUCCESS;
 }
 
@@ -44,9 +42,7 @@ static void f0_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 /* f1_v is the term <v,-\grad{p}> but we integrate by parts to get <\grad{v}, -p*I> */
 static void f1_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt c;
-
-  for (c = 0; c < dim; ++c) {
+  for (PetscInt c = 0; c < dim; ++c) {
     for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] = (c == d) ? -u[uOff[1]] : 0;
   }
 }

@@ -795,14 +795,14 @@ PetscErrorCode RHSFunction_Hull1972C1(TS ts, PetscReal t, Vec Y, Vec F, void *s)
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
   f[N - 1] = y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -813,14 +813,14 @@ PetscErrorCode IFunction_Hull1972C1(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F, 
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - y[i];
   f[N - 1] = y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -869,14 +869,14 @@ PetscErrorCode RHSFunction_Hull1972C2(TS ts, PetscReal t, Vec Y, Vec F, void *s)
 {
   const PetscScalar *y;
   PetscScalar       *f;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
   f[N - 1] = (PetscReal)(N - 1) * y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -887,14 +887,14 @@ PetscErrorCode IFunction_Hull1972C2(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F, 
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -y[0];
-  for (i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = (PetscReal)i * y[i - 1] - (PetscReal)(i + 1) * y[i];
   f[N - 1] = (PetscReal)(N - 1) * y[N - 2];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -943,14 +943,14 @@ PetscErrorCode RHSFunction_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec F, void *s
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -2.0 * y[0] + y[1];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
   f[N - 1] = y[N - 2] - 2.0 * y[N - 1];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -961,14 +961,14 @@ PetscErrorCode IFunction_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, Vec F,
 {
   PetscScalar       *f;
   const PetscScalar *y;
-  PetscInt           N, i;
+  PetscInt           N;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
   PetscCall(VecGetArray(F, &f));
   f[0] = -2.0 * y[0] + y[1];
-  for (i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
+  for (PetscInt i = 1; i < N - 1; i++) f[i] = y[i - 1] - 2.0 * y[i] + y[i + 1];
   f[N - 1] = y[N - 2] - 2.0 * y[N - 1];
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscCall(VecRestoreArray(F, &f));
@@ -981,12 +981,12 @@ PetscErrorCode IJacobian_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, PetscR
 {
   const PetscScalar *y;
   PetscScalar        value[3];
-  PetscInt           N, i, col[3];
+  PetscInt           N, col[3];
 
   PetscFunctionBeginUser;
   PetscCall(VecGetSize(Y, &N));
   PetscCall(VecGetArrayRead(Y, &y));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     if (i == 0) {
       value[0] = a + 2;
       col[0]   = i;

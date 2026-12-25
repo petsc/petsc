@@ -4,9 +4,8 @@ PetscErrorCode MatCreateFromMTX(Mat *A, const char *filein, PetscBool aijonly)
 {
   MM_typecode  matcode;
   FILE        *file;
-  PetscInt     M, N, ninput;
-  PetscInt    *ia, *ja;
-  PetscInt     i, j, nz, *rownz;
+  PetscInt     M, N, ninput, nz;
+  PetscInt    *ia, *ja, *rownz;
   PetscScalar *val;
   PetscBool    sametype, symmetric = PETSC_FALSE, skew = PETSC_FALSE;
 
@@ -34,12 +33,12 @@ PetscErrorCode MatCreateFromMTX(Mat *A, const char *filein, PetscBool aijonly)
 
   /* Reserve memory for matrices */
   PetscCall(PetscMalloc4(nz, &ia, nz, &ja, nz, &val, M, &rownz));
-  for (i = 0; i < M; i++) rownz[i] = 0;
+  for (PetscInt i = 0; i < M; i++) rownz[i] = 0;
 
   /* NOTE: when reading in doubles, ANSI C requires the use of the "l"  */
   /*   specifier as in "%lg", "%lf", "%le", otherwise errors will occur */
   /*  (ANSI C X3.159-1989, Sec. 4.9.6.2, p. 136 lines 13-15)            */
-  for (i = 0; i < nz; i++) {
+  for (PetscInt i = 0; i < nz; i++) {
     int row, col; /* %d reads int; ia[]/ja[] are PetscInt (long) under 64-bit indices */
 
     ninput = fscanf(file, "%d %d %lg\n", &row, &col, &val[i]);
@@ -75,13 +74,13 @@ PetscErrorCode MatCreateFromMTX(Mat *A, const char *filein, PetscBool aijonly)
   }
   /* Add values to the matrix, these correspond to lower triangular part for symmetric or skew matrices */
   if (!(symmetric == PETSC_TRUE && aijonly == PETSC_FALSE))
-    for (j = 0; j < nz; j++) PetscCall(MatSetValues(*A, 1, &ia[j], 1, &ja[j], &val[j], INSERT_VALUES));
+    for (PetscInt j = 0; j < nz; j++) PetscCall(MatSetValues(*A, 1, &ia[j], 1, &ja[j], &val[j], INSERT_VALUES));
 
   /* Add values to the upper triangular part for symmetric matrices. MatrixMarket stores a symmetric matrix in its lower triangular part, so insert its transpose. For SBAIJ this fills the stored upper triangle; for AIJ (-aij_only) it completes the full symmetric matrix. */
   if (symmetric == PETSC_TRUE)
-    for (j = 0; j < nz; j++) PetscCall(MatSetValues(*A, 1, &ja[j], 1, &ia[j], &val[j], INSERT_VALUES));
+    for (PetscInt j = 0; j < nz; j++) PetscCall(MatSetValues(*A, 1, &ja[j], 1, &ia[j], &val[j], INSERT_VALUES));
   if (skew == PETSC_TRUE) {
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       val[j] = -val[j];
       PetscCall(MatSetValues(*A, 1, &ja[j], 1, &ia[j], &val[j], INSERT_VALUES));
     }

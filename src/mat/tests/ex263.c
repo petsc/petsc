@@ -10,7 +10,7 @@ int main(int argc, char **args)
   Mat           A, F;
   Vec           x, y, b, ytmp;
   IS            rowis, colis;
-  PetscInt      i, j, k, n = 5;
+  PetscInt      k, n = 5;
   PetscBool     CHOL = PETSC_FALSE;
   MatStencil    row, cols[5];
   PetscScalar   vals[5];
@@ -32,8 +32,8 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A));
 
   PetscCall(DMDAGetLocalInfo(da, &info));
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
       row.j = j;
       row.i = i;
 

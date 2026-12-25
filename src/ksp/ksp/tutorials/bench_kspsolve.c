@@ -42,8 +42,7 @@ typedef struct {
 static PetscErrorCode PreallocateCOO(Mat A, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx;
-  PetscInt n = user->n, n2 = n * n, n1 = n - 1;
-  PetscInt xstart, ystart, zstart, xend, yend, zend, nm2 = n - 2, idx;
+  PetscInt n = user->n, n2 = n * n, n1 = n - 1, xstart, ystart, zstart, xend, yend, zend, nm2 = n - 2, idx;
   PetscInt nnz[] = {8, 12, 18, 27}; /* nnz for corner, edge, face, and center. */
 
   PetscFunctionBeginUser;
@@ -115,8 +114,7 @@ static PetscErrorCode PreallocateCOO(Mat A, PetscCtx ctx)
 PetscErrorCode FillCOO(Mat A, PetscCtx ctx)
 {
   AppCtx      *user = (AppCtx *)ctx;
-  PetscInt     Ii, x, y, z, n = user->n, n2 = n * n, n1 = n - 1;
-  PetscInt     count = 0;
+  PetscInt     x, y, z, n = user->n, n2 = n * n, n1 = n - 1, count = 0;
   PetscInt    *coo_i, *coo_j;
   PetscScalar *coo_v;
   PetscScalar  h     = 1.0 / (n - 1);
@@ -128,7 +126,7 @@ PetscErrorCode FillCOO(Mat A, PetscCtx ctx)
   PetscFunctionBeginUser;
   PetscCall(PetscCalloc3(user->nnz, &coo_i, user->nnz, &coo_j, user->nnz, &coo_v));
   /* Fill COO arrays */
-  for (Ii = user->Istart; Ii < user->Iend; Ii++) {
+  for (PetscInt Ii = user->Istart; Ii < user->Iend; Ii++) {
     x = Ii % n;
     y = (Ii / n) % n;
     z = Ii / n2;

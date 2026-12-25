@@ -219,8 +219,7 @@ static PetscErrorCode TaoSolve_TRON(Tao tao)
 static PetscErrorCode TronGradientProjections(Tao tao, TAO_TRON *tron)
 {
   TaoLineSearchConvergedReason ls_reason;
-  PetscReal                    actred = -1.0, actred_max = 0.0;
-  PetscReal                    f_new;
+  PetscReal                    actred = -1.0, actred_max = 0.0, f_new;
   /*
      The gradient and function value passed into and out of this
      routine should be current and correct.

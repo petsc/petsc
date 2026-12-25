@@ -265,7 +265,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscScalar     sval, *array;
   PetscReal       val, rval;
   const PetscInt *vertex_indices;
-  PetscInt        i, n_vertices;
+  PetscInt        n_vertices;
   PetscBool       isascii;
 
   PetscFunctionBegin;
@@ -383,7 +383,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecSetRandom(pcis->vec1_N, NULL));
   /* set zero at vertices and essential dofs */
   PetscCall(VecGetArray(pcis->vec1_N, &array));
-  for (i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
+  for (PetscInt i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
   PetscCall(PCBDDCGraphGetDirichletDofs(pcbddc->mat_graph, &dirdofs));
   if (dirdofs != NULL) {
     const PetscInt *idxs;
@@ -391,7 +391,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
 
     PetscCall(ISGetLocalSize(dirdofs, &ndir));
     PetscCall(ISGetIndices(dirdofs, &idxs));
-    for (i = 0; i < ndir; i++) array[idxs[i]] = 0.0;
+    for (PetscInt i = 0; i < ndir; i++) array[idxs[i]] = 0.0;
     PetscCall(ISRestoreIndices(dirdofs, &idxs));
   }
   PetscCall(VecRestoreArray(pcis->vec1_N, &array));
@@ -432,14 +432,14 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecSetRandom(pcis->vec1_N, NULL));
   /* set zero at vertices and essential dofs */
   PetscCall(VecGetArray(pcis->vec1_N, &array));
-  for (i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
+  for (PetscInt i = 0; i < n_vertices; i++) array[vertex_indices[i]] = 0.0;
   if (dirdofs != NULL) {
     const PetscInt *idxs;
     PetscInt        ndir;
 
     PetscCall(ISGetLocalSize(dirdofs, &ndir));
     PetscCall(ISGetIndices(dirdofs, &idxs));
-    for (i = 0; i < ndir; i++) array[idxs[i]] = 0.0;
+    for (PetscInt i = 0; i < ndir; i++) array[idxs[i]] = 0.0;
     PetscCall(ISRestoreIndices(dirdofs, &idxs));
   }
   PetscCall(VecRestoreArray(pcis->vec1_N, &array));
@@ -547,11 +547,11 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
     PetscCall(PetscObjectQuery((PetscObject)A, "_convert_nest_lfields", (PetscObject *)&c));
     if (dm != NULL) {
       IS      *fields;
-      PetscInt nf, i;
+      PetscInt nf;
 
       PetscCall(DMCreateFieldDecomposition(dm, &nf, NULL, &fields, NULL));
       PetscCall(PCBDDCSetDofsSplitting(fetidp->innerbddc, nf, fields));
-      for (i = 0; i < nf; i++) PetscCall(ISDestroy(&fields[i]));
+      for (PetscInt i = 0; i < nf; i++) PetscCall(ISDestroy(&fields[i]));
       PetscCall(PetscFree(fields));
     } else if (c != NULL) {
       MatISLocalFields lf;
@@ -578,9 +578,9 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       ISLocalToGlobalMapping l2g;
       IS                     lP = NULL, II, pII, lPall, Pall, is1, is2;
       const PetscInt        *idxs;
-      PetscInt               nl, ni, *widxs;
-      PetscInt               i, j, n_neigh, *neigh, *n_shared, **shared, *count;
-      PetscInt               rst, ren, n;
+      PetscInt               nl, ni, i, j, n_neigh, rst, ren, n;
+      PetscInt              *widxs, *neigh, *n_shared, *count;
+      PetscInt             **shared;
       PetscBool              ploc;
 
       PetscCall(MatGetLocalSize(A, &nl, NULL));
@@ -845,9 +845,8 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCall(MatGetSize(matis->A, &nt, NULL));
         PetscCall(ISGetLocalSize(lP, &np));
         if (np) {
-          PetscInt *xadj = pcbddc->mat_graph->xadj;
-          PetscInt *adjn = pcbddc->mat_graph->adjncy;
-          PetscInt  nv   = pcbddc->mat_graph->nvtxs_csr;
+          PetscInt *xadj = pcbddc->mat_graph->xadj, *adjn = pcbddc->mat_graph->adjncy;
+          PetscInt  nv = pcbddc->mat_graph->nvtxs_csr;
 
           if (nv && nv == nt) {
             ISLocalToGlobalMapping pmap;
@@ -958,8 +957,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       /* Divergence mat */
       if (pcbddc->divudotp == NULL) {
         Mat       B;
-        IS        P;
-        IS        l2l = NULL;
+        IS        P, l2l = NULL;
         PetscBool save;
 
         PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject *)&P));

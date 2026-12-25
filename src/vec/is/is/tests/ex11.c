@@ -5,7 +5,7 @@ static char help[] = "Tests ISSortGlobal().\n\n";
 int main(int argc, char **argv)
 {
   IS          is;
-  PetscInt    n, i, first, last, nmax = 100;
+  PetscInt    n, first, last, nmax = 100;
   PetscMPIInt rank;
   PetscRandom randsizes, randvalues;
   PetscReal   r;
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscRandomSetInterval(randvalues, first, last));
   PetscCall(PetscMalloc3(n, &keys, n, &keyscopy, n, &keyssorted));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscRandomGetValueReal(randvalues, &r));
     keys[i] = keyscopy[i] = (PetscInt)r;
   }
@@ -56,12 +56,12 @@ int main(int argc, char **argv)
   PetscCall(PetscParallelSortInt(map, mapeven, keys, keyseven));
   PetscCall(PetscParallelSortedInt(mapeven->comm, mapeven->n, keyseven, &sorted));
   PetscCheck(sorted == PETSC_TRUE, mapeven->comm, PETSC_ERR_PLIB, "PetscParallelSortInt() failed to sort");
-  for (i = 0; i < n; i++) PetscCheck(keys[i] == keyscopy[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscParallelSortInt() modified input array");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(keys[i] == keyscopy[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscParallelSortInt() modified input array");
 
   PetscCall(PetscParallelSortInt(map, map, keys, keyssorted));
   PetscCall(PetscParallelSortedInt(map->comm, map->n, keyssorted, &sorted));
   PetscCheck(sorted == PETSC_TRUE, mapeven->comm, PETSC_ERR_PLIB, "PetscParallelSortInt() failed to sort");
-  for (i = 0; i < n; i++) PetscCheck(keys[i] == keyscopy[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscParallelSortInt() modified input array");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(keys[i] == keyscopy[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscParallelSortInt() modified input array");
 
   PetscCall(PetscParallelSortInt(map, map, keys, keys));
   PetscCall(PetscParallelSortedInt(map->comm, map->n, keys, &sorted));

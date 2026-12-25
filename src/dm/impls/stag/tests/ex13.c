@@ -135,7 +135,7 @@ static PetscErrorCode CompareValues(PetscInt i, PetscInt j, PetscInt k, PetscInt
 static PetscErrorCode Test2_1d(DM dm)
 {
   Vec            vecLocal, vecLocalCheck, vecGlobal;
-  PetscInt       i, startx, nx, nExtrax, dof0, dof1, c, idxLeft, idxElement;
+  PetscInt       startx, nx, nExtrax, dof0, dof1, idxLeft, idxElement;
   PetscScalar  **arr;
   const PetscInt j = -1, k = -1;
 
@@ -147,13 +147,13 @@ static PetscErrorCode Test2_1d(DM dm)
   PetscCall(DMStagVecGetArray(dm, vecLocal, &arr));
   if (dof0 > 0) PetscCall(DMStagGetLocationSlot(dm, DMSTAG_LEFT, 0, &idxLeft));
   if (dof1 > 0) PetscCall(DMStagGetLocationSlot(dm, DMSTAG_ELEMENT, 0, &idxElement));
-  for (i = startx; i < startx + nx + nExtrax; ++i) {
-    for (c = 0; c < dof0; ++c) {
+  for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+    for (PetscInt c = 0; c < dof0; ++c) {
       const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxLeft, c);
       arr[i][idxLeft + c]      = valRef;
     }
     if (i < startx + nx) {
-      for (c = 0; c < dof1; ++c) {
+      for (PetscInt c = 0; c < dof1; ++c) {
         const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxElement, c);
         arr[i][idxElement + c]   = valRef;
       }
@@ -166,22 +166,19 @@ static PetscErrorCode Test2_1d(DM dm)
   PetscCall(VecSet(vecLocalCheck, -1.0));
   PetscCall(DMGlobalToLocal(dm, vecGlobal, INSERT_VALUES, vecLocalCheck));
   PetscCall(DMStagVecGetArrayRead(dm, vecLocalCheck, &arr));
-  for (i = startx; i < startx + nx + nExtrax; ++i) {
-    for (c = 0; c < dof0; ++c) {
-      const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxLeft, c);
-      const PetscScalar val    = arr[i][idxLeft + c];
+  for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+    for (PetscInt c = 0; c < dof0; ++c) {
+      const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxLeft, c), val = arr[i][idxLeft + c];
       PetscCall(CompareValues(i, j, k, c, val, valRef));
     }
     if (i < startx + nx) {
-      for (c = 0; c < dof1; ++c) {
-        const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxElement, c);
-        const PetscScalar val    = arr[i][idxElement + c];
+      for (PetscInt c = 0; c < dof1; ++c) {
+        const PetscScalar valRef = TEST_FUNCTION(i, 0, 0, idxElement, c), val = arr[i][idxElement + c];
         PetscCall(CompareValues(i, j, k, c, val, valRef));
       }
     } else {
-      for (c = 0; c < dof1; ++c) {
-        const PetscScalar valRef = -1.0;
-        const PetscScalar val    = arr[i][idxElement + c];
+      for (PetscInt c = 0; c < dof1; ++c) {
+        const PetscScalar valRef = -1.0, val = arr[i][idxElement + c];
         PetscCall(CompareValues(i, j, k, c, val, valRef));
       }
     }
@@ -196,7 +193,7 @@ static PetscErrorCode Test2_1d(DM dm)
 static PetscErrorCode Test2_2d(DM dm)
 {
   Vec            vecLocal, vecLocalCheck, vecGlobal;
-  PetscInt       i, j, startx, starty, nx, ny, nExtrax, nExtray, dof0, dof1, dof2, c, idxLeft, idxDown, idxDownLeft, idxElement;
+  PetscInt       startx, starty, nx, ny, nExtrax, nExtray, dof0, dof1, dof2, idxLeft, idxDown, idxDownLeft, idxElement;
   PetscScalar ***arr;
   const PetscInt k = -1;
 
@@ -212,26 +209,26 @@ static PetscErrorCode Test2_2d(DM dm)
     PetscCall(DMStagGetLocationSlot(dm, DMSTAG_DOWN, 0, &idxDown));
   }
   if (dof2 > 0) PetscCall(DMStagGetLocationSlot(dm, DMSTAG_ELEMENT, 0, &idxElement));
-  for (j = starty; j < starty + ny + nExtray; ++j) {
-    for (i = startx; i < startx + nx + nExtrax; ++i) {
-      for (c = 0; c < dof0; ++c) {
+  for (PetscInt j = starty; j < starty + ny + nExtray; ++j) {
+    for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+      for (PetscInt c = 0; c < dof0; ++c) {
         const PetscScalar valRef   = TEST_FUNCTION(i, j, 0, idxDownLeft, c);
         arr[j][i][idxDownLeft + c] = valRef;
       }
       if (j < starty + ny) {
-        for (c = 0; c < dof1; ++c) {
+        for (PetscInt c = 0; c < dof1; ++c) {
           const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxLeft, c);
           arr[j][i][idxLeft + c]   = valRef;
         }
       }
       if (i < startx + nx) {
-        for (c = 0; c < dof1; ++c) {
+        for (PetscInt c = 0; c < dof1; ++c) {
           const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxDown, c);
           arr[j][i][idxDown + c]   = valRef;
         }
       }
       if (i < startx + nx && j < starty + ny) {
-        for (c = 0; c < dof2; ++c) {
+        for (PetscInt c = 0; c < dof2; ++c) {
           const PetscScalar valRef  = TEST_FUNCTION(i, j, 0, idxElement, c);
           arr[j][i][idxElement + c] = valRef;
         }
@@ -245,49 +242,42 @@ static PetscErrorCode Test2_2d(DM dm)
   PetscCall(VecSet(vecLocalCheck, -1.0));
   PetscCall(DMGlobalToLocal(dm, vecGlobal, INSERT_VALUES, vecLocalCheck));
   PetscCall(DMStagVecGetArrayRead(dm, vecLocalCheck, &arr));
-  for (j = starty; j < starty + ny + nExtray; ++j) {
-    for (i = startx; i < startx + nx + nExtrax; ++i) {
-      for (c = 0; c < dof0; ++c) {
-        const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxDownLeft, c);
-        const PetscScalar val    = arr[j][i][idxDownLeft + c];
+  for (PetscInt j = starty; j < starty + ny + nExtray; ++j) {
+    for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+      for (PetscInt c = 0; c < dof0; ++c) {
+        const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxDownLeft, c), val = arr[j][i][idxDownLeft + c];
         PetscCall(CompareValues(i, j, k, c, val, valRef));
       }
       if (j < starty + ny) {
-        for (c = 0; c < dof1; ++c) {
-          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxLeft, c);
-          const PetscScalar val    = arr[j][i][idxLeft + c];
+        for (PetscInt c = 0; c < dof1; ++c) {
+          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxLeft, c), val = arr[j][i][idxLeft + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       } else {
-        for (c = 0; c < dof1; ++c) {
-          const PetscScalar valRef = -1.0;
-          const PetscScalar val    = arr[j][i][idxLeft + c];
+        for (PetscInt c = 0; c < dof1; ++c) {
+          const PetscScalar valRef = -1.0, val = arr[j][i][idxLeft + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       }
       if (i < startx + nx) {
-        for (c = 0; c < dof1; ++c) {
-          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxDown, c);
-          const PetscScalar val    = arr[j][i][idxDown + c];
+        for (PetscInt c = 0; c < dof1; ++c) {
+          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxDown, c), val = arr[j][i][idxDown + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       } else {
-        for (c = 0; c < dof1; ++c) {
-          const PetscScalar valRef = -1.0;
-          const PetscScalar val    = arr[j][i][idxDown + c];
+        for (PetscInt c = 0; c < dof1; ++c) {
+          const PetscScalar valRef = -1.0, val = arr[j][i][idxDown + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       }
       if (i < startx + nx && j < starty + ny) {
-        for (c = 0; c < dof2; ++c) {
-          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxElement, c);
-          const PetscScalar val    = arr[j][i][idxElement + c];
+        for (PetscInt c = 0; c < dof2; ++c) {
+          const PetscScalar valRef = TEST_FUNCTION(i, j, 0, idxElement, c), val = arr[j][i][idxElement + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       } else {
-        for (c = 0; c < dof2; ++c) {
-          const PetscScalar valRef = -1.0;
-          const PetscScalar val    = arr[j][i][idxElement + c];
+        for (PetscInt c = 0; c < dof2; ++c) {
+          const PetscScalar valRef = -1.0, val = arr[j][i][idxElement + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
       }
@@ -303,7 +293,7 @@ static PetscErrorCode Test2_2d(DM dm)
 static PetscErrorCode Test2_3d(DM dm)
 {
   Vec             vecLocal, vecLocalCheck, vecGlobal;
-  PetscInt        i, j, k, startx, starty, startz, nx, ny, nz, nExtrax, nExtray, nExtraz, dof0, dof1, dof2, dof3, c, idxLeft, idxDown, idxDownLeft, idxBackDownLeft, idxBackDown, idxBack, idxBackLeft, idxElement;
+  PetscInt        startx, starty, startz, nx, ny, nz, nExtrax, nExtray, nExtraz, dof0, dof1, dof2, dof3, idxLeft, idxDown, idxDownLeft, idxBackDownLeft, idxBackDown, idxBack, idxBackLeft, idxElement;
   PetscScalar ****arr;
 
   PetscFunctionBeginUser;
@@ -324,51 +314,51 @@ static PetscErrorCode Test2_3d(DM dm)
     PetscCall(DMStagGetLocationSlot(dm, DMSTAG_BACK, 0, &idxBack));
   }
   if (dof3 > 0) PetscCall(DMStagGetLocationSlot(dm, DMSTAG_ELEMENT, 0, &idxElement));
-  for (k = startz; k < startz + nz + nExtraz; ++k) {
-    for (j = starty; j < starty + ny + nExtray; ++j) {
-      for (i = startx; i < startx + nx + nExtrax; ++i) {
-        for (c = 0; c < dof0; ++c) {
+  for (PetscInt k = startz; k < startz + nz + nExtraz; ++k) {
+    for (PetscInt j = starty; j < starty + ny + nExtray; ++j) {
+      for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+        for (PetscInt c = 0; c < dof0; ++c) {
           const PetscScalar valRef          = TEST_FUNCTION(i, j, k, idxBackDownLeft, c);
           arr[k][j][i][idxBackDownLeft + c] = valRef;
         }
         if (k < startz + nz) {
-          for (c = 0; c < dof1; ++c) {
+          for (PetscInt c = 0; c < dof1; ++c) {
             const PetscScalar valRef      = TEST_FUNCTION(i, j, k, idxDownLeft, c);
             arr[k][j][i][idxDownLeft + c] = valRef;
           }
         }
         if (j < starty + ny) {
-          for (c = 0; c < dof1; ++c) {
+          for (PetscInt c = 0; c < dof1; ++c) {
             const PetscScalar valRef      = TEST_FUNCTION(i, j, k, idxBackLeft, c);
             arr[k][j][i][idxBackLeft + c] = valRef;
           }
         }
         if (i < startx + nx) {
-          for (c = 0; c < dof1; ++c) {
+          for (PetscInt c = 0; c < dof1; ++c) {
             const PetscScalar valRef      = TEST_FUNCTION(i, j, k, idxBackDown, c);
             arr[k][j][i][idxBackDown + c] = valRef;
           }
         }
         if (j < starty + ny && k < startz + nz) {
-          for (c = 0; c < dof2; ++c) {
+          for (PetscInt c = 0; c < dof2; ++c) {
             const PetscScalar valRef  = TEST_FUNCTION(i, j, k, idxLeft, c);
             arr[k][j][i][idxLeft + c] = valRef;
           }
         }
         if (i < startx + nx && k < startz + nz) {
-          for (c = 0; c < dof2; ++c) {
+          for (PetscInt c = 0; c < dof2; ++c) {
             const PetscScalar valRef  = TEST_FUNCTION(i, j, k, idxDown, c);
             arr[k][j][i][idxDown + c] = valRef;
           }
         }
         if (i < startx + nx && j < starty + ny) {
-          for (c = 0; c < dof2; ++c) {
+          for (PetscInt c = 0; c < dof2; ++c) {
             const PetscScalar valRef  = TEST_FUNCTION(i, j, k, idxBack, c);
             arr[k][j][i][idxBack + c] = valRef;
           }
         }
         if (i < startx + nx && j < starty + ny && k < startz + nz) {
-          for (c = 0; c < dof3; ++c) {
+          for (PetscInt c = 0; c < dof3; ++c) {
             const PetscScalar valRef     = TEST_FUNCTION(i, j, k, idxElement, c);
             arr[k][j][i][idxElement + c] = valRef;
           }
@@ -383,102 +373,87 @@ static PetscErrorCode Test2_3d(DM dm)
   PetscCall(VecSet(vecLocalCheck, -1.0));
   PetscCall(DMGlobalToLocal(dm, vecGlobal, INSERT_VALUES, vecLocalCheck));
   PetscCall(DMStagVecGetArrayRead(dm, vecLocalCheck, &arr));
-  for (k = startz; k < startz + nz + nExtraz; ++k) {
-    for (j = starty; j < starty + ny + nExtray; ++j) {
-      for (i = startx; i < startx + nx + nExtrax; ++i) {
-        for (c = 0; c < dof0; ++c) {
-          const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackDownLeft, c);
-          const PetscScalar val    = arr[k][j][i][idxBackDownLeft + c];
+  for (PetscInt k = startz; k < startz + nz + nExtraz; ++k) {
+    for (PetscInt j = starty; j < starty + ny + nExtray; ++j) {
+      for (PetscInt i = startx; i < startx + nx + nExtrax; ++i) {
+        for (PetscInt c = 0; c < dof0; ++c) {
+          const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackDownLeft, c), val = arr[k][j][i][idxBackDownLeft + c];
           PetscCall(CompareValues(i, j, k, c, val, valRef));
         }
         if (k < startz + nz) {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxDownLeft, c);
-            const PetscScalar val    = arr[k][j][i][idxDownLeft + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxDownLeft, c), val = arr[k][j][i][idxDownLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxDownLeft + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxDownLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (j < starty + ny) {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackLeft, c);
-            const PetscScalar val    = arr[k][j][i][idxBackLeft + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackLeft, c), val = arr[k][j][i][idxBackLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxBackLeft + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxBackLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (i < startx + nx) {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackDown, c);
-            const PetscScalar val    = arr[k][j][i][idxBackDown + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBackDown, c), val = arr[k][j][i][idxBackDown + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof1; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxBackDown + c];
+          for (PetscInt c = 0; c < dof1; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxBackDown + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (j < starty + ny && k < startz + nz) {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxLeft, c);
-            const PetscScalar val    = arr[k][j][i][idxLeft + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxLeft, c), val = arr[k][j][i][idxLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxLeft + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxLeft + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (i < startx + nx && k < startz + nz) {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxDown, c);
-            const PetscScalar val    = arr[k][j][i][idxDown + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxDown, c), val = arr[k][j][i][idxDown + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxDown + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxDown + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (i < startx + nx && j < starty + ny) {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBack, c);
-            const PetscScalar val    = arr[k][j][i][idxBack + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxBack, c), val = arr[k][j][i][idxBack + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof2; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxBack + c];
+          for (PetscInt c = 0; c < dof2; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxBack + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }
         if (i < startx + nx && j < starty + ny && k < startz + nz) {
-          for (c = 0; c < dof3; ++c) {
-            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxElement, c);
-            const PetscScalar val    = arr[k][j][i][idxElement + c];
+          for (PetscInt c = 0; c < dof3; ++c) {
+            const PetscScalar valRef = TEST_FUNCTION(i, j, k, idxElement, c), val = arr[k][j][i][idxElement + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         } else {
-          for (c = 0; c < dof3; ++c) {
-            const PetscScalar valRef = -1.0;
-            const PetscScalar val    = arr[k][j][i][idxElement + c];
+          for (PetscInt c = 0; c < dof3; ++c) {
+            const PetscScalar valRef = -1.0, val = arr[k][j][i][idxElement + c];
             PetscCall(CompareValues(i, j, k, c, val, valRef));
           }
         }

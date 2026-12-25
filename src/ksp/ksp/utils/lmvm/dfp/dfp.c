@@ -12,8 +12,7 @@
  */
 PETSC_INTERN PetscErrorCode DFPKernel_Recursive(Mat B, MatLMVMMode mode, Vec X, Vec BX)
 {
-  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
   LMBasis          S, Y;
   LMProducts       YtS;
   Vec              G     = X;
@@ -73,9 +72,7 @@ PETSC_INTERN PetscErrorCode DFPKernel_CompactDense(Mat B, MatLMVMMode mode, Vec 
   PetscCall(MatLMVMApplyJ0Mode(mode)(B, X, BX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t   = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_t   = LMVMModeMap(LMBASIS_Y, mode);
-    MatLMVMBasisType B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
     Vec              StB0X, YtX, u, v;
     PetscBool        use_B0S;
     LMBasis          S, Y;
@@ -118,8 +115,7 @@ PETSC_INTERN PetscErrorCode DFPKernel_CompactDense(Mat B, MatLMVMMode mode, Vec 
 
 PETSC_INTERN PetscErrorCode DFPKernel_Dense(Mat B, MatLMVMMode mode, Vec X, Vec BX)
 {
-  Vec        G   = X;
-  Vec        YtX = NULL, u = NULL;
+  Vec        G = X, YtX = NULL, u = NULL;
   PetscInt   oldest, next;
   LMProducts YtS = NULL, D = NULL;
   LMBasis    S = NULL, Y = NULL;
@@ -127,8 +123,7 @@ PETSC_INTERN PetscErrorCode DFPKernel_Dense(Mat B, MatLMVMMode mode, Vec X, Vec 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
 
     PetscCall(MatLMVMGetUpdatedBasis(B, S_t, &S, NULL, NULL));
     PetscCall(MatLMVMGetUpdatedBasis(B, Y_t, &Y, NULL, NULL));

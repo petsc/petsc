@@ -12,13 +12,12 @@ PetscErrorCode PFReadMatPowerData(PFDATA *pf, char *filename)
   EDGE_Power   Branch;
   PetscInt     line_counter   = 0;
   PetscInt     bus_start_line = -1, bus_end_line = -1; /* xx_end_line points to the next line after the record ends */
-  PetscInt     gen_start_line = -1, gen_end_line = -1;
-  PetscInt     br_start_line = -1, br_end_line = -1;
+  PetscInt     gen_start_line = -1, gen_end_line = -1, br_start_line = -1, br_end_line = -1;
   char         line[MAXLINE];
-  PetscInt     loadi = 0, geni = 0, bri = 0, busi = 0, i, j;
+  PetscInt     loadi = 0, geni = 0, bri = 0, busi = 0, maxbusnum = -1, intbusnum, genj, loadj;
   int          extbusnum, bustype_i;
   double       Pd, Qd;
-  PetscInt     maxbusnum = -1, intbusnum, *busext2intmap, genj, loadj;
+  PetscInt    *busext2intmap;
   GEN          newgen;
   LOAD         newload;
 
@@ -64,11 +63,11 @@ PetscErrorCode PFReadMatPowerData(PFDATA *pf, char *filename)
   pf->sbase = 100.0;
 
   PetscCall(PetscMalloc1(maxbusnum + 1, &busext2intmap));
-  for (i = 0; i < maxbusnum + 1; i++) busext2intmap[i] = -1;
+  for (PetscInt i = 0; i < maxbusnum + 1; i++) busext2intmap[i] = -1;
 
   fp = fopen(filename, "r");
   /* Reading data */
-  for (i = 0; i < line_counter; i++) {
+  for (PetscInt i = 0; i < line_counter; i++) {
     PetscCheck(fgets(line, MAXLINE, fp) != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "File is incorrectly formatted");
 
     if (i >= bus_start_line && i < bus_end_line) {
@@ -190,9 +189,9 @@ PetscErrorCode PFReadMatPowerData(PFDATA *pf, char *filename)
   loadj = 0;
   PetscCall(PetscMalloc1(pf->ngen, &newgen));
   PetscCall(PetscMalloc1(pf->nload, &newload));
-  for (i = 0; i < pf->nbus; i++) {
-    for (j = 0; j < pf->bus[i].ngen; j++) PetscCall(PetscMemcpy(&newgen[genj++], &pf->gen[pf->bus[i].gidx[j]], sizeof(struct _n_GEN)));
-    for (j = 0; j < pf->bus[i].nload; j++) PetscCall(PetscMemcpy(&newload[loadj++], &pf->load[pf->bus[i].lidx[j]], sizeof(struct _n_LOAD)));
+  for (PetscInt i = 0; i < pf->nbus; i++) {
+    for (PetscInt j = 0; j < pf->bus[i].ngen; j++) PetscCall(PetscMemcpy(&newgen[genj++], &pf->gen[pf->bus[i].gidx[j]], sizeof(struct _n_GEN)));
+    for (PetscInt j = 0; j < pf->bus[i].nload; j++) PetscCall(PetscMemcpy(&newload[loadj++], &pf->load[pf->bus[i].lidx[j]], sizeof(struct _n_LOAD)));
   }
   PetscCall(PetscFree(pf->gen));
   PetscCall(PetscFree(pf->load));

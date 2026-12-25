@@ -149,7 +149,7 @@ PetscErrorCode DMClone(DM dm, DM *newdm)
   void                *ctx;
   MatOrderingType      otype;
   DMReorderDefaultFlag flg;
-  PetscInt             dim, cdim, i;
+  PetscInt             dim, cdim;
   PetscBool            sparse;
 
   PetscFunctionBegin;
@@ -177,7 +177,7 @@ PetscErrorCode DMClone(DM dm, DM *newdm)
   PetscCall(DMReorderSectionSetDefault(*newdm, flg));
   PetscCall(DMReorderSectionGetType(dm, &otype));
   PetscCall(DMReorderSectionSetType(*newdm, otype));
-  for (i = 0; i < 2; ++i) {
+  for (PetscInt i = 0; i < 2; ++i) {
     if (dm->coordinates[i].dm != NULL) {
       DM           ncdm;
       PetscSection cs;
@@ -1143,7 +1143,7 @@ PetscErrorCode DMGetLocalToGlobalMapping(DM dm, ISLocalToGlobalMapping *ltog)
     if (section != NULL) {
       const PetscInt *cdofs;
       PetscInt       *ltog;
-      PetscInt        pStart, pEnd, n, p, k, l;
+      PetscInt        pStart, pEnd, n, k, l;
       PetscBT         seen;
 
       // The loop below indexes by the local section offsets, which are uninitialized before PetscSectionSetUp()
@@ -1153,8 +1153,8 @@ PetscErrorCode DMGetLocalToGlobalMapping(DM dm, ISLocalToGlobalMapping *ltog)
       PetscCall(PetscSectionGetStorageSize(section, &n));
       PetscCall(PetscMalloc1(n, &ltog)); /* We want the local+overlap size */
       PetscCall(PetscBTCreate(n, &seen));
-      for (p = pStart; p < pEnd; ++p) {
-        PetscInt bdof, cdof, dof, off, loff, c, cind;
+      for (PetscInt p = pStart; p < pEnd; ++p) {
+        PetscInt bdof, cdof, dof, off, loff;
 
         /* Should probably use constrained dofs */
         PetscCall(PetscSectionGetDof(section, p, &dof));
@@ -1169,7 +1169,7 @@ PetscErrorCode DMGetLocalToGlobalMapping(DM dm, ISLocalToGlobalMapping *ltog)
         bdof = cdof && (dof - cdof) ? 1 : dof;
         if (dof) bs = bs < 0 ? bdof : PetscGCD(bs, bdof);
 
-        for (c = 0, cind = 0; c < dof; ++c) {
+        for (PetscInt c = 0, cind = 0; c < dof; ++c) {
           l = loff + c;
           /* The storage size n is the sum of the dofs, so exactly n in-range slots are written: if no slot
              is written twice, the offsets tile [0, n) and every ltog[] entry is set (a non-bijective section
@@ -1999,22 +1999,22 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
   PetscCall(DMGetLocalSection(dm, &section));
   if (section != NULL) {
     PetscInt *fieldSizes, *fieldNc, **fieldIndices;
-    PetscInt  nF, f, pStart, pEnd, p;
+    PetscInt  nF, pStart, pEnd;
 
     PetscCall(DMGetGlobalSection(dm, &sectionGlobal));
     PetscCall(PetscSectionGetNumFields(section, &nF));
     PetscCall(PetscMalloc3(nF, &fieldSizes, nF, &fieldNc, nF, &fieldIndices));
     PetscCall(PetscSectionGetChart(sectionGlobal, &pStart, &pEnd));
-    for (f = 0; f < nF; ++f) {
+    for (PetscInt f = 0; f < nF; ++f) {
       fieldSizes[f] = 0;
       PetscCall(PetscSectionGetFieldComponents(section, f, &fieldNc[f]));
     }
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt gdof;
 
       PetscCall(PetscSectionGetDof(sectionGlobal, p, &gdof));
       if (gdof > 0) {
-        for (f = 0; f < nF; ++f) {
+        for (PetscInt f = 0; f < nF; ++f) {
           PetscInt fdof, fcdof, fpdof;
 
           PetscCall(PetscSectionGetFieldDof(section, p, f, &fdof));
@@ -2028,29 +2028,29 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
         }
       }
     }
-    for (f = 0; f < nF; ++f) {
+    for (PetscInt f = 0; f < nF; ++f) {
       PetscCall(PetscMalloc1(fieldSizes[f], &fieldIndices[f]));
       fieldSizes[f] = 0;
     }
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt gdof, goff;
 
       PetscCall(PetscSectionGetDof(sectionGlobal, p, &gdof));
       if (gdof > 0) {
         PetscCall(PetscSectionGetOffset(sectionGlobal, p, &goff));
-        for (f = 0; f < nF; ++f) {
-          PetscInt fdof, fcdof, fc;
+        for (PetscInt f = 0; f < nF; ++f) {
+          PetscInt fdof, fcdof;
 
           PetscCall(PetscSectionGetFieldDof(section, p, f, &fdof));
           PetscCall(PetscSectionGetFieldConstraintDof(section, p, f, &fcdof));
-          for (fc = 0; fc < fdof - fcdof; ++fc, ++fieldSizes[f]) fieldIndices[f][fieldSizes[f]] = goff++;
+          for (PetscInt fc = 0; fc < fdof - fcdof; ++fc, ++fieldSizes[f]) fieldIndices[f][fieldSizes[f]] = goff++;
         }
       }
     }
     if (numFields != NULL) *numFields = nF;
     if (fieldNames != NULL) {
       PetscCall(PetscMalloc1(nF, fieldNames));
-      for (f = 0; f < nF; ++f) {
+      for (PetscInt f = 0; f < nF; ++f) {
         const char *fieldName;
 
         PetscCall(PetscSectionGetFieldName(section, f, &fieldName));
@@ -2059,7 +2059,7 @@ PetscErrorCode DMCreateFieldIS(DM dm, PetscInt *numFields, char ***fieldNames, I
     }
     if (fields != NULL) {
       PetscCall(PetscMalloc1(nF, fields));
-      for (f = 0; f < nF; ++f) {
+      for (PetscInt f = 0; f < nF; ++f) {
         PetscInt bs, out[2];
 
         PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), fieldSizes[f], fieldIndices[f], PETSC_OWN_POINTER, &(*fields)[f]));
@@ -2732,7 +2732,7 @@ PetscErrorCode DMConstructBasisTransform_Internal(DM dm)
 {
   PetscSection s, ts;
   PetscScalar *ta;
-  PetscInt     cdim, pStart, pEnd, p, Nf, f, Nc, dof;
+  PetscInt     cdim, pStart, pEnd, Nf, Nc, dof;
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinateDim(dm, &cdim));
@@ -2743,11 +2743,11 @@ PetscErrorCode DMConstructBasisTransform_Internal(DM dm)
   PetscCall(DMGetLocalSection(dm->transformDM, &ts));
   PetscCall(PetscSectionSetNumFields(ts, Nf));
   PetscCall(PetscSectionSetChart(ts, pStart, pEnd));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscSectionGetFieldComponents(s, f, &Nc));
     /* We could start to label fields by their transformation properties */
     if (Nc != cdim) continue;
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscCall(PetscSectionGetFieldDof(s, p, f, &dof));
       if (!dof) continue;
       PetscCall(PetscSectionSetFieldDof(ts, p, f, PetscSqr(cdim)));
@@ -2757,8 +2757,8 @@ PetscErrorCode DMConstructBasisTransform_Internal(DM dm)
   PetscCall(PetscSectionSetUp(ts));
   PetscCall(DMCreateLocalVector(dm->transformDM, &dm->transform));
   PetscCall(VecGetArray(dm->transform, &ta));
-  for (p = pStart; p < pEnd; ++p) {
-    for (f = 0; f < Nf; ++f) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscCall(PetscSectionGetFieldDof(ts, p, f, &dof));
       if (dof) {
         PetscReal          x[3] = {0.0, 0.0, 0.0};
@@ -2860,7 +2860,7 @@ static PetscErrorCode DMGlobalToLocalHook_Constraints(DM dm, Vec g, InsertMode m
   Mat          cMat;
   Vec          cVec, cBias;
   PetscSection section, cSec;
-  PetscInt     pStart, pEnd, p, dof;
+  PetscInt     pStart, pEnd, dof;
 
   PetscFunctionBegin;
   (void)g;
@@ -2877,7 +2877,7 @@ static PetscErrorCode DMGlobalToLocalHook_Constraints(DM dm, Vec g, InsertMode m
     PetscCall(MatMult(cMat, l, cVec));
     if (cBias != NULL) PetscCall(VecAXPY(cVec, 1., cBias));
     PetscCall(PetscSectionGetChart(cSec, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(PetscSectionGetDof(cSec, p, &dof));
       if (dof) {
         PetscScalar *vals;
@@ -3075,9 +3075,8 @@ static PetscErrorCode DMLocalToGlobalHook_Constraints(DM dm, Vec l, InsertMode m
   if (mode == ADD_VALUES || mode == ADD_ALL_VALUES || mode == ADD_BC_VALUES) {
     Mat          cMat;
     Vec          cVec;
-    PetscInt     nRows;
+    PetscInt     nRows, pStart, pEnd, dof;
     PetscSection section, cSec;
-    PetscInt     pStart, pEnd, p, dof;
 
     PetscCall(DMGetDefaultConstraints(dm, &cSec, &cMat, NULL));
     if (cMat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
@@ -3087,16 +3086,15 @@ static PetscErrorCode DMLocalToGlobalHook_Constraints(DM dm, Vec l, InsertMode m
     PetscCall(DMGetLocalSection(dm, &section));
     PetscCall(MatCreateVecs(cMat, NULL, &cVec));
     PetscCall(PetscSectionGetChart(cSec, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(PetscSectionGetDof(cSec, p, &dof));
       if (dof) {
-        PetscInt     d;
         PetscScalar *vals;
         PetscCall(VecGetValuesSection(l, section, p, &vals));
         PetscCall(VecSetValuesSection(cVec, cSec, p, vals, mode));
         /* for this to be the true transpose, we have to zero the values that
          * we just extracted */
-        for (d = 0; d < dof; d++) vals[d] = 0.;
+        for (PetscInt d = 0; d < dof; d++) vals[d] = 0.;
       }
     }
     PetscCall(MatMultTransposeAdd(cMat, cVec, l, l));
@@ -3217,13 +3215,13 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
       PetscCall(VecScatterSynchronizeKokkos_Private(sf, l, g, PETSC_TRUE));
       PetscCall(PetscSFReduceWithMemTypeBegin(sf, MPIU_SCALAR, lmtype, lArray, gmtype, gArray, MPIU_SUM));
     } else if (s != NULL && isInsert == PETSC_TRUE) {
-      PetscInt gStart, pStart, pEnd, p;
+      PetscInt gStart, pStart, pEnd;
 
       PetscCall(DMGetGlobalSection(dm, &gs));
       PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
       PetscCall(VecGetOwnershipRange(g, &gStart, NULL));
-      for (p = pStart; p < pEnd; ++p) {
-        PetscInt dof, gdof, cdof, gcdof, off, goff, d, e;
+      for (PetscInt p = pStart; p < pEnd; ++p) {
+        PetscInt dof, gdof, cdof, gcdof, off, goff;
 
         PetscCall(PetscSectionGetDof(s, p, &dof));
         PetscCall(PetscSectionGetDof(gs, p, &gdof));
@@ -3236,7 +3234,7 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
         PetscCheck(dof == gdof, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes, p: %" PetscInt_FMT " dof: %" PetscInt_FMT " gdof: %" PetscInt_FMT " cdof: %" PetscInt_FMT " gcdof: %" PetscInt_FMT, p, dof, gdof, cdof, gcdof);
         /* If no constraints are enforced in the global vector */
         if (!gcdof) {
-          for (d = 0; d < dof; ++d) gArray[goff - gStart + d] = lArray[off + d];
+          for (PetscInt d = 0; d < dof; ++d) gArray[goff - gStart + d] = lArray[off + d];
           /* If constraints are enforced in the global vector */
         } else {
           const PetscInt *cdofs;
@@ -3244,7 +3242,7 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
 
           PetscCheck(cdof == gcdof, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes, p: %" PetscInt_FMT " dof: %" PetscInt_FMT " gdof: %" PetscInt_FMT " cdof: %" PetscInt_FMT " gcdof: %" PetscInt_FMT, p, dof, gdof, cdof, gcdof);
           PetscCall(PetscSectionGetConstraintIndices(s, p, &cdofs));
-          for (d = 0, e = 0; d < dof; ++d) {
+          for (PetscInt d = 0, e = 0; d < dof; ++d) {
             if (cind < cdof && d == cdofs[cind]) {
               ++cind;
               continue;
@@ -4350,11 +4348,9 @@ PetscErrorCode DMLoad(DM newdm, PetscViewer viewer)
 @*/
 PetscErrorCode DMPrintCellIndices(PetscInt c, const char name[], PetscInt len, const PetscInt x[])
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %" PetscInt_FMT " Element %s\n", c, name));
-  for (f = 0; f < len; ++f) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  | %" PetscInt_FMT " |\n", x[f]));
+  for (PetscInt f = 0; f < len; ++f) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  | %" PetscInt_FMT " |\n", x[f]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4378,11 +4374,9 @@ PetscErrorCode DMPrintCellIndices(PetscInt c, const char name[], PetscInt len, c
 @*/
 PetscErrorCode DMPrintCellVector(PetscInt c, const char name[], PetscInt len, const PetscScalar x[])
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Cell %" PetscInt_FMT " Element %s\n", c, name));
-  for (f = 0; f < len; ++f) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  | %g |\n", (double)PetscRealPart(x[f])));
+  for (PetscInt f = 0; f < len; ++f) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  | %g |\n", (double)PetscRealPart(x[f])));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4739,7 +4733,7 @@ static PetscErrorCode DMDefaultSectionCheckConsistency_Internal(DM dm, PetscSect
   MPI_Comm        comm;
   PetscLayout     layout;
   const PetscInt *ranges;
-  PetscInt        pStart, pEnd, p, nroots;
+  PetscInt        pStart, pEnd, nroots;
   PetscMPIInt     size, rank;
   PetscBool       valid = PETSC_TRUE;
 
@@ -4755,8 +4749,8 @@ static PetscErrorCode DMDefaultSectionCheckConsistency_Internal(DM dm, PetscSect
   PetscCall(PetscLayoutSetLocalSize(layout, nroots));
   PetscCall(PetscLayoutSetUp(layout));
   PetscCall(PetscLayoutGetRanges(layout, &ranges));
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt dof, cdof, off, gdof, gcdof, goff, gsize, d;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt dof, cdof, off, gdof, gcdof, goff, gsize;
 
     PetscCall(PetscSectionGetDof(localSection, p, &dof));
     PetscCall(PetscSectionGetOffset(localSection, p, &off));
@@ -4775,7 +4769,7 @@ static PetscErrorCode DMDefaultSectionCheckConsistency_Internal(DM dm, PetscSect
     }
     if (gdof < 0) {
       gsize = gdof < 0 ? -(gdof + 1) - gcdof : gdof - gcdof;
-      for (d = 0; d < gsize; ++d) {
+      for (PetscInt d = 0; d < gsize; ++d) {
         PetscInt offset = -(goff + 1) + d, r;
 
         PetscCall(PetscFindInt(offset, size + 1, ranges, &r));
@@ -5094,13 +5088,13 @@ static PetscErrorCode DMSetDefaultAdjacency_Private(DM dm, PetscInt f, PetscObje
 static PetscErrorCode DMFieldEnlarge_Static(DM dm, PetscInt NfNew)
 {
   RegionField *tmpr;
-  PetscInt     Nf = dm->Nf, f;
+  PetscInt     Nf = dm->Nf;
 
   PetscFunctionBegin;
   if (Nf >= NfNew) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(NfNew, &tmpr));
-  for (f = 0; f < Nf; ++f) tmpr[f] = dm->fields[f];
-  for (f = Nf; f < NfNew; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) tmpr[f] = dm->fields[f];
+  for (PetscInt f = Nf; f < NfNew; ++f) {
     tmpr[f].disc        = NULL;
     tmpr[f].label       = NULL;
     tmpr[f].avoidTensor = PETSC_FALSE;
@@ -5125,12 +5119,10 @@ static PetscErrorCode DMFieldEnlarge_Static(DM dm, PetscInt NfNew)
 @*/
 PetscErrorCode DMClearFields(DM dm)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   if (dm->fields == NULL) PetscFunctionReturn(PETSC_SUCCESS); // DMDA does not use fields field in DM
-  for (f = 0; f < dm->Nf; ++f) {
+  for (PetscInt f = 0; f < dm->Nf; ++f) {
     PetscCall(PetscObjectDestroy(&dm->fields[f].disc));
     PetscCall(DMLabelDestroy(&dm->fields[f].label));
   }
@@ -5571,17 +5563,17 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
   DMLabel     *labels, *glabels;
   const char **names;
   char        *sendNames, *recvNames;
-  PetscInt     Nds, s, maxLabels = 0, maxLen = 0, Nl = 0, gNl, l, gl, m;
+  PetscInt     Nds, maxLabels = 0, maxLen = 0, Nl = 0, gNl, l, gl;
   size_t       len;
   MPI_Comm     comm;
-  PetscMPIInt  rank, size, p, *counts, *displs;
+  PetscMPIInt  rank, size, *counts, *displs;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS  dsBC;
     PetscInt numBd;
 
@@ -5591,7 +5583,7 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
   }
   PetscCall(PetscCalloc1(maxLabels, &labels));
   /* Get list of labels to be completed */
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS  dsBC;
     PetscInt numBd;
 
@@ -5627,9 +5619,9 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
   /* Put all names on all processes */
   PetscCall(PetscCalloc2(size, &counts, size + 1, &displs));
   PetscCallMPI(MPI_Allgather(&Nl, 1, MPI_INT, counts, 1, MPI_INT, comm));
-  for (p = 0; p < size; ++p) displs[p + 1] = displs[p] + counts[p];
+  for (PetscMPIInt p = 0; p < size; ++p) displs[p + 1] = displs[p] + counts[p];
   gNl = displs[size];
-  for (p = 0; p < size; ++p) {
+  for (PetscMPIInt p = 0; p < size; ++p) {
     counts[p] *= maxLen;
     displs[p] *= maxLen;
   }
@@ -5640,7 +5632,7 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
   for (l = 0, gl = 0; l < gNl; ++l) {
     PetscCall(DMGetLabel(dm, &recvNames[l * maxLen], &glabels[gl]));
     PetscCheck(glabels[gl] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Label %s missing on rank %d", &recvNames[l * maxLen], rank);
-    for (m = 0; m < gl; ++m)
+    for (PetscInt m = 0; m < gl; ++m)
       if (glabels[m] == glabels[gl]) goto next_label;
     PetscCall(DMConvert(dm, DMPLEX, &plex));
     PetscCall(DMPlexLabelComplete(plex, glabels[gl]));
@@ -5656,13 +5648,13 @@ PetscErrorCode DMCompleteBCLabels_Internal(DM dm)
 static PetscErrorCode DMDSEnlarge_Static(DM dm, PetscInt NdsNew)
 {
   DMSpace *tmpd;
-  PetscInt Nds = dm->Nds, s;
+  PetscInt Nds = dm->Nds;
 
   PetscFunctionBegin;
   if (Nds >= NdsNew) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(NdsNew, &tmpd));
-  for (s = 0; s < Nds; ++s) tmpd[s] = dm->probs[s];
-  for (s = Nds; s < NdsNew; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) tmpd[s] = dm->probs[s];
+  for (PetscInt s = Nds; s < NdsNew; ++s) {
     tmpd[s].ds     = NULL;
     tmpd[s].label  = NULL;
     tmpd[s].fields = NULL;
@@ -5711,11 +5703,9 @@ PetscErrorCode DMGetNumDS(DM dm, PetscInt *Nds)
 @*/
 PetscErrorCode DMClearDS(DM dm)
 {
-  PetscInt s;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (s = 0; s < dm->Nds; ++s) {
+  for (PetscInt s = 0; s < dm->Nds; ++s) {
     PetscCall(PetscDSDestroy(&dm->probs[s].ds));
     PetscCall(PetscDSDestroy(&dm->probs[s].dsIn));
     PetscCall(DMLabelDestroy(&dm->probs[s].label));
@@ -5773,8 +5763,7 @@ PetscErrorCode DMGetDS(DM dm, PetscDS *ds)
 @*/
 PetscErrorCode DMGetCellDS(DM dm, PetscInt point, PetscDS *ds, PetscDS *dsIn)
 {
-  PetscDS  dsDef = NULL;
-  PetscInt s;
+  PetscDS dsDef = NULL;
 
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -5783,7 +5772,7 @@ PetscErrorCode DMGetCellDS(DM dm, PetscInt point, PetscDS *ds, PetscDS *dsIn)
   PetscCheck(point >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Mesh point cannot be negative: %" PetscInt_FMT, point);
   if (ds != NULL) *ds = NULL;
   if (dsIn != NULL) *dsIn = NULL;
-  for (s = 0; s < dm->Nds; ++s) {
+  for (PetscInt s = 0; s < dm->Nds; ++s) {
     PetscInt val;
 
     if (dm->probs[s].label == NULL) dsDef = dm->probs[s].ds;
@@ -5825,7 +5814,7 @@ PetscErrorCode DMGetCellDS(DM dm, PetscInt point, PetscDS *ds, PetscDS *dsIn)
 @*/
 PetscErrorCode DMGetRegionDS(DM dm, DMLabel label, IS *fields, PetscDS *ds, PetscDS *dsIn)
 {
-  PetscInt Nds = dm->Nds, s;
+  PetscInt Nds = dm->Nds;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -5842,7 +5831,7 @@ PetscErrorCode DMGetRegionDS(DM dm, DMLabel label, IS *fields, PetscDS *ds, Pets
     PetscAssertPointer(dsIn, 5);
     *dsIn = NULL;
   }
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     if (dm->probs[s].label == label || dm->probs[s].label == NULL) {
       if (fields != NULL) *fields = dm->probs[s].fields;
       if (ds != NULL) *ds = dm->probs[s].ds;
@@ -5875,7 +5864,7 @@ PetscErrorCode DMGetRegionDS(DM dm, DMLabel label, IS *fields, PetscDS *ds, Pets
 @*/
 PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscDS dsIn)
 {
-  PetscInt Nds = dm->Nds, s;
+  PetscInt Nds = dm->Nds;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -5883,7 +5872,7 @@ PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscD
   if (fields != NULL) PetscValidHeaderSpecific(fields, IS_CLASSID, 3);
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 4);
   if (dsIn != NULL) PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 5);
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     if (dm->probs[s].label == label) {
       PetscCall(PetscObjectReference((PetscObject)ds));
       PetscCall(PetscObjectReference((PetscObject)dsIn));
@@ -5901,7 +5890,7 @@ PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscD
   PetscCall(PetscObjectReference((PetscObject)dsIn));
   if (label == NULL) {
     /* Put the NULL label at the front, so it is returned as the default */
-    for (s = Nds - 1; s >= 0; --s) dm->probs[s + 1] = dm->probs[s];
+    for (PetscInt s = Nds - 1; s >= 0; --s) dm->probs[s + 1] = dm->probs[s];
     Nds = 0;
   }
   dm->probs[Nds].label  = label;
@@ -6101,7 +6090,7 @@ PetscErrorCode DMCreateDS(DM dm)
   MPI_Comm  comm;
   PetscDS   dsDef;
   DMLabel  *labelSet;
-  PetscInt  dE, Nf = dm->Nf, f, s, Nl, l, Ndef, k;
+  PetscInt  dE, Nf = dm->Nf, f, Nl, Ndef, k;
   PetscBool doSetup = PETSC_TRUE, flg;
 
   PetscFunctionBegin;
@@ -6174,14 +6163,14 @@ PetscErrorCode DMCreateDS(DM dm)
     IS              fieldIS, allcellIS, defcellIS = NULL;
     PetscInt       *fields;
     const PetscInt *cells;
-    PetscInt        depth, nf = 0, n, c;
+    PetscInt        depth, nf = 0, n;
 
     PetscCall(DMConvert(dm, DMPLEX, &plex));
     PetscCall(DMPlexGetDepth(plex, &depth));
     PetscCall(DMGetStratumIS(plex, "dim", depth, &allcellIS));
     if (allcellIS == NULL) PetscCall(DMGetStratumIS(plex, "depth", depth, &allcellIS));
     /* TODO This looks like it only works for one label */
-    for (l = 0; l < Nl; ++l) {
+    for (PetscInt l = 0; l < Nl; ++l) {
       DMLabel label = labelSet[l];
       IS      pointIS;
 
@@ -6195,7 +6184,7 @@ PetscErrorCode DMCreateDS(DM dm)
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "defaultCells", &cellLabel));
     PetscCall(ISGetLocalSize(defcellIS, &n));
     PetscCall(ISGetIndices(defcellIS, &cells));
-    for (c = 0; c < n; ++c) PetscCall(DMLabelSetValue(cellLabel, cells[c], 1));
+    for (PetscInt c = 0; c < n; ++c) PetscCall(DMLabelSetValue(cellLabel, cells[c], 1));
     PetscCall(ISRestoreIndices(defcellIS, &cells));
     PetscCall(ISDestroy(&defcellIS));
     PetscCall(DMPlexLabelComplete(plex, cellLabel));
@@ -6220,7 +6209,7 @@ PetscErrorCode DMCreateDS(DM dm)
      - WE ONLY SUPPORT IDENTICAL OR DISJOINT LABELS
   */
   /* TODO Should check that labels are disjoint */
-  for (l = 0; l < Nl; ++l) {
+  for (PetscInt l = 0; l < Nl; ++l) {
     DMLabel   label = labelSet[l];
     PetscDS   ds, dsIn = NULL;
     IS        fields;
@@ -6282,9 +6271,8 @@ PetscErrorCode DMCreateDS(DM dm)
   }
   PetscCall(PetscFree(labelSet));
   /* Set fields in DSes */
-  for (s = 0; s < dm->Nds; ++s) {
-    PetscDS         ds     = dm->probs[s].ds;
-    PetscDS         dsIn   = dm->probs[s].dsIn;
+  for (PetscInt s = 0; s < dm->Nds; ++s) {
+    PetscDS         ds = dm->probs[s].ds, dsIn = dm->probs[s].dsIn;
     IS              fields = dm->probs[s].fields;
     const PetscInt *fld;
     PetscInt        nf, dsnf;
@@ -6323,9 +6311,8 @@ PetscErrorCode DMCreateDS(DM dm)
   /* Allow k-jet tabulation */
   PetscCall(PetscOptionsGetInt(NULL, ((PetscObject)dm)->prefix, "-dm_ds_jet_degree", &k, &flg));
   if (flg == PETSC_TRUE) {
-    for (s = 0; s < dm->Nds; ++s) {
-      PetscDS  ds   = dm->probs[s].ds;
-      PetscDS  dsIn = dm->probs[s].dsIn;
+    for (PetscInt s = 0; s < dm->Nds; ++s) {
+      PetscDS  ds = dm->probs[s].ds, dsIn = dm->probs[s].dsIn;
       PetscInt Nf;
 
       PetscCall(PetscDSGetNumFields(ds, &Nf));
@@ -6337,7 +6324,7 @@ PetscErrorCode DMCreateDS(DM dm)
   }
   /* Setup DSes */
   if (doSetup == PETSC_TRUE) {
-    for (s = 0; s < dm->Nds; ++s) {
+    for (PetscInt s = 0; s < dm->Nds; ++s) {
       if (dm->setfromoptionscalled == PETSC_TRUE) {
         PetscCall(PetscDSSetFromOptions(dm->probs[s].ds));
         if (dm->probs[s].dsIn != NULL) PetscCall(PetscDSSetFromOptions(dm->probs[s].dsIn));
@@ -6419,7 +6406,7 @@ PetscErrorCode DMComputeExactSolution(DM dm, PetscReal time, Vec u, Vec u_t)
   PetscErrorCode (**exacts)(PetscInt, PetscReal, const PetscReal x[], PetscInt, PetscScalar *u, PetscCtx ctx);
   void   **ectxs;
   Vec      locu, locu_t;
-  PetscInt Nf, Nds, s;
+  PetscInt Nf, Nds;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -6436,7 +6423,7 @@ PetscErrorCode DMComputeExactSolution(DM dm, PetscReal time, Vec u, Vec u_t)
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscMalloc2(Nf, &exacts, Nf, &ectxs));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS         ds;
     DMLabel         label;
     IS              fieldIS;
@@ -7473,9 +7460,8 @@ PetscErrorCode DMGetLabelByNum(DM dm, PetscInt n, DMLabel *label)
 PetscErrorCode DMAddLabel(DM dm, DMLabel label)
 {
   DMLabelLink l, *p, tmpLabel;
-  PetscBool   hasLabel;
+  PetscBool   hasLabel, flg;
   const char *lname;
-  PetscBool   flg;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -7903,7 +7889,7 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
 {
   DMUniversalLabel ul;
   PetscBool       *active;
-  PetscInt         pStart, pEnd, p, Nl, l, m;
+  PetscInt         pStart, pEnd, Nl;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(1, &ul));
@@ -7911,7 +7897,7 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
   PetscCall(DMGetNumLabels(dm, &Nl));
   PetscCall(PetscCalloc1(Nl, &active));
   ul->Nl = 0;
-  for (l = 0; l < Nl; ++l) {
+  for (PetscInt l = 0; l < Nl; ++l) {
     PetscBool   isdepth, iscelltype;
     const char *name;
 
@@ -7923,7 +7909,7 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
   }
   PetscCall(PetscCalloc5(ul->Nl, &ul->names, ul->Nl, &ul->indices, ul->Nl + 1, &ul->offsets, ul->Nl + 1, &ul->bits, ul->Nl, &ul->masks));
   ul->Nv = 0;
-  for (l = 0, m = 0; l < Nl; ++l) {
+  for (PetscInt l = 0, m = 0; l < Nl; ++l) {
     DMLabel     label;
     PetscInt    nv;
     const char *name;
@@ -7939,16 +7925,16 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
     ul->bits[m + 1]    = PetscCeilReal(PetscLog2Real(nv + 1));
     ++m;
   }
-  for (l = 1; l <= ul->Nl; ++l) {
+  for (PetscInt l = 1; l <= ul->Nl; ++l) {
     ul->offsets[l] = ul->offsets[l - 1] + ul->offsets[l];
     ul->bits[l]    = ul->bits[l - 1] + ul->bits[l];
   }
-  for (l = 0; l < ul->Nl; ++l) {
+  for (PetscInt l = 0; l < ul->Nl; ++l) {
     ul->masks[l] = 0;
     for (PetscInt b = ul->bits[l]; b < ul->bits[l + 1]; ++b) ul->masks[l] |= 1 << b;
   }
   PetscCall(PetscMalloc1(ul->Nv, &ul->values));
-  for (l = 0, m = 0; l < Nl; ++l) {
+  for (PetscInt l = 0, m = 0; l < Nl; ++l) {
     DMLabel         label;
     IS              valueIS;
     const PetscInt *varr;
@@ -7966,11 +7952,11 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
     ++m;
   }
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt  uval   = 0;
     PetscBool marked = PETSC_FALSE;
 
-    for (l = 0, m = 0; l < Nl; ++l) {
+    for (PetscInt l = 0, m = 0; l < Nl; ++l) {
       DMLabel  label;
       PetscInt val, defval, loc, nv;
 
@@ -7998,10 +7984,8 @@ PetscErrorCode DMUniversalLabelCreate(DM dm, DMUniversalLabel *universal)
 
 PetscErrorCode DMUniversalLabelDestroy(DMUniversalLabel *universal)
 {
-  PetscInt l;
-
   PetscFunctionBegin;
-  for (l = 0; l < (*universal)->Nl; ++l) PetscCall(PetscFree((*universal)->names[l]));
+  for (PetscInt l = 0; l < (*universal)->Nl; ++l) PetscCall(PetscFree((*universal)->names[l]));
   PetscCall(DMLabelDestroy(&(*universal)->label));
   PetscCall(PetscFree5((*universal)->names, (*universal)->indices, (*universal)->offsets, (*universal)->bits, (*universal)->masks));
   PetscCall(PetscFree((*universal)->values));
@@ -8019,16 +8003,16 @@ PetscErrorCode DMUniversalLabelGetLabel(DMUniversalLabel ul, DMLabel *ulabel)
 
 PetscErrorCode DMUniversalLabelCreateLabels(DMUniversalLabel ul, PetscBool preserveOrder, DM dm)
 {
-  PetscInt Nl = ul->Nl, l;
+  PetscInt Nl = ul->Nl;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 3);
-  for (l = 0; l < Nl; ++l) {
+  for (PetscInt l = 0; l < Nl; ++l) {
     if (preserveOrder == PETSC_TRUE) PetscCall(DMCreateLabelAtIndex(dm, ul->indices[l], ul->names[l]));
     else PetscCall(DMCreateLabel(dm, ul->names[l]));
   }
   if (preserveOrder == PETSC_TRUE) {
-    for (l = 0; l < ul->Nl; ++l) {
+    for (PetscInt l = 0; l < ul->Nl; ++l) {
       const char *name;
       PetscBool   match;
 
@@ -8326,10 +8310,8 @@ PetscErrorCode DMHasBound(DM dm, PetscBool *hasBound)
     DMBoundaryConditionType type;
     const char             *name;
     DMLabel                 label;
-    PetscInt                numids;
-    const PetscInt         *ids;
-    PetscInt                field, Nc;
-    const PetscInt         *comps;
+    PetscInt                numids, field, Nc;
+    const PetscInt         *ids, *comps;
     PetscVoidFn            *bvfunc;
     void                   *ctx;
 
@@ -9276,13 +9258,13 @@ PetscErrorCode DMComputeError(DM dm, Vec sol, PetscReal errors[], Vec *errorVec)
   PetscErrorCode (**exactSol)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
   void    **ctxs;
   PetscReal time;
-  PetscInt  Nf, f, Nds, s;
+  PetscInt  Nf, Nds;
 
   PetscFunctionBegin;
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscCalloc2(Nf, &exactSol, Nf, &ctxs));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS         ds;
     DMLabel         label;
     IS              fieldIS;
@@ -9292,13 +9274,13 @@ PetscErrorCode DMComputeError(DM dm, Vec sol, PetscReal errors[], Vec *errorVec)
     PetscCall(DMGetRegionNumDS(dm, s, &label, &fieldIS, &ds, NULL));
     PetscCall(PetscDSGetNumFields(ds, &dsNf));
     if (fieldIS != NULL) PetscCall(ISGetIndices(fieldIS, &fields));
-    for (f = 0; f < dsNf; ++f) {
+    for (PetscInt f = 0; f < dsNf; ++f) {
       const PetscInt field = fields[f];
       PetscCall(PetscDSGetExactSolution(ds, field, &exactSol[field], &ctxs[field]));
     }
     if (fieldIS != NULL) PetscCall(ISRestoreIndices(fieldIS, &fields));
   }
-  for (f = 0; f < Nf; ++f) PetscCheck(exactSol[f] != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to calculate error, missing for field %" PetscInt_FMT, f);
+  for (PetscInt f = 0; f < Nf; ++f) PetscCheck(exactSol[f] != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DS must contain exact solution functions in order to calculate error, missing for field %" PetscInt_FMT, f);
   PetscCall(DMGetOutputSequenceNumber(dm, NULL, &time));
   if (errors != NULL) PetscCall(DMComputeL2FieldDiff(dm, time, exactSol, ctxs, sol, errors));
   if (errorVec != NULL) {
@@ -9313,7 +9295,7 @@ PetscErrorCode DMComputeError(DM dm, Vec sol, PetscReal errors[], Vec *errorVec)
     PetscCall(DMPlexGetCellType(dm, cStart, &ct));
     simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
     PetscCall(DMGetNumFields(dm, &Nf));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscFE         fe, efe;
       PetscQuadrature q;
       const char     *name;
@@ -9457,7 +9439,7 @@ PetscErrorCode DMSetAuxiliaryVec(DM dm, DMLabel label, PetscInt value, PetscInt 
 PetscErrorCode DMGetAuxiliaryLabels(DM dm, DMLabel labels[], PetscInt values[], PetscInt parts[])
 {
   PetscHashAuxKey *keys;
-  PetscInt         n, i, off = 0;
+  PetscInt         n, off = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -9467,7 +9449,7 @@ PetscErrorCode DMGetAuxiliaryLabels(DM dm, DMLabel labels[], PetscInt values[], 
   PetscCall(DMGetNumAuxiliaryVec(dm, &n));
   PetscCall(PetscMalloc1(n, &keys));
   PetscCall(PetscHMapAuxGetKeys(dm->auxData, &off, keys));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     labels[i] = keys[i].label;
     values[i] = keys[i].value;
     parts[i]  = keys[i].part;
@@ -9506,12 +9488,12 @@ PetscErrorCode DMCopyAuxiliaryVec(DM dm, DM dmNew)
   PetscCall(PetscHMapAuxDuplicate(dm->auxData, &dmNew->auxData));
   {
     Vec     *auxData;
-    PetscInt n, i, off = 0;
+    PetscInt n, off = 0;
 
     PetscCall(PetscHMapAuxGetSize(dmNew->auxData, &n));
     PetscCall(PetscMalloc1(n, &auxData));
     PetscCall(PetscHMapAuxGetVals(dmNew->auxData, &off, auxData));
-    for (i = 0; i < n; ++i) PetscCall(PetscObjectReference((PetscObject)auxData[i]));
+    for (PetscInt i = 0; i < n; ++i) PetscCall(PetscObjectReference((PetscObject)auxData[i]));
     PetscCall(PetscFree(auxData));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -9532,13 +9514,13 @@ PetscErrorCode DMCopyAuxiliaryVec(DM dm, DM dmNew)
 PetscErrorCode DMClearAuxiliaryVec(DM dm)
 {
   Vec     *auxData;
-  PetscInt n, i, off = 0;
+  PetscInt n, off = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscHMapAuxGetSize(dm->auxData, &n));
   PetscCall(PetscMalloc1(n, &auxData));
   PetscCall(PetscHMapAuxGetVals(dm->auxData, &off, auxData));
-  for (i = 0; i < n; ++i) PetscCall(VecDestroy(&auxData[i]));
+  for (PetscInt i = 0; i < n; ++i) PetscCall(VecDestroy(&auxData[i]));
   PetscCall(PetscFree(auxData));
   PetscCall(PetscHMapAuxDestroy(&dm->auxData));
   PetscCall(PetscHMapAuxCreate(&dm->auxData));
@@ -9574,8 +9556,7 @@ PetscErrorCode DMClearAuxiliaryVec(DM dm)
 @*/
 PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt, PetscBool *found)
 {
-  const PetscInt cS = DMPolytopeTypeParameterizedGetConeSize(ct, param);
-  const PetscInt nO = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
+  const PetscInt cS = DMPolytopeTypeParameterizedGetConeSize(ct, param), nO = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
   PetscInt       o, c;
 
   PetscFunctionBegin;
@@ -9662,8 +9643,7 @@ PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType ct, PetscInt param, const
 @*/
 PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceVert[], const PetscInt targetVert[], PetscInt *ornt, PetscBool *found)
 {
-  const PetscInt numVertices = DMPolytopeTypeParameterizedGetNumVertices(ct, param);
-  const PetscInt nO          = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
+  const PetscInt numVertices = DMPolytopeTypeParameterizedGetNumVertices(ct, param), nO = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
   PetscInt       o, c;
 
   PetscFunctionBegin;

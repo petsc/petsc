@@ -4,13 +4,13 @@
 PetscErrorCode DMCreateGlobalVector_Section_Private(DM dm, Vec *vec)
 {
   PetscSection gSection;
-  PetscInt     localSize, bs, blockSize = -1, pStart, pEnd, p;
+  PetscInt     localSize, bs, blockSize = -1, pStart, pEnd;
   PetscInt     out[2];
 
   PetscFunctionBegin;
   PetscCall(DMGetGlobalSection(dm, &gSection));
   PetscCall(PetscSectionGetChart(gSection, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof, cdof;
 
     PetscCall(PetscSectionGetDof(gSection, p, &dof));
@@ -51,12 +51,12 @@ PetscErrorCode DMCreateGlobalVector_Section_Private(DM dm, Vec *vec)
 PetscErrorCode DMCreateLocalVector_Section_Private(DM dm, Vec *vec)
 {
   PetscSection section;
-  PetscInt     localSize, blockSize = -1, pStart, pEnd, p;
+  PetscInt     localSize, blockSize = -1, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(PetscSectionGetChart(section, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
@@ -309,9 +309,7 @@ static PetscErrorCode DMSelectFields_Private(DM dm, PetscSection section, PetscI
     }
     // Check if DSes record their DM fields
     if (dm->probs[0].fields != NULL) {
-      PetscInt d, e;
-
-      for (d = 0, e = 0; d < dm->Nds && e < (*subdm)->Nds; ++d) {
+      for (PetscInt d = 0, e = 0; d < dm->Nds && e < (*subdm)->Nds; ++d) {
         const PetscInt  Nf = dm->probs[d].ds->Nf;
         const PetscInt *fld;
         PetscInt        f, g;
@@ -447,14 +445,14 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
 {
   MPI_Comm     comm;
   PetscSection supersection, *sections, *sectionGlobals;
-  PetscInt    *Nfs, Nf = 0, f, supf, oldf = -1, nullf = -1, i;
+  PetscInt    *Nfs, Nf = 0, oldf = -1, nullf = -1;
   PetscBool    haveNull = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dms[0], &comm));
   /* Pull out local and global sections */
   PetscCall(PetscMalloc3(len, &Nfs, len, &sections, len, &sectionGlobals));
-  for (i = 0; i < len; ++i) {
+  for (PetscInt i = 0; i < len; ++i) {
     PetscCall(DMGetLocalSection(dms[i], &sections[i]));
     PetscCall(DMGetGlobalSection(dms[i], &sectionGlobals[i]));
     PetscCheck(sections[i] != NULL, comm, PETSC_ERR_ARG_WRONG, "Must set default section for DM before splitting fields");
@@ -472,15 +470,15 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
 
     PetscCall(PetscMalloc1(len, is));
     PetscCall(DMGetGlobalSection(*superdm, &supersectionGlobal));
-    for (i = 0; i < len; startf += Nfs[i], ++i) {
+    for (PetscInt i = 0; i < len; startf += Nfs[i], ++i) {
       PetscInt *subIndices;
-      PetscInt  subSize, subOff, pStart, pEnd, p, start, end, dummy;
+      PetscInt  subSize, pStart, pEnd, start, end, dummy;
 
       PetscCall(PetscSectionGetChart(sectionGlobals[i], &pStart, &pEnd));
       PetscCall(PetscSectionGetConstrainedStorageSize(sectionGlobals[i], &subSize));
       PetscCall(PetscMalloc1(subSize, &subIndices));
-      for (p = pStart, subOff = 0; p < pEnd; ++p) {
-        PetscInt gdof, gcdof, gtdof, d;
+      for (PetscInt p = pStart, subOff = 0; p < pEnd; ++p) {
+        PetscInt gdof, gcdof, gtdof;
 
         PetscCall(PetscSectionGetDof(sectionGlobals[i], p, &gdof));
         PetscCall(PetscSectionGetConstraintDof(sections[i], p, &gcdof));
@@ -491,7 +489,7 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
           PetscCall(DMGetGlobalFieldOffset_Private(*superdm, p, startf, &start, &dummy));
           PetscCall(DMGetGlobalFieldOffset_Private(*superdm, p, startf + Nfs[i] - 1, &dummy, &end));
           PetscCheck(end - start == gtdof, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid number of global dofs %" PetscInt_FMT " != %" PetscInt_FMT " for dm %" PetscInt_FMT " on point %" PetscInt_FMT, end - start, gtdof, i, p);
-          for (d = start; d < end; ++d, ++subOff) subIndices[subOff] = d;
+          for (PetscInt d = start; d < end; ++d, ++subOff) subIndices[subOff] = d;
         }
       }
       PetscCall(ISCreateGeneral(comm, subSize, subIndices, PETSC_OWN_POINTER, &(*is)[i]));
@@ -511,8 +509,8 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
   /* Preserve discretizations */
   if (len && dms[0]->probs != NULL) {
     PetscCall(DMSetNumFields(*superdm, Nf));
-    for (i = 0, supf = 0; i < len; ++i) {
-      for (f = 0; f < Nfs[i]; ++f, ++supf) {
+    for (PetscInt i = 0, supf = 0; i < len; ++i) {
+      for (PetscInt f = 0; f < Nfs[i]; ++f, ++supf) {
         PetscObject disc;
 
         PetscCall(DMGetField(dms[i], f, NULL, &disc));
@@ -525,8 +523,8 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
   PetscCall(PetscFree2((*superdm)->nullspaceConstructors, (*superdm)->nearnullspaceConstructors));
   PetscCall(PetscCalloc2(Nf, &(*superdm)->nullspaceConstructors, Nf, &(*superdm)->nearnullspaceConstructors));
   /* Preserve nullspaces */
-  for (i = 0, supf = 0; i < len; ++i) {
-    for (f = 0; f < Nfs[i]; ++f, ++supf) {
+  for (PetscInt i = 0, supf = 0; i < len; ++i) {
+    for (PetscInt f = 0; f < Nfs[i]; ++f, ++supf) {
       if (dms[i]->nullspaceConstructors != NULL) {
         (*superdm)->nullspaceConstructors[supf] = dms[i]->nullspaceConstructors[f];
         if ((*superdm)->nullspaceConstructors[supf] != NULL) {

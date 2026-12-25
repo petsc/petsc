@@ -123,13 +123,11 @@ static PetscErrorCode PetscDrawXiWaitMap(PetscDraw_X *XiWin)
 */
 static PetscErrorCode PetscDrawXiDisplayWindow(PetscDraw_X *XiWin, char *label, int x, int y, int w, int h)
 {
-  unsigned int         wavail, havail;
   XSizeHints           size_hints;
   XWindowAttributes    in_window_attributes;
   XSetWindowAttributes window_attributes;
-  unsigned int         border_width  = 0;
-  unsigned long        backgnd_pixel = WhitePixel(XiWin->disp, XiWin->screen);
-  unsigned long        wmask;
+  unsigned int         wavail, havail, border_width = 0;
+  unsigned long        backgnd_pixel = WhitePixel(XiWin->disp, XiWin->screen), wmask;
 
   PetscFunctionBegin;
   /* get the available widths */

@@ -30,7 +30,7 @@
 PetscErrorCode PetscAdolcIJacobianVectorProduct(Mat A_shell, Vec X, Vec Y)
 {
   AdolcMatCtx       *mctx;
-  PetscInt           m, n, i, j, k = 0, d;
+  PetscInt           m, n, k = 0;
   const PetscScalar *x0;
   PetscScalar       *action, *x1;
   Vec                localX1;
@@ -57,9 +57,9 @@ PetscErrorCode PetscAdolcIJacobianVectorProduct(Mat A_shell, Vec X, Vec Y)
   PetscCall(PetscMalloc1(m, &action));
   PetscCall(PetscLogEventBegin(mctx->event1, 0, 0, 0, 0));
   fos_forward(mctx->tag1, m, n, 0, x0, x1, NULL, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) PetscCall(VecSetValuesLocal(Y, 1, &k, &action[k], INSERT_VALUES));
         k++;
       }
@@ -73,9 +73,9 @@ PetscErrorCode PetscAdolcIJacobianVectorProduct(Mat A_shell, Vec X, Vec Y)
   /* a * dF/d(xdot) part */
   PetscCall(PetscLogEventBegin(mctx->event2, 0, 0, 0, 0));
   fos_forward(mctx->tag2, m, n, 0, x0, x1, NULL, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) {
           action[k] *= mctx->shift;
           PetscCall(VecSetValuesLocal(Y, 1, &k, &action[k], ADD_VALUES));
@@ -112,7 +112,7 @@ PetscErrorCode PetscAdolcIJacobianVectorProduct(Mat A_shell, Vec X, Vec Y)
 PetscErrorCode PetscAdolcIJacobianVectorProductIDMass(Mat A_shell, Vec X, Vec Y)
 {
   AdolcMatCtx       *mctx;
-  PetscInt           m, n, i, j, k = 0, d;
+  PetscInt           m, n, k = 0;
   const PetscScalar *x0;
   PetscScalar       *action, *x1;
   Vec                localX1;
@@ -139,9 +139,9 @@ PetscErrorCode PetscAdolcIJacobianVectorProductIDMass(Mat A_shell, Vec X, Vec Y)
   PetscCall(PetscMalloc1(m, &action));
   PetscCall(PetscLogEventBegin(mctx->event1, 0, 0, 0, 0));
   fos_forward(mctx->tag1, m, n, 0, x0, x1, NULL, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) PetscCall(VecSetValuesLocal(Y, 1, &k, &action[k], INSERT_VALUES));
         k++;
       }
@@ -180,7 +180,7 @@ PetscErrorCode PetscAdolcIJacobianVectorProductIDMass(Mat A_shell, Vec X, Vec Y)
 PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec X)
 {
   AdolcMatCtx       *mctx;
-  PetscInt           m, n, i, j, k = 0, d;
+  PetscInt           m, n, k = 0;
   const PetscScalar *x;
   PetscScalar       *action, *y;
   Vec                localY;
@@ -207,9 +207,9 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec
   PetscCall(PetscLogEventBegin(mctx->event3, 0, 0, 0, 0));
   if (mctx->flg == PETSC_FALSE) zos_forward(mctx->tag1, m, n, 1, x, NULL);
   fos_reverse(mctx->tag1, m, n, y, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) PetscCall(VecSetValuesLocal(X, 1, &k, &action[k], INSERT_VALUES));
         k++;
       }
@@ -227,9 +227,9 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec
     mctx->flg = PETSC_TRUE;
   }
   fos_reverse(mctx->tag2, m, n, y, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) {
           action[k] *= mctx->shift;
           PetscCall(VecSetValuesLocal(X, 1, &k, &action[k], ADD_VALUES));
@@ -266,7 +266,7 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec
 PetscErrorCode PetscAdolcIJacobianTransposeVectorProductIDMass(Mat A_shell, Vec Y, Vec X)
 {
   AdolcMatCtx       *mctx;
-  PetscInt           m, n, i, j, k = 0, d;
+  PetscInt           m, n, k = 0;
   const PetscScalar *x;
   PetscScalar       *action, *y;
   Vec                localY;
@@ -293,9 +293,9 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProductIDMass(Mat A_shell, Vec 
   PetscCall(PetscLogEventBegin(mctx->event3, 0, 0, 0, 0));
   if (mctx->flg == PETSC_FALSE) zos_forward(mctx->tag1, m, n, 1, x, NULL);
   fos_reverse(mctx->tag1, m, n, y, action);
-  for (j = info.gys; j < info.gys + info.gym; j++) {
-    for (i = info.gxs; i < info.gxs + info.gxm; i++) {
-      for (d = 0; d < 2; d++) {
+  for (PetscInt j = info.gys; j < info.gys + info.gym; j++) {
+    for (PetscInt i = info.gxs; i < info.gxs + info.gxm; i++) {
+      for (PetscInt d = 0; d < 2; d++) {
         if ((i >= info.xs) && (i < info.xs + info.xm) && (j >= info.ys) && (j < info.ys + info.ym)) PetscCall(VecSetValuesLocal(X, 1, &k, &action[k], INSERT_VALUES));
         k++;
       }

@@ -14,8 +14,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
 {
   TAO_CG                      *cgP       = (TAO_CG *)tao->data;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
-  PetscReal                    step      = 1.0, f, gnorm, gnorm2, delta, gd, ginner, beta;
-  PetscReal                    gd_old, gnorm2_old, f_old;
+  PetscReal                    step      = 1.0, f, gnorm, gnorm2, delta, gd, ginner, beta, gd_old, gnorm2_old, f_old;
 
   PetscFunctionBegin;
   if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by cg algorithm\n"));

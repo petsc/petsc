@@ -302,10 +302,9 @@ PetscErrorCode MatH2OpusGetNativeMult(Mat A, PetscBool *nm)
 
 PETSC_EXTERN PetscErrorCode MatNorm_H2OPUS(Mat A, NormType normtype, PetscReal *n)
 {
-  PetscBool   ish2opus;
   PetscInt    nmax = PETSC_DECIDE;
   Mat_H2OPUS *a    = NULL;
-  PetscBool   mult = PETSC_FALSE;
+  PetscBool   ish2opus, mult = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
@@ -365,12 +364,11 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
   #else
   h2opusHandle_t handle = h2opus->handle;
   #endif
-  PetscBool    boundtocpu = PETSC_TRUE;
+  PetscBool    boundtocpu = PETSC_TRUE, usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
   PetscScalar *xx, *yy, *uxx, *uyy;
   PetscInt     blda, clda;
   PetscMPIInt  size;
   PetscSF      bsf, csf;
-  PetscBool    usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -551,11 +549,10 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
   #else
   h2opusHandle_t handle = h2opus->handle;
   #endif
-  PetscBool    boundtocpu = PETSC_TRUE;
+  PetscBool    boundtocpu = PETSC_TRUE, usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
   PetscInt     n;
   PetscScalar *xx, *yy, *uxx, *uyy;
   PetscMPIInt  size;
-  PetscBool    usesf = (PetscBool)(h2opus->sf != nullptr && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -800,11 +797,9 @@ static PetscErrorCode MatSetUpMultiply_H2OPUS(Mat A)
       }
 
       if (PetscDefined(USE_64BIT_INDICES)) {
-        PetscInt i;
-
         own = PETSC_OWN_POINTER;
         PetscCall(PetscMalloc1(n, &idx));
-        for (i = 0; i < n; i++) idx[i] = iidx[i];
+        for (PetscInt i = 0; i < n; i++) idx[i] = iidx[i];
       } else {
         own = PETSC_COPY_VALUES;
         idx = (PetscInt *)iidx;
@@ -855,9 +850,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   #else
   h2opusHandle_t handle = a->handle;
   #endif
-  PetscBool   kernel       = PETSC_FALSE;
-  PetscBool   boundtocpu   = PETSC_TRUE;
-  PetscBool   samplingdone = PETSC_FALSE;
+  PetscBool   kernel = PETSC_FALSE, boundtocpu = PETSC_TRUE, samplingdone = PETSC_FALSE;
   MPI_Comm    comm;
   PetscMPIInt size;
 
@@ -956,15 +949,13 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   A->assembled = PETSC_TRUE;
 
   if (samplingdone == PETSC_TRUE) {
-    PetscBool check  = a->check_construction;
-    PetscBool checke = PETSC_FALSE;
+    PetscBool check = a->check_construction, checke = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_check", &check, NULL));
     PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_check_explicit", &checke, NULL));
     if (check == PETSC_TRUE) {
       Mat               E, Ae;
-      PetscReal         n1, ni, n2;
-      PetscReal         n1A, niA, n2A;
+      PetscReal         n1, ni, n2, n1A, niA, n2A;
       PetscErrorCodeFn *normfunc;
 
       Ae = a->sampler->GetSamplingMat();
@@ -1122,11 +1113,9 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
       else PetscCall(PetscViewerASCIIPrintf(view, "  Off-diagonal blocks approximation order %" PetscInt_FMT "\n", h2opus->basisord));
       PetscCall(PetscViewerASCIIPrintf(view, "  Number of samples for norms %" PetscInt_FMT "\n", h2opus->norm_max_samples));
       if (size == 1) {
-        double dense_mem_cpu = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getDenseMemoryUsage() : 0;
-        double low_rank_cpu  = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getLowRankMemoryUsage() : 0;
+        double dense_mem_cpu = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getDenseMemoryUsage() : 0, low_rank_cpu = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getLowRankMemoryUsage() : 0;
   #if PetscDefined(HAVE_CUDA)
-        double dense_mem_gpu = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getDenseMemoryUsage() : 0;
-        double low_rank_gpu  = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getLowRankMemoryUsage() : 0;
+        double dense_mem_gpu = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getDenseMemoryUsage() : 0, low_rank_gpu = h2opus->hmatrix_gpu != nullptr ? h2opus->hmatrix_gpu->getLowRankMemoryUsage() : 0;
   #endif
         PetscCall(PetscViewerASCIIPrintf(view, "  Memory consumption GB (CPU): %g (dense) %g (low rank) %g (total)\n", dense_mem_cpu, low_rank_cpu, low_rank_cpu + dense_mem_cpu));
   #if PetscDefined(HAVE_CUDA)
@@ -1348,10 +1337,9 @@ PETSC_EXTERN PetscErrorCode MatCreate_H2OPUS(Mat A)
 @*/
 PetscErrorCode MatH2OpusOrthogonalize(Mat A)
 {
-  PetscBool   ish2opus;
   Mat_H2OPUS *a = (Mat_H2OPUS *)A->data;
   PetscMPIInt size;
-  PetscBool   boundtocpu = PETSC_TRUE;
+  PetscBool   ish2opus, boundtocpu = PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
@@ -1429,10 +1417,9 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
 @*/
 PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
 {
-  PetscBool   ish2opus;
   Mat_H2OPUS *a = (Mat_H2OPUS *)A->data;
   PetscMPIInt size;
-  PetscBool   boundtocpu = PETSC_TRUE;
+  PetscBool   ish2opus, boundtocpu = PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
@@ -1751,10 +1738,9 @@ PetscErrorCode MatH2OpusGetIndexMap(Mat A, IS *indexmap)
 @*/
 PetscErrorCode MatH2OpusMapVec(Mat A, PetscBool nativetopetsc, Vec in, Vec *out)
 {
-  PetscBool    ish2opus;
+  PetscBool    ish2opus, nm;
   Mat_H2OPUS  *a = (Mat_H2OPUS *)A->data;
   PetscScalar *xin, *xout;
-  PetscBool    nm;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);

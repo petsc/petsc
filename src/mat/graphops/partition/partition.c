@@ -30,7 +30,7 @@ static PetscErrorCode MatPartitioningApply_Current(MatPartitioning part, IS *par
 */
 static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *partitioning)
 {
-  PetscInt m, M, nparts, *indices, r, d, *parts, i, start, end, loc;
+  PetscInt m, M, nparts, *indices, r, d, *parts, start, end, loc;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(part->adj, &M, NULL));
@@ -38,13 +38,13 @@ static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *par
   nparts = part->n;
   PetscCall(PetscMalloc1(nparts, &parts));
   d = M / nparts;
-  for (i = 0; i < nparts; i++) parts[i] = d;
+  for (PetscInt i = 0; i < nparts; i++) parts[i] = d;
   r = M % nparts;
-  for (i = 0; i < r; i++) parts[i] += 1;
-  for (i = 1; i < nparts; i++) parts[i] += parts[i - 1];
+  for (PetscInt i = 0; i < r; i++) parts[i] += 1;
+  for (PetscInt i = 1; i < nparts; i++) parts[i] += parts[i - 1];
   PetscCall(PetscMalloc1(m, &indices));
   PetscCall(MatGetOwnershipRange(part->adj, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     PetscCall(PetscFindInt(i, nparts, parts, &loc));
     if (loc < 0) loc = -(loc + 1);
     else loc = loc + 1;
@@ -57,7 +57,7 @@ static PetscErrorCode MatPartitioningApply_Average(MatPartitioning part, IS *par
 
 static PetscErrorCode MatPartitioningApply_Square(MatPartitioning part, IS *partitioning)
 {
-  PetscInt    cell, n, N, p, rstart, rend, *color;
+  PetscInt    n, N, p, rstart, rend, *color;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -73,7 +73,7 @@ static PetscErrorCode MatPartitioningApply_Square(MatPartitioning part, IS *part
   PetscCall(MatGetOwnershipRange(part->adj, &rstart, &rend));
   PetscCall(PetscMalloc1(rend - rstart, &color));
   /* for (int cell=rstart; cell<rend; cell++) color[cell-rstart] = ((cell%n) < (n/2)) + 2 * ((cell/n) < (n/2)); */
-  for (cell = rstart; cell < rend; cell++) color[cell - rstart] = ((cell % n) / (n / p)) + p * ((cell / n) / (n / p));
+  for (PetscInt cell = rstart; cell < rend; cell++) color[cell - rstart] = ((cell % n) / (n / p)) + p * ((cell / n) / (n / p));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), rend - rstart, color, PETSC_OWN_POINTER, partitioning));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -107,7 +107,7 @@ PETSC_EXTERN PetscErrorCode MatPartitioningCreate_Square(MatPartitioning part)
 */
 PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscInt sizes[], PetscInt seps[], PetscInt level[])
 {
-  PetscInt l2p, i, pTree, pStartTree;
+  PetscInt l2p, pTree, pStartTree;
 
   PetscFunctionBegin;
   l2p = PetscLog2Real(p);
@@ -119,7 +119,7 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   pTree           = p;
   pStartTree      = 0;
   while (pTree != 1) {
-    for (i = pStartTree; i < pStartTree + pTree; i++) {
+    for (PetscInt i = pStartTree; i < pStartTree + pTree; i++) {
       seps[i] += sizes[i];
       seps[pStartTree + pTree + (i - pStartTree) / 2] += seps[i];
     }
@@ -131,9 +131,8 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   pStartTree = 2 * p - 2;
   pTree      = 1;
   while (pStartTree > 0) {
-    for (i = pStartTree; i < pStartTree + pTree; i++) {
-      PetscInt k = 2 * i - (pStartTree + 2 * pTree);
-      PetscInt n = seps[k + 1];
+    for (PetscInt i = pStartTree; i < pStartTree + pTree; i++) {
+      PetscInt k = 2 * i - (pStartTree + 2 * pTree), n = seps[k + 1];
 
       seps[k + 1]  = seps[i] - sizes[k + 1];
       seps[k]      = seps[k + 1] + sizes[k + 1] - n - sizes[k];
@@ -144,7 +143,7 @@ PETSC_INTERN PetscErrorCode MatPartitioningSizesToSep_Private(PetscInt p, PetscI
   }
   /* I know there should be a formula */
   PetscCall(PetscSortIntWithArrayPair(p - 1, seps + p, sizes + p, level));
-  for (i = 2 * p - 2; i >= 0; i--) {
+  for (PetscInt i = 2 * p - 2; i >= 0; i--) {
     seps[2 * i]     = seps[i];
     seps[2 * i + 1] = seps[i] + PetscMax(sizes[i] - 1, 0);
   }

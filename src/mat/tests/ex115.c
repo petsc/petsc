@@ -5,13 +5,11 @@ static char help[] = "Tests MatHYPRE\n";
 
 int main(int argc, char **args)
 {
-  Mat                 A, B, C, D;
-  Mat                 pAB, CD;
+  Mat                 A, B, C, D, pAB, CD;
   hypre_ParCSRMatrix *parcsr;
-  PetscReal           err;
-  PetscInt            i, j, N = 6, M = 6;
+  PetscReal           err, norm;
+  PetscInt            N = 6, M      = 6;
   PetscBool           flg, testptap = PETSC_TRUE, testmatmatmult = PETSC_TRUE;
-  PetscReal           norm;
   char                file[256];
   MatType             mtype = MATAIJ;
 
@@ -56,10 +54,10 @@ int main(int argc, char **args)
     if (M == N) PetscCall(MatHYPRESetPreallocation(B, 9, NULL, 9, NULL));
     else PetscCall(MatHYPRESetPreallocation(B, 6, NULL, 6, NULL));
     if (M == N) {
-      for (i = 0; i < M; i++) {
+      for (PetscInt i = 0; i < M; i++) {
         PetscInt    cols[] = {0, 1, 2, 3, 4, 5};
         PetscScalar vals[] = {0, 1. / size, 2. / size, 3. / size, 4. / size, 5. / size};
-        for (j = i - 2; j < i + 1; j++) {
+        for (PetscInt j = i - 2; j < i + 1; j++) {
           if (j >= N) {
             PetscCall(MatSetValue(A, i, N - 1, (1. * j * N + i) / (3. * N * size), ADD_VALUES));
             PetscCall(MatSetValue(B, i, N - 1, (1. * j * N + i) / (3. * N * size), ADD_VALUES));
@@ -88,7 +86,7 @@ int main(int argc, char **args)
         rows[0] = ranges[(rank + 1) % size];
         rows[1] = ranges[(rank + 1) % size + 1];
       } else PetscCall(MatGetOwnershipRange(A, &rows[0], &rows[1]));
-      for (i = rows[0]; i < rows[1]; i++) {
+      for (PetscInt i = rows[0]; i < rows[1]; i++) {
         PetscInt    cols[] = {0, 1, 2, 3, 4, 5};
         PetscScalar vals[] = {-1, 1, -2, 2, -3, 3};
 
@@ -290,14 +288,14 @@ int main(int argc, char **args)
   PetscCall(MatViewFromOptions(B, NULL, "-view_B"));
 
   /* Check MatDuplicate/MatCopy */
-  for (j = 0; j < 3; j++) {
+  for (PetscInt j = 0; j < 3; j++) {
     MatDuplicateOption dop;
 
     dop = MAT_COPY_VALUES;
     if (j == 1) dop = MAT_DO_NOT_COPY_VALUES;
     if (j == 2) dop = MAT_SHARE_NONZERO_PATTERN;
 
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       MatStructure str;
 
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Dup/Copy tests: %" PetscInt_FMT " %" PetscInt_FMT "\n", j, i));

@@ -9,7 +9,7 @@ extern PetscErrorCode TestMatZeroRows_with_no_allocation(Mat, IS, PetscScalar);
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt    i, j, m = 3, n, Ii, J, Imax;
+  PetscInt    m = 3, n, Ii, J, Imax;
   PetscMPIInt rank, size;
   PetscScalar v, diag = -4.0;
   IS          is;
@@ -25,8 +25,8 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m * n, m * n));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {
@@ -72,8 +72,8 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m * n, m * (n + size)));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

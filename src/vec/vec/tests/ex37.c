@@ -41,8 +41,7 @@ PetscErrorCode convert_from_nest(Vec X, Vec *Y)
 
 PetscErrorCode test_view(void)
 {
-  Vec          X, lX, a, b;
-  Vec          c, d, e, f;
+  Vec          X, lX, a, b, c, d, e, f;
   Vec          tmp_buf[2];
   IS           tmp_is[2];
   PetscInt     index, n;
@@ -191,8 +190,7 @@ PetscErrorCode test_view(void)
 #if 0
 PetscErrorCode test_vec_ops(void)
 {
-  Vec            X, a,b;
-  Vec            c,d,e,f;
+  Vec X, a, b, c, d, e, f;
   PetscScalar    val;
 
   PetscFunctionBegin;
@@ -280,9 +278,8 @@ Y = aX + y = ([4,9,14,19], (25,30,35,40,45])
 */
 PetscErrorCode test_axpy_dot_max(void)
 {
-  Vec         x1, y1, x2, y2;
+  Vec         x1, y1, x2, y2, X, Y;
   Vec         tmp_buf[2];
-  Vec         X, Y;
   PetscReal   real, real2;
   PetscScalar scalar;
   PetscInt    index;

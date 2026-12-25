@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PetscRandom        rand;
   Vec                xx, yy, s1, s2;
   PetscReal          s1norm, s2norm, rnorm, tol = 1.e-10;
-  PetscInt           rstart, rend, rows[2], cols[2], m, n, i, j, M, N, ct, row, ncols1, ncols2, bs;
+  PetscInt           rstart, rend, rows[2], cols[2], m, n, i, j, M, N, row, ncols1, ncols2, bs;
   PetscMPIInt        rank, size;
   const PetscInt    *cols1, *cols2;
   PetscScalar        vals1[4], vals2[4], v;
@@ -127,7 +127,7 @@ int main(int argc, char **args)
   }
 
   /* Test MatGetRow()/ MatRestoreRow() */
-  for (ct = 0; ct < 100; ct++) {
+  for (PetscInt ct = 0; ct < 100; ct++) {
     PetscCall(PetscRandomGetValue(rand, &v));
     row = rstart + (PetscInt)(PetscRealPart(v) * m);
     PetscCall(MatGetRow(A, row, &ncols1, &cols1, &v1));

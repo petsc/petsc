@@ -4,10 +4,10 @@ PetscErrorCode MatGetMultiProcBlock_MPIBAIJ(Mat mat, MPI_Comm subComm, MatReuse 
 {
   Mat_MPIBAIJ *aij  = (Mat_MPIBAIJ *)mat->data;
   Mat_SeqBAIJ *aijB = (Mat_SeqBAIJ *)aij->B->data;
-  PetscMPIInt  commRank, subCommSize, subCommRank;
-  PetscMPIInt *commRankMap, subRank, rank, commsize;
-  PetscInt    *garrayCMap, col, i, j, *nnz, newRow, newCol, *newbRow, *newbCol, k, k1;
-  PetscInt     bs = mat->rmap->bs;
+  PetscMPIInt  commRank, subCommSize, subCommRank, rank, commsize;
+  PetscMPIInt *commRankMap;
+  PetscInt    *garrayCMap, *nnz, *newbRow, *newbCol;
+  PetscInt     col, newRow, newCol, bs = mat->rmap->bs;
   PetscScalar *vals, *aijBvals;
   PetscBool    nooffprocentries;
 
@@ -39,9 +39,9 @@ PetscErrorCode MatGetMultiProcBlock_MPIBAIJ(Mat mat, MPI_Comm subComm, MatReuse 
    should be discarded. For the ones not discarded, store the newCol+1
    value in garrayCMap */
   PetscCall(PetscCalloc1(aij->B->cmap->n / bs, &garrayCMap));
-  for (i = 0; i < aij->B->cmap->n / bs; i++) {
+  for (PetscInt i = 0; i < aij->B->cmap->n / bs; i++) {
     col = aij->garray[i]; /* blocked column index */
-    for (subRank = 0; subRank < subCommSize; subRank++) {
+    for (PetscMPIInt subRank = 0; subRank < subCommSize; subRank++) {
       rank = commRankMap[subRank];
       if (col >= mat->cmap->range[rank] / bs && col < mat->cmap->range[rank + 1] / bs) {
         garrayCMap[i] = (((*subMat)->cmap->range[subRank] - mat->cmap->range[rank]) / bs + col + 1);
@@ -53,8 +53,8 @@ PetscErrorCode MatGetMultiProcBlock_MPIBAIJ(Mat mat, MPI_Comm subComm, MatReuse 
   if (scall == MAT_INITIAL_MATRIX) {
     /* Now compute preallocation for the offdiag mat */
     PetscCall(PetscCalloc1(aij->B->rmap->n / bs, &nnz));
-    for (i = 0; i < aij->B->rmap->n / bs; i++) {
-      for (j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
+    for (PetscInt i = 0; i < aij->B->rmap->n / bs; i++) {
+      for (PetscInt j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
         if (garrayCMap[aijB->j[j]]) nnz[i]++;
       }
     }
@@ -79,21 +79,21 @@ PetscErrorCode MatGetMultiProcBlock_MPIBAIJ(Mat mat, MPI_Comm subComm, MatReuse 
   /* Now traverse aij->B and insert values into subMat */
   /* Does not need PetscShmgetAllocateArray() since temporary */
   PetscCall(PetscMalloc3(bs, &newbRow, bs, &newbCol, bs * bs, &vals));
-  for (i = 0; i < aij->B->rmap->n / bs; i++) {
+  for (PetscInt i = 0; i < aij->B->rmap->n / bs; i++) {
     newRow = (*subMat)->rmap->range[subCommRank] + i * bs;
-    for (j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
+    for (PetscInt j = aijB->i[i]; j < aijB->i[i + 1]; j++) {
       newCol = garrayCMap[aijB->j[j]];
       if (newCol) {
         newCol--; /* remove the increment */
         newCol *= bs;
-        for (k = 0; k < bs; k++) {
+        for (PetscInt k = 0; k < bs; k++) {
           newbRow[k] = newRow + k;
           newbCol[k] = newCol + k;
         }
         /* copy column-oriented aijB->a into row-oriented vals */
         aijBvals = aijB->a + j * bs * bs;
-        for (k1 = 0; k1 < bs; k1++) {
-          for (k = 0; k < bs; k++) vals[k1 + k * bs] = *aijBvals++;
+        for (PetscInt k1 = 0; k1 < bs; k1++) {
+          for (PetscInt k = 0; k < bs; k++) vals[k1 + k * bs] = *aijBvals++;
         }
         PetscCall(MatSetValues(*subMat, bs, newbRow, bs, newbCol, vals, INSERT_VALUES));
       }

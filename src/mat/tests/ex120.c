@@ -10,8 +10,7 @@ int main(int argc, char **args)
 {
   Mat          A, A_dense, B;
   Vec         *evecs;
-  PetscBool    flg, TestZHEEV = PETSC_TRUE, TestZHEEVX = PETSC_FALSE, TestZHEGV = PETSC_FALSE, TestZHEGVX = PETSC_FALSE;
-  PetscBool    isSymmetric;
+  PetscBool    flg, TestZHEEV = PETSC_TRUE, TestZHEEVX = PETSC_FALSE, TestZHEGV = PETSC_FALSE, TestZHEGVX = PETSC_FALSE, isSymmetric;
   PetscScalar *arrayA, *arrayB, *evecs_array = NULL, *work;
   PetscReal   *evals, *rwork;
   PetscMPIInt  size;
@@ -240,7 +239,7 @@ int main(int argc, char **args)
 */
 PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu, PetscReal *eval, Vec *evec, PetscReal *tols)
 {
-  PetscInt    i, j, nev;
+  PetscInt    nev;
   Vec         vt1, vt2; /* tmp vectors */
   PetscReal   norm, tmp, norm_max, dot_max, rdot;
   PetscScalar dot;
@@ -255,9 +254,9 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
   switch (cklvl) {
   case 2:
     dot_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(VecCopy(evec[i], vt1));
-      for (j = il; j < iu; j++) {
+      for (PetscInt j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
         if (j == i) rdot = PetscAbsScalar(dot - (PetscScalar)1.0);
         else rdot = PetscAbsScalar(dot);
@@ -271,7 +270,7 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "    max|(x_j^T*x_i) - delta_ji|: %g\n", (double)dot_max)); /* fall through */
   case 1:
     norm_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(MatMult(A, evec[i], vt1));
       PetscCall(VecCopy(evec[i], vt2));
       tmp = -eval[i];

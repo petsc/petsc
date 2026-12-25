@@ -12,9 +12,7 @@
 static PetscErrorCode PetscDrawSetViewport_SDL3(PetscDraw draw, PetscReal xl, PetscReal yl, PetscReal xr, PetscReal yr)
 {
   PetscDraw_SDL3 *sdl  = (PetscDraw_SDL3 *)draw->data;
-  int             xmax = sdl->w - 1, ymax = sdl->h - 1;
-  int             xa = (int)(xl * (PetscReal)xmax), ya = ymax - (int)(yr * (PetscReal)ymax);
-  int             xb = (int)(xr * (PetscReal)xmax), yb = ymax - (int)(yl * (PetscReal)ymax);
+  int             xmax = sdl->w - 1, ymax = sdl->h - 1, xa = (int)(xl * (PetscReal)xmax), ya = ymax - (int)(yr * (PetscReal)ymax), xb = (int)(xr * (PetscReal)xmax), yb = ymax - (int)(yl * (PetscReal)ymax);
   SDL_Rect        box = {xa, ya, xb + 1 - xa, yb + 1 - ya};
 
   PetscFunctionBegin;
@@ -112,8 +110,7 @@ static PetscErrorCode PetscDrawArrow_SDL3(PetscDraw draw, PetscReal xl, PetscRea
 static PetscErrorCode PetscDrawRectangle_SDL3(PetscDraw draw, PetscReal xl, PetscReal yl, PetscReal xr, PetscReal yr, int c1, int c2, int c3, int c4)
 {
   PetscDraw_SDL3 *sdl = (PetscDraw_SDL3 *)draw->data;
-  int             x = XTRANS(draw, sdl, xl), y = YTRANS(draw, sdl, yr), c = (c1 + c2 + c3 + c4) / 4;
-  int             w = XTRANS(draw, sdl, xr) + 1 - x, h = YTRANS(draw, sdl, yl) + 1 - y;
+  int             x = XTRANS(draw, sdl, xl), y = YTRANS(draw, sdl, yr), c = (c1 + c2 + c3 + c4) / 4, w = XTRANS(draw, sdl, xr) + 1 - x, h = YTRANS(draw, sdl, yl) + 1 - y;
   SDL_FRect       rect;
 
   PetscFunctionBegin;
@@ -132,8 +129,7 @@ static PetscErrorCode PetscDrawRectangle_SDL3(PetscDraw draw, PetscReal xl, Pets
 static PetscErrorCode PetscDrawEllipse_SDL3(PetscDraw draw, PetscReal x, PetscReal y, PetscReal a, PetscReal b, int c)
 {
   PetscDraw_SDL3 *sdl = (PetscDraw_SDL3 *)draw->data;
-  int             xc = XTRANS(draw, sdl, x), rx = PetscAbs(XTRANS(draw, sdl, x + a / 2) - XTRANS(draw, sdl, x - a / 2)) / 2;
-  int             yc = YTRANS(draw, sdl, y), ry = PetscAbs(YTRANS(draw, sdl, y - b / 2) - YTRANS(draw, sdl, y + b / 2)) / 2;
+  int             xc = XTRANS(draw, sdl, x), rx = PetscAbs(XTRANS(draw, sdl, x + a / 2) - XTRANS(draw, sdl, x - a / 2)) / 2, yc = YTRANS(draw, sdl, y), ry = PetscAbs(YTRANS(draw, sdl, y - b / 2) - YTRANS(draw, sdl, y + b / 2)) / 2;
   int             idx[3 * 64];
   SDL_Vertex      v[66];
 
@@ -167,9 +163,7 @@ static PetscErrorCode PetscDrawTriangle_SDL3(PetscDraw draw, PetscReal X1, Petsc
 {
   PetscDraw_SDL3 *sdl = (PetscDraw_SDL3 *)draw->data;
   SDL_Vertex      v[3];
-  int             xv[3] = {XTRANS(draw, sdl, X1), XTRANS(draw, sdl, X2), XTRANS(draw, sdl, X3)};
-  int             yv[3] = {YTRANS(draw, sdl, Y_1), YTRANS(draw, sdl, Y2), YTRANS(draw, sdl, Y3)};
-  int             cv[3] = {c1, c2, c3};
+  int             xv[3] = {XTRANS(draw, sdl, X1), XTRANS(draw, sdl, X2), XTRANS(draw, sdl, X3)}, yv[3] = {YTRANS(draw, sdl, Y_1), YTRANS(draw, sdl, Y2), YTRANS(draw, sdl, Y3)}, cv[3] = {c1, c2, c3};
 
   PetscFunctionBegin;
   PetscDrawSDL3MarkDrawn(sdl);
@@ -194,8 +188,7 @@ static PetscErrorCode PetscDrawTriangle_SDL3(PetscDraw draw, PetscReal X1, Petsc
 static PetscErrorCode PetscDrawStringSetSize_SDL3(PetscDraw draw, PetscReal x, PetscReal y)
 {
   PetscDraw_SDL3 *sdl = (PetscDraw_SDL3 *)draw->data;
-  int             w   = (int)(sdl->w * x * (draw->port_xr - draw->port_xl) / (draw->coor_xr - draw->coor_xl));
-  int             h   = (int)(sdl->h * y * (draw->port_yr - draw->port_yl) / (draw->coor_yr - draw->coor_yl));
+  int             w = (int)(sdl->w * x * (draw->port_xr - draw->port_xl) / (draw->coor_xr - draw->coor_xl)), h = (int)(sdl->h * y * (draw->port_yr - draw->port_yl) / (draw->coor_yr - draw->coor_yl));
 
   PetscFunctionBegin;
   PetscCall(PetscDrawSDL3SetFont(draw, w, h));
@@ -349,9 +342,7 @@ static PetscErrorCode PetscDrawFlush_SDL3(PetscDraw draw)
 static PetscErrorCode PetscDrawClear_SDL3(PetscDraw draw)
 {
   PetscDraw_SDL3 *sdl  = (PetscDraw_SDL3 *)draw->data;
-  int             xmax = sdl->w - 1, ymax = sdl->h - 1;
-  int             xa = (int)(draw->port_xl * xmax), ya = ymax - (int)(draw->port_yr * ymax);
-  int             xb = (int)(draw->port_xr * xmax), yb = ymax - (int)(draw->port_yl * ymax);
+  int             xmax = sdl->w - 1, ymax = sdl->h - 1, xa = (int)(draw->port_xl * xmax), ya = ymax - (int)(draw->port_yr * ymax), xb = (int)(draw->port_xr * xmax), yb = ymax - (int)(draw->port_yl * ymax);
   SDL_FRect       rect = {(float)xa, (float)ya, (float)(xb + 1 - xa), (float)(yb + 1 - ya)};
 
   PetscFunctionBegin;

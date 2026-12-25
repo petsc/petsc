@@ -6,7 +6,7 @@ Tests where the local part of the scatter is a copy.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt size, rank;
-  PetscInt    n = 5, i, *blks, bs = 1, m = 2;
+  PetscInt    n = 5, *blks, bs = 1, m = 2;
   PetscScalar value;
   Vec         x, y;
   IS          is1, is2;
@@ -33,7 +33,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscMalloc1(m, &blks));
   blks[0] = n * rank;
-  for (i = 1; i < m; i++) blks[i] = blks[i - 1] + 1;
+  for (PetscInt i = 1; i < m; i++) blks[i] = blks[i - 1] + 1;
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, m, blks, PETSC_COPY_VALUES, &is1));
   PetscCall(PetscFree(blks));
 
@@ -42,7 +42,7 @@ int main(int argc, char **argv)
 
   /* each processor inserts the entire vector */
   /* this is redundant but tests assembly */
-  for (i = 0; i < bs * n * size; i++) {
+  for (PetscInt i = 0; i < bs * n * size; i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
   }

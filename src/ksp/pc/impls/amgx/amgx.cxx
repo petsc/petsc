@@ -255,8 +255,7 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
 
     // Extract the CSR data
     PetscBool       done;
-    const PetscInt *colIndices;
-    const PetscInt *rowOffsets;
+    const PetscInt *colIndices, *rowOffsets;
     PetscCall(MatGetRowIJ(amgx->localA, 0, PETSC_FALSE, PETSC_FALSE, &amgx->nLocalRows, &rowOffsets, &colIndices, &done));
     PetscCheck(done == PETSC_TRUE, amgx->comm, PETSC_ERR_PLIB, "MatGetRowIJ was not successful");
     PetscCheck(amgx->nLocalRows < std::numeric_limits<int>::max(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "AmgX restricted to int local rows but nLocalRows = %" PetscInt_FMT " > max<int>", amgx->nLocalRows);

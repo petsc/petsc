@@ -6,8 +6,7 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
 {
   TAO_BLMVM                   *blmP      = (TAO_BLMVM *)tao->data;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
-  PetscReal                    f, fold, gdx, gnorm, gnorm2;
-  PetscReal                    stepsize = 1.0, delta;
+  PetscReal                    f, fold, gdx, gnorm, gnorm2, stepsize = 1.0, delta;
 
   PetscFunctionBegin;
   /*  Project initial point onto bounds */

@@ -32,8 +32,8 @@ static PetscErrorCode PCHMGExtractSubMatrix_Private(Mat pmat, Mat *submat, MatRe
 
 static PetscErrorCode PCHMGExpandInterpolation_Private(Mat subinterp, Mat *interp, PetscInt blocksize)
 {
-  PetscInt           subrstart, subrend, subrowsize, subcolsize, subcstart, subcend, rowsize, colsize;
-  PetscInt           subrow, row, nz, *d_nnz, *o_nnz, i, j, dnz, onz, max_nz, *indices;
+  PetscInt           subrstart, subrend, subrowsize, subcolsize, subcstart, subcend, rowsize, colsize, row, nz, dnz, onz, max_nz;
+  PetscInt          *d_nnz, *o_nnz, *indices;
   const PetscInt    *idx;
   const PetscScalar *values;
   MPI_Comm           comm;
@@ -48,16 +48,16 @@ static PetscErrorCode PCHMGExpandInterpolation_Private(Mat subinterp, Mat *inter
   subcolsize = subcend - subcstart;
   colsize    = subcolsize * blocksize;
   max_nz     = 0;
-  for (subrow = subrstart; subrow < subrend; subrow++) {
+  for (PetscInt subrow = subrstart; subrow < subrend; subrow++) {
     PetscCall(MatGetRow(subinterp, subrow, &nz, &idx, NULL));
     if (max_nz < nz) max_nz = nz;
     dnz = 0;
     onz = 0;
-    for (i = 0; i < nz; i++) {
+    for (PetscInt i = 0; i < nz; i++) {
       if (idx[i] >= subcstart && idx[i] < subcend) dnz++;
       else onz++;
     }
-    for (i = 0; i < blocksize; i++) {
+    for (PetscInt i = 0; i < blocksize; i++) {
       d_nnz[(subrow - subrstart) * blocksize + i] = dnz;
       o_nnz[(subrow - subrstart) * blocksize + i] = onz;
     }
@@ -72,11 +72,11 @@ static PetscErrorCode PCHMGExpandInterpolation_Private(Mat subinterp, Mat *inter
   PetscCall(MatSetUp(*interp));
   PetscCall(PetscFree2(d_nnz, o_nnz));
   PetscCall(PetscMalloc1(max_nz, &indices));
-  for (subrow = subrstart; subrow < subrend; subrow++) {
+  for (PetscInt subrow = subrstart; subrow < subrend; subrow++) {
     PetscCall(MatGetRow(subinterp, subrow, &nz, &idx, &values));
-    for (i = 0; i < blocksize; i++) {
+    for (PetscInt i = 0; i < blocksize; i++) {
       row = subrow * blocksize + i;
-      for (j = 0; j < nz; j++) indices[j] = idx[j] * blocksize + i;
+      for (PetscInt j = 0; j < nz; j++) indices[j] = idx[j] * blocksize + i;
       PetscCall(MatSetValues(*interp, 1, &row, nz, indices, values, INSERT_VALUES));
     }
     PetscCall(MatRestoreRow(subinterp, subrow, &nz, &idx, &values));
@@ -93,9 +93,8 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
   PC_MG           *mg  = (PC_MG *)pc->data;
   PC_HMG          *hmg = (PC_HMG *)mg->innerctx;
   MPI_Comm         comm;
-  PetscInt         num_levels;
+  PetscInt         num_levels, blocksize;
   Mat             *operators, *interpolations;
-  PetscInt         blocksize;
   const char      *prefix;
   PCMGGalerkinType galerkin;
 

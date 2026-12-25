@@ -75,8 +75,7 @@ static PetscErrorCode CheckDistributed(DM dm, PetscBool expectedDistributed)
 {
   PetscMPIInt size;
   PetscBool   distributed;
-  const char  YES[] = "DISTRIBUTED";
-  const char  NO[]  = "NOT DISTRIBUTED";
+  const char  YES[] = "DISTRIBUTED", NO[] = "NOT DISTRIBUTED";
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
@@ -90,8 +89,7 @@ static PetscErrorCode CheckInterpolated(DM dm, PetscBool expectedInterpolated)
 {
   DMPlexInterpolatedFlag iflg;
   PetscBool              interpolated;
-  const char             YES[] = "INTERPOLATED";
-  const char             NO[]  = "NOT INTERPOLATED";
+  const char             YES[] = "INTERPOLATED", NO[] = "NOT INTERPOLATED";
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexIsInterpolatedCollective(dm, &iflg));
@@ -132,9 +130,8 @@ static PetscErrorCode CheckDistributedInterpolated(DM dm, PetscBool expectedInte
 static PetscErrorCode DMPlexWriteAndReadHDF5(DM dm, Vec vec, const char filename[], const char prefix[], PetscBool expectedInterpolated, AppCtx *user, DM *dm_new, Vec *v_new)
 {
   DM          dmnew;
-  Vec         vnew         = NULL;
-  const char  savedName[]  = "Mesh";
-  const char  loadedName[] = "Mesh_new";
+  Vec         vnew        = NULL;
+  const char  savedName[] = "Mesh", loadedName[] = "Mesh_new";
   PetscViewer v;
 
   PetscFunctionBeginUser;

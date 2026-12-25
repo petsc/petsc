@@ -13,7 +13,7 @@ int main(int argc, char **args)
   Mat         A;    /* linear system matrix */
   KSP         ksp;  /* linear solver context */
   PC          pc;   /* preconditioner context */
-  PetscInt    n = 6, i, j, col[2];
+  PetscInt    n = 6, col[2];
   PetscScalar value[4];
   PetscMPIInt size;
 
@@ -57,11 +57,11 @@ int main(int argc, char **args)
   value[1] = -1.0;
   value[2] = -1.0;
   value[3] = 2.0;
-  for (i = 0; 2 * i < n; i++) {
+  for (PetscInt i = 0; 2 * i < n; i++) {
     col[0] = 2 * i;
     col[1] = 2 * i + 1;
     PetscCall(MatSetValues(A, 2, col, 2, col, value, INSERT_VALUES));
-    for (j = 0; j < 4; j++) value[j] *= 3.0;
+    for (PetscInt j = 0; j < 4; j++) value[j] *= 3.0;
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));

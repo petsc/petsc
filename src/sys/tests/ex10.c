@@ -4,7 +4,7 @@ static char help[] = "Tests PetscArraymove()/PetscMemmove()\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt i, *a, *b;
+  PetscInt *a, *b;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -15,7 +15,7 @@ int main(int argc, char **argv)
   /*
       Nonoverlapping regions
   */
-  for (i = 0; i < 20; i++) b[i] = i;
+  for (PetscInt i = 0; i < 20; i++) b[i] = i;
   PetscCall(PetscArraymove(a, b, 10));
   PetscCall(PetscIntView(10, a, NULL));
 
@@ -38,7 +38,7 @@ int main(int argc, char **argv)
   */
   PetscCall(PetscMalloc1(25, &a));
   b = a + 5;
-  for (i = 0; i < 20; i++) b[i] = i;
+  for (PetscInt i = 0; i < 20; i++) b[i] = i;
   PetscCall(PetscArraymove(a, b, 20));
   PetscCall(PetscIntView(20, a, NULL));
   PetscCall(PetscFree(a));

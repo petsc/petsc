@@ -220,13 +220,11 @@ static void g0_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 
 static void g1_vu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt NcI = dim;
-  PetscInt NcJ = dim;
-  PetscInt c, d, e;
+  PetscInt NcI = dim, NcJ = dim;
 
-  for (c = 0; c < NcI; ++c) {
-    for (d = 0; d < NcJ; ++d) {
-      for (e = 0; e < dim; ++e) {
+  for (PetscInt c = 0; c < NcI; ++c) {
+    for (PetscInt d = 0; d < NcJ; ++d) {
+      for (PetscInt e = 0; e < dim; ++e) {
         if (c == d) g1[(c * NcJ + d) * dim + e] = u[e];
       }
     }
@@ -311,7 +309,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     Vec          coordinates;
     PetscScalar *coords;
     PetscReal    theta;
-    PetscInt     cdim, N, bs, i;
+    PetscInt     cdim, N, bs;
 
     PetscCall(DMGetCoordinateDim(*dm, &cdim));
     PetscCall(DMGetCoordinates(*dm, &coordinates));
@@ -321,9 +319,8 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(VecGetArray(coordinates, &coords));
     PetscCall(PetscBagGetData(user->bag, &param));
     theta = param->theta;
-    for (i = 0; i < N; i += cdim) {
-      PetscScalar x = coords[i + 0];
-      PetscScalar y = coords[i + 1];
+    for (PetscInt i = 0; i < N; i += cdim) {
+      PetscScalar x = coords[i + 0], y = coords[i + 1];
 
       coords[i + 0] = PetscCosReal(theta) * x - PetscSinReal(theta) * y;
       coords[i + 1] = PetscSinReal(theta) * x + PetscCosReal(theta) * y;

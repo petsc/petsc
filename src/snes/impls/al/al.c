@@ -55,11 +55,9 @@ static PetscErrorCode SNESNewtonALCheckArcLength(SNES snes, Vec XStep, PetscReal
 /* stable implementation of roots of a*x^2 + b*x + c = 0 */
 static inline void PetscQuadraticRoots(PetscReal a, PetscReal b, PetscReal c, PetscReal *xm, PetscReal *xp)
 {
-  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c));
-  PetscReal x1   = temp / a;
-  PetscReal x2   = c / temp;
-  *xm            = PetscMin(x1, x2);
-  *xp            = PetscMax(x1, x2);
+  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c)), x1 = temp / a, x2 = c / temp;
+  *xm = PetscMin(x1, x2);
+  *xp = PetscMax(x1, x2);
 }
 
 static PetscErrorCode SNESNewtonALSetCorrectionType_NEWTONAL(SNES snes, SNESNewtonALCorrectionType ctype)
@@ -453,9 +451,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
               cs = b0^2 - 4*a0*c0
             These "partial corrections" prevent (*) from having complex roots.
           */
-          PetscReal   psisqLambdaUpdate, discriminant;
-          PetscReal   as, bs, cs;
-          PetscReal   a0, b0, b1, c0, c1, c2;
+          PetscReal   psisqLambdaUpdate, discriminant, as, bs, cs, a0, b0, b1, c0, c1, c2;
           PetscScalar coefs1[3]; /* coefs[0] = deltaX_Q*DeltaX, coefs[1] = deltaX_R*DeltaX, coefs[2] = DeltaX*DeltaX */
           PetscScalar coefs2[2]; /* coefs[0] = deltaX_Q*deltaX_R, coefs[1] = deltaX_R*deltaX_R */
 

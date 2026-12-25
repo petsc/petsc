@@ -38,9 +38,8 @@ PetscErrorCode test1_DAInjection3d(PetscInt mx, PetscInt my, PetscInt mz)
   {
     DM         cdaf, cdac;
     Vec        coordsc, coordsf, coordsf2;
-    Mat        inject;
+    Mat        inject, interp;
     VecScatter vscat;
-    Mat        interp;
     PetscReal  norm;
 
     PetscCall(DMGetCoordinateDM(dac, &cdac));

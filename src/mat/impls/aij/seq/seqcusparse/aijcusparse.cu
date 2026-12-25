@@ -237,11 +237,11 @@ static PetscErrorCode MatSetFromOptions_SeqAIJCUSPARSE(Mat A, PetscOptionItems P
 static PetscErrorCode MatSeqAIJCUSPARSEBuildFactoredMatrix_LU(Mat A)
 {
   Mat_SeqAIJ                   *a  = static_cast<Mat_SeqAIJ *>(A->data);
-  PetscInt                      m  = A->rmap->n;
+  PetscInt                      m  = A->rmap->n, Mnz;
   Mat_SeqAIJCUSPARSETriFactors *fs = static_cast<Mat_SeqAIJCUSPARSETriFactors *>(A->spptr);
   const PetscInt               *Ai = a->i, *Aj = a->j, *adiag;
   const MatScalar              *Aa = a->a;
-  PetscInt                     *Mi, *Mj, Mnz;
+  PetscInt                     *Mi, *Mj;
   PetscScalar                  *Ma;
   PetscDeviceContext            dctx;
   cudaStream_t                  stream;
@@ -262,8 +262,7 @@ static PetscErrorCode MatSeqAIJCUSPARSEBuildFactoredMatrix_LU(Mat A)
         PetscCall(PetscMalloc1(Mnz, &Ma));
         Mi[0] = 0;
         for (PetscInt i = 0; i < m; i++) {
-          PetscInt llen = Ai[i + 1] - Ai[i];
-          PetscInt ulen = adiag[i] - adiag[i + 1];
+          PetscInt llen = Ai[i + 1] - Ai[i], ulen = adiag[i] - adiag[i + 1];
           PetscCall(PetscArraycpy(Mj + Mi[i], Aj + Ai[i], llen));                           // entries of L
           Mj[Mi[i] + llen] = i;                                                             // diagonal entry
           PetscCall(PetscArraycpy(Mj + Mi[i] + llen + 1, Aj + adiag[i + 1] + 1, ulen - 1)); // entries of U on the right of the diagonal
@@ -320,8 +319,7 @@ static PetscErrorCode MatSeqAIJCUSPARSEBuildFactoredMatrix_LU(Mat A)
       Ma  = fs->csrVal_h;
       Mnz = Mi[m];
       for (PetscInt i = 0; i < m; i++) {
-        PetscInt llen = Ai[i + 1] - Ai[i];
-        PetscInt ulen = adiag[i] - adiag[i + 1];
+        PetscInt llen = Ai[i + 1] - Ai[i], ulen = adiag[i] - adiag[i + 1];
         PetscCall(PetscArraycpy(Ma + Mi[i], Aa + Ai[i], llen));                           // entries of L
         Ma[Mi[i] + llen] = (MatScalar)1.0 / Aa[adiag[i]];                                 // recover the diagonal entry
         PetscCall(PetscArraycpy(Ma + Mi[i] + llen + 1, Aa + adiag[i + 1] + 1, ulen - 1)); // entries of U on the right of the diagonal
@@ -413,11 +411,11 @@ static PetscErrorCode MatSeqAIJCUSPARSEILUAnalysisAndCopyToGPU(Mat A)
 static PetscErrorCode MatSeqAIJCUSPARSEBuildFactoredMatrix_Cholesky(Mat A)
 {
   Mat_SeqAIJ                   *a  = static_cast<Mat_SeqAIJ *>(A->data);
-  PetscInt                      m  = A->rmap->n;
+  PetscInt                      m  = A->rmap->n, Mnz;
   Mat_SeqAIJCUSPARSETriFactors *fs = static_cast<Mat_SeqAIJCUSPARSETriFactors *>(A->spptr);
   const PetscInt               *Ai = a->i, *Aj = a->j, *adiag;
   const MatScalar              *Aa = a->a;
-  PetscInt                     *Mj, Mnz;
+  PetscInt                     *Mj;
   PetscScalar                  *Ma, *D;
   PetscDeviceContext            dctx;
   cudaStream_t                  stream;
@@ -704,8 +702,7 @@ static PetscErrorCode MatSeqAIJCUSPARSEFormExplicitTranspose(Mat A)
     } else PetscCheck(cusparsestruct->format != MAT_CUSPARSE_ELL && cusparsestruct->format != MAT_CUSPARSE_HYB, PETSC_COMM_SELF, PETSC_ERR_SUP, "MAT_CUSPARSE_ELL and MAT_CUSPARSE_HYB are not supported since CUDA-11.0");
   }
   if (cusparsestruct->format == MAT_CUSPARSE_CSR) { /* transpose mat struct may be already present, update data */
-    CsrMatrix *matrix  = (CsrMatrix *)matstruct->mat;
-    CsrMatrix *matrixT = (CsrMatrix *)matstructT->mat;
+    CsrMatrix *matrix = (CsrMatrix *)matstruct->mat, *matrixT = (CsrMatrix *)matstructT->mat;
     PetscCheck(matrix != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix");
     PetscCheck(matrix->row_offsets != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix rows");
     PetscCheck(matrix->column_indices != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix cols");
@@ -2202,12 +2199,11 @@ static PetscErrorCode MatProductSymbolic_SeqAIJCUSPARSE_SeqAIJCUSPARSE(Mat C)
   Mat_SeqAIJ                   *a, *b, *c;
   Mat_SeqAIJCUSPARSEMultStruct *Amat, *Bmat, *Cmat;
   CsrMatrix                    *Acsr, *Bcsr, *Ccsr;
-  PetscInt                      i, j, m, n, k;
-  PetscBool                     flg;
+  PetscInt                      i, m, n, k;
+  PetscBool                     flg, biscompressed, ciscompressed;
   MatProductType                ptype;
   MatProductCtx_MatMatCusparse *mmdata;
   PetscLogDouble                flops;
-  PetscBool                     biscompressed, ciscompressed;
   int64_t                       C_num_rows1, C_num_cols1, C_nnz1;
   cusparseSpMatDescr_t          BmatSpDescr;
   cusparseOperation_t           opA = CUSPARSE_OPERATION_NON_TRANSPOSE, opB = CUSPARSE_OPERATION_NON_TRANSPOSE; /* cuSPARSE spgemm doesn't support transpose yet */
@@ -2372,17 +2368,15 @@ static PetscErrorCode MatProductSymbolic_SeqAIJCUSPARSE_SeqAIJCUSPARSE(Mat C)
     /* precompute flops count */
     if (ptype == MATPRODUCT_AB) {
       for (i = 0, flops = 0; i < A->rmap->n; i++) {
-        const PetscInt st = a->i[i];
-        const PetscInt en = a->i[i + 1];
-        for (j = st; j < en; j++) {
+        const PetscInt st = a->i[i], en = a->i[i + 1];
+        for (PetscInt j = st; j < en; j++) {
           const PetscInt brow = a->j[j];
           flops += 2. * (b->i[brow + 1] - b->i[brow]);
         }
       }
     } else if (ptype == MATPRODUCT_AtB) {
       for (i = 0, flops = 0; i < A->rmap->n; i++) {
-        const PetscInt anzi = a->i[i + 1] - a->i[i];
-        const PetscInt bnzi = b->i[i + 1] - b->i[i];
+        const PetscInt anzi = a->i[i + 1] - a->i[i], bnzi = b->i[i + 1] - b->i[i];
         flops += (2. * anzi) * bnzi;
       }
     } else { /* TODO */
@@ -2449,8 +2443,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJCUSPARSE_SeqAIJCUSPARSE(Mat C)
       PetscInt r = 0;
       c->i[0]    = 0;
       for (k = 0; k < c->compressedrow.nrows; k++) {
-        const PetscInt next = c->compressedrow.rindex[k];
-        const PetscInt old  = c->compressedrow.i[k];
+        const PetscInt next = c->compressedrow.rindex[k], old = c->compressedrow.i[k];
         for (; r < next; r++) c->i[r + 1] = old;
       }
       for (; r < m; r++) c->i[r + 1] = c->compressedrow.i[c->compressedrow.nrows];
@@ -2885,8 +2878,7 @@ static PetscErrorCode MatDuplicate_SeqAIJCUSPARSE(Mat A, MatDuplicateOption cpva
 static PetscErrorCode MatAXPY_SeqAIJCUSPARSE(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
   Mat_SeqAIJ         *x = (Mat_SeqAIJ *)X->data, *y = (Mat_SeqAIJ *)Y->data;
-  Mat_SeqAIJCUSPARSE *cy;
-  Mat_SeqAIJCUSPARSE *cx;
+  Mat_SeqAIJCUSPARSE *cy, *cx;
   CsrMatrix          *csry, *csrx;
   PetscDeviceContext  dctx;
   cudaStream_t        stream;
@@ -3477,8 +3469,7 @@ PetscErrorCode MatSeqAIJCUSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
   Mat_SeqAIJCUSPARSE           *Acusp = (Mat_SeqAIJCUSPARSE *)A->spptr, *Bcusp = (Mat_SeqAIJCUSPARSE *)B->spptr, *Ccusp;
   Mat_SeqAIJCUSPARSEMultStruct *Cmat;
   CsrMatrix                    *Acsr, *Bcsr, *Ccsr;
-  PetscInt                      Annz, Bnnz;
-  PetscInt                      i, m, n, zero = 0;
+  PetscInt                      Annz, Bnnz, m, n, zero = 0;
   PetscDeviceContext            dctx;
   cudaStream_t                  stream;
 
@@ -3638,9 +3629,7 @@ PetscErrorCode MatSeqAIJCUSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
         PetscCall(MatSeqAIJCUSPARSEFormExplicitTranspose(B));
         PetscBool                     AT = Acusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE;
         Mat_SeqAIJCUSPARSEMultStruct *CmatT = new Mat_SeqAIJCUSPARSEMultStruct;
-        CsrMatrix                    *CcsrT = new CsrMatrix;
-        CsrMatrix                    *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix                    *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
+        CsrMatrix                    *CcsrT = new CsrMatrix, *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL, *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
 
         (*C)->form_explicit_transpose = PETSC_TRUE;
         (*C)->transupdated            = PETSC_TRUE;
@@ -3705,7 +3694,7 @@ PetscErrorCode MatSeqAIJCUSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
     c->maxnz         = c->nz;
     c->nonzerorowcnt = 0;
     c->rmax          = 0;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       const PetscInt nn = c->i[i + 1] - c->i[i];
       c->ilen[i] = c->imax[i] = nn;
       c->nonzerorowcnt += (PetscInt)!!nn;
@@ -3754,10 +3743,8 @@ PetscErrorCode MatSeqAIJCUSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       if (A->form_explicit_transpose == PETSC_TRUE && B->form_explicit_transpose == PETSC_TRUE && (*C)->form_explicit_transpose == PETSC_TRUE) {
         PetscCheck(Ccusp->matTranspose != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing transpose Mat_SeqAIJCUSPARSEMultStruct");
         PetscBool  AT = Acusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE;
-        CsrMatrix *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
-        CsrMatrix *CcsrT = (CsrMatrix *)Ccusp->matTranspose->mat;
-        auto       vT    = CcsrT->values->begin();
+        CsrMatrix *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL, *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL, *CcsrT = (CsrMatrix *)Ccusp->matTranspose->mat;
+        auto       vT = CcsrT->values->begin();
         if (AT == PETSC_TRUE) PetscCallThrust(vT = thrust::copy(thrust::cuda::par.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
         if (BT == PETSC_TRUE) PetscCallThrust(thrust::copy(thrust::cuda::par.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
         (*C)->transupdated = PETSC_TRUE;

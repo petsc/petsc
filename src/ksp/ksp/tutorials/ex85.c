@@ -86,8 +86,7 @@ int main(int argc, char **argv)
   PetscCall(ISLocalToGlobalMappingDestroy(&colMap));
 
   // (0,0) Block A
-  PetscInt A_row[] = {0, 1, 2};
-  PetscInt A_col[] = {0, 1, 2};
+  PetscInt A_row[] = {0, 1, 2}, A_col[] = {0, 1, 2};
 
   m = PETSC_STATIC_ARRAY_LENGTH(A_row);
   n = PETSC_STATIC_ARRAY_LENGTH(A_col);
@@ -106,8 +105,7 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&A));
 
   // (0,1) Block B
-  PetscInt B_row[] = {0, 1, 2};
-  PetscInt B_col[] = {3, 4};
+  PetscInt B_row[] = {0, 1, 2}, B_col[] = {3, 4};
 
   m = PETSC_STATIC_ARRAY_LENGTH(B_row);
   n = PETSC_STATIC_ARRAY_LENGTH(B_col);
@@ -126,8 +124,7 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&B));
 
   // (0,1) Block C
-  PetscInt C_row[] = {3, 4};
-  PetscInt C_col[] = {0, 1, 2};
+  PetscInt C_row[] = {3, 4}, C_col[] = {0, 1, 2};
 
   m = PETSC_STATIC_ARRAY_LENGTH(C_row);
   n = PETSC_STATIC_ARRAY_LENGTH(C_col);
@@ -146,8 +143,7 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&C));
 
   // (0,0) Block D
-  PetscInt D_row[] = {3, 4};
-  PetscInt D_col[] = {3, 4};
+  PetscInt D_row[] = {3, 4}, D_col[] = {3, 4};
 
   m = PETSC_STATIC_ARRAY_LENGTH(D_row);
   n = PETSC_STATIC_ARRAY_LENGTH(D_col);

@@ -5,7 +5,7 @@ static char help[] = "VecTagger interface routines.\n\n";
 static PetscErrorCode ISGetBlockGlobalIS(IS is, Vec vec, PetscInt bs, IS *isBlockGlobal)
 {
   const PetscInt *idxin;
-  PetscInt       *idxout, i, n, rstart;
+  PetscInt       *idxout, n, rstart;
   PetscLayout     map;
 
   PetscFunctionBegin;
@@ -14,7 +14,7 @@ static PetscErrorCode ISGetBlockGlobalIS(IS is, Vec vec, PetscInt bs, IS *isBloc
   PetscCall(ISGetLocalSize(is, &n));
   PetscCall(PetscMalloc1(n, &idxout));
   PetscCall(ISGetIndices(is, &idxin));
-  for (i = 0; i < n; i++) idxout[i] = rstart + idxin[i];
+  for (PetscInt i = 0; i < n; i++) idxout[i] = rstart + idxin[i];
   PetscCall(ISRestoreIndices(is, &idxin));
   PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)vec), bs, n, idxout, PETSC_OWN_POINTER, isBlockGlobal));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -24,14 +24,12 @@ int main(int argc, char **argv)
 {
   Vec           vec, tagged, untagged;
   VecScatter    taggedScatter, untaggedScatter;
-  PetscInt      bs;
-  PetscInt      n, nloc, nint, i, j, k, localStart, localEnd, ntagged, nuntagged;
+  PetscInt      bs, n, nloc, nint, localStart, localEnd, ntagged, nuntagged;
   MPI_Comm      comm;
   VecTagger     tagger;
   PetscScalar  *array;
   PetscRandom   rand;
-  VecTaggerBox *defaultBox;
-  VecTaggerBox *boxes;
+  VecTaggerBox *defaultBox, *boxes;
   IS            is, isBlockGlobal, isComp;
   PetscBool     listed;
 
@@ -55,7 +53,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetUp(vec));
   PetscCall(VecGetLocalSize(vec, &nloc));
   PetscCall(VecGetArray(vec, &array));
-  for (i = 0; i < nloc; i++) {
+  for (PetscInt i = 0; i < nloc; i++) {
     PetscScalar val;
 
     PetscCall(PetscRandomGetValue(rand, &val));
@@ -69,7 +67,7 @@ int main(int argc, char **argv)
   PetscCall(VecTaggerSetBlockSize(tagger, bs));
   PetscCall(VecTaggerSetType(tagger, VECTAGGERABSOLUTE));
   PetscCall(PetscMalloc1(bs, &defaultBox));
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
 #if !PetscDefined(USE_COMPLEX)
     defaultBox[i].min = 0.1;
     defaultBox[i].max = 1.5;
@@ -97,9 +95,9 @@ int main(int argc, char **argv)
       if (isascii == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Num boxes: %" PetscInt_FMT "\n", nint));
         PetscCall(PetscViewerASCIIPushTab(viewer));
-        for (i = 0, k = 0; i < nint; i++) {
+        for (PetscInt i = 0, k = 0; i < nint; i++) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ": ", i));
-          for (j = 0; j < bs; j++, k++) {
+          for (PetscInt j = 0; j < bs; j++, k++) {
             if (j) PetscCall(PetscViewerASCIIPrintf(viewer, " x "));
 #if !PetscDefined(USE_COMPLEX)
             PetscCall(PetscViewerASCIIPrintf(viewer, "[%g,%g]", (double)boxes[k].min, (double)boxes[k].max));

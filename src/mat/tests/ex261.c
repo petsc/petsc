@@ -34,10 +34,7 @@ static PetscErrorCode CheckDiagonal(Mat A, Vec diag, PetscScalar dval)
     const PetscScalar lhs = arr[i];
 
     if (PetscIsCloseAtTolScalar(lhs, dval, rtol, atol) == PETSC_FALSE) {
-      const PetscReal lhs_r  = PetscRealPart(lhs);
-      const PetscReal lhs_i  = PetscImaginaryPart(lhs);
-      const PetscReal dval_r = PetscRealPart(dval);
-      const PetscReal dval_i = PetscImaginaryPart(dval);
+      const PetscReal lhs_r = PetscRealPart(lhs), lhs_i = PetscImaginaryPart(lhs), dval_r = PetscRealPart(dval), dval_i = PetscImaginaryPart(dval);
 
       PetscCheck(PetscIsCloseAtTol(lhs_r, dval_r, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Real component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_r, i, (double)dval_r);
       PetscCheck(PetscIsCloseAtTol(lhs_i, dval_i, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Imaginary component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_i, i, (double)dval_i);

@@ -77,10 +77,8 @@ PetscErrorCode SNESFASSetGalerkin(SNES snes, PetscBool flg)
 @*/
 PetscErrorCode SNESFASGalerkinFunctionDefault(SNES snes, Vec X, Vec F, PetscCtx ctx)
 {
-  SNES      fassnes;
-  SNES_FAS *fas;
-  SNES_FAS *prevfas;
-  SNES      prevsnes;
+  SNES      fassnes, prevsnes;
+  SNES_FAS *fas, *prevfas;
   Vec       b_temp;
 
   PetscFunctionBegin;

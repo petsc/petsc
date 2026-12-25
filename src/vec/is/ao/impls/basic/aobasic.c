@@ -16,7 +16,6 @@ typedef struct {
 static PetscErrorCode AOView_Basic(AO ao, PetscViewer viewer)
 {
   PetscMPIInt rank;
-  PetscInt    i;
   AO_Basic   *aobasic = (AO_Basic *)ao->data;
   PetscBool   isascii;
 
@@ -27,7 +26,7 @@ static PetscErrorCode AOView_Basic(AO ao, PetscViewer viewer)
     if (isascii == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Number of elements in ordering %" PetscInt_FMT "\n", ao->N));
       PetscCall(PetscViewerASCIIPrintf(viewer, "PETSc->App  App->PETSc\n"));
-      for (i = 0; i < ao->N; i++) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT "  %3" PetscInt_FMT "    %3" PetscInt_FMT "  %3" PetscInt_FMT "\n", i, aobasic->app[i], i, aobasic->petsc[i]));
+      for (PetscInt i = 0; i < ao->N; i++) PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT "  %3" PetscInt_FMT "    %3" PetscInt_FMT "  %3" PetscInt_FMT "\n", i, aobasic->app[i], i, aobasic->petsc[i]));
     }
   }
   PetscCall(PetscViewerFlush(viewer));
@@ -46,11 +45,11 @@ static PetscErrorCode AODestroy_Basic(AO ao)
 
 static PetscErrorCode AOPetscToApplication_Basic(AO ao, PetscInt n, PetscInt *ia)
 {
-  PetscInt  i, N = ao->N;
+  PetscInt  N       = ao->N;
   AO_Basic *aobasic = (AO_Basic *)ao->data;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (ia[i] >= 0 && ia[i] < N) ia[i] = aobasic->app[ia[i]];
     else ia[i] = -1;
   }
@@ -59,11 +58,11 @@ static PetscErrorCode AOPetscToApplication_Basic(AO ao, PetscInt n, PetscInt *ia
 
 static PetscErrorCode AOApplicationToPetsc_Basic(AO ao, PetscInt n, PetscInt *ia)
 {
-  PetscInt  i, N = ao->N;
+  PetscInt  N       = ao->N;
   AO_Basic *aobasic = (AO_Basic *)ao->data;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (ia[i] >= 0 && ia[i] < N) ia[i] = aobasic->petsc[ia[i]];
     else ia[i] = -1;
   }
@@ -74,12 +73,11 @@ static PetscErrorCode AOPetscToApplicationPermuteInt_Basic(AO ao, PetscInt block
 {
   AO_Basic *aobasic = (AO_Basic *)ao->data;
   PetscInt *temp;
-  PetscInt  i, j;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ao->N * block, &temp));
-  for (i = 0; i < ao->N; i++) {
-    for (j = 0; j < block; j++) temp[i * block + j] = array[aobasic->petsc[i] * block + j];
+  for (PetscInt i = 0; i < ao->N; i++) {
+    for (PetscInt j = 0; j < block; j++) temp[i * block + j] = array[aobasic->petsc[i] * block + j];
   }
   PetscCall(PetscArraycpy(array, temp, ao->N * block));
   PetscCall(PetscFree(temp));
@@ -90,12 +88,11 @@ static PetscErrorCode AOApplicationToPetscPermuteInt_Basic(AO ao, PetscInt block
 {
   AO_Basic *aobasic = (AO_Basic *)ao->data;
   PetscInt *temp;
-  PetscInt  i, j;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ao->N * block, &temp));
-  for (i = 0; i < ao->N; i++) {
-    for (j = 0; j < block; j++) temp[i * block + j] = array[aobasic->app[i] * block + j];
+  for (PetscInt i = 0; i < ao->N; i++) {
+    for (PetscInt j = 0; j < block; j++) temp[i * block + j] = array[aobasic->app[i] * block + j];
   }
   PetscCall(PetscArraycpy(array, temp, ao->N * block));
   PetscCall(PetscFree(temp));
@@ -106,11 +103,10 @@ static PetscErrorCode AOPetscToApplicationPermuteReal_Basic(AO ao, PetscInt bloc
 {
   AO_Basic  *aobasic = (AO_Basic *)ao->data;
   PetscReal *temp;
-  PetscInt   i;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ao->N * block, &temp));
-  for (i = 0; i < ao->N; i++) {
+  for (PetscInt i = 0; i < ao->N; i++) {
     for (PetscInt j = 0; j < block; j++) temp[i * block + j] = array[aobasic->petsc[i] * block + j];
   }
   PetscCall(PetscArraycpy(array, temp, ao->N * block));
@@ -122,11 +118,10 @@ static PetscErrorCode AOApplicationToPetscPermuteReal_Basic(AO ao, PetscInt bloc
 {
   AO_Basic  *aobasic = (AO_Basic *)ao->data;
   PetscReal *temp;
-  PetscInt   i;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ao->N * block, &temp));
-  for (i = 0; i < ao->N; i++) {
+  for (PetscInt i = 0; i < ao->N; i++) {
     for (PetscInt j = 0; j < block; j++) temp[i * block + j] = array[aobasic->app[i] * block + j];
   }
   PetscCall(PetscArraycpy(array, temp, ao->N * block));
@@ -149,7 +144,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
 {
   AO_Basic       *aobasic;
   PetscMPIInt     size, rank, count, *lens, *disp;
-  PetscInt        napp, *allpetsc, *allapp, ip, ia, N, i, *petsc = NULL, start;
+  PetscInt        napp, *allpetsc, *allapp, ip, ia, N, *petsc = NULL, start;
   IS              isapp = ao->isapp, ispetsc = ao->ispetsc;
   MPI_Comm        comm;
   const PetscInt *myapp, *mypetsc = NULL;
@@ -173,7 +168,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
   PetscCall(PetscMalloc2(size, &lens, size, &disp));
   PetscCallMPI(MPI_Allgather(&count, 1, MPI_INT, lens, 1, MPI_INT, comm));
   N = 0;
-  for (i = 0; i < size; i++) {
+  for (PetscInt i = 0; i < size; i++) {
     PetscCall(PetscMPIIntCast(N, disp + i)); /* = sum(lens[j]), j< i */
     N += lens[i];
   }
@@ -185,7 +180,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
     if (ispetsc == NULL) {
       start = disp[rank];
       PetscCall(PetscMalloc1(napp + 1, &petsc));
-      for (i = 0; i < napp; i++) petsc[i] = start + i;
+      for (PetscInt i = 0; i < napp; i++) petsc[i] = start + i;
     } else {
       PetscCall(ISGetIndices(ispetsc, &mypetsc));
       petsc = (PetscInt *)mypetsc;
@@ -204,18 +199,18 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
 
     PetscCall(PetscArraycpy(sorted, allpetsc, N));
     PetscCall(PetscSortInt(N, sorted));
-    for (i = 0; i < N; i++) PetscCheck(sorted[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "PETSc ordering requires a permutation of numbers 0 to N-1, it is missing %" PetscInt_FMT " has %" PetscInt_FMT, i, sorted[i]);
+    for (PetscInt i = 0; i < N; i++) PetscCheck(sorted[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "PETSc ordering requires a permutation of numbers 0 to N-1, it is missing %" PetscInt_FMT " has %" PetscInt_FMT, i, sorted[i]);
 
     PetscCall(PetscArraycpy(sorted, allapp, N));
     PetscCall(PetscSortInt(N, sorted));
-    for (i = 0; i < N; i++) PetscCheck(sorted[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Application ordering requires a permutation of numbers 0 to N-1, it is missing %" PetscInt_FMT " has %" PetscInt_FMT, i, sorted[i]);
+    for (PetscInt i = 0; i < N; i++) PetscCheck(sorted[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Application ordering requires a permutation of numbers 0 to N-1, it is missing %" PetscInt_FMT " has %" PetscInt_FMT, i, sorted[i]);
 
     PetscCall(PetscFree(sorted));
   }
 
   /* generate a list of application and PETSc node numbers */
   PetscCall(PetscCalloc2(N, &aobasic->app, N, &aobasic->petsc));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     ip = allpetsc[i];
     ia = allapp[i];
     /* check there are no duplicates */
@@ -227,7 +222,7 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
   if (napp && mypetsc == NULL) PetscCall(PetscFree(petsc));
   PetscCall(PetscFree2(allpetsc, allapp));
   /* shift indices down by one */
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     aobasic->app[i]--;
     aobasic->petsc[i]--;
   }

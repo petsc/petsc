@@ -47,16 +47,12 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
   PetscBool          is_nash, is_stcg, is_gltr, is_bfgs, is_jacobi, is_symmetric, sym_set;
   KSPConvergedReason ksp_reason;
   PC                 pc;
-  PetscReal          fmin, ftrial, prered, actred, kappa, sigma, beta;
-  PetscReal          tau, tau_1, tau_2, tau_max, tau_min, max_radius;
-  PetscReal          f, gnorm;
+  PetscReal          fmin, ftrial, prered, actred, kappa, sigma, beta, tau, tau_1, tau_2, tau_max, tau_min, max_radius, f, gnorm;
 
   PetscReal norm_d;
   PetscInt  needH;
 
-  PetscInt i_max = 5;
-  PetscInt j_max = 1;
-  PetscInt i, j, N, n, its;
+  PetscInt i_max = 5, j_max = 1, N, n, its;
 
   PetscFunctionBegin;
   if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by ntr algorithm\n"));
@@ -109,7 +105,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
     /*  Use the initial radius specified */
     max_radius = 0.0;
 
-    for (j = 0; j < j_max; ++j) {
+    for (PetscInt j = 0; j < j_max; ++j) {
       fmin  = f;
       sigma = 0.0;
 
@@ -118,7 +114,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
         needH = 0;
       }
 
-      for (i = 0; i < i_max; ++i) {
+      for (PetscInt i = 0; i < i_max; ++i) {
         PetscCall(VecCopy(tao->solution, tr->W));
         PetscCall(VecAXPY(tr->W, -tao->trust / gnorm, tao->gradient));
         PetscCall(TaoComputeObjective(tao, tr->W, &ftrial));

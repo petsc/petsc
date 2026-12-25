@@ -5,7 +5,7 @@ static char help[] = "Test MatCreate() with MAT_STRUCTURE_ONLY.\n\n";
 int main(int argc, char **argv)
 {
   Mat         mat;
-  PetscInt    m = 7, n, nlocal, i, j, rstart, rend, bs;
+  PetscInt    m = 7, n, nlocal, rstart, rend, bs;
   PetscMPIInt size;
   PetscScalar v;
   PetscBool   struct_only = PETSC_TRUE, explicit_preallocation = PETSC_FALSE, ismpiaij, ismpibaij, ismpisbaij;
@@ -42,8 +42,8 @@ int main(int argc, char **argv)
     }
   } else PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10.0 * i + j;
       PetscCall(MatSetValues(mat, 1, &i, 1, &j, &v, INSERT_VALUES));
     }

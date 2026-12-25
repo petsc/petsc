@@ -438,8 +438,7 @@ PetscErrorCode SNESMonitorJacUpdateSpectrum(SNES snes, PetscInt it, PetscReal fn
   PetscInt     n;
   PetscBLASInt nb = 0, lwork;
   PetscReal   *eigr, *eigi;
-  PetscScalar *work;
-  PetscScalar *a;
+  PetscScalar *work, *a;
 
   PetscFunctionBegin;
   if (it == 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -461,12 +460,11 @@ PetscErrorCode SNESMonitorJacUpdateSpectrum(SNES snes, PetscInt it, PetscReal fn
   PetscCall(MatDenseGetArray(dJdense, &a));
 #if !PetscDefined(USE_COMPLEX)
   {
-    PetscInt i;
     PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
     PetscCallLAPACKInfo("LAPACKgeev", LAPACKgeev_("N", "N", &nb, a, &nb, eigr, eigi, NULL, &nb, NULL, &nb, work, &lwork, &info));
     PetscCall(PetscFPTrapPop());
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "Eigenvalues of J_%" PetscInt_FMT " - J_%" PetscInt_FMT ":\n", it, it - 1));
-    for (i = 0; i < n; i++) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "%5" PetscInt_FMT ": %20.5g + %20.5gi\n", i, (double)eigr[i], (double)eigi[i]));
+    for (PetscInt i = 0; i < n; i++) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "%5" PetscInt_FMT ": %20.5g + %20.5gi\n", i, (double)eigr[i], (double)eigi[i]));
   }
   PetscCall(MatDenseRestoreArray(dJdense, &a));
   PetscCall(MatDestroy(&dJ));
@@ -486,7 +484,7 @@ PetscErrorCode SNESMonitorRange_Private(SNES snes, PetscInt it, PetscReal *per)
 {
   Vec          resid;
   PetscReal    rmax;
-  PetscInt     i, n, N;
+  PetscInt     n, N;
   PetscScalar *r;
 
   PetscFunctionBegin;
@@ -496,7 +494,7 @@ PetscErrorCode SNESMonitorRange_Private(SNES snes, PetscInt it, PetscReal *per)
   PetscCall(VecGetSize(resid, &N));
   PetscCall(VecGetArray(resid, &r));
   *per = 0.0;
-  for (i = 0; i < n; i++) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
+  for (PetscInt i = 0; i < n; i++) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, per, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)snes)));
   PetscCall(VecRestoreArray(resid, &r));
   *per = *per / N;

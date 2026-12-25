@@ -58,12 +58,11 @@ static void f0_j_re(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 /* sum < v, u*v*q > */
 static void f0_jz_sum(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar q[], PetscScalar *f0)
 {
-  PetscInt ii;
   f0[0] = 0;
   if (dim == 2) {
-    for (ii = 0; ii < Nf; ii++) f0[0] += u[ii] * 2. * PETSC_PI * x[0] * x[1] * q[ii]; /* n * r * v_|| * q * v_0 */
+    for (PetscInt ii = 0; ii < Nf; ii++) f0[0] += u[ii] * 2. * PETSC_PI * x[0] * x[1] * q[ii]; /* n * r * v_|| * q * v_0 */
   } else {
-    for (ii = 0; ii < Nf; ii++) f0[0] += u[ii] * x[2] * q[ii]; /* n * v_|| * q  * v_0 */
+    for (PetscInt ii = 0; ii < Nf; ii++) f0[0] += u[ii] * x[2] * q[ii]; /* n * v_|| * q  * v_0 */
   }
 }
 
@@ -230,11 +229,11 @@ static void f0_0_diff_lp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 {
   LandauCtx      *ctx   = (LandauCtx *)constants;
   REctx          *rectx = (REctx *)ctx->data;
-  PetscInt        ii    = rectx->idx, i;
+  PetscInt        ii    = rectx->idx;
   const PetscReal kT_m  = ctx->k * ctx->thermal_temps[ii] / ctx->masses[ii]; /* kT/m */
   const PetscReal n     = ctx->n[ii];
   PetscReal       diff, f_maxwell, v2 = 0, theta = 2 * kT_m / (ctx->v_0 * ctx->v_0); /* theta = 2kT/mc^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   f_maxwell = n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta));
   diff      = 2. * PETSC_PI * x[0] * (PetscRealPart(u[ii]) - f_maxwell);
   f0[0]     = PetscPowReal(diff, ppp);
@@ -244,11 +243,11 @@ static void f0_0_maxwellian_lp(PetscInt dim, PetscInt Nf, PetscInt NfAux, const 
 {
   LandauCtx      *ctx   = (LandauCtx *)constants;
   REctx          *rectx = (REctx *)ctx->data;
-  PetscInt        ii    = rectx->idx, i;
+  PetscInt        ii    = rectx->idx;
   const PetscReal kT_m  = ctx->k * ctx->thermal_temps[ii] / ctx->masses[ii]; /* kT/m */
   const PetscReal n     = ctx->n[ii];
   PetscReal       f_maxwell, v2 = 0, theta = 2 * kT_m / (ctx->v_0 * ctx->v_0); /* theta = 2kT/mc^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   f_maxwell = 2. * PETSC_PI * x[0] * n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta));
   f0[0]     = PetscPowReal(f_maxwell, ppp);
 }

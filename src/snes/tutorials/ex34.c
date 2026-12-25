@@ -53,11 +53,8 @@ typedef struct {
 
 static PetscErrorCode obstacle_ball(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  Parameter      *par    = (Parameter *)ctx;
-  const PetscReal r_0    = par->r_0;
-  const PetscReal r      = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
-  const PetscReal psi_0  = PetscSqrtReal(1. - PetscSqr(r_0));
-  const PetscReal dpsi_0 = -r_0 / psi_0;
+  Parameter      *par = (Parameter *)ctx;
+  const PetscReal r_0 = par->r_0, r = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1])), psi_0 = PetscSqrtReal(1. - PetscSqr(r_0)), dpsi_0 = -r_0 / psi_0;
 
   PetscFunctionBegin;
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Ball obstacle is only defined in 2D");
@@ -69,10 +66,7 @@ static PetscErrorCode obstacle_ball(PetscInt dim, PetscReal time, const PetscRea
 static PetscErrorCode exactSol_ball(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   Parameter      *par    = (Parameter *)ctx;
-  const PetscReal r_free = par->r_free;
-  const PetscReal A      = par->A;
-  const PetscReal B      = par->B;
-  const PetscReal r      = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
+  const PetscReal r_free = par->r_free, A = par->A, B = par->B, r = PetscSqrtReal(PetscSqr(x[0]) + PetscSqr(x[1]));
 
   PetscFunctionBegin;
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Ball obstacle is only defined in 2D");

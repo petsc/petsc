@@ -169,7 +169,7 @@ static PetscErrorCode SNESMonitorFields_ASCII(SNES snes, PetscInt its, PetscReal
   PetscSection       s;
   const PetscScalar *r;
   PetscReal         *norms;
-  PetscInt           numFields, f, pStart, pEnd, p;
+  PetscInt           numFields, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(SNESGetFunction(snes, &res, NULL, NULL));
@@ -179,13 +179,13 @@ static PetscErrorCode SNESMonitorFields_ASCII(SNES snes, PetscInt its, PetscReal
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
   PetscCall(PetscCalloc1(numFields, &norms));
   PetscCall(VecGetArrayRead(res, &r));
-  for (p = pStart; p < pEnd; ++p) {
-    for (f = 0; f < numFields; ++f) {
-      PetscInt fdof, foff, d;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    for (PetscInt f = 0; f < numFields; ++f) {
+      PetscInt fdof, foff;
 
       PetscCall(PetscSectionGetFieldDof(s, p, f, &fdof));
       PetscCall(PetscSectionGetFieldOffset(s, p, f, &foff));
-      for (d = 0; d < fdof; ++d) norms[f] += PetscRealPart(PetscSqr(r[foff + d]));
+      for (PetscInt d = 0; d < fdof; ++d) norms[f] += PetscRealPart(PetscSqr(r[foff + d]));
     }
   }
   PetscCall(VecRestoreArrayRead(res, &r));
@@ -193,7 +193,7 @@ static PetscErrorCode SNESMonitorFields_ASCII(SNES snes, PetscInt its, PetscReal
   PetscCall(PetscViewerPushFormat(viewer, format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e [", its, (double)fgnorm));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     if (f > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ", "));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%14.12e", (double)PetscSqrtReal(norms[f])));
   }
@@ -378,13 +378,13 @@ PetscErrorCode DMPlexSNESComputeResidualFEM(DM dm, Vec locX, Vec locF, PetscCtx 
 {
   DM       plex;
   IS       allcellIS;
-  PetscInt Nds, s;
+  PetscInt Nds;
 
   PetscFunctionBegin;
   PetscCall(DMSNESConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMPlexGetAllCells_Internal(plex, &allcellIS));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS       ds;
     IS            cellIS;
     PetscWeakForm wf;
@@ -479,13 +479,13 @@ PetscErrorCode DMPlexSNESComputeResidualDS(DM dm, Vec X, Vec F, PetscCtx ctx)
 {
   DM       plex;
   IS       allcellIS;
-  PetscInt Nds, s;
+  PetscInt Nds;
 
   PetscFunctionBegin;
   PetscCall(DMSNESConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMPlexGetAllCells_Internal(plex, &allcellIS));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS ds;
     DMLabel label;
     IS      cellIS;
@@ -494,17 +494,17 @@ PetscErrorCode DMPlexSNESComputeResidualDS(DM dm, Vec X, Vec F, PetscCtx ctx)
     {
       PetscWeakFormKind resmap[2] = {PETSC_WF_F0, PETSC_WF_F1};
       PetscWeakForm     wf;
-      PetscInt          Nm = 2, m, Nk = 0, k, kp, off = 0;
+      PetscInt          Nm = 2, Nk = 0, k, kp, off = 0;
       PetscFormKey     *reskeys;
 
       /* Get unique residual keys */
-      for (m = 0; m < Nm; ++m) {
+      for (PetscInt m = 0; m < Nm; ++m) {
         PetscInt Nkm;
         PetscCall(PetscHMapFormGetSize(ds->wf->form[resmap[m]], &Nkm));
         Nk += Nkm;
       }
       PetscCall(PetscMalloc1(Nk, &reskeys));
-      for (m = 0; m < Nm; ++m) PetscCall(PetscHMapFormGetKeys(ds->wf->form[resmap[m]], &off, reskeys));
+      for (PetscInt m = 0; m < Nm; ++m) PetscCall(PetscHMapFormGetKeys(ds->wf->form[resmap[m]], &off, reskeys));
       PetscCheck(off == Nk, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Number of keys %" PetscInt_FMT " should be %" PetscInt_FMT, off, Nk);
       PetscCall(PetscFormKeySort(Nk, reskeys));
       for (k = 0, kp = 1; kp < Nk; ++kp) {
@@ -594,13 +594,13 @@ PetscErrorCode DMSNESComputeJacobianAction(DM dm, Vec X, Vec Y, Vec F, PetscCtx 
 {
   DM       plex;
   IS       allcellIS;
-  PetscInt Nds, s;
+  PetscInt Nds;
 
   PetscFunctionBegin;
   PetscCall(DMSNESConvertPlex(dm, &plex, PETSC_TRUE));
   PetscCall(DMPlexGetAllCells_Internal(plex, &allcellIS));
   PetscCall(DMGetNumDS(dm, &Nds));
-  for (s = 0; s < Nds; ++s) {
+  for (PetscInt s = 0; s < Nds; ++s) {
     PetscDS ds;
     DMLabel label;
     IS      cellIS;
@@ -609,17 +609,17 @@ PetscErrorCode DMSNESComputeJacobianAction(DM dm, Vec X, Vec Y, Vec F, PetscCtx 
     {
       PetscWeakFormKind jacmap[4] = {PETSC_WF_G0, PETSC_WF_G1, PETSC_WF_G2, PETSC_WF_G3};
       PetscWeakForm     wf;
-      PetscInt          Nm = 4, m, Nk = 0, k, kp, off = 0;
+      PetscInt          Nm = 4, Nk = 0, k, kp, off = 0;
       PetscFormKey     *jackeys;
 
       /* Get unique Jacobian keys */
-      for (m = 0; m < Nm; ++m) {
+      for (PetscInt m = 0; m < Nm; ++m) {
         PetscInt Nkm;
         PetscCall(PetscHMapFormGetSize(ds->wf->form[jacmap[m]], &Nkm));
         Nk += Nkm;
       }
       PetscCall(PetscMalloc1(Nk, &jackeys));
-      for (m = 0; m < Nm; ++m) PetscCall(PetscHMapFormGetKeys(ds->wf->form[jacmap[m]], &off, jackeys));
+      for (PetscInt m = 0; m < Nm; ++m) PetscCall(PetscHMapFormGetKeys(ds->wf->form[jacmap[m]], &off, jackeys));
       PetscCheck(off == Nk, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Number of keys %" PetscInt_FMT " should be %" PetscInt_FMT, off, Nk);
       PetscCall(PetscFormKeySort(Nk, jackeys));
       for (k = 0, kp = 1; kp < Nk; ++kp) {
@@ -1071,9 +1071,8 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
   {
     PetscRandom rand;
     Vec         du, uhat, r, rhat, df;
-    PetscReal   h;
+    PetscReal   h, hMax = 1.0, hMin = 1e-6, hMult = 0.1;
     PetscReal  *es, *hs, *errors;
-    PetscReal   hMax = 1.0, hMin = 1e-6, hMult = 0.1;
     PetscInt    Nv, v;
 
     /* Choose a perturbation direction */

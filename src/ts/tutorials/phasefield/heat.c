@@ -47,9 +47,8 @@ int main(int argc, char **argv)
   DM          da;
   PetscReal   dt;
   AppCtx      ctx;
-  PetscBool   mymonitor;
+  PetscBool   mymonitor, flg;
   PetscViewer viewer;
-  PetscBool   flg;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Initialize program
@@ -150,7 +149,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx Ctx)
 {
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   PetscReal    hx, sx;
   PetscScalar *x, *f;
   Vec          localX;
@@ -187,7 +186,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx Ctx)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     f[i] = ctx->kappa * (x[i - 1] + x[i + 1] - 2.0 * x[i]) * sx;
     if (ctx->allencahn == PETSC_TRUE) f[i] += (x[i] - x[i] * x[i] * x[i]);
   }
@@ -204,7 +203,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx Ctx)
 /* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec U)
 {
-  PetscInt           i, xs, xm, Mx, scale = 1, N;
+  PetscInt           xs, xm, Mx, scale = 1, N;
   PetscScalar       *u;
   const PetscScalar *f;
   PetscReal          hx, x, r;
@@ -244,7 +243,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     r = PetscSqrtReal((x - .5) * (x - .5));
     if (r < .125) u[i] = 1.0;
@@ -276,7 +275,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   AppCtx             *ctx = (AppCtx *)Ctx;
   PetscDrawLG         lg;
   PetscScalar        *u;
-  PetscInt            Mx, i, xs, xm, cnt;
+  PetscInt            Mx, xs, xm, cnt;
   PetscReal           x, y, hx, pause, sx, len, max, xx[2], yy[2];
   PetscDraw           draw;
   Vec                 localU;
@@ -322,7 +321,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   PetscCall(PetscDrawLGSetColors(lg, colors + 1));
   PetscCall(PetscDrawViewPortsSet(ports, 2));
   x = hx * xs;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = x;
     yy[0]         = PetscRealPart(.25 * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
     if (ctx->allencahn == PETSC_TRUE) yy[1] = .25 * PetscRealPart((1. - u[i] * u[i]) * (1. - u[i] * u[i]));
@@ -342,7 +341,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   PetscCall(PetscDrawLGReset(lg));
   x   = xs * hx;
   max = 0.;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = x;
     yy[0]         = PetscRealPart(ctx->kappa * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx);
     max           = PetscMax(max, PetscAbs(yy[0]));
@@ -366,7 +365,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   x = hx * xs;
   PetscCall(PetscDrawLGSetLimits(lg, x, x + (xm - 1) * hx, -1.1, 1.1));
   PetscCall(PetscDrawLGSetColors(lg, colors));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = x;
     yy[0] = PetscRealPart(u[i]);
     PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
@@ -382,7 +381,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   cnt = xm / 60;
   cnt = (!cnt) ? 1 : cnt;
 
-  for (i = xs; i < xs + xm; i += cnt) {
+  for (PetscInt i = xs; i < xs + xm; i += cnt) {
     y   = PetscRealPart(u[i]);
     len = .5 * PetscRealPart(ctx->kappa * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx) / max;
     PetscCall(PetscDrawArrow(draw, x, y, x, y + len, PETSC_DRAW_RED));

@@ -30,13 +30,12 @@ static PetscErrorCode PetscConvEstComputeErrorTS_Private(PetscConvEst ce, PetscI
   PetscFunctionBegin;
   PetscCall(TSGetComputeExactError(ts, &exactError));
   if (exactError != NULL) {
-    Vec      e;
-    PetscInt f;
+    Vec e;
 
     PetscCall(VecDuplicate(u, &e));
     PetscCall(TSComputeExactError(ts, u, e));
     PetscCall(VecNorm(e, NORM_2, errors));
-    for (f = 1; f < ce->Nf; ++f) errors[f] = errors[0];
+    for (PetscInt f = 1; f < ce->Nf; ++f) errors[f] = errors[0];
     PetscCall(VecDestroy(&e));
   } else {
     PetscReal t;
@@ -52,7 +51,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Temporal_Private(PetscConvEst ce
   TS         ts = (TS)ce->solver;
   Vec        u, u0;
   PetscReal *dt, *x, *y, slope, intercept;
-  PetscInt   Ns, oNs, Nf = ce->Nf, f, Nr = ce->Nr, r;
+  PetscInt   Ns, oNs, Nf = ce->Nf, Nr = ce->Nr;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(Nr + 1, &dt));
@@ -61,7 +60,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Temporal_Private(PetscConvEst ce
   PetscCall(TSGetSolution(ts, &u0));
   PetscCall(PetscObjectReference((PetscObject)u0));
   Ns = oNs;
-  for (r = 0; r <= Nr; ++r) {
+  for (PetscInt r = 0; r <= Nr; ++r) {
     if (r > 0) {
       dt[r] = dt[r - 1] / ce->r;
       Ns    = PetscCeilReal(Ns * ce->r);
@@ -77,7 +76,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Temporal_Private(PetscConvEst ce
     PetscCall(PetscLogEventBegin(ce->event, ce, 0, 0, 0));
     PetscCall(PetscConvEstComputeError(ce, r, ce->idm, u, &ce->errors[r * Nf]));
     PetscCall(PetscLogEventEnd(ce->event, ce, 0, 0, 0));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       ce->dofs[r * Nf + f] = 1.0 / dt[r];
       PetscCall(PetscLogEventSetDof(ce->event, f, ce->dofs[r * Nf + f]));
       PetscCall(PetscLogEventSetError(ce->event, f, ce->errors[r * Nf + f]));
@@ -88,8 +87,8 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Temporal_Private(PetscConvEst ce
   /* Fit convergence rate */
   if (Nr) {
     PetscCall(PetscMalloc2(Nr + 1, &x, Nr + 1, &y));
-    for (f = 0; f < Nf; ++f) {
-      for (r = 0; r <= Nr; ++r) {
+    for (PetscInt f = 0; f < Nf; ++f) {
+      for (PetscInt r = 0; r <= Nr; ++r) {
         x[r] = PetscLog10Real(dt[r]);
         y[r] = PetscLog10Real(ce->errors[r * Nf + f]);
       }
@@ -120,7 +119,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
   DM         *dm;
   PetscObject disc;
   PetscReal  *x, *y, slope, intercept;
-  PetscInt    Nr = ce->Nr, r, Nf = ce->Nf, f, dim, oldlevel, oldnlev;
+  PetscInt    Nr = ce->Nr, r, Nf = ce->Nf, dim, oldlevel, oldnlev;
   PetscErrorCode (*ifunc)(DM, PetscReal, Vec, Vec, Vec, void *);
   PetscErrorCode (*ijac)(DM, PetscReal, Vec, Vec, PetscReal, Mat, Mat, void *);
   PetscErrorCode (*rhsfunc)(DM, PetscReal, Vec, Vec, void *);
@@ -164,7 +163,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
       PetscCall(DMCopyTransform(ce->idm, dm[r]));
       PetscCall(PetscObjectGetName((PetscObject)dm[r - 1], &dmname));
       PetscCall(PetscObjectSetName((PetscObject)dm[r], dmname));
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscErrorCode (*nspconstr)(DM, PetscInt, PetscInt, MatNullSpace *);
 
         PetscCall(DMGetNullSpaceConstructor(dm[r - 1], f, &nspconstr));
@@ -202,7 +201,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
     PetscCall(PetscLogEventBegin(ce->event, ce, 0, 0, 0));
     PetscCall(PetscConvEstComputeError(ce, r, dm[r], u, &ce->errors[r * Nf]));
     PetscCall(PetscLogEventEnd(ce->event, ce, 0, 0, 0));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscSection s, fs;
       /* Could use DMGetOutputDM() to add in Dirichlet dofs */
       PetscCall(DMGetLocalSection(dm[r], &s));
@@ -234,7 +233,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
   for (r = 1; r <= Nr; ++r) PetscCall(DMDestroy(&dm[r]));
   /* Fit convergence rate */
   PetscCall(PetscMalloc2(Nr + 1, &x, Nr + 1, &y));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     for (r = 0; r <= Nr; ++r) {
       x[r] = PetscLog10Real(ce->dofs[r * Nf + f]);
       y[r] = PetscLog10Real(ce->errors[r * Nf + f]);

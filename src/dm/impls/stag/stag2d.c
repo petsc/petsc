@@ -57,9 +57,8 @@ PetscErrorCode DMStagCreate2d(MPI_Comm comm, DMBoundaryType bndx, DMBoundaryType
 
 PETSC_INTERN PetscErrorCode DMStagRestrictSimple_2d(DM dmf, Vec xf_local, DM dmc, Vec xc_local)
 {
-  PetscInt             Mf, Nf, Mc, Nc, factorx, factory, dof[3];
-  PetscInt             xc, yc, mc, nc, nExtraxc, nExtrayc, i, j, d;
-  PetscInt             idownleftf, ileftf, idownf, ielemf, idownleftc, ileftc, idownc, ielemc;
+  PetscInt             Mf, Nf, Mc, Nc, factorx, factory, xc, yc, mc, nc, nExtraxc, nExtrayc, idownleftf, ileftf, idownf, ielemf, idownleftc, ileftc, idownc, ielemc;
+  PetscInt             dof[3];
   const PetscScalar ***arrf;
   PetscScalar       ***arrc;
 
@@ -83,35 +82,35 @@ PETSC_INTERN PetscErrorCode DMStagRestrictSimple_2d(DM dmf, Vec xf_local, DM dmc
   PetscCall(DMStagGetLocationSlot(dmc, DMSTAG_DOWN, 0, &idownc));
   PetscCall(DMStagGetLocationSlot(dmc, DMSTAG_ELEMENT, 0, &ielemc));
 
-  for (d = 0; d < dof[0]; ++d)
-    for (j = yc; j < yc + nc + nExtrayc; ++j)
-      for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[0]; ++d)
+    for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+      for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
         const PetscInt ii = factorx * i, jj = factory * j;
 
         arrc[j][i][idownleftc + d] = arrf[jj][ii][idownleftf + d];
       }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yc; j < yc + nc; ++j)
-      for (i = xc; i < xc + mc + nExtraxc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yc; j < yc + nc; ++j)
+      for (PetscInt i = xc; i < xc + mc + nExtraxc; ++i) {
         const PetscInt ii = factorx * i, jj = factory * j + factory / 2;
 
         if (factory % 2 == 0) arrc[j][i][ileftc + d] = 0.5 * (arrf[jj - 1][ii][ileftf + d] + arrf[jj][ii][ileftf + d]);
         else arrc[j][i][ileftc + d] = arrf[jj][ii][ileftf + d];
       }
 
-  for (d = 0; d < dof[1]; ++d)
-    for (j = yc; j < yc + nc + nExtrayc; ++j)
-      for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[1]; ++d)
+    for (PetscInt j = yc; j < yc + nc + nExtrayc; ++j)
+      for (PetscInt i = xc; i < xc + mc; ++i) {
         const PetscInt ii = factorx * i + factorx / 2, jj = factory * j;
 
         if (factorx % 2 == 0) arrc[j][i][idownc + d] = 0.5 * (arrf[jj][ii - 1][idownf + d] + arrf[jj][ii][idownf + d]);
         else arrc[j][i][idownc + d] = arrf[jj][ii][idownf + d];
       }
 
-  for (d = 0; d < dof[2]; ++d)
-    for (j = yc; j < yc + nc; ++j)
-      for (i = xc; i < xc + mc; ++i) {
+  for (PetscInt d = 0; d < dof[2]; ++d)
+    for (PetscInt j = yc; j < yc + nc; ++j)
+      for (PetscInt i = xc; i < xc + mc; ++i) {
         const PetscInt ii = factorx * i + factorx / 2, jj = factory * j + factory / 2;
 
         if (factorx % 2 == 0 && factory % 2 == 0) arrc[j][i][ielemc + d] = 0.25 * (arrf[jj - 1][ii - 1][ielemf + d] + arrf[jj][ii - 1][ielemf + d] + arrf[jj - 1][ii][ielemf + d] + arrf[jj][ii][ielemf + d]);
@@ -132,13 +131,13 @@ PETSC_INTERN PetscErrorCode DMStagSetUniformCoordinatesExplicit_2d(DM dm, PetscR
   Vec            coordLocal;
   PetscReal      h[2], min[2];
   PetscScalar ***arr;
-  PetscInt       ind[2], start_ghost[2], n_ghost[2], s, c;
+  PetscInt       ind[2], start_ghost[2], n_ghost[2];
   PetscInt       idownleft, idown, ileft, ielement;
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinateDM(dm, &dmCoord));
   stagCoord = (DM_Stag *)dmCoord->data;
-  for (s = 0; s < 3; ++s) {
+  for (PetscInt s = 0; s < 3; ++s) {
     PetscCheck(stagCoord->dof[s] == 0 || stagCoord->dof[s] == 2, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Coordinate DM in 2 dimensions must have 0 or 2 dof on each stratum, but stratum %" PetscInt_FMT " has %" PetscInt_FMT " dof", s,
                stagCoord->dof[s]);
   }
@@ -162,19 +161,19 @@ PETSC_INTERN PetscErrorCode DMStagSetUniformCoordinatesExplicit_2d(DM dm, PetscR
     for (ind[0] = start_ghost[0]; ind[0] < start_ghost[0] + n_ghost[0]; ++ind[0]) {
       if (stagCoord->dof[0]) {
         const PetscReal offs[2] = {0.0, 0.0};
-        for (c = 0; c < 2; ++c) arr[ind[1]][ind[0]][idownleft + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
+        for (PetscInt c = 0; c < 2; ++c) arr[ind[1]][ind[0]][idownleft + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
       }
       if (stagCoord->dof[1]) {
         const PetscReal offs[2] = {0.5, 0.0};
-        for (c = 0; c < 2; ++c) arr[ind[1]][ind[0]][idown + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
+        for (PetscInt c = 0; c < 2; ++c) arr[ind[1]][ind[0]][idown + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
       }
       if (stagCoord->dof[1]) {
         const PetscReal offs[2] = {0.0, 0.5};
-        for (c = 0; c < 2; ++c) arr[ind[1]][ind[0]][ileft + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
+        for (PetscInt c = 0; c < 2; ++c) arr[ind[1]][ind[0]][ileft + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
       }
       if (stagCoord->dof[2]) {
         const PetscReal offs[2] = {0.5, 0.5};
-        for (c = 0; c < 2; ++c) arr[ind[1]][ind[0]][ielement + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
+        for (PetscInt c = 0; c < 2; ++c) arr[ind[1]][ind[0]][ielement + c] = min[c] + ((PetscReal)ind[c] + offs[c]) * h[c];
       }
     }
   }
@@ -194,7 +193,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
   PetscMPIInt    size, rank;
-  PetscInt       i, j, d, entriesPerElementRowGhost, entriesPerCorner, entriesPerFace, entriesPerElementRow;
+  PetscInt       entriesPerElementRowGhost, entriesPerCorner, entriesPerFace, entriesPerElementRow;
   MPI_Comm       comm;
   PetscInt      *globalOffsets;
   PetscBool      star, dummyStart[2], dummyEnd[2];
@@ -212,7 +211,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
      Order is x-fast, as usual */
   stag->rank[0] = rank % stag->nRanks[0];
   stag->rank[1] = rank / stag->nRanks[0];
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     stag->firstRank[i] = PetscNot(stag->rank[i]);
     stag->lastRank[i]  = (PetscBool)(stag->rank[i] == stag->nRanks[i] - 1);
   }
@@ -223,29 +222,29 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
    Note that this uses O(P) storage. If this ever becomes an issue, this could
    be refactored to not keep this data around.  */
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     if (stag->l[i] == NULL) {
       const PetscInt Ni = stag->N[i], nRanksi = stag->nRanks[i];
       PetscCall(PetscMalloc1(stag->nRanks[i], &stag->l[i]));
-      for (j = 0; j < stag->nRanks[i]; ++j) stag->l[i][j] = Ni / nRanksi + ((Ni % nRanksi) > j);
+      for (PetscInt j = 0; j < stag->nRanks[i]; ++j) stag->l[i][j] = Ni / nRanksi + ((Ni % nRanksi) > j);
     }
   }
 
   /* Retrieve local size in stag->n */
-  for (i = 0; i < dim; ++i) stag->n[i] = stag->l[i][stag->rank[i]];
+  for (PetscInt i = 0; i < dim; ++i) stag->n[i] = stag->l[i][stag->rank[i]];
   if (PetscDefined(USE_DEBUG)) {
-    for (i = 0; i < dim; ++i) {
-      PetscInt Ncheck, j;
+    for (PetscInt i = 0; i < dim; ++i) {
+      PetscInt Ncheck;
       Ncheck = 0;
-      for (j = 0; j < stag->nRanks[i]; ++j) Ncheck += stag->l[i][j];
+      for (PetscInt j = 0; j < stag->nRanks[i]; ++j) Ncheck += stag->l[i][j];
       PetscCheck(Ncheck == stag->N[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local sizes in dimension %" PetscInt_FMT " don't add up. %" PetscInt_FMT " != %" PetscInt_FMT, i, Ncheck, stag->N[i]);
     }
   }
 
   /* Compute starting elements */
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     stag->start[i] = 0;
-    for (j = 0; j < stag->rank[i]; ++j) stag->start[i] += stag->l[i][j];
+    for (PetscInt j = 0; j < stag->rank[i]; ++j) stag->start[i] += stag->l[i][j];
   }
 
   /* Determine ranks of neighbors, using DMDA's convention
@@ -264,8 +263,8 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
          ghostOffsetEnd[d] ghost elements
        Note that this computation should be updated if any boundary types besides
        NONE, GHOSTED, and PERIODIC are supported.  */
-  for (d = 0; d < 2; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
-  for (d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (PetscInt d = 0; d < 2; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (PetscInt d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
 
   /* Define useful sizes */
   stag->entriesPerElement = stag->dof[0] + 2 * stag->dof[1] + stag->dof[2];
@@ -279,13 +278,13 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
      communication.  */
   PetscCall(DMStagSetUpBuildGlobalOffsets_2d(dm, &globalOffsets));
 
-  for (d = 0; d < dim; ++d)
+  for (PetscInt d = 0; d < dim; ++d)
     PetscCheck(stag->boundaryType[d] == DM_BOUNDARY_NONE || stag->boundaryType[d] == DM_BOUNDARY_PERIODIC || stag->boundaryType[d] == DM_BOUNDARY_GHOSTED, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported boundary type");
 
   /* Define ghosted/local sizes */
   PetscCheck(stag->stencilType == DMSTAG_STENCIL_NONE || !(stag->n[0] < stag->stencilWidth || stag->n[1] < stag->stencilWidth), PETSC_COMM_SELF, PETSC_ERR_SUP, "DMStag 2d setup does not support local sizes (%" PetscInt_FMT " x %" PetscInt_FMT ") smaller than the elementwise stencil width (%" PetscInt_FMT ")",
              stag->n[0], stag->n[1], stag->stencilWidth);
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     switch (stag->boundaryType[d]) {
     case DM_BOUNDARY_NONE:
       /* Note: for a elements-only DMStag, the extra elements on the faces aren't necessary but we include them anyway */
@@ -384,7 +383,6 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     PetscInt *idxLocal, *idxGlobal, *idxGlobalAll;
     PetscInt  count, countAll, entriesToTransferTotal, i, j, d, ghostOffsetStart[2], ghostOffsetEnd[2];
     IS        isLocal, isGlobal;
-    PetscInt  jghost, ighost;
     PetscInt  nNeighbors[9][2];
     PetscBool nextToDummyEnd[2];
 
@@ -434,13 +432,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
     /* Neighbor 0 (down left) */
     if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
-      const PetscInt        neighbor                     = 0;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 0, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = stag->entriesPerElement * nNeighbor[0];
-      for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
+      for (PetscInt jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
         const PetscInt j = nNeighbor[1] - ghostOffsetStart[1] + jghost;
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           const PetscInt i = nNeighbor[0] - ghostOffsetStart[0] + ighost;
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
@@ -453,13 +450,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     /* Neighbor 1 (down) */
     if (dummyStart[1] == PETSC_FALSE) {
       /* We may be a ghosted boundary in x, in which case the neighbor is also */
-      const PetscInt        neighbor                     = 1;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 1, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = entriesPerElementRow; /* same as here */
-      for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
+      for (PetscInt jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
         const PetscInt j = nNeighbor[1] - ghostOffsetStart[1] + jghost;
-        for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
+        for (PetscInt ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
           const PetscInt i = ighost - ghostOffsetStart[0];
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
@@ -467,8 +463,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           }
         }
         if (dummyEnd[0] == PETSC_TRUE) {
-          const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0];
-          const PetscInt i      = stag->n[0];
+          const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0], i = stag->n[0];
           for (d = 0; d < stag->dof[0]; ++d, ++count) { /* Vertex */
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
             idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
@@ -483,11 +478,10 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
     /* Neighbor 2 (down right) */
     if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
-      const PetscInt        neighbor                     = 2;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 2, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
-      for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
+      for (PetscInt jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
         const PetscInt j = nNeighbor[1] - ghostOffsetStart[1] + jghost;
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0] + i;
@@ -503,13 +497,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     if (dummyStart[0] == PETSC_FALSE) {
       /* Our neighbor is never a ghosted boundary in x, but we may be
          Here, we may be a ghosted boundary in y and thus so will our neighbor be */
-      const PetscInt        neighbor                     = 3;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 3, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = nNeighbor[0] * stag->entriesPerElement;
-      for (jghost = ghostOffsetStart[1]; jghost < stag->nGhost[1] - ghostOffsetEnd[1]; ++jghost) {
+      for (PetscInt jghost = ghostOffsetStart[1]; jghost < stag->nGhost[1] - ghostOffsetEnd[1]; ++jghost) {
         const PetscInt j = jghost - ghostOffsetStart[1];
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           const PetscInt i = nNeighbor[0] - ghostOffsetStart[0] + ighost;
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
@@ -518,9 +511,8 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
         }
       }
       if (dummyEnd[1] == PETSC_TRUE) {
-        const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1];
-        const PetscInt j      = stag->n[1];
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1], j = stag->n[1];
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           const PetscInt i = nNeighbor[0] - ghostOffsetStart[0] + ighost;
           for (d = 0; d < entriesPerFace; ++d, ++count) {                                                /* only vertices and horizontal face (which are the first dof) */
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * entriesPerFace + d; /* i moves by face here */
@@ -533,8 +525,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     /* Interior/Resident-here-in-global elements ("Neighbor 4" - same rank)
        *including* entries from boundary dummy elements */
     {
-      const PetscInt neighbor     = 4;
-      const PetscInt globalOffset = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       for (j = 0; j < stag->n[1]; ++j) {
         const PetscInt jghost = j + ghostOffsetStart[1];
         for (i = 0; i < stag->n[0]; ++i) {
@@ -581,11 +572,10 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     /* Neighbor 5 (right) */
     if (dummyEnd[0] == PETSC_FALSE) {
       /* We can never be right boundary, but we may be a top boundary, along with the right neighbor */
-      const PetscInt        neighbor                     = 5;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 5, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
-      for (jghost = ghostOffsetStart[1]; jghost < stag->nGhost[1] - ghostOffsetEnd[1]; ++jghost) {
+      for (PetscInt jghost = ghostOffsetStart[1]; jghost < stag->nGhost[1] - ghostOffsetEnd[1]; ++jghost) {
         const PetscInt j = jghost - ghostOffsetStart[1];
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0] + i;
@@ -596,8 +586,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
         }
       }
       if (dummyEnd[1] == PETSC_TRUE) {
-        const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1];
-        const PetscInt j      = nNeighbor[1];
+        const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1], j = nNeighbor[1];
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0] + i;
           for (d = 0; d < entriesPerFace; ++d, ++count) {                                                /* only vertices and horizontal face (which are the first dof) */
@@ -612,13 +601,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
       /* We can never be a top boundary, but our neighbor may be
        We may be a right boundary, but our neighbor cannot be */
-      const PetscInt        neighbor                     = 6;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 6, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = nNeighbor[0] * stag->entriesPerElement;
       for (j = 0; j < ghostOffsetEnd[1]; ++j) {
         const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1] + j;
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           const PetscInt i = nNeighbor[0] - ghostOffsetStart[0] + ighost;
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
@@ -632,13 +620,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     if (dummyEnd[1] == PETSC_FALSE) {
       /* We cannot be the last rank in y, though our neighbor may be
        We may be the last rank in x, in which case our neighbor is also */
-      const PetscInt        neighbor                     = 7;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 7, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = entriesPerElementRow; /* same as here */
       for (j = 0; j < ghostOffsetEnd[1]; ++j) {
         const PetscInt jghost = stag->nGhost[1] - ghostOffsetEnd[1] + j;
-        for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
+        for (PetscInt ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
           const PetscInt i = ighost - ghostOffsetStart[0];
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
@@ -646,8 +633,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           }
         }
         if (dummyEnd[0] == PETSC_TRUE) {
-          const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0];
-          const PetscInt i      = nNeighbor[0];
+          const PetscInt ighost = stag->nGhost[0] - ghostOffsetEnd[0], i = nNeighbor[0];
           for (d = 0; d < stag->dof[0]; ++d, ++count) { /* Vertex */
             idxGlobal[count] = globalOffset + j * entriesPerElementRowNeighbor + i * stag->entriesPerElement + d;
             idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
@@ -664,8 +650,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
       /* We can never be a ghosted boundary
          Our neighbor may be a top boundary, a right boundary, or both */
-      const PetscInt        neighbor                     = 8;
-      const PetscInt        globalOffset                 = globalOffsets[stag->neighbors[neighbor]];
+      const PetscInt        neighbor = 8, globalOffset = globalOffsets[stag->neighbors[neighbor]];
       const PetscInt *const nNeighbor                    = nNeighbors[neighbor];
       const PetscInt        entriesPerElementRowNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
       for (j = 0; j < ghostOffsetEnd[1]; ++j) {
@@ -708,12 +693,11 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
     /* Loop over rows 1/3 : down */
     if (dummyStart[1] == PETSC_FALSE) {
-      for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
+      for (PetscInt jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
         /* Loop over columns 1/3 : down left */
         if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
-          const PetscInt        neighbor     = 0;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
+          const PetscInt        neighbor = 0, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor = nNeighbors[neighbor];
           const PetscInt j = nNeighbor[1] - ghostOffsetStart[1] + jghost; /* Note: this is actually the same value for the whole row of ranks below, so recomputing it for the next two ranks is redundant, and one could even get rid of jghost entirely if desired */
           const PetscInt eprNeighbor = nNeighbor[0] * stag->entriesPerElement;
           for (i = nNeighbor[0] - ghostOffsetStart[0]; i < nNeighbor[0]; ++i) {
@@ -721,18 +705,17 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           }
         } else {
           /* Down Left dummies */
-          for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+          for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
           }
         }
 
         /* Loop over columns 2/3 : down middle */
         {
-          const PetscInt        neighbor     = 1;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        j            = nNeighbor[1] - ghostOffsetStart[1] + jghost;
-          const PetscInt        eprNeighbor  = entriesPerElementRow; /* same as here */
+          const PetscInt        neighbor = 1, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        j           = nNeighbor[1] - ghostOffsetStart[1] + jghost;
+          const PetscInt        eprNeighbor = entriesPerElementRow; /* same as here */
           for (i = 0; i < nNeighbor[0]; ++i) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
           }
@@ -740,21 +723,18 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
         /* Loop over columns 3/3 : down right */
         if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
-          const PetscInt        neighbor     = 2;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        j            = nNeighbor[1] - ghostOffsetStart[1] + jghost;
-          const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
+          const PetscInt        neighbor = 2, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor = nNeighbors[neighbor];
+          const PetscInt        j = nNeighbor[1] - ghostOffsetStart[1] + jghost, eprNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
           }
         } else if (dummyEnd[0] == PETSC_TRUE) {
           /* Down right partial dummy elements, living on the *down* rank */
-          const PetscInt        neighbor     = 1;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        j            = nNeighbor[1] - ghostOffsetStart[1] + jghost;
-          const PetscInt        eprNeighbor  = entriesPerElementRow; /* same as here */
+          const PetscInt        neighbor = 1, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        j           = nNeighbor[1] - ghostOffsetStart[1] + jghost;
+          const PetscInt        eprNeighbor = entriesPerElementRow; /* same as here */
           PetscInt              dGlobal;
           i = nNeighbor[0];
           for (d = 0, dGlobal = 0; d < stag->dof[0]; ++d, ++dGlobal, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + dGlobal;
@@ -767,15 +747,15 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           }
         } else {
           /* Down Right dummies */
-          for (ighost = 0; ighost < ghostOffsetEnd[0]; ++ighost) {
+          for (PetscInt ighost = 0; ighost < ghostOffsetEnd[0]; ++ighost) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
           }
         }
       }
     } else {
       /* Down dummies row */
-      for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
-        for (ighost = 0; ighost < stag->nGhost[0]; ++ighost) {
+      for (PetscInt jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
+        for (PetscInt ighost = 0; ighost < stag->nGhost[0]; ++ighost) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
         }
       }
@@ -785,25 +765,23 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
     for (j = 0; j < stag->n[1]; ++j) {
       /* Loop over columns 1/3 : left */
       if (dummyStart[0] == PETSC_FALSE) {
-        const PetscInt        neighbor     = 3;
-        const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-        const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement;
+        const PetscInt        neighbor = 3, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+        const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement;
         for (i = nNeighbor[0] - ghostOffsetStart[0]; i < nNeighbor[0]; ++i) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
         }
       } else {
         /* (Middle) Left dummies */
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
         }
       }
 
       /* Loop over columns 2/3 : here (the "neighbor" is ourselves, here) */
       {
-        const PetscInt neighbor     = 4;
-        const PetscInt globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt eprNeighbor  = entriesPerElementRow; /* same as here (obviously) */
+        const PetscInt neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt eprNeighbor = entriesPerElementRow; /* same as here (obviously) */
         for (i = 0; i < stag->n[0]; ++i) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
         }
@@ -811,19 +789,17 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
       /* Loop over columns 3/3 : right */
       if (dummyEnd[0] == PETSC_FALSE) {
-        const PetscInt        neighbor     = 5;
-        const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-        const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
+        const PetscInt        neighbor = 5, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+        const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
         }
       } else {
         /* -1's for right layer of partial dummies, living on *this* rank */
-        const PetscInt        neighbor     = 4;
-        const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-        const PetscInt        eprNeighbor  = entriesPerElementRow; /* same as here (obviously) */
+        const PetscInt        neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+        const PetscInt        eprNeighbor = entriesPerElementRow; /* same as here (obviously) */
         PetscInt              dGlobal;
         i = nNeighbor[0];
         for (d = 0, dGlobal = 0; d < stag->dof[0]; ++d, ++dGlobal, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + dGlobal;
@@ -842,26 +818,24 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
       for (j = 0; j < ghostOffsetEnd[1]; ++j) {
         /* Loop over columns 1/3 : up left */
         if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
-          const PetscInt        neighbor     = 6;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement;
+          const PetscInt        neighbor = 6, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement;
           for (i = nNeighbor[0] - ghostOffsetStart[0]; i < nNeighbor[0]; ++i) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
           }
         } else {
           /* Up Left dummies */
-          for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+          for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
           }
         }
 
         /* Loop over columns 2/3 : up */
         {
-          const PetscInt        neighbor     = 7;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        eprNeighbor  = entriesPerElementRow; /* Same as here */
+          const PetscInt        neighbor = 7, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        eprNeighbor = entriesPerElementRow; /* Same as here */
           for (i = 0; i < nNeighbor[0]; ++i) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
           }
@@ -869,19 +843,17 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
         /* Loop over columns 3/3 : up right */
         if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
-          const PetscInt        neighbor     = 8;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
+          const PetscInt        neighbor = 8, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + d;
           }
         } else if (dummyEnd[0] == PETSC_TRUE) {
           /* -1's for right layer of partial dummies, living on rank above */
-          const PetscInt        neighbor     = 7;
-          const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-          const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-          const PetscInt        eprNeighbor  = entriesPerElementRow; /* Same as here */
+          const PetscInt        neighbor = 7, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+          const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+          const PetscInt        eprNeighbor = entriesPerElementRow; /* Same as here */
           PetscInt              dGlobal;
           i = nNeighbor[0];
           for (d = 0, dGlobal = 0; d < stag->dof[0]; ++d, ++dGlobal, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * stag->entriesPerElement + dGlobal;
@@ -894,7 +866,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           }
         } else {
           /* Up Right dummies */
-          for (ighost = 0; ighost < ghostOffsetEnd[0]; ++ighost) {
+          for (PetscInt ighost = 0; ighost < ghostOffsetEnd[0]; ++ighost) {
             for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
           }
         }
@@ -905,25 +877,23 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
       /* up left partial dummies layer : Loop over columns 1/3 : living on *left* neighbor */
       if (dummyStart[0] == PETSC_FALSE) {
-        const PetscInt        neighbor     = 3;
-        const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-        const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement;
+        const PetscInt        neighbor = 3, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+        const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement;
         for (i = nNeighbor[0] - ghostOffsetStart[0]; i < nNeighbor[0]; ++i) {
           for (d = 0; d < stag->dof[0] + stag->dof[1]; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * entriesPerFace + d; /* Note entriesPerFace here */
           for (; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;                                                               /* dummy left face and element points */
         }
       } else {
-        for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
         }
       }
 
       /* up partial dummies layer : Loop over columns 2/3 : living on *this* rank */
       {
-        const PetscInt neighbor     = 4;
-        const PetscInt globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt eprNeighbor  = entriesPerElementRow; /* same as here (obviously) */
+        const PetscInt neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt eprNeighbor = entriesPerElementRow; /* same as here (obviously) */
         for (i = 0; i < stag->n[0]; ++i) {
           for (d = 0; d < stag->dof[0] + stag->dof[1]; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * entriesPerFace + d; /* Note entriesPerFace here */
           for (; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;                                                               /* dummy left face and element points */
@@ -932,20 +902,18 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
 
       if (dummyEnd[0] == PETSC_FALSE) {
         /* up right partial dummies layer : Loop over columns 3/3 :  living on *right* neighbor */
-        const PetscInt        neighbor     = 5;
-        const PetscInt        globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt *const nNeighbor    = nNeighbors[neighbor];
-        const PetscInt        eprNeighbor  = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
+        const PetscInt        neighbor = 5, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt *const nNeighbor   = nNeighbors[neighbor];
+        const PetscInt        eprNeighbor = nNeighbor[0] * stag->entriesPerElement + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           for (d = 0; d < stag->dof[0] + stag->dof[1]; ++d, ++countAll) idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * entriesPerFace + d; /* Note entriesPerFace here */
           for (; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;                                                               /* dummy left face and element points */
         }
       } else {
         /* Top partial dummies layer : Loop over columns 3/3 : right, living *here* */
-        const PetscInt neighbor     = 4;
-        const PetscInt globalOffset = globalOffsets[stag->neighbors[neighbor]];
-        const PetscInt eprNeighbor  = entriesPerElementRow; /* same as here (obviously) */
-        i                           = stag->n[0];
+        const PetscInt neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
+        const PetscInt eprNeighbor = entriesPerElementRow; /* same as here (obviously) */
+        i                          = stag->n[0];
         for (d = 0; d < stag->dof[0]; ++d, ++countAll) {                                    /* Note just the vertex here */
           idxGlobalAll[countAll] = globalOffset + j * eprNeighbor + i * entriesPerFace + d; /* Note entriesPerFace here */
         }
@@ -958,7 +926,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
       ++j;
       /* Additional top dummy layers */
       for (; j < stag->n[1] + ghostOffsetEnd[1]; ++j) {
-        for (ighost = 0; ighost < stag->nGhost[0]; ++ighost) {
+        for (PetscInt ighost = 0; ighost < stag->nGhost[0]; ++ighost) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
         }
       }
@@ -987,8 +955,7 @@ static PetscErrorCode DMStagSetUpBuildRankGrid_2d(DM dm)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
   PetscMPIInt    rank, size, m, n;
-  const PetscInt M = stag->N[0];
-  const PetscInt N = stag->N[1];
+  const PetscInt M = stag->N[0], N = stag->N[1];
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
@@ -1033,18 +1000,17 @@ static PetscErrorCode DMStagSetUpBuildRankGrid_2d(DM dm)
 static PetscErrorCode DMStagSetUpBuildNeighbors_2d(DM dm)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  PetscInt       d, i;
   PetscBool      per[2], first[2], last[2];
   PetscMPIInt    neighborRank[9][2], r[2], n[2];
   const PetscInt dim = 2;
 
   PetscFunctionBegin;
-  for (d = 0; d < dim; ++d)
+  for (PetscInt d = 0; d < dim; ++d)
     PetscCheck(stag->boundaryType[d] == DM_BOUNDARY_NONE || stag->boundaryType[d] == DM_BOUNDARY_PERIODIC || stag->boundaryType[d] == DM_BOUNDARY_GHOSTED, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Neighbor determination not implemented for %s",
                DMBoundaryTypes[stag->boundaryType[d]]);
 
   /* Assemble some convenience variables */
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     per[d]   = (PetscBool)(stag->boundaryType[d] == DM_BOUNDARY_PERIODIC);
     first[d] = stag->firstRank[d];
     last[d]  = stag->lastRank[d];
@@ -1082,7 +1048,7 @@ static PetscErrorCode DMStagSetUpBuildNeighbors_2d(DM dm)
 
   /* Then, compute the rank of each in the linear ordering */
   PetscCall(PetscMalloc1(9, &stag->neighbors));
-  for (i = 0; i < 9; ++i) {
+  for (PetscInt i = 0; i < 9; ++i) {
     if (neighborRank[i][0] >= 0 && neighborRank[i][1] >= 0) stag->neighbors[i] = neighborRank[i][0] + n[0] * neighborRank[i][1];
     else stag->neighbors[i] = -1;
   }
@@ -1093,13 +1059,13 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_2d(DM dm, PetscInt **pGlobal
 {
   const DM_Stag *const stag = (DM_Stag *)dm->data;
   PetscInt            *globalOffsets;
-  PetscInt             i, j, d, entriesPerFace, count;
+  PetscInt             i, j, entriesPerFace, count;
   PetscMPIInt          size;
   PetscBool            extra[2];
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
-  for (d = 0; d < 2; ++d) extra[d] = (PetscBool)(stag->boundaryType[d] != DM_BOUNDARY_PERIODIC); /* Extra points in global rep */
+  for (PetscInt d = 0; d < 2; ++d) extra[d] = (PetscBool)(stag->boundaryType[d] != DM_BOUNDARY_PERIODIC); /* Extra points in global rep */
   entriesPerFace = stag->dof[0] + stag->dof[1];
   PetscCall(PetscMalloc1(size, pGlobalOffsets));
   globalOffsets    = *pGlobalOffsets;
@@ -1135,8 +1101,7 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_2d(DM dm, PetscInt **pGlobal
 static PetscErrorCode DMStagComputeLocationOffsets_2d(DM dm)
 {
   DM_Stag *const stag = (DM_Stag *)dm->data;
-  const PetscInt epe  = stag->entriesPerElement;
-  const PetscInt epr  = stag->nGhost[0] * epe;
+  const PetscInt epe = stag->entriesPerElement, epr = stag->nGhost[0] * epe;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(DMSTAG_NUMBER_LOCATIONS, &stag->locationOffsets));
@@ -1157,7 +1122,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_2d(DM dm)
   DM_Stag *const  stag = (DM_Stag *)dm->data;
   PetscInt       *idxLocal, *idxGlobal, *globalOffsetsRecomputed;
   const PetscInt *globalOffsets;
-  PetscInt        i, j, d, count, entriesPerCorner, entriesPerFace, entriesPerElementRowGhost, entriesPerElementRow, ghostOffsetStart[2];
+  PetscInt        i, j, count, entriesPerCorner, entriesPerFace, entriesPerElementRowGhost, entriesPerElementRow, ghostOffsetStart[2];
   IS              isLocal, isGlobal;
   PetscBool       dummyEnd[2];
 
@@ -1166,21 +1131,20 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_2d(DM dm)
   globalOffsets = globalOffsetsRecomputed;
   PetscCall(PetscMalloc1(stag->entries, &idxLocal));
   PetscCall(PetscMalloc1(stag->entries, &idxGlobal));
-  for (d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (PetscInt d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
   entriesPerCorner          = stag->dof[0];
   entriesPerFace            = stag->dof[0] + stag->dof[1];
   entriesPerElementRow      = stag->n[0] * stag->entriesPerElement + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
   entriesPerElementRowGhost = stag->nGhost[0] * stag->entriesPerElement;
   count                     = 0;
-  for (d = 0; d < 2; ++d) ghostOffsetStart[d] = stag->start[d] - stag->startGhost[d];
+  for (PetscInt d = 0; d < 2; ++d) ghostOffsetStart[d] = stag->start[d] - stag->startGhost[d];
   {
-    const PetscInt neighbor     = 4;
-    const PetscInt globalOffset = globalOffsets[stag->neighbors[neighbor]];
+    const PetscInt neighbor = 4, globalOffset = globalOffsets[stag->neighbors[neighbor]];
     for (j = 0; j < stag->n[1]; ++j) {
       const PetscInt jghost = j + ghostOffsetStart[1];
       for (i = 0; i < stag->n[0]; ++i) {
         const PetscInt ighost = i + ghostOffsetStart[0];
-        for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
+        for (PetscInt d = 0; d < stag->entriesPerElement; ++d, ++count) {
           idxGlobal[count] = globalOffset + j * entriesPerElementRow + i * stag->entriesPerElement + d;
           idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
         }
@@ -1188,11 +1152,11 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_2d(DM dm)
       if (dummyEnd[0] == PETSC_TRUE) {
         const PetscInt ighost = i + ghostOffsetStart[0];
         i                     = stag->n[0];
-        for (d = 0; d < stag->dof[0]; ++d, ++count) { /* vertex first */
+        for (PetscInt d = 0; d < stag->dof[0]; ++d, ++count) { /* vertex first */
           idxGlobal[count] = globalOffset + j * entriesPerElementRow + i * stag->entriesPerElement + d;
           idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
         }
-        for (d = 0; d < stag->dof[1]; ++d, ++count) { /* then left edge (skipping bottom face) */
+        for (PetscInt d = 0; d < stag->dof[1]; ++d, ++count) { /* then left edge (skipping bottom face) */
           idxGlobal[count] = globalOffset + j * entriesPerElementRow + i * stag->entriesPerElement + stag->dof[0] + d;
           idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + stag->dof[0] + stag->dof[1] + d;
         }
@@ -1203,7 +1167,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_2d(DM dm)
       j                     = stag->n[1];
       for (i = 0; i < stag->n[0]; ++i) {
         const PetscInt ighost = i + ghostOffsetStart[0];
-        for (d = 0; d < entriesPerFace; ++d, ++count) {                                        /* vertex and bottom face (which are the first entries) */
+        for (PetscInt d = 0; d < entriesPerFace; ++d, ++count) {                               /* vertex and bottom face (which are the first entries) */
           idxGlobal[count] = globalOffset + j * entriesPerElementRow + i * entriesPerFace + d; /* note i increment by entriesPerFace */
           idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
         }
@@ -1211,7 +1175,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_2d(DM dm)
       if (dummyEnd[0] == PETSC_TRUE) {
         const PetscInt ighost = i + ghostOffsetStart[0];
         i                     = stag->n[0];
-        for (d = 0; d < entriesPerCorner; ++d, ++count) {                                      /* vertex only */
+        for (PetscInt d = 0; d < entriesPerCorner; ++d, ++count) {                             /* vertex only */
           idxGlobal[count] = globalOffset + j * entriesPerElementRow + i * entriesPerFace + d; /* note i increment by entriesPerFace */
           idxLocal[count]  = jghost * entriesPerElementRowGhost + ighost * stag->entriesPerElement + d;
         }
@@ -1239,14 +1203,14 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal2d_Internal(DM dm)
   DM_Stag *const stag = (DM_Stag *)dm->data;
   PetscInt      *idxRemap;
   PetscBool      dummyEnd[2];
-  PetscInt       i, j, d, count, leftGhostElements, downGhostElements, entriesPerRowGhost, iOffset, jOffset;
+  PetscInt       count, leftGhostElements, downGhostElements, entriesPerRowGhost, iOffset, jOffset;
   PetscInt       dOffset[4] = {0};
 
   PetscFunctionBegin;
   PetscCall(VecScatterCopy(stag->gtol, &stag->ltol));
   PetscCall(PetscMalloc1(stag->entries, &idxRemap));
 
-  for (d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (PetscInt d = 0; d < 2; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
   leftGhostElements  = stag->start[0] - stag->startGhost[0];
   downGhostElements  = stag->start[1] - stag->startGhost[1];
   entriesPerRowGhost = stag->nGhost[0] * stag->entriesPerElement;
@@ -1255,32 +1219,32 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal2d_Internal(DM dm)
   dOffset[3]         = dOffset[2] + stag->dof[1];
 
   count = 0;
-  for (j = 0; j < stag->n[1]; ++j) {
+  for (PetscInt j = 0; j < stag->n[1]; ++j) {
     jOffset = entriesPerRowGhost * (downGhostElements + j);
-    for (i = 0; i < stag->n[0]; ++i) {
+    for (PetscInt i = 0; i < stag->n[0]; ++i) {
       iOffset = stag->entriesPerElement * (leftGhostElements + i);
       // all
-      for (d = 0; d < stag->entriesPerElement; ++d) idxRemap[count++] = jOffset + iOffset + d;
+      for (PetscInt d = 0; d < stag->entriesPerElement; ++d) idxRemap[count++] = jOffset + iOffset + d;
     }
     if (dummyEnd[0] == PETSC_TRUE) {
       iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
       // down left, left
-      for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
-      for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[2] + d;
+      for (PetscInt d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
+      for (PetscInt d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[2] + d;
     }
   }
   if (dummyEnd[1] == PETSC_TRUE) {
     jOffset = entriesPerRowGhost * (downGhostElements + stag->n[1]);
-    for (i = 0; i < stag->n[0]; ++i) {
+    for (PetscInt i = 0; i < stag->n[0]; ++i) {
       iOffset = stag->entriesPerElement * (leftGhostElements + i);
       // down left, down
-      for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
-      for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[1] + d;
+      for (PetscInt d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
+      for (PetscInt d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[1] + d;
     }
     if (dummyEnd[0] == PETSC_TRUE) {
       iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
       // down left
-      for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
+      for (PetscInt d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = jOffset + iOffset + dOffset[0] + d;
     }
   }
 

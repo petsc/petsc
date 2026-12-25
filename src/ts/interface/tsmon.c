@@ -28,7 +28,7 @@
 PetscErrorCode TSMonitor(TS ts, PetscInt step, PetscReal ptime, Vec u)
 {
   DM       dm;
-  PetscInt i, n = ts->numbermonitors;
+  PetscInt n = ts->numbermonitors;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
@@ -38,7 +38,7 @@ PetscErrorCode TSMonitor(TS ts, PetscInt step, PetscReal ptime, Vec u)
   PetscCall(DMSetOutputSequenceNumber(dm, step, ptime));
 
   PetscCall(VecLockReadPush(u));
-  for (i = 0; i < n; i++) PetscCall((*ts->monitor[i])(ts, step, ptime, u, ts->monitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*ts->monitor[i])(ts, step, ptime, u, ts->monitorcontext[i]));
   PetscCall(VecLockReadPop(u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1121,11 +1121,11 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
       /* user provides names of variables to plot but no names has been set so assume names are integer values */
       PetscCall(PetscOptionsHasName(((PetscObject)ts)->options, ((PetscObject)ts)->prefix, "-ts_monitor_lg_solution_variables", &flg));
       if (flg == PETSC_TRUE) {
-        PetscInt i, n;
+        PetscInt n;
         char   **names;
         PetscCall(VecGetSize(u, &n));
         PetscCall(PetscMalloc1(n + 1, &names));
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
           PetscCall(PetscMalloc1(5, &names[i]));
           PetscCall(PetscSNPrintf(names[i], 5, "%" PetscInt_FMT, i));
         }
@@ -1160,8 +1160,7 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
   else PetscCall((*ctx->transform)(ctx->transformctx, u, &v));
   PetscCall(VecGetArrayRead(v, &yy));
   if (ctx->displaynames != NULL) {
-    PetscInt i;
-    for (i = 0; i < ctx->ndisplayvariables; i++) ctx->displayvalues[i] = PetscRealPart(yy[ctx->displayvariables[i]]);
+    for (PetscInt i = 0; i < ctx->ndisplayvariables; i++) ctx->displayvalues[i] = PetscRealPart(yy[ctx->displayvariables[i]]);
     PetscCall(PetscDrawLGAddCommonPoint(ctx->lg, ptime, ctx->displayvalues));
   } else {
 #if PetscDefined(USE_COMPLEX)
@@ -1204,10 +1203,8 @@ PetscErrorCode TSMonitorLGSolution(TS ts, PetscInt step, PetscReal ptime, Vec u,
 @*/
 PetscErrorCode TSMonitorLGSetVariableNames(TS ts, const char *const *names)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < ts->numbermonitors; i++) {
+  for (PetscInt i = 0; i < ts->numbermonitors; i++) {
     if (ts->monitor[i] == TSMonitorLGSolution) {
       PetscCall(TSMonitorLGCtxSetVariableNames((TSMonitorLGCtx)ts->monitorcontext[i], names));
       break;
@@ -1257,11 +1254,9 @@ PetscErrorCode TSMonitorLGCtxSetVariableNames(TSMonitorLGCtx ctx, const char *co
 @*/
 PetscErrorCode TSMonitorLGGetVariableNames(TS ts, const char *const **names)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   *names = NULL;
-  for (i = 0; i < ts->numbermonitors; i++) {
+  for (PetscInt i = 0; i < ts->numbermonitors; i++) {
     if (ts->monitor[i] == TSMonitorLGSolution) {
       TSMonitorLGCtx ctx = (TSMonitorLGCtx)ts->monitorcontext[i];
       *names             = (const char *const *)ctx->names;
@@ -1331,10 +1326,8 @@ PetscErrorCode TSMonitorLGCtxSetDisplayVariables(TSMonitorLGCtx ctx, const char 
 @*/
 PetscErrorCode TSMonitorLGSetDisplayVariables(TS ts, const char *const *displaynames)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < ts->numbermonitors; i++) {
+  for (PetscInt i = 0; i < ts->numbermonitors; i++) {
     if (ts->monitor[i] == TSMonitorLGSolution) {
       PetscCall(TSMonitorLGCtxSetDisplayVariables((TSMonitorLGCtx)ts->monitorcontext[i], displaynames));
       break;
@@ -1504,7 +1497,7 @@ PetscErrorCode TSMonitorSPSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
   PetscDraw          draw;
   DM                 dm, cdm;
   const PetscScalar *yy;
-  PetscInt           Np, p, dim = 2, *species;
+  PetscInt           Np, dim = 2, *species;
   PetscReal          species_color;
 
   PetscFunctionBegin;
@@ -1541,7 +1534,7 @@ PetscErrorCode TSMonitorSPSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawSPReset(ctx->sp));
     PetscCall(VecGetArrayRead(u, &yy));
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       PetscReal x, y;
 
       if (ctx->phase == PETSC_TRUE) {
@@ -1596,7 +1589,7 @@ PetscErrorCode TSMonitorHGSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
   DM                 sw;
   const PetscScalar *yy;
   PetscInt          *species;
-  PetscInt           dim, d = 0, Np, p, Ns, s;
+  PetscInt           dim, d = 0, Np, Ns;
 
   PetscFunctionBegin;
   if (step < 0) PetscFunctionReturn(PETSC_SUCCESS); /* -1 indicates interpolated solution */
@@ -1610,7 +1603,7 @@ PetscErrorCode TSMonitorHGSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
     PetscDrawAxis axis;
     char          title[PETSC_MAX_PATH_LEN];
 
-    for (s = 0; s < Ns; ++s) {
+    for (PetscInt s = 0; s < Ns; ++s) {
       PetscCall(PetscDrawHGGetAxis(ctx->hg[s], &axis));
       PetscCall(PetscSNPrintf(title, PETSC_MAX_PATH_LEN, "Species %" PetscInt_FMT, s));
       if (ctx->velocity == PETSC_TRUE) PetscCall(PetscDrawAxisSetLabels(axis, title, "V", "N"));
@@ -1619,14 +1612,14 @@ PetscErrorCode TSMonitorHGSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
   }
   if (((ctx->howoften > 0) && (!(step % ctx->howoften))) || ((ctx->howoften == -1) && ts->reason)) {
     PetscCall(DMSwarmGetField(sw, "species", NULL, NULL, (void **)&species));
-    for (s = 0; s < Ns; ++s) {
+    for (PetscInt s = 0; s < Ns; ++s) {
       PetscCall(PetscDrawHGReset(ctx->hg[s]));
       PetscCall(PetscDrawHGGetDraw(ctx->hg[s], &draw));
       PetscCall(PetscDrawClear(draw));
       PetscCall(PetscDrawFlush(draw));
     }
     PetscCall(VecGetArrayRead(u, &yy));
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt s = species[p] < Ns ? species[p] : 0;
       PetscReal      v;
 
@@ -1635,7 +1628,7 @@ PetscErrorCode TSMonitorHGSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
       PetscCall(PetscDrawHGAddValue(ctx->hg[s], v));
     }
     PetscCall(VecRestoreArrayRead(u, &yy));
-    for (s = 0; s < Ns; ++s) {
+    for (PetscInt s = 0; s < Ns; ++s) {
       PetscCall(PetscDrawHGDraw(ctx->hg[s]));
       PetscCall(PetscDrawHGSave(ctx->hg[s]));
     }
@@ -1673,7 +1666,7 @@ PetscErrorCode TSMonitorError(TS ts, PetscInt step, PetscReal ptime, Vec u, Pets
 {
   DM        dm;
   PetscDS   ds = NULL;
-  PetscInt  Nf = -1, f;
+  PetscInt  Nf = -1;
   PetscBool flg;
 
   PetscFunctionBegin;
@@ -1702,10 +1695,10 @@ PetscErrorCode TSMonitorError(TS ts, PetscInt step, PetscReal ptime, Vec u, Pets
     PetscReal ferrors[1];
 
     PetscCall(PetscMalloc2(Nf, &exactFuncs, Nf, &ctxs));
-    for (f = 0; f < Nf; ++f) PetscCall(PetscDSGetExactSolution(ds, f, &exactFuncs[f], &ctxs[f]));
+    for (PetscInt f = 0; f < Nf; ++f) PetscCall(PetscDSGetExactSolution(ds, f, &exactFuncs[f], &ctxs[f]));
     PetscCall(DMComputeL2FieldDiff(dm, ptime, exactFuncs, ctxs, u, ferrors));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Timestep: %04" PetscInt_FMT " time = %-8.4g \t L_2 Error: [", step, (double)ptime));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       if (f > 0) PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", "));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%2.3g", (double)ferrors[f]));
     }
@@ -1967,7 +1960,7 @@ PetscErrorCode TSDMSwarmMonitorMoments(TS ts, PetscInt step, PetscReal t, Vec U,
   DM                 sw;
   const PetscScalar *u;
   PetscReal          m = 1.0, totE = 0., totMom[3] = {0., 0., 0.};
-  PetscInt           dim, d, Np, p;
+  PetscInt           dim, Np;
   MPI_Comm           comm;
 
   PetscFunctionBeginUser;
@@ -1980,17 +1973,17 @@ PetscErrorCode TSDMSwarmMonitorMoments(TS ts, PetscInt step, PetscReal t, Vec U,
   PetscCall(VecGetLocalSize(U, &Np));
   Np /= dim;
   PetscCall(VecGetArrayRead(U, &u));
-  for (p = 0; p < Np; ++p) {
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt p = 0; p < Np; ++p) {
+    for (PetscInt d = 0; d < dim; ++d) {
       totE += PetscRealPart(u[p * dim + d] * u[p * dim + d]);
       totMom[d] += PetscRealPart(u[p * dim + d]);
     }
   }
   PetscCall(VecRestoreArrayRead(U, &u));
-  for (d = 0; d < dim; ++d) totMom[d] *= m;
+  for (PetscInt d = 0; d < dim; ++d) totMom[d] *= m;
   totE *= 0.5 * m;
   PetscCall(PetscPrintf(comm, "Step %4" PetscInt_FMT " Total Energy: %10.8lf", step, (double)totE));
-  for (d = 0; d < dim; ++d) PetscCall(PetscPrintf(comm, "    Total Momentum %c: %10.8lf", (char)('x' + d), (double)totMom[d]));
+  for (PetscInt d = 0; d < dim; ++d) PetscCall(PetscPrintf(comm, "    Total Momentum %c: %10.8lf", (char)('x' + d), (double)totMom[d]));
   PetscCall(PetscPrintf(comm, "\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

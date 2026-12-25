@@ -219,7 +219,7 @@ int main(int argc, char *argv[])
 
 static PetscErrorCode CreateLame(Ctx *ctx)
 {
-  PetscInt N[3], ex, ey, ez, startx, starty, startz, nx, ny, nz, extrax, extray, extraz;
+  PetscInt N[3], startx, starty, startz, nx, ny, nz, extrax, extray, extraz;
 
   PetscFunctionBeginUser;
   PetscCall(DMCreateGlobalVector(ctx->dm_lame, &ctx->lame));
@@ -227,8 +227,8 @@ static PetscErrorCode CreateLame(Ctx *ctx)
   PetscCall(DMStagGetCorners(ctx->dm_buoyancy, &startx, &starty, &startz, &nx, &ny, &nz, &extrax, &extray, &extraz));
   if (ctx->dim == 2) {
     /* Element values */
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil pos;
 
         pos.i   = ex;
@@ -244,8 +244,8 @@ static PetscErrorCode CreateLame(Ctx *ctx)
       }
     }
     /* Vertex Values */
-    for (ey = starty; ey < starty + ny + extray; ++ey) {
-      for (ex = startx; ex < startx + nx + extrax; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny + extray; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx + extrax; ++ex) {
         DMStagStencil pos;
 
         pos.i   = ex;
@@ -258,9 +258,9 @@ static PetscErrorCode CreateLame(Ctx *ctx)
   } else {
     PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
     /* Element values */
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
           DMStagStencil pos;
 
           pos.i   = ex;
@@ -279,9 +279,9 @@ static PetscErrorCode CreateLame(Ctx *ctx)
       }
     }
     /* Edge Values */
-    for (ez = startz; ez < startz + nz + extraz; ++ez) {
-      for (ey = starty; ey < starty + ny + extray; ++ey) {
-        for (ex = startx; ex < startx + nx + extrax; ++ex) {
+    for (PetscInt ez = startz; ez < startz + nz + extraz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny + extray; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx + extrax; ++ex) {
           DMStagStencil pos;
 
           if (ex < N[0]) {
@@ -364,10 +364,7 @@ static PetscErrorCode ForceStress(const Ctx *ctx, Vec stress, PetscReal t)
 static PetscErrorCode UpdateVelocity_2d(const Ctx *ctx, Vec velocity, Vec stress, Vec buoyancy)
 {
   Vec                  velocity_local, stress_local, buoyancy_local;
-  PetscInt             ex, ey, startx, starty, nx, ny;
-  PetscInt             slot_coord_next, slot_coord_element, slot_coord_prev;
-  PetscInt             slot_vx_left, slot_vy_down, slot_buoyancy_down, slot_buoyancy_left;
-  PetscInt             slot_txx, slot_tyy, slot_txy_downleft, slot_txy_downright, slot_txy_upleft;
+  PetscInt             startx, starty, nx, ny, slot_coord_next, slot_coord_element, slot_coord_prev, slot_vx_left, slot_vy_down, slot_buoyancy_down, slot_buoyancy_left, slot_txx, slot_tyy, slot_txy_downleft, slot_txy_downright, slot_txy_upleft;
   const PetscScalar  **arr_coord_x, **arr_coord_y;
   const PetscScalar ***arr_stress, ***arr_buoyancy;
   PetscScalar       ***arr_velocity;
@@ -405,22 +402,18 @@ static PetscErrorCode UpdateVelocity_2d(const Ctx *ctx, Vec velocity, Vec stress
 
   /* Iterate over interior of the domain, updating the velocities */
   PetscCall(DMStagGetCorners(ctx->dm_velocity, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
-  for (ey = starty; ey < starty + ny; ++ey) {
-    for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
       /* Update y-velocity */
       if (ey > 0) {
-        const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev];
-        const PetscScalar dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element];
-        const PetscScalar B  = arr_buoyancy[ey][ex][slot_buoyancy_down];
+        const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev], dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element], B = arr_buoyancy[ey][ex][slot_buoyancy_down];
 
         arr_velocity[ey][ex][slot_vy_down] += B * ctx->dt * ((arr_stress[ey][ex][slot_txy_downright] - arr_stress[ey][ex][slot_txy_downleft]) / dx + (arr_stress[ey][ex][slot_tyy] - arr_stress[ey - 1][ex][slot_tyy]) / dy);
       }
 
       /* Update x-velocity */
       if (ex > 0) {
-        const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element];
-        const PetscScalar dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
-        const PetscScalar B  = arr_buoyancy[ey][ex][slot_buoyancy_left];
+        const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element], dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev], B = arr_buoyancy[ey][ex][slot_buoyancy_left];
 
         arr_velocity[ey][ex][slot_vx_left] += B * ctx->dt * ((arr_stress[ey][ex][slot_txx] - arr_stress[ey][ex - 1][slot_txx]) / dx + (arr_stress[ey][ex][slot_txy_upleft] - arr_stress[ey][ex][slot_txy_downleft]) / dy);
       }
@@ -442,13 +435,8 @@ static PetscErrorCode UpdateVelocity_2d(const Ctx *ctx, Vec velocity, Vec stress
 static PetscErrorCode UpdateVelocity_3d(const Ctx *ctx, Vec velocity, Vec stress, Vec buoyancy)
 {
   Vec                   velocity_local, stress_local, buoyancy_local;
-  PetscInt              ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  PetscInt              slot_coord_next, slot_coord_element, slot_coord_prev;
-  PetscInt              slot_vx_left, slot_vy_down, slot_vz_back, slot_buoyancy_down, slot_buoyancy_left, slot_buoyancy_back;
-  PetscInt              slot_txx, slot_tyy, slot_tzz;
-  PetscInt              slot_txy_downleft, slot_txy_downright, slot_txy_upleft;
-  PetscInt              slot_txz_backleft, slot_txz_backright, slot_txz_frontleft;
-  PetscInt              slot_tyz_backdown, slot_tyz_frontdown, slot_tyz_backup;
+  PetscInt              startx, starty, startz, nx, ny, nz, slot_coord_next, slot_coord_element, slot_coord_prev, slot_vx_left, slot_vy_down, slot_vz_back, slot_buoyancy_down, slot_buoyancy_left, slot_buoyancy_back, slot_txx, slot_tyy, slot_tzz;
+  PetscInt              slot_txy_downleft, slot_txy_downright, slot_txy_upleft, slot_txz_backleft, slot_txz_backright, slot_txz_frontleft, slot_tyz_backdown, slot_tyz_frontdown, slot_tyz_backup;
   const PetscScalar   **arr_coord_x, **arr_coord_y, **arr_coord_z;
   const PetscScalar ****arr_stress, ****arr_buoyancy;
   PetscScalar       ****arr_velocity;
@@ -495,35 +483,29 @@ static PetscErrorCode UpdateVelocity_3d(const Ctx *ctx, Vec velocity, Vec stress
 
   /* Iterate over interior of the domain, updating the velocities */
   PetscCall(DMStagGetCorners(ctx->dm_velocity, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         /* Update y-velocity */
         if (ey > 0) {
-          const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev];
-          const PetscScalar dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element];
-          const PetscScalar dz = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev];
-          const PetscScalar B  = arr_buoyancy[ez][ey][ex][slot_buoyancy_down];
+          const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev], dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element];
+          const PetscScalar dz = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev], B = arr_buoyancy[ez][ey][ex][slot_buoyancy_down];
 
           arr_velocity[ez][ey][ex][slot_vy_down] += B * ctx->dt * ((arr_stress[ez][ey][ex][slot_txy_downright] - arr_stress[ez][ey][ex][slot_txy_downleft]) / dx + (arr_stress[ez][ey][ex][slot_tyy] - arr_stress[ez][ey - 1][ex][slot_tyy]) / dy + (arr_stress[ez][ey][ex][slot_tyz_frontdown] - arr_stress[ez][ey][ex][slot_tyz_backdown]) / dz);
         }
 
         /* Update x-velocity */
         if (ex > 0) {
-          const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element];
-          const PetscScalar dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
-          const PetscScalar dz = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev];
-          const PetscScalar B  = arr_buoyancy[ez][ey][ex][slot_buoyancy_left];
+          const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element], dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
+          const PetscScalar dz = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev], B = arr_buoyancy[ez][ey][ex][slot_buoyancy_left];
 
           arr_velocity[ez][ey][ex][slot_vx_left] += B * ctx->dt * ((arr_stress[ez][ey][ex][slot_txx] - arr_stress[ez][ey][ex - 1][slot_txx]) / dx + (arr_stress[ez][ey][ex][slot_txy_upleft] - arr_stress[ez][ey][ex][slot_txy_downleft]) / dy + (arr_stress[ez][ey][ex][slot_txz_frontleft] - arr_stress[ez][ey][ex][slot_txz_backleft]) / dz);
         }
 
         /* Update z-velocity */
         if (ez > 0) {
-          const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev];
-          const PetscScalar dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
-          const PetscScalar dz = arr_coord_z[ez][slot_coord_element] - arr_coord_z[ez - 1][slot_coord_element];
-          const PetscScalar B  = arr_buoyancy[ez][ey][ex][slot_buoyancy_back];
+          const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev], dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
+          const PetscScalar dz = arr_coord_z[ez][slot_coord_element] - arr_coord_z[ez - 1][slot_coord_element], B = arr_buoyancy[ez][ey][ex][slot_buoyancy_back];
 
           arr_velocity[ez][ey][ex][slot_vz_back] += B * ctx->dt * ((arr_stress[ez][ey][ex][slot_txz_backright] - arr_stress[ez][ey][ex][slot_txz_backleft]) / dx + (arr_stress[ez][ey][ex][slot_tyz_backup] - arr_stress[ez][ey][ex][slot_tyz_backdown]) / dy + (arr_stress[ez][ey][ex][slot_tzz] - arr_stress[ez - 1][ey][ex][slot_tzz]) / dz);
         }
@@ -557,11 +539,7 @@ static PetscErrorCode UpdateVelocity(const Ctx *ctx, Vec velocity, Vec stress, V
 static PetscErrorCode UpdateStress_2d(const Ctx *ctx, Vec velocity, Vec stress, Vec lame)
 {
   Vec                  velocity_local, stress_local, lame_local;
-  PetscInt             ex, ey, startx, starty, nx, ny;
-  PetscInt             slot_coord_next, slot_coord_element, slot_coord_prev;
-  PetscInt             slot_vx_left, slot_vy_down, slot_vx_right, slot_vy_up;
-  PetscInt             slot_mu_element, slot_lambda_element, slot_mu_downleft;
-  PetscInt             slot_txx, slot_tyy, slot_txy_downleft;
+  PetscInt             startx, starty, nx, ny, slot_coord_next, slot_coord_element, slot_coord_prev, slot_vx_left, slot_vy_down, slot_vx_right, slot_vy_up, slot_mu_element, slot_lambda_element, slot_mu_downleft, slot_txx, slot_tyy, slot_txy_downleft;
   const PetscScalar  **arr_coord_x, **arr_coord_y;
   const PetscScalar ***arr_velocity, ***arr_lame;
   PetscScalar       ***arr_stress;
@@ -600,13 +578,11 @@ static PetscErrorCode UpdateStress_2d(const Ctx *ctx, Vec velocity, Vec stress, 
 
   /* Iterate over the interior of the domain, updating the stresses */
   PetscCall(DMStagGetCorners(ctx->dm_velocity, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
-  for (ey = starty; ey < starty + ny; ++ey) {
-    for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
       /* Update tau_xx and tau_yy*/
       {
-        const PetscScalar dx   = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev];
-        const PetscScalar dy   = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
-        const PetscScalar L    = arr_lame[ey][ex][slot_lambda_element];
+        const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev], dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev], L = arr_lame[ey][ex][slot_lambda_element];
         const PetscScalar Lp2M = arr_lame[ey][ex][slot_lambda_element] + 2 * arr_lame[ey][ex][slot_mu_element];
 
         arr_stress[ey][ex][slot_txx] += Lp2M * ctx->dt * (arr_velocity[ey][ex][slot_vx_right] - arr_velocity[ey][ex][slot_vx_left]) / dx + L * ctx->dt * (arr_velocity[ey][ex][slot_vy_up] - arr_velocity[ey][ex][slot_vy_down]) / dy;
@@ -616,9 +592,7 @@ static PetscErrorCode UpdateStress_2d(const Ctx *ctx, Vec velocity, Vec stress, 
 
       /* Update tau_xy */
       if (ex > 0 && ey > 0) {
-        const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element];
-        const PetscScalar dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element];
-        const PetscScalar M  = arr_lame[ey][ex][slot_mu_downleft];
+        const PetscScalar dx = arr_coord_x[ex][slot_coord_element] - arr_coord_x[ex - 1][slot_coord_element], dy = arr_coord_y[ey][slot_coord_element] - arr_coord_y[ey - 1][slot_coord_element], M = arr_lame[ey][ex][slot_mu_downleft];
 
         arr_stress[ey][ex][slot_txy_downleft] += M * ctx->dt * ((arr_velocity[ey][ex][slot_vx_left] - arr_velocity[ey - 1][ex][slot_vx_left]) / dy + (arr_velocity[ey][ex][slot_vy_down] - arr_velocity[ey][ex - 1][slot_vy_down]) / dx);
       }
@@ -640,11 +614,8 @@ static PetscErrorCode UpdateStress_2d(const Ctx *ctx, Vec velocity, Vec stress, 
 static PetscErrorCode UpdateStress_3d(const Ctx *ctx, Vec velocity, Vec stress, Vec lame)
 {
   Vec                   velocity_local, stress_local, lame_local;
-  PetscInt              ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  PetscInt              slot_coord_next, slot_coord_element, slot_coord_prev;
-  PetscInt              slot_vx_left, slot_vy_down, slot_vx_right, slot_vy_up, slot_vz_back, slot_vz_front;
-  PetscInt              slot_mu_element, slot_lambda_element, slot_mu_downleft, slot_mu_backdown, slot_mu_backleft;
-  PetscInt              slot_txx, slot_tyy, slot_tzz, slot_txy_downleft, slot_txz_backleft, slot_tyz_backdown;
+  PetscInt              startx, starty, startz, nx, ny, nz, slot_coord_next, slot_coord_element, slot_coord_prev, slot_vx_left, slot_vy_down, slot_vx_right, slot_vy_up, slot_vz_back, slot_vz_front;
+  PetscInt              slot_mu_element, slot_lambda_element, slot_mu_downleft, slot_mu_backdown, slot_mu_backleft, slot_txx, slot_tyy, slot_tzz, slot_txy_downleft, slot_txz_backleft, slot_tyz_backdown;
   const PetscScalar   **arr_coord_x, **arr_coord_y, **arr_coord_z;
   const PetscScalar ****arr_velocity, ****arr_lame;
   PetscScalar       ****arr_stress;
@@ -690,16 +661,13 @@ static PetscErrorCode UpdateStress_3d(const Ctx *ctx, Vec velocity, Vec stress, 
 
   /* Iterate over the interior of the domain, updating the stresses */
   PetscCall(DMStagGetCorners(ctx->dm_velocity, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         /* Update tau_xx, tau_yy, and tau_zz*/
         {
-          const PetscScalar dx   = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev];
-          const PetscScalar dy   = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev];
-          const PetscScalar dz   = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev];
-          const PetscScalar L    = arr_lame[ez][ey][ex][slot_lambda_element];
-          const PetscScalar Lp2M = arr_lame[ez][ey][ex][slot_lambda_element] + 2 * arr_lame[ez][ey][ex][slot_mu_element];
+          const PetscScalar dx = arr_coord_x[ex][slot_coord_next] - arr_coord_x[ex][slot_coord_prev], dy = arr_coord_y[ey][slot_coord_next] - arr_coord_y[ey][slot_coord_prev], dz = arr_coord_z[ez][slot_coord_next] - arr_coord_z[ez][slot_coord_prev];
+          const PetscScalar L = arr_lame[ez][ey][ex][slot_lambda_element], Lp2M = arr_lame[ez][ey][ex][slot_lambda_element] + 2 * arr_lame[ez][ey][ex][slot_mu_element];
 
           arr_stress[ez][ey][ex][slot_txx] += Lp2M * ctx->dt * (arr_velocity[ez][ey][ex][slot_vx_right] - arr_velocity[ez][ey][ex][slot_vx_left]) / dx + L * ctx->dt * (arr_velocity[ez][ey][ex][slot_vy_up] - arr_velocity[ez][ey][ex][slot_vy_down]) / dy +
                                               L * ctx->dt * (arr_velocity[ez][ey][ex][slot_vz_front] - arr_velocity[ez][ey][ex][slot_vz_back]) / dz;
@@ -811,12 +779,9 @@ static PetscErrorCode DumpStress(const Ctx *ctx, Vec stress, PetscInt timestep)
 
 static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timestep)
 {
-  DM       dmVelAvg;
-  Vec      velAvg;
-  DM       daVelAvg;
-  Vec      vecVelAvg;
-  Vec      velocity_local;
-  PetscInt ex, ey, ez, startx, starty, startz, nx, ny, nz;
+  DM       dmVelAvg, daVelAvg;
+  Vec      velAvg, vecVelAvg, velocity_local;
+  PetscInt startx, starty, startz, nx, ny, nz;
 
   PetscFunctionBeginUser;
   if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 2, 0, &dmVelAvg)); /* 2 dof per element */
@@ -831,8 +796,8 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
   PetscCall(DMGlobalToLocal(ctx->dm_velocity, velocity, INSERT_VALUES, velocity_local));
   PetscCall(DMStagGetCorners(dmVelAvg, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
   if (ctx->dim == 2) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil from[4], to[2];
         PetscScalar   valFrom[4], valTo[2];
 
@@ -868,9 +833,9 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
     }
   } else {
     PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
           DMStagStencil from[6], to[3];
           PetscScalar   valFrom[6], valTo[3];
 

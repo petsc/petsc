@@ -27,8 +27,7 @@ int main(int argc, char **argv)
   Vec       sol;
   PetscBool flg, cuda = PETSC_FALSE;
 
-  PetscInt M = 10;
-  PetscInt N = 10;
+  PetscInt M = 10, N = 10;
   PetscOptionsBegin(PETSC_COMM_WORLD, "", help, "TAO");
   PetscCall(PetscOptionsInt("-m", "data size", NULL, M, &M, NULL));
   PetscCall(PetscOptionsInt("-n", "data size", NULL, N, &N, NULL));

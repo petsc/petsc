@@ -284,7 +284,7 @@ int main(int argc, char **argv)
  */
 static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt      i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt      Mx, My, xs, ys, xm, ym;
   PetscReal     temp1, temp, hx, hy;
   PetscScalar **x;
 
@@ -315,9 +315,9 @@ static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
   /*
      Compute initial guess over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     temp = (PetscReal)(PetscMin(j, My - j - 1)) * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         /* boundary conditions are all zero Dirichlet */
         x[j][i] = 0.0;
@@ -360,7 +360,7 @@ static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
  */
 static PetscErrorCode FormRHS(AppCtx *user, DM da, Vec B)
 {
-  PetscInt      i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt      Mx, My, xs, ys, xm, ym;
   PetscReal     hx, hy;
   PetscScalar **b;
 
@@ -371,8 +371,8 @@ static PetscErrorCode FormRHS(AppCtx *user, DM da, Vec B)
   hy = 1.0 / (PetscReal)(My - 1);
   PetscCall(DMDAVecGetArray(da, B, &b));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) b[j][i] = 0.0;
       else b[j][i] = hx * hy * user->source;
     }
@@ -402,7 +402,6 @@ static inline PetscScalar deta(const AppCtx *ctx, PetscReal x, PetscReal y, Pets
 static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
 {
   PetscReal   hx, hy, dhx, dhy, sc;
-  PetscInt    i, j;
   PetscScalar eu;
 
   PetscFunctionBeginUser;
@@ -414,8 +413,8 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       PetscReal xx = i * hx, yy = j * hy;
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) f[j][i] = x[j][i];
       else {
@@ -442,7 +441,6 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
 static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
 {
   PetscReal hx, hy, sc;
-  PetscInt  i, j;
 
   PetscFunctionBeginUser;
   hx = 1.0 / (PetscReal)(info->mx - 1);
@@ -451,8 +449,8 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       if (!(i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1)) {
         const PetscScalar u = x[j][i];
         f[j][i]             = sc * PetscExpScalar(u);
@@ -468,7 +466,6 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
 */
 static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat J, Mat B, AppCtx *user)
 {
-  PetscInt    i, j;
   MatStencil  col[9], row;
   PetscScalar v[9];
   PetscReal   hx, hy, hxdhy, hydhx, dhx, dhy, sc;
@@ -492,8 +489,8 @@ static PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Ma
         appropriate processor during matrix assembly).
       - Here, we set all entries for a particular row at once.
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       PetscReal xx = i * hx, yy = j * hy;
       row.j = j;
       row.i = i;
@@ -715,7 +712,7 @@ PetscErrorCode PreCheckCreate(MPI_Comm comm, PreCheck *precheck)
  */
 PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
 {
-  PetscInt      i, j, k, xs, ys, xm, ym, its, tot_its, sweeps, l, m;
+  PetscInt      xs, ys, xm, ym, its, tot_its, sweeps;
   PetscReal     hx, hy, hxdhy, hydhx, dhx, dhy, sc;
   PetscScalar **x, **b, bij, F, F0 = 0, J, y, u, eu;
   PetscReal     atol, rtol, stol;
@@ -749,16 +746,16 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(da, X, INSERT_VALUES, localX));
   PetscCall(DMDAVecGetArray(da, localX, &x));
-  for (l = 0; l < sweeps; l++) {
+  for (PetscInt l = 0; l < sweeps; l++) {
     /*
      Get local grid boundaries (for 2-dimensional DMDA):
      xs, ys   - starting grid indices (no ghost points)
      xm, ym   - widths of local grid (no ghost points)
      */
     PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-    for (m = 0; m < 2; m++) {
-      for (j = ys; j < ys + ym; j++) {
-        for (i = xs + (m + j) % 2; i < xs + xm; i += 2) {
+    for (PetscInt m = 0; m < 2; m++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
+        for (PetscInt i = xs + (m + j) % 2; i < xs + xm; i += 2) {
           PetscReal xx = i * hx, yy = j * hy;
           if (B != NULL) bij = b[j][i];
           else bij = 0.;
@@ -770,7 +767,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
             const PetscScalar u_E = x[j][i + 1], u_W = x[j][i - 1], u_N = x[j + 1][i], u_S = x[j - 1][i];
             const PetscScalar uy_E = 0.25 * dhy * (x[j + 1][i] + x[j + 1][i + 1] - x[j - 1][i] - x[j - 1][i + 1]), uy_W = 0.25 * dhy * (x[j + 1][i - 1] + x[j + 1][i] - x[j - 1][i - 1] - x[j - 1][i]), ux_N = 0.25 * dhx * (x[j][i + 1] + x[j + 1][i + 1] - x[j][i - 1] - x[j + 1][i - 1]), ux_S = 0.25 * dhx * (x[j - 1][i + 1] + x[j][i + 1] - x[j - 1][i - 1] - x[j][i - 1]);
             u = x[j][i];
-            for (k = 0; k < its; k++) {
+            for (PetscInt k = 0; k < its; k++) {
               const PetscScalar ux_E = dhx * (u_E - u), ux_W = dhx * (u - u_W), uy_N = dhy * (u_N - u), uy_S = dhy * (u - u_S), e_E = eta(user, xx, yy, ux_E, uy_E), e_W = eta(user, xx, yy, ux_W, uy_W), e_N = eta(user, xx, yy, ux_N, uy_N), e_S = eta(user, xx, yy, ux_S, uy_S), de_E = deta(user, xx, yy, ux_E, uy_E), de_W = deta(user, xx, yy, ux_W, uy_W), de_N = deta(user, xx, yy, ux_N, uy_N), de_S = deta(user, xx, yy, ux_S, uy_S), newt_E = e_E + de_E * PetscSqr(ux_E), newt_W = e_W + de_W * PetscSqr(ux_W), newt_N = e_N + de_N * PetscSqr(uy_N), newt_S = e_S + de_S * PetscSqr(uy_S), uxx = -hy * (e_E * ux_E - e_W * ux_W), uyy = -hx * (e_N * uy_N - e_S * uy_S);
 
               if (sc) eu = PetscExpScalar(u);

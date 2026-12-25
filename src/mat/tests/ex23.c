@@ -12,8 +12,7 @@ PetscErrorCode ISL2GMapNoNeg(ISLocalToGlobalMapping, IS, IS *);
 
 int main(int argc, char **args)
 {
-  Mat                    A, B, A2, B2, T;
-  Mat                    Aee, Aeo, Aoe, Aoo;
+  Mat                    A, B, A2, B2, T, Aee, Aeo, Aoe, Aoo;
   Mat                   *mats, *Asub, *Bsub;
   Vec                    x, y;
   MatInfo                info;
@@ -25,13 +24,10 @@ int main(int argc, char **args)
   const PetscInt        *rrange, *crange, *idxs1, *idxs2;
   MatType                lmtype;
   PetscScalar            diag = 2., *vals;
-  PetscInt               n, m, i, lm, ln;
-  PetscInt               rst, ren, cst, cen, nr, nc, rbs = 1, cbs = 1;
+  PetscInt               n, m, lm, ln, rst, ren, cst, cen, nr, nc, rbs = 1, cbs = 1;
   PetscMPIInt            rank, size, lrank, rrank;
-  PetscBool              testT, squaretest, isaij;
-  PetscBool              permute = PETSC_FALSE, negmap = PETSC_FALSE, repmap = PETSC_FALSE, allow_repeated = PETSC_TRUE;
-  PetscBool              diffmap = PETSC_TRUE, symmetric = PETSC_FALSE, issymmetric, test_matlab = PETSC_FALSE, test_setvalues = PETSC_TRUE;
-  PetscBool              test_variableblocksizes = PETSC_FALSE;
+  PetscBool testT, squaretest, isaij, permute = PETSC_FALSE, negmap = PETSC_FALSE, repmap = PETSC_FALSE, allow_repeated = PETSC_TRUE, diffmap = PETSC_TRUE, symmetric = PETSC_FALSE, issymmetric, test_matlab = PETSC_FALSE, test_setvalues = PETSC_TRUE;
+  PetscBool test_variableblocksizes = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -104,7 +100,7 @@ int main(int argc, char **args)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap == PETSC_TRUE || negmap == PETSC_TRUE))); /* I do not want to precompute the pattern */
   PetscCall(ISLocalToGlobalMappingGetSize(rmap, &lm));
   PetscCall(ISLocalToGlobalMappingGetSize(cmap, &ln));
-  for (i = 0; i < lm; i++) {
+  for (PetscInt i = 0; i < lm; i++) {
     PetscScalar v[3];
     PetscInt    cols[3];
 
@@ -181,7 +177,7 @@ int main(int argc, char **args)
 #endif
   PetscCall(MatISSetPreallocation(B, 3, NULL, 3, NULL));
   PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap == PETSC_TRUE || negmap == PETSC_TRUE))); /* I do not want to precompute the pattern */
-  for (i = 0; i < lm; i++) {
+  for (PetscInt i = 0; i < lm; i++) {
     PetscScalar v[3];
     PetscInt    cols[3];
 
@@ -318,22 +314,22 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&B2));
   PetscCall(PetscStrcmp(lmtype, MATSEQAIJ, &isaij));
   if (size == 1 && isaij == PETSC_TRUE) { /* tests special code paths in MatConvert_IS_XAIJ */
-    PetscInt               ri, ci, rr[3] = {0, 1, 0}, cr[4] = {1, 2, 0, 1}, rk[3] = {0, 2, 1}, ck[4] = {1, 0, 3, 2};
+    PetscInt               rr[3] = {0, 1, 0}, cr[4] = {1, 2, 0, 1}, rk[3] = {0, 2, 1}, ck[4] = {1, 0, 3, 2};
     ISLocalToGlobalMapping tcmap, trmap;
 
-    for (ri = 0; ri < 2; ri++) {
+    for (PetscInt ri = 0; ri < 2; ri++) {
       PetscInt *r;
 
       r = (PetscInt *)(ri == 0 ? rr : rk);
-      for (ci = 0; ci < 2; ci++) {
-        PetscInt *c, rb, cb;
+      for (PetscInt ci = 0; ci < 2; ci++) {
+        PetscInt *c;
 
         c = (PetscInt *)(ci == 0 ? cr : ck);
-        for (rb = 1; rb < 4; rb++) {
+        for (PetscInt rb = 1; rb < 4; rb++) {
           PetscCall(ISCreateBlock(PETSC_COMM_SELF, rb, 3, r, PETSC_COPY_VALUES, &is));
           PetscCall(ISLocalToGlobalMappingCreateIS(is, &trmap));
           PetscCall(ISDestroy(&is));
-          for (cb = 1; cb < 4; cb++) {
+          for (PetscInt cb = 1; cb < 4; cb++) {
             Mat  T, lT, T2;
             char testname[256];
 
@@ -421,12 +417,11 @@ int main(int argc, char **args)
   PetscCall(MatGetLocalSubMatrix(A2, reven, codd, &Aeo));
   PetscCall(MatGetLocalSubMatrix(A2, rodd, ceven, &Aoe));
   PetscCall(MatGetLocalSubMatrix(A2, rodd, codd, &Aoo));
-  for (i = 0; i < lm; i++) {
-    PetscInt    j, je, jo, colse[3], colso[3];
-    PetscScalar ve[3], vo[3];
-    PetscScalar v[3];
+  for (PetscInt i = 0; i < lm; i++) {
+    PetscInt    colse[3], colso[3];
+    PetscScalar ve[3], vo[3], v[3];
     PetscInt    cols[3];
-    PetscInt    row = i / 2;
+    PetscInt    j, je, jo, row = i / 2;
 
     cols[0] = (i - 1 + n) % n;
     cols[1] = i % n;
@@ -483,7 +478,7 @@ int main(int argc, char **args)
     PetscCall(MatGetOwnershipRangeColumn(A, &cst, &cen));
   }
   PetscCall(PetscMalloc3(nr, &rows, nc, &cols, 2 * nr * nc, &mats));
-  for (i = 0; i < nr * nc; i++) {
+  for (PetscInt i = 0; i < nr * nc; i++) {
     if (testT == PETSC_TRUE) {
       PetscCall(MatCreateTranspose(A, &mats[i]));
       PetscCall(MatTranspose(B, MAT_INITIAL_MATRIX, &mats[i + nr * nc]));
@@ -492,13 +487,13 @@ int main(int argc, char **args)
       PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &mats[i + nr * nc]));
     }
   }
-  for (i = 0; i < nr; i++) PetscCall(ISCreateStride(PETSC_COMM_WORLD, ren - rst, i + rst, nr, &rows[i]));
-  for (i = 0; i < nc; i++) PetscCall(ISCreateStride(PETSC_COMM_WORLD, cen - cst, i + cst, nc, &cols[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(ISCreateStride(PETSC_COMM_WORLD, ren - rst, i + rst, nr, &rows[i]));
+  for (PetscInt i = 0; i < nc; i++) PetscCall(ISCreateStride(PETSC_COMM_WORLD, cen - cst, i + cst, nc, &cols[i]));
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, nr, rows, nc, cols, mats, &A2));
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, nr, rows, nc, cols, mats + nr * nc, &B2));
-  for (i = 0; i < nr; i++) PetscCall(ISDestroy(&rows[i]));
-  for (i = 0; i < nc; i++) PetscCall(ISDestroy(&cols[i]));
-  for (i = 0; i < 2 * nr * nc; i++) PetscCall(MatDestroy(&mats[i]));
+  for (PetscInt i = 0; i < nr; i++) PetscCall(ISDestroy(&rows[i]));
+  for (PetscInt i = 0; i < nc; i++) PetscCall(ISDestroy(&cols[i]));
+  for (PetscInt i = 0; i < 2 * nr * nc; i++) PetscCall(MatDestroy(&mats[i]));
   PetscCall(PetscFree3(rows, cols, mats));
   PetscCall(MatConvert(B2, MATAIJ, MAT_INITIAL_MATRIX, &T));
   PetscCall(MatDestroy(&B2));
@@ -631,8 +626,8 @@ int main(int argc, char **args)
     n1 = (ren - rst) / 3;
     PetscCall(PetscMalloc1(n0, &idx0));
     PetscCall(PetscMalloc1(n1, &idx1));
-    for (i = 0; i < n0; i++) idx0[i] = ren - i - 1;
-    for (i = 0; i < n1; i++) idx1[i] = rst + i;
+    for (PetscInt i = 0; i < n0; i++) idx0[i] = ren - i - 1;
+    for (PetscInt i = 0; i < n1; i++) idx1[i] = rst + i;
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n0, idx0, PETSC_OWN_POINTER, &Ais[0]));
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n1, idx1, PETSC_OWN_POINTER, &Ais[1]));
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n0, idx0, PETSC_COPY_VALUES, &Bis[0]));
@@ -747,12 +742,12 @@ int main(int argc, char **args)
     IS                     is, bis;
     const PetscScalar     *isbd, *aijbd;
     const PetscInt        *sts, *idxs;
-    PetscInt              *idxs2, diff, perm, nl, bs, st, en, in;
+    PetscInt              *idxs2, nl, st, en, in;
     PetscBool              ok;
 
-    for (diff = 0; diff < 3; diff++) {
-      for (perm = 0; perm < 3; perm++) {
-        for (bs = 1; bs < 4; bs++) {
+    for (PetscInt diff = 0; diff < 3; diff++) {
+      for (PetscInt perm = 0; perm < 3; perm++) {
+        for (PetscInt bs = 1; bs < 4; bs++) {
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatInvertBlockDiagonal blockdiag %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", n, diff, perm, bs));
           PetscCall(PetscMalloc1(bs * bs, &vals));
           PetscCall(MatGetOwnershipRanges(A, &sts));
@@ -780,7 +775,7 @@ int main(int argc, char **args)
           PetscCall(ISGetLocalSize(is, &nl));
           PetscCall(ISGetIndices(is, &idxs));
           PetscCall(PetscMalloc1(nl, &idxs2));
-          for (i = 0; i < nl; i++) {
+          for (PetscInt i = 0; i < nl; i++) {
             switch (perm) { /* invert some of the indices */
             case 2:
               idxs2[i] = rank % 2 ? idxs[i] : idxs[nl - i - 1];
@@ -799,7 +794,7 @@ int main(int argc, char **args)
           PetscCall(MatCreateIS(PETSC_COMM_WORLD, bs, PETSC_DECIDE, PETSC_DECIDE, bs * n, bs * n, map, map, &Abd));
           PetscCall(ISLocalToGlobalMappingDestroy(&map));
           PetscCall(MatISSetPreallocation(Abd, bs, NULL, 0, NULL));
-          for (i = 0; i < nl; i++) {
+          for (PetscInt i = 0; i < nl; i++) {
             for (PetscInt b1 = 0; b1 < bs; b1++)
               for (PetscInt b2 = 0; b2 < bs; b2++) vals[b1 * bs + b2] = i * bs * bs + b1 * bs + b2 + 1 + (b1 == b2 ? 1.0 : 0);
             PetscCall(MatSetValuesBlockedLocal(Abd, 1, &i, 1, &i, vals, INSERT_VALUES));
@@ -811,7 +806,7 @@ int main(int argc, char **args)
           PetscCall(MatInvertBlockDiagonal(Bbd, &aijbd));
           PetscCall(MatGetLocalSize(Bbd, &nl, NULL));
           ok = PETSC_TRUE;
-          for (i = 0; i < nl / bs; i++) {
+          for (PetscInt i = 0; i < nl / bs; i++) {
             for (PetscInt b1 = 0; b1 < bs; b1++) {
               for (PetscInt b2 = 0; b2 < bs; b2++) {
                 if (PetscAbsScalar(isbd[i * bs * bs + b1 * bs + b2] - aijbd[i * bs * bs + b1 * bs + b2]) > PETSC_SMALL) ok = PETSC_FALSE;
@@ -897,7 +892,7 @@ int main(int argc, char **args)
   /* Test MatSetValues and MatSetValuesBlocked */
   if (test_setvalues == PETSC_TRUE) {
     PetscCall(PetscMalloc1(lm * ln, &vals));
-    for (i = 0; i < lm * ln; i++) vals[i] = i + 1.0;
+    for (PetscInt i = 0; i < lm * ln; i++) vals[i] = i + 1.0;
     PetscCall(MatGetLocalSize(A, NULL, &ln));
     PetscCall(MatISSetPreallocation(A, ln, NULL, n - ln, NULL));
     PetscCall(MatSeqAIJSetPreallocation(B, ln, NULL));
@@ -1005,14 +1000,14 @@ PetscErrorCode CheckRepeatedMapFiltering(MPI_Comm comm, PetscInt bs, PetscInt ma
 {
   Mat                    A, B, local, expected;
   ISLocalToGlobalMapping rmap, cmap;
-  PetscInt               rows[3], cols[3], nr = 0, nc = 0, i, j, r, c;
+  PetscInt               rows[3], cols[3], nr = 0, nc = 0;
   PetscMPIInt            rank, size;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   /* Only rank zero masks entries, so the other ranks retain every local occurrence. */
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     rows[i] = cols[i] = rank;
     if (!rank && (mask == 4 || (i == 1 && (mask == 1 || mask == 3)))) rows[i] = -1;
     if (!rank && (mask == 4 || (i == 1 && (mask == 2 || mask == 3)))) cols[i] = -1;
@@ -1032,8 +1027,8 @@ PetscErrorCode CheckRepeatedMapFiltering(MPI_Comm comm, PetscInt bs, PetscInt ma
   PetscCall(MatISSetPreallocation(A, 3 * bs, NULL, 3 * bs, NULL));
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, nr * bs, nc * bs, nc * bs, NULL, &expected));
   PetscCall(MatCreateAIJ(comm, bs, bs, bs * size, bs * size, bs, NULL, 0, NULL, &B));
-  for (i = 0, r = 0; i < 3 * bs; i++) {
-    for (j = 0, c = 0; j < 3 * bs; j++) {
+  for (PetscInt i = 0, r = 0; i < 3 * bs; i++) {
+    for (PetscInt j = 0, c = 0; j < 3 * bs; j++) {
       PetscScalar value = 1 + i * 3 * bs + j;
 
       PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &value, mode));
@@ -1187,7 +1182,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
   PetscReal              error;
   char                   diagstr[16];
   const PetscInt        *idxs;
-  PetscInt               i, n, N;
+  PetscInt               n, N;
   PetscBool              haszerorows;
   IS                     gis;
 
@@ -1224,7 +1219,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
       PetscCall(ISGetIndices(is, &idxs));
     }
     PetscCall(VecGetSize(x, &N));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (0 <= idxs[i] && idxs[i] < N) {
         PetscCall(VecSetValue(b2, idxs[i], diag, INSERT_VALUES));
         PetscCall(VecSetValue(x, idxs[i], 1., INSERT_VALUES));

@@ -19,7 +19,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   PetscReal              tol = 0.0, otol;
   const PetscInt        *ia, *ja;
   PetscInt              *ccii, *cridx;
-  PetscInt               i, j, ngct, ng, dbg = 0, odbg, minmax[2] = {0, PETSC_INT_MAX}, ominmax[2], vsize;
+  PetscInt               i, ngct, ng, dbg = 0, odbg, minmax[2] = {0, PETSC_INT_MAX}, ominmax[2], vsize;
   PetscBool              flg, userdefined = PETSC_TRUE, reuse_solver = PETSC_TRUE, reduced = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -202,7 +202,7 @@ static PetscErrorCode PCMGGDSWSetUp(PC pc, PetscInt l, DM dm, KSP smooth, PetscI
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, ng, ngct, NULL, &sGf[0]));
   PetscCall(MatDenseGetArrayWrite(sGf[0], &data));
   for (i = 0; i < ngct; i++)
-    for (j = ccii[i]; j < ccii[i + 1]; j++) data[ng * i + cridx[j]] = cdata[j];
+    for (PetscInt j = ccii[i]; j < ccii[i + 1]; j++) data[ng * i + cridx[j]] = cdata[j];
   PetscCall(MatDenseRestoreArrayWrite(sGf[0], &data));
 
   PetscCall(PetscFree(cdata));
@@ -220,7 +220,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   IS              Gidx, GidxMult, cG;
   IS             *sI, *sG, *sGi, *sGiM;
   const PetscInt *cidx;
-  PetscInt        NG, ns, n, i, c, rbs, cbs[2];
+  PetscInt        NG, ns, n, rbs, cbs[2];
   PetscBool       flg;
   MatType         ptype;
 
@@ -261,7 +261,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatSetType(preallocator, MATPREALLOCATOR));
   PetscCall(MatSetUp(preallocator));
   PetscCall(ISGetIndices(cG, &cidx));
-  for (i = 0, c = 0; i < ns; i++) {
+  for (PetscInt i = 0, c = 0; i < ns; i++) {
     const PetscInt *ri, *rg;
     PetscInt        nri, nrg, ncg;
 
@@ -299,7 +299,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatDestroy(&preallocator));
   PetscCall(MatSetOption(*cspace, MAT_ROW_ORIENTED, PETSC_FALSE));
 
-  for (i = 0, c = 0; i < ns; i++) {
+  for (PetscInt i = 0, c = 0; i < ns; i++) {
     Mat                X, Y;
     const PetscScalar *v;
     const PetscInt    *ri, *rg;
@@ -332,7 +332,7 @@ PetscErrorCode PCMGGDSWCreateCoarseSpace_Private(PC pc, PetscInt l, DM dm, KSP s
   PetscCall(MatAssemblyBegin(*cspace, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*cspace, MAT_FINAL_ASSEMBLY));
 
-  for (i = 0; i < ns; i++) {
+  for (PetscInt i = 0; i < ns; i++) {
     PetscCall(KSPDestroy(&sksp[i]));
     PetscCall(ISDestroy(&sI[i]));
     PetscCall(ISDestroy(&sG[i]));

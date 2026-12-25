@@ -104,7 +104,7 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       /* create vecscatters */
       if (red->scatterin == NULL) { /* efficiency of scatterin is independent from psubcomm_type! */
         IS        is1, is2;
-        PetscInt  i, j, k, mloc_sub;
+        PetscInt  j, mloc_sub;
         PetscInt *idx1, *idx2;
         Vec       x, xdup;
 
@@ -118,8 +118,8 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
         mlocal = mend - mstart;
         PetscCall(PetscMalloc2(red->psubcomm->n * mlocal, &idx1, red->psubcomm->n * mlocal, &idx2));
         j = 0;
-        for (k = 0; k < red->psubcomm->n; k++) {
-          for (i = mstart; i < mend; i++) {
+        for (PetscInt k = 0; k < red->psubcomm->n; k++) {
+          for (PetscInt i = mstart; i < mend; i++) {
             idx1[j]   = i;
             idx2[j++] = i + M * k;
           }

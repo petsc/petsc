@@ -3,7 +3,7 @@
 static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsObject)
 {
   DM_DA         *dd     = (DM_DA *)da->data;
-  PetscInt       refine = 0, dim = da->dim, maxnlevels = 100, refx[100], refy[100], refz[100], n, i;
+  PetscInt       refine = 0, dim = da->dim, maxnlevels = 100, refx[100], refy[100], refz[100], n;
   DMBoundaryType bt = DM_BOUNDARY_NONE;
   PetscBool      flg;
 
@@ -47,7 +47,7 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
 
   /* Get refinement factors, defaults taken from the coarse DMDA */
   PetscCall(DMDAGetRefinementFactor(da, &refx[0], &refy[0], &refz[0]));
-  for (i = 1; i < maxnlevels; i++) {
+  for (PetscInt i = 1; i < maxnlevels; i++) {
     refx[i] = refx[0];
     refy[i] = refy[0];
     refz[i] = refz[0];
@@ -188,11 +188,11 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMDASetOwnershipRanges(*subdm, da->lx, da->ly, da->lz));
   }
   if (is != NULL) {
-    PetscInt *indices, cnt = 0, dof = da->w, i, j;
+    PetscInt *indices, cnt = 0, dof = da->w;
 
     PetscCall(PetscMalloc1(da->Nlocal * numFields / dof, &indices));
-    for (i = da->base / dof; i < (da->base + da->Nlocal) / dof; ++i) {
-      for (j = 0; j < numFields; ++j) indices[cnt++] = dof * i + fields[j];
+    for (PetscInt i = da->base / dof; i < (da->base + da->Nlocal) / dof; ++i) {
+      for (PetscInt j = 0; j < numFields; ++j) indices[cnt++] = dof * i + fields[j];
     }
     PetscCheck(cnt == da->Nlocal * numFields / dof, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Count %" PetscInt_FMT " does not equal expected value %" PetscInt_FMT, cnt, da->Nlocal * numFields / dof);
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), cnt, indices, PETSC_OWN_POINTER, is));

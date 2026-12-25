@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Mat           A, F;
   Vec           u, x, b;
   PetscMPIInt   rank, size;
-  PetscInt      m, n, nfact, ipack = 0;
+  PetscInt      m, n, ipack = 0;
   PetscReal     norm, tol = 1.e-12, Anorm;
   IS            perm = NULL, iperm = NULL;
   MatFactorInfo info;
@@ -68,7 +68,7 @@ int main(int argc, char **args)
   info.fill = 5.0;
   PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
 
-  for (nfact = 0; nfact < 1; nfact++) {
+  for (PetscInt nfact = 0; nfact < 1; nfact++) {
     if (rank == 0) printf(" %d-the LU numfactorization \n", nfact);
     PetscCall(MatLUFactorNumeric(F, A, &info));
 

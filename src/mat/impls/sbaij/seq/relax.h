@@ -47,8 +47,7 @@
 #else
   #define PetscSparseDensePlusDot_no_function(sum, r, xv, xi, nnz) \
     do { \
-      PetscInt __i; \
-      for (__i = 0; __i < (nnz); __i++) (sum) += (xv)[__i] * (r)[(xi)[__i]]; \
+      for (PetscInt __i = 0; __i < (nnz); __i++) (sum) += (xv)[__i] * (r)[(xi)[__i]]; \
     } while (0)
 #endif
 
@@ -63,7 +62,7 @@ PetscErrorCode MatMult_SeqSBAIJ_1(Mat A, Vec xx, Vec zz)
   PetscScalar       *z, x1, sum;
   const MatScalar   *v;
   MatScalar          vj;
-  PetscInt           mbs = a->mbs, i, j, nz;
+  PetscInt           mbs = a->mbs, nz;
   const PetscInt    *ai  = a->i;
 #if defined(USESHORT)
   const unsigned short *ib = a->jshort;
@@ -81,7 +80,7 @@ PetscErrorCode MatMult_SeqSBAIJ_1(Mat A, Vec xx, Vec zz)
   PetscCall(VecGetArray(zz, &z));
 
   v = a->a;
-  for (i = 0; i < mbs; i++) {
+  for (PetscInt i = 0; i < mbs; i++) {
     nz = ai[i + 1] - ai[i]; /* length of i_th row of A */
     if (!nz) continue;      /* Move to the next row if the current row is empty */
     nonzerorow++;
@@ -95,14 +94,14 @@ PetscErrorCode MatMult_SeqSBAIJ_1(Mat A, Vec xx, Vec zz)
     PetscPrefetchBlock(ib + nz, nz, 0, PETSC_PREFETCH_HINT_NTA); /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + nz, nz, 0, PETSC_PREFETCH_HINT_NTA);  /* Entries for the next row */
     if (aconj) {
-      for (j = jmin; j < nz; j++) {
+      for (PetscInt j = jmin; j < nz; j++) {
         ibt = ib[j];
         vj  = v[j];
         z[ibt] += PetscConj(vj) * x1; /* (strict lower triangular part of A)*x  */
         sum += vj * x[ibt];           /* (strict upper triangular part of A)*x  */
       }
     } else {
-      for (j = jmin; j < nz; j++) {
+      for (PetscInt j = jmin; j < nz; j++) {
         ibt = ib[j];
         vj  = v[j];
         z[ibt] += vj * x1;  /* (strict lower triangular part of A)*x  */
@@ -131,14 +130,14 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
   PetscScalar       *x, *t, sum;
   const PetscScalar *b;
   MatScalar          tmp;
-  PetscInt           m = a->mbs, bs = A->rmap->bs, j;
+  PetscInt           m = a->mbs, bs = A->rmap->bs;
   const PetscInt    *ai = a->i;
 #if defined(USESHORT)
   const unsigned short *aj = a->jshort, *vj, *vj1;
 #else
   const PetscInt *aj = a->j, *vj, *vj1;
 #endif
-  PetscInt nz, nz1, i;
+  PetscInt nz, nz1;
 
   PetscFunctionBegin;
   if (fshift == -1.0) fshift = 0.0; /* negative fshift indicates do not error on zero diagonal; this code never errors on zero diagonal */
@@ -154,7 +153,7 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
 
   if (a->idiag == NULL || a->idiagState != ((PetscObject)A)->state) {
     if (a->idiag == NULL) PetscCall(PetscMalloc1(m, &a->idiag));
-    for (i = 0; i < a->mbs; i++) a->idiag[i] = 1.0 / a->a[a->i[i]];
+    for (PetscInt i = 0; i < a->mbs; i++) a->idiag[i] = 1.0 / a->a[a->i[i]];
     a->idiagState = ((PetscObject)A)->state;
   }
 
@@ -166,7 +165,7 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
   if (flag == SOR_APPLY_UPPER) {
     /* apply (U + D/omega) to the vector */
     PetscScalar d;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       d   = fshift + aa[ai[i]];
       nz  = ai[i + 1] - ai[i] - 1;
       vj  = aj + ai[i] + 1;
@@ -188,10 +187,10 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
 
       v  = aa + 1;
       vj = aj + 1;
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         nz  = ai[i + 1] - ai[i] - 1;
         tmp = -(x[i] = omega * t[i] * aidiag[i]);
-        for (j = 0; j < nz; j++) t[vj[j]] += tmp * v[j];
+        for (PetscInt j = 0; j < nz; j++) t[vj[j]] += tmp * v[j];
         v += nz + 1;
         vj += nz + 1;
       }
@@ -203,12 +202,11 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
       if (!(flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP)) {
         v  = aa + ai[m] - 1;
         vj = aj + ai[m] - 1;
-        for (i = m - 1; i >= 0; i--) {
+        for (PetscInt i = m - 1; i >= 0; i--) {
           sum = b[i];
           nz  = ai[i + 1] - ai[i] - 1;
           {
-            PetscInt __i;
-            for (__i = 0; __i < nz; __i++) sum -= v[-__i] * x[vj[-__i]];
+            for (PetscInt __i = 0; __i < nz; __i++) sum -= v[-__i] * x[vj[-__i]];
           }
           x[i] = omega * sum * aidiag[i];
           v -= nz + 1;
@@ -219,7 +217,7 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
         v  = aa + ai[m - 1] + 1;
         vj = aj + ai[m - 1] + 1;
         nz = 0;
-        for (i = m - 1; i >= 0; i--) {
+        for (PetscInt i = m - 1; i >= 0; i--) {
           sum = t[i];
           nz2 = ai[i] - ai[PetscMax(i - 1, 0)] - 1; /* avoid referencing ai[-1], nonsense nz2 is okay on last iteration */
           PETSC_Prefetch(v - nz2 - 1, 0, PETSC_PREFETCH_HINT_NTA);
@@ -248,7 +246,7 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
     if (flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP) {
       PetscCall(PetscArraycpy(t, b, m));
 
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         v   = aa + ai[i] + 1;
         v1  = v;
         vj  = aj + ai[i] + 1;
@@ -274,14 +272,14 @@ PetscErrorCode MatSOR_SeqSBAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, 
       /* if there was a forward sweep done above then I thing the next two for loops are not needed */
       PetscCall(PetscArraycpy(t, b, m));
 
-      for (i = 0; i < m - 1; i++) { /* update rhs */
+      for (PetscInt i = 0; i < m - 1; i++) { /* update rhs */
         v  = aa + ai[i] + 1;
         vj = aj + ai[i] + 1;
         nz = ai[i + 1] - ai[i] - 1;
         while (nz--) t[*vj++] -= x[i] * (*v++);
       }
       PetscCall(PetscLogFlops(2.0 * (a->nz - m)));
-      for (i = m - 1; i >= 0; i--) {
+      for (PetscInt i = m - 1; i >= 0; i--) {
         v   = aa + ai[i] + 1;
         vj  = aj + ai[i] + 1;
         nz  = ai[i + 1] - ai[i] - 1;

@@ -8,7 +8,7 @@ int main(int argc, char *argv[])
   MPI_Comm     comm;
   PetscMPIInt  rank, size;
   DM           slice;
-  PetscInt     i, bs = 1, N = 5, n, m, rstart, ghosts[2], *d_nnz, *o_nnz, dfill[4] = {1, 0, 0, 1}, ofill[4] = {1, 1, 1, 1};
+  PetscInt     bs = 1, N = 5, n, m, rstart, ghosts[2], *d_nnz, *o_nnz, dfill[4] = {1, 0, 0, 1}, ofill[4] = {1, 1, 1, 1};
   PetscReal    alpha = 1, K = 1, rho0 = 1, u0 = 0, sigma = 0.2;
   PetscBool    useblock = PETSC_TRUE;
   PetscScalar *xx;
@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
   ghosts[1] = (rstart + n) % N;
 
   PetscCall(PetscMalloc2(n, &d_nnz, n, &o_nnz));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (size > 1 && (i == 0 || i == n - 1)) {
       d_nnz[i] = 2;
       o_nnz[i] = 1;
@@ -72,7 +72,7 @@ int main(int argc, char *argv[])
   PetscCall(VecGetSize(lf, &m));
   PetscCheck(m == (n + 2) * bs, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "size of local form %" PetscInt_FMT ", expected %" PetscInt_FMT, m, (n + 2) * bs);
   PetscCall(VecGetArray(lf, &xx));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscInt        row[2], col[9], im, ip;
     PetscScalar     v[12];
     const PetscReal xref = 2.0 * (rstart + i) / N - 1; /* [-1,1] */

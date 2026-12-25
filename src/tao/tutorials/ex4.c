@@ -47,7 +47,7 @@ static PetscErrorCode CreateRHS(UserCtx ctx)
 
 static PetscErrorCode CreateMatrix(UserCtx ctx)
 {
-  PetscInt      Istart, Iend, i, j, Ii, gridN, I_n, I_s, I_e, I_w;
+  PetscInt      Istart, Iend, i, j, gridN, I_n, I_s, I_e, I_w;
   PetscLogStage stage;
 
   PetscFunctionBegin;
@@ -67,7 +67,7 @@ static PetscErrorCode CreateMatrix(UserCtx ctx)
     PetscCheck(ctx->m == ctx->n, PETSC_COMM_WORLD, PETSC_ERR_ARG_SIZ, "Stencil matrix must be square");
     gridN = (PetscInt)PetscSqrtReal((PetscReal)ctx->m);
     PetscCheck(gridN * gridN == ctx->m, PETSC_COMM_WORLD, PETSC_ERR_ARG_SIZ, "Number of rows must be square");
-    for (Ii = Istart; Ii < Iend; Ii++) {
+    for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
       i   = Ii / gridN;
       j   = Ii % gridN;
       I_n = i * gridN + j + 1;
@@ -467,11 +467,9 @@ static PetscErrorCode HessianComplete(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx 
 
 static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
 {
-  PetscInt  i;
-  PetscReal u_norm, r_norm, s_norm, primal, dual, x_norm, z_norm;
+  PetscReal u_norm, r_norm, s_norm, primal, dual, x_norm, z_norm, mu;
   Tao       tao1, tao2;
   Vec       xk, z, u, diff, zold, zdiff, temp;
-  PetscReal mu;
 
   PetscFunctionBegin;
   xk    = ctx->workRight[4];
@@ -504,7 +502,7 @@ static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
   PetscCall(TaoSetOptionsPrefix(tao2, "reg_"));
   PetscCall(TaoSetFromOptions(tao2));
 
-  for (i = 0; i < ctx->iter; i++) {
+  for (PetscInt i = 0; i < ctx->iter; i++) {
     PetscCall(VecCopy(z, zold));
     PetscCall(TaoSolve(tao1)); /* Updates xk */
     if (ctx->p == NORM_1) {
@@ -539,14 +537,10 @@ static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
 /* Second order Taylor remainder convergence test */
 static PetscErrorCode TaylorTest(UserCtx ctx, Tao tao, Vec x, PetscReal *C)
 {
-  PetscReal  h, J, temp;
-  PetscInt   i;
-  PetscInt   numValues;
-  PetscReal  Jx, Jxhat_comp, Jxhat_pred;
+  PetscReal  h, J, temp, Jx, Jxhat_comp, Jxhat_pred, gdotdx, minrate = PETSC_MAX_REAL;
+  PetscInt   i, numValues;
   PetscReal *Js, *hs;
-  PetscReal  gdotdx;
-  PetscReal  minrate = PETSC_MAX_REAL;
-  MPI_Comm   comm    = PetscObjectComm((PetscObject)x);
+  MPI_Comm   comm = PetscObjectComm((PetscObject)x);
   Vec        g, dx, xhat;
 
   PetscFunctionBegin;

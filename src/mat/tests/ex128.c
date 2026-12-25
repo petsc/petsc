@@ -12,7 +12,7 @@ directly.\n\n";
 int main(int argc, char **args)
 {
   Mat           C, sC, sA;
-  PetscInt      i, j, m = 5, n = 5, Ii, J, lf = 0;
+  PetscInt      m = 5, n = 5, Ii, J, lf = 0;
   PetscBool     CHOLESKY = PETSC_FALSE, TRIANGULAR = PETSC_FALSE, flg;
   PetscScalar   v;
   IS            row, col;
@@ -36,8 +36,8 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(C));
 
   /* Create matrix C in seqaij format and sC in seqsbaij. (This is five-point stencil with some extra elements) */
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       J  = Ii - n;

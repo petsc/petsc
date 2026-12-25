@@ -49,7 +49,6 @@ int main(int argc, char **argv)
   Vec       x, f; /* solution, function */
   Mat       J;    /* Jacobian matrix */
   Tao       tao;  /* Tao solver context */
-  PetscInt  i;    /* iteration information */
   PetscReal hist[100], resid[100];
   PetscInt  lits[100];
   AppCtx    user; /* user-defined work context */
@@ -63,9 +62,9 @@ int main(int argc, char **argv)
   /* Create the Jacobian matrix. */
   PetscCall(MatCreateSeqDense(MPI_COMM_SELF, NOBSERVATIONS, NPARAMETERS, NULL, &J));
 
-  for (i = 0; i < NOBSERVATIONS; i++) user.idm[i] = i;
+  for (PetscInt i = 0; i < NOBSERVATIONS; i++) user.idm[i] = i;
 
-  for (i = 0; i < NPARAMETERS; i++) user.idn[i] = i;
+  for (PetscInt i = 0; i < NPARAMETERS; i++) user.idn[i] = i;
 
   /* Create TAO solver and set desired solution method */
   PetscCall(TaoCreate(PETSC_COMM_SELF, &tao));

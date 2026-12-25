@@ -228,8 +228,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
   PetscMPIInt    rank; /* rank of this process */
   PetscLogDouble max[2], min[2];
   PetscLogDouble minvalue, maxvalue, tot;
-  PetscMPIInt    size;
-  PetscMPIInt    minLoc, maxLoc;
+  PetscMPIInt    size, minLoc, maxLoc;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
@@ -263,8 +262,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
 
 static PetscErrorCode PetscLogNestedTreePrintLine(PetscViewer viewer, const PetscEventPerfInfo *perfInfo, int childCount, int parentCount, const char *name, PetscLogDouble totalTime)
 {
-  PetscLogDouble time = perfInfo->time;
-  PetscLogDouble timeMx;
+  PetscLogDouble time = perfInfo->time, timeMx;
   MPI_Comm       comm;
 
   PetscFunctionBegin;
@@ -292,8 +290,7 @@ static PetscErrorCode PetscNestedNameGetBase(const char name[], const char *base
 
 static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_time, double threshold_time, const PetscNestedEventNode *parent_node, PetscEventPerfInfo *parent_info, const PetscNestedEventNode tree[], PetscEventPerfInfo perf[], PetscLogNestedType type, PetscBool print_events)
 {
-  PetscInt           num_children = 0, num_printed;
-  PetscInt           num_nodes    = parent_node->num_descendants;
+  PetscInt           num_children = 0, num_printed, num_nodes = parent_node->num_descendants;
   PetscInt          *perm;
   PetscReal         *times; // Not PetscLogDouble, to reuse PetscSortRealWithArrayInt() below
   PetscEventPerfInfo other;
@@ -377,12 +374,9 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
 
 static PetscErrorCode PetscLogNestedTreePrintTop(PetscViewer viewer, PetscNestedEventTree *tree, PetscLogDouble threshold, PetscLogNestedType type)
 {
-  PetscNestedEventNode *main_stage;
-  PetscNestedEventNode *tree_rem;
-  PetscEventPerfInfo   *main_stage_perf;
-  PetscEventPerfInfo   *perf_rem;
-  PetscLogDouble        time;
-  PetscLogDouble        threshold_time;
+  PetscNestedEventNode *main_stage, *tree_rem;
+  PetscEventPerfInfo   *main_stage_perf, *perf_rem;
+  PetscLogDouble        time, threshold_time;
 
   PetscFunctionBegin;
   main_stage      = &tree->nodes[0];

@@ -70,8 +70,7 @@ static PetscErrorCode LMProductsPrepare_Internal(LMProducts dots, PetscObjectId 
 static PetscErrorCode LMProductsPrepareFromBases(LMProducts dots, LMBasis X, LMBasis Y)
 {
   PetscInt      oldest, next;
-  PetscObjectId operator_id    = (X->operator_id == 0) ? Y->operator_id : X->operator_id;
-  PetscObjectId operator_state = (X->operator_id == 0) ? Y->operator_state : X->operator_state;
+  PetscObjectId operator_id = (X->operator_id == 0) ? Y->operator_id : X->operator_id, operator_state = (X->operator_id == 0) ? Y->operator_state : X->operator_state;
 
   PetscFunctionBegin;
   PetscCall(LMBasisGetRange(X, &oldest, &next));
@@ -147,9 +146,7 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     }
   } break;
   case LMBLOCK_UPPER_TRIANGLE: {
-    PetscInt mid       = next - (next % dots->m);
-    PetscInt start_idx = start % dots->m;
-    PetscInt next_idx  = ((next - 1) % dots->m) + 1;
+    PetscInt mid = next - (next % dots->m), start_idx = start % dots->m, next_idx = ((next - 1) % dots->m) + 1;
 
     if (next_idx > start_idx) PetscCall(LMBasisGEMMH(X, oldest, next, Y, start, next, 1.0, 0.0, dots->full));
     else {
@@ -167,8 +164,7 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
   dots->k = next;
   if (dots->debug == PETSC_TRUE) {
     const PetscScalar *values = NULL;
-    PetscInt           lda;
-    PetscInt           N;
+    PetscInt           lda, N;
 
     PetscCall(MatGetSize(X->vecs, &N, NULL));
     if (dots->block_type == LMBLOCK_DIAGONAL) {
@@ -182,8 +178,7 @@ static PetscErrorCode LMProductsUpdate_Internal(LMProducts dots, LMBasis X, LMBa
     for (PetscInt i = oldest; i < next; i++) {
       Vec       x_i_, x_i;
       PetscReal x_norm;
-      PetscInt  j_start = oldest;
-      PetscInt  j_end   = next;
+      PetscInt  j_start = oldest, j_end = next;
 
       PetscCall(LMBasisGetVecRead(X, i, &x_i_));
       PetscCall(VecNorm(x_i_, NORM_1, &x_norm));
@@ -367,8 +362,7 @@ PETSC_INTERN PetscErrorCode LMProductsMakeHermitian(Mat local, PetscInt oldest, 
 
 PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, PetscInt next, Vec b, Vec x, PetscBool hermitian_transpose)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
   Mat      local;
   Vec      diag = NULL;
 
@@ -417,9 +411,8 @@ PETSC_INTERN PetscErrorCode LMProductsSolve(LMProducts dots, PetscInt oldest, Pe
 
 PETSC_INTERN PetscErrorCode LMProductsMult(LMProducts dots, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y, PetscBool hermitian_transpose)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
-  Vec      diag        = NULL;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
+  Vec      diag = NULL;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(LMPROD_Mult, NULL, NULL, NULL, NULL));
@@ -442,8 +435,7 @@ PETSC_INTERN PetscErrorCode LMProductsMult(LMProducts dots, PetscInt oldest, Pet
 
 PETSC_INTERN PetscErrorCode LMProductsMultHermitian(LMProducts dots, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt dots_next   = dots->k;
+  PetscInt dots_oldest = PetscMax(0, dots->k - dots->m), dots_next = dots->k;
 
   PetscFunctionBegin;
   PetscCheck(oldest >= dots_oldest && next <= dots_next, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid indices");
@@ -479,9 +471,7 @@ PETSC_INTERN PetscErrorCode LMProductsReset(LMProducts dots)
 PETSC_INTERN PetscErrorCode LMProductsGetDiagonalValue(LMProducts dots, PetscInt i, PetscScalar *v)
 {
   PetscFunctionBegin;
-  PetscInt oldest = PetscMax(0, dots->k - dots->m);
-  PetscInt next   = dots->k;
-  PetscInt idx    = i % dots->m;
+  PetscInt oldest = PetscMax(0, dots->k - dots->m), next = dots->k, idx = i % dots->m;
   PetscCheck(i >= oldest && i < next, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting value %d out of range [%d, %d)", (int)i, (int)oldest, (int)next);
   PetscCall(VecGetValues(dots->diagonal_dup, 1, &idx, v));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -61,7 +61,7 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
   DMPolytopeType ct;
   PetscBool      simplex;
   PetscReal     *centroid, *coords, *xi0, *v0, *J, *invJ, detJ, *vals;
-  PetscInt       dim, d, cStart, cEnd, c, Np, p;
+  PetscInt       dim, cStart, cEnd, Np;
 
   PetscFunctionBeginUser;
   PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)sw), &rnd));
@@ -77,29 +77,29 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscMalloc5(dim, &centroid, dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (d = 0; d < dim; ++d) xi0[d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&vals));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     if (Np == 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(dm, c, NULL, centroid, NULL));
-      for (d = 0; d < dim; ++d) {
+      for (PetscInt d = 0; d < dim; ++d) {
         coords[c * dim + d] = centroid[d];
         if (coords[c * dim + d] >= -1 && coords[c * dim + d] <= 1) vals[c] = 1.0;
         else vals[c] = 0.;
       }
     } else {
       PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, v0, J, invJ, &detJ)); /* affine */
-      for (p = 0; p < Np; ++p) {
+      for (PetscInt p = 0; p < Np; ++p) {
         const PetscInt n   = c * Np + p;
         PetscReal      sum = 0.0, refcoords[3];
 
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
         if (simplex == PETSC_TRUE && sum > 0.0)
-          for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
+          for (PetscInt d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         vals[n] = 1.0;
         PetscCall(DMPlexReferenceToCoordinates(dm, c, 1, refcoords, &coords[n * dim]));
       }
@@ -119,7 +119,7 @@ static PetscErrorCode SetInitialConditions(DM dmSw, Vec u)
   AppCtx      *user;
   PetscReal   *vals;
   PetscScalar *initialConditions;
-  PetscInt     dim, d, cStart, cEnd, c, Np, p, n;
+  PetscInt     dim, cStart, cEnd, Np, n;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetLocalSize(u, &n));
@@ -131,10 +131,10 @@ static PetscErrorCode SetInitialConditions(DM dmSw, Vec u)
   PetscCheck(n == (cEnd - cStart) * Np, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "TS solution local size %" PetscInt_FMT " != %" PetscInt_FMT " nm particles", n, (cEnd - cStart) * Np);
   PetscCall(DMSwarmGetField(dmSw, "w_q", NULL, NULL, (void **)&vals));
   PetscCall(VecGetArray(u, &initialConditions));
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
-      for (d = 0; d < dim; d++) initialConditions[n] = vals[n];
+      for (PetscInt d = 0; d < dim; d++) initialConditions[n] = vals[n];
     }
   }
   PetscCall(VecRestoreArray(u, &initialConditions));
@@ -146,7 +146,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
 {
   DMSwarmCellDM celldm;
   PetscInt     *swarm_cellid;
-  PetscInt      dim, cStart, cEnd, c, Np = user->particlesPerCell, p;
+  PetscInt      dim, cStart, cEnd, Np = user->particlesPerCell;
   const char   *cellid;
 
   PetscFunctionBeginUser;
@@ -165,8 +165,8 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   PetscCall(DMSwarmSetLocalSizes(*sw, (cEnd - cStart) * Np, 0));
   PetscCall(DMSetFromOptions(*sw));
   PetscCall(DMSwarmGetField(*sw, cellid, NULL, NULL, (void **)&swarm_cellid));
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
       swarm_cellid[n]  = c;
     }
@@ -211,10 +211,7 @@ static PetscReal ComputePDF(PetscReal m, PetscReal n, PetscReal T, PetscReal v[]
 */
 static PetscReal ComputeCDF(PetscReal m, PetscReal n, PetscReal T, PetscReal va, PetscReal vb)
 {
-  PetscReal alpha = PetscSqrtReal(0.5 * m / T);
-  PetscReal za    = alpha * va;
-  PetscReal zb    = alpha * vb;
-  PetscReal sum   = 0.0;
+  PetscReal alpha = PetscSqrtReal(0.5 * m / T), za = alpha * va, zb = alpha * vb, sum = 0.0;
 
   sum += zb >= 0 ? erf(zb) : -erf(-zb);
   sum -= za >= 0 ? erf(za) : -erf(-za);
@@ -227,7 +224,7 @@ static PetscErrorCode CheckDistribution(DM dm, PetscReal m, PetscReal n, PetscRe
   Vec          coordsLocal;
   PetscReal   *xq, *wq;
   PetscReal    vmin, vmax, neq, veq, Teq;
-  PetscInt     Nq = 100, q, cStart, cEnd, c;
+  PetscInt     Nq = 100, cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetBoundingBox(dm, &vmin, &vmax));
@@ -239,7 +236,7 @@ static PetscErrorCode CheckDistribution(DM dm, PetscReal m, PetscReal n, PetscRe
   PetscCall(DMGetCoordinateSection(dm, &coordSection));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   neq = 0.0;
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscScalar *vcoords = NULL;
 
     PetscCall(DMPlexVecGetClosure(dm, coordSection, coordsLocal, c, NULL, &vcoords));
@@ -251,15 +248,15 @@ static PetscErrorCode CheckDistribution(DM dm, PetscReal m, PetscReal n, PetscRe
   PetscCall(PetscMalloc2(Nq, &xq, Nq, &wq));
   PetscCall(PetscDTGaussQuadrature(100, vmin, vmax, xq, wq));
   neq = 0.0;
-  for (q = 0; q < Nq; ++q) neq += ComputePDF(m, n, T, &xq[q]) * wq[q];
+  for (PetscInt q = 0; q < Nq; ++q) neq += ComputePDF(m, n, T, &xq[q]) * wq[q];
   PetscCheck(PetscAbsReal(neq - n) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Int f %g != %g mass (%g)", (double)neq, (double)n, (double)(neq - n));
   /* Check omemnts with quadrature */
   veq = 0.0;
-  for (q = 0; q < Nq; ++q) veq += xq[q] * ComputePDF(m, n, T, &xq[q]) * wq[q];
+  for (PetscInt q = 0; q < Nq; ++q) veq += xq[q] * ComputePDF(m, n, T, &xq[q]) * wq[q];
   veq /= neq;
   PetscCheck(PetscAbsReal(veq - v[0]) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Int v f %g != %g velocity (%g)", (double)veq, (double)v[0], (double)(veq - v[0]));
   Teq = 0.0;
-  for (q = 0; q < Nq; ++q) Teq += PetscSqr(xq[q]) * ComputePDF(m, n, T, &xq[q]) * wq[q];
+  for (PetscInt q = 0; q < Nq; ++q) Teq += PetscSqr(xq[q]) * ComputePDF(m, n, T, &xq[q]) * wq[q];
   Teq = Teq * m / neq - PetscSqr(veq);
   PetscCheck(PetscAbsReal(Teq - T) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Int v^2 f %g != %g temperature (%g)", (double)Teq, (double)T, (double)(Teq - T));
   PetscCall(PetscFree2(xq, wq));
@@ -273,7 +270,7 @@ static PetscErrorCode RHSFunctionParticles(TS ts, PetscReal t, Vec U, Vec R, Pet
   Vec                coordsLocal;
   PetscScalar       *r, *coords;
   PetscReal          n = 0.0, v = 0.0, E = 0.0, T = 0.0, m = 1.0, cn = 0.0, cv = 0.0, cE = 0.0, pE = 0.0, eqE = 0.0;
-  PetscInt           dim, d, Np, Ncp, p, cStart, cEnd, c;
+  PetscInt           dim, Np, Ncp, cStart, cEnd;
   DM                 dmSw, plex;
 
   PetscFunctionBeginUser;
@@ -290,10 +287,10 @@ static PetscErrorCode RHSFunctionParticles(TS ts, PetscReal t, Vec U, Vec R, Pet
   Ncp = Np / (cEnd - cStart);
   /* Calculate moments of particle distribution, note that velocity is in the coordinate */
   PetscCall(DMSwarmGetField(dmSw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     PetscReal m1 = 0.0, m2 = 0.0;
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       m1 += PetscRealPart(coords[p * dim + d]);
       m2 += PetscSqr(PetscRealPart(coords[p * dim + d]));
     }
@@ -309,23 +306,23 @@ static PetscErrorCode RHSFunctionParticles(TS ts, PetscReal t, Vec U, Vec R, Pet
      Begin cellwise evaluation of the collision operator. Essentially, penalize the weights of the particles
      in that cell against the maxwellian for the number of particles expected to be in that cell
   */
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscScalar *vcoords    = NULL;
     PetscReal    relaxation = 1.0, neq;
-    PetscInt     sp         = c * Ncp, q;
+    PetscInt     sp         = c * Ncp;
 
     /* Calculate equilibrium occupation for this velocity cell */
     PetscCall(DMPlexVecGetClosure(plex, coordSection, coordsLocal, c, NULL, &vcoords));
     neq = ComputeCDF(m, n, T, vcoords[0], vcoords[1]);
     PetscCall(DMPlexVecRestoreClosure(plex, coordSection, coordsLocal, c, NULL, &vcoords));
-    for (q = 0; q < Ncp; ++q) r[sp + q] = (1.0 / relaxation) * (neq - u[sp + q]);
+    for (PetscInt q = 0; q < Ncp; ++q) r[sp + q] = (1.0 / relaxation) * (neq - u[sp + q]);
   }
   /* Check update */
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     PetscReal    m1 = 0.0, m2 = 0.0;
     PetscScalar *vcoords = NULL;
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       m1 += PetscRealPart(coords[p * dim + d]);
       m2 += PetscSqr(PetscRealPart(coords[p * dim + d]));
     }
@@ -349,7 +346,7 @@ static PetscErrorCode HGMonitor(TS ts, PetscInt step, PetscReal t, Vec U, PetscC
   AppCtx            *user = (AppCtx *)ctx;
   const PetscScalar *u;
   DM                 sw, dm;
-  PetscInt           dim, Np, p;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   if (step < 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -368,7 +365,7 @@ static PetscErrorCode HGMonitor(TS ts, PetscInt step, PetscReal t, Vec U, PetscC
     Np /= dim;
     PetscCall(VecGetArrayRead(U, &u));
     /* get points from solution vector */
-    for (p = 0; p < Np; ++p) PetscCall(PetscDrawHGAddValue(user->drawhg, u[p]));
+    for (PetscInt p = 0; p < Np; ++p) PetscCall(PetscDrawHGAddValue(user->drawhg, u[p]));
     PetscCall(PetscDrawHGDraw(user->drawhg));
     PetscCall(VecRestoreArrayRead(U, &u));
   }
@@ -380,7 +377,7 @@ static PetscErrorCode SPMonitor(TS ts, PetscInt step, PetscReal t, Vec U, PetscC
   AppCtx            *user = (AppCtx *)ctx;
   const PetscScalar *u;
   PetscReal         *v, *coords;
-  PetscInt           Np, p;
+  PetscInt           Np;
   DM                 dmSw;
 
   PetscFunctionBeginUser;
@@ -396,9 +393,9 @@ static PetscErrorCode SPMonitor(TS ts, PetscInt step, PetscReal t, Vec U, PetscC
     PetscCall(VecGetArrayRead(U, &u));
     /* get points from solution vector */
     PetscCall(PetscMalloc1(Np, &v));
-    for (p = 0; p < Np; ++p) v[p] = PetscRealPart(u[p]);
+    for (PetscInt p = 0; p < Np; ++p) v[p] = PetscRealPart(u[p]);
     PetscCall(DMSwarmGetField(dmSw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
-    for (p = 0; p < Np - 1; ++p) PetscCall(PetscDrawSPAddPoint(user->drawsp, &coords[p], &v[p]));
+    for (PetscInt p = 0; p < Np - 1; ++p) PetscCall(PetscDrawSPAddPoint(user->drawsp, &coords[p], &v[p]));
     PetscCall(PetscDrawSPDraw(user->drawsp, PETSC_TRUE));
     PetscCall(VecRestoreArrayRead(U, &u));
     PetscCall(DMSwarmRestoreField(dmSw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
@@ -413,7 +410,7 @@ static PetscErrorCode KSConv(TS ts, PetscInt step, PetscReal t, Vec U, PetscCtx 
   const PetscScalar *u;
   PetscScalar        sup;
   PetscReal         *v, *coords, T = 0., vel = 0., step_cast, w_sum;
-  PetscInt           dim, Np, p, cStart, cEnd;
+  PetscInt           dim, Np, cStart, cEnd;
   DM                 sw, plex;
 
   PetscFunctionBeginUser;
@@ -431,10 +428,10 @@ static PetscErrorCode KSConv(TS ts, PetscInt step, PetscReal t, Vec U, PetscCtx 
     PetscCall(DMSwarmGetCellDM(sw, &plex));
     PetscCall(DMGetDimension(sw, &dim));
     PetscCall(DMPlexGetHeightStratum(plex, 0, &cStart, &cEnd));
-    for (p = 0; p < Np; ++p) v[p] = PetscRealPart(u[p]);
+    for (PetscInt p = 0; p < Np; ++p) v[p] = PetscRealPart(u[p]);
     PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
     w_sum = 0.;
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       w_sum += u[p];
       T += u[p] * coords[p] * coords[p];
       vel += u[p] * coords[p];
@@ -442,7 +439,7 @@ static PetscErrorCode KSConv(TS ts, PetscInt step, PetscReal t, Vec U, PetscCtx 
     vel /= w_sum;
     T   = T / w_sum - vel * vel;
     sup = 0.0;
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       PetscReal tmp = 0.;
       tmp           = PetscAbs(u[p] - ComputePDF(1.0, w_sum, T, &coords[p * dim]));
       if (tmp > sup) sup = tmp;

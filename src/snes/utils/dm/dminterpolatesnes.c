@@ -173,19 +173,15 @@ PetscErrorCode DMInterpolationAddPoints(DMInterpolationInfo ctx, PetscInt n, Pet
 PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool redundantPoints, PetscBool ignoreOutsideDomain)
 {
   MPI_Comm           comm = ctx->comm;
-  PetscScalar       *a;
-  PetscInt           p, q, i;
-  PetscMPIInt        rank, size;
+  PetscScalar       *a, *globalPointsScalar;
+  PetscMPIInt        rank, size, in;
   Vec                pointVec;
   PetscSF            cellSF;
   PetscLayout        layout;
   PetscReal         *globalPoints;
-  PetscScalar       *globalPointsScalar;
-  const PetscInt    *ranges;
-  PetscMPIInt       *counts, *displs;
+  const PetscInt    *ranges, *foundPoints;
+  PetscMPIInt       *counts, *displs, *globalProcs;
   const PetscSFNode *foundCells;
-  const PetscInt    *foundPoints;
-  PetscMPIInt       *globalProcs, in;
   PetscInt           n, N, numFound;
 
   PetscFunctionBegin;
@@ -204,7 +200,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
     /* Communicate all points to all processes */
     PetscCall(PetscMalloc3(N * ctx->dim, &globalPoints, size, &counts, size, &displs));
     PetscCall(PetscLayoutGetRanges(layout, &ranges));
-    for (p = 0; p < size; ++p) {
+    for (PetscInt p = 0; p < size; ++p) {
       PetscCall(PetscMPIIntCast((ranges[p + 1] - ranges[p]) * ctx->dim, &counts[p]));
       PetscCall(PetscMPIIntCast(ranges[p] * ctx->dim, &displs[p]));
     }
@@ -222,24 +218,24 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
 #else
   #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscMalloc1(N * ctx->dim, &globalPointsScalar));
-  for (i = 0; i < N * ctx->dim; i++) globalPointsScalar[i] = globalPoints[i];
+  for (PetscInt i = 0; i < N * ctx->dim; i++) globalPointsScalar[i] = globalPoints[i];
   #else
   globalPointsScalar = globalPoints;
   #endif
   PetscCall(VecCreateSeqWithArray(PETSC_COMM_SELF, ctx->dim, N * ctx->dim, globalPointsScalar, &pointVec));
   PetscCall(PetscMalloc1(N, &globalProcs));
-  for (p = 0; p < N; ++p) globalProcs[p] = size;
+  for (PetscInt p = 0; p < N; ++p) globalProcs[p] = size;
   cellSF = NULL;
   PetscCall(DMLocatePoints(dm, pointVec, DM_POINTLOCATION_REMOVE, &cellSF));
   PetscCall(PetscSFGetGraph(cellSF, NULL, &numFound, &foundPoints, &foundCells));
 #endif
-  for (p = 0; p < numFound; ++p) {
+  for (PetscInt p = 0; p < numFound; ++p) {
     if (foundCells[p].index >= 0) globalProcs[foundPoints != NULL ? foundPoints[p] : p] = rank;
   }
   /* Let the lowest rank process own each point */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, globalProcs, N, MPI_INT, MPI_MIN, comm));
   ctx->n = 0;
-  for (p = 0; p < N; ++p) {
+  for (PetscInt p = 0; p < N; ++p) {
     if (globalProcs[p] == size) {
       PetscCheck(ignoreOutsideDomain == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Point %" PetscInt_FMT ": %g %g %g not located in mesh", p, (double)globalPoints[p * ctx->dim + 0], (double)(ctx->dim > 1 ? globalPoints[p * ctx->dim + 1] : 0),
                  (double)(ctx->dim > 2 ? globalPoints[p * ctx->dim + 2] : 0));
@@ -253,7 +249,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
   PetscCall(VecSetBlockSize(ctx->coords, ctx->dim));
   PetscCall(VecSetType(ctx->coords, VECSTANDARD));
   PetscCall(VecGetArray(ctx->coords, &a));
-  for (p = 0, q = 0, i = 0; p < N; ++p) {
+  for (PetscInt p = 0, q = 0, i = 0; p < N; ++p) {
     if (globalProcs[p] == rank) {
       for (PetscInt d = 0; d < ctx->dim; ++d, ++i) a[i] = globalPoints[p * ctx->dim + d];
       ctx->cells[q] = foundCells[q].index;
@@ -361,11 +357,9 @@ PetscErrorCode DMInterpolationRestoreVector(DMInterpolationInfo ctx, Vec *v)
 
 static inline PetscErrorCode DMInterpolate_Segment_Private(DMInterpolationInfo ctx, DM dm, PetscInt p, Vec xLocal, Vec v)
 {
-  const PetscInt     c   = ctx->cells[p];
-  const PetscInt     dof = ctx->dof;
-  PetscScalar       *x   = NULL;
+  const PetscInt     c = ctx->cells[p], dof = ctx->dof;
+  PetscScalar       *x = NULL, *a;
   const PetscScalar *coords;
-  PetscScalar       *a;
   PetscReal          v0, J, invJ, detJ, xir[1];
   PetscInt           xSize;
 
@@ -391,9 +385,8 @@ static inline PetscErrorCode DMInterpolate_Segment_Private(DMInterpolationInfo c
 static inline PetscErrorCode DMInterpolate_Triangle_Private(DMInterpolationInfo ctx, DM dm, PetscInt p, Vec xLocal, Vec v)
 {
   const PetscInt     c = ctx->cells[p];
-  PetscScalar       *x = NULL;
+  PetscScalar       *x = NULL, *a;
   const PetscScalar *coords;
-  PetscScalar       *a;
   PetscReal         *v0, *J, *invJ, detJ;
   PetscReal          xi[4];
 
@@ -449,30 +442,16 @@ static inline PetscErrorCode DMInterpolate_Tetrahedron_Private(DMInterpolationIn
 
 static inline PetscErrorCode QuadMap_Private(SNES snes, Vec Xref, Vec Xreal, PetscCtx ctx)
 {
-  const PetscScalar *vertices = (const PetscScalar *)ctx;
-  const PetscScalar  x0       = vertices[0];
-  const PetscScalar  y0       = vertices[1];
-  const PetscScalar  x1       = vertices[2];
-  const PetscScalar  y1       = vertices[3];
-  const PetscScalar  x2       = vertices[4];
-  const PetscScalar  y2       = vertices[5];
-  const PetscScalar  x3       = vertices[6];
-  const PetscScalar  y3       = vertices[7];
-  const PetscScalar  f_1      = x1 - x0;
-  const PetscScalar  g_1      = y1 - y0;
-  const PetscScalar  f_3      = x3 - x0;
-  const PetscScalar  g_3      = y3 - y0;
-  const PetscScalar  f_01     = x2 - x1 - x3 + x0;
-  const PetscScalar  g_01     = y2 - y1 - y3 + y0;
-  const PetscScalar *ref;
+  const PetscScalar *vertices = (const PetscScalar *)ctx, *ref;
+  const PetscScalar  x0 = vertices[0], y0 = vertices[1], x1 = vertices[2], y1 = vertices[3], x2 = vertices[4], y2 = vertices[5], x3 = vertices[6], y3 = vertices[7], f_1 = x1 - x0, g_1 = y1 - y0, f_3 = x3 - x0, g_3 = y3 - y0, f_01 = x2 - x1 - x3 + x0;
+  const PetscScalar  g_01 = y2 - y1 - y3 + y0;
   PetscScalar       *real;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(Xref, &ref));
   PetscCall(VecGetArray(Xreal, &real));
   {
-    const PetscScalar p0 = ref[0];
-    const PetscScalar p1 = ref[1];
+    const PetscScalar p0 = ref[0], p1 = ref[1];
 
     real[0] = x0 + f_1 * p0 + f_3 * p1 + f_01 * p0 * p1;
     real[1] = y0 + g_1 * p0 + g_3 * p1 + g_01 * p0 * p1;
@@ -486,24 +465,13 @@ static inline PetscErrorCode QuadMap_Private(SNES snes, Vec Xref, Vec Xreal, Pet
 #include <petsc/private/dmimpl.h>
 static inline PetscErrorCode QuadJacobian_Private(SNES snes, Vec Xref, Mat J, Mat M, PetscCtx ctx)
 {
-  const PetscScalar *vertices = (const PetscScalar *)ctx;
-  const PetscScalar  x0       = vertices[0];
-  const PetscScalar  y0       = vertices[1];
-  const PetscScalar  x1       = vertices[2];
-  const PetscScalar  y1       = vertices[3];
-  const PetscScalar  x2       = vertices[4];
-  const PetscScalar  y2       = vertices[5];
-  const PetscScalar  x3       = vertices[6];
-  const PetscScalar  y3       = vertices[7];
-  const PetscScalar  f_01     = x2 - x1 - x3 + x0;
-  const PetscScalar  g_01     = y2 - y1 - y3 + y0;
-  const PetscScalar *ref;
+  const PetscScalar *vertices = (const PetscScalar *)ctx, *ref;
+  const PetscScalar  x0 = vertices[0], y0 = vertices[1], x1 = vertices[2], y1 = vertices[3], x2 = vertices[4], y2 = vertices[5], x3 = vertices[6], y3 = vertices[7], f_01 = x2 - x1 - x3 + x0, g_01 = y2 - y1 - y3 + y0;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(Xref, &ref));
   {
-    const PetscScalar x       = ref[0];
-    const PetscScalar y       = ref[1];
+    const PetscScalar x = ref[0], y = ref[1];
     const PetscInt    rows[2] = {0, 1};
     PetscScalar       values[4];
 
@@ -532,13 +500,10 @@ static inline PetscErrorCode DMInterpolate_Quad_Private(DMInterpolationInfo ctx,
   Mat                J;
   PetscTabulation    T = NULL;
   const PetscScalar *coords;
-  PetscScalar       *a;
   PetscReal          xir[2] = {0., 0.};
-  PetscInt           Nf;
+  PetscInt           Nf, coordSize, xSize;
   const PetscInt     dof = ctx->dof;
-  PetscScalar       *x = NULL, *vertices = NULL;
-  PetscScalar       *xi;
-  PetscInt           coordSize, xSize;
+  PetscScalar       *a, *x = NULL, *vertices = NULL, *xi;
 
   PetscFunctionBegin;
   PetscCall(DMGetNumFields(dm, &Nf));
@@ -619,62 +584,19 @@ static inline PetscErrorCode DMInterpolate_Quad_Private(DMInterpolationInfo ctx,
 
 static inline PetscErrorCode HexMap_Private(SNES snes, Vec Xref, Vec Xreal, PetscCtx ctx)
 {
-  const PetscScalar *vertices = (const PetscScalar *)ctx;
-  const PetscScalar  x0       = vertices[0];
-  const PetscScalar  y0       = vertices[1];
-  const PetscScalar  z0       = vertices[2];
-  const PetscScalar  x1       = vertices[9];
-  const PetscScalar  y1       = vertices[10];
-  const PetscScalar  z1       = vertices[11];
-  const PetscScalar  x2       = vertices[6];
-  const PetscScalar  y2       = vertices[7];
-  const PetscScalar  z2       = vertices[8];
-  const PetscScalar  x3       = vertices[3];
-  const PetscScalar  y3       = vertices[4];
-  const PetscScalar  z3       = vertices[5];
-  const PetscScalar  x4       = vertices[12];
-  const PetscScalar  y4       = vertices[13];
-  const PetscScalar  z4       = vertices[14];
-  const PetscScalar  x5       = vertices[15];
-  const PetscScalar  y5       = vertices[16];
-  const PetscScalar  z5       = vertices[17];
-  const PetscScalar  x6       = vertices[18];
-  const PetscScalar  y6       = vertices[19];
-  const PetscScalar  z6       = vertices[20];
-  const PetscScalar  x7       = vertices[21];
-  const PetscScalar  y7       = vertices[22];
-  const PetscScalar  z7       = vertices[23];
-  const PetscScalar  f_1      = x1 - x0;
-  const PetscScalar  g_1      = y1 - y0;
-  const PetscScalar  h_1      = z1 - z0;
-  const PetscScalar  f_3      = x3 - x0;
-  const PetscScalar  g_3      = y3 - y0;
-  const PetscScalar  h_3      = z3 - z0;
-  const PetscScalar  f_4      = x4 - x0;
-  const PetscScalar  g_4      = y4 - y0;
-  const PetscScalar  h_4      = z4 - z0;
-  const PetscScalar  f_01     = x2 - x1 - x3 + x0;
-  const PetscScalar  g_01     = y2 - y1 - y3 + y0;
-  const PetscScalar  h_01     = z2 - z1 - z3 + z0;
-  const PetscScalar  f_12     = x7 - x3 - x4 + x0;
-  const PetscScalar  g_12     = y7 - y3 - y4 + y0;
-  const PetscScalar  h_12     = z7 - z3 - z4 + z0;
-  const PetscScalar  f_02     = x5 - x1 - x4 + x0;
-  const PetscScalar  g_02     = y5 - y1 - y4 + y0;
-  const PetscScalar  h_02     = z5 - z1 - z4 + z0;
-  const PetscScalar  f_012    = x6 - x0 + x1 - x2 + x3 + x4 - x5 - x7;
-  const PetscScalar  g_012    = y6 - y0 + y1 - y2 + y3 + y4 - y5 - y7;
-  const PetscScalar  h_012    = z6 - z0 + z1 - z2 + z3 + z4 - z5 - z7;
-  const PetscScalar *ref;
+  const PetscScalar *vertices = (const PetscScalar *)ctx, *ref;
+  const PetscScalar  x0 = vertices[0], y0 = vertices[1], z0 = vertices[2], x1 = vertices[9], y1 = vertices[10], z1 = vertices[11], x2 = vertices[6], y2 = vertices[7], z2 = vertices[8], x3 = vertices[3], y3 = vertices[4], z3 = vertices[5];
+  const PetscScalar  x4 = vertices[12], y4 = vertices[13], z4 = vertices[14], x5 = vertices[15], y5 = vertices[16], z5 = vertices[17], x6 = vertices[18], y6 = vertices[19], z6 = vertices[20], x7 = vertices[21], y7 = vertices[22], z7 = vertices[23];
+  const PetscScalar  f_1 = x1 - x0, g_1 = y1 - y0, h_1 = z1 - z0, f_3 = x3 - x0, g_3 = y3 - y0, h_3 = z3 - z0, f_4 = x4 - x0, g_4 = y4 - y0, h_4 = z4 - z0, f_01 = x2 - x1 - x3 + x0, g_01 = y2 - y1 - y3 + y0, h_01 = z2 - z1 - z3 + z0;
+  const PetscScalar  f_12 = x7 - x3 - x4 + x0, g_12 = y7 - y3 - y4 + y0, h_12 = z7 - z3 - z4 + z0, f_02 = x5 - x1 - x4 + x0, g_02 = y5 - y1 - y4 + y0, h_02 = z5 - z1 - z4 + z0, f_012 = x6 - x0 + x1 - x2 + x3 + x4 - x5 - x7;
+  const PetscScalar  g_012 = y6 - y0 + y1 - y2 + y3 + y4 - y5 - y7, h_012 = z6 - z0 + z1 - z2 + z3 + z4 - z5 - z7;
   PetscScalar       *real;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(Xref, &ref));
   PetscCall(VecGetArray(Xreal, &real));
   {
-    const PetscScalar p0 = ref[0];
-    const PetscScalar p1 = ref[1];
-    const PetscScalar p2 = ref[2];
+    const PetscScalar p0 = ref[0], p1 = ref[1], p2 = ref[2];
 
     real[0] = x0 + f_1 * p0 + f_3 * p1 + f_4 * p2 + f_01 * p0 * p1 + f_12 * p1 * p2 + f_02 * p0 * p2 + f_012 * p0 * p1 * p2;
     real[1] = y0 + g_1 * p0 + g_3 * p1 + g_4 * p2 + g_01 * p0 * p1 + g_01 * p0 * p1 + g_12 * p1 * p2 + g_02 * p0 * p2 + g_012 * p0 * p1 * p2;
@@ -688,51 +610,16 @@ static inline PetscErrorCode HexMap_Private(SNES snes, Vec Xref, Vec Xreal, Pets
 
 static inline PetscErrorCode HexJacobian_Private(SNES snes, Vec Xref, Mat J, Mat M, PetscCtx ctx)
 {
-  const PetscScalar *vertices = (const PetscScalar *)ctx;
-  const PetscScalar  x0       = vertices[0];
-  const PetscScalar  y0       = vertices[1];
-  const PetscScalar  z0       = vertices[2];
-  const PetscScalar  x1       = vertices[9];
-  const PetscScalar  y1       = vertices[10];
-  const PetscScalar  z1       = vertices[11];
-  const PetscScalar  x2       = vertices[6];
-  const PetscScalar  y2       = vertices[7];
-  const PetscScalar  z2       = vertices[8];
-  const PetscScalar  x3       = vertices[3];
-  const PetscScalar  y3       = vertices[4];
-  const PetscScalar  z3       = vertices[5];
-  const PetscScalar  x4       = vertices[12];
-  const PetscScalar  y4       = vertices[13];
-  const PetscScalar  z4       = vertices[14];
-  const PetscScalar  x5       = vertices[15];
-  const PetscScalar  y5       = vertices[16];
-  const PetscScalar  z5       = vertices[17];
-  const PetscScalar  x6       = vertices[18];
-  const PetscScalar  y6       = vertices[19];
-  const PetscScalar  z6       = vertices[20];
-  const PetscScalar  x7       = vertices[21];
-  const PetscScalar  y7       = vertices[22];
-  const PetscScalar  z7       = vertices[23];
-  const PetscScalar  f_xy     = x2 - x1 - x3 + x0;
-  const PetscScalar  g_xy     = y2 - y1 - y3 + y0;
-  const PetscScalar  h_xy     = z2 - z1 - z3 + z0;
-  const PetscScalar  f_yz     = x7 - x3 - x4 + x0;
-  const PetscScalar  g_yz     = y7 - y3 - y4 + y0;
-  const PetscScalar  h_yz     = z7 - z3 - z4 + z0;
-  const PetscScalar  f_xz     = x5 - x1 - x4 + x0;
-  const PetscScalar  g_xz     = y5 - y1 - y4 + y0;
-  const PetscScalar  h_xz     = z5 - z1 - z4 + z0;
-  const PetscScalar  f_xyz    = x6 - x0 + x1 - x2 + x3 + x4 - x5 - x7;
-  const PetscScalar  g_xyz    = y6 - y0 + y1 - y2 + y3 + y4 - y5 - y7;
-  const PetscScalar  h_xyz    = z6 - z0 + z1 - z2 + z3 + z4 - z5 - z7;
-  const PetscScalar *ref;
+  const PetscScalar *vertices = (const PetscScalar *)ctx, *ref;
+  const PetscScalar  x0 = vertices[0], y0 = vertices[1], z0 = vertices[2], x1 = vertices[9], y1 = vertices[10], z1 = vertices[11], x2 = vertices[6], y2 = vertices[7], z2 = vertices[8], x3 = vertices[3], y3 = vertices[4], z3 = vertices[5];
+  const PetscScalar  x4 = vertices[12], y4 = vertices[13], z4 = vertices[14], x5 = vertices[15], y5 = vertices[16], z5 = vertices[17], x6 = vertices[18], y6 = vertices[19], z6 = vertices[20], x7 = vertices[21], y7 = vertices[22], z7 = vertices[23];
+  const PetscScalar  f_xy = x2 - x1 - x3 + x0, g_xy = y2 - y1 - y3 + y0, h_xy = z2 - z1 - z3 + z0, f_yz = x7 - x3 - x4 + x0, g_yz = y7 - y3 - y4 + y0, h_yz = z7 - z3 - z4 + z0, f_xz = x5 - x1 - x4 + x0, g_xz = y5 - y1 - y4 + y0;
+  const PetscScalar  h_xz = z5 - z1 - z4 + z0, f_xyz = x6 - x0 + x1 - x2 + x3 + x4 - x5 - x7, g_xyz = y6 - y0 + y1 - y2 + y3 + y4 - y5 - y7, h_xyz = z6 - z0 + z1 - z2 + z3 + z4 - z5 - z7;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(Xref, &ref));
   {
-    const PetscScalar x       = ref[0];
-    const PetscScalar y       = ref[1];
-    const PetscScalar z       = ref[2];
+    const PetscScalar x = ref[0], y = ref[1], z = ref[2];
     const PetscInt    rows[3] = {0, 1, 2};
     PetscScalar       values[9];
 
@@ -765,9 +652,7 @@ static inline PetscErrorCode DMInterpolate_Hex_Private(DMInterpolationInfo ctx, 
   Vec                coordsLocal, r, ref, real;
   Mat                J;
   const PetscScalar *coords;
-  PetscScalar       *a;
-  PetscScalar       *x = NULL, *vertices = NULL;
-  PetscScalar       *xi;
+  PetscScalar       *a, *x = NULL, *vertices = NULL, *xi;
   PetscReal          xir[3];
   PetscInt           coordSize, xSize;
 
@@ -850,7 +735,7 @@ static inline PetscErrorCode DMInterpolate_Hex_Private(DMInterpolationInfo ctx, 
 PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Vec v)
 {
   PetscDS   ds;
-  PetscInt  n, p, Nf, field;
+  PetscInt  n, Nf;
   PetscBool useDS = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -864,7 +749,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
   if (ds != NULL) {
     useDS = PETSC_TRUE;
     PetscCall(PetscDSGetNumFields(ds, &Nf));
-    for (field = 0; field < Nf; ++field) {
+    for (PetscInt field = 0; field < Nf; ++field) {
       PetscObject  obj;
       PetscClassId id;
 
@@ -884,7 +769,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCall(VecGetArrayRead(ctx->coords, &coords));
     PetscCall(VecGetArrayWrite(v, &interpolant));
-    for (p = 0; p < ctx->n; ++p) {
+    for (PetscInt p = 0; p < ctx->n; ++p) {
       PetscReal    pcoords[3], xi[3];
       PetscScalar *xa   = NULL;
       PetscInt     coff = 0, foff = 0, clSize;
@@ -893,7 +778,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
       for (PetscInt d = 0; d < cdim; ++d) pcoords[d] = PetscRealPart(coords[p * cdim + d]);
       PetscCall(DMPlexCoordinatesToReference(dm, ctx->cells[p], 1, pcoords, xi));
       PetscCall(DMPlexVecGetClosure(dm, NULL, x, ctx->cells[p], &clSize, &xa));
-      for (field = 0; field < Nf; ++field) {
+      for (PetscInt field = 0; field < Nf; ++field) {
         PetscTabulation T;
         PetscObject     obj;
         PetscClassId    id;
@@ -906,8 +791,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
           PetscCall(PetscFECreateTabulation(fe, 1, 1, xi, 0, &T));
           {
             const PetscReal *basis = T->T[0];
-            const PetscInt   Nb    = T->Nb;
-            const PetscInt   Nc    = T->Nc;
+            const PetscInt   Nb = T->Nb, Nc = T->Nc;
 
             for (PetscInt fc = 0; fc < Nc; ++fc) {
               interpolant[p * ctx->dof + coff + fc] = 0.0;

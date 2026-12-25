@@ -34,7 +34,7 @@ PetscErrorCode MatFDColoringSetF(MatFDColoring fd, Vec F)
 static PetscErrorCode MatFDColoringView_Draw_Zoom(PetscDraw draw, void *Aa)
 {
   MatFDColoring fd = (MatFDColoring)Aa;
-  PetscMPIInt   i, j, nz;
+  PetscMPIInt   nz;
   PetscInt      row;
   PetscReal     x, y;
   MatEntry     *Jentry = fd->matentry;
@@ -42,8 +42,8 @@ static PetscErrorCode MatFDColoringView_Draw_Zoom(PetscDraw draw, void *Aa)
   PetscFunctionBegin;
   /* loop over colors  */
   nz = 0;
-  for (i = 0; i < fd->ncolors; i++) {
-    for (j = 0; j < fd->nrows[i]; j++) {
+  for (PetscMPIInt i = 0; i < fd->ncolors; i++) {
+    for (PetscMPIInt j = 0; j < fd->nrows[i]; j++) {
       row = Jentry[nz].row;
       y   = fd->M - row - fd->rstart;
       x   = (PetscReal)Jentry[nz++].col;

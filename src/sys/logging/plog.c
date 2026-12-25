@@ -2046,13 +2046,12 @@ PetscErrorCode PetscLogMPEDump(const char sname[])
 @*/
 PetscErrorCode PetscLogView(PetscViewer viewer)
 {
-  PetscBool         isascii;
+  PetscBool         isascii, is_empty;
   PetscViewerFormat format;
   int               stage;
   PetscLogState     state;
   PetscIntStack     temp_stack;
   PetscLogHandler   handler;
-  PetscBool         is_empty;
 
   PetscFunctionBegin;
   PetscCall(PetscLogGetState(&state));

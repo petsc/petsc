@@ -17,7 +17,7 @@ static const char help[] = "Test star forest communication (PetscSF)\n\n";
 static PetscErrorCode PetscSFViewCustomLocals_Private(PetscSF sf, const PetscInt locals[], PetscViewer viewer)
 {
   const PetscSFNode *iremote;
-  PetscInt           i, nroots, nleaves;
+  PetscInt           nroots, nleaves;
   PetscMPIInt        rank, nranks;
 
   PetscFunctionBeginUser;
@@ -27,7 +27,7 @@ static PetscErrorCode PetscSFViewCustomLocals_Private(PetscSF sf, const PetscInt
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Number of roots=%" PetscInt_FMT ", leaves=%" PetscInt_FMT ", remote ranks=%d\n", rank, nroots, nleaves, nranks));
-  for (i = 0; i < nleaves; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%d,%" PetscInt_FMT ")\n", rank, locals[i], (PetscMPIInt)iremote[i].rank, iremote[i].index));
+  for (PetscInt i = 0; i < nleaves; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " <- (%d,%" PetscInt_FMT ")\n", rank, locals[i], (PetscMPIInt)iremote[i].rank, iremote[i].index));
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscCall(PetscViewerASCIIPopSynchronized(viewer));
@@ -424,14 +424,14 @@ int main(int argc, char **argv)
 
   if (test_scatter == PETSC_TRUE) {
     const PetscInt *degree;
-    PetscInt        j, count, inedges, *indata, *outdata;
+    PetscInt        count, inedges, *indata, *outdata;
     PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
     PetscCall(PetscSFComputeDegreeEnd(sf, &degree));
     for (i = 0, inedges = 0; i < nrootsalloc; i++) inedges += degree[i];
     PetscCall(PetscMalloc2(inedges, &indata, nleavesalloc, &outdata));
     for (i = 0; i < nleavesalloc; i++) outdata[i] = -1;
     for (i = 0, count = 0; i < nrootsalloc; i++) {
-      for (j = 0; j < degree[i]; j++) indata[count++] = 1000 * (rank + 1) + 100 * i + j;
+      for (PetscInt j = 0; j < degree[i]; j++) indata[count++] = 1000 * (rank + 1) + 100 * i + j;
     }
     PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "## Data at multi-roots, to scatter to leaves\n"));
     PetscCall(PetscIntView(inedges, indata, PETSC_VIEWER_STDOUT_WORLD));

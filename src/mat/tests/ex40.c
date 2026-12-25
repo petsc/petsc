@@ -34,7 +34,7 @@ PetscErrorCode ISAllGatherDisjoint(IS iis, IS **ois)
 
 int main(int argc, char **args)
 {
-  PetscInt    nd = 2, ov = 1, ndpar, i, start, m, n, end, lsize;
+  PetscInt    nd = 2, ov = 1, ndpar, start, m, n, end, lsize;
   PetscMPIInt rank;
   PetscBool   flg, useND = PETSC_FALSE;
   Mat         A, B;
@@ -95,7 +95,7 @@ int main(int argc, char **args)
     PetscCall(MatGetSize(A, &m, &n));
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
     PetscCall(PetscRandomSetFromOptions(r));
-    for (i = 0; i < nd; i++) {
+    for (PetscInt i = 0; i < nd; i++) {
       PetscCall(PetscRandomGetValue(r, &rand));
       start = (PetscInt)(rand * m);
       PetscCall(PetscRandomGetValue(r, &rand));
@@ -122,7 +122,7 @@ int main(int argc, char **args)
     is1 = is;
   }
   /* Now see if the serial and parallel case have the same answers */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISEqual(is1[i], is2[i], &flg));
     if (flg == PETSC_FALSE) {
       PetscCall(ISViewFromOptions(is1[i], NULL, "-err_view"));
@@ -132,7 +132,7 @@ int main(int argc, char **args)
   }
 
   /* Free allocated memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

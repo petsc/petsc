@@ -13,7 +13,7 @@ codes.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt   rank;
-  int           i, imax = 10000, icount;
+  int           imax = 10000, icount;
   PetscLogEvent USER_EVENT, check_USER_EVENT;
 
   PetscFunctionBeginUser;
@@ -33,7 +33,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscLogEventBegin(USER_EVENT, 0, 0, 0, 0));
   icount = 0;
-  for (i = 0; i < imax; i++) icount++;
+  for (int i = 0; i < imax; i++) icount++;
   (void)icount;
   PetscCall(PetscLogFlops(imax));
   PetscCall(PetscSleep(0.5));

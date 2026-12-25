@@ -6,7 +6,7 @@ int main(int argc, char **argv)
 {
   PetscMPIInt     size, rank;
   DM              dmnetwork;
-  PetscInt        i, j, net, Nsubnet, ne, nv, nvar, v, goffset, row, compkey0, compkey1, compkey;
+  PetscInt        Nsubnet, ne, nv, nvar, goffset, row, compkey0, compkey1, compkey;
   PetscInt       *numEdges, **edgelist, asvtx[2], bsvtx[2];
   const PetscInt *vtx, *edges;
   PetscBool       ghost, distribute = PETSC_TRUE, sharedv;
@@ -24,7 +24,7 @@ int main(int argc, char **argv)
   PetscCall(PetscCalloc2(Nsubnet, &numEdges, Nsubnet, &edgelist));
 
   /* when size>1, process[i] creates subnetwork[i] */
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     if (i == 0 && (size == 1 || (rank == i && size > 1))) {
       numEdges[i] = 3;
       PetscCall(PetscMalloc1(2 * numEdges[i], &edgelist[i]));
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     } else if (i > 1 && (size == 1 || (rank == i && size > 1))) {
       numEdges[i] = 3;
       PetscCall(PetscMalloc1(2 * numEdges[i], &edgelist[i]));
-      for (j = 0; j < numEdges[i]; j++) {
+      for (PetscInt j = 0; j < numEdges[i]; j++) {
         edgelist[i][2 * j]     = j;
         edgelist[i][2 * j + 1] = j + 1;
       }
@@ -65,7 +65,7 @@ int main(int argc, char **argv)
   /* Set number of subnetworks, numbers of vertices and edges over each subnetwork */
   PetscCall(DMNetworkSetNumSubNetworks(dmnetwork, PETSC_DECIDE, Nsubnet));
 
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     PetscInt netNum = -1;
     PetscCall(DMNetworkAddSubnetwork(dmnetwork, NULL, numEdges[i], edgelist[i], &netNum));
   }
@@ -75,15 +75,15 @@ int main(int argc, char **argv)
        net[0].1 -> net[j].1, j=0,...,Nsubnet-1 */
   asvtx[0] = bsvtx[0] = 0;
   asvtx[1] = bsvtx[1] = 1;
-  for (j = Nsubnet - 1; j >= 1; j--) PetscCall(DMNetworkAddSharedVertices(dmnetwork, 0, j, 2, asvtx, bsvtx));
+  for (PetscInt j = Nsubnet - 1; j >= 1; j--) PetscCall(DMNetworkAddSharedVertices(dmnetwork, 0, j, 2, asvtx, bsvtx));
 
   /* Setup the network layout */
   PetscCall(DMNetworkLayoutSetUp(dmnetwork));
 
   /* Get Subnetwork(); Add nvar=1 to subnet[0] and nvar=2 to other subnets */
-  for (net = 0; net < Nsubnet; net++) {
+  for (PetscInt net = 0; net < Nsubnet; net++) {
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
-    for (v = 0; v < nv; v++) {
+    for (PetscInt v = 0; v < nv; v++) {
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[v], &sharedv));
       if (sharedv == PETSC_TRUE) continue;
 
@@ -99,7 +99,7 @@ int main(int argc, char **argv)
 
   /* Add nvar to shared vertex -- owning and all ghost ranks must call DMNetworkAddComponent() */
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
-  for (v = 0; v < nv; v++) {
+  for (PetscInt v = 0; v < nv; v++) {
     PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey0, NULL, 2));
     PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey1, NULL, 1));
   }
@@ -129,14 +129,14 @@ int main(int argc, char **argv)
 
   /* Set X values at shared vertex */
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
-  for (v = 0; v < nv; v++) {
+  for (PetscInt v = 0; v < nv; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, vtx[v], &ghost));
     if (ghost == PETSC_TRUE) continue;
 
     /* only one process holds a non-ghost vertex */
     PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], ALL_COMPONENTS, NULL, NULL, &nvar));
     PetscCall(DMNetworkGetGlobalVecOffset(dmnetwork, vtx[v], ALL_COMPONENTS, &goffset));
-    for (i = 0; i < nvar; i++) {
+    for (PetscInt i = 0; i < nvar; i++) {
       row = goffset + i;
       val = (PetscScalar)rank + 1.0;
       PetscCall(VecSetValues(X, 1, &row, &val, ADD_VALUES));
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
 
     PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], 1, &compkey, NULL, &nvar));
     PetscCall(DMNetworkGetGlobalVecOffset(dmnetwork, vtx[v], compkey, &goffset));
-    for (i = 0; i < nvar; i++) {
+    for (PetscInt i = 0; i < nvar; i++) {
       row = goffset + i;
       val = 1.0;
       PetscCall(VecSetValues(X, 1, &row, &val, ADD_VALUES));
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
 
   /* Free work space */
   PetscCall(VecDestroy(&X));
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     if (size == 1 || rank == i) PetscCall(PetscFree(edgelist[i]));
   }
   PetscCall(PetscFree2(numEdges, edgelist));

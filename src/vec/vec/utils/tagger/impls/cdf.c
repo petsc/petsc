@@ -41,7 +41,6 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Serial(VecTagger tagger, Vec vec
   VecTagger_Simple *smpl = (VecTagger_Simple *)tagger->data;
   Vec               vComp;
   PetscInt          n, m;
-  PetscInt          i;
 #if PetscDefined(USE_COMPLEX)
   PetscReal *cReal, *cImag;
 #endif
@@ -53,7 +52,7 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Serial(VecTagger tagger, Vec vec
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscMalloc2(m, &cReal, m, &cImag));
 #endif
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
     IS           isStride;
     VecScatter   vScat;
     PetscScalar *cArray;
@@ -71,11 +70,9 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Serial(VecTagger tagger, Vec vec
     PetscCall(VecTaggerComputeBox_CDF_SortedArray(cArray, m, &smpl->box[i], &boxes[i]));
 #else
     {
-      PetscInt         j;
-      VecTaggerBoxReal realBxs, imagBxs;
-      VecTaggerBoxReal realBoxes, imagBoxes;
+      VecTaggerBoxReal realBxs, imagBxs, realBoxes, imagBoxes;
 
-      for (j = 0; j < m; j++) {
+      for (PetscInt j = 0; j < m; j++) {
         cReal[j] = PetscRealPart(cArray[j]);
         cImag[j] = PetscImaginaryPart(cArray[j]);
       }
@@ -128,14 +125,13 @@ typedef struct _n_CDFStats {
 
 static void MPIAPI VecTaggerCDFStatsReduce(void *a, void *b, int *len, MPI_Datatype *datatype)
 {
-  PetscInt  i, j, N = *len;
-  CDFStats *A = (CDFStats *)a;
-  CDFStats *B = (CDFStats *)b;
+  PetscInt  N = *len;
+  CDFStats *A = (CDFStats *)a, *B = (CDFStats *)b;
 
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     B[i].min = PetscMin(A[i].min, B[i].min);
     B[i].max = PetscMax(A[i].max, B[i].max);
-    for (j = 0; j < 3; j++) B[i].moment[j] += A[i].moment[j];
+    for (PetscInt j = 0; j < 3; j++) B[i].moment[j] += A[i].moment[j];
   }
 }
 
@@ -154,11 +150,10 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
 {
   MPI_Comm       comm;
   VecTagger_CDF *cdf;
-  PetscInt       maxit, i, j, k, l, M;
+  PetscInt       maxit, M;
   PetscInt       bounds[2][2];
   PetscInt       offsets[2];
-  PetscReal      intervalLen = cdfBox->max - cdfBox->min;
-  PetscReal      rtol, atol;
+  PetscReal      intervalLen = cdfBox->max - cdfBox->min, rtol, atol;
 
   PetscFunctionBegin;
   comm  = PetscObjectComm((PetscObject)tagger);
@@ -177,7 +172,7 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
   {
     CDFStats stats[3];
 
-    for (i = 0; i < 2; i++) { /* compute statistics of those local estimates */
+    for (PetscInt i = 0; i < 2; i++) { /* compute statistics of those local estimates */
       PetscReal val = i ? absBox->max : absBox->min;
 
       stats[i].min       = m ? val : PETSC_MAX_REAL;
@@ -188,8 +183,8 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
     }
     stats[2].min = PETSC_MAX_REAL;
     stats[2].max = PETSC_MAX_REAL;
-    for (i = 0; i < 3; i++) stats[2].moment[i] = 0.;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < 3; i++) stats[2].moment[i] = 0.;
+    for (PetscInt i = 0; i < m; i++) {
       PetscReal val = cArray[i];
 
       stats[2].min = PetscMin(stats[2].min, val);
@@ -202,28 +197,27 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, stats, 3, statType, statReduce, comm));
     M = (PetscInt)stats[2].moment[0];
     /* use those initial statistics to get the initial (globally agreed-upon) choices for the absolute box bounds */
-    for (i = 0; i < 2; i++) PetscCall(CDFUtilInverseEstimate(&stats[i], i ? cdfBox->max : cdfBox->min, i ? &absBox->max : &absBox->min));
+    for (PetscInt i = 0; i < 2; i++) PetscCall(CDFUtilInverseEstimate(&stats[i], i ? cdfBox->max : cdfBox->min, i ? &absBox->max : &absBox->min));
   }
   /* refine the estimates by computing how close they come to the desired box and refining */
-  for (k = 0; k < maxit; k++) {
+  for (PetscInt k = 0; k < maxit; k++) {
     PetscReal maxDiff = 0.;
 
     CDFStats stats[2][2];
     PetscInt newBounds[2][2][2];
-    for (i = 0; i < 2; i++) {
-      for (j = 0; j < 2; j++) {
+    for (PetscInt i = 0; i < 2; i++) {
+      for (PetscInt j = 0; j < 2; j++) {
         stats[i][j].min = PETSC_MAX_REAL;
         stats[i][j].max = PETSC_MIN_REAL;
-        for (l = 0; l < 3; l++) stats[i][j].moment[l] = 0.;
+        for (PetscInt l = 0; l < 3; l++) stats[i][j].moment[l] = 0.;
         newBounds[i][j][0] = PetscMax(bounds[i][0], bounds[i][1]);
         newBounds[i][j][1] = PetscMin(bounds[i][0], bounds[i][1]);
       }
     }
-    for (i = 0; i < 2; i++) {
-      for (j = 0; j < bounds[i][1] - bounds[i][0]; j++) {
-        PetscInt  thisInd = bounds[i][0] + j;
+    for (PetscInt i = 0; i < 2; i++) {
+      for (PetscInt j = 0; j < bounds[i][1] - bounds[i][0]; j++) {
+        PetscInt  thisInd = bounds[i][0] + j, section;
         PetscReal val     = cArray[thisInd];
-        PetscInt  section;
         if (!i) section = (val < absBox->min) ? 0 : 1;
         else section = (val <= absBox->max) ? 0 : 1;
         stats[i][section].min = PetscMin(stats[i][section].min, val);
@@ -236,11 +230,9 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
       }
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, stats, 4, statType, statReduce, comm));
-    for (i = 0; i < 2; i++) {
-      PetscInt  totalLessThan = offsets[i] + stats[i][0].moment[0];
-      PetscReal cdfOfAbs      = (PetscReal)totalLessThan / (PetscReal)M;
-      PetscReal diff;
-      PetscInt  section;
+    for (PetscInt i = 0; i < 2; i++) {
+      PetscInt  totalLessThan = offsets[i] + stats[i][0].moment[0], section;
+      PetscReal cdfOfAbs      = (PetscReal)totalLessThan / (PetscReal)M, diff;
 
       if (cdfOfAbs == (i ? cdfBox->max : cdfBox->min)) {
         offsets[i]   = totalLessThan;
@@ -253,7 +245,7 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
         section    = 1;
         offsets[i] = totalLessThan;
       }
-      for (j = 0; j < 2; j++) bounds[i][j] = newBounds[i][section][j];
+      for (PetscInt j = 0; j < 2; j++) bounds[i][j] = newBounds[i][section][j];
       PetscCall(CDFUtilInverseEstimate(&stats[i][section], ((i ? cdfBox->max : cdfBox->min) - ((PetscReal)offsets[i] / (PetscReal)M)) / stats[i][section].moment[0], i ? &absBox->max : &absBox->min));
       diff    = PetscAbs(cdfOfAbs - (i ? cdfBox->max : cdfBox->min));
       maxDiff = PetscMax(maxDiff, diff);
@@ -269,7 +261,7 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Iterative(VecTagger tagger, Vec 
   VecTagger_CDF    *cdf  = (VecTagger_CDF *)tagger->data;
   VecTagger_Simple *smpl = &cdf->smpl;
   Vec               vComp;
-  PetscInt          i, N, M, n, m, rstart;
+  PetscInt          N, M, n, m, rstart;
 #if PetscDefined(USE_COMPLEX)
   PetscReal *cReal, *cImag;
 #endif
@@ -292,7 +284,7 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Iterative(VecTagger tagger, Vec 
   PetscCallMPI(MPI_Type_contiguous(5, MPIU_REAL, &statType));
   PetscCallMPI(MPI_Type_commit(&statType));
   PetscCallMPI(MPI_Op_create(VecTaggerCDFStatsReduce, 1, &statReduce));
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
     IS           isStride;
     VecScatter   vScat;
     PetscScalar *cArray;
@@ -310,8 +302,7 @@ static PetscErrorCode VecTaggerComputeBoxes_CDF_Iterative(VecTagger tagger, Vec 
     PetscCall(VecTaggerComputeBox_CDF_SortedArray_Iterative(tagger, statType, statReduce, cArray, m, &smpl->box[i], &boxes[i]));
 #else
     {
-      VecTaggerBoxReal realBxs, imagBxs;
-      VecTaggerBoxReal realBoxes, imagBoxes;
+      VecTaggerBoxReal realBxs, imagBxs, realBoxes, imagBoxes;
 
       for (PetscInt j = 0; j < m; j++) {
         cReal[j] = PetscRealPart(cArray[j]);

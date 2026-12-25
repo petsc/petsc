@@ -26,7 +26,7 @@ int main(int argc, char **argv)
   Mat         A, T1, T2, D1, D2, mats[4], Ae;
   PetscScalar alpha, beta, tau1, tau2, delta1, delta2, L, h;
   PetscReal   norm[3];
-  PetscInt    N = 30, i, Istart, Iend, samples = PETSC_DECIDE;
+  PetscInt    N = 30, Istart, Iend, samples = PETSC_DECIDE;
   PetscBool   test_fwd = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -60,7 +60,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetSizes(T1, PETSC_DECIDE, PETSC_DECIDE, N, N));
   PetscCall(MatSetFromOptions(T1));
   PetscCall(MatGetOwnershipRange(T1, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(T1, i, i - 1, 1.0, INSERT_VALUES));
     if (i < N - 1) PetscCall(MatSetValue(T1, i, i + 1, 1.0, INSERT_VALUES));
     PetscCall(MatSetValue(T1, i, i, -2.0, INSERT_VALUES));

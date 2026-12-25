@@ -197,7 +197,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 {
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   PetscReal    hx, sx;
   PetscScalar *x, *f, c, r, l;
   Vec          localX;
@@ -235,7 +235,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (ctx->degenerate == PETSC_TRUE) {
       c = (1. - x[i] * x[i]) * (x[i - 1] + x[i + 1] - 2.0 * x[i]) * sx;
       r = (1. - x[i + 1] * x[i + 1]) * (x[i] + x[i + 2] - 2.0 * x[i + 1]) * sx;
@@ -303,7 +303,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *ptr)
 {
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   MatStencil   row, cols[5];
   PetscReal    hx, sx;
   PetscScalar *x, vals[5];
@@ -340,7 +340,7 @@ PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *p
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     row.i = i;
     if (ctx->degenerate == PETSC_TRUE) {
       /*PetscScalar c,r,l;
@@ -393,7 +393,7 @@ PetscErrorCode FormJacobian(TS ts, PetscReal ftime, Vec X, Mat A, Mat B, void *p
 /* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec U)
 {
-  PetscInt           i, xs, xm, Mx, N, scale;
+  PetscInt           xs, xm, Mx, N, scale;
   PetscScalar       *u;
   PetscReal          r, hx, x;
   const PetscScalar *f;
@@ -429,7 +429,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     r = PetscSqrtReal((x - .5) * (x - .5));
     if (r < .125) u[i] = 1.0;
@@ -458,7 +458,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   UserCtx     *ctx = (UserCtx *)ptr;
   PetscDrawLG  lg;
   PetscScalar *u, l, r, c;
-  PetscInt     Mx, i, xs, xm, cnt;
+  PetscInt     Mx, xs, xm, cnt;
   PetscReal    x, y, hx, pause, sx, len, max, xx[4], yy[4], xx_netforce, yy_netforce, yup, ydown, y2, len2;
   PetscDraw    draw;
   Vec          localU;
@@ -507,7 +507,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   PetscCall(PetscDrawLGSetColors(lg, colors + 1));
   PetscCall(PetscDrawViewPortsSet(ports, 2));
   x = hx * xs;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = xx[2] = x;
     if (ctx->degenerate == PETSC_TRUE) yy[0] = PetscRealPart(.25 * (1. - u[i] * u[i]) * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
     else yy[0] = PetscRealPart(.25 * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
@@ -554,7 +554,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   PetscCall(PetscDrawLGReset(lg));
   x   = xs * hx;
   max = 0.;
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = xx[2] = xx[3] = x;
     xx_netforce                   = x;
     if (ctx->degenerate == PETSC_TRUE) {
@@ -637,7 +637,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   x = hx * xs;
   PetscCall(PetscDrawLGSetLimits(lg, x, x + (xm - 1) * hx, -1.1, 1.1));
   PetscCall(PetscDrawLGSetColors(lg, colors));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     xx[0] = x;
     yy[0] = PetscRealPart(u[i]);
     PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
@@ -653,7 +653,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
   cnt = xm / 60;
   cnt = (!cnt) ? 1 : cnt;
 
-  for (i = xs; i < xs + xm; i += cnt) {
+  for (PetscInt i = xs; i < xs + xm; i += cnt) {
     y = yup = ydown = PetscRealPart(u[i]);
     c               = (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx;
     r               = (u[i] + u[i + 2] - 2.0 * u[i + 1]) * sx;

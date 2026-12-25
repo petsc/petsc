@@ -56,8 +56,7 @@ PETSC_HASH_MAP(HMapForm, PetscFormKey, PetscChunk, PetscFormKeyHash, PetscFormKe
 */
 static inline int Compare_PetscFormKey_Private(const void *left, const void *right, PETSC_UNUSED PetscCtx ctx)
 {
-  PetscFormKey l = *(const PetscFormKey *)left;
-  PetscFormKey r = *(const PetscFormKey *)right;
+  PetscFormKey l = *(const PetscFormKey *)left, r = *(const PetscFormKey *)right;
   return (l.label < r.label) ? -1 : ((l.label > r.label) ? 1 : ((l.value < r.value) ? -1 : (l.value > r.value) ? 1 : ((l.field < r.field) ? -1 : (l.field > r.field) ? 1 : ((l.part < r.part) ? -1 : (l.part > r.part)))));
 }
 

@@ -31,8 +31,8 @@ PetscErrorCode MatReorderingSeqSBAIJ(Mat A, IS perm)
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
 #if 0
   const PetscInt *rip,*riip;
-  PetscInt       *ai,*aj,*r;
-  PetscInt       *nzr,nz,jmin,jmax,j,k,ajk,i;
+  PetscInt *ai, *aj, *r, *nzr;
+  PetscInt nz, jmin, jmax, j, k, ajk, i;
   IS             iperm;  /* inverse of perm */
   PetscCall(ISGetIndices(perm,&rip));
 

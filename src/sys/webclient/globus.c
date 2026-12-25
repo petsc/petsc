@@ -10,8 +10,7 @@ static const char encoding_table[] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I
 static PetscErrorCode base64_encode(const unsigned char *data, unsigned char *encoded_data, size_t len)
 {
   static size_t mod_table[] = {0, 2, 1};
-  size_t        i, j;
-  size_t        input_length, output_length;
+  size_t        i, j, input_length, output_length;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen((const char *)data, &input_length));
@@ -19,10 +18,7 @@ static PetscErrorCode base64_encode(const unsigned char *data, unsigned char *en
   PetscCheck(output_length <= len, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Output length not large enough");
 
   for (i = 0, j = 0; i < input_length;) {
-    uint32_t octet_a = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t octet_b = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t octet_c = i < input_length ? (unsigned char)data[i++] : 0;
-    uint32_t triple  = (octet_a << 0x10) + (octet_b << 0x08) + octet_c;
+    uint32_t octet_a = i < input_length ? (unsigned char)data[i++] : 0, octet_b = i < input_length ? (unsigned char)data[i++] : 0, octet_c = i < input_length ? (unsigned char)data[i++] : 0, triple = (octet_a << 0x10) + (octet_b << 0x08) + octet_c;
 
     encoded_data[j++] = encoding_table[(triple >> 3 * 6) & 0x3F];
     encoded_data[j++] = encoding_table[(triple >> 2 * 6) & 0x3F];
@@ -38,8 +34,7 @@ PETSC_UNUSED static PetscErrorCode base64_decode(const unsigned char *data, unsi
 {
   static char decoding_table[257];
   static int  decode_table_built = 0;
-  size_t      i, j;
-  size_t      input_length, output_length;
+  size_t      i, j, input_length, output_length;
 
   PetscFunctionBegin;
   if (!decode_table_built) {
@@ -56,11 +51,8 @@ PETSC_UNUSED static PetscErrorCode base64_decode(const unsigned char *data, unsi
   PetscCheck(output_length <= length, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Output length too shore");
 
   for (i = 0, j = 0; i < input_length;) {
-    uint32_t sextet_a = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_b = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_c = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t sextet_d = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
-    uint32_t triple   = (sextet_a << 3 * 6) + (sextet_b << 2 * 6) + (sextet_c << 1 * 6) + (sextet_d << 0 * 6);
+    uint32_t sextet_a = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], sextet_b = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], sextet_c = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]];
+    uint32_t sextet_d = data[i] == '=' ? 0 & i++ : decoding_table[(int)data[i++]], triple = (sextet_a << 3 * 6) + (sextet_b << 2 * 6) + (sextet_c << 1 * 6) + (sextet_d << 0 * 6);
 
     if (j < output_length) decoded_data[j++] = (triple >> 2 * 8) & 0xFF;
     if (j < output_length) decoded_data[j++] = (triple >> 1 * 8) & 0xFF;

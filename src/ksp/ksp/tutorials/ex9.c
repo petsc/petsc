@@ -27,8 +27,7 @@ int main(int argc, char **args)
   KSP           ksp1, ksp2;     /* KSP contexts for systems #1 and #2 */
   PetscInt      ntimes = 3;     /* number of times to solve the linear systems */
   PetscLogEvent CHECK_ERROR;    /* event number for error checking */
-  PetscInt      ldim, low, high, iglobal, Istart, Iend, Istart2, Iend2;
-  PetscInt      Ii, J, i, j, m = 3, n = 2, its, t;
+  PetscInt      ldim, low, high, iglobal, Istart, Iend, Istart2, Iend2, Ii, J, i, j, m = 3, n = 2, its;
   PetscBool     flg = PETSC_FALSE, unsym = PETSC_TRUE;
   PetscScalar   v;
   PetscMPIInt   rank, size;
@@ -152,7 +151,7 @@ int main(int argc, char **args)
       Solve 2 different linear systems several times in succession
      -------------------------------------------------------------- */
 
-  for (t = 0; t < ntimes; t++) {
+  for (PetscInt t = 0; t < ntimes; t++) {
     /* - - - - - - - - - - - - Stage 1: - - - - - - - - - - - - - -
                  Assemble and solve first linear system
        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */

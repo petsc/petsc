@@ -11,19 +11,16 @@ int main(int argc, char **args)
   fftw_plan       bplan, fplan;
   fftw_complex   *out;
   double         *in1, *in2;
-  ptrdiff_t       alloc_local, local_n0, local_0_start;
-  ptrdiff_t       local_n1, local_1_start;
-  PetscInt        i;
+  ptrdiff_t       alloc_local, local_n0, local_0_start, local_n1, local_1_start;
+  PetscInt        i, tempindx, low, tempindx1;
   PetscMPIInt     size, rank;
   int             n, N, N_factor, NM;
-  PetscScalar     one = 2.0, zero = 0.5;
-  PetscScalar     two = 4.0, three = 8.0, four = 16.0;
-  PetscScalar     a, *x_arr, *y_arr, *z_arr;
+  PetscScalar     one = 2.0, zero = 0.5, two = 4.0, three = 8.0, four = 16.0, a;
+  PetscScalar    *x_arr, *y_arr, *z_arr;
   PetscReal       enorm;
-  Vec             fin, fout, fout1;
-  Vec             ini, final;
+  Vec             fin, fout, fout1, ini, final;
   PetscRandom     rnd;
-  PetscInt       *indx3, tempindx, low, *indx4, tempindx1;
+  PetscInt       *indx3, *indx4;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

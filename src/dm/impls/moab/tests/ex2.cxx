@@ -56,7 +56,6 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user)
 {
-  PetscInt    i;
   size_t      len;
   PetscMPIInt rank;
 
@@ -77,7 +76,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user)
 
   if (user->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(comm, "Setting field names to DM: \n"));
-    for (i = 0; i < user->nfields; i++) PetscCall(PetscPrintf(comm, "\t Field{%" PetscInt_FMT "} = %s.\n", i, user->fieldnames[i]));
+    for (PetscInt i = 0; i < user->nfields; i++) PetscCall(PetscPrintf(comm, "\t Field{%" PetscInt_FMT "} = %s.\n", i, user->fieldnames[i]));
   }
   PetscCall(DMMoabSetFieldNames(user->dm, user->nfields, (const char **)user->fieldnames));
   PetscCall(PetscObjectSetName((PetscObject)user->dm, "Structured Mesh"));
@@ -92,7 +91,6 @@ int main(int argc, char **argv)
   Vec         solution;
   Mat         system;
   MPI_Comm    comm;
-  PetscInt    i;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -125,7 +123,7 @@ int main(int argc, char **argv)
   }
 
   if (user.nfields)
-    for (i = 0; i < user.nfields; i++) PetscCall(PetscFree(user.fieldnames[i]));
+    for (PetscInt i = 0; i < user.nfields; i++) PetscCall(PetscFree(user.fieldnames[i]));
   PetscCall(PetscRandomDestroy(&rctx));
   PetscCall(VecDestroy(&solution));
   PetscCall(MatDestroy(&system));

@@ -11,19 +11,11 @@ int main(int argc, char **args)
   PetscLayout            rmap, cmap;
   PetscInt              *it, *jt;
   PetscInt               n1 = 11, n2 = 9;
-  PetscInt               i1[] = {7, 6, 2, 0, 4, 1, 1, 0, 2, 2, 1, -1, -1};
-  PetscInt               j1[] = {1, 4, 3, 5, 3, 3, 4, 5, 0, 3, 1, -1, -1};
-  PetscInt               i2[] = {7, 6, 2, 0, 4, 1, 1, 2, 1, -1, -1};
-  PetscInt               j2[] = {1, 4, 3, 5, 3, 3, 4, 0, 1, -1, -1};
-  PetscScalar            v1[] = {-1., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., PETSC_MAX_REAL, PETSC_MAX_REAL};
-  PetscScalar            v2[] = {1., -1., -2., -3., -4., -5., -6., -7., -8., -9., -10., PETSC_MAX_REAL, PETSC_MAX_REAL};
-  PetscInt               N = 6, m = 8, M, rstart, cstart, i;
+  PetscInt               i1[] = {7, 6, 2, 0, 4, 1, 1, 0, 2, 2, 1, -1, -1}, j1[] = {1, 4, 3, 5, 3, 3, 4, 5, 0, 3, 1, -1, -1}, i2[] = {7, 6, 2, 0, 4, 1, 1, 2, 1, -1, -1}, j2[] = {1, 4, 3, 5, 3, 3, 4, 0, 1, -1, -1};
+  PetscScalar            v1[] = {-1., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., PETSC_MAX_REAL, PETSC_MAX_REAL}, v2[] = {1., -1., -2., -3., -4., -5., -6., -7., -8., -9., -10., PETSC_MAX_REAL, PETSC_MAX_REAL};
+  PetscInt               N = 6, m = 8, M, rstart, cstart;
   PetscMPIInt            size;
-  PetscBool              loc      = PETSC_FALSE;
-  PetscBool              locdiag  = PETSC_TRUE;
-  PetscBool              localapi = PETSC_FALSE;
-  PetscBool              neg      = PETSC_FALSE;
-  PetscBool              ismatis, ismpiaij, ishypre;
+  PetscBool              loc = PETSC_FALSE, locdiag = PETSC_TRUE, localapi = PETSC_FALSE, neg = PETSC_FALSE, ismatis, ismpiaij, ishypre;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -64,16 +56,16 @@ int main(int argc, char **args)
   PetscCall(VecSet(x, 1.));
   PetscCall(VecSet(z, 2.));
   if (localapi == PETSC_FALSE)
-    for (i = 0; i < n1; i++) i1[i] += rstart;
+    for (PetscInt i = 0; i < n1; i++) i1[i] += rstart;
   if (localapi == PETSC_FALSE)
-    for (i = 0; i < n2; i++) i2[i] += rstart;
+    for (PetscInt i = 0; i < n2; i++) i2[i] += rstart;
   if (loc == PETSC_TRUE) {
     if (locdiag == PETSC_TRUE) {
-      for (i = 0; i < n1; i++) j1[i] += cstart;
-      for (i = 0; i < n2; i++) j2[i] += cstart;
+      for (PetscInt i = 0; i < n1; i++) j1[i] += cstart;
+      for (PetscInt i = 0; i < n2; i++) j2[i] += cstart;
     } else {
-      for (i = 0; i < n1; i++) j1[i] += cstart + m;
-      for (i = 0; i < n2; i++) j2[i] += cstart + m;
+      for (PetscInt i = 0; i < n1; i++) j1[i] += cstart + m;
+      for (PetscInt i = 0; i < n2; i++) j2[i] += cstart + m;
     }
   }
   if (neg == PETSC_TRUE) {
@@ -164,7 +156,7 @@ int main(int argc, char **args)
     const PetscScalar *vA, *vB;
     PetscScalar       *coo_v;
     PetscInt          *coo_i, *coo_j;
-    PetscInt           i, j, nA, nB, nnz;
+    PetscInt           nA, nB, nnz;
     PetscBool          flg;
 
     T = A;
@@ -177,15 +169,15 @@ int main(int argc, char **args)
     nnz = iA[nA] + iB[nB];
     PetscCall(PetscMalloc3(nnz, &coo_i, nnz, &coo_j, nnz, &coo_v));
     nnz = 0;
-    for (i = 0; i < nA; i++) {
-      for (j = iA[i]; j < iA[i + 1]; j++, nnz++) {
+    for (PetscInt i = 0; i < nA; i++) {
+      for (PetscInt j = iA[i]; j < iA[i + 1]; j++, nnz++) {
         coo_i[nnz] = i + rstart;
         coo_j[nnz] = jA[j] + cstart;
         coo_v[nnz] = vA[j];
       }
     }
-    for (i = 0; i < nB; i++) {
-      for (j = iB[i]; j < iB[i + 1]; j++, nnz++) {
+    for (PetscInt i = 0; i < nB; i++) {
+      for (PetscInt j = iB[i]; j < iB[i + 1]; j++, nnz++) {
         coo_i[nnz] = i + rstart;
         coo_j[nnz] = garray[jB[j]];
         coo_v[nnz] = vB[j];

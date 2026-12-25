@@ -62,9 +62,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **t, PetscScalar **f, void *ptr)
 {
-  PetscScalar hx, hy;
-  PetscScalar gradup, graddown, gradleft, gradright, gradx, grady;
-  PetscScalar coeffup, coeffdown, coeffleft, coeffright;
+  PetscScalar hx, hy, gradup, graddown, gradleft, gradright, gradx, grady, coeffup, coeffdown, coeffleft, coeffright;
 
   PetscFunctionBeginUser;
   hx = 1.0 / (PetscReal)(info->mx - 1);

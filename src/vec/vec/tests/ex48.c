@@ -164,12 +164,12 @@ static inline PetscErrorCode compare(PetscDataType dt, void *ptr0, void *ptr1, P
 
 static inline PetscErrorCode alterString(const char oldstr[], char str[])
 {
-  size_t i, n;
+  size_t n;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(oldstr, &n));
   PetscCall(PetscStrncpy(str, oldstr, n + 1));
-  for (i = 0; i < n; i++) {
+  for (size_t i = 0; i < n; i++) {
     if (('A' <= str[i] && str[i] < 'Z') || ('a' <= str[i] && str[i] < 'z')) {
       str[i]++;
       break;
@@ -326,7 +326,6 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
 {
   char        buf[PETSC_MAX_PATH_LEN];
   Vec         vecs[nap][ns];
-  PetscInt    p, s;
   PetscBool   flg = PETSC_FALSE, flg1 = PETSC_FALSE, flg2 = PETSC_FALSE;
   PetscRandom rand;
   const char *filename;
@@ -344,7 +343,7 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
 
   /* test dataset writing */
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "## WRITE PHASE\n"));
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
     PetscCall(shouldExist(apaths[paths2apaths[p]], PETSC_FALSE, &flg2));
@@ -353,7 +352,7 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "%-32s => %4s => %-32s  should exist? %s\n", paths[p], flg == PETSC_TRUE ? "pop" : "push", apaths[paths2apaths[p]], PetscBools[flg2]));
     if (flg == PETSC_TRUE || flg1 == PETSC_TRUE || flg2 == PETSC_FALSE) continue;
 
-    for (s = 0; s < ns; s++) {
+    for (PetscInt s = 0; s < ns; s++) {
       Vec v;
 
       PetscCall(shouldExist(datasets[s], PETSC_FALSE, &flg));
@@ -380,9 +379,8 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
 
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "\n## READ PHASE\n"));
   /* check correct existence of groups in file */
-  for (p = 0; p < np; p++) {
-    const char *group;
-    const char *expected = apaths[paths2apaths[p]];
+  for (PetscInt p = 0; p < np; p++) {
+    const char *group, *expected = apaths[paths2apaths[p]];
 
     /* check Push/Pop is correct */
     PetscCall(isPop(paths[p], &flg));
@@ -399,7 +397,7 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
   }
 
   /* check existence of datasets; compare loaded vectors with original ones */
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     const char *group;
 
     /* check Push/Pop is correct */
@@ -409,7 +407,7 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &flg));
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Has %s group? %s\n", group, PetscBools[flg]));
-    for (s = 0; s < ns; s++) {
+    for (PetscInt s = 0; s < ns; s++) {
       const char *name     = datasets[s];
       char       *fullname = buf;
 
@@ -437,8 +435,8 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
     PetscCall(PetscFree(group));
   }
   PetscCall(PetscViewerFlush(viewer));
-  for (p = 0; p < nap; p++)
-    for (s = 0; s < ns; s++) PetscCall(VecDestroy(&vecs[p][s]));
+  for (PetscInt p = 0; p < nap; p++)
+    for (PetscInt s = 0; s < ns; s++) PetscCall(VecDestroy(&vecs[p][s]));
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "# END  testGroupsDatasets\n\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -461,7 +459,6 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 {
   char      buf[PETSC_MAX_PATH_LEN];
   Capsule   capsules[nap][ns], c = NULL, old = NULL;
-  PetscInt  p, s;
   PetscBool flg = PETSC_FALSE, flg1 = PETSC_FALSE;
   MPI_Comm  comm;
 
@@ -476,8 +473,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 
   /* test attribute writing */
   if (prefix != NULL) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
-  for (p = 0; p < np; p++)
-    for (s = 0; s < ns; s++) {
+  for (PetscInt p = 0; p < np; p++)
+    for (PetscInt s = 0; s < ns; s++) {
       /* we test only absolute paths here */
       PetscCall(PetscViewerHDF5PathIsRelative(paths[p], PETSC_FALSE, &flg));
       if (flg == PETSC_TRUE) continue;
@@ -509,8 +506,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "\n## READ PHASE\n"));
   if (prefix != NULL) PetscCall(PetscViewerHDF5PushGroup(viewer, prefix));
-  for (p = 0; p < np; p++)
-    for (s = 0; s < ns; s++) {
+  for (PetscInt p = 0; p < np; p++)
+    for (PetscInt s = 0; s < ns; s++) {
       /* we test only absolute paths here */
       PetscCall(PetscViewerHDF5PathIsRelative(paths[p], PETSC_FALSE, &flg));
       if (flg == PETSC_TRUE) continue;
@@ -534,8 +531,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
     }
   if (prefix != NULL) PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerFlush(viewer));
-  for (p = 0; p < nap; p++)
-    for (s = 0; s < ns; s++) PetscCall(CapsuleDestroy(&capsules[p][s]));
+  for (PetscInt p = 0; p < nap; p++)
+    for (PetscInt s = 0; s < ns; s++) PetscCall(CapsuleDestroy(&capsules[p][s]));
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "# END  testAttributesAbsolutePath\n\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -544,7 +541,6 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
 static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
 {
   Capsule   capsules[nap][ns], c = NULL, old = NULL;
-  PetscInt  p;
   int       gd;
   PetscBool flg = PETSC_FALSE, flg1 = PETSC_FALSE;
   MPI_Comm  comm;
@@ -558,7 +554,7 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
   PetscCall(PetscMemzero(capsules, nap * ns * sizeof(Capsule)));
 
   /* test attribute writing */
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
     if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
@@ -581,7 +577,7 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
   PetscCall(PetscViewerFlush(viewer));
 
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "\n## READ PHASE\n"));
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     const char *group;
 
     PetscCall(isPop(paths[p], &flg1));
@@ -605,7 +601,7 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
     PetscCall(PetscFree(group));
   }
   PetscCall(PetscViewerFlush(viewer));
-  for (p = 0; p < nap; p++)
+  for (PetscInt p = 0; p < nap; p++)
     for (PetscInt s = 0; s < ns; s++) PetscCall(CapsuleDestroy(&capsules[p][s]));
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "# END  testAttributesPushedPath\n\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -615,7 +611,6 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
 static PetscErrorCode testObjectAttributes(PetscViewer viewer)
 {
   Capsule   capsules[nap][ns], c = NULL, old = NULL;
-  PetscInt  p;
   PetscBool flg = PETSC_FALSE, flg1 = PETSC_FALSE;
   MPI_Comm  comm;
 
@@ -628,7 +623,7 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
   PetscCall(PetscMemzero(capsules, nap * ns * sizeof(Capsule)));
 
   /* test attribute writing */
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
     if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
@@ -661,7 +656,7 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
   PetscCall(PetscViewerFlush(viewer));
 
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "\n## READ PHASE\n"));
-  for (p = 0; p < np; p++) {
+  for (PetscInt p = 0; p < np; p++) {
     const char *group;
 
     PetscCall(isPop(paths[p], &flg));
@@ -692,7 +687,7 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
     PetscCall(PetscFree(group));
   }
   PetscCall(PetscViewerFlush(viewer));
-  for (p = 0; p < nap; p++)
+  for (PetscInt p = 0; p < nap; p++)
     for (PetscInt s = 0; s < ns; s++) PetscCall(CapsuleDestroy(&capsules[p][s]));
   if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "# END  testObjectAttributes\n\n"));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -7,8 +7,7 @@ int main(int argc, char **argv)
   Vec         x, y, z;
   PetscMPIInt size;
   PetscInt    n        = 5;
-  PetscScalar xHost[5] = {0., 1., 2., 3., 4.};
-  PetscScalar zHost[5];
+  PetscScalar xHost[5] = {0., 1., 2., 3., 4.}, zHost[5];
   PetscBool   equal;
 
   PetscFunctionBeginUser;

@@ -117,7 +117,7 @@ PetscErrorCode StokesSetupPC(Stokes *s, KSP ksp)
 PetscErrorCode StokesWriteSolution(Stokes *s)
 {
   PetscMPIInt        size;
-  PetscInt           n, i, j;
+  PetscInt           n;
   const PetscScalar *array;
 
   PetscFunctionBeginUser;
@@ -128,8 +128,8 @@ PetscErrorCode StokesWriteSolution(Stokes *s)
     PetscCall(VecGetArrayRead(s->x, &array));
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "solution.dat", &viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "# x, y, u, v, p\n"));
-    for (j = 0; j < s->ny; j++) {
-      for (i = 0; i < s->nx; i++) {
+    for (PetscInt j = 0; j < s->ny; j++) {
+      for (PetscInt i = 0; i < s->nx; i++) {
         n = j * s->nx + i;
         PetscCall(PetscViewerASCIIPrintf(viewer, "%.12g %.12g %.12g %.12g %.12g\n", (double)(i * s->hx + s->hx / 2), (double)(j * s->hy + s->hy / 2), (double)PetscRealPart(array[n]), (double)PetscRealPart(array[n + s->nx * s->ny]), (double)PetscRealPart(array[n + 2 * s->nx * s->ny])));
       }
@@ -180,7 +180,7 @@ PetscErrorCode StokesGetPosition(Stokes *s, PetscInt row, PetscInt *i, PetscInt 
 
 PetscErrorCode StokesExactSolution(Stokes *s)
 {
-  PetscInt    row, start, end, i, j;
+  PetscInt    start, end, i, j;
   PetscScalar val;
   Vec         y0, y1;
 
@@ -188,7 +188,7 @@ PetscErrorCode StokesExactSolution(Stokes *s)
   /* velocity part */
   PetscCall(VecGetSubVector(s->y, s->isg[0], &y0));
   PetscCall(VecGetOwnershipRange(y0, &start, &end));
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     if (row < s->nx * s->ny) val = StokesExactVelocityX(j * s->hy + s->hy / 2);
     else val = 0;
@@ -201,7 +201,7 @@ PetscErrorCode StokesExactSolution(Stokes *s)
   /* pressure part */
   PetscCall(VecGetSubVector(s->y, s->isg[1], &y1));
   PetscCall(VecGetOwnershipRange(y1, &start, &end));
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     val = StokesExactPressure(i * s->hx + s->hx / 2);
     PetscCall(VecSetValue(y1, row, val, INSERT_VALUES));
@@ -214,7 +214,7 @@ PetscErrorCode StokesExactSolution(Stokes *s)
 
 PetscErrorCode StokesRhs(Stokes *s)
 {
-  PetscInt    row, start, end, i, j;
+  PetscInt    start, end, i, j;
   PetscScalar val;
   Vec         b0, b1;
 
@@ -222,7 +222,7 @@ PetscErrorCode StokesRhs(Stokes *s)
   /* velocity part */
   PetscCall(VecGetSubVector(s->b, s->isg[0], &b0));
   PetscCall(VecGetOwnershipRange(b0, &start, &end));
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     if (row < s->nx * s->ny) PetscCall(StokesRhsMomX(s, i, j, &val));
     else PetscCall(StokesRhsMomY(s, i, j, &val));
@@ -233,7 +233,7 @@ PetscErrorCode StokesRhs(Stokes *s)
   /* pressure part */
   PetscCall(VecGetSubVector(s->b, s->isg[1], &b1));
   PetscCall(VecGetOwnershipRange(b1, &start, &end));
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     PetscCall(StokesRhsMass(s, i, j, &val));
     if (s->matsymmetric == PETSC_TRUE) val = -1.0 * val;
@@ -245,7 +245,7 @@ PetscErrorCode StokesRhs(Stokes *s)
 
 PetscErrorCode StokesSetupMatBlock00(Stokes *s)
 {
-  PetscInt    row, start, end, sz, i, j;
+  PetscInt    start, end, sz, i, j;
   PetscInt    cols[5];
   PetscScalar vals[5];
 
@@ -258,7 +258,7 @@ PetscErrorCode StokesSetupMatBlock00(Stokes *s)
   PetscCall(MatMPIAIJSetPreallocation(s->subA[0], 5, NULL, 5, NULL));
   PetscCall(MatGetOwnershipRange(s->subA[0], &start, &end));
 
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     /* first part: rows 0 to (nx*ny-1) */
     PetscCall(StokesStencilLaplacian(s, i, j, &sz, cols, vals));
@@ -276,7 +276,7 @@ PetscErrorCode StokesSetupMatBlock00(Stokes *s)
 
 PetscErrorCode StokesSetupMatBlock01(Stokes *s)
 {
-  PetscInt    row, start, end, sz, i, j;
+  PetscInt    start, end, sz, i, j;
   PetscInt    cols[5];
   PetscScalar vals[5];
 
@@ -291,7 +291,7 @@ PetscErrorCode StokesSetupMatBlock01(Stokes *s)
 
   PetscCall(MatSetOption(s->subA[1], MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
 
-  for (row = start; row < end; row++) {
+  for (PetscInt row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     /* first part: rows 0 to (nx*ny-1) */
     if (row < s->nx * s->ny) PetscCall(StokesStencilGradientX(s, i, j, &sz, cols, vals));
@@ -371,10 +371,7 @@ PetscErrorCode StokesSetupMatrix(Stokes *s)
 PetscErrorCode StokesStencilLaplacian(Stokes *s, PetscInt i, PetscInt j, PetscInt *sz, PetscInt *cols, PetscScalar *vals)
 {
   PetscInt    p = j * s->nx + i, w = p - 1, e = p + 1, s2 = p - s->nx, n = p + s->nx;
-  PetscScalar ae = s->hy / s->hx, aeb = 0;
-  PetscScalar aw = s->hy / s->hx, awb = s->hy / (s->hx / 2);
-  PetscScalar as = s->hx / s->hy, asb = s->hx / (s->hy / 2);
-  PetscScalar an = s->hx / s->hy, anb = s->hx / (s->hy / 2);
+  PetscScalar ae = s->hy / s->hx, aeb = 0, aw = s->hy / s->hx, awb = s->hy / (s->hx / 2), as = s->hx / s->hy, asb = s->hx / (s->hy / 2), an = s->hx / s->hy, anb = s->hx / (s->hy / 2);
 
   PetscFunctionBeginUser;
   if (i == 0 && j == 0) { /* south-west corner */
@@ -468,8 +465,7 @@ PetscErrorCode StokesStencilLaplacian(Stokes *s, PetscInt i, PetscInt j, PetscIn
 PetscErrorCode StokesStencilGradientX(Stokes *s, PetscInt i, PetscInt j, PetscInt *sz, PetscInt *cols, PetscScalar *vals)
 {
   PetscInt    p = j * s->nx + i, w = p - 1, e = p + 1;
-  PetscScalar ae = s->hy / 2, aeb = s->hy;
-  PetscScalar aw = -s->hy / 2, awb = 0;
+  PetscScalar ae = s->hy / 2, aeb = s->hy, aw = -s->hy / 2, awb = 0;
 
   PetscFunctionBeginUser;
   if (i == 0 && j == 0) { /* south-west corner */
@@ -539,8 +535,7 @@ PetscErrorCode StokesStencilGradientX(Stokes *s, PetscInt i, PetscInt j, PetscIn
 PetscErrorCode StokesStencilGradientY(Stokes *s, PetscInt i, PetscInt j, PetscInt *sz, PetscInt *cols, PetscScalar *vals)
 {
   PetscInt    p = j * s->nx + i, s2 = p - s->nx, n = p + s->nx;
-  PetscScalar as = -s->hx / 2, asb = 0;
-  PetscScalar an = s->hx / 2, anb = 0;
+  PetscScalar as = -s->hx / 2, asb = 0, an = s->hx / 2, anb = 0;
 
   PetscFunctionBeginUser;
   if (i == 0 && j == 0) { /* south-west corner */
@@ -609,8 +604,7 @@ PetscErrorCode StokesStencilGradientY(Stokes *s, PetscInt i, PetscInt j, PetscIn
 
 PetscErrorCode StokesRhsMomX(Stokes *s, PetscInt i, PetscInt j, PetscScalar *val)
 {
-  PetscScalar y   = j * s->hy + s->hy / 2;
-  PetscScalar awb = s->hy / (s->hx / 2);
+  PetscScalar y = j * s->hy + s->hy / 2, awb = s->hy / (s->hx / 2);
 
   PetscFunctionBeginUser;
   if (i == 0) { /* west boundary */
@@ -628,8 +622,7 @@ PetscErrorCode StokesRhsMomY(Stokes *s, PetscInt i, PetscInt j, PetscScalar *val
 
 PetscErrorCode StokesRhsMass(Stokes *s, PetscInt i, PetscInt j, PetscScalar *val)
 {
-  PetscScalar y   = j * s->hy + s->hy / 2;
-  PetscScalar aeb = s->hy;
+  PetscScalar y = j * s->hy + s->hy / 2, aeb = s->hy;
 
   PetscFunctionBeginUser;
   if (i == 0) { /* west boundary */

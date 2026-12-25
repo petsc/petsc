@@ -70,8 +70,8 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
     const PetscInt   *perm_ix;
     const PetscInt    nloc_inner = cMat->rmap->n;
     PetscCoarsenData *agg_lists;
-    PetscInt         *cpcol_gid = NULL, *cpcol_state, *lid_cprowID, *lid_state, *lid_parent_gid = NULL;
-    PetscInt          num_fine_ghosts, kk, n, ix, j, *idx, *ai, Iend, my0, nremoved, gid, cpid, lidj, sgid, t2, slid, nDone, nselected = 0, state;
+    PetscInt         *cpcol_gid = NULL, *cpcol_state, *lid_cprowID, *lid_state, *lid_parent_gid = NULL, *idx, *ai;
+    PetscInt          num_fine_ghosts, kk, n, ix, Iend, my0, nremoved, gid, cpid, lidj, sgid, t2, slid, nDone, nselected = 0, state;
     PetscBool        *lid_removed, isOK;
     PetscSF           sf;
 
@@ -137,7 +137,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
             ai  = matB->compressedrow.i;
             n   = ai[ix + 1] - ai[ix];
             idx = matB->j + ai[ix];
-            for (j = 0; j < n; j++) {
+            for (PetscInt j = 0; j < n; j++) {
               cpid = idx[j]; /* compressed row ID in B mat */
               gid  = cpcol_gid[cpid];
               if (cpcol_state[cpid] == MIS_NOT_DONE && gid >= Iend) { /* or pe>rank */
@@ -171,7 +171,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
             PetscCall(PetscCDAppendID(agg_lists, lid, lid + my0));
             /* delete local adj */
             idx = matA->j + ai[lid];
-            for (j = 0; j < n; j++) {
+            for (PetscInt j = 0; j < n; j++) {
               lidj = idx[j];
               if (lid_state[lidj] == MIS_NOT_DONE) {
                 nDone++;
@@ -196,7 +196,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
             /* look at ghosts */
             n   = ai[ix + 1] - ai[ix];
             idx = matB->j + ai[ix];
-            for (j = 0; j < n; j++) {
+            for (PetscInt j = 0; j < n; j++) {
               cpid = idx[j];                            /* compressed row ID in B mat */
               if (MIS_IS_SELECTED(cpcol_state[cpid])) { /* lid is now deleted by ghost */
                 nDone++;

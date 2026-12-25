@@ -348,9 +348,8 @@ PetscErrorCode DMSwarmCellDMCreate(DM dm, PetscInt Nf, const char *dmFields[], P
 @*/
 PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscReal max[], PetscInt npoints[], InsertMode mode)
 {
-  PetscReal          lmin[] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL};
-  PetscReal          lmax[] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
-  PetscInt           i, j, k, bs, b, n_estimate, n_curr, n_new_est, p, n_found, Nfc;
+  PetscReal          lmin[] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL}, lmax[] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
+  PetscInt           bs, n_estimate, n_curr, n_new_est, n_found, Nfc;
   const PetscScalar *_coor;
   DMSwarmCellDM      celldm;
   DM                 dm;
@@ -374,7 +373,7 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
   PetscCall(DMGetLocalBoundingBox(dm, lmin, lmax));
   PetscCall(DMGetCoordinateDim(dm, &bs));
 
-  for (b = 0; b < bs; b++) {
+  for (PetscInt b = 0; b < bs; b++) {
     if (npoints[b] > 1) dx[b] = (max[b] - min[b]) / ((PetscReal)(npoints[b] - 1));
     else dx[b] = 0.0;
     _npoints[b] = npoints[b];
@@ -382,9 +381,9 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
 
   /* determine number of points living in the bounding box */
   n_estimate = 0;
-  for (k = 0; k < _npoints[2]; k++) {
-    for (j = 0; j < _npoints[1]; j++) {
-      for (i = 0; i < _npoints[0]; i++) {
+  for (PetscInt k = 0; k < _npoints[2]; k++) {
+    for (PetscInt j = 0; j < _npoints[1]; j++) {
+      for (PetscInt i = 0; i < _npoints[0]; i++) {
         PetscReal xp[] = {0.0, 0.0, 0.0};
         PetscInt  ijk[3];
         PetscBool point_inside = PETSC_TRUE;
@@ -392,8 +391,8 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
         ijk[0] = i;
         ijk[1] = j;
         ijk[2] = k;
-        for (b = 0; b < bs; b++) xp[b] = min[b] + ijk[b] * dx[b];
-        for (b = 0; b < bs; b++) {
+        for (PetscInt b = 0; b < bs; b++) xp[b] = min[b] + ijk[b] * dx[b];
+        for (PetscInt b = 0; b < bs; b++) {
           if (xp[b] < lmin[b]) point_inside = PETSC_FALSE;
           if (xp[b] > lmax[b]) point_inside = PETSC_FALSE;
         }
@@ -410,9 +409,9 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
   PetscCall(VecGetArray(pos, &_pos));
 
   n_estimate = 0;
-  for (k = 0; k < _npoints[2]; k++) {
-    for (j = 0; j < _npoints[1]; j++) {
-      for (i = 0; i < _npoints[0]; i++) {
+  for (PetscInt k = 0; k < _npoints[2]; k++) {
+    for (PetscInt j = 0; j < _npoints[1]; j++) {
+      for (PetscInt i = 0; i < _npoints[0]; i++) {
         PetscReal xp[] = {0.0, 0.0, 0.0};
         PetscInt  ijk[3];
         PetscBool point_inside = PETSC_TRUE;
@@ -420,13 +419,13 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
         ijk[0] = i;
         ijk[1] = j;
         ijk[2] = k;
-        for (b = 0; b < bs; b++) xp[b] = min[b] + ijk[b] * dx[b];
-        for (b = 0; b < bs; b++) {
+        for (PetscInt b = 0; b < bs; b++) xp[b] = min[b] + ijk[b] * dx[b];
+        for (PetscInt b = 0; b < bs; b++) {
           if (xp[b] < lmin[b]) point_inside = PETSC_FALSE;
           if (xp[b] > lmax[b]) point_inside = PETSC_FALSE;
         }
         if (point_inside == PETSC_TRUE) {
-          for (b = 0; b < bs; b++) _pos[bs * n_estimate + b] = xp[b];
+          for (PetscInt b = 0; b < bs; b++) _pos[bs * n_estimate + b] = xp[b];
           n_estimate++;
         }
       }
@@ -438,7 +437,7 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
   PetscCall(DMLocatePoints(dm, pos, DM_POINTLOCATION_NONE, &sfcell));
   PetscCall(PetscSFGetGraph(sfcell, NULL, NULL, NULL, &LA_sfcell));
   n_found = 0;
-  for (p = 0; p < n_estimate; p++) {
+  for (PetscInt p = 0; p < n_estimate; p++) {
     if (LA_sfcell[p].index != DMLOCATEPOINT_POINT_NOT_FOUND) n_found++;
   }
 
@@ -460,9 +459,9 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
   PetscCall(DMSwarmGetField(sw, coordFields[0], NULL, NULL, (void **)&swarm_coor));
   PetscCall(DMSwarmGetField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
   n_found = 0;
-  for (p = 0; p < n_estimate; p++) {
+  for (PetscInt p = 0; p < n_estimate; p++) {
     if (LA_sfcell[p].index != DMLOCATEPOINT_POINT_NOT_FOUND) {
-      for (b = 0; b < bs; b++) swarm_coor[bs * (n_curr + n_found) + b] = PetscRealPart(_coor[bs * p + b]);
+      for (PetscInt b = 0; b < bs; b++) swarm_coor[bs * (n_curr + n_found) + b] = PetscRealPart(_coor[bs * p + b]);
       swarm_cellid[n_curr + n_found] = LA_sfcell[p].index;
       n_found++;
     }
@@ -499,21 +498,17 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
 @*/
 PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coor[], PetscBool redundant, InsertMode mode)
 {
-  PetscReal          gmin[] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL};
-  PetscReal          gmax[] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
-  PetscInt           i, N, bs, b, n_estimate, n_curr, n_new_est, p, n_found;
-  Vec                coorlocal;
+  PetscReal          gmin[] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL}, gmax[] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
+  PetscInt           N, bs, n_estimate, n_curr, n_new_est, n_found, my_npoints, Nfc;
+  Vec                coorlocal, pos;
   const PetscScalar *_coor;
   DMSwarmCellDM      celldm;
   DM                 dm;
-  Vec                pos;
   PetscScalar       *_pos;
-  PetscReal         *swarm_coor;
+  PetscReal         *swarm_coor, *my_coor;
   PetscInt          *swarm_cellid;
   PetscSF            sfcell = NULL;
   const PetscSFNode *LA_sfcell;
-  PetscReal         *my_coor;
-  PetscInt           my_npoints, Nfc;
   PetscMPIInt        rank;
   MPI_Comm           comm;
   const char       **coordFields, *cellid;
@@ -533,8 +528,8 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
   PetscCall(VecGetBlockSize(coorlocal, &bs));
   N = N / bs;
   PetscCall(VecGetArrayRead(coorlocal, &_coor));
-  for (i = 0; i < N; i++) {
-    for (b = 0; b < bs; b++) {
+  for (PetscInt i = 0; i < N; i++) {
+    for (PetscInt b = 0; b < bs; b++) {
       gmin[b] = PetscMin(gmin[b], PetscRealPart(_coor[bs * i + b]));
       gmax[b] = PetscMax(gmax[b], PetscRealPart(_coor[bs * i + b]));
     }
@@ -560,10 +555,10 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
 
   /* determine the number of points living in the bounding box */
   n_estimate = 0;
-  for (i = 0; i < my_npoints; i++) {
+  for (PetscInt i = 0; i < my_npoints; i++) {
     PetscBool point_inside = PETSC_TRUE;
 
-    for (b = 0; b < bs; b++) {
+    for (PetscInt b = 0; b < bs; b++) {
       if (my_coor[bs * i + b] < gmin[b]) point_inside = PETSC_FALSE;
       if (my_coor[bs * i + b] > gmax[b]) point_inside = PETSC_FALSE;
     }
@@ -578,15 +573,15 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
   PetscCall(VecGetArray(pos, &_pos));
 
   n_estimate = 0;
-  for (i = 0; i < my_npoints; i++) {
+  for (PetscInt i = 0; i < my_npoints; i++) {
     PetscBool point_inside = PETSC_TRUE;
 
-    for (b = 0; b < bs; b++) {
+    for (PetscInt b = 0; b < bs; b++) {
       if (my_coor[bs * i + b] < gmin[b]) point_inside = PETSC_FALSE;
       if (my_coor[bs * i + b] > gmax[b]) point_inside = PETSC_FALSE;
     }
     if (point_inside == PETSC_TRUE) {
-      for (b = 0; b < bs; b++) _pos[bs * n_estimate + b] = my_coor[bs * i + b];
+      for (PetscInt b = 0; b < bs; b++) _pos[bs * n_estimate + b] = my_coor[bs * i + b];
       n_estimate++;
     }
   }
@@ -597,7 +592,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
 
   PetscCall(PetscSFGetGraph(sfcell, NULL, NULL, NULL, &LA_sfcell));
   n_found = 0;
-  for (p = 0; p < n_estimate; p++) {
+  for (PetscInt p = 0; p < n_estimate; p++) {
     if (LA_sfcell[p].index != DMLOCATEPOINT_POINT_NOT_FOUND) n_found++;
   }
 
@@ -619,9 +614,9 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
   PetscCall(DMSwarmGetField(sw, coordFields[0], NULL, NULL, (void **)&swarm_coor));
   PetscCall(DMSwarmGetField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
   n_found = 0;
-  for (p = 0; p < n_estimate; p++) {
+  for (PetscInt p = 0; p < n_estimate; p++) {
     if (LA_sfcell[p].index != DMLOCATEPOINT_POINT_NOT_FOUND) {
-      for (b = 0; b < bs; b++) swarm_coor[bs * (n_curr + n_found) + b] = PetscRealPart(_coor[bs * p + b]);
+      for (PetscInt b = 0; b < bs; b++) swarm_coor[bs * (n_curr + n_found) + b] = PetscRealPart(_coor[bs * p + b]);
       swarm_cellid[n_curr + n_found] = LA_sfcell[p].index;
       n_found++;
     }
@@ -768,7 +763,7 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
   } else {
     DM        dm;
     PetscBool isda, isplex, isshell;
-    PetscInt  p, npoints;
+    PetscInt  npoints;
     PetscInt *swarm_cellid;
 
     /* get the number of cells */
@@ -803,7 +798,7 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
     PetscCall(DMSwarmGetLocalSize(sw, &npoints));
     PetscCall(DMSwarmCellDMGetCellID(celldm, &cellid));
     PetscCall(DMSwarmGetField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
-    for (p = 0; p < npoints; p++) {
+    for (PetscInt p = 0; p < npoints; p++) {
       if (swarm_cellid[p] != DMLOCATEPOINT_POINT_NOT_FOUND) sum[swarm_cellid[p]]++;
     }
     PetscCall(DMSwarmRestoreField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
@@ -983,9 +978,9 @@ PetscErrorCode DMSwarmComputeLocalSize(DM sw, PetscInt N, PetscProbFn *density)
   PetscQuadrature  quad;
   const PetscReal *xq, *wq;
   PetscReal       *n_int;
-  PetscInt        *npc_s, *swarm_cellid, Ni;
+  PetscInt        *npc_s, *swarm_cellid;
   PetscReal        gmin[3], gmax[3], xi0[3];
-  PetscInt         Ns, cStart, cEnd, c, dim, d, Nq, q, Np = 0, p, s;
+  PetscInt         Ni, Ns, cStart, cEnd, dim, Nq, Np = 0;
   PetscBool        simplex;
   const char      *cellid;
 
@@ -1002,25 +997,25 @@ PetscErrorCode DMSwarmComputeLocalSize(DM sw, PetscInt N, PetscProbFn *density)
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, &xq, &wq));
   PetscCall(PetscCalloc2(Ns, &n_int, (cEnd - cStart) * Ns, &npc_s));
   /* Integrate the density function to get the number of particles in each cell */
-  for (d = 0; d < dim; ++d) xi0[d] = -1.0;
-  for (c = 0; c < cEnd - cStart; ++c) {
+  for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
+  for (PetscInt c = 0; c < cEnd - cStart; ++c) {
     const PetscInt cell = c + cStart;
     PetscReal      v0[3], J[9], invJ[9], detJ, detJp = 2. / (gmax[0] - gmin[0]), xr[3], den;
 
     /* Have to transform quadrature points/weights to cell domain */
     PetscCall(DMPlexComputeCellGeometryFEM(dm, cell, NULL, v0, J, invJ, &detJ));
     PetscCall(PetscArrayzero(n_int, Ns));
-    for (q = 0; q < Nq; ++q) {
+    for (PetscInt q = 0; q < Nq; ++q) {
       CoordinatesRefToReal(dim, dim, xi0, v0, J, &xq[q * dim], xr);
       /* Have to transform mesh to domain of definition of PDF, [-1, 1], and weight PDF by |J|/2 */
       xr[0] = detJp * (xr[0] - gmin[0]) - 1.;
 
-      for (s = 0; s < Ns; ++s) {
+      for (PetscInt s = 0; s < Ns; ++s) {
         PetscCall(density(xr, NULL, &den));
         n_int[s] += (detJp * den) * (detJ * wq[q]) / (PetscReal)Ns;
       }
     }
-    for (s = 0; s < Ns; ++s) {
+    for (PetscInt s = 0; s < Ns; ++s) {
       Ni = N;
       npc_s[c * Ns + s] += (PetscInt)(Ni * n_int[s] + 0.5); // TODO Wish we wrapped round()
       Np += npc_s[c * Ns + s];
@@ -1031,9 +1026,9 @@ PetscErrorCode DMSwarmComputeLocalSize(DM sw, PetscInt N, PetscProbFn *density)
   PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
   PetscCall(DMSwarmCellDMGetCellID(celldm, &cellid));
   PetscCall(DMSwarmGetField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
-  for (c = 0, p = 0; c < cEnd - cStart; ++c) {
-    for (s = 0; s < Ns; ++s) {
-      for (q = 0; q < npc_s[c * Ns + s]; ++q, ++p) swarm_cellid[p] = c;
+  for (PetscInt c = 0, p = 0; c < cEnd - cStart; ++c) {
+    for (PetscInt s = 0; s < Ns; ++s) {
+      for (PetscInt q = 0; q < npc_s[c * Ns + s]; ++q, ++p) swarm_cellid[p] = c;
     }
   }
   PetscCall(DMSwarmRestoreField(sw, cellid, NULL, NULL, (void **)&swarm_cellid));
@@ -1117,7 +1112,7 @@ PetscErrorCode DMSwarmInitializeCoordinates(DM sw)
   void               *ctx, *weight;
   PetscBool           removePoints = PETSC_TRUE;
   PetscDataType       wtype;
-  PetscInt            Nfc, Np, p, Ns, dim, d, bs;
+  PetscInt            Nfc, Np, Ns, dim, bs;
   const char        **coordFields;
 
   PetscFunctionBeginUser;
@@ -1138,11 +1133,11 @@ PetscErrorCode DMSwarmInitializeCoordinates(DM sw)
   PetscCall(DMSwarmGetField(sw, "species", NULL, NULL, (void **)&species));
   if (coordFunc != NULL) {
     PetscCall(DMGetApplicationContext(sw, &ctx));
-    for (p = 0; p < Np; ++p) {
+    for (PetscInt p = 0; p < Np; ++p) {
       PetscScalar X[3];
 
       PetscCall((*coordFunc)(dim, 0., NULL, p, X, ctx));
-      for (d = 0; d < dim; ++d) x[p * dim + d] = PetscRealPart(X[d]);
+      for (PetscInt d = 0; d < dim; ++d) x[p * dim + d] = PetscRealPart(X[d]);
       if (wtype == PETSC_REAL) ((PetscReal *)weight)[p] = 1.0;
       else ((PetscScalar *)weight)[p] = 1.0;
       species[p] = p % Ns;
@@ -1151,7 +1146,7 @@ PetscErrorCode DMSwarmInitializeCoordinates(DM sw)
     DM          dm;
     PetscRandom rnd;
     PetscReal   xi0[3];
-    PetscInt    cStart, cEnd, c;
+    PetscInt    cStart, cEnd;
 
     PetscCall(DMSwarmGetCellDM(sw, &dm));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -1162,18 +1157,18 @@ PetscErrorCode DMSwarmInitializeCoordinates(DM sw)
     PetscCall(PetscRandomSetInterval(rnd, -1.0, 1.0));
     PetscCall(PetscRandomSetFromOptions(rnd));
     PetscCall(DMSwarmSortGetAccess(sw));
-    for (d = 0; d < dim; ++d) xi0[d] = -1.0;
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscReal v0[3], J[9], invJ[9], detJ;
-      PetscInt *pidx, Npc, q;
+      PetscInt *pidx, Npc;
 
       PetscCall(DMSwarmSortGetPointsPerCell(sw, c, &Npc, &pidx));
       PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, v0, J, invJ, &detJ));
-      for (q = 0; q < Npc; ++q) {
+      for (PetscInt q = 0; q < Npc; ++q) {
         const PetscInt p = pidx[q];
         PetscReal      xref[3];
 
-        for (d = 0; d < dim; ++d) PetscCall(PetscRandomGetValueReal(rnd, &xref[d]));
+        for (PetscInt d = 0; d < dim; ++d) PetscCall(PetscRandomGetValueReal(rnd, &xref[d]));
         CoordinatesRefToReal(dim, dim, xi0, v0, J, xref, &x[p * dim]);
 
         if (wtype == PETSC_REAL) ((PetscReal *)weight)[p] = 1.0 / Np;
@@ -1217,7 +1212,7 @@ PetscErrorCode DMSwarmInitializeVelocities(DM sw, PetscProbFn *sampler, const Pe
   PetscReal          *v;
   PetscInt           *species;
   void               *ctx;
-  PetscInt            dim, Np, p;
+  PetscInt            dim, Np;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmGetVelocityFunction(sw, &velFunc));
@@ -1229,12 +1224,12 @@ PetscErrorCode DMSwarmInitializeVelocities(DM sw, PetscProbFn *sampler, const Pe
   if (v0[0] == 0.) PetscCall(PetscArrayzero(v, Np * dim));
   else if (velFunc != NULL) {
     PetscCall(DMGetApplicationContext(sw, &ctx));
-    for (p = 0; p < Np; ++p) {
-      PetscInt    s = species[p], d;
+    for (PetscInt p = 0; p < Np; ++p) {
+      PetscInt    s = species[p];
       PetscScalar vel[3];
 
       PetscCall((*velFunc)(dim, 0., NULL, p, vel, ctx));
-      for (d = 0; d < dim; ++d) v[p * dim + d] = (v0[s] / v0[0]) * PetscRealPart(vel[d]);
+      for (PetscInt d = 0; d < dim; ++d) v[p * dim + d] = (v0[s] / v0[0]) * PetscRealPart(vel[d]);
     }
   } else {
     PetscRandom rnd;
@@ -1243,13 +1238,13 @@ PetscErrorCode DMSwarmInitializeVelocities(DM sw, PetscProbFn *sampler, const Pe
     PetscCall(PetscRandomSetInterval(rnd, 0, 1.));
     PetscCall(PetscRandomSetFromOptions(rnd));
 
-    for (p = 0; p < Np; ++p) {
-      PetscInt  s = species[p], d;
+    for (PetscInt p = 0; p < Np; ++p) {
+      PetscInt  s = species[p];
       PetscReal a[3], vel[3];
 
-      for (d = 0; d < dim; ++d) PetscCall(PetscRandomGetValueReal(rnd, &a[d]));
+      for (PetscInt d = 0; d < dim; ++d) PetscCall(PetscRandomGetValueReal(rnd, &a[d]));
       PetscCall(sampler(a, NULL, vel));
-      for (d = 0; d < dim; ++d) v[p * dim + d] = (v0[s] / v0[0]) * vel[d];
+      for (PetscInt d = 0; d < dim; ++d) v[p * dim + d] = (v0[s] / v0[0]) * vel[d];
     }
     PetscCall(PetscRandomDestroy(&rnd));
   }

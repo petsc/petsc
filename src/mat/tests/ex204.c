@@ -16,14 +16,14 @@ int main(int argc, char **args)
   if (rank == 0) {
     Mat               A_vcl;
     Vec               v_vcl, r_vcl;
-    PetscInt          n = 17, m = 31, nz = 5, i, cnt, j;
+    PetscInt          n = 17, m = 31, nz = 5, j;
     const PetscScalar val = 1.0;
 
     PetscCall(MatCreateSeqAIJViennaCL(PETSC_COMM_SELF, m, n, nz, NULL, &A_vcl));
 
     /* Add nz arbitrary entries per row in arbitrary columns */
-    for (i = 0; i < m; ++i) {
-      for (cnt = 0; cnt < nz; ++cnt) {
+    for (PetscInt i = 0; i < m; ++i) {
+      for (PetscInt cnt = 0; cnt < nz; ++cnt) {
         j = (19 * cnt + (7 * i + 3)) % n;
         PetscCall(MatSetValue(A_vcl, i, j, (PetscScalar)(0.3 * i + j), INSERT_VALUES));
       }
@@ -46,7 +46,7 @@ int main(int argc, char **args)
   if (rank == 0) {
     Mat               A, A_vcl;
     Vec               v, r, v_vcl, r_vcl, d_vcl;
-    PetscInt          n = 17, m = 31, nz = 5, i, cnt, j;
+    PetscInt          n = 17, m = 31, nz = 5, j;
     const PetscScalar val = 1.0;
     PetscReal         dnorm;
     const PetscReal   tol = 1e-5;
@@ -54,8 +54,8 @@ int main(int argc, char **args)
     PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, m, n, nz, NULL, &A));
 
     /* Add nz arbitrary entries per row in arbitrary columns */
-    for (i = 0; i < m; ++i) {
-      for (cnt = 0; cnt < nz; ++cnt) {
+    for (PetscInt i = 0; i < m; ++i) {
+      for (PetscInt cnt = 0; cnt < nz; ++cnt) {
         j = (19 * cnt + (7 * i + 3)) % n;
         PetscCall(MatSetValue(A, i, j, (PetscScalar)(0.3 * i + j), INSERT_VALUES));
       }
@@ -99,7 +99,7 @@ int main(int argc, char **args)
   if (rank == 0) {
     Mat               A;
     Vec               v, r, v_vcl, r_vcl, d_vcl;
-    PetscInt          n = 17, m = 31, nz = 5, i, cnt, j;
+    PetscInt          n = 17, m = 31, nz = 5, j;
     const PetscScalar val = 1.0;
     PetscReal         dnorm;
     const PetscReal   tol = 1e-5;
@@ -107,8 +107,8 @@ int main(int argc, char **args)
     PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, m, n, nz, NULL, &A));
 
     /* Add nz arbitrary entries per row in arbitrary columns */
-    for (i = 0; i < m; ++i) {
-      for (cnt = 0; cnt < nz; ++cnt) {
+    for (PetscInt i = 0; i < m; ++i) {
+      for (PetscInt cnt = 0; cnt < nz; ++cnt) {
         j = (19 * cnt + (7 * i + 3)) % n;
         PetscCall(MatSetValue(A, i, j, (PetscScalar)(0.3 * i + j), INSERT_VALUES));
       }
@@ -151,7 +151,7 @@ int main(int argc, char **args)
   if (size > 1) {
     Mat               A, A_vcl;
     Vec               v, r, v_vcl, r_vcl, d_vcl;
-    PetscInt          N = 17, M = 31, nz = 5, i, cnt, j, rlow, rhigh;
+    PetscInt          N = 17, M = 31, nz = 5, j, rlow, rhigh;
     const PetscScalar val = 1.0;
     PetscReal         dnorm;
     const PetscReal   tol = 1e-5;
@@ -160,8 +160,8 @@ int main(int argc, char **args)
 
     /* Add nz arbitrary entries per row in arbitrary columns */
     PetscCall(MatGetOwnershipRange(A, &rlow, &rhigh));
-    for (i = rlow; i < rhigh; ++i) {
-      for (cnt = 0; cnt < nz; ++cnt) {
+    for (PetscInt i = rlow; i < rhigh; ++i) {
+      for (PetscInt cnt = 0; cnt < nz; ++cnt) {
         j = (19 * cnt + (7 * i + 3)) % N;
         PetscCall(MatSetValue(A, i, j, (PetscScalar)(0.3 * i + j), INSERT_VALUES));
       }
@@ -203,7 +203,7 @@ int main(int argc, char **args)
   if (size > 1) {
     Mat               A;
     Vec               v, r, v_vcl, r_vcl, d_vcl;
-    PetscInt          N = 17, M = 31, nz = 5, i, cnt, j, rlow, rhigh;
+    PetscInt          N = 17, M = 31, nz = 5, j, rlow, rhigh;
     const PetscScalar val = 1.0;
     PetscReal         dnorm;
     const PetscReal   tol = 1e-5;
@@ -212,8 +212,8 @@ int main(int argc, char **args)
 
     /* Add nz arbitrary entries per row in arbitrary columns */
     PetscCall(MatGetOwnershipRange(A, &rlow, &rhigh));
-    for (i = rlow; i < rhigh; ++i) {
-      for (cnt = 0; cnt < nz; ++cnt) {
+    for (PetscInt i = rlow; i < rhigh; ++i) {
+      for (PetscInt cnt = 0; cnt < nz; ++cnt) {
         j = (19 * cnt + (7 * i + 3)) % N;
         PetscCall(MatSetValue(A, i, j, (PetscScalar)(0.3 * i + j), INSERT_VALUES));
       }

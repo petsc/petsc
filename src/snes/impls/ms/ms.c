@@ -264,12 +264,12 @@ static PetscErrorCode SNESMSStep_Basic(SNES snes, Vec X, Vec F)
   SNES_MS         *ms    = (SNES_MS *)snes->data;
   SNESMSTableau    tab   = ms->tableau;
   const PetscReal *alpha = tab->betasub, h = ms->damping;
-  PetscInt         i, nstages              = tab->nstages;
-  Vec              X0 = snes->work[0];
+  PetscInt         nstages = tab->nstages;
+  Vec              X0      = snes->work[0];
 
   PetscFunctionBegin;
   PetscCall(VecCopy(X, X0));
-  for (i = 0; i < nstages; i++) {
+  for (PetscInt i = 0; i < nstages; i++) {
     if (i > 0) PetscCall(SNESComputeFunction(snes, X, F));
     PetscCall(KSPSolve(snes->ksp, F, X));
     PetscCall(VecAYPX(X, -alpha[i] * h, X0));
@@ -397,11 +397,10 @@ static PetscErrorCode SNESSetFromOptions_MS(SNES snes, PetscOptionItems PetscOpt
   {
     SNESMSTableauLink link;
     PetscInt          count, choice;
-    PetscBool         flg;
     const char      **namelist;
     SNESMSType        mstype;
     PetscReal         damping;
-    PetscBool         norms = PETSC_FALSE;
+    PetscBool         flg, norms = PETSC_FALSE;
 
     PetscCall(SNESMSGetType(snes, &mstype));
     for (link = SNESMSTableauList, count = 0; link != NULL; link = link->next, count++);

@@ -19,7 +19,6 @@ int main(int argc, char **argv)
   PetscInt       sliceid   = 2;                 /* k (z) index to pick the slice */
   PetscInt       sliceaxis = 2;                 /* Select axis along which the slice will be extracted */
   PetscInt       dim       = 3;                 /* Dimension of the parent vector */
-  PetscInt       i, j, k;                       /* Iteration indices */
   PetscInt       ixs, iys, izs;                 /* Corner indices for 3D vector */
   PetscInt       ixm, iym, izm;                 /* Widths of parent vector */
   PetscScalar ***vecdata3d;                     /* Pointer to access 3d parent vector */
@@ -71,16 +70,16 @@ int main(int argc, char **argv)
   PetscCall(DMDAGetCorners(da, &ixs, &iys, &izs, &ixm, &iym, &izm));
   if (dim == 3) {
     PetscCall(DMDAVecGetArray(da, vec_full, &vecdata3d));
-    for (k = izs; k < izs + izm; k++) {
-      for (j = iys; j < iys + iym; j++) {
-        for (i = ixs; i < ixs + ixm; i++) vecdata3d[k][j][i] = ((i - mx / 2) * (j + mx / 2)) + k * 100;
+    for (PetscInt k = izs; k < izs + izm; k++) {
+      for (PetscInt j = iys; j < iys + iym; j++) {
+        for (PetscInt i = ixs; i < ixs + ixm; i++) vecdata3d[k][j][i] = ((i - mx / 2) * (j + mx / 2)) + k * 100;
       }
     }
     PetscCall(DMDAVecRestoreArray(da, vec_full, &vecdata3d));
   } else {
     PetscCall(DMDAVecGetArray(da, vec_full, &vecdata2d));
-    for (j = iys; j < iys + iym; j++) {
-      for (i = ixs; i < ixs + ixm; i++) vecdata2d[j][i] = ((i - mx / 2) * (j + mx / 2));
+    for (PetscInt j = iys; j < iys + iym; j++) {
+      for (PetscInt i = ixs; i < ixs + ixm; i++) vecdata2d[j][i] = ((i - mx / 2) * (j + mx / 2));
     }
     PetscCall(DMDAVecRestoreArray(da, vec_full, &vecdata2d));
   }

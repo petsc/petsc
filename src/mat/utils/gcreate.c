@@ -14,7 +14,7 @@ PetscErrorCode MatSetBlockSizes_Default(Mat mat, PetscInt rbs, PetscInt cbs)
 
 PetscErrorCode MatShift_Basic(Mat Y, PetscScalar a)
 {
-  PetscInt        i, start, end, oldValA = 0, oldValB = 0;
+  PetscInt        start, end, oldValA = 0, oldValB = 0;
   PetscScalar     alpha = a;
   PetscBool       isSeqAIJDerived, isMPIAIJDerived; // all classes sharing SEQAIJHEADER or MPIAIJHEADER
   Mat             A = NULL, B = NULL;
@@ -41,7 +41,7 @@ PetscErrorCode MatShift_Basic(Mat Y, PetscScalar a)
   }
 
   PetscCall(MatGetOwnershipRange(Y, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     if (i < Y->cmap->N) PetscCall(MatSetValues(Y, 1, &i, 1, &i, &alpha, ADD_VALUES));
   }
   Y->nooffprocentries = PETSC_TRUE;
@@ -395,10 +395,10 @@ PetscErrorCode MatXAIJSetPreallocation(Mat A, PetscInt bs, const PetscInt dnnz[]
       PetscCall(MatHYPRESetPreallocation(A, 0, dnnz, 0, onnz));
 #endif
     } else { /* Convert block-row precallocation to scalar-row */
-      PetscInt i, m, *sdnnz, *sonnz;
+      PetscInt m, *sdnnz, *sonnz;
       PetscCall(MatGetLocalSize(A, &m, NULL));
       PetscCall(PetscMalloc2((dnnz != NULL) * m, &sdnnz, (onnz != NULL) * m, &sonnz));
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         if (dnnz != NULL) sdnnz[i] = dnnz[i / bs] * cbs;
         if (onnz != NULL) sonnz[i] = onnz[i / bs] * cbs;
       }
@@ -631,7 +631,7 @@ PetscErrorCode MatSetValuesCOO_Basic(Mat A, const PetscScalar coo_v[], InsertMod
 {
   IS              is_coo_i, is_coo_j;
   const PetscInt *coo_i, *coo_j;
-  PetscInt        n, n_i, n_j;
+  PetscInt        n_i, n_j;
   PetscScalar     zero = 0.;
 
   PetscFunctionBegin;
@@ -645,7 +645,7 @@ PetscErrorCode MatSetValuesCOO_Basic(Mat A, const PetscScalar coo_v[], InsertMod
   PetscCall(ISGetIndices(is_coo_i, &coo_i));
   PetscCall(ISGetIndices(is_coo_j, &coo_j));
   if (imode != ADD_VALUES) PetscCall(MatZeroEntries(A));
-  for (n = 0; n < n_i; n++) PetscCall(MatSetValue(A, coo_i[n], coo_j[n], coo_v != NULL ? coo_v[n] : zero, ADD_VALUES));
+  for (PetscInt n = 0; n < n_i; n++) PetscCall(MatSetValue(A, coo_i[n], coo_j[n], coo_v != NULL ? coo_v[n] : zero, ADD_VALUES));
   PetscCall(ISRestoreIndices(is_coo_i, &coo_i));
   PetscCall(ISRestoreIndices(is_coo_j, &coo_j));
   PetscFunctionReturn(PETSC_SUCCESS);

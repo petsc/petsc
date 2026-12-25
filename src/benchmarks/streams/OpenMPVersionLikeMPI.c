@@ -65,8 +65,7 @@ int main()
     for (int j = 0; j < size; j++) {
       n                = (N / size + ((N % size) > omp_get_thread_num()));
       double       *aa = a[j]; // these don't change the timings
-      const double *bb = b[j];
-      const double *cc = c[j];
+      const double *bb = b[j], *cc = c[j];
       for (int l = 0; l < NTIMESINNER; l++) {
         for (register int i = 0; i < n; i++) aa[i] = bb[i] + scalar * cc[i];
         if (size == 65) printf("never printed %g\n", a[0][11]);

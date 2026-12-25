@@ -9,10 +9,8 @@ PETSC_INTERN PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *, int, 
 
 PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *win, int x1, int y_1, int t1, int x2, int y2, int t2, int x3, int y3, int t3)
 {
-  PetscReal rfrac, lfrac;
-  PetscReal R_y2_y_1, R_y3_y_1, R_y3_y2;
-  int       lc, rc = 0, lx, rx = 0, xx, y, c;
-  int       rc_lc, rx_lx, t2_t1, x2_x1, t3_t1, x3_x1, t3_t2, x3_x2;
+  PetscReal rfrac, lfrac, R_y2_y_1, R_y3_y_1, R_y3_y2;
+  int       lc, rc = 0, lx, rx = 0, c, rc_lc, rx_lx, t2_t1, x2_x1, t3_t1, x3_x1, t3_t2, x3_x2;
 
   PetscFunctionBegin;
   /*
@@ -61,7 +59,7 @@ PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *win, int x1, int y_1
   x2_x1 = x2 - x1;
   t3_t1 = t3 - t1;
   x3_x1 = x3 - x1;
-  for (y = y_1; y <= y2; y++) {
+  for (int y = y_1; y <= y2; y++) {
     /* PetscDraw a line with the correct color from t1-t2 to t1-t3 */
     /* Left color is (y-y_1)/(y2-y_1) * (t2-t1) + t1 */
     lfrac = ((PetscReal)(y - y_1)) * R_y2_y_1;
@@ -75,13 +73,13 @@ PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *win, int x1, int y_1
     rc_lc = rc - lc;
     rx_lx = rx - lx;
     if (rx > lx) {
-      for (xx = lx; xx <= rx; xx++) {
+      for (int xx = lx; xx <= rx; xx++) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscDrawXiSetColor(win, c);
         XDrawPoint(win->disp, PetscDrawXiDrawable(win), win->gc.set, xx, y);
       }
     } else if (rx < lx) {
-      for (xx = lx; xx >= rx; xx--) {
+      for (int xx = lx; xx >= rx; xx--) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscDrawXiSetColor(win, c);
         XDrawPoint(win->disp, PetscDrawXiDrawable(win), win->gc.set, xx, y);
@@ -111,7 +109,7 @@ PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *win, int x1, int y_1
   if (y3 != y_1) R_y3_y_1 = 1.0 / ((PetscReal)(y3 - y_1));
   else R_y3_y_1 = 0.0;
 
-  for (y = y2; y <= y3; y++) {
+  for (int y = y2; y <= y3; y++) {
     /* PetscDraw a line with the correct color from t2-t3 to t1-t3 */
     /* Left color is (y-y_1)/(y2-y_1) * (t2-t1) + t1 */
     lfrac = ((PetscReal)(y - y2)) * R_y3_y2;
@@ -125,13 +123,13 @@ PetscErrorCode PetscDrawInterpolatedTriangle_X(PetscDraw_X *win, int x1, int y_1
     rc_lc = rc - lc;
     rx_lx = rx - lx;
     if (rx > lx) {
-      for (xx = lx; xx <= rx; xx++) {
+      for (int xx = lx; xx <= rx; xx++) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscDrawXiSetColor(win, c);
         XDrawPoint(win->disp, PetscDrawXiDrawable(win), win->gc.set, xx, y);
       }
     } else if (rx < lx) {
-      for (xx = lx; xx >= rx; xx--) {
+      for (int xx = lx; xx >= rx; xx--) {
         c = (((xx - lx) * rc_lc) / rx_lx + lc) >> SHIFT_VAL;
         PetscDrawXiSetColor(win, c);
         XDrawPoint(win->disp, PetscDrawXiDrawable(win), win->gc.set, xx, y);

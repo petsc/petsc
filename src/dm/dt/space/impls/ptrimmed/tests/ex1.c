@@ -5,12 +5,9 @@ const char help[] = "Test basic creation and evaluation of PETSCSPACEPTRIMMED";
 static PetscErrorCode test(PetscInt dim, PetscInt formDegree, PetscInt degree, PetscInt nCopies)
 {
   PetscSpace       sp;
-  PetscInt         Nf, Nb;
-  PetscInt         maxDexp, maxD, d;
-  PetscInt         Nbexp, Bsize, Dsize, Hsize;
+  PetscInt         Nf, Nb, maxDexp, maxD, d, Nbexp, Bsize, Dsize, Hsize, npoints;
   PetscReal       *B, *D, *H;
   PetscQuadrature  quad;
-  PetscInt         npoints;
   const PetscReal *points;
 
   PetscFunctionBegin;

@@ -52,7 +52,7 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
 {
   PetscInt     valid = 1;
   MPI_Group    group_f, group_c;
-  PetscMPIInt  count, k, size_f = 0, size_c = 0, size_c_sum = 0;
+  PetscMPIInt  count, size_f = 0, size_c = 0, size_c_sum = 0;
   PetscMPIInt *ranks_f, *ranks_c;
 
   PetscFunctionBegin;
@@ -72,8 +72,8 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
   /* check we can map at least 1 rank in comm_c to comm_f */
   PetscCall(PetscMalloc1(size_f, &ranks_f));
   PetscCall(PetscMalloc1(size_c, &ranks_c));
-  for (k = 0; k < size_f; k++) ranks_f[k] = MPI_UNDEFINED;
-  for (k = 0; k < size_c; k++) ranks_c[k] = k;
+  for (PetscMPIInt k = 0; k < size_f; k++) ranks_f[k] = MPI_UNDEFINED;
+  for (PetscMPIInt k = 0; k < size_c; k++) ranks_c[k] = k;
 
   /*
    MPI_Group_translate_ranks() returns a non-zero exit code if any rank cannot be translated.
@@ -85,7 +85,7 @@ static PetscErrorCode PCTelescopeTestValidSubcomm(MPI_Comm comm_f, MPI_Comm comm
   count = 0;
   if (comm_c != MPI_COMM_NULL) {
     (void)MPI_Group_translate_ranks(group_c, size_c, ranks_c, group_f, ranks_f);
-    for (k = 0; k < size_f; k++) {
+    for (PetscMPIInt k = 0; k < size_f; k++) {
       if (ranks_f[k] == MPI_UNDEFINED) count++;
     }
   }
@@ -189,10 +189,10 @@ static PetscErrorCode PCTelescopeSetUp_default(PC pc, PC_Telescope sred)
 static PetscErrorCode PCTelescopeMatCreate_default(PC pc, PC_Telescope sred, MatReuse reuse, Mat *A)
 {
   MPI_Comm comm, subcomm;
-  Mat      Bred, B;
+  Mat      Bred, B, Blocal;
   PetscInt nr, nc, bs;
   IS       isrow, iscol;
-  Mat      Blocal, *_Blocal;
+  Mat     *_Blocal;
 
   PetscFunctionBegin;
   PetscCall(PetscInfo(pc, "PCTelescope: updating the redundant preconditioned operator (default)\n"));
@@ -230,7 +230,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_Telescope(PC pc, PC_Telescop
   PetscBool  has_const;
   const Vec *vecs;
   Vec       *sub_vecs = NULL;
-  PetscInt   i, k, n = 0;
+  PetscInt   n        = 0;
   MPI_Comm   subcomm;
 
   PetscFunctionBegin;
@@ -242,7 +242,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_Telescope(PC pc, PC_Telescop
   }
 
   /* copy entries */
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     const PetscScalar *x_array;
     PetscScalar       *LA_sub_vec;
     PetscInt           st, ed;
@@ -256,7 +256,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_Telescope(PC pc, PC_Telescop
       if (sub_vecs[k] != NULL) {
         PetscCall(VecGetOwnershipRange(sub_vecs[k], &st, &ed));
         PetscCall(VecGetArray(sub_vecs[k], &LA_sub_vec));
-        for (i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
+        for (PetscInt i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
         PetscCall(VecRestoreArray(sub_vecs[k], &LA_sub_vec));
       }
       PetscCall(VecRestoreArrayRead(sred->xtmp, &x_array));
@@ -559,7 +559,7 @@ static PetscErrorCode PCApply_Telescope(PC pc, Vec x, Vec y)
 {
   PC_Telescope       sred = (PC_Telescope)pc->data;
   Vec                xtmp, xred, yred;
-  PetscInt           i, st, ed;
+  PetscInt           st, ed;
   VecScatter         scatter;
   PetscScalar       *array;
   const PetscScalar *x_array;
@@ -582,7 +582,7 @@ static PetscErrorCode PCApply_Telescope(PC pc, Vec x, Vec y)
     PetscScalar *LA_xred;
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
     PetscCall(VecGetArray(xred, &LA_xred));
-    for (i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
+    for (PetscInt i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
     PetscCall(VecRestoreArray(xred, &LA_xred));
   }
   PetscCall(VecRestoreArrayRead(xtmp, &x_array));
@@ -597,7 +597,7 @@ static PetscErrorCode PCApply_Telescope(PC pc, Vec x, Vec y)
     const PetscScalar *LA_yred;
     PetscCall(VecGetOwnershipRange(yred, &st, &ed));
     PetscCall(VecGetArrayRead(yred, &LA_yred));
-    for (i = 0; i < ed - st; i++) array[i] = LA_yred[i];
+    for (PetscInt i = 0; i < ed - st; i++) array[i] = LA_yred[i];
     PetscCall(VecRestoreArrayRead(yred, &LA_yred));
   }
   PetscCall(VecRestoreArray(xtmp, &array));
@@ -610,7 +610,7 @@ static PetscErrorCode PCApplyRichardson_Telescope(PC pc, Vec x, Vec y, Vec w, Pe
 {
   PC_Telescope       sred = (PC_Telescope)pc->data;
   Vec                xtmp, yred;
-  PetscInt           i, st, ed;
+  PetscInt           st, ed;
   VecScatter         scatter;
   const PetscScalar *x_array;
   PetscBool          default_init_guess_value;
@@ -635,7 +635,7 @@ static PetscErrorCode PCApplyRichardson_Telescope(PC pc, Vec x, Vec y, Vec w, Pe
       PetscScalar *LA_yred;
       PetscCall(VecGetOwnershipRange(yred, &st, &ed));
       PetscCall(VecGetArray(yred, &LA_yred));
-      for (i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
+      for (PetscInt i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
       PetscCall(VecRestoreArray(yred, &LA_yred));
     }
     PetscCall(VecRestoreArrayRead(xtmp, &x_array));

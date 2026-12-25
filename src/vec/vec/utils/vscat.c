@@ -130,7 +130,7 @@ static PetscErrorCode VecScatterEnd_Internal(VecScatter sf, Vec x, Vec y, Insert
  */
 static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *tomap, const PetscInt *frommap)
 {
-  PetscInt       i, bs = sf->vscat.bs;
+  PetscInt       bs = sf->vscat.bs;
   PetscMPIInt    size;
   PetscBool      ident = PETSC_TRUE, isbasic, isneighbor;
   PetscSFType    type;
@@ -139,7 +139,7 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
   PetscFunctionBegin;
   /* check if it is an identity map. If it is, do nothing */
   if (tomap != NULL) {
-    for (i = 0; i < sf->nroots * bs; i++) {
+    for (PetscInt i = 0; i < sf->nroots * bs; i++) {
       if (i != tomap[i]) {
         ident = PETSC_FALSE;
         break;
@@ -177,17 +177,17 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
   sf->remote = NULL;
   PetscCall(PetscFree(sf->remote_alloc));
   /* Not easy to free sf->rremote since it was allocated with PetscMalloc4(), so just give it crazy values */
-  for (i = 0; i < sf->roffset[sf->nranks]; i++) sf->rremote[i] = PETSC_INT_MIN;
+  for (PetscInt i = 0; i < sf->roffset[sf->nranks]; i++) sf->rremote[i] = PETSC_INT_MIN;
 
   /* Indices in tomap[] are for each individual vector entry. But indices in sf are for each
      block in the vector. So before the remapping, we have to expand indices in sf by bs, and
      after the remapping, we have to shrink them back.
    */
   bas = (PetscSF_Basic *)sf->data;
-  for (i = 0; i < bas->ioffset[bas->niranks]; i++) bas->irootloc[i] = tomap[bas->irootloc[i] * bs] / bs;
+  for (PetscInt i = 0; i < bas->ioffset[bas->niranks]; i++) bas->irootloc[i] = tomap[bas->irootloc[i] * bs] / bs;
 #if PetscDefined(HAVE_DEVICE)
   /* Free the irootloc copy on device. We allocate a new copy and get the updated value on demand. See PetscSFLinkGetRootPackOptAndIndices() */
-  for (i = 0; i < 2; i++) PetscCall(PetscSFFree(sf, PETSC_MEMTYPE_DEVICE, bas->irootloc_d[i]));
+  for (PetscInt i = 0; i < 2; i++) PetscCall(PetscSFFree(sf, PETSC_MEMTYPE_DEVICE, bas->irootloc_d[i]));
 #endif
   /* Destroy and then rebuild root packing optimizations since indices are changed */
   PetscCall(PetscSFResetPackFields(sf));
@@ -214,8 +214,7 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
  */
 PetscErrorCode VecScatterGetRemoteCount_Private(VecScatter sf, PetscBool send, PetscInt *num_procs, PetscInt *num_entries)
 {
-  PetscMPIInt        nranks, remote_start;
-  PetscMPIInt        rank;
+  PetscMPIInt        nranks, remote_start, rank;
   const PetscInt    *offset;
   const PetscMPIInt *ranks;
 
@@ -262,8 +261,7 @@ PetscErrorCode VecScatterGetRemoteCount_Private(VecScatter sf, PetscBool send, P
  */
 PetscErrorCode VecScatterGetRemote_Private(VecScatter sf, PetscBool send, PetscMPIInt *n, const PetscInt **starts, const PetscInt **indices, const PetscMPIInt **procs, PetscInt *bs)
 {
-  PetscMPIInt        nranks, remote_start;
-  PetscMPIInt        rank;
+  PetscMPIInt        nranks, remote_start, rank;
   const PetscInt    *offset, *location;
   const PetscMPIInt *ranks;
 
@@ -318,9 +316,8 @@ PetscErrorCode VecScatterGetRemoteOrdered_Private(VecScatter sf, PetscBool send,
   PetscFunctionBegin;
   PetscCall(VecScatterGetRemote_Private(sf, send, n, starts, indices, procs, bs));
   if (PetscUnlikelyDebug(n != NULL && procs != NULL)) {
-    PetscMPIInt i;
     /* from back to front to also handle cases *n=0 */
-    for (i = *n - 1; i > 0; i--) PetscCheck((*procs)[i - 1] <= (*procs)[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "procs[] are not ordered");
+    for (PetscMPIInt i = *n - 1; i > 0; i--) PetscCheck((*procs)[i - 1] <= (*procs)[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "procs[] are not ordered");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -691,12 +688,13 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
   Vec             xx, yy;
   IS              ix_old = ix, iy_old = iy, ixx, iyy;
   PetscMPIInt     xcommsize, ycommsize, rank, result;
-  PetscInt        i, n, N, nroots, nleaves, *ilocal, xstart, ystart, ixsize, iysize, xlen, ylen;
+  PetscInt        i, n, N, nroots, nleaves, xstart, ystart, ixsize, iysize, xlen, ylen, bs, bsx, bsy, min, max, ixfirst, ixstep, iyfirst, iystep;
+  PetscInt       *ilocal;
   const PetscInt *xindices, *yindices;
   PetscSFNode    *iremote;
   PetscLayout     xlayout, ylayout;
   ISTypeID        ixid, iyid;
-  PetscInt        bs, bsx, bsy, min, max, m[2], mg[2], ixfirst, ixstep, iyfirst, iystep;
+  PetscInt        m[2], mg[2];
   PetscBool       can_do_block_opt = PETSC_FALSE;
   PetscSF         sf;
 
@@ -952,8 +950,8 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
     PetscInt        j, k, n, disp, rlentotal, *sstart, *xindices_sorted, *yindices_sorted;
     const PetscInt *yrange;
     PetscMPIInt     nsend, nrecv, nreq, yrank, *sendto, *recvfrom, tag1, tag2;
-    PetscInt       *slens, *rlens, count;
-    PetscInt       *rxindices, *ryindices;
+    PetscInt       *slens, *rlens, *rxindices, *ryindices;
+    PetscInt        count;
     MPI_Request    *reqs, *sreqs, *rreqs;
 
     /* Sorting makes code simpler, faster and also helps getting rid of many O(P) arrays, which hurt scalability at large scale

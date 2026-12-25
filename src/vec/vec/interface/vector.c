@@ -1455,8 +1455,7 @@ PetscErrorCode VecSetRandomGaussian(Vec v, PetscRandom rng, PetscReal mean, Pets
 {
   PetscInt        n;
   PetscScalar    *array;
-  PetscReal       u1, u2;
-  PetscReal       gauss_sample1, gauss_sample2, magnitude, theta;
+  PetscReal       u1, u2, gauss_sample1, gauss_sample2, magnitude, theta;
   const PetscReal min_uniform     = PETSC_MACHINE_EPSILON;
   const PetscInt  max_retry_count = 100;
 
@@ -1950,23 +1949,23 @@ PetscErrorCode VecCopyAsync_Private(Vec x, Vec y, PetscDeviceContext dctx)
   extern PetscErrorCode VecGetArrayRead(Vec, const float **);
   extern PetscErrorCode VecRestoreArrayRead(Vec, const float **);
   if ((((PetscObject)x)->precision == PETSC_PRECISION_SINGLE) && (((PetscObject)y)->precision == PETSC_PRECISION_DOUBLE)) {
-    PetscInt     i, n;
+    PetscInt     n;
     const float *xx;
     double      *yy;
     PetscCall(VecGetArrayRead(x, &xx));
     PetscCall(VecGetArray(y, &yy));
     PetscCall(VecGetLocalSize(x, &n));
-    for (i = 0; i < n; i++) yy[i] = xx[i];
+    for (PetscInt i = 0; i < n; i++) yy[i] = xx[i];
     PetscCall(VecRestoreArrayRead(x, &xx));
     PetscCall(VecRestoreArray(y, &yy));
   } else if ((((PetscObject)x)->precision == PETSC_PRECISION_DOUBLE) && (((PetscObject)y)->precision == PETSC_PRECISION_SINGLE)) {
-    PetscInt      i, n;
+    PetscInt      n;
     float        *yy;
     const double *xx;
     PetscCall(VecGetArrayRead(x, &xx));
     PetscCall(VecGetArray(y, &yy));
     PetscCall(VecGetLocalSize(x, &n));
-    for (i = 0; i < n; i++) yy[i] = (float)xx[i];
+    for (PetscInt i = 0; i < n; i++) yy[i] = (float)xx[i];
     PetscCall(VecRestoreArrayRead(x, &xx));
     PetscCall(VecRestoreArray(y, &yy));
   } else PetscUseTypeMethod(x, copy, y);
@@ -2129,7 +2128,6 @@ PetscErrorCode VecStashViewFromOptions(Vec obj, PetscObject bobj, const char nam
 PetscErrorCode VecStashView(Vec v, PetscViewer viewer)
 {
   PetscMPIInt rank;
-  PetscInt    i;
   PetscBool   match;
   VecStash   *s;
   PetscScalar val;
@@ -2148,7 +2146,7 @@ PetscErrorCode VecStashView(Vec v, PetscViewer viewer)
   /* print block stash */
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d]Vector Block stash size %" PetscInt_FMT " block size %" PetscInt_FMT "\n", rank, s->n, s->bs));
-  for (i = 0; i < s->n; i++) {
+  for (PetscInt i = 0; i < s->n; i++) {
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Element %" PetscInt_FMT " ", rank, s->idx[i]));
     for (PetscInt j = 0; j < s->bs; j++) {
       val = s->array[i * s->bs + j];
@@ -2166,7 +2164,7 @@ PetscErrorCode VecStashView(Vec v, PetscViewer viewer)
 
   /* print basic stash */
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d]Vector stash size %" PetscInt_FMT "\n", rank, s->n));
-  for (i = 0; i < s->n; i++) {
+  for (PetscInt i = 0; i < s->n; i++) {
     val = s->array[i];
 #if PetscDefined(USE_COMPLEX)
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Element %" PetscInt_FMT " (%18.16e %18.16e) ", rank, s->idx[i], (double)PetscRealPart(val), (double)PetscImaginaryPart(val)));
@@ -2204,7 +2202,7 @@ PetscErrorCode VecStashView(Vec v, PetscViewer viewer)
 @*/
 PetscErrorCode PetscOptionsGetVec(PetscOptions options, const char prefix[], const char key[], Vec v, PetscBool *set)
 {
-  PetscInt     i, N, rstart, rend;
+  PetscInt     N, rstart, rend;
   PetscScalar *xx;
   PetscReal   *xreal;
   PetscBool    iset;
@@ -2216,7 +2214,7 @@ PetscErrorCode PetscOptionsGetVec(PetscOptions options, const char prefix[], con
   PetscCall(PetscOptionsGetRealArray(options, prefix, key, xreal, &N, &iset));
   if (iset == PETSC_TRUE) {
     PetscCall(VecGetArray(v, &xx));
-    for (i = rstart; i < rend; i++) xx[i - rstart] = xreal[i];
+    for (PetscInt i = rstart; i < rend; i++) xx[i - rstart] = xreal[i];
     PetscCall(VecRestoreArray(v, &xx));
   }
   PetscCall(PetscFree(xreal));
@@ -2545,8 +2543,7 @@ PETSC_EXTERN PetscErrorCode VecViennaCLRestoreCLMemWrite(Vec v)
 
 static PetscErrorCode VecErrorWeightedNorms_Basic(Vec U, Vec Y, Vec E, NormType wnormtype, PetscReal atol, Vec vatol, PetscReal rtol, Vec vrtol, PetscReal ignore_max, PetscReal *norm, PetscInt *norm_loc, PetscReal *norma, PetscInt *norma_loc, PetscReal *normr, PetscInt *normr_loc)
 {
-  const PetscScalar *u, *y;
-  const PetscScalar *atola = NULL, *rtola = NULL, *erra = NULL;
+  const PetscScalar *u, *y, *atola = NULL, *rtola = NULL, *erra = NULL;
   PetscInt           n, n_loc = 0, na_loc = 0, nr_loc = 0;
   PetscReal          nrm = 0, nrma = 0, nrmr = 0, err_loc[6];
 

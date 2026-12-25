@@ -39,32 +39,28 @@ Derivatives are set as n_i \partial u_j / \partial x_i
 /* u = 1 */
 PetscErrorCode constant(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  AppCtx  *user = (AppCtx *)ctx;
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = user->constants[d];
+  AppCtx *user = (AppCtx *)ctx;
+  for (PetscInt d = 0; d < dim; ++d) u[d] = user->constants[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode constantDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) u[d] = 0.0;
   return PETSC_SUCCESS;
 }
 
 /* RT_0: u = (1 + x, 1 + y) or (1 + x, 1 + y, 1 + z) */
 PetscErrorCode rt0(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = 1.0 + coords[d];
+  for (PetscInt d = 0; d < dim; ++d) u[d] = 1.0 + coords[d];
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode rt0Der(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d, e;
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     u[d] = 0.0;
-    for (e = 0; e < dim; ++e) u[d] += (d == e ? 1.0 : 0.0) * n[e];
+    for (PetscInt e = 0; e < dim; ++e) u[d] += (d == e ? 1.0 : 0.0) * n[e];
   }
   return PETSC_SUCCESS;
 }
@@ -72,16 +68,14 @@ PetscErrorCode rt0Der(PetscInt dim, PetscReal time, const PetscReal coords[], co
 /* u = (x + y, y + x) or (x + z, 2y, z + x) */
 PetscErrorCode linear(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = coords[d] + coords[dim - d - 1];
+  for (PetscInt d = 0; d < dim; ++d) u[d] = coords[d] + coords[dim - d - 1];
   return PETSC_SUCCESS;
 }
 PetscErrorCode linearDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d, e;
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     u[d] = 0.0;
-    for (e = 0; e < dim; ++e) u[d] += ((d == e ? 1. : 0.) + (d == (dim - e - 1) ? 1. : 0.)) * n[e];
+    for (PetscInt e = 0; e < dim; ++e) u[d] += ((d == e ? 1. : 0.) + (d == (dim - e - 1) ? 1. : 0.)) * n[e];
   }
   return PETSC_SUCCESS;
 }
@@ -168,14 +162,12 @@ PetscErrorCode cubicDer(PetscInt dim, PetscReal time, const PetscReal coords[], 
 /* u = tanh(x) */
 PetscErrorCode trig(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = PetscTanhReal(coords[d] - 0.5);
+  for (PetscInt d = 0; d < dim; ++d) u[d] = PetscTanhReal(coords[d] - 0.5);
   return PETSC_SUCCESS;
 }
 PetscErrorCode trigDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = 1.0 / PetscSqr(PetscCoshReal(coords[d] - 0.5)) * n[d];
+  for (PetscInt d = 0; d < dim; ++d) u[d] = 1.0 / PetscSqr(PetscCoshReal(coords[d] - 0.5)) * n[d];
   return PETSC_SUCCESS;
 }
 
@@ -229,7 +221,7 @@ static PetscErrorCode TransformCoordinates(DM dm, AppCtx *user)
   PetscSection coordSection;
   Vec          coordinates;
   PetscScalar *coords;
-  PetscInt     vStart, vEnd, v;
+  PetscInt     vStart, vEnd;
 
   PetscFunctionBeginUser;
   if (user->nonaffineCoords == PETSC_TRUE) {
@@ -238,7 +230,7 @@ static PetscErrorCode TransformCoordinates(DM dm, AppCtx *user)
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(coordinates, &coords));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscInt  dof, off;
       PetscReal p = 4.0, r;
 
@@ -266,7 +258,7 @@ static PetscErrorCode TransformCoordinates(DM dm, AppCtx *user)
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(coordinates, &coords));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscInt  dof, off;
       PetscReal m = 1.0;
 
@@ -349,19 +341,16 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 
 static void simple_mass(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g0[])
 {
-  PetscInt d, e;
-  for (d = 0, e = 0; d < dim; d++, e += dim + 1) g0[e] = 1.;
+  for (PetscInt d = 0, e = 0; d < dim; d++, e += dim + 1) g0[e] = 1.;
 }
 
 /* < \nabla v, 1/2(\nabla u + {\nabla u}^T) > */
 static void symmetric_gradient_inner_product(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar C[])
 {
-  PetscInt compI, compJ, d, e;
-
-  for (compI = 0; compI < dim; ++compI) {
-    for (compJ = 0; compJ < dim; ++compJ) {
-      for (d = 0; d < dim; ++d) {
-        for (e = 0; e < dim; e++) {
+  for (PetscInt compI = 0; compI < dim; ++compI) {
+    for (PetscInt compJ = 0; compJ < dim; ++compJ) {
+      for (PetscInt d = 0; d < dim; ++d) {
+        for (PetscInt e = 0; e < dim; e++) {
           if (d == e && d == compI && d == compJ) C[((compI * dim + compJ) * dim + d) * dim + e] = 1.0;
           else if ((d == compJ && e == compI) || (d == e && compI == compJ)) C[((compI * dim + compJ) * dim + d) * dim + e] = 0.5;
           else C[((compI * dim + compJ) * dim + d) * dim + e] = 0.0;
@@ -377,14 +366,10 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
   if (user->constraints == PETSC_TRUE) {
     /* test local constraints */
     DM           coordDM;
-    PetscInt     fStart, fEnd, f, vStart, vEnd, v;
-    PetscInt     edgesx = 2, vertsx;
-    PetscInt     edgesy = 2, vertsy;
+    PetscInt     fStart, fEnd, vStart, vEnd, edgesx = 2, vertsx, edgesy = 2, vertsy, numConst, offset;
     PetscMPIInt  size;
-    PetscInt     numConst;
     PetscSection aSec;
     PetscInt    *anchors;
-    PetscInt     offset;
     IS           aIS;
     MPI_Comm     comm = PetscObjectComm((PetscObject)dm);
 
@@ -413,11 +398,11 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
     numConst = vertsy + edgesy;
     PetscCall(PetscMalloc1(numConst, &anchors));
     offset = 0;
-    for (v = vStart + edgesx; v < vEnd; v += vertsx) {
+    for (PetscInt v = vStart + edgesx; v < vEnd; v += vertsx) {
       PetscCall(PetscSectionSetDof(aSec, v, 1));
       anchors[offset++] = v - edgesx;
     }
-    for (f = fStart + edgesx * vertsy + edgesx * edgesy; f < fEnd; f++) {
+    for (PetscInt f = fStart + edgesx * vertsy + edgesx * edgesy; f < fEnd; f++) {
       PetscCall(PetscSectionSetDof(aSec, f, 1));
       anchors[offset++] = f - edgesx * edgesy;
     }
@@ -440,7 +425,7 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
     if (aSec != NULL) {
       PetscDS         ds;
       PetscSection    cSec, section;
-      PetscInt        cStart, cEnd, c, numComp;
+      PetscInt        cStart, cEnd, numComp;
       Mat             cMat, mass;
       Vec             local;
       const PetscInt *anchors;
@@ -452,13 +437,13 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
       PetscCall(PetscSectionGetChart(cSec, &cStart, &cEnd));
       PetscCall(ISGetIndices(aIS, &anchors));
       PetscCall(PetscFEGetNumComponents(user->fe, &numComp));
-      for (c = cStart; c < cEnd; c++) {
+      for (PetscInt c = cStart; c < cEnd; c++) {
         PetscInt cDof;
 
         /* is this point constrained? (does it have an anchor?) */
         PetscCall(PetscSectionGetDof(aSec, c, &cDof));
         if (cDof) {
-          PetscInt cOff, a, aDof, aOff, j;
+          PetscInt cOff, a, aDof, aOff;
           PetscCheck(cDof == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Found %" PetscInt_FMT " anchor points: should be just one", cDof);
 
           /* find the anchor point */
@@ -477,7 +462,7 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
           PetscCheck(cDof % numComp == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point dofs not divisible by field components: %" PetscInt_FMT ", %" PetscInt_FMT, cDof, numComp);
 
           /* put in a simple equality constraint */
-          for (j = 0; j < cDof; j++) PetscCall(MatSetValue(cMat, cOff + j, aOff + j, 1., INSERT_VALUES));
+          for (PetscInt j = 0; j < cDof; j++) PetscCall(MatSetValue(cMat, cOff + j, aOff + j, 1., INSERT_VALUES));
         }
       }
       PetscCall(MatAssemblyBegin(cMat, MAT_FINAL_ASSEMBLY));
@@ -507,13 +492,12 @@ static PetscErrorCode TestFEJacobian(DM dm, AppCtx *user)
 {
   PetscFunctionBeginUser;
   if (user->useDA == PETSC_FALSE) {
-    Vec          local;
     const Vec   *vecs;
     Mat          E;
     MatNullSpace sp;
     PetscBool    isNullSpace, hasConst;
-    PetscInt     dim, n, i;
-    Vec          res = NULL, localX, localRes;
+    PetscInt     dim, n;
+    Vec          local, res = NULL, localX, localRes;
     PetscDS      ds;
 
     PetscCall(DMGetDimension(dm, &dim));
@@ -528,7 +512,7 @@ static PetscErrorCode TestFEJacobian(DM dm, AppCtx *user)
     if (n) PetscCall(VecDuplicate(vecs[0], &res));
     PetscCall(DMCreateLocalVector(dm, &localX));
     PetscCall(DMCreateLocalVector(dm, &localRes));
-    for (i = 0; i < n; i++) { /* also test via matrix-free Jacobian application */
+    for (PetscInt i = 0; i < n; i++) { /* also test via matrix-free Jacobian application */
       PetscReal resNorm;
 
       PetscCall(VecSet(localRes, 0.));
@@ -580,7 +564,7 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
   MPI_Comm           comm;
   DM                 dmRedist, dmfv, dmgrad, dmCell, refTree;
   PetscFV            fv;
-  PetscInt           dim, nvecs, v, cStart, cEnd, cEndInterior;
+  PetscInt           dim, nvecs, cStart, cEnd, cEndInterior;
   PetscMPIInt        size;
   Vec                cellgeom, grad, locGrad;
   const PetscScalar *cgeom;
@@ -634,7 +618,7 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
   PetscCall(DMGetLocalVector(dmgrad, &locGrad));
   PetscCall(DMPlexGetCellTypeStratum(dmgrad, DM_POLYTOPE_FV_GHOST, &cEndInterior, NULL));
   cEndInterior = (cEndInterior < 0) ? cEnd : cEndInterior;
-  for (v = 0; v < nvecs; v++) {
+  for (PetscInt v = 0; v < nvecs; v++) {
     Vec                locX;
     PetscScalar        trueGrad[3][3] = {{0.}};
     const PetscScalar *gradArray;
@@ -671,13 +655,12 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
     maxDiff = 0.;
     for (PetscInt c = cStart; c < cEndInterior; c++) {
       PetscScalar *compGrad;
-      PetscInt     i, j, k;
       PetscReal    FrobDiff = 0.;
 
       PetscCall(DMPlexPointLocalRead(dmgrad, c, gradArray, &compGrad));
 
-      for (i = 0, k = 0; i < dim; i++) {
-        for (j = 0; j < dim; j++, k++) {
+      for (PetscInt i = 0, k = 0; i < dim; i++) {
+        for (PetscInt j = 0; j < dim; j++, k++) {
           PetscScalar diff = compGrad[k] - trueGrad[i][j];
           FrobDiff += PetscRealPart(diff * PetscConj(diff));
         }
@@ -858,7 +841,7 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
   PetscErrorCode (*exactFuncs[1])(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)                         = {trig};
   PetscErrorCode (*exactFuncDers[1])(PetscInt dim, PetscReal time, const PetscReal x[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx) = {trigDer};
   void     *exactCtxs[3];
-  PetscInt  r, c, cStart, cEnd;
+  PetscInt  cStart, cEnd;
   PetscReal errorOld, errorDerOld, error, errorDer, rel, len, lenOld;
   double    p;
 
@@ -869,7 +852,7 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
   exactCtxs[2] = user;
   PetscCall(PetscObjectReference((PetscObject)odm));
   if (user->convRefine == PETSC_FALSE) {
-    for (r = 0; r < Nr; ++r) {
+    for (PetscInt r = 0; r < Nr; ++r) {
       PetscCall(DMRefine(odm, PetscObjectComm((PetscObject)dm), &rdm));
       PetscCall(DMDestroy(&odm));
       odm = rdm;
@@ -878,7 +861,7 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
   }
   PetscCall(ComputeError(odm, exactFuncs, exactFuncDers, exactCtxs, &errorOld, &errorDerOld, user));
   if (user->convRefine == PETSC_TRUE) {
-    for (r = 0; r < Nr; ++r) {
+    for (PetscInt r = 0; r < Nr; ++r) {
       PetscCall(DMRefine(odm, PetscObjectComm((PetscObject)dm), &rdm));
       if (user->useDA == PETSC_TRUE) PetscCall(DMDASetVertexCoordinates(rdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
       PetscCall(SetupSection(rdm, user));
@@ -896,7 +879,7 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
     /* PetscCall(ComputeLongestEdge(dm, &lenOld)); */
     PetscCall(DMPlexGetHeightStratum(odm, 0, &cStart, &cEnd));
     lenOld = cEnd - cStart;
-    for (c = 0; c < Nr; ++c) {
+    for (PetscInt c = 0; c < Nr; ++c) {
       PetscCall(DMCoarsen(odm, PetscObjectComm((PetscObject)dm), &cdm));
       if (user->useDA == PETSC_TRUE) PetscCall(DMDASetVertexCoordinates(cdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
       PetscCall(SetupSection(cdm, user));

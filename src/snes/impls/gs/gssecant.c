@@ -3,23 +3,18 @@
 PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B, PetscCtx ctx)
 {
   SNES_NGS          *gs = (SNES_NGS *)snes->data;
-  PetscInt           i, j, k, ncolors;
+  PetscInt           ncolors, size, s, its;
   DM                 dm;
-  PetscBool          flg;
   ISColoring         coloring = gs->coloring;
   MatColoring        mc;
   Vec                W, G, F;
-  PetscScalar        h = gs->h;
+  PetscScalar        h = gs->h, f, g, x, w, d;
   IS                *coloris;
-  PetscScalar        f, g, x, w, d;
-  PetscReal          dxt, xt, ft, ft1 = 0;
+  PetscReal          dxt, xt, ft, ft1 = 0, atol, rtol, stol;
   const PetscInt    *idx;
-  PetscInt           size, s;
-  PetscReal          atol, rtol, stol;
-  PetscInt           its;
   SNESFunctionFn    *func;
   void              *fctx;
-  PetscBool          mat = gs->secant_mat, equal, alldone;
+  PetscBool          flg, mat = gs->secant_mat, equal, alldone;
   PetscScalar       *xa, *wa;
   const PetscScalar *fa, *ga;
 
@@ -57,18 +52,18 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
     PetscCall(PetscLogEventEnd(SNES_NGSFuncEval, snes, X, B, 0));
     if (B != NULL) PetscCall(VecAXPY(F, -1.0, B));
   }
-  for (i = 0; i < ncolors; i++) {
+  for (PetscInt i = 0; i < ncolors; i++) {
     PetscCall(ISGetIndices(coloris[i], &idx));
     PetscCall(ISGetLocalSize(coloris[i], &size));
     PetscCall(VecCopy(X, W));
     PetscCall(VecGetArray(W, &wa));
-    for (j = 0; j < size; j++) wa[idx[j] - s] += h;
+    for (PetscInt j = 0; j < size; j++) wa[idx[j] - s] += h;
     PetscCall(VecRestoreArray(W, &wa));
     PetscCall(PetscLogEventBegin(SNES_NGSFuncEval, snes, X, B, 0));
     PetscCall((*func)(snes, W, G, fctx));
     PetscCall(PetscLogEventEnd(SNES_NGSFuncEval, snes, X, B, 0));
     if (B != NULL) PetscCall(VecAXPY(G, -1.0, B));
-    for (k = 0; k < its; k++) {
+    for (PetscInt k = 0; k < its; k++) {
       dxt = 0.;
       xt  = 0.;
       ft  = 0.;
@@ -76,7 +71,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
       PetscCall(VecGetArray(X, &xa));
       PetscCall(VecGetArrayRead(F, &fa));
       PetscCall(VecGetArrayRead(G, &ga));
-      for (j = 0; j < size; j++) {
+      for (PetscInt j = 0; j < size; j++) {
         f = fa[idx[j] - s];
         x = xa[idx[j] - s];
         g = ga[idx[j] - s];

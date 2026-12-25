@@ -99,8 +99,7 @@ int main(int argc, char **argv)
   Vec       x, X, b;
   PetscBool youngflg, poissonflg, muflg, lambdaflg, alflg, view = PETSC_FALSE, viewline = PETSC_FALSE, al_rescale = PETSC_FALSE;
   PetscReal poisson = 0.2, young = 4e4;
-  char      filename[PETSC_MAX_PATH_LEN]     = "ex16.vts";
-  char      filename_def[PETSC_MAX_PATH_LEN] = "ex16_def.vts";
+  char      filename[PETSC_MAX_PATH_LEN] = "ex16.vts", filename_def[PETSC_MAX_PATH_LEN] = "ex16_def.vts";
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -217,71 +216,47 @@ PetscInt OnBoundary(PetscInt i, PetscInt j, PetscInt k, PetscInt mx, PetscInt my
 void BoundaryValue(PetscInt i, PetscInt j, PetscInt k, PetscInt mx, PetscInt my, PetscInt mz, PetscScalar *val, AppCtx *user)
 {
   /* reference coordinates */
-  PetscReal p_x = ((PetscReal)i) / ((PetscReal)(mx - 1));
-  PetscReal p_y = ((PetscReal)j) / ((PetscReal)(my - 1));
-  PetscReal p_z = ((PetscReal)k) / ((PetscReal)(mz - 1));
-  PetscReal o_x = p_x;
-  PetscReal o_y = p_y;
-  PetscReal o_z = p_z;
-  val[0]        = o_x - p_x;
-  val[1]        = o_y - p_y;
-  val[2]        = o_z - p_z;
+  PetscReal p_x = ((PetscReal)i) / ((PetscReal)(mx - 1)), p_y = ((PetscReal)j) / ((PetscReal)(my - 1)), p_z = ((PetscReal)k) / ((PetscReal)(mz - 1)), o_x = p_x, o_y = p_y, o_z = p_z;
+  val[0] = o_x - p_x;
+  val[1] = o_y - p_y;
+  val[2] = o_z - p_z;
 }
 
 void InvertTensor(PetscScalar *t, PetscScalar *ti, PetscReal *dett)
 {
-  const PetscScalar a   = t[0];
-  const PetscScalar b   = t[1];
-  const PetscScalar c   = t[2];
-  const PetscScalar d   = t[3];
-  const PetscScalar e   = t[4];
-  const PetscScalar f   = t[5];
-  const PetscScalar g   = t[6];
-  const PetscScalar h   = t[7];
-  const PetscScalar i   = t[8];
-  const PetscReal   det = PetscRealPart(a * (e * i - f * h) - b * (i * d - f * g) + c * (d * h - e * g));
-  const PetscReal   di  = 1. / det;
+  const PetscScalar a = t[0], b = t[1], c = t[2], d = t[3], e = t[4], f = t[5], g = t[6], h = t[7], i = t[8];
+  const PetscReal   det = PetscRealPart(a * (e * i - f * h) - b * (i * d - f * g) + c * (d * h - e * g)), di = 1. / det;
   if (ti != NULL) {
-    const PetscScalar A  = (e * i - f * h);
-    const PetscScalar B  = -(d * i - f * g);
-    const PetscScalar C  = (d * h - e * g);
-    const PetscScalar D  = -(b * i - c * h);
-    const PetscScalar E  = (a * i - c * g);
-    const PetscScalar F  = -(a * h - b * g);
-    const PetscScalar G  = (b * f - c * e);
-    const PetscScalar H  = -(a * f - c * d);
-    const PetscScalar II = (a * e - b * d);
-    ti[0]                = di * A;
-    ti[1]                = di * D;
-    ti[2]                = di * G;
-    ti[3]                = di * B;
-    ti[4]                = di * E;
-    ti[5]                = di * H;
-    ti[6]                = di * C;
-    ti[7]                = di * F;
-    ti[8]                = di * II;
+    const PetscScalar A = (e * i - f * h), B = -(d * i - f * g), C = (d * h - e * g), D = -(b * i - c * h), E = (a * i - c * g), F = -(a * h - b * g), G = (b * f - c * e), H = -(a * f - c * d), II = (a * e - b * d);
+    ti[0] = di * A;
+    ti[1] = di * D;
+    ti[2] = di * G;
+    ti[3] = di * B;
+    ti[4] = di * E;
+    ti[5] = di * H;
+    ti[6] = di * C;
+    ti[7] = di * F;
+    ti[8] = di * II;
   }
   if (dett != NULL) *dett = det;
 }
 
 void TensorTensor(PetscScalar *a, PetscScalar *b, PetscScalar *c)
 {
-  PetscInt i, j, m;
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) {
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) {
       c[i + 3 * j] = 0;
-      for (m = 0; m < 3; m++) c[i + 3 * j] += a[m + 3 * j] * b[i + 3 * m];
+      for (PetscInt m = 0; m < 3; m++) c[i + 3 * j] += a[m + 3 * j] * b[i + 3 * m];
     }
   }
 }
 
 void TensorTransposeTensor(PetscScalar *a, PetscScalar *b, PetscScalar *c)
 {
-  PetscInt i, j, m;
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) {
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) {
       c[i + 3 * j] = 0;
-      for (m = 0; m < 3; m++) c[i + 3 * j] += a[3 * m + j] * b[i + 3 * m];
+      for (PetscInt m = 0; m < 3; m++) c[i + 3 * j] += a[3 * m + j] * b[i + 3 * m];
     }
   }
 }
@@ -295,17 +270,15 @@ void TensorVector(PetscScalar *rot, PetscScalar *vec, PetscScalar *tvec)
 
 void DeformationGradient(Field *ex, PetscInt qi, PetscInt qj, PetscInt qk, PetscScalar *invJ, PetscScalar *F)
 {
-  PetscInt ii, jj, kk, l;
-  for (l = 0; l < 9; l++) F[l] = 0.;
+  for (PetscInt l = 0; l < 9; l++) F[l] = 0.;
   F[0] = 1.;
   F[4] = 1.;
   F[8] = 1.;
   /* form the deformation gradient at this basis function -- loop over element unknowns */
-  for (kk = 0; kk < NB; kk++) {
-    for (jj = 0; jj < NB; jj++) {
-      for (ii = 0; ii < NB; ii++) {
-        PetscInt    idx  = ii + jj * NB + kk * NB * NB;
-        PetscInt    bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
+  for (PetscInt kk = 0; kk < NB; kk++) {
+    for (PetscInt jj = 0; jj < NB; jj++) {
+      for (PetscInt ii = 0; ii < NB; ii++) {
+        PetscInt    idx = ii + jj * NB + kk * NB * NB, bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
         PetscScalar lgrad[3];
         TensorVector(invJ, &grad[3 * bidx], lgrad);
         F[0] += lgrad[0] * ex[idx][0];
@@ -325,8 +298,7 @@ void DeformationGradient(Field *ex, PetscInt qi, PetscInt qj, PetscInt qk, Petsc
 void DeformationGradientJacobian(PetscInt qi, PetscInt qj, PetscInt qk, PetscInt ii, PetscInt jj, PetscInt kk, PetscInt fld, PetscScalar *invJ, PetscScalar *dF)
 {
   PetscScalar lgrad[3];
-  PetscInt    idx  = ii + jj * NB + kk * NB * NB;
-  PetscInt    bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
+  PetscInt    idx = ii + jj * NB + kk * NB * NB, bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
   for (PetscInt l = 0; l < 9; l++) dF[l] = 0.;
   /* form the deformation gradient at this basis function -- loop over element unknowns */
   TensorVector(invJ, &grad[3 * bidx], lgrad);
@@ -337,25 +309,23 @@ void DeformationGradientJacobian(PetscInt qi, PetscInt qj, PetscInt qk, PetscInt
 
 void LagrangeGreenStrain(PetscScalar *F, PetscScalar *E)
 {
-  PetscInt i, j, m;
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) {
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) {
       E[i + 3 * j] = 0;
-      for (m = 0; m < 3; m++) E[i + 3 * j] += 0.5 * F[3 * m + j] * F[i + 3 * m];
+      for (PetscInt m = 0; m < 3; m++) E[i + 3 * j] += 0.5 * F[3 * m + j] * F[i + 3 * m];
     }
   }
-  for (i = 0; i < 3; i++) E[i + 3 * i] -= 0.5;
+  for (PetscInt i = 0; i < 3; i++) E[i + 3 * i] -= 0.5;
 }
 
 void SaintVenantKirchoff(PetscReal lambda, PetscReal mu, PetscScalar *F, PetscScalar *S)
 {
-  PetscInt    i, j;
   PetscScalar E[9];
   PetscScalar trE = 0;
   LagrangeGreenStrain(F, E);
-  for (i = 0; i < 3; i++) trE += E[i + 3 * i];
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) {
+  for (PetscInt i = 0; i < 3; i++) trE += E[i + 3 * i];
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) {
       S[i + 3 * j] = 2. * mu * E[i + 3 * j];
       if (i == j) S[i + 3 * j] += trE * lambda;
     }
@@ -365,15 +335,14 @@ void SaintVenantKirchoff(PetscReal lambda, PetscReal mu, PetscScalar *F, PetscSc
 void SaintVenantKirchoffJacobian(PetscReal lambda, PetscReal mu, PetscScalar *F, PetscScalar *dF, PetscScalar *dS)
 {
   PetscScalar FtdF[9], dE[9];
-  PetscInt    i, j;
   PetscScalar dtrE = 0.;
   TensorTransposeTensor(dF, F, dE);
   TensorTransposeTensor(F, dF, FtdF);
-  for (i = 0; i < 9; i++) dE[i] += FtdF[i];
-  for (i = 0; i < 9; i++) dE[i] *= 0.5;
-  for (i = 0; i < 3; i++) dtrE += dE[i + 3 * i];
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) {
+  for (PetscInt i = 0; i < 9; i++) dE[i] += FtdF[i];
+  for (PetscInt i = 0; i < 9; i++) dE[i] *= 0.5;
+  for (PetscInt i = 0; i < 3; i++) dtrE += dE[i + 3 * i];
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) {
       dS[i + 3 * j] = 2. * mu * dE[i + 3 * j];
       if (i == j) dS[i + 3 * j] += dtrE * lambda;
     }
@@ -382,18 +351,17 @@ void SaintVenantKirchoffJacobian(PetscReal lambda, PetscReal mu, PetscScalar *F,
 
 PetscErrorCode FormElements(void)
 {
-  PetscInt  i, j, k, ii, jj, kk;
   PetscReal bx, by, bz, dbx, dby, dbz;
 
   PetscFunctionBeginUser;
   /* construct the basis function values and derivatives */
-  for (k = 0; k < NB; k++) {
-    for (j = 0; j < NB; j++) {
-      for (i = 0; i < NB; i++) {
+  for (PetscInt k = 0; k < NB; k++) {
+    for (PetscInt j = 0; j < NB; j++) {
+      for (PetscInt i = 0; i < NB; i++) {
         /* loop over the quadrature points */
-        for (kk = 0; kk < NQ; kk++) {
-          for (jj = 0; jj < NQ; jj++) {
-            for (ii = 0; ii < NQ; ii++) {
+        for (PetscInt kk = 0; kk < NQ; kk++) {
+          for (PetscInt jj = 0; jj < NQ; jj++) {
+            for (PetscInt ii = 0; ii < NQ; ii++) {
               PetscInt idx = ii + NQ * jj + NQ * NQ * kk + NEQ * i + NEQ * NB * j + NEQ * NB * NB * k;
               bx           = pts[ii];
               by           = pts[jj];
@@ -428,18 +396,16 @@ PetscErrorCode FormElements(void)
 
 void GatherElementData(PetscInt mx, PetscInt my, PetscInt mz, Field ***x, CoordField ***c, PetscInt i, PetscInt j, PetscInt k, Field *ex, CoordField *ec, AppCtx *user)
 {
-  PetscInt m;
-  PetscInt ii, jj, kk;
   /* gather the data -- loop over element unknowns */
-  for (kk = 0; kk < NB; kk++) {
-    for (jj = 0; jj < NB; jj++) {
-      for (ii = 0; ii < NB; ii++) {
+  for (PetscInt kk = 0; kk < NB; kk++) {
+    for (PetscInt jj = 0; jj < NB; jj++) {
+      for (PetscInt ii = 0; ii < NB; ii++) {
         PetscInt idx = ii + jj * NB + kk * NB * NB;
         /* decouple the boundary nodes for the displacement variables */
         if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz)) BoundaryValue(i + ii, j + jj, k + kk, mx, my, mz, ex[idx], user);
         else
-          for (m = 0; m < 3; m++) ex[idx][m] = x[k + kk][j + jj][i + ii][m];
-        for (m = 0; m < 3; m++) ec[idx][m] = c[k + kk][j + jj][i + ii][m];
+          for (PetscInt m = 0; m < 3; m++) ex[idx][m] = x[k + kk][j + jj][i + ii][m];
+        for (PetscInt m = 0; m < 3; m++) ec[idx][m] = c[k + kk][j + jj][i + ii][m];
       }
     }
   }
@@ -447,14 +413,12 @@ void GatherElementData(PetscInt mx, PetscInt my, PetscInt mz, Field ***x, CoordF
 
 void QuadraturePointGeometricJacobian(CoordField *ec, PetscInt qi, PetscInt qj, PetscInt qk, PetscScalar *J)
 {
-  PetscInt ii, jj, kk;
   /* construct the gradient at the given quadrature point named by i,j,k */
-  for (ii = 0; ii < 9; ii++) J[ii] = 0;
-  for (kk = 0; kk < NB; kk++) {
-    for (jj = 0; jj < NB; jj++) {
-      for (ii = 0; ii < NB; ii++) {
-        PetscInt idx  = ii + jj * NB + kk * NB * NB;
-        PetscInt bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
+  for (PetscInt ii = 0; ii < 9; ii++) J[ii] = 0;
+  for (PetscInt kk = 0; kk < NB; kk++) {
+    for (PetscInt jj = 0; jj < NB; jj++) {
+      for (PetscInt ii = 0; ii < NB; ii++) {
+        PetscInt idx = ii + jj * NB + kk * NB * NB, bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
         J[0] += grad[3 * bidx + 0] * ec[idx][0];
         J[1] += grad[3 * bidx + 1] * ec[idx][0];
         J[2] += grad[3 * bidx + 2] * ec[idx][0];
@@ -471,31 +435,27 @@ void QuadraturePointGeometricJacobian(CoordField *ec, PetscInt qi, PetscInt qj, 
 
 void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscScalar *ej, AppCtx *user)
 {
-  PetscReal   vol;
-  PetscScalar J[9];
-  PetscScalar invJ[9];
-  PetscScalar F[9], S[9], dF[9], dS[9], dFS[9], FdS[9], FS[9];
-  PetscReal   scl;
-  PetscInt    i, j, k, l, ii, jj, kk, ll, qi, qj, qk, m;
+  PetscReal   vol, scl;
+  PetscScalar J[9], invJ[9], F[9], S[9], dF[9], dS[9], dFS[9], FdS[9], FS[9];
 
   if (ej != NULL)
-    for (i = 0; i < NPB * NPB; i++) ej[i] = 0.;
+    for (PetscInt i = 0; i < NPB * NPB; i++) ej[i] = 0.;
   if (ef != NULL)
-    for (i = 0; i < NEB; i++) {
+    for (PetscInt i = 0; i < NEB; i++) {
       ef[i][0] = 0.;
       ef[i][1] = 0.;
       ef[i][2] = 0.;
     }
   if (eq != NULL)
-    for (i = 0; i < NEB; i++) {
+    for (PetscInt i = 0; i < NEB; i++) {
       eq[i][0] = 0.;
       eq[i][1] = 0.;
       eq[i][2] = 0.;
     }
   /* loop over quadrature */
-  for (qk = 0; qk < NQ; qk++) {
-    for (qj = 0; qj < NQ; qj++) {
-      for (qi = 0; qi < NQ; qi++) {
+  for (PetscInt qk = 0; qk < NQ; qk++) {
+    for (PetscInt qj = 0; qj < NQ; qj++) {
+      for (PetscInt qi = 0; qi < NQ; qi++) {
         QuadraturePointGeometricJacobian(ec, qi, qj, qk, J);
         InvertTensor(J, invJ, &vol);
         scl = vol * wts[qi] * wts[qj] * wts[qk];
@@ -504,26 +464,24 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
         /* form the function */
         if (ef != NULL) {
           TensorTensor(F, S, FS);
-          for (kk = 0; kk < NB; kk++) {
-            for (jj = 0; jj < NB; jj++) {
-              for (ii = 0; ii < NB; ii++) {
-                PetscInt    idx  = ii + jj * NB + kk * NB * NB;
-                PetscInt    bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
+          for (PetscInt kk = 0; kk < NB; kk++) {
+            for (PetscInt jj = 0; jj < NB; jj++) {
+              for (PetscInt ii = 0; ii < NB; ii++) {
+                PetscInt    idx = ii + jj * NB + kk * NB * NB, bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
                 PetscScalar lgrad[3];
                 TensorVector(invJ, &grad[3 * bidx], lgrad);
                 /* mu*F : grad phi_{u,v,w} */
-                for (m = 0; m < 3; m++) ef[idx][m] += scl * (lgrad[0] * FS[3 * m + 0] + lgrad[1] * FS[3 * m + 1] + lgrad[2] * FS[3 * m + 2]);
+                for (PetscInt m = 0; m < 3; m++) ef[idx][m] += scl * (lgrad[0] * FS[3 * m + 0] + lgrad[1] * FS[3 * m + 1] + lgrad[2] * FS[3 * m + 2]);
                 ef[idx][1] -= user->load_factor * scl * user->loading * vals[bidx];
               }
             }
           }
         }
         if (eq != NULL) {
-          for (kk = 0; kk < NB; kk++) {
-            for (jj = 0; jj < NB; jj++) {
-              for (ii = 0; ii < NB; ii++) {
-                PetscInt idx  = ii + jj * NB + kk * NB * NB;
-                PetscInt bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
+          for (PetscInt kk = 0; kk < NB; kk++) {
+            for (PetscInt jj = 0; jj < NB; jj++) {
+              for (PetscInt ii = 0; ii < NB; ii++) {
+                PetscInt idx = ii + jj * NB + kk * NB * NB, bidx = NEB * idx + qi + NQ * qj + NQ * NQ * qk;
                 /* external force vector */
                 eq[idx][1] += scl * user->loading * vals[bidx];
               }
@@ -533,25 +491,24 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
         /* form the jacobian */
         if (ej != NULL) {
           /* loop over trialfunctions */
-          for (k = 0; k < NB; k++) {
-            for (j = 0; j < NB; j++) {
-              for (i = 0; i < NB; i++) {
-                for (l = 0; l < 3; l++) {
+          for (PetscInt k = 0; k < NB; k++) {
+            for (PetscInt j = 0; j < NB; j++) {
+              for (PetscInt i = 0; i < NB; i++) {
+                for (PetscInt l = 0; l < 3; l++) {
                   PetscInt tridx = l + 3 * (i + j * NB + k * NB * NB);
                   DeformationGradientJacobian(qi, qj, qk, i, j, k, l, invJ, dF);
                   SaintVenantKirchoffJacobian(user->lambda, user->mu, F, dF, dS);
                   TensorTensor(dF, S, dFS);
                   TensorTensor(F, dS, FdS);
-                  for (m = 0; m < 9; m++) dFS[m] += FdS[m];
+                  for (PetscInt m = 0; m < 9; m++) dFS[m] += FdS[m];
                   /* loop over testfunctions */
-                  for (kk = 0; kk < NB; kk++) {
-                    for (jj = 0; jj < NB; jj++) {
-                      for (ii = 0; ii < NB; ii++) {
-                        PetscInt    idx  = ii + jj * NB + kk * NB * NB;
-                        PetscInt    bidx = 8 * idx + qi + NQ * qj + NQ * NQ * qk;
+                  for (PetscInt kk = 0; kk < NB; kk++) {
+                    for (PetscInt jj = 0; jj < NB; jj++) {
+                      for (PetscInt ii = 0; ii < NB; ii++) {
+                        PetscInt    idx = ii + jj * NB + kk * NB * NB, bidx = 8 * idx + qi + NQ * qj + NQ * NQ * qk;
                         PetscScalar lgrad[3];
                         TensorVector(invJ, &grad[3 * bidx], lgrad);
-                        for (ll = 0; ll < 3; ll++) {
+                        for (PetscInt ll = 0; ll < 3; ll++) {
                           PetscInt teidx = ll + 3 * (ii + jj * NB + kk * NB * NB);
                           ej[teidx + NPB * tridx] += scl * (lgrad[0] * dFS[3 * ll + 0] + lgrad[1] * dFS[3 * ll + 1] + lgrad[2] * dFS[3 * ll + 2]);
                         }
@@ -570,16 +527,15 @@ void FormElementJacobian(Field *ex, CoordField *ec, Field *ef, Field *eq, PetscS
 
 void ApplyBCsElement(PetscInt mx, PetscInt my, PetscInt mz, PetscInt i, PetscInt j, PetscInt k, PetscScalar *jacobian)
 {
-  PetscInt ii, jj, kk, ll, ei, ej, ek, el;
-  for (kk = 0; kk < NB; kk++) {
-    for (jj = 0; jj < NB; jj++) {
-      for (ii = 0; ii < NB; ii++) {
-        for (ll = 0; ll < 3; ll++) {
+  for (PetscInt kk = 0; kk < NB; kk++) {
+    for (PetscInt jj = 0; jj < NB; jj++) {
+      for (PetscInt ii = 0; ii < NB; ii++) {
+        for (PetscInt ll = 0; ll < 3; ll++) {
           PetscInt tridx = ll + 3 * (ii + jj * NB + kk * NB * NB);
-          for (ek = 0; ek < NB; ek++) {
-            for (ej = 0; ej < NB; ej++) {
-              for (ei = 0; ei < NB; ei++) {
-                for (el = 0; el < 3; el++) {
+          for (PetscInt ek = 0; ek < NB; ek++) {
+            for (PetscInt ej = 0; ej < NB; ej++) {
+              for (PetscInt ei = 0; ei < NB; ei++) {
+                for (PetscInt el = 0; el < 3; el++) {
                   if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz) || OnBoundary(i + ei, j + ej, k + ek, mx, my, mz)) {
                     PetscInt teidx = el + 3 * (ei + ej * NB + ek * NB * NB);
                     if (teidx == tridx) jacobian[tridx + NPB * teidx] = 1.;
@@ -599,21 +555,14 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
 {
   /* values for each basis function at each quadrature point */
   AppCtx     *user = (AppCtx *)ptr;
-  PetscInt    i, j, k, m, l;
-  PetscInt    ii, jj, kk;
-  PetscScalar ej[NPB * NPB];
-  PetscScalar vals[NPB * NPB];
+  PetscScalar ej[NPB * NPB], vals[NPB * NPB];
   Field       ex[NEB];
   CoordField  ec[NEB];
 
-  PetscInt      xs = info->xs, ys = info->ys, zs = info->zs;
-  PetscInt      xm = info->xm, ym = info->ym, zm = info->zm;
-  PetscInt      xes, yes, zes, xee, yee, zee;
-  PetscInt      mx = info->mx, my = info->my, mz = info->mz;
+  PetscInt      xs = info->xs, ys = info->ys, zs = info->zs, xm = info->xm, ym = info->ym, zm = info->zm, xes, yes, zes, xee, yee, zee, mx = info->mx, my = info->my, mz = info->mz, nrows;
   DM            cda;
   CoordField ***c;
   Vec           C;
-  PetscInt      nrows;
   MatStencil    col[NPB], row[NPB];
   PetscScalar   v[9];
 
@@ -635,18 +584,18 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
   if (xs + xm == mx) xee = xs + xm - 1;
   if (ys + ym == my) yee = ys + ym - 1;
   if (zs + zm == mz) zee = zs + zm - 1;
-  for (k = zes; k < zee; k++) {
-    for (j = yes; j < yee; j++) {
-      for (i = xes; i < xee; i++) {
+  for (PetscInt k = zes; k < zee; k++) {
+    for (PetscInt j = yes; j < yee; j++) {
+      for (PetscInt i = xes; i < xee; i++) {
         GatherElementData(mx, my, mz, x, c, i, j, k, ex, ec, user);
         FormElementJacobian(ex, ec, NULL, NULL, ej, user);
         ApplyBCsElement(mx, my, mz, i, j, k, ej);
         nrows = 0.;
-        for (kk = 0; kk < NB; kk++) {
-          for (jj = 0; jj < NB; jj++) {
-            for (ii = 0; ii < NB; ii++) {
+        for (PetscInt kk = 0; kk < NB; kk++) {
+          for (PetscInt jj = 0; jj < NB; jj++) {
+            for (PetscInt ii = 0; ii < NB; ii++) {
               PetscInt idx = ii + jj * 2 + kk * 4;
-              for (m = 0; m < 3; m++) {
+              for (PetscInt m = 0; m < 3; m++) {
                 col[3 * idx + m].i = i + ii;
                 col[3 * idx + m].j = j + jj;
                 col[3 * idx + m].k = k + kk;
@@ -656,7 +605,7 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
                   row[nrows].j = j + jj;
                   row[nrows].k = k + kk;
                   row[nrows].c = m;
-                  for (l = 0; l < NPB; l++) vals[NPB * nrows + l] = ej[NPB * (3 * idx + m) + l];
+                  for (PetscInt l = 0; l < NPB; l++) vals[NPB * nrows + l] = ej[NPB * (3 * idx + m) + l];
                   nrows++;
                 }
               }
@@ -681,11 +630,11 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
   v[6] = 0.;
   v[7] = 0.;
   v[8] = 1.;
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         if (OnBoundary(i, j, k, mx, my, mz)) {
-          for (m = 0; m < 3; m++) {
+          for (PetscInt m = 0; m < 3; m++) {
             col[m].i = i;
             col[m].j = j;
             col[m].k = k;
@@ -707,18 +656,12 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
 PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, void *ptr)
 {
   /* values for each basis function at each quadrature point */
-  AppCtx  *user = (AppCtx *)ptr;
-  PetscInt i, j, k, l;
-  PetscInt ii, jj, kk;
+  AppCtx *user = (AppCtx *)ptr;
 
-  Field      ef[NEB];
-  Field      ex[NEB];
+  Field      ef[NEB], ex[NEB];
   CoordField ec[NEB];
 
-  PetscInt      xs = info->xs, ys = info->ys, zs = info->zs;
-  PetscInt      xm = info->xm, ym = info->ym, zm = info->zm;
-  PetscInt      xes, yes, zes, xee, yee, zee;
-  PetscInt      mx = info->mx, my = info->my, mz = info->mz;
+  PetscInt      xs = info->xs, ys = info->ys, zs = info->zs, xm = info->xm, ym = info->ym, zm = info->zm, xes, yes, zes, xee, yee, zee, mx = info->mx, my = info->my, mz = info->mz;
   DM            cda;
   CoordField ***c;
   Vec           C;
@@ -731,10 +674,10 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, vo
   PetscCall(DMDAGetCorners(info->da, &xs, &ys, &zs, &xm, &ym, &zm));
 
   /* loop over elements */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
-        for (l = 0; l < 3; l++) f[k][j][i][l] = 0.;
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
+        for (PetscInt l = 0; l < 3; l++) f[k][j][i][l] = 0.;
       }
     }
   }
@@ -751,21 +694,21 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, vo
   if (xs + xm == mx) xee = xs + xm - 1;
   if (ys + ym == my) yee = ys + ym - 1;
   if (zs + zm == mz) zee = zs + zm - 1;
-  for (k = zes; k < zee; k++) {
-    for (j = yes; j < yee; j++) {
-      for (i = xes; i < xee; i++) {
+  for (PetscInt k = zes; k < zee; k++) {
+    for (PetscInt j = yes; j < yee; j++) {
+      for (PetscInt i = xes; i < xee; i++) {
         GatherElementData(mx, my, mz, x, c, i, j, k, ex, ec, user);
         FormElementJacobian(ex, ec, ef, NULL, NULL, user);
         /* put this element's additions into the residuals */
-        for (kk = 0; kk < NB; kk++) {
-          for (jj = 0; jj < NB; jj++) {
-            for (ii = 0; ii < NB; ii++) {
+        for (PetscInt kk = 0; kk < NB; kk++) {
+          for (PetscInt jj = 0; jj < NB; jj++) {
+            for (PetscInt ii = 0; ii < NB; ii++) {
               PetscInt idx = ii + jj * NB + kk * NB * NB;
               if (k + kk >= zs && j + jj >= ys && i + ii >= xs && k + kk < zs + zm && j + jj < ys + ym && i + ii < xs + xm) {
                 if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz))
-                  for (l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] = x[k + kk][j + jj][i + ii][l] - ex[idx][l];
+                  for (PetscInt l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] = x[k + kk][j + jj][i + ii][l] - ex[idx][l];
                 else
-                  for (l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] += ef[idx][l];
+                  for (PetscInt l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] += ef[idx][l];
               }
             }
           }
@@ -781,17 +724,12 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
 {
   /* values for each basis function at each quadrature point */
   AppCtx  *user = (AppCtx *)ptr;
-  PetscInt xs, ys, zs;
-  PetscInt xm, ym, zm;
-  PetscInt mx, my, mz;
+  PetscInt xs, ys, zs, xm, ym, zm, mx, my, mz;
   DM       da;
   Vec      Xl, Ql;
   Field ***x, ***q;
-  PetscInt i, j, k, l;
-  PetscInt ii, jj, kk;
 
-  Field      eq[NEB];
-  Field      ex[NEB];
+  Field      eq[NEB], ex[NEB];
   CoordField ec[NEB];
 
   PetscInt      xes, yes, zes, xee, yee, zee;
@@ -818,10 +756,10 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
 
   /* loop over elements */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
-        for (l = 0; l < 3; l++) q[k][j][i][l] = 0.;
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
+        for (PetscInt l = 0; l < 3; l++) q[k][j][i][l] = 0.;
       }
     }
   }
@@ -838,19 +776,19 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
   if (xs + xm == mx) xee = xs + xm - 1;
   if (ys + ym == my) yee = ys + ym - 1;
   if (zs + zm == mz) zee = zs + zm - 1;
-  for (k = zes; k < zee; k++) {
-    for (j = yes; j < yee; j++) {
-      for (i = xes; i < xee; i++) {
+  for (PetscInt k = zes; k < zee; k++) {
+    for (PetscInt j = yes; j < yee; j++) {
+      for (PetscInt i = xes; i < xee; i++) {
         GatherElementData(mx, my, mz, x, c, i, j, k, ex, ec, user);
         FormElementJacobian(ex, ec, NULL, eq, NULL, user);
         /* put this element's additions into the residuals */
-        for (kk = 0; kk < NB; kk++) {
-          for (jj = 0; jj < NB; jj++) {
-            for (ii = 0; ii < NB; ii++) {
+        for (PetscInt kk = 0; kk < NB; kk++) {
+          for (PetscInt jj = 0; jj < NB; jj++) {
+            for (PetscInt ii = 0; ii < NB; ii++) {
               PetscInt idx = ii + jj * NB + kk * NB * NB;
               if (k + kk >= zs && j + jj >= ys && i + ii >= xs && k + kk < zs + zm && j + jj < ys + ym && i + ii < xs + xm) {
                 if (!OnBoundary(i + ii, j + jj, k + kk, mx, my, mz))
-                  for (l = 0; l < 3; l++) q[k + kk][j + jj][i + ii][l] += eq[idx][l];
+                  for (PetscInt l = 0; l < 3; l++) q[k + kk][j + jj][i + ii][l] += eq[idx][l];
               }
             }
           }
@@ -872,8 +810,7 @@ PetscErrorCode FormCoordinates(DM da, AppCtx *user)
 {
   Vec           coords;
   DM            cda;
-  PetscInt      mx, my, mz;
-  PetscInt      i, j, k, xs, ys, zs, xm, ym, zm;
+  PetscInt      mx, my, mz, xs, ys, zs, xm, ym, zm;
   CoordField ***x;
 
   PetscFunctionBeginUser;
@@ -882,14 +819,10 @@ PetscErrorCode FormCoordinates(DM da, AppCtx *user)
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, &mz, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
   PetscCall(DMDAVecGetArray(da, coords, &x));
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
-        PetscReal cx  = ((PetscReal)i) / ((PetscReal)(mx - 1));
-        PetscReal cy  = ((PetscReal)j) / ((PetscReal)(my - 1));
-        PetscReal cz  = ((PetscReal)k) / ((PetscReal)(mz - 1));
-        PetscReal rad = user->rad + cy * user->height;
-        PetscReal ang = (cx - 0.5) * user->arc;
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
+        PetscReal cx = ((PetscReal)i) / ((PetscReal)(mx - 1)), cy = ((PetscReal)j) / ((PetscReal)(my - 1)), cz = ((PetscReal)k) / ((PetscReal)(mz - 1)), rad = user->rad + cy * user->height, ang = (cx - 0.5) * user->arc;
         x[k][j][i][0] = rad * PetscSinReal(ang);
         x[k][j][i][1] = rad * PetscCosReal(ang) - (user->rad + 0.5 * user->height) * PetscCosReal(-0.5 * user->arc);
         x[k][j][i][2] = user->width * (cz - 0.5);
@@ -904,8 +837,7 @@ PetscErrorCode FormCoordinates(DM da, AppCtx *user)
 
 PetscErrorCode InitialGuess(DM da, AppCtx *user, Vec X)
 {
-  PetscInt i, j, k, xs, ys, zs, xm, ym, zm;
-  PetscInt mx, my, mz;
+  PetscInt xs, ys, zs, xm, ym, zm, mx, my, mz;
   Field ***x;
 
   PetscFunctionBeginUser;
@@ -913,16 +845,11 @@ PetscErrorCode InitialGuess(DM da, AppCtx *user, Vec X)
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, &mz, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, X, &x));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         /* reference coordinates */
-        PetscReal p_x = ((PetscReal)i) / ((PetscReal)(mx - 1));
-        PetscReal p_y = ((PetscReal)j) / ((PetscReal)(my - 1));
-        PetscReal p_z = ((PetscReal)k) / ((PetscReal)(mz - 1));
-        PetscReal o_x = p_x;
-        PetscReal o_y = p_y;
-        PetscReal o_z = p_z;
+        PetscReal p_x = ((PetscReal)i) / ((PetscReal)(mx - 1)), p_y = ((PetscReal)j) / ((PetscReal)(my - 1)), p_z = ((PetscReal)k) / ((PetscReal)(mz - 1)), o_x = p_x, o_y = p_y, o_z = p_z;
         x[k][j][i][0] = o_x - p_x;
         x[k][j][i][1] = o_y - p_y;
         x[k][j][i][2] = o_z - p_z;
@@ -935,8 +862,7 @@ PetscErrorCode InitialGuess(DM da, AppCtx *user, Vec X)
 
 PetscErrorCode ArcLengthScaling(DM da, AppCtx *user, Vec V)
 {
-  PetscInt  i, j, k, xs, ys, zs, xm, ym, zm;
-  PetscInt  mx, my, mz;
+  PetscInt  xs, ys, zs, xm, ym, zm, mx, my, mz;
   Field  ***v;
   PetscReal rad = user->rad + user->height;
 
@@ -945,9 +871,9 @@ PetscErrorCode ArcLengthScaling(DM da, AppCtx *user, Vec V)
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, &mz, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, V, &v));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         v[k][j][i][0] = 2. / rad;
         v[k][j][i][1] = 2. / rad;
         v[k][j][i][2] = 2. / user->width;
@@ -960,8 +886,7 @@ PetscErrorCode ArcLengthScaling(DM da, AppCtx *user, Vec V)
 
 PetscErrorCode FormRHS(DM da, AppCtx *user, Vec X)
 {
-  PetscInt i, j, k, xs, ys, zs, xm, ym, zm;
-  PetscInt mx, my, mz;
+  PetscInt xs, ys, zs, xm, ym, zm, mx, my, mz;
   Field ***x;
 
   PetscFunctionBeginUser;
@@ -969,9 +894,9 @@ PetscErrorCode FormRHS(DM da, AppCtx *user, Vec X)
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, &mz, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, X, &x));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         x[k][j][i][0] = 0.;
         x[k][j][i][1] = 0.;
         x[k][j][i][2] = 0.;
@@ -985,7 +910,7 @@ PetscErrorCode FormRHS(DM da, AppCtx *user, Vec X)
 
 PetscErrorCode DisplayLine(SNES snes, Vec X)
 {
-  PetscInt      r, i, j = 0, k = 0, xs, xm, ys, ym, zs, zm, mx, my, mz;
+  PetscInt      j = 0, k = 0, xs, xm, ys, ym, zs, zm, mx, my, mz;
   Field      ***x;
   CoordField ***c;
   DM            da, cda;
@@ -1004,10 +929,10 @@ PetscErrorCode DisplayLine(SNES snes, Vec X)
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
   PetscCall(DMDAVecGetArray(da, X, &x));
   PetscCall(DMDAVecGetArray(cda, C, &c));
-  for (r = 0; r < size; r++) {
+  for (PetscInt r = 0; r < size; r++) {
     if (rank == r) {
       if (j >= ys && j < ys + ym && k >= zs && k < zs + zm) {
-        for (i = xs; i < xs + xm; i++) {
+        for (PetscInt i = xs; i < xs + xm; i++) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " %d %d: %f %f %f\n", i, 0, 0, (double)PetscRealPart(c[k][j][i][0] + x[k][j][i][0]), (double)PetscRealPart(c[k][j][i][1] + x[k][j][i][1]), (double)PetscRealPart(c[k][j][i][2] + x[k][j][i][2])));
         }
       }

@@ -24,9 +24,8 @@ static void f0_bd_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt
 static void f1_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscInt Ncomp = dim;
-  PetscInt       d;
   for (PetscInt comp = 0; comp < Ncomp; ++comp) {
-    for (d = 0; d < dim; ++d) f1[comp * dim + d] = 0.0;
+    for (PetscInt d = 0; d < dim; ++d) f1[comp * dim + d] = 0.0;
   }
 }
 
@@ -34,7 +33,7 @@ static void f1_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 static void f1_u_3d_alpha(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   PetscReal trace, mu = s_mu, lambda = s_lambda, rad;
-  PetscInt  i, j;
+  PetscInt  i;
   for (i = 0, rad = 0.; i < dim; i++) {
     PetscReal t = x[i];
     rad += t * t;
@@ -46,7 +45,7 @@ static void f1_u_3d_alpha(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
   }
   for (i = 0, trace = 0; i < dim; ++i) trace += PetscRealPart(u_x[i * dim + i]);
   for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) f1[i * dim + j] = mu * (u_x[i * dim + j] + u_x[j * dim + i]);
+    for (PetscInt j = 0; j < dim; ++j) f1[i * dim + j] = mu * (u_x[i * dim + j] + u_x[j * dim + i]);
     f1[i * dim + i] += lambda * trace;
   }
 }
@@ -55,18 +54,17 @@ static void f1_u_3d_alpha(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 static void f1_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   PetscReal trace, mu = s_mu, lambda = s_lambda;
-  PetscInt  i, j;
+  PetscInt  i;
   for (i = 0, trace = 0; i < dim; ++i) trace += PetscRealPart(u_x[i * dim + i]);
   for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) f1[i * dim + j] = mu * (u_x[i * dim + j] + u_x[j * dim + i]);
+    for (PetscInt j = 0; j < dim; ++j) f1[i * dim + j] = mu * (u_x[i * dim + j] + u_x[j * dim + i]);
     f1[i * dim + i] += lambda * trace;
   }
 }
 
 static void f1_u_lap(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = u_x[d];
 }
 
 /* 3D elasticity */
@@ -103,13 +101,12 @@ void g3_uu_3d_private(PetscScalar g3[], const PetscReal mu, const PetscReal lamb
     g3[80] += mu;
     g3[80] += mu;
   } else {
-    int        i, j, k, l;
     static int cc = -1;
     cc++;
-    for (i = 0; i < 3; ++i) {
-      for (j = 0; j < 3; ++j) {
-        for (k = 0; k < 3; ++k) {
-          for (l = 0; l < 3; ++l) {
+    for (int i = 0; i < 3; ++i) {
+      for (int j = 0; j < 3; ++j) {
+        for (int k = 0; k < 3; ++k) {
+          for (int l = 0; l < 3; ++l) {
             if (k == l && i == j) g3[IDX(i, j, k, l)] += lambda;
             if (i == k && j == l) g3[IDX(i, j, k, l)] += mu;
             if (i == l && j == k) g3[IDX(i, j, k, l)] += mu;
@@ -146,8 +143,7 @@ static void g3_uu_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 
 static void g3_lap(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
 }
 
 static void g3_lap_alpha(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
@@ -197,7 +193,7 @@ int main(int argc, char **args)
   PetscLogStage stage[17];
   PetscBool     test_nonzero_cols = PETSC_FALSE, use_nearnullspace = PETSC_TRUE, attach_nearnullspace = PETSC_FALSE;
   Vec           xx, bb;
-  PetscInt      iter, i, N, dim = 3, max_conv_its, sizes[7], run_type = 1, Ncomp = dim;
+  PetscInt      i, N, dim = 3, max_conv_its, sizes[7], run_type = 1, Ncomp = dim;
   DM            dm;
   PetscBool     flg;
   PetscReal     Lx, mdisp[10], err[10];
@@ -222,7 +218,7 @@ int main(int argc, char **args)
   }
   PetscOptionsEnd();
   PetscCall(PetscLogStageRegister("Mesh Setup", &stage[16]));
-  for (iter = 0; iter < max_conv_its; iter++) {
+  for (PetscInt iter = 0; iter < max_conv_its; iter++) {
     char str[] = "Solve 0";
     str[6] += iter;
     PetscCall(PetscLogStageRegister(str, &stage[iter]));
@@ -245,9 +241,8 @@ int main(int argc, char **args)
       PetscCall(DMGetStratumIS(dm, "boundary", 1, &is));
       PetscCall(DMCreateLabel(dm, "Faces"));
       if (is != NULL) {
-        PetscInt        d, f, Nf;
+        PetscInt        Nf, csize;
         const PetscInt *faces;
-        PetscInt        csize;
         PetscSection    cs;
         Vec             coordinates;
         DM              cdm;
@@ -257,13 +252,13 @@ int main(int argc, char **args)
         PetscCall(DMGetCoordinateDM(dm, &cdm));
         PetscCall(DMGetLocalSection(cdm, &cs));
         /* Check for each boundary face if any component of its centroid is either 0.0 or 1.0 */
-        for (f = 0; f < Nf; ++f) {
+        for (PetscInt f = 0; f < Nf; ++f) {
           PetscReal    faceCoord;
           PetscScalar *coords = NULL;
           PetscInt     Nv;
           PetscCall(DMPlexVecGetClosure(cdm, cs, coordinates, faces[f], &csize, &coords));
           Nv = csize / dim; /* Calculate mean coordinate vector */
-          for (d = 0; d < dim; ++d) {
+          for (PetscInt d = 0; d < dim; ++d) {
             faceCoord = 0.0;
             for (PetscInt v = 0; v < Nv; ++v) faceCoord += PetscRealPart(coords[v * dim + d]);
             faceCoord /= Nv;
@@ -283,7 +278,7 @@ int main(int argc, char **args)
     }
   }
   PetscCall(PetscLogStagePop());
-  for (iter = 0; iter < max_conv_its; iter++) {
+  for (PetscInt iter = 0; iter < max_conv_its; iter++) {
     PetscCall(PetscLogStagePush(stage[16]));
     /* snes */
     PetscCall(SNESCreate(comm, &snes));
@@ -440,7 +435,7 @@ int main(int argc, char **args)
   else if (run_type == 2) err[0] = 3.527795e+01 - mdisp[0];
   else err[0] = 0;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] %d) N=%12" PetscInt_FMT ", max displ=%9.7e, error=%4.3e\n", rank, 0, sizes[0], (double)mdisp[0], (double)err[0]));
-  for (iter = 1; iter < max_conv_its; iter++) {
+  for (PetscInt iter = 1; iter < max_conv_its; iter++) {
     if (run_type == 1) err[iter] = 5.97537599375e+01 - mdisp[iter];
     else if (run_type == 0) err[iter] = 0;
     else if (run_type == 2) err[iter] = 3.527795e+01 - mdisp[iter];

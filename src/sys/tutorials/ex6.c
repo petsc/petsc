@@ -56,8 +56,7 @@ static PetscErrorCode MyObjectCreateHandler(PetscObject o)
 
 static PetscErrorCode MyObjectDestroyHandler(PetscObject o)
 {
-  const char *obj_class;
-  const char *name;
+  const char *obj_class, *name;
 
   PetscCall(PetscObjectGetClassName(o, &obj_class));
   PetscCall(PetscObjectGetName(o, &name));

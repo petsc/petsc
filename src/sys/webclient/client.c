@@ -103,8 +103,9 @@ PetscErrorCode PetscSSLDestroyContext(SSL_CTX *ctx)
 
 static PetscErrorCode PetscHTTPBuildRequest(const char type[], const char url[], const char header[], const char ctype[], const char body[], char **outrequest)
 {
-  char     *request = 0;
-  char      contentlength[40], contenttype[80], *path, *host;
+  char     *request = 0, *path, *host;
+  char      contentlength[40];
+  char      contenttype[80];
   size_t    request_len, headlen, bodylen, contentlen, pathlen, hostlen, typelen, contenttypelen = 0;
   PetscBool flg;
 

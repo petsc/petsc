@@ -8,7 +8,7 @@ int main(int argc, char **argv)
 {
   Mat      A, A_perm;
   IS       rperm, cperm;
-  PetscInt i, n = 20, rstart, rend;
+  PetscInt n = 20, rstart, rend;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -18,7 +18,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscScalar two = 2.0, mone = -1.0;
     PetscInt    ip1 = i + 1, im1 = i - 1;
     PetscCall(MatSetValues(A, 1, &i, 1, &i, &two, INSERT_VALUES));

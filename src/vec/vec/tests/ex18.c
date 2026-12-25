@@ -6,7 +6,7 @@ arguments are\n\
 
 int main(int argc, char **argv)
 {
-  PetscInt    n = 15, i;
+  PetscInt    n = 15;
   PetscScalar v;
   Vec         x, y;
 
@@ -19,7 +19,7 @@ int main(int argc, char **argv)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &x));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &y));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = ((PetscReal)i) + 1.0 / (((PetscReal)i) + .35);
     PetscCall(VecSetValues(x, 1, &i, &v, INSERT_VALUES));
     v += 1.375547826473644376;

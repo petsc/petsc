@@ -43,7 +43,7 @@ int main(int argc, char **args)
     PetscCall(PetscViewerDestroy(&view));
   } else {
     /* Create matrix B = I */
-    PetscInt rstart, rend, i;
+    PetscInt rstart, rend;
     PetscCall(MatGetSize(A, &M, &N));
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
 
@@ -53,7 +53,7 @@ int main(int argc, char **args)
     PetscCall(MatSetType(B, MATAIJ));
     PetscCall(MatSetFromOptions(B));
     PetscCall(MatSetUp(B));
-    for (i = rstart; i < rend; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &one, ADD_VALUES));
+    for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(B, 1, &i, 1, &i, &one, ADD_VALUES));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   }

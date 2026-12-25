@@ -4,21 +4,20 @@
 /* this function maps rows to locally owned rows */
 PETSC_INTERN PetscErrorCode MatZeroRowsMapLocal_Private(Mat A, PetscInt N, const PetscInt *rows, PetscInt *nr, PetscInt **olrows)
 {
-  PetscInt    *owners = A->rmap->range;
+  PetscInt    *owners = A->rmap->range, *lrows;
   PetscInt     n      = A->rmap->n;
   PetscSF      sf;
-  PetscInt    *lrows;
   PetscSFNode *rrows;
   PetscMPIInt  rank, p = 0;
-  PetscInt     r, len  = 0;
+  PetscInt     len = 0;
 
   PetscFunctionBegin;
   /* Create SF where leaves are input rows and roots are owned rows */
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A), &rank));
   PetscCall(PetscMalloc1(n, &lrows));
-  for (r = 0; r < n; ++r) lrows[r] = -1;
+  for (PetscInt r = 0; r < n; ++r) lrows[r] = -1;
   if (A->nooffproczerorows == PETSC_FALSE) PetscCall(PetscMalloc1(N, &rrows));
-  for (r = 0; r < N; ++r) {
+  for (PetscInt r = 0; r < N; ++r) {
     const PetscInt idx = rows[r];
     PetscCheck(idx >= 0 && A->rmap->N > idx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row %" PetscInt_FMT " out of range [0,%" PetscInt_FMT ")", idx, A->rmap->N);
     if (idx < owners[p] || owners[p + 1] <= idx) { /* short-circuit the search if the last p owns this row too */
@@ -40,7 +39,7 @@ PETSC_INTERN PetscErrorCode MatZeroRowsMapLocal_Private(Mat A, PetscInt N, const
     PetscCall(PetscSFReduceEnd(sf, MPIU_INT, (PetscInt *)rows, lrows, MPI_LOR));
     PetscCall(PetscSFDestroy(&sf));
     /* Compress and put in row numbers */
-    for (r = 0; r < n; ++r)
+    for (PetscInt r = 0; r < n; ++r)
       if (lrows[r] >= 0) lrows[len++] = r;
   }
   if (nr != NULL) *nr = len;

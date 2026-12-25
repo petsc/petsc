@@ -701,13 +701,11 @@ PetscErrorCode PetscDAEnsembleInitialize(PetscDA da, Vec x0, PetscReal obs_error
 PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *anomalies_out)
 {
   PetscDA_Ensemble *en   = (PetscDA_Ensemble *)da->data;
-  Vec               mean = NULL;
-  Vec               col_in, col_out;
+  Vec               mean = NULL, col_in, col_out;
   Mat               anomalies;
   MPI_Comm          comm;
   PetscReal         scale;
   PetscInt          ensemble_size;
-  PetscInt          j;
   PetscBool         mean_created = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -752,7 +750,7 @@ PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *ano
     Form anomalies by subtracting mean from each ensemble member and scaling.
     For each column j: anomaly_j = (ensemble_j - mean) / sqrt(m-1)
   */
-  for (j = 0; j < ensemble_size; ++j) {
+  for (PetscInt j = 0; j < ensemble_size; ++j) {
     PetscCall(MatDenseGetColumnVecRead(en->ensemble, j, &col_in));
     PetscCall(MatDenseGetColumnVecWrite(anomalies, j, &col_out));
 
@@ -1019,9 +1017,7 @@ PetscErrorCode PetscDAEnsembleComputeNormalizedInnovationMatrix(Mat Z, Vec y_mea
 {
   const PetscScalar *z_array, *y_array, *r_array;
   PetscScalar       *s_array;
-  PetscInt           obs_size, obs_size_local, z_cols, i, j;
-  PetscInt           y_local_size, r_local_size;
-  PetscInt           lda_z, lda_s;
+  PetscInt           obs_size, obs_size_local, z_cols, y_local_size, r_local_size, lda_z, lda_s;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(Z, MAT_CLASSID, 1);
@@ -1053,11 +1049,11 @@ PetscErrorCode PetscDAEnsembleComputeNormalizedInnovationMatrix(Mat Z, Vec y_mea
 
   /* Compute normalized innovation: S_ij = (Z_ij - y_mean_i) * scale * r_inv_sqrt_i
      Iterate column-wise (j) then row-wise (i) for optimal cache access with column-major storage */
-  for (j = 0; j < m; j++) {
+  for (PetscInt j = 0; j < m; j++) {
     const PetscScalar *z_col = z_array + j * lda_z;
     PetscScalar       *s_col = s_array + j * lda_s;
 
-    for (i = 0; i < obs_size_local; i++) s_col[i] = (z_col[i] - y_array[i]) * scale * r_array[i];
+    for (PetscInt i = 0; i < obs_size_local; i++) s_col[i] = (z_col[i] - y_array[i]) * scale * r_array[i];
   }
 
   /* Restore arrays */

@@ -37,8 +37,7 @@ static PetscErrorCode PetscDrawSave_SAWs(PetscDraw);
 @*/
 PetscErrorCode PetscDrawSetSave(PetscDraw draw, const char filename[])
 {
-  const char *savename = NULL;
-  const char *imageext = NULL;
+  const char *savename = NULL, *imageext = NULL;
   char        buf[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
@@ -255,9 +254,7 @@ PetscErrorCode PetscDrawSaveMovie(PetscDraw draw)
   if (draw->savefilename == NULL || draw->savemovieext == NULL || draw->savesinglefile == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
   {
-    const char *fname = draw->savefilename;
-    const char *imext = draw->saveimageext;
-    const char *mvext = draw->savemovieext;
+    const char *fname = draw->savefilename, *imext = draw->saveimageext, *mvext = draw->savemovieext;
     if (rank == 0) PetscCall(PetscDrawMovieSave(fname, draw->savefilecount, imext, draw->savemoviefps, mvext));
     PetscCallMPI(MPI_Barrier(PetscObjectComm((PetscObject)draw)));
   }
@@ -339,8 +336,7 @@ static PetscErrorCode PetscDrawSave_SAWs(PetscDraw draw)
   PetscCall(PetscImageListAdd(draw->savefilename, draw->saveimageext, draw->savefilecount - 1));
   image = SAWs_images;
   while (image != NULL) {
-    const char *name = image->filename;
-    const char *ext  = image->ext;
+    const char *name = image->filename, *ext = image->ext;
     if (draw->savesinglefile == PETSC_TRUE) PetscCall(PetscSNPrintf(body + len, 4086 - len, "<img src=\"%s%s\" alt=\"None\">", name, ext));
     else PetscCall(PetscSNPrintf(body + len, 4086 - len, "<img src=\"%s/%s_%d%s\" alt=\"None\">", name, name, image->count, ext));
     PetscCall(PetscStrlen(body, &len));

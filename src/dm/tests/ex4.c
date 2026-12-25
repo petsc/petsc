@@ -6,11 +6,9 @@ static char help[] = "Tests various 2-dimensional DMDA routines.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank;
-  PetscInt        M = 10, N = 8, m = PETSC_DECIDE;
-  PetscInt        s = 2, w = 2, n = PETSC_DECIDE, nloc, l, i, j, kk;
-  PetscInt        Xs, Xm, Ys, Ym, iloc, *iglobal;
+  PetscInt        M = 10, N = 8, m = PETSC_DECIDE, s = 2, w = 2, n = PETSC_DECIDE, nloc, kk, Xs, Xm, Ys, Ym, iloc;
+  PetscInt       *iglobal, *lx = NULL, *ly = NULL;
   const PetscInt *ltog;
-  PetscInt       *lx = NULL, *ly = NULL;
   PetscBool       testorder = PETSC_FALSE, flg;
   DMBoundaryType  bx = DM_BOUNDARY_NONE, by = DM_BOUNDARY_NONE;
   DM              da;
@@ -61,11 +59,11 @@ int main(int argc, char **argv)
   if (flg == PETSC_TRUE) {
     PetscCheck(m != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -m option with -distribute option");
     PetscCall(PetscMalloc1(m, &lx));
-    for (i = 0; i < m - 1; i++) lx[i] = 4;
+    for (PetscInt i = 0; i < m - 1; i++) lx[i] = 4;
     lx[m - 1] = M - 4 * (m - 1);
     PetscCheck(n != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -n option with -distribute option");
     PetscCall(PetscMalloc1(n, &ly));
-    for (i = 0; i < n - 1; i++) ly[i] = 2;
+    for (PetscInt i = 0; i < n - 1; i++) ly[i] = 2;
     ly[n - 1] = N - 2 * (n - 1);
   }
 
@@ -130,10 +128,10 @@ int main(int argc, char **argv)
     /* Set iglobal to be global indices for each processor's local and ghost nodes,
        using the DMDA ordering of grid points */
     kk = 0;
-    for (j = Ys; j < Ys + Ym; j++) {
-      for (i = Xs; i < Xs + Xm; i++) {
+    for (PetscInt j = Ys; j < Ys + Ym; j++) {
+      for (PetscInt i = Xs; i < Xs + Xm; i++) {
         iloc = w * ((j - Ys) * Xm + i - Xs);
-        for (l = 0; l < w; l++) iglobal[kk++] = ltog[iloc + l];
+        for (PetscInt l = 0; l < w; l++) iglobal[kk++] = ltog[iloc + l];
       }
     }
 
@@ -146,10 +144,10 @@ int main(int argc, char **argv)
 
     /* Verify the mappings */
     kk = 0;
-    for (j = Ys; j < Ys + Ym; j++) {
-      for (i = Xs; i < Xs + Xm; i++) {
+    for (PetscInt j = Ys; j < Ys + Ym; j++) {
+      for (PetscInt i = Xs; i < Xs + Xm; i++) {
         iloc = w * ((j - Ys) * Xm + i - Xs);
-        for (l = 0; l < w; l++) {
+        for (PetscInt l = 0; l < w; l++) {
           if (iglobal[kk] != ltog[iloc + l]) {
             PetscCall(PetscFPrintf(PETSC_COMM_SELF, stdout, "[%d] Problem with mapping: j=%" PetscInt_FMT ", i=%" PetscInt_FMT ", l=%" PetscInt_FMT ", petsc1=%" PetscInt_FMT ", petsc2=%" PetscInt_FMT "\n", rank, j, i, l, ltog[iloc + l], iglobal[kk]));
           }

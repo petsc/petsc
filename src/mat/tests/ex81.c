@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat         A, B;
   Vec         diag;
-  PetscInt    i, n = 10, col[3], test;
+  PetscInt    i, n = 10, col[3];
   PetscScalar v[3];
 
   PetscFunctionBeginUser;
@@ -40,7 +40,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
-  for (test = 0; test < 2; test++) {
+  for (PetscInt test = 0; test < 2; test++) {
     PetscCall(MatProductCreate(A, A, NULL, &B));
 
     if (test == 0) {

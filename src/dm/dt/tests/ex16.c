@@ -6,12 +6,11 @@ static PetscErrorCode PetscFEVectorTest(PetscFE orig_fe, PetscInt n_copies, Pets
 {
   PetscFE          vec_fe, dup_fe;
   PetscQuadrature  quad;
-  PetscInt         num_points;
+  PetscInt         num_points, Nb, vNb, vNb_s, vNb_d, Nc, vNc, cdim;
   const PetscReal *points;
   PetscViewer      viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)orig_fe));
   PetscTabulation  orig_T, vec_T, dup_T;
   PetscSpace       space;
-  PetscInt         Nb, vNb, vNb_s, vNb_d, Nc, vNc, cdim;
   PetscDualSpace   dual_space, dup_dual_space;
   PetscBool        ib_s, ic_s, ib_d, ic_d;
 
@@ -34,8 +33,7 @@ static PetscErrorCode PetscFEVectorTest(PetscFE orig_fe, PetscInt n_copies, Pets
   PetscCall(PetscFEGetSpatialDimension(orig_fe, &cdim));
   {
     PetscInt *pre_image;
-    PetscInt  c_stride = interleave_components == PETSC_TRUE ? n_copies : 1;
-    PetscInt  c_incr   = interleave_components == PETSC_TRUE ? 1 : Nc;
+    PetscInt  c_stride = interleave_components == PETSC_TRUE ? n_copies : 1, c_incr = interleave_components == PETSC_TRUE ? 1 : Nc;
 
     PetscCall(PetscMalloc1(vNb, &pre_image));
     for (PetscInt e = 0; e < vNb; e++) pre_image[e] = -1;
@@ -45,17 +43,14 @@ static PetscErrorCode PetscFEVectorTest(PetscFE orig_fe, PetscInt n_copies, Pets
           PetscReal err = 0.0;
 
           for (PetscInt k = 0; k <= orig_T->K; k++) {
-            const PetscReal *s_Tk   = orig_T->T[k];
-            const PetscReal *v_Tk   = vec_T->T[k];
+            const PetscReal *s_Tk = orig_T->T[k], *v_Tk = vec_T->T[k];
             PetscInt         dblock = PetscPowInt(cdim, k);
 
             for (PetscInt p = 0; p < num_points; p++) {
-              const PetscReal *s_Tp = &s_Tk[(p * Nb + b) * Nc * dblock];
-              const PetscReal *v_Tp = &v_Tk[(p * vNb + e) * vNc * dblock];
+              const PetscReal *s_Tp = &s_Tk[(p * Nb + b) * Nc * dblock], *v_Tp = &v_Tk[(p * vNb + e) * vNc * dblock];
               for (PetscInt c = 0; c < Nc; c++) {
                 PetscInt         vc   = coffset + c * c_stride;
-                const PetscReal *s_Tc = &s_Tp[c * dblock];
-                const PetscReal *v_Tc = &v_Tp[vc * dblock];
+                const PetscReal *s_Tc = &s_Tp[c * dblock], *v_Tc = &v_Tp[vc * dblock];
                 for (PetscInt d = 0; d < PetscPowInt(cdim, k); d++) err = PetscMax(err, PetscAbsReal(s_Tc[d] - v_Tc[d]));
               }
             }
@@ -95,8 +90,7 @@ static PetscErrorCode PetscFEVectorTest(PetscFE orig_fe, PetscInt n_copies, Pets
     PetscReal err = 0.0;
 
     for (PetscInt k = 0; k <= vec_T->K; k++) {
-      PetscInt dblock = PetscPowInt(cdim, k);
-      PetscInt size   = num_points * vNb * vNc * dblock;
+      PetscInt dblock = PetscPowInt(cdim, k), size = num_points * vNb * vNc * dblock;
       for (PetscInt i = 0; i < size; i++) err = PetscMax(err, PetscAbsReal(vec_T->T[k][i] - dup_T->T[k][i]));
     }
     PetscCheck(err < PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error between direct tabulation and indirect tabulation: %g", (double)err);

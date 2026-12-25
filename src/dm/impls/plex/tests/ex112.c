@@ -11,9 +11,7 @@ int main(int argc, char **argv)
   DM           dm, dm_interp;
   PetscLayout  vertex_map, cell_map;
   PetscSection my_cellSection;
-  PetscInt     my_numvertex, my_numcell;
-  PetscInt     my_cellStart, my_cellEnd, my_vertexStart;
-  PetscInt     my_connectivity_offset;
+  PetscInt     my_numvertex, my_numcell, my_cellStart, my_cellEnd, my_vertexStart, my_connectivity_offset;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

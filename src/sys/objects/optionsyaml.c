@@ -38,8 +38,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
   if (node->type == YAML_SCALAR_NODE && !STR(node)[0]) PetscFunctionReturn(PETSC_SUCCESS); /* empty */
   PetscCheck(node->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected mapping");
   for (yaml_node_pair_t *pair = MAP(node).start; pair < MAP(node).top; pair++) {
-    yaml_node_t *keynode = yaml_document_get_node(doc, pair->key);
-    yaml_node_t *valnode = yaml_document_get_node(doc, pair->value);
+    yaml_node_t *keynode = yaml_document_get_node(doc, pair->key), *valnode = yaml_document_get_node(doc, pair->value);
     PetscBool    isMergeKey, isDummyKey, isIncludeTag;
 
     PetscCheck(keynode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
@@ -99,8 +98,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
           top = itemnode->data.mapping.pairs.top;
           PetscCheck(top - kvn <= 1, comm, PETSC_ERR_SUP, "Unsupported YAML node value: expected a single key:value pair");
           if (top - kvn > 0) {
-            yaml_node_t *kn = yaml_document_get_node(doc, kvn->key);
-            yaml_node_t *vn = yaml_document_get_node(doc, kvn->value);
+            yaml_node_t *kn = yaml_document_get_node(doc, kvn->key), *vn = yaml_document_get_node(doc, kvn->value);
 
             PetscCheck(kn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
             PetscCheck(vn != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
@@ -237,8 +235,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
-    char   fpath[PETSC_MAX_PATH_LEN];
-    char   fname[PETSC_MAX_PATH_LEN];
+    char   fpath[PETSC_MAX_PATH_LEN], fname[PETSC_MAX_PATH_LEN];
     FILE  *fd;
     size_t rd;
 

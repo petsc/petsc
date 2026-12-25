@@ -9,7 +9,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat, PetscInt *, PetscIn
 
 PetscErrorCode MatIncreaseOverlap_MPISBAIJ(Mat C, PetscInt is_max, IS is[], PetscInt ov)
 {
-  PetscInt        i, N = C->cmap->N, bs = C->rmap->bs, nis;
+  PetscInt        N = C->cmap->N, bs = C->rmap->bs, nis;
   IS             *is_new;
   Mat             B;
   const PetscInt *idx;
@@ -26,15 +26,15 @@ PetscErrorCode MatIncreaseOverlap_MPISBAIJ(Mat C, PetscInt is_max, IS is[], Pets
   PetscCall(PetscOptionsHasName(NULL, NULL, "-IncreaseOverlap_old", &flg));
   if (flg == PETSC_TRUE) { /* previous non-scalable implementation */
     printf("use previous non-scalable implementation...\n");
-    for (i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPISBAIJ_Once(C, is_max, is_new));
+    for (PetscInt i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPISBAIJ_Once(C, is_max, is_new));
   } else if (ov && is_max) {
     /* MPISBAIJ stores only the upper triangular part of the matrix. Build its full sparsity pattern once,
        then use the MPIBAIJ overlap algorithm to find both row and column neighbors */
     PetscCall(MatSBAIJCreateSymmetricStructure_Private(C, MATMPIBAIJ, PETSC_TRUE, &B));
-    for (i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIBAIJ_Once(B, is_max, is_new));
+    for (PetscInt i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPIBAIJ_Once(B, is_max, is_new));
     PetscCall(MatDestroy(&B));
   }
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     PetscCall(ISDestroy(&is[i]));
     PetscCall(ISGetLocalSize(is_new[i], &nis));
     PetscCall(ISGetIndices(is_new[i], &idx));
@@ -73,10 +73,9 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
   Mat_MPISBAIJ   *c        = (Mat_MPISBAIJ *)C->data;
   PetscMPIInt     proc_end = 0, size, rank, tag1, tag2, *len_s, nrqr, nrqs, *id_r1, *len_r1, flag, *iwork;
   const PetscInt *idx_i;
-  PetscInt        idx, isz, col, *n, *data1, **data1_start, *data2, *data2_i, *data, *data_i, len;
-  PetscInt        Mbs, i, j, k, *odata1, *odata2;
-  PetscInt      **odata2_ptr, *ctable = NULL, *btable, len_max, len_est;
-  PetscInt        len_unused, nodata2;
+  PetscInt        idx, isz, col, len, Mbs, j, k, len_max, len_est, len_unused, nodata2;
+  PetscInt       *n, *data1, *data2, *data2_i, *data, *data_i, *odata1, *odata2, *ctable = NULL, *btable;
+  PetscInt      **data1_start, **odata2_ptr;
   PetscInt        ois_max; /* max no of is[] in each of processor */
   PetscByte      *t_p;
   MPI_Comm        comm;
@@ -103,7 +102,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
              table[0] - mark incideces of is[] when whose=OTHER */
   len = PetscMax(is_max, size);
   PetscCall(PetscMalloc2(len, &table, (Mbs / PETSC_BITS_PER_BYTE + 1) * len, &t_p));
-  for (i = 0; i < len; i++) table[i] = t_p + (Mbs / PETSC_BITS_PER_BYTE + 1) * i;
+  for (PetscInt i = 0; i < len; i++) table[i] = t_p + (Mbs / PETSC_BITS_PER_BYTE + 1) * i;
 
   PetscCallMPI(MPIU_Allreduce(&is_max, &ois_max, 1, MPIU_INT, MPI_MAX, comm));
 
@@ -111,7 +110,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
   /* allocate spaces */
   PetscCall(PetscMalloc1(is_max, &n));
   len = 0;
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     PetscCall(ISGetLocalSize(is[i], &n[i]));
     len += n[i];
   }
@@ -120,7 +119,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
 
   PetscCall(PetscMalloc1(size * len + 1, &data1));
   PetscCall(PetscMalloc1(size, &data1_start));
-  for (i = 0; i < size; i++) data1_start[i] = data1 + i * len;
+  for (PetscInt i = 0; i < size; i++) data1_start[i] = data1 + i * len;
 
   PetscCall(PetscMalloc4(size, &len_s, size, &btable, size, &iwork, size + 1, &Bowners));
 
@@ -131,7 +130,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
   PetscCallMPI(MPI_Allgather(&Bnbs, 1, MPIU_INT, Bowners + 1, 1, MPIU_INT, comm));
 
   Bowners[0] = 0;
-  for (i = 0; i < size; i++) Bowners[i + 1] += Bowners[i];
+  for (PetscInt i = 0; i < size; i++) Bowners[i + 1] += Bowners[i];
 
   if (is_max) {
     /* hash table ctable which maps c->row to proc_id) */
@@ -143,7 +142,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
 
     /* hash tables marking c->garray */
     PetscCall(ISGetIndices(garray_gl, &idx_i));
-    for (i = 0; i < size; i++) {
+    for (PetscInt i = 0; i < size; i++) {
       table_i = table[i];
       PetscCall(PetscBTMemzero(Mbs, table_i));
       for (j = Bowners[i]; j < Bowners[i + 1]; j++) { /* go through B cols of proc[i]*/
@@ -155,7 +154,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
   PetscCall(ISDestroy(&garray_gl));
 
   /* evaluate communication - mesg to who, length, and buffer space */
-  for (i = 0; i < size; i++) len_s[i] = 0;
+  for (PetscInt i = 0; i < size; i++) len_s[i] = 0;
 
   /* header of data1 */
   for (PetscMPIInt proc_id = 0; proc_id < size; proc_id++) {
@@ -169,7 +168,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
     }
   }
 
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     PetscCall(ISGetIndices(is[i], &idx_i));
     for (j = 0; j < n[i]; j++) {
       idx                = idx_i[j];
@@ -195,7 +194,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
 
   nrqs = 0;
   nrqr = 0;
-  for (i = 0; i < size; i++) {
+  for (PetscInt i = 0; i < size; i++) {
     data1_start[i] = data1 + i * len;
     if (len_s[i]) {
       nrqs++;
@@ -203,7 +202,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
     }
   }
 
-  for (i = 0; i < is_max; i++) PetscCall(ISDestroy(&is[i]));
+  for (PetscInt i = 0; i < is_max; i++) PetscCall(ISDestroy(&is[i]));
   PetscCall(PetscFree(n));
   PetscCall(PetscFree(ctable));
 
@@ -223,7 +222,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
 
   /* 2. Receive other's is[] and process. Then send back */
   len = 0;
-  for (i = 0; i < nrqr; i++) {
+  for (PetscInt i = 0; i < nrqr; i++) {
     if (len_r1[i] > len) len = len_r1[i];
   }
   PetscCall(PetscFree(len_r1));
@@ -268,7 +267,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
 
       PetscCall(MatIncreaseOverlap_MPISBAIJ_Local(C, odata1, OTHER, odata2, &otable));
       len = 1 + odata2[0];
-      for (i = 0; i < odata2[0]; i++) len += odata2[1 + i];
+      for (PetscInt i = 0; i < odata2[0]; i++) len += odata2[1 + i];
 
       /* Send messages back */
       PetscCallMPI(MPIU_Isend(odata2, len, MPIU_INT, proc_id, tag2, comm, s_waits2 + k));
@@ -312,7 +311,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
       PetscCallMPI(MPI_Wait(&r_req, &r_status));
       if (ilen > 1 + is_max) { /* Add data2 into data */
         data2_i = data2 + 1 + is_max;
-        for (i = 0; i < is_max; i++) {
+        for (PetscInt i = 0; i < is_max; i++) {
           table_i = table[i];
           data_i  = data + 1 + is_max + Mbs * i;
           isz     = data[1 + i];
@@ -341,7 +340,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
   PetscCall(PetscFree(s_status));
 
   /* 5. Create new is[] */
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     data_i = data + 1 + is_max + Mbs * i;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, data[1 + i], data_i, PETSC_COPY_VALUES, is + i));
   }
@@ -373,8 +372,8 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat C, PetscInt *data, P
   Mat_MPISBAIJ *c = (Mat_MPISBAIJ *)C->data;
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)c->A->data;
   Mat_SeqBAIJ  *b = (Mat_SeqBAIJ *)c->B->data;
-  PetscInt      row, mbs, Mbs, *nidx_i, col, col_max, isz, isz0, *ai, *aj, *bi, *bj, *garray, rstart, l;
-  PetscInt      a_start, a_end, b_start, b_end, i, j, k, is_max, *idx_i, n;
+  PetscInt      mbs, Mbs, col, col_max, isz, isz0, rstart, a_start, a_end, b_start, b_end, k, is_max, n;
+  PetscInt     *nidx_i, *ai, *aj, *bi, *bj, *garray, *idx_i;
   PetscBT       table0;  /* mark the indices of input is[] for look up */
   PetscBT       table_i; /* points to i-th table. When whose=OTHER, a single table is used for all is[] */
 
@@ -392,9 +391,9 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat C, PetscInt *data, P
   PetscCall(PetscBTCreate(Mbs, &table0));
 
   nidx[0] = is_max;
-  idx_i   = data + is_max + 1;   /* ptr to input is[0] array */
-  nidx_i  = nidx + is_max + 1;   /* ptr to output is[0] array */
-  for (i = 0; i < is_max; i++) { /* for each is */
+  idx_i   = data + is_max + 1;            /* ptr to input is[0] array */
+  nidx_i  = nidx + is_max + 1;            /* ptr to output is[0] array */
+  for (PetscInt i = 0; i < is_max; i++) { /* for each is */
     isz = 0;
     n   = data[1 + i]; /* size of input is[i] */
 
@@ -414,7 +413,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat C, PetscInt *data, P
 
     isz0    = 0;
     col_max = 0;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       col = idx_i[j];
       PetscCheck(col < Mbs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "index col %" PetscInt_FMT " >= Mbs %" PetscInt_FMT, col, Mbs);
       if (!PetscBTLookupSet(table_i, col)) {
@@ -427,26 +426,26 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat C, PetscInt *data, P
 
     if (whose == MINE) isz = isz0;
     k = 0; /* no. of indices from input is[i] that have been examined */
-    for (row = 0; row < mbs; row++) {
+    for (PetscInt row = 0; row < mbs; row++) {
       a_start = ai[row];
       a_end   = ai[row + 1];
       b_start = bi[row];
       b_end   = bi[row + 1];
-      if (PetscBTLookup(table0, row + rstart)) { /* row is on input is[i]:
+      if (PetscBTLookup(table0, row + rstart)) {     /* row is on input is[i]:
                                                 do row search: collect all col in this row */
-        for (l = a_start; l < a_end; l++) {      /* Amat */
+        for (PetscInt l = a_start; l < a_end; l++) { /* Amat */
           col = aj[l] + rstart;
           if (!PetscBTLookupSet(table_i, col)) nidx_i[isz++] = col;
         }
-        for (l = b_start; l < b_end; l++) { /* Bmat */
+        for (PetscInt l = b_start; l < b_end; l++) { /* Bmat */
           col = garray[bj[l]];
           if (!PetscBTLookupSet(table_i, col)) nidx_i[isz++] = col;
         }
         k++;
-        if (k >= isz0) break;               /* for (row=0; row<mbs; row++) */
-      } else {                              /* row is not on input is[i]:
+        if (k >= isz0) break;                        /* for (row=0; row<mbs; row++) */
+      } else {                                       /* row is not on input is[i]:
                   do col search: add row onto nidx_i if there is a col in nidx_i */
-        for (l = a_start; l < a_end; l++) { /* Amat */
+        for (PetscInt l = a_start; l < a_end; l++) { /* Amat */
           col = aj[l] + rstart;
           if (col > col_max) break;
           if (PetscBTLookup(table0, col)) {
@@ -454,7 +453,7 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Local(Mat C, PetscInt *data, P
             break; /* for l = start; l<end ; l++) */
           }
         }
-        for (l = b_start; l < b_end; l++) { /* Bmat */
+        for (PetscInt l = b_start; l < b_end; l++) { /* Bmat */
           col = garray[bj[l]];
           if (col > col_max) break;
           if (PetscBTLookup(table0, col)) {

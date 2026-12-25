@@ -27,17 +27,15 @@ int main(int argc, char **args)
   Vec          x, v1, v2, v3, v4;
   PetscViewer  viewer;
   PetscMPIInt  size, rank;
-  PetscInt     i, m, n, j, *idxn, M, N, nzp, rstart, rend;
+  PetscInt     m, n, *idxn, M, N, nzp, rstart, rend;
   PetscReal    norm, norm_abs, norm_tmp, fill = 4.0;
   PetscRandom  rdm;
   char         file[4][128];
   PetscBool    flg, preload = PETSC_TRUE;
   PetscScalar *a, rval, alpha, none = -1.0;
-  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, Test_MatMatMatMult = PETSC_TRUE;
-  PetscBool    Test_MatAXPY = PETSC_FALSE, view = PETSC_FALSE;
+  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, Test_MatMatMatMult = PETSC_TRUE, Test_MatAXPY = PETSC_FALSE, view = PETSC_FALSE, seqaij;
   PetscInt     pm, pn, pM, pN;
   MatInfo      info;
-  PetscBool    seqaij;
   MatType      mattype;
   Mat          Cdensetest, Pdense, Cdense, Adense;
 
@@ -162,7 +160,7 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, fill, &C));
@@ -190,9 +188,9 @@ int main(int argc, char **args)
     PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
     PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
     PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-    for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
-    for (i = rstart; i < rend; i++) {
-      for (j = 0; j < nzp; j++) {
+    for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+    for (PetscInt i = rstart; i < rend; i++) {
+      for (PetscInt j = 0; j < nzp; j++) {
         PetscCall(PetscRandomGetValue(rdm, &rval));
         idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
       }
@@ -276,10 +274,10 @@ int main(int argc, char **args)
     PetscCall(MatSetType(P, mattype));
     PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
     PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
-    for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+    for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
     PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-    for (i = rstart; i < rend; i++) {
-      for (j = 0; j < nzp; j++) {
+    for (PetscInt i = rstart; i < rend; i++) {
+      for (PetscInt j = 0; j < nzp; j++) {
         PetscCall(PetscRandomGetValue(rdm, &rval));
         idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
       }
@@ -295,7 +293,7 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, fill, &C));
@@ -397,7 +395,7 @@ int main(int argc, char **args)
     PetscCall(VecDuplicate(v3, &v4));
 
     norm = 0.0;
-    for (i = 0; i < 10; i++) {
+    for (PetscInt i = 0; i < 10; i++) {
       PetscCall(VecSetRandom(x, rdm));
       PetscCall(MatMult(P, x, v1));
       PetscCall(MatMult(A, v1, v2)); /* v2 = A*P*x */

@@ -6,8 +6,7 @@ PetscClassId DMSWARMSORT_CLASSID;
 
 static int sort_CompareSwarmPoint(const void *dataA, const void *dataB)
 {
-  SwarmPoint *pointA = (SwarmPoint *)dataA;
-  SwarmPoint *pointB = (SwarmPoint *)dataB;
+  SwarmPoint *pointA = (SwarmPoint *)dataA, *pointB = (SwarmPoint *)dataB;
 
   if (pointA->cell_index < pointB->cell_index) return -1;
   else if (pointA->cell_index > pointB->cell_index) return 1;
@@ -42,8 +41,7 @@ static PetscErrorCode DMSwarmSortSetup(DMSwarmSort ctx, DM dm, PetscInt ncells)
 {
   DMSwarmCellDM celldm;
   PetscInt     *swarm_cellid;
-  PetscInt      npoints;
-  PetscInt      tmp, c, count;
+  PetscInt      npoints, tmp, c, count;
   const char   *cellid;
 
   PetscFunctionBegin;

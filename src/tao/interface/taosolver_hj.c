@@ -145,8 +145,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
 {
   Mat               A, B, C, D, hessian;
   Vec               x = tao->solution;
-  PetscReal         nrm, gnorm;
-  PetscReal         threshold      = 1.e-5;
+  PetscReal         nrm, gnorm, threshold = 1.e-5;
   PetscBool         complete_print = PETSC_FALSE, test = PETSC_FALSE, flg;
   PetscViewer       viewer, mviewer;
   MPI_Comm          comm;
@@ -215,7 +214,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
     }
 
     if (complete_print == PETSC_TRUE) {
-      PetscInt           Istart, Iend, *ccols, bncols, cncols, j, row;
+      PetscInt           Istart, Iend, *ccols, bncols, cncols, j;
       PetscScalar       *cvals;
       const PetscInt    *bcols;
       const PetscScalar *bvals;
@@ -228,7 +227,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
       PetscCall(MatSetOption(C, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
       PetscCall(MatGetOwnershipRange(B, &Istart, &Iend));
 
-      for (row = Istart; row < Iend; row++) {
+      for (PetscInt row = Istart; row < Iend; row++) {
         PetscCall(MatGetRow(B, row, &bncols, &bcols, &bvals));
         PetscCall(PetscMalloc2(bncols, &ccols, bncols, &cvals));
         for (j = 0, cncols = 0; j < bncols; j++) {

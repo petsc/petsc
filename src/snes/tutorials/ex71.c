@@ -68,10 +68,7 @@ typedef struct {
 PetscErrorCode quadratic_u(PetscInt dim, PetscReal time, const PetscReal X[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
   Parameter *param = (Parameter *)ctx;
-  PetscReal  Delta = param->Delta;
-  PetscReal  nu    = param->nu;
-  PetscReal  u_0   = param->u_0;
-  PetscReal  fac   = (PetscReal)(dim - 1);
+  PetscReal  Delta = param->Delta, nu = param->nu, u_0 = param->u_0, fac = (PetscReal)(dim - 1);
 
   u[0] = u_0;
   for (PetscInt d = 1; d < dim; ++d) u[0] += Delta / (fac * 2.0 * nu) * X[d] * (1.0 - X[d]);
@@ -125,8 +122,7 @@ void f0_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], cons
 static void f0_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscReal Delta = PetscRealPart(constants[0]);
-  PetscReal       alpha = PetscRealPart(constants[3]);
-  PetscReal       X     = PetscCosReal(alpha) * x[0] + PetscSinReal(alpha) * x[1];
+  PetscReal       alpha = PetscRealPart(constants[3]), X = PetscCosReal(alpha) * x[0] + PetscSinReal(alpha) * x[1];
 
   for (PetscInt d = 0; d < dim; ++d) f0[d] = -Delta * X * n[d];
 }
@@ -185,7 +181,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     Vec          coordinates;
     PetscScalar *coords;
     PetscReal    alpha;
-    PetscInt     cdim, N, bs, i;
+    PetscInt     cdim, N, bs;
 
     PetscCall(DMGetCoordinateDim(*dm, &cdim));
     PetscCall(DMGetCoordinates(*dm, &coordinates));
@@ -195,9 +191,8 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(VecGetArray(coordinates, &coords));
     PetscCall(PetscBagGetData(user->bag, &param));
     alpha = param->alpha;
-    for (i = 0; i < N; i += cdim) {
-      PetscScalar x = coords[i + 0];
-      PetscScalar y = coords[i + 1];
+    for (PetscInt i = 0; i < N; i += cdim) {
+      PetscScalar x = coords[i + 0], y = coords[i + 1];
 
       coords[i + 0] = PetscCosReal(alpha) * x - PetscSinReal(alpha) * y;
       coords[i + 1] = PetscSinReal(alpha) * x + PetscCosReal(alpha) * y;

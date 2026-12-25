@@ -10,7 +10,7 @@ int main(int argc, char **args)
   Vec         u, x, b;
   PetscReal   error;
   PetscMPIInt rank, size, sized;
-  PetscInt    M = 8, N = 8, m, n, rstart, rend, r;
+  PetscInt    M = 8, N = 8, m, n, rstart, rend;
   PetscBool   userSubdomains = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -34,10 +34,9 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (r = rstart; r < rend; ++r) {
+  for (PetscInt r = rstart; r < rend; ++r) {
     const PetscScalar diag = 4.0, offdiag = -1.0;
-    const PetscInt    i = r / N;
-    const PetscInt    j = r - i * N;
+    const PetscInt    i = r / N, j = r - i * N;
     PetscInt          c;
 
     if (i > 0) {
@@ -76,7 +75,7 @@ int main(int argc, char **args)
 
     /* Use no overlap for now */
     PetscCall(PetscMalloc1(rend - rstart, &rows));
-    for (r = rstart; r < rend; ++r) rows[r - rstart] = r;
+    for (PetscInt r = rstart; r < rend; ++r) rows[r - rstart] = r;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, rend - rstart, rows, PETSC_OWN_POINTER, &is));
     PetscCall(PCASMSetLocalSubdomains(pc, 1, &is, &is));
     PetscCall(ISDestroy(&is));

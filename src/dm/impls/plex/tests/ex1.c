@@ -55,8 +55,7 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 {
   PetscInt    dim           = user->dim;
-  PetscBool   testp4est_seq = user->testp4est[0];
-  PetscBool   testp4est_par = user->testp4est[1];
+  PetscBool   testp4est_seq = user->testp4est[0], testp4est_par = user->testp4est[1];
   PetscMPIInt rank, size;
 
   PetscFunctionBegin;

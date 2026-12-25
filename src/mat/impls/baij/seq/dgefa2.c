@@ -12,8 +12,8 @@
 
 PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, PetscBool allowzeropivot, PetscBool *zeropivotdetected)
 {
-  PetscInt   i__2, i__3, kp1, j, k, l, ll, i, ipvt[2], k3;
-  PetscInt   k4, j3;
+  PetscInt   i__2, i__3, kp1, k, l, k3, k4, j3;
+  PetscInt   ipvt[2];
   MatScalar *aa, *ax, *ay, work[4], stmp;
   MatReal    tmp, max;
 
@@ -34,7 +34,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
   aa   = &a[k4];
   max  = PetscAbsScalar(aa[0]);
   l    = 1;
-  for (ll = 1; ll < i__2; ll++) {
+  for (PetscInt ll = 1; ll < i__2; ll++) {
     tmp = PetscAbsScalar(aa[ll]);
     if (tmp > max) {
       max = tmp;
@@ -63,11 +63,11 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
   stmp = -1. / a[k4];
   i__2 = 2 - k;
   aa   = &a[1 + k4];
-  for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+  for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
 
   /* row elimination with column indexing */
   ax = &a[k4 + 1];
-  for (j = kp1; j <= 2; ++j) {
+  for (PetscInt j = kp1; j <= 2; ++j) {
     j3   = 2 * j;
     stmp = a[l + j3];
     if (l != k) {
@@ -77,7 +77,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
 
     i__3 = 2 - k;
     ay   = &a[1 + k + j3];
-    for (ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
+    for (PetscInt ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
   }
 
   ipvt[1] = 2;
@@ -96,16 +96,16 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
     stmp  = -a[k4];
     i__2  = k - 1;
     aa    = &a[k3 + 1];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
     kp1 = k + 1;
     if (2 < kp1) continue;
     ax = aa;
-    for (j = kp1; j <= 2; ++j) {
+    for (PetscInt j = kp1; j <= 2; ++j) {
       j3        = 2 * j;
       stmp      = a[k + j3];
       a[k + j3] = 0.0;
       ay        = &a[j3 + 1];
-      for (ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
     }
   }
 
@@ -114,11 +114,11 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
   k3  = 2 * k;
   kp1 = k + 1;
   aa  = a + k3;
-  for (i = kp1; i <= 2; ++i) {
+  for (PetscInt i = kp1; i <= 2; ++i) {
     work[i - 1] = aa[i];
     aa[i]       = 0.0;
   }
-  for (j = kp1; j <= 2; ++j) {
+  for (PetscInt j = kp1; j <= 2; ++j) {
     stmp = work[j - 1];
     ax   = &a[2 * j + 1];
     ay   = &a[k3 + 1];
@@ -142,8 +142,8 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
 /* Gaussian elimination with partial pivoting */
 PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, PetscBool allowzeropivot, PetscBool *zeropivotdetected)
 {
-  PetscInt   i__2, i__3, kp1, j, k, l, ll, i, ipvt[9], kb, k3;
-  PetscInt   k4, j3;
+  PetscInt   i__2, i__3, kp1, k, l, k3, k4, j3;
+  PetscInt   ipvt[9];
   MatScalar *aa, *ax, *ay, work[81], stmp;
   MatReal    tmp, max;
 
@@ -163,7 +163,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
     aa   = &a[k4];
     max  = PetscAbsScalar(aa[0]);
     l    = 1;
-    for (ll = 1; ll < i__2; ll++) {
+    for (PetscInt ll = 1; ll < i__2; ll++) {
       tmp = PetscAbsScalar(aa[ll]);
       if (tmp > max) {
         max = tmp;
@@ -192,11 +192,11 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
     stmp = -1. / a[k4];
     i__2 = 9 - k;
     aa   = &a[1 + k4];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
 
     /* row elimination with column indexing */
     ax = &a[k4 + 1];
-    for (j = kp1; j <= 9; ++j) {
+    for (PetscInt j = kp1; j <= 9; ++j) {
       j3   = 9 * j;
       stmp = a[l + j3];
       if (l != k) {
@@ -206,7 +206,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
 
       i__3 = 9 - k;
       ay   = &a[1 + k + j3];
-      for (ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
     }
   }
   ipvt[8] = 9;
@@ -225,30 +225,30 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
     stmp  = -a[k4];
     i__2  = k - 1;
     aa    = &a[k3 + 1];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
     kp1 = k + 1;
     if (9 < kp1) continue;
     ax = aa;
-    for (j = kp1; j <= 9; ++j) {
+    for (PetscInt j = kp1; j <= 9; ++j) {
       j3        = 9 * j;
       stmp      = a[k + j3];
       a[k + j3] = 0.0;
       ay        = &a[j3 + 1];
-      for (ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
     }
   }
 
   /* form inverse(u)*inverse(l) */
-  for (kb = 1; kb <= 8; ++kb) {
+  for (PetscInt kb = 1; kb <= 8; ++kb) {
     k   = 9 - kb;
     k3  = 9 * k;
     kp1 = k + 1;
     aa  = a + k3;
-    for (i = kp1; i <= 9; ++i) {
+    for (PetscInt i = kp1; i <= 9; ++i) {
       work[i - 1] = aa[i];
       aa[i]       = 0.0;
     }
-    for (j = kp1; j <= 9; ++j) {
+    for (PetscInt j = kp1; j <= 9; ++j) {
       stmp = work[j - 1];
       ax   = &a[9 * j + 1];
       ay   = &a[k3 + 1];
@@ -311,8 +311,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
 
 PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, MatScalar *work, PetscReal shift, PetscBool allowzeropivot, PetscBool *zeropivotdetected)
 {
-  PetscInt   i__2, i__3, kp1, j, k, l, ll, i, kb, k3;
-  PetscInt   k4, j3;
+  PetscInt   i__2, i__3, kp1, k, l, k3, k4, j3;
   MatScalar *aa, *ax, *ay, stmp;
   MatReal    tmp, max;
 
@@ -332,7 +331,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, Mat
     aa   = &a[k4];
     max  = PetscAbsScalar(aa[0]);
     l    = 1;
-    for (ll = 1; ll < i__2; ll++) {
+    for (PetscInt ll = 1; ll < i__2; ll++) {
       tmp = PetscAbsScalar(aa[ll]);
       if (tmp > max) {
         max = tmp;
@@ -361,11 +360,11 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, Mat
     stmp = -1. / a[k4];
     i__2 = 15 - k;
     aa   = &a[1 + k4];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
 
     /* row elimination with column indexing */
     ax = &a[k4 + 1];
-    for (j = kp1; j <= 15; ++j) {
+    for (PetscInt j = kp1; j <= 15; ++j) {
       j3   = 15 * j;
       stmp = a[l + j3];
       if (l != k) {
@@ -375,7 +374,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, Mat
 
       i__3 = 15 - k;
       ay   = &a[1 + k + j3];
-      for (ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < i__3; ll++) ay[ll] += stmp * ax[ll];
     }
   }
   ipvt[14] = 15;
@@ -394,30 +393,30 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, Mat
     stmp  = -a[k4];
     i__2  = k - 1;
     aa    = &a[k3 + 1];
-    for (ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
+    for (PetscInt ll = 0; ll < i__2; ll++) aa[ll] *= stmp;
     kp1 = k + 1;
     if (15 < kp1) continue;
     ax = aa;
-    for (j = kp1; j <= 15; ++j) {
+    for (PetscInt j = kp1; j <= 15; ++j) {
       j3        = 15 * j;
       stmp      = a[k + j3];
       a[k + j3] = 0.0;
       ay        = &a[j3 + 1];
-      for (ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
+      for (PetscInt ll = 0; ll < k; ll++) ay[ll] += stmp * ax[ll];
     }
   }
 
   /* form inverse(u)*inverse(l) */
-  for (kb = 1; kb <= 14; ++kb) {
+  for (PetscInt kb = 1; kb <= 14; ++kb) {
     k   = 15 - kb;
     k3  = 15 * k;
     kp1 = k + 1;
     aa  = a + k3;
-    for (i = kp1; i <= 15; ++i) {
+    for (PetscInt i = kp1; i <= 15; ++i) {
       work[i - 1] = aa[i];
       aa[i]       = 0.0;
     }
-    for (j = kp1; j <= 15; ++j) {
+    for (PetscInt j = kp1; j <= 15; ++j) {
       stmp = work[j - 1];
       ax   = &a[15 * j + 1];
       ay   = &a[k3 + 1];

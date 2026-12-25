@@ -83,7 +83,7 @@ int main(int argc, char **argv)
 PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 {
   UserContext  *user = (UserContext *)ctx;
-  PetscInt      i, j, mx, my, xm, ym, xs, ys;
+  PetscInt      mx, my, xm, ym, xs, ys;
   PetscScalar   Hx, Hy;
   PetscScalar **array;
   DM            da;
@@ -95,8 +95,8 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
   Hy = 1.0 / (PetscReal)my;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAVecGetArray(da, b, &array));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) array[j][i] = PetscExpScalar(-(((PetscReal)i + 0.5) * Hx) * (((PetscReal)i + 0.5) * Hx) / user->nu) * PetscExpScalar(-(((PetscReal)j + 0.5) * Hy) * (((PetscReal)j + 0.5) * Hy) / user->nu) * Hx * Hy;
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) array[j][i] = PetscExpScalar(-(((PetscReal)i + 0.5) * Hx) * (((PetscReal)i + 0.5) * Hx) / user->nu) * PetscExpScalar(-(((PetscReal)j + 0.5) * Hy) * (((PetscReal)j + 0.5) * Hy) / user->nu) * Hx * Hy;
   }
   PetscCall(DMDAVecRestoreArray(da, b, &array));
   PetscCall(VecAssemblyBegin(b));
@@ -117,7 +117,7 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
 {
   UserContext *user = (UserContext *)ctx;
-  PetscInt     i, j, mx, my, xm, ym, xs, ys, num, numi, numj;
+  PetscInt     mx, my, xm, ym, xs, ys, num, numi, numj;
   PetscScalar  v[5], Hx, Hy, HydHx, HxdHy;
   MatStencil   row, col[5];
   DM           da;
@@ -130,8 +130,8 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   HxdHy = Hx / Hy;
   HydHx = Hy / Hx;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row.i = i;
       row.j = j;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {

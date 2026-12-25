@@ -6,16 +6,15 @@ static char help[] = "This program illustrates the use of parallel real multi-di
 
 int main(int argc, char **args)
 {
-  ptrdiff_t     N0 = 2, N1 = 2, N2 = 2, N3 = 2, dim[4], N, D;
+  ptrdiff_t     N0 = 2, N1 = 2, N2 = 2, N3 = 2, N, D, alloc_local, local_n0, local_0_start, local_n1, local_1_start;
+  ptrdiff_t     dim[4];
   fftw_plan     bplan, fplan;
   fftw_complex *out;
   double       *in1, *in2;
-  ptrdiff_t     alloc_local, local_n0, local_0_start;
-  ptrdiff_t     local_n1, local_1_start;
-  PetscInt      i, j, indx[100], n1;
-  PetscInt      size, rank, n, *in, N_factor;
-  PetscScalar  *data_fin, value1, one = 1.0, zero = 0.0;
-  PetscScalar   a, *x_arr, *y_arr, *z_arr, enorm;
+  PetscInt      i, j, indx[100], n1, size, rank, n, N_factor;
+  PetscInt     *in;
+  PetscScalar   value1, one = 1.0, zero = 0.0, a, enorm;
+  PetscScalar  *data_fin, *x_arr, *y_arr, *z_arr;
   Vec           fin, fout, fout1, x, y;
   PetscRandom   rnd;
 

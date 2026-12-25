@@ -659,8 +659,7 @@ static inline PetscErrorCode PetscMemmove(void *a, const void *b, size_t n)
 @*/
 static inline PetscErrorCode PetscMemcpy(void *a, const void *b, size_t n)
 {
-  const PETSC_UINTPTR_T al = (PETSC_UINTPTR_T)a;
-  const PETSC_UINTPTR_T bl = (PETSC_UINTPTR_T)b;
+  const PETSC_UINTPTR_T al = (PETSC_UINTPTR_T)a, bl = (PETSC_UINTPTR_T)b;
 
   PetscFunctionBegin;
   if (PetscUnlikely((n == 0) || (a == b))) PetscFunctionReturn(PETSC_SUCCESS);

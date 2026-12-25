@@ -46,33 +46,33 @@ static PetscErrorCode AssembleMixed(Mat A, const PetscInt bs[], const PetscInt n
   Mat          sub[2][2];
   PetscScalar *vals;
   PetscInt    *rows, *cols;
-  PetscInt     fi, fj, i, j, k, mbs;
+  PetscInt     mbs;
 
   PetscFunctionBeginUser;
   mbs = PetscMax(bs[0], bs[1]);
   PetscCall(PetscMalloc3(mbs, &rows, mbs, &cols, mbs * mbs, &vals));
-  for (fi = 0; fi < 2; fi++) {
+  for (PetscInt fi = 0; fi < 2; fi++) {
     PetscCall(ISCreateStride(PETSC_COMM_SELF, nn[fi] * bs[fi], off[fi], 1, &is[fi]));
     if (blocked == PETSC_TRUE) PetscCall(ISSetBlockSize(is[fi], bs[fi]));
   }
-  for (fi = 0; fi < 2; fi++) {
-    for (fj = 0; fj < 2; fj++) {
+  for (PetscInt fi = 0; fi < 2; fi++) {
+    for (PetscInt fj = 0; fj < 2; fj++) {
       PetscCall(MatGetLocalSubMatrix(A, is[fi], is[fj], &sub[fi][fj]));
       PetscCall(CheckLocalSubMatrix(sub[fi][fj], is[fi], is[fj]));
     }
   }
 
   /* every field couples its local nodes in a chain, and node i of a field to node i of the other one */
-  for (fi = 0; fi < 2; fi++) {
-    for (fj = 0; fj < 2; fj++) {
-      for (i = 0; i < nn[fi]; i++) {
-        for (j = PetscMax(i - 1, 0); j <= PetscMin(fi == fj ? i + 1 : i, nn[fj] - 1); j++) {
-          for (k = 0; k < bs[fi] * bs[fj]; k++) vals[k] = ElementValue(fi, i, fj, j, k);
+  for (PetscInt fi = 0; fi < 2; fi++) {
+    for (PetscInt fj = 0; fj < 2; fj++) {
+      for (PetscInt i = 0; i < nn[fi]; i++) {
+        for (PetscInt j = PetscMax(i - 1, 0); j <= PetscMin(fi == fj ? i + 1 : i, nn[fj] - 1); j++) {
+          for (PetscInt k = 0; k < bs[fi] * bs[fj]; k++) vals[k] = ElementValue(fi, i, fj, j, k);
           /* the blocked path reaches the diagonal blocks by node and the off diagonal ones by degree of freedom */
           if (blocked == PETSC_TRUE && fi == fj) PetscCall(MatSetValuesBlockedLocal(sub[fi][fj], 1, &i, 1, &j, vals, ADD_VALUES));
           else {
-            for (k = 0; k < bs[fi]; k++) rows[k] = i * bs[fi] + k;
-            for (k = 0; k < bs[fj]; k++) cols[k] = j * bs[fj] + k;
+            for (PetscInt k = 0; k < bs[fi]; k++) rows[k] = i * bs[fi] + k;
+            for (PetscInt k = 0; k < bs[fj]; k++) cols[k] = j * bs[fj] + k;
             PetscCall(MatSetValuesLocal(sub[fi][fj], bs[fi], rows, bs[fj], cols, vals, ADD_VALUES));
           }
         }
@@ -80,12 +80,12 @@ static PetscErrorCode AssembleMixed(Mat A, const PetscInt bs[], const PetscInt n
     }
   }
 
-  for (fi = 0; fi < 2; fi++) {
-    for (fj = 0; fj < 2; fj++) PetscCall(MatRestoreLocalSubMatrix(A, is[fi], is[fj], &sub[fi][fj]));
+  for (PetscInt fi = 0; fi < 2; fi++) {
+    for (PetscInt fj = 0; fj < 2; fj++) PetscCall(MatRestoreLocalSubMatrix(A, is[fi], is[fj], &sub[fi][fj]));
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  for (fi = 0; fi < 2; fi++) PetscCall(ISDestroy(&is[fi]));
+  for (PetscInt fi = 0; fi < 2; fi++) PetscCall(ISDestroy(&is[fi]));
   PetscCall(PetscFree3(rows, cols, vals));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -95,7 +95,7 @@ int main(int argc, char **args)
   Mat                    A, B, A2, B2;
   ISLocalToGlobalMapping map;
   PetscReal              nrm, ref;
-  PetscInt              *idxs, bs[2], nn[2], off[2], goff[2], gn, n, N, nl = 4, pbs, f, i, j;
+  PetscInt              *idxs, bs[2], nn[2], off[2], goff[2], gn, n, N, nl = 4, pbs;
   PetscMPIInt            rank, size;
 
   PetscFunctionBeginUser;
@@ -124,10 +124,10 @@ int main(int argc, char **args)
   n       = off[1] + nn[1] * bs[1];
   N       = goff[1] + (size * (nn[1] - 1) + 1) * bs[1];
   PetscCall(PetscMalloc1(n, &idxs));
-  for (f = 0; f < 2; f++) {
-    for (i = 0; i < nn[f]; i++) {
+  for (PetscInt f = 0; f < 2; f++) {
+    for (PetscInt i = 0; i < nn[f]; i++) {
       gn = rank * (nn[f] - 1) + i;
-      for (j = 0; j < bs[f]; j++) idxs[off[f] + i * bs[f] + j] = goff[f] + gn * bs[f] + j;
+      for (PetscInt j = 0; j < bs[f]; j++) idxs[off[f] + i * bs[f] + j] = goff[f] + gn * bs[f] + j;
     }
   }
   /*
@@ -136,7 +136,7 @@ int main(int argc, char **args)
     they cannot, and the two representations of a local submatrix are both exercised by the tests below.
   */
   pbs = bs[0] == bs[1] ? bs[0] : 1;
-  for (i = 0; i < n / pbs; i++) idxs[i] = idxs[i * pbs] / pbs;
+  for (PetscInt i = 0; i < n / pbs; i++) idxs[i] = idxs[i * pbs] / pbs;
   PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_WORLD, pbs, n / pbs, idxs, PETSC_OWN_POINTER, &map));
 
   PetscCall(MatCreateIS(PETSC_COMM_WORLD, pbs, PETSC_DECIDE, PETSC_DECIDE, N, N, map, map, &A));

@@ -822,8 +822,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatProductComputeWithMat_Private(Mat,
 
 static inline PetscErrorCode MatPivotCheck_nz(PETSC_UNUSED Mat mat, const MatFactorInfo *info, FactorShiftCtx *sctx, PETSC_UNUSED PetscInt row)
 {
-  PetscReal _rs   = sctx->rs;
-  PetscReal _zero = info->zeropivot * _rs;
+  PetscReal _rs = sctx->rs, _zero = info->zeropivot * _rs;
 
   PetscFunctionBegin;
   if (PetscAbsScalar(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
@@ -838,8 +837,7 @@ static inline PetscErrorCode MatPivotCheck_nz(PETSC_UNUSED Mat mat, const MatFac
 
 static inline PetscErrorCode MatPivotCheck_pd(PETSC_UNUSED Mat mat, const MatFactorInfo *info, FactorShiftCtx *sctx, PETSC_UNUSED PetscInt row)
 {
-  PetscReal _rs   = sctx->rs;
-  PetscReal _zero = info->zeropivot * _rs;
+  PetscReal _rs = sctx->rs, _zero = info->zeropivot * _rs;
 
   PetscFunctionBegin;
   if (PetscRealPart(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {

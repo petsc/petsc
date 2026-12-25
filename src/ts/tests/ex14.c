@@ -37,11 +37,8 @@ static PetscErrorCode TestExplicitTS(TS ts, PetscInt order, const char subtype[]
   Vec                U, X, Y;
   TSType             type;
   PetscBool          done;
-  const PetscScalar *xx;
-  const PetscScalar *yy;
-  const PetscReal    Tf  = 1;
-  const PetscReal    dt  = Tf / 8;
-  const PetscReal    eps = 100 * PETSC_MACHINE_EPSILON;
+  const PetscScalar *xx, *yy;
+  const PetscReal    Tf = 1, dt = Tf / 8, eps = 100 * PETSC_MACHINE_EPSILON;
   TSAdapt            adapt;
   PetscInt           step;
   TSConvergedReason  reason;

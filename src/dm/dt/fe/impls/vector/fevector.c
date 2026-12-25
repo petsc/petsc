@@ -69,8 +69,7 @@ static PetscErrorCode PetscFESetUp_Vector(PetscFE fe)
 {
   PetscFE_Vec        *v = (PetscFE_Vec *)fe->data;
   PetscDualSpace      dsp;
-  PetscInt            n, Ncopies = v->num_copies;
-  PetscInt            scalar_n;
+  PetscInt            n, Ncopies = v->num_copies, scalar_n;
   PetscInt           *d, *d_mapped;
   PetscDualSpace_Sum *sum;
   PetscBool           is_sum;
@@ -89,11 +88,10 @@ static PetscErrorCode PetscFESetUp_Vector(PetscFE fe)
   for (PetscInt c = 0; c < Ncopies; c++) {
     PetscCall(ISLocalToGlobalMappingApply(sum->all_rows[c], scalar_n, d, d_mapped));
     for (PetscInt i = 0; i < scalar_n; i++) {
-      PetscInt         iw      = d_mapped[i];
-      PetscReal       *row_w   = &fe->invV[iw * n];
-      const PetscReal *row_r   = &v->scalar_fe->invV[i * scalar_n];
-      PetscInt         j0      = v->interleave_basis == PETSC_TRUE ? c : c * scalar_n;
-      PetscInt         jstride = v->interleave_basis == PETSC_TRUE ? Ncopies : 1;
+      PetscInt         iw    = d_mapped[i];
+      PetscReal       *row_w = &fe->invV[iw * n];
+      const PetscReal *row_r = &v->scalar_fe->invV[i * scalar_n];
+      PetscInt         j0 = v->interleave_basis == PETSC_TRUE ? c : c * scalar_n, jstride = v->interleave_basis == PETSC_TRUE ? Ncopies : 1;
 
       for (PetscInt j = 0; j < scalar_n; j++) row_w[j0 + j * jstride] = row_r[j];
     }
@@ -115,12 +113,7 @@ static PetscErrorCode PetscFEGetDimension_Vector(PetscFE fe, PetscInt *dim)
 static PetscErrorCode PetscFEVectorInsertTabulation(PetscFE fe, PetscInt npoints, const PetscReal points[], PetscInt k, PetscInt scalar_Nb, PetscInt scalar_point_stride, const PetscReal scalar_Tk[], PetscReal Tk[])
 {
   PetscFE_Vec *v = (PetscFE_Vec *)fe->data;
-  PetscInt     scalar_Nc;
-  PetscInt     Nc;
-  PetscInt     cdim;
-  PetscInt     dblock;
-  PetscInt     block;
-  PetscInt     scalar_block;
+  PetscInt     scalar_Nc, Nc, cdim, dblock, block, scalar_block;
 
   PetscFunctionBegin;
   PetscCall(PetscFEGetNumComponents(v->scalar_fe, &scalar_Nc));
@@ -155,9 +148,7 @@ static PetscErrorCode PetscFEVectorInsertTabulation(PetscFE fe, PetscInt npoints
 static PetscErrorCode PetscFEComputeTabulation_Vector(PetscFE fe, PetscInt npoints, const PetscReal points[], PetscInt K, PetscTabulation T)
 {
   PetscFE_Vec    *v = (PetscFE_Vec *)fe->data;
-  PetscInt        scalar_Nc;
-  PetscInt        scalar_Nb;
-  PetscInt        cdim;
+  PetscInt        scalar_Nc, scalar_Nb, cdim;
   PetscTabulation scalar_T;
 
   PetscFunctionBegin;
@@ -167,11 +158,9 @@ static PetscErrorCode PetscFEComputeTabulation_Vector(PetscFE fe, PetscInt npoin
   PetscCall(PetscFEGetDimension(v->scalar_fe, &scalar_Nb));
   PetscCall(PetscFEGetSpatialDimension(v->scalar_fe, &cdim));
   for (PetscInt k = 0; k <= T->K; k++) {
-    PetscReal       *Tk                  = T->T[k];
-    const PetscReal *scalar_Tk           = scalar_T->T[k];
-    PetscInt         dblock              = PetscPowInt(cdim, k);
-    PetscInt         scalar_block        = scalar_Nc * dblock;
-    PetscInt         scalar_point_stride = scalar_Nb * scalar_block;
+    PetscReal       *Tk        = T->T[k];
+    const PetscReal *scalar_Tk = scalar_T->T[k];
+    PetscInt         dblock = PetscPowInt(cdim, k), scalar_block = scalar_Nc * dblock, scalar_point_stride = scalar_Nb * scalar_block;
 
     if (v->interleave_basis == PETSC_TRUE) PetscCall(PetscFEVectorInsertTabulation(fe, npoints, points, k, scalar_Nb, scalar_point_stride, scalar_Tk, Tk));
     else {
@@ -320,9 +309,8 @@ PetscErrorCode PetscFECreateVector(PetscFE scalar_fe, PetscInt num_copies, Petsc
   PetscCall(PetscFEGetFaceQuadrature(scalar_fe, &quad));
   PetscCall(PetscFESetFaceQuadrature(fe_vec, quad));
   {
-    PetscSpace  scalar_sp;
+    PetscSpace  scalar_sp, sp;
     PetscSpace *copies;
-    PetscSpace  sp;
 
     PetscCall(PetscFEGetBasisSpace(scalar_fe, &scalar_sp));
     PetscCall(PetscMalloc1(num_copies, &copies));
@@ -339,9 +327,8 @@ PetscErrorCode PetscFECreateVector(PetscFE scalar_fe, PetscInt num_copies, Petsc
     PetscCall(PetscFree(copies));
   }
   {
-    PetscDualSpace  scalar_sp;
+    PetscDualSpace  scalar_sp, sp;
     PetscDualSpace *copies;
-    PetscDualSpace  sp;
 
     PetscCall(PetscFEGetDualSpace(scalar_fe, &scalar_sp));
     PetscCall(PetscMalloc1(num_copies, &copies));

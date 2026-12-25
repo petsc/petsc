@@ -67,7 +67,7 @@ PetscErrorCode PetscShmCommGet(MPI_Comm globcomm, PetscShmComm *pshmcomm)
 {
 #if PetscDefined(HAVE_MPI_PROCESS_SHARED_MEMORY)
   MPI_Group         globgroup, shmgroup;
-  PetscMPIInt      *shmranks, i, flg;
+  PetscMPIInt      *shmranks, flg;
   PetscCommCounter *counter;
 
   PetscFunctionBegin;
@@ -110,13 +110,13 @@ PetscErrorCode PetscShmCommGet(MPI_Comm globcomm, PetscShmComm *pshmcomm)
   PetscCallMPI(MPI_Comm_group((*pshmcomm)->shmcomm, &shmgroup));
   PetscCall(PetscMalloc1((*pshmcomm)->shmsize, &shmranks));
   PetscCall(PetscMalloc1((*pshmcomm)->shmsize, &(*pshmcomm)->globranks));
-  for (i = 0; i < (*pshmcomm)->shmsize; i++) shmranks[i] = i;
+  for (PetscMPIInt i = 0; i < (*pshmcomm)->shmsize; i++) shmranks[i] = i;
   PetscCallMPI(MPI_Group_translate_ranks(shmgroup, (*pshmcomm)->shmsize, shmranks, globgroup, (*pshmcomm)->globranks));
   PetscCall(PetscFree(shmranks));
   PetscCallMPI(MPI_Group_free(&globgroup));
   PetscCallMPI(MPI_Group_free(&shmgroup));
 
-  for (i = 0; i < (*pshmcomm)->shmsize; i++) PetscCall(PetscInfo(NULL, "Shared memory rank %d global rank %d\n", i, (*pshmcomm)->globranks[i]));
+  for (PetscMPIInt i = 0; i < (*pshmcomm)->shmsize; i++) PetscCall(PetscInfo(NULL, "Shared memory rank %d global rank %d\n", i, (*pshmcomm)->globranks[i]));
   PetscCallMPI(MPI_Comm_set_attr(globcomm, Petsc_ShmComm_keyval, *pshmcomm));
   PetscFunctionReturn(PETSC_SUCCESS);
 #else
@@ -145,7 +145,7 @@ PetscErrorCode PetscShmCommGet(MPI_Comm globcomm, PetscShmComm *pshmcomm)
 @*/
 PetscErrorCode PetscShmCommGlobalToLocal(PetscShmComm pshmcomm, PetscMPIInt grank, PetscMPIInt *lrank)
 {
-  PetscMPIInt low, high, t, i;
+  PetscMPIInt low, high, t;
   PetscBool   flg = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -163,7 +163,7 @@ PetscErrorCode PetscShmCommGlobalToLocal(PetscShmComm pshmcomm, PetscMPIInt gran
     if (pshmcomm->globranks[t] > grank) high = t;
     else low = t;
   }
-  for (i = low; i < high; i++) {
+  for (PetscMPIInt i = low; i < high; i++) {
     if (pshmcomm->globranks[i] > grank) PetscFunctionReturn(PETSC_SUCCESS);
     if (pshmcomm->globranks[i] == grank) {
       *lrank = i;

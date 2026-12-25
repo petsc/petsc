@@ -16,7 +16,7 @@ static PetscErrorCode SNESPatchComputeResidual_Private(SNES snes, Vec x, Vec F, 
 {
   PC                 pc      = (PC)ctx;
   PC_PATCH          *pcpatch = (PC_PATCH *)pc->data;
-  PetscInt           pt, size, i;
+  PetscInt           pt, size;
   const PetscInt    *indices;
   const PetscScalar *X;
   PetscScalar       *XWithAll;
@@ -30,7 +30,7 @@ static PetscErrorCode SNESPatchComputeResidual_Private(SNES snes, Vec x, Vec F, 
   PetscCall(VecGetArrayRead(x, &X));
   PetscCall(VecGetArray(pcpatch->patchStateWithAll, &XWithAll));
 
-  for (i = 0; i < size; ++i) XWithAll[indices[i]] = X[i];
+  for (PetscInt i = 0; i < size; ++i) XWithAll[indices[i]] = X[i];
 
   PetscCall(VecRestoreArray(pcpatch->patchStateWithAll, &XWithAll));
   PetscCall(VecRestoreArrayRead(x, &X));
@@ -44,7 +44,7 @@ static PetscErrorCode SNESPatchComputeJacobian_Private(SNES snes, Vec x, Mat J, 
 {
   PC                 pc      = (PC)ctx;
   PC_PATCH          *pcpatch = (PC_PATCH *)pc->data;
-  PetscInt           pt, size, i;
+  PetscInt           pt, size;
   const PetscInt    *indices;
   const PetscScalar *X;
   PetscScalar       *XWithAll;
@@ -58,7 +58,7 @@ static PetscErrorCode SNESPatchComputeJacobian_Private(SNES snes, Vec x, Mat J, 
   PetscCall(VecGetArrayRead(x, &X));
   PetscCall(VecGetArray(pcpatch->patchStateWithAll, &XWithAll));
 
-  for (i = 0; i < size; ++i) XWithAll[indices[i]] = X[i];
+  for (PetscInt i = 0; i < size; ++i) XWithAll[indices[i]] = X[i];
 
   PetscCall(VecRestoreArray(pcpatch->patchStateWithAll, &XWithAll));
   PetscCall(VecRestoreArrayRead(x, &X));
@@ -72,14 +72,14 @@ static PetscErrorCode PCSetUp_PATCH_Nonlinear(PC pc)
 {
   PC_PATCH   *patch = (PC_PATCH *)pc->data;
   const char *prefix;
-  PetscInt    i, pStart, dof, maxDof = -1;
+  PetscInt    pStart, dof, maxDof = -1;
 
   PetscFunctionBegin;
   if (pc->setupcalled == PETSC_FALSE) {
     PetscCall(PetscMalloc1(patch->npatch, &patch->solver));
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
     PetscCall(PetscSectionGetChart(patch->gtolCounts, &pStart, NULL));
-    for (i = 0; i < patch->npatch; ++i) {
+    for (PetscInt i = 0; i < patch->npatch; ++i) {
       SNES snes;
 
       PetscCall(SNESCreate(PETSC_COMM_SELF, &snes));
@@ -98,14 +98,14 @@ static PetscErrorCode PCSetUp_PATCH_Nonlinear(PC pc)
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, maxDof, &patch->patchStateWithAll));
     PetscCall(VecSetUp(patch->patchStateWithAll));
   }
-  for (i = 0; i < patch->npatch; ++i) {
+  for (PetscInt i = 0; i < patch->npatch; ++i) {
     SNES snes = (SNES)patch->solver[i];
 
     PetscCall(SNESSetFunction(snes, patch->patchResidual, SNESPatchComputeResidual_Private, pc));
     PetscCall(SNESSetJacobian(snes, patch->mat[i], patch->mat[i], SNESPatchComputeJacobian_Private, pc));
   }
   if (pc->setupcalled == PETSC_FALSE && patch->optionsSet == PETSC_TRUE)
-    for (i = 0; i < patch->npatch; ++i) PetscCall(SNESSetFromOptions((SNES)patch->solver[i]));
+    for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(SNESSetFromOptions((SNES)patch->solver[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

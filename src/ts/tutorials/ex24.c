@@ -17,7 +17,7 @@ int main(int argc, char **argv)
   Mat          J;  /* Jacobian matrix */
   PetscScalar *x;
   PetscReal    ftime;
-  PetscInt     i, steps, nits, lits;
+  PetscInt     steps, nits, lits;
   PetscBool    view_final;
   Ctx          ctx;
 
@@ -62,11 +62,11 @@ int main(int argc, char **argv)
 #if 1
   x[0] = 5.;
   x[1] = -5.;
-  for (i = 2; i < ctx.n; i++) x[i] = 5.;
+  for (PetscInt i = 2; i < ctx.n; i++) x[i] = 5.;
 #else
   x[0] = 1.0;
   x[1] = 15.0;
-  for (i = 2; i < ctx.n; i++) x[i] = 10.0;
+  for (PetscInt i = 2; i < ctx.n; i++) x[i] = 10.0;
 #endif
   PetscCall(VecRestoreArray(X, &x));
 
@@ -96,7 +96,7 @@ static PetscErrorCode MonitorObjective(TS ts, PetscInt step, PetscReal t, Vec X,
   const PetscScalar *x;
   PetscScalar        f;
   PetscReal          dt, gnorm;
-  PetscInt           i, snesit, linit;
+  PetscInt           snesit, linit;
   SNES               snes;
   Vec                Xdot, F;
 
@@ -104,7 +104,7 @@ static PetscErrorCode MonitorObjective(TS ts, PetscInt step, PetscReal t, Vec X,
   /* Compute objective functional */
   PetscCall(VecGetArrayRead(X, &x));
   f = 0;
-  for (i = 0; i < ctx->n - 1; i++) f += PetscSqr(1. - x[i]) + 100. * PetscSqr(x[i + 1] - PetscSqr(x[i]));
+  for (PetscInt i = 0; i < ctx->n - 1; i++) f += PetscSqr(1. - x[i]) + 100. * PetscSqr(x[i + 1] - PetscSqr(x[i]));
   PetscCall(VecRestoreArrayRead(X, &x));
 
   /* Compute norm of gradient */

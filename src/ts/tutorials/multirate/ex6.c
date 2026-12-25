@@ -129,7 +129,7 @@ static PetscErrorCode PhysicsCreate_Advect(FVCtx *ctx)
 PetscErrorCode FVSample_2WaySplit(FVCtx *ctx, DM da, PetscReal time, Vec U)
 {
   PetscScalar   *u, *uj, xj, xi;
-  PetscInt       i, j, k, dof, xs, xm, Mx;
+  PetscInt       dof, xs, xm, Mx;
   const PetscInt N = 200;
   PetscReal      hs, hf;
 
@@ -141,33 +141,33 @@ PetscErrorCode FVSample_2WaySplit(FVCtx *ctx, DM da, PetscReal time, Vec U)
   PetscCall(PetscMalloc1(dof, &uj));
   hs = (ctx->xmax - ctx->xmin) * 3.0 / 8.0 / ctx->sf;
   hf = (ctx->xmax - ctx->xmin) / 4.0 / (ctx->fs - ctx->sf);
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i < ctx->sf) {
       xi = ctx->xmin + 0.5 * hs + i * hs;
       /* Integrate over cell i using trapezoid rule with N points. */
-      for (k = 0; k < dof; k++) u[i * dof + k] = 0;
-      for (j = 0; j < N + 1; j++) {
+      for (PetscInt k = 0; k < dof; k++) u[i * dof + k] = 0;
+      for (PetscInt j = 0; j < N + 1; j++) {
         xj = xi + hs * (j - N / 2) / (PetscReal)N;
         PetscCall((*ctx->physics2.sample2)(ctx->physics2.user, ctx->initial, ctx->bctype, ctx->xmin, ctx->xmax, time, xj, uj));
-        for (k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
+        for (PetscInt k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
       }
     } else if (i < ctx->fs) {
       xi = ctx->xmin + ctx->sf * hs + 0.5 * hf + (i - ctx->sf) * hf;
       /* Integrate over cell i using trapezoid rule with N points. */
-      for (k = 0; k < dof; k++) u[i * dof + k] = 0;
-      for (j = 0; j < N + 1; j++) {
+      for (PetscInt k = 0; k < dof; k++) u[i * dof + k] = 0;
+      for (PetscInt j = 0; j < N + 1; j++) {
         xj = xi + hf * (j - N / 2) / (PetscReal)N;
         PetscCall((*ctx->physics2.sample2)(ctx->physics2.user, ctx->initial, ctx->bctype, ctx->xmin, ctx->xmax, time, xj, uj));
-        for (k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
+        for (PetscInt k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
       }
     } else {
       xi = ctx->xmin + ctx->sf * hs + (ctx->fs - ctx->sf) * hf + 0.5 * hs + (i - ctx->fs) * hs;
       /* Integrate over cell i using trapezoid rule with N points. */
-      for (k = 0; k < dof; k++) u[i * dof + k] = 0;
-      for (j = 0; j < N + 1; j++) {
+      for (PetscInt k = 0; k < dof; k++) u[i * dof + k] = 0;
+      for (PetscInt j = 0; j < N + 1; j++) {
         xj = xi + hs * (j - N / 2) / (PetscReal)N;
         PetscCall((*ctx->physics2.sample2)(ctx->physics2.user, ctx->initial, ctx->bctype, ctx->xmin, ctx->xmax, time, xj, uj));
-        for (k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
+        for (PetscInt k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
       }
     }
   }
@@ -179,7 +179,7 @@ PetscErrorCode FVSample_2WaySplit(FVCtx *ctx, DM da, PetscReal time, Vec U)
 static PetscErrorCode SolutionErrorNorms_2WaySplit(FVCtx *ctx, DM da, PetscReal t, Vec X, PetscReal *nrm1)
 {
   Vec                Y;
-  PetscInt           i, Mx;
+  PetscInt           Mx;
   const PetscScalar *ptr_X, *ptr_Y;
   PetscReal          hs, hf;
 
@@ -191,7 +191,7 @@ static PetscErrorCode SolutionErrorNorms_2WaySplit(FVCtx *ctx, DM da, PetscReal 
   hf = (ctx->xmax - ctx->xmin) / 4.0 / (ctx->fs - ctx->sf);
   PetscCall(VecGetArrayRead(X, &ptr_X));
   PetscCall(VecGetArrayRead(Y, &ptr_Y));
-  for (i = 0; i < Mx; i++) {
+  for (PetscInt i = 0; i < Mx; i++) {
     if (i < ctx->sf || i > ctx->fs - 1) *nrm1 += hs * PetscAbs(ptr_X[i] - ptr_Y[i]);
     else *nrm1 += hf * PetscAbs(ptr_X[i] - ptr_Y[i]);
   }
@@ -204,7 +204,7 @@ static PetscErrorCode SolutionErrorNorms_2WaySplit(FVCtx *ctx, DM da, PetscReal 
 PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
-  PetscInt     i, j, k, Mx, dof, xs, xm, sf = ctx->sf, fs = ctx->fs;
+  PetscInt     Mx, dof, xs, xm, sf = ctx->sf, fs = ctx->fs;
   PetscReal    hxf, hxs;
   PetscScalar *x, *f, *slope;
   Vec          Xloc;
@@ -229,14 +229,14 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   if (ctx->bctype == FVBC_OUTFLOW) {
-    for (i = xs - 2; i < 0; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[j];
+    for (PetscInt i = xs - 2; i < 0; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[j];
     }
-    for (i = Mx; i < xs + xm + 2; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
+    for (PetscInt i = Mx; i < xs + xm + 2; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
     }
   }
-  for (i = xs - 1; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs - 1; i < xs + xm + 1; i++) {
     struct _LimitInfo info;
     PetscScalar      *cjmpL, *cjmpR;
     /* Determine the right eigenvectors R, where A = R \Lambda R^{-1} */
@@ -245,11 +245,11 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
     PetscCall(PetscArrayzero(ctx->cjmpLR, 2 * dof));
     cjmpL = &ctx->cjmpLR[0];
     cjmpR = &ctx->cjmpLR[dof];
-    for (j = 0; j < dof; j++) {
+    for (PetscInt j = 0; j < dof; j++) {
       PetscScalar jmpL, jmpR;
       jmpL = x[(i + 0) * dof + j] - x[(i - 1) * dof + j];
       jmpR = x[(i + 1) * dof + j] - x[(i + 0) * dof + j];
-      for (k = 0; k < dof; k++) {
+      for (PetscInt k = 0; k < dof; k++) {
         cjmpL[k] += ctx->Rinv[k + j * dof] * jmpL;
         cjmpR[k] += ctx->Rinv[k + j * dof] * jmpR;
       }
@@ -259,69 +259,69 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
     info.hxs = hxs;
     info.hxf = hxf;
     (*ctx->limit2)(&info, cjmpL, cjmpR, ctx->sf, ctx->fs, i, ctx->cslope);
-    for (j = 0; j < dof; j++) {
+    for (PetscInt j = 0; j < dof; j++) {
       PetscScalar tmp = 0;
-      for (k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
+      for (PetscInt k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
       slope[i * dof + j] = tmp;
     }
   }
 
-  for (i = xs; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs; i < xs + xm + 1; i++) {
     PetscReal    maxspeed;
     PetscScalar *uL, *uR;
     uL = &ctx->uLR[0];
     uR = &ctx->uLR[dof];
     if (i < sf) { /* slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm)
-        for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
     } else if (i == sf) { /* interface between the slow region and the fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm)
-        for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
     } else if (i > sf && i < fs) { /* fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
       if (i < xs + xm)
-        for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
     } else if (i == fs) { /* interface between the fast region and the slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
       if (i < xs + xm)
-        for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
     } else { /* slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hxs)); /* Max allowable value of 1/Delta t */
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm)
-        for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -346,7 +346,7 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
 PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
-  PetscInt     i, j, k, Mx, dof, xs, xm, islow = 0, sf = ctx->sf, fs = ctx->fs, lsbwidth = ctx->lsbwidth, rsbwidth = ctx->rsbwidth;
+  PetscInt     Mx, dof, xs, xm, islow = 0, sf = ctx->sf, fs = ctx->fs, lsbwidth = ctx->lsbwidth, rsbwidth = ctx->rsbwidth;
   PetscReal    hxs, hxf;
   PetscScalar *x, *f, *slope;
   Vec          Xloc;
@@ -368,14 +368,14 @@ PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   if (ctx->bctype == FVBC_OUTFLOW) {
-    for (i = xs - 2; i < 0; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[j];
+    for (PetscInt i = xs - 2; i < 0; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[j];
     }
-    for (i = Mx; i < xs + xm + 2; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
+    for (PetscInt i = Mx; i < xs + xm + 2; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
     }
   }
-  for (i = xs - 1; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs - 1; i < xs + xm + 1; i++) {
     struct _LimitInfo info;
     PetscScalar      *cjmpL, *cjmpR;
     if (i < sf - lsbwidth + 1 || i > fs + rsbwidth - 2) { /* slow components and the first and last fast components */
@@ -385,11 +385,11 @@ PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       PetscCall(PetscArrayzero(ctx->cjmpLR, 2 * dof));
       cjmpL = &ctx->cjmpLR[0];
       cjmpR = &ctx->cjmpLR[dof];
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar jmpL, jmpR;
         jmpL = x[(i + 0) * dof + j] - x[(i - 1) * dof + j];
         jmpR = x[(i + 1) * dof + j] - x[(i + 0) * dof + j];
-        for (k = 0; k < dof; k++) {
+        for (PetscInt k = 0; k < dof; k++) {
           cjmpL[k] += ctx->Rinv[k + j * dof] * jmpL;
           cjmpR[k] += ctx->Rinv[k + j * dof] * jmpR;
         }
@@ -399,63 +399,63 @@ PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       info.hxs = hxs;
       info.hxf = hxf;
       (*ctx->limit2)(&info, cjmpL, cjmpR, ctx->sf, ctx->fs, i, ctx->cslope);
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar tmp = 0;
-        for (k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
+        for (PetscInt k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
         slope[i * dof + j] = tmp;
       }
     }
   }
 
-  for (i = xs; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs; i < xs + xm + 1; i++) {
     PetscReal    maxspeed;
     PetscScalar *uL, *uR;
     uL = &ctx->uLR[0];
     uR = &ctx->uLR[dof];
     if (i < sf - lsbwidth) { /* slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hxs)); /* Max allowable value of 1/Delta t */
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i == sf - lsbwidth) { /* interface between the slow region and the fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
     }
     if (i == fs + rsbwidth) { /* slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i > fs + rsbwidth) { /* slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
@@ -471,7 +471,7 @@ PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
 PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
-  PetscInt     i, j, k, Mx, dof, xs, xm, islow = 0, sf = ctx->sf, fs = ctx->fs, lsbwidth = ctx->lsbwidth, rsbwidth = ctx->rsbwidth;
+  PetscInt     Mx, dof, xs, xm, islow = 0, sf = ctx->sf, fs = ctx->fs, lsbwidth = ctx->lsbwidth, rsbwidth = ctx->rsbwidth;
   PetscReal    hxs, hxf;
   PetscScalar *x, *f, *slope;
   Vec          Xloc;
@@ -492,14 +492,14 @@ PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, V
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   if (ctx->bctype == FVBC_OUTFLOW) {
-    for (i = xs - 2; i < 0; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[j];
+    for (PetscInt i = xs - 2; i < 0; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[j];
     }
-    for (i = Mx; i < xs + xm + 2; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
+    for (PetscInt i = Mx; i < xs + xm + 2; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
     }
   }
-  for (i = xs - 1; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs - 1; i < xs + xm + 1; i++) {
     struct _LimitInfo info;
     PetscScalar      *cjmpL, *cjmpR;
     if ((i > sf - lsbwidth - 2 && i < sf + 1) || (i > fs - 2 && i < fs + rsbwidth + 1)) {
@@ -509,11 +509,11 @@ PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, V
       PetscCall(PetscArrayzero(ctx->cjmpLR, 2 * dof));
       cjmpL = &ctx->cjmpLR[0];
       cjmpR = &ctx->cjmpLR[dof];
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar jmpL, jmpR;
         jmpL = x[(i + 0) * dof + j] - x[(i - 1) * dof + j];
         jmpR = x[(i + 1) * dof + j] - x[(i + 0) * dof + j];
-        for (k = 0; k < dof; k++) {
+        for (PetscInt k = 0; k < dof; k++) {
           cjmpL[k] += ctx->Rinv[k + j * dof] * jmpL;
           cjmpR[k] += ctx->Rinv[k + j * dof] * jmpR;
         }
@@ -523,84 +523,84 @@ PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, V
       info.hxs = hxs;
       info.hxf = hxf;
       (*ctx->limit2)(&info, cjmpL, cjmpR, ctx->sf, ctx->fs, i, ctx->cslope);
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar tmp = 0;
-        for (k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
+        for (PetscInt k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
         slope[i * dof + j] = tmp;
       }
     }
   }
 
-  for (i = xs; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs; i < xs + xm + 1; i++) {
     PetscReal    maxspeed;
     PetscScalar *uL, *uR;
     uL = &ctx->uLR[0];
     uR = &ctx->uLR[dof];
     if (i == sf - lsbwidth) {
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i > sf - lsbwidth && i < sf) {
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i == sf) { /* interface between the slow region and the fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
     }
     if (i == fs) { /* interface between the fast region and the slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i > fs && i < fs + rsbwidth) {
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
       }
     }
     if (i == fs + rsbwidth) {
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
+        for (PetscInt j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -614,7 +614,7 @@ PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, V
 PetscErrorCode FVRHSFunctionfast_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
-  PetscInt     i, j, k, Mx, dof, xs, xm, ifast = 0, sf = ctx->sf, fs = ctx->fs;
+  PetscInt     Mx, dof, xs, xm, ifast = 0, sf = ctx->sf, fs = ctx->fs;
   PetscReal    hxs, hxf;
   PetscScalar *x, *f, *slope;
   Vec          Xloc;
@@ -635,14 +635,14 @@ PetscErrorCode FVRHSFunctionfast_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   if (ctx->bctype == FVBC_OUTFLOW) {
-    for (i = xs - 2; i < 0; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[j];
+    for (PetscInt i = xs - 2; i < 0; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[j];
     }
-    for (i = Mx; i < xs + xm + 2; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
+    for (PetscInt i = Mx; i < xs + xm + 2; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
     }
   }
-  for (i = xs - 1; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs - 1; i < xs + xm + 1; i++) {
     struct _LimitInfo info;
     PetscScalar      *cjmpL, *cjmpR;
     if (i > sf - 2 && i < fs + 1) {
@@ -650,11 +650,11 @@ PetscErrorCode FVRHSFunctionfast_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       PetscCall(PetscArrayzero(ctx->cjmpLR, 2 * dof));
       cjmpL = &ctx->cjmpLR[0];
       cjmpR = &ctx->cjmpLR[dof];
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar jmpL, jmpR;
         jmpL = x[(i + 0) * dof + j] - x[(i - 1) * dof + j];
         jmpR = x[(i + 1) * dof + j] - x[(i + 0) * dof + j];
-        for (k = 0; k < dof; k++) {
+        for (PetscInt k = 0; k < dof; k++) {
           cjmpL[k] += ctx->Rinv[k + j * dof] * jmpL;
           cjmpR[k] += ctx->Rinv[k + j * dof] * jmpR;
         }
@@ -664,51 +664,51 @@ PetscErrorCode FVRHSFunctionfast_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       info.hxs = hxs;
       info.hxf = hxf;
       (*ctx->limit2)(&info, cjmpL, cjmpR, ctx->sf, ctx->fs, i, ctx->cslope);
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         PetscScalar tmp = 0;
-        for (k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
+        for (PetscInt k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
         slope[i * dof + j] = tmp;
       }
     }
   }
 
-  for (i = xs; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs; i < xs + xm + 1; i++) {
     PetscReal    maxspeed;
     PetscScalar *uL, *uR;
     uL = &ctx->uLR[0];
     uR = &ctx->uLR[dof];
     if (i == sf) { /* interface between the slow region and the fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hxf;
         ifast++;
       }
     }
     if (i > sf && i < fs) { /* fast region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
       if (i < xs + xm) {
-        for (j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hxf;
         ifast++;
       }
     }
     if (i == fs) { /* interface between the fast region and the slow region */
-      for (j = 0; j < dof; j++) {
+      for (PetscInt j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       if (i > xs)
-        for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
+        for (PetscInt j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -727,7 +727,7 @@ int main(int argc, char *argv[])
   DM                da;
   Vec               X, X0, R;
   FVCtx             ctx;
-  PetscInt          i, k, dof, xs, xm, Mx, draw = 0, count_slow, count_fast, islow = 0, ifast = 0, islowbuffer = 0, *index_slow, *index_fast, *index_slowbuffer;
+  PetscInt          dof, xs, xm, Mx, draw = 0, count_slow, count_fast, islow = 0, ifast = 0, islowbuffer = 0, *index_slow, *index_fast, *index_slowbuffer;
   PetscBool         view_final = PETSC_FALSE;
   PetscReal         ptime;
 
@@ -787,7 +787,7 @@ int main(int argc, char *argv[])
   PetscCall(DMSetUp(da));
   /* Inform the DMDA of the field names provided by the physics. */
   /* The names will be shown in the title bars when run with -ts_monitor_draw_solution */
-  for (i = 0; i < ctx.physics2.dof; i++) PetscCall(DMDASetFieldName(da, i, ctx.physics2.fieldname[i]));
+  for (PetscInt i = 0; i < ctx.physics2.dof; i++) PetscCall(DMDASetFieldName(da, i, ctx.physics2.fieldname[i]));
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
@@ -820,13 +820,13 @@ int main(int argc, char *argv[])
     ctx.lsbwidth = 4;
     ctx.rsbwidth = 2;
   }
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i < ctx.sf - ctx.lsbwidth || i > ctx.fs + ctx.rsbwidth - 1)
-      for (k = 0; k < dof; k++) index_slow[islow++] = i * dof + k;
+      for (PetscInt k = 0; k < dof; k++) index_slow[islow++] = i * dof + k;
     else if ((i >= ctx.sf - ctx.lsbwidth && i < ctx.sf) || (i > ctx.fs - 1 && i <= ctx.fs + ctx.rsbwidth - 1))
-      for (k = 0; k < dof; k++) index_slowbuffer[islowbuffer++] = i * dof + k;
+      for (PetscInt k = 0; k < dof; k++) index_slowbuffer[islowbuffer++] = i * dof + k;
     else
-      for (k = 0; k < dof; k++) index_fast[ifast++] = i * dof + k;
+      for (PetscInt k = 0; k < dof; k++) index_fast[ifast++] = i * dof + k;
   }
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, islow, index_slow, PETSC_COPY_VALUES, &ctx.iss));
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, ifast, index_fast, PETSC_COPY_VALUES, &ctx.isf));
@@ -859,8 +859,7 @@ int main(int argc, char *argv[])
     PetscInt           steps;
     PetscScalar        mass_initial, mass_final, mass_difference;
     const PetscScalar *ptr_X, *ptr_X0;
-    const PetscReal    hs = (ctx.xmax - ctx.xmin) * 3.0 / 4.0 / count_slow;
-    const PetscReal    hf = (ctx.xmax - ctx.xmin) / 4.0 / count_fast;
+    const PetscReal    hs = (ctx.xmax - ctx.xmin) * 3.0 / 4.0 / count_slow, hf = (ctx.xmax - ctx.xmin) / 4.0 / count_fast;
 
     PetscCall(TSSolve(ts, X));
     PetscCall(TSGetSolveTime(ts, &ptime));
@@ -870,14 +869,14 @@ int main(int argc, char *argv[])
     mass_final   = 0.0;
     PetscCall(DMDAVecGetArrayRead(da, X0, (void *)&ptr_X0));
     PetscCall(DMDAVecGetArrayRead(da, X, (void *)&ptr_X));
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i < ctx.sf || i > ctx.fs - 1) {
-        for (k = 0; k < dof; k++) {
+        for (PetscInt k = 0; k < dof; k++) {
           mass_initial = mass_initial + hs * ptr_X0[i * dof + k];
           mass_final   = mass_final + hs * ptr_X[i * dof + k];
         }
       } else {
-        for (k = 0; k < dof; k++) {
+        for (PetscInt k = 0; k < dof; k++) {
           mass_initial = mass_initial + hf * ptr_X0[i * dof + k];
           mass_final   = mass_final + hf * ptr_X[i * dof + k];
         }
@@ -910,11 +909,11 @@ int main(int argc, char *argv[])
       PetscCall(PetscViewerDestroy(&fd));
       PetscCall(VecGetArrayRead(X, &ptr_X));
       PetscCall(VecGetArrayRead(XR, &ptr_XR));
-      for (i = xs; i < xs + xm; i++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         if (i < ctx.sf || i > ctx.fs - 1)
-          for (k = 0; k < dof; k++) nrm1 = nrm1 + hs * PetscAbs(ptr_X[i * dof + k] - ptr_XR[i * dof + k]);
+          for (PetscInt k = 0; k < dof; k++) nrm1 = nrm1 + hs * PetscAbs(ptr_X[i * dof + k] - ptr_XR[i * dof + k]);
         else
-          for (k = 0; k < dof; k++) nrm1 = nrm1 + hf * PetscAbs(ptr_X[i * dof + k] - ptr_XR[i * dof + k]);
+          for (PetscInt k = 0; k < dof; k++) nrm1 = nrm1 + hf * PetscAbs(ptr_X[i * dof + k] - ptr_XR[i * dof + k]);
       }
       PetscCall(VecRestoreArrayRead(X, &ptr_X));
       PetscCall(VecRestoreArrayRead(XR, &ptr_XR));
@@ -946,7 +945,7 @@ int main(int argc, char *argv[])
 
   /* Clean up */
   PetscCall((*ctx.physics2.destroy)(ctx.physics2.user));
-  for (i = 0; i < ctx.physics2.dof; i++) PetscCall(PetscFree(ctx.physics2.fieldname[i]));
+  for (PetscInt i = 0; i < ctx.physics2.dof; i++) PetscCall(PetscFree(ctx.physics2.fieldname[i]));
   PetscCall(PetscFree4(ctx.R, ctx.Rinv, ctx.cjmpLR, ctx.cslope));
   PetscCall(PetscFree3(ctx.uLR, ctx.flux, ctx.speeds));
   PetscCall(VecDestroy(&X));

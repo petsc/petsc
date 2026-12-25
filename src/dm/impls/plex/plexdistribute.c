@@ -103,20 +103,20 @@ PetscErrorCode DMPlexGetAdjacencyUseAnchors(DM dm, PetscBool *useAnchors)
 static PetscErrorCode DMPlexGetAdjacency_Cone_Internal(DM dm, PetscInt p, PetscInt *adjSize, PetscInt adj[])
 {
   const PetscInt *cone   = NULL;
-  PetscInt        numAdj = 0, maxAdjSize = *adjSize, coneSize, c;
+  PetscInt        numAdj = 0, maxAdjSize = *adjSize, coneSize;
 
   PetscFunctionBeginHot;
   PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   PetscCall(DMPlexGetCone(dm, p, &cone));
-  for (c = 0; c <= coneSize; ++c) {
+  for (PetscInt c = 0; c <= coneSize; ++c) {
     const PetscInt  point   = !c ? p : cone[c - 1];
     const PetscInt *support = NULL;
-    PetscInt        supportSize, s, q;
+    PetscInt        supportSize;
 
     PetscCall(DMPlexGetSupportSize(dm, point, &supportSize));
     PetscCall(DMPlexGetSupport(dm, point, &support));
-    for (s = 0; s < supportSize; ++s) {
-      for (q = 0; q < numAdj || ((void)(adj[numAdj++] = support[s]), 0); ++q) {
+    for (PetscInt s = 0; s < supportSize; ++s) {
+      for (PetscInt q = 0; q < numAdj || ((void)(adj[numAdj++] = support[s]), 0); ++q) {
         if (support[s] == adj[q]) break;
       }
       PetscCheck(numAdj <= maxAdjSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid mesh exceeded adjacency allocation (%" PetscInt_FMT ")", maxAdjSize);
@@ -129,20 +129,20 @@ static PetscErrorCode DMPlexGetAdjacency_Cone_Internal(DM dm, PetscInt p, PetscI
 static PetscErrorCode DMPlexGetAdjacency_Support_Internal(DM dm, PetscInt p, PetscInt *adjSize, PetscInt adj[])
 {
   const PetscInt *support = NULL;
-  PetscInt        numAdj = 0, maxAdjSize = *adjSize, supportSize, s;
+  PetscInt        numAdj = 0, maxAdjSize = *adjSize, supportSize;
 
   PetscFunctionBeginHot;
   PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
   PetscCall(DMPlexGetSupport(dm, p, &support));
-  for (s = 0; s <= supportSize; ++s) {
+  for (PetscInt s = 0; s <= supportSize; ++s) {
     const PetscInt  point = !s ? p : support[s - 1];
     const PetscInt *cone  = NULL;
-    PetscInt        coneSize, c, q;
+    PetscInt        coneSize;
 
     PetscCall(DMPlexGetConeSize(dm, point, &coneSize));
     PetscCall(DMPlexGetCone(dm, point, &cone));
-    for (c = 0; c < coneSize; ++c) {
-      for (q = 0; q < numAdj || ((void)(adj[numAdj++] = cone[c]), 0); ++q) {
+    for (PetscInt c = 0; c < coneSize; ++c) {
+      for (PetscInt q = 0; q < numAdj || ((void)(adj[numAdj++] = cone[c]), 0); ++q) {
         if (cone[c] == adj[q]) break;
       }
       PetscCheck(numAdj <= maxAdjSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid mesh exceeded adjacency allocation (%" PetscInt_FMT ")", maxAdjSize);
@@ -155,17 +155,17 @@ static PetscErrorCode DMPlexGetAdjacency_Support_Internal(DM dm, PetscInt p, Pet
 static PetscErrorCode DMPlexGetAdjacency_Transitive_Internal(DM dm, PetscInt p, PetscBool useClosure, PetscInt *adjSize, PetscInt adj[])
 {
   PetscInt *star   = NULL;
-  PetscInt  numAdj = 0, maxAdjSize = *adjSize, starSize, s;
+  PetscInt  numAdj = 0, maxAdjSize = *adjSize, starSize;
 
   PetscFunctionBeginHot;
   PetscCall(DMPlexGetTransitiveClosure(dm, p, useClosure, &starSize, &star));
-  for (s = 0; s < starSize * 2; s += 2) {
+  for (PetscInt s = 0; s < starSize * 2; s += 2) {
     const PetscInt *closure = NULL;
-    PetscInt        closureSize, c, q;
+    PetscInt        closureSize;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, star[s], (PetscBool)(useClosure == PETSC_FALSE), &closureSize, (PetscInt **)&closure));
-    for (c = 0; c < closureSize * 2; c += 2) {
-      for (q = 0; q < numAdj || ((void)(adj[numAdj++] = closure[c]), 0); ++q) {
+    for (PetscInt c = 0; c < closureSize * 2; c += 2) {
+      for (PetscInt q = 0; q < numAdj || ((void)(adj[numAdj++] = closure[c]), 0); ++q) {
         if (closure[c] == adj[q]) break;
       }
       PetscCheck(numAdj <= maxAdjSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid mesh exceeded adjacency allocation (%" PetscInt_FMT ")", maxAdjSize);
@@ -224,8 +224,7 @@ PetscErrorCode DMPlexGetMaxAdjacencySize_Internal(DM dm, PetscBool useAnchors, P
 PetscErrorCode DMPlexGetAdjacency_Internal(DM dm, PetscInt p, PetscBool useCone, PetscBool useTransitiveClosure, PetscBool useAnchors, PetscInt *adjSize, PetscInt *adj[])
 {
   static PetscInt asiz   = 0;
-  PetscInt        aStart = -1, aEnd = -1;
-  PetscInt        maxAdjSize;
+  PetscInt        aStart = -1, aEnd = -1, maxAdjSize;
   PetscSection    aSec = NULL;
   IS              aIS  = NULL;
   const PetscInt *anchors;
@@ -250,20 +249,17 @@ PetscErrorCode DMPlexGetAdjacency_Internal(DM dm, PetscInt p, PetscBool useCone,
   else if (useCone == PETSC_TRUE) PetscCall(DMPlexGetAdjacency_Cone_Internal(dm, p, adjSize, *adj));
   else PetscCall(DMPlexGetAdjacency_Support_Internal(dm, p, adjSize, *adj));
   if (useAnchors == PETSC_TRUE && aSec != NULL) {
-    PetscInt  origSize = *adjSize;
-    PetscInt  numAdj   = origSize;
-    PetscInt  i        = 0, j;
-    PetscInt *orig     = *adj;
+    PetscInt  origSize = *adjSize, numAdj = origSize, i = 0;
+    PetscInt *orig = *adj;
 
     while (i < origSize) {
-      PetscInt p    = orig[i];
-      PetscInt aDof = 0;
+      PetscInt p = orig[i], aDof = 0;
 
       if (p >= aStart && p < aEnd) PetscCall(PetscSectionGetDof(aSec, p, &aDof));
       if (aDof) {
         PetscInt aOff;
 
-        for (j = i + 1; j < numAdj; j++) orig[j - 1] = orig[j];
+        for (PetscInt j = i + 1; j < numAdj; j++) orig[j - 1] = orig[j];
         origSize--;
         numAdj--;
         PetscCall(PetscSectionGetOffset(aSec, p, &aOff));
@@ -339,12 +335,11 @@ PetscErrorCode DMPlexGetAdjacency(DM dm, PetscInt p, PetscInt *adjSize, PetscInt
 PetscErrorCode DMPlexCreateTwoSidedProcessSF(DM dm, PetscSF sfPoint, PetscSection rootRankSection, IS rootRanks, PetscSection leafRankSection, IS leafRanks, PeOp IS *processRanks, PeOp PetscSF *sfProcess)
 {
   const PetscSFNode *remotePoints;
-  PetscInt          *localPointsNew;
+  PetscInt          *localPointsNew, *ranksNew;
   PetscSFNode       *remotePointsNew;
   const PetscInt    *nranks;
-  PetscInt          *ranksNew;
   PetscBT            neighbors;
-  PetscInt           pStart, pEnd, p, numLeaves, l, numNeighbors, n;
+  PetscInt           pStart, pEnd, numLeaves, numNeighbors, n;
   PetscMPIInt        size, proc, rank;
 
   PetscFunctionBegin;
@@ -360,8 +355,8 @@ PetscErrorCode DMPlexCreateTwoSidedProcessSF(DM dm, PetscSF sfPoint, PetscSectio
   /* Compute root-to-leaf process connectivity */
   PetscCall(PetscSectionGetChart(rootRankSection, &pStart, &pEnd));
   PetscCall(ISGetIndices(rootRanks, &nranks));
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt ndof, noff, n;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt ndof, noff;
 
     PetscCall(PetscSectionGetDof(rootRankSection, p, &ndof));
     PetscCall(PetscSectionGetOffset(rootRankSection, p, &noff));
@@ -371,8 +366,8 @@ PetscErrorCode DMPlexCreateTwoSidedProcessSF(DM dm, PetscSF sfPoint, PetscSectio
   /* Compute leaf-to-neighbor process connectivity */
   PetscCall(PetscSectionGetChart(leafRankSection, &pStart, &pEnd));
   PetscCall(ISGetIndices(leafRanks, &nranks));
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt ndof, noff, n;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt ndof, noff;
 
     PetscCall(PetscSectionGetDof(leafRankSection, p, &ndof));
     PetscCall(PetscSectionGetOffset(leafRankSection, p, &noff));
@@ -380,7 +375,7 @@ PetscErrorCode DMPlexCreateTwoSidedProcessSF(DM dm, PetscSF sfPoint, PetscSectio
   }
   PetscCall(ISRestoreIndices(leafRanks, &nranks));
   /* Compute leaf-to-root process connectivity */
-  for (l = 0; l < numLeaves; ++l) PetscCall(PetscBTSet(neighbors, remotePoints[l].rank));
+  for (PetscInt l = 0; l < numLeaves; ++l) PetscCall(PetscBTSet(neighbors, remotePoints[l].rank));
   /* Calculate edges */
   PetscCall(PetscBTClear(neighbors, rank));
   for (proc = 0, numNeighbors = 0; proc < size; ++proc) {
@@ -434,7 +429,7 @@ PetscErrorCode DMPlexDistributeOwnership(DM dm, PetscSection rootSection, IS *ro
   PetscSF         sfPoint;
   const PetscInt *rootdegree;
   PetscInt       *myrank, *remoterank;
-  PetscInt        pStart, pEnd, p, nedges;
+  PetscInt        pStart, pEnd, nedges;
   PetscMPIInt     rank;
 
   PetscFunctionBegin;
@@ -447,13 +442,13 @@ PetscErrorCode DMPlexDistributeOwnership(DM dm, PetscSection rootSection, IS *ro
   PetscCall(PetscSectionSetChart(rootSection, pStart, pEnd));
   PetscCall(PetscSFComputeDegreeBegin(sfPoint, &rootdegree));
   PetscCall(PetscSFComputeDegreeEnd(sfPoint, &rootdegree));
-  for (p = pStart; p < pEnd; ++p) PetscCall(PetscSectionSetDof(rootSection, p, rootdegree[p - pStart]));
+  for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(PetscSectionSetDof(rootSection, p, rootdegree[p - pStart]));
   PetscCall(PetscSectionSetUp(rootSection));
   /* Gather rank of each leaf to root */
   PetscCall(PetscSectionGetStorageSize(rootSection, &nedges));
   PetscCall(PetscMalloc1(pEnd - pStart, &myrank));
   PetscCall(PetscMalloc1(nedges, &remoterank));
-  for (p = 0; p < pEnd - pStart; ++p) myrank[p] = rank;
+  for (PetscInt p = 0; p < pEnd - pStart; ++p) myrank[p] = rank;
   PetscCall(PetscSFGatherBegin(sfPoint, MPIU_INT, myrank, remoterank));
   PetscCall(PetscSFGatherEnd(sfPoint, MPIU_INT, myrank, remoterank));
   PetscCall(PetscFree(myrank));
@@ -490,10 +485,9 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
   DMLabel            ovAdjByRank; /* A DMLabel containing all points adjacent to shared points, separated by rank (value in label) */
   PetscSF            sfPoint;
   const PetscSFNode *remote;
-  const PetscInt    *local;
-  const PetscInt    *nrank, *rrank;
+  const PetscInt    *local, *nrank, *rrank;
   PetscInt          *adj = NULL;
-  PetscInt           pStart, pEnd, p, sStart, sEnd, nleaves, l;
+  PetscInt           pStart, pEnd, sStart, sEnd, nleaves;
   PetscMPIInt        rank, size;
   PetscBool          flg;
 
@@ -508,24 +502,24 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
   if (!levels) {
     /* Add owned points */
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Overlap label", ovLabel));
-    for (p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
+    for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscSectionGetChart(leafSection, &sStart, &sEnd));
   PetscCall(PetscSFGetGraph(sfPoint, NULL, &nleaves, &local, &remote));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Overlap adjacency", &ovAdjByRank));
   /* Handle leaves: shared with the root point */
-  for (l = 0; l < nleaves; ++l) {
-    PetscInt adjSize = PETSC_DETERMINE, a;
+  for (PetscInt l = 0; l < nleaves; ++l) {
+    PetscInt adjSize = PETSC_DETERMINE;
 
     PetscCall(DMPlexGetAdjacency(dm, local != NULL ? local[l] : l, &adjSize, &adj));
-    for (a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remote[l].rank));
+    for (PetscInt a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remote[l].rank));
   }
   PetscCall(ISGetIndices(rootrank, &rrank));
   PetscCall(ISGetIndices(leafrank, &nrank));
   /* Handle roots */
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt adjSize = PETSC_DETERMINE, neighbors = 0, noff, n, a;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt adjSize = PETSC_DETERMINE, neighbors = 0, noff;
 
     if (p >= sStart && p < sEnd) {
       /* Some leaves share a root with other leaves on different processes */
@@ -533,11 +527,11 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
       if (neighbors) {
         PetscCall(PetscSectionGetOffset(leafSection, p, &noff));
         PetscCall(DMPlexGetAdjacency(dm, p, &adjSize, &adj));
-        for (n = 0; n < neighbors; ++n) {
+        for (PetscInt n = 0; n < neighbors; ++n) {
           const PetscInt remoteRank = nrank[noff + n];
 
           if (remoteRank == rank) continue;
-          for (a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remoteRank));
+          for (PetscInt a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remoteRank));
         }
       }
     }
@@ -546,18 +540,18 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
     if (!neighbors) continue;
     PetscCall(PetscSectionGetOffset(rootSection, p, &noff));
     PetscCall(DMPlexGetAdjacency(dm, p, &adjSize, &adj));
-    for (n = 0; n < neighbors; ++n) {
+    for (PetscInt n = 0; n < neighbors; ++n) {
       const PetscInt remoteRank = rrank[noff + n];
 
       if (remoteRank == rank) continue;
-      for (a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remoteRank));
+      for (PetscInt a = 0; a < adjSize; ++a) PetscCall(DMLabelSetValue(ovAdjByRank, adj[a], remoteRank));
     }
   }
   PetscCall(PetscFree(adj));
   PetscCall(ISRestoreIndices(rootrank, &rrank));
   PetscCall(ISRestoreIndices(leafrank, &nrank));
   /* Add additional overlap levels */
-  for (l = 1; l < levels; l++) {
+  for (PetscInt l = 1; l < levels; l++) {
     /* Propagate point donations over SF to capture remote connections */
     PetscCall(DMPlexPartitionLabelPropagate(dm, ovAdjByRank));
     /* Add next level of point donations to the label */
@@ -575,8 +569,8 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Overlap label", ovLabel));
   PetscCall(DMPlexPartitionLabelInvert(dm, ovAdjByRank, NULL, *ovLabel));
   /* Add owned points, except for shared local points */
-  for (p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
-  for (l = 0; l < nleaves; ++l) {
+  for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
+  for (PetscInt l = 0; l < nleaves; ++l) {
     PetscCall(DMLabelClearValue(*ovLabel, local[l], rank));
     PetscCall(DMLabelSetValue(*ovLabel, remote[l].index, remote[l].rank));
   }
@@ -587,26 +581,26 @@ PetscErrorCode DMPlexCreateOverlapLabel(DM dm, PetscInt levels, PetscSection roo
 
 static PetscErrorCode HandlePoint_Private(DM dm, PetscInt p, PetscSection section, const PetscInt ranks[], PetscInt numExLabels, const DMLabel exLabel[], const PetscInt exValue[], DMLabel ovAdjByRank)
 {
-  PetscInt neighbors, el;
+  PetscInt neighbors;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionGetDof(section, p, &neighbors));
   if (neighbors) {
     PetscInt   *adj     = NULL;
-    PetscInt    adjSize = PETSC_DETERMINE, noff, n, a;
+    PetscInt    adjSize = PETSC_DETERMINE, noff;
     PetscMPIInt rank;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
     PetscCall(PetscSectionGetOffset(section, p, &noff));
     PetscCall(DMPlexGetAdjacency(dm, p, &adjSize, &adj));
-    for (n = 0; n < neighbors; ++n) {
+    for (PetscInt n = 0; n < neighbors; ++n) {
       const PetscInt remoteRank = ranks[noff + n];
 
       if (remoteRank == rank) continue;
-      for (a = 0; a < adjSize; ++a) {
+      for (PetscInt a = 0; a < adjSize; ++a) {
         PetscBool insert = PETSC_TRUE;
 
-        for (el = 0; el < numExLabels; ++el) {
+        for (PetscInt el = 0; el < numExLabels; ++el) {
           PetscInt exVal;
           PetscCall(DMLabelGetValue(exLabel[el], adj[a], &exVal));
           if (exVal == exValue[el]) {
@@ -656,10 +650,9 @@ PetscErrorCode DMPlexCreateOverlapLabelFromLabels(DM dm, PetscInt numLabels, con
   DMLabel            ovAdjByRank; /* A DMLabel containing all points adjacent to shared points, separated by rank (value in label) */
   PetscSF            sfPoint;
   const PetscSFNode *remote;
-  const PetscInt    *local;
-  const PetscInt    *nrank, *rrank;
+  const PetscInt    *local, *nrank, *rrank;
   PetscInt          *adj = NULL;
-  PetscInt           pStart, pEnd, p, sStart, sEnd, nleaves, l, el;
+  PetscInt           pStart, pEnd, sStart, sEnd, nleaves;
   PetscMPIInt        rank, size;
   PetscBool          flg;
 
@@ -676,7 +669,7 @@ PetscErrorCode DMPlexCreateOverlapLabelFromLabels(DM dm, PetscInt numLabels, con
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Overlap adjacency", &ovAdjByRank));
   PetscCall(ISGetIndices(rootrank, &rrank));
   PetscCall(ISGetIndices(leafrank, &nrank));
-  for (l = 0; l < numLabels; ++l) {
+  for (PetscInt l = 0; l < numLabels; ++l) {
     IS              valIS;
     const PetscInt *points;
     PetscInt        n;
@@ -701,7 +694,7 @@ PetscErrorCode DMPlexCreateOverlapLabelFromLabels(DM dm, PetscInt numLabels, con
           for (PetscInt a = 0; a < adjSize; ++a) {
             PetscBool insert = PETSC_TRUE;
 
-            for (el = 0; el < numExLabels; ++el) {
+            for (PetscInt el = 0; el < numExLabels; ++el) {
               PetscInt exVal;
               PetscCall(DMLabelGetValue(exLabel[el], adj[a], &exVal));
               if (exVal == exValue[el]) {
@@ -736,8 +729,8 @@ PetscErrorCode DMPlexCreateOverlapLabelFromLabels(DM dm, PetscInt numLabels, con
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Overlap label", ovLabel));
   PetscCall(DMPlexPartitionLabelInvert(dm, ovAdjByRank, NULL, *ovLabel));
   /* Add owned points, except for shared local points */
-  for (p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
-  for (l = 0; l < nleaves; ++l) {
+  for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(*ovLabel, p, rank));
+  for (PetscInt l = 0; l < nleaves; ++l) {
     PetscCall(DMLabelClearValue(*ovLabel, local[l], rank));
     PetscCall(DMLabelSetValue(*ovLabel, remote[l].index, remote[l].rank));
   }
@@ -766,9 +759,8 @@ PetscErrorCode DMPlexCreateOverlapMigrationSF(DM dm, PetscSF overlapSF, PetscSF 
 {
   MPI_Comm           comm;
   PetscMPIInt        rank, size;
-  PetscInt           d, dim, p, pStart, pEnd, nroots, nleaves, newLeaves, point, numSharedPoints;
-  PetscInt          *pointDepths, *remoteDepths, *ilocal;
-  PetscInt          *depthRecv, *depthShift, *depthIdx;
+  PetscInt           dim, pStart, pEnd, nroots, nleaves, newLeaves, point, numSharedPoints;
+  PetscInt          *pointDepths, *remoteDepths, *ilocal, *depthRecv, *depthShift, *depthIdx;
   PetscSFNode       *iremote;
   PetscSF            pointSF;
   const PetscInt    *sharedLocal;
@@ -784,23 +776,23 @@ PetscErrorCode DMPlexCreateOverlapMigrationSF(DM dm, PetscSF overlapSF, PetscSF 
   /* Before building the migration SF we need to know the new stratum offsets */
   PetscCall(PetscSFGetGraph(overlapSF, &nroots, &nleaves, NULL, &overlapRemote));
   PetscCall(PetscMalloc2(nroots, &pointDepths, nleaves, &remoteDepths));
-  for (d = 0; d < dim + 1; d++) {
+  for (PetscInt d = 0; d < dim + 1; d++) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) pointDepths[p] = d;
+    for (PetscInt p = pStart; p < pEnd; p++) pointDepths[p] = d;
   }
-  for (p = 0; p < nleaves; p++) remoteDepths[p] = -1;
+  for (PetscInt p = 0; p < nleaves; p++) remoteDepths[p] = -1;
   PetscCall(PetscSFBcastBegin(overlapSF, MPIU_INT, pointDepths, remoteDepths, MPI_REPLACE));
   PetscCall(PetscSFBcastEnd(overlapSF, MPIU_INT, pointDepths, remoteDepths, MPI_REPLACE));
 
   /* Count received points in each stratum and compute the internal strata shift */
   PetscCall(PetscMalloc3(dim + 1, &depthRecv, dim + 1, &depthShift, dim + 1, &depthIdx));
-  for (d = 0; d < dim + 1; d++) depthRecv[d] = 0;
-  for (p = 0; p < nleaves; p++) depthRecv[remoteDepths[p]]++;
+  for (PetscInt d = 0; d < dim + 1; d++) depthRecv[d] = 0;
+  for (PetscInt p = 0; p < nleaves; p++) depthRecv[remoteDepths[p]]++;
   depthShift[dim] = 0;
-  for (d = 0; d < dim; d++) depthShift[d] = depthRecv[dim];
-  for (d = 1; d < dim; d++) depthShift[d] += depthRecv[0];
-  for (d = dim - 2; d > 0; d--) depthShift[d] += depthRecv[d + 1];
-  for (d = 0; d < dim + 1; d++) {
+  for (PetscInt d = 0; d < dim; d++) depthShift[d] = depthRecv[dim];
+  for (PetscInt d = 1; d < dim; d++) depthShift[d] += depthRecv[0];
+  for (PetscInt d = dim - 2; d > 0; d--) depthShift[d] += depthRecv[d + 1];
+  for (PetscInt d = 0; d < dim + 1; d++) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
     depthIdx[d] = pStart + depthShift[d];
   }
@@ -811,9 +803,9 @@ PetscErrorCode DMPlexCreateOverlapMigrationSF(DM dm, PetscSF overlapSF, PetscSF 
   PetscCall(PetscMalloc1(newLeaves, &ilocal));
   PetscCall(PetscMalloc1(newLeaves, &iremote));
   /* First map local points to themselves */
-  for (d = 0; d < dim + 1; d++) {
+  for (PetscInt d = 0; d < dim + 1; d++) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       point                = p + depthShift[d];
       ilocal[point]        = point;
       iremote[point].index = p;
@@ -825,9 +817,9 @@ PetscErrorCode DMPlexCreateOverlapMigrationSF(DM dm, PetscSF overlapSF, PetscSF 
   /* Add in the remote roots for currently shared points */
   PetscCall(DMGetPointSF(dm, &pointSF));
   PetscCall(PetscSFGetGraph(pointSF, NULL, &numSharedPoints, &sharedLocal, &sharedRemote));
-  for (d = 0; d < dim + 1; d++) {
+  for (PetscInt d = 0; d < dim + 1; d++) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
-    for (p = 0; p < numSharedPoints; p++) {
+    for (PetscInt p = 0; p < numSharedPoints; p++) {
       if (pStart <= sharedLocal[p] && sharedLocal[p] < pEnd) {
         point                = sharedLocal[p] + depthShift[d];
         iremote[point].index = sharedRemote[p].index;
@@ -837,7 +829,7 @@ PetscErrorCode DMPlexCreateOverlapMigrationSF(DM dm, PetscSF overlapSF, PetscSF 
   }
 
   /* Now add the incoming overlap points */
-  for (p = 0; p < nleaves; p++) {
+  for (PetscInt p = 0; p < nleaves; p++) {
     point                = depthIdx[remoteDepths[p]];
     ilocal[point]        = point;
     iremote[point].index = overlapRemote[p].index;
@@ -877,11 +869,9 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
 {
   MPI_Comm           comm;
   PetscMPIInt        rank, size;
-  PetscInt           d, ldepth, depth, dim, p, pStart, pEnd, nroots, nleaves;
+  PetscInt           ldepth, depth, dim, pStart, pEnd, nroots, nleaves;
   PetscSFNode       *pointDepths, *remoteDepths;
-  PetscInt          *ilocal;
-  PetscInt          *depthRecv, *depthShift, *depthIdx;
-  PetscInt          *ctRecv, *ctShift, *ctIdx;
+  PetscInt          *ilocal, *depthRecv, *depthShift, *depthIdx, *ctRecv, *ctShift, *ctIdx;
   const PetscSFNode *iremote;
 
   PetscFunctionBegin;
@@ -898,9 +888,9 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
   /* Before building the migration SF we need to know the new stratum offsets */
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, NULL, &iremote));
   PetscCall(PetscMalloc2(nroots, &pointDepths, nleaves, &remoteDepths));
-  for (d = 0; d < depth + 1; ++d) {
+  for (PetscInt d = 0; d < depth + 1; ++d) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       DMPolytopeType ct;
 
       PetscCall(DMPlexGetCellType(dm, p, &ct));
@@ -908,7 +898,7 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
       pointDepths[p].rank  = ct;
     }
   }
-  for (p = 0; p < nleaves; ++p) {
+  for (PetscInt p = 0; p < nleaves; ++p) {
     remoteDepths[p].index = -1;
     remoteDepths[p].rank  = -1;
   }
@@ -916,12 +906,12 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
   PetscCall(PetscSFBcastEnd(sf, MPIU_SF_NODE, pointDepths, remoteDepths, MPI_REPLACE));
   /* Count received points in each stratum and compute the internal strata shift */
   PetscCall(PetscCalloc6(depth + 1, &depthRecv, depth + 1, &depthShift, depth + 1, &depthIdx, DM_NUM_POLYTOPES, &ctRecv, DM_NUM_POLYTOPES, &ctShift, DM_NUM_POLYTOPES, &ctIdx));
-  for (p = 0; p < nleaves; ++p) {
+  for (PetscInt p = 0; p < nleaves; ++p) {
     if (remoteDepths[p].rank < 0) ++depthRecv[remoteDepths[p].index];
     else ++ctRecv[remoteDepths[p].rank];
   }
   {
-    PetscInt depths[4], dims[4], shift = 0, i, c;
+    PetscInt depths[4], dims[4], shift = 0;
 
     /* Cells (depth), Vertices (0), Faces (depth-1), Edges (1)
          Consider DM_POLYTOPE_FV_GHOST, DM_POLYTOPE_INTERIOR_GHOST and DM_POLYTOPE_UNKNOWN_CELL as cells
@@ -934,11 +924,10 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
     dims[1]   = 0;
     dims[2]   = dim - 1;
     dims[3]   = 1;
-    for (i = 0; i <= depth; ++i) {
-      const PetscInt dep = depths[i];
-      const PetscInt dim = dims[i];
+    for (PetscInt i = 0; i <= depth; ++i) {
+      const PetscInt dep = depths[i], dim = dims[i];
 
-      for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+      for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
         if (DMPolytopeTypeGetDim((DMPolytopeType)c) != dim && !(i == 0 && (c == DM_POLYTOPE_FV_GHOST || c == DM_POLYTOPE_INTERIOR_GHOST || c == DM_POLYTOPE_UNKNOWN_CELL))) continue;
         ctShift[c] = shift;
         shift += ctRecv[c];
@@ -946,7 +935,7 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
       depthShift[dep] = shift;
       shift += depthRecv[dep];
     }
-    for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
+    for (PetscInt c = 0; c < DM_NUM_POLYTOPES; ++c) {
       const PetscInt ctDim = DMPolytopeTypeGetDim((DMPolytopeType)c);
 
       if ((ctDim < 0 || ctDim > dim) && c != DM_POLYTOPE_FV_GHOST && c != DM_POLYTOPE_INTERIOR_GHOST && c != DM_POLYTOPE_UNKNOWN_CELL) {
@@ -957,7 +946,7 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
   }
   /* Derive a new local permutation based on stratified indices */
   PetscCall(PetscMalloc1(nleaves, &ilocal));
-  for (p = 0; p < nleaves; ++p) {
+  for (PetscInt p = 0; p < nleaves; ++p) {
     const DMPolytopeType ct = (DMPolytopeType)remoteDepths[p].rank;
 
     ilocal[p] = ctShift[ct] + ctIdx[ct];
@@ -1248,7 +1237,7 @@ static PetscErrorCode DMPlexDistributeLabels(DM dm, PetscSF migrationSF, DM dmPa
   MPI_Comm         comm;
   DMLabel          depthLabel;
   PetscMPIInt      rank;
-  PetscInt         depth, d, numLabels, numLocalLabels, l;
+  PetscInt         depth, numLabels, numLocalLabels;
   PetscBool        hasLabels  = PETSC_FALSE, sendDepth;
   PetscObjectState depthState = -1;
 
@@ -1275,7 +1264,7 @@ static PetscErrorCode DMPlexDistributeLabels(DM dm, PetscSF migrationSF, DM dmPa
   numLabels = numLocalLabels;
   PetscCallMPI(MPI_Bcast(&numLabels, 1, MPIU_INT, 0, comm));
   if (numLabels == numLocalLabels) hasLabels = PETSC_TRUE;
-  for (l = 0; l < numLabels; ++l) {
+  for (PetscInt l = 0; l < numLabels; ++l) {
     DMLabel     label = NULL, labelNew = NULL;
     PetscBool   isDepth, isOutput      = PETSC_TRUE;
     const char *name = NULL;
@@ -1295,7 +1284,7 @@ static PetscErrorCode DMPlexDistributeLabels(DM dm, PetscSF migrationSF, DM dmPa
 
       PetscCallMPI(MPIU_Allreduce(&depth, &gdepth, 1, MPIU_INT, MPI_MAX, comm));
       PetscCheck(!(depth >= 0) || !(gdepth != depth), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Inconsistent Plex depth %" PetscInt_FMT " != %" PetscInt_FMT, depth, gdepth);
-      for (d = 0; d <= gdepth; ++d) {
+      for (PetscInt d = 0; d <= gdepth; ++d) {
         PetscBool has;
 
         PetscCall(DMLabelHasStratum(labelNew, d, &has));
@@ -1341,8 +1330,7 @@ static PetscErrorCode DMPlexDistributeLabels(DM dm, PetscSF migrationSF, DM dmPa
 
 static PetscErrorCode DMPlexDistributeSetupTree(DM dm, PetscSF migrationSF, ISLocalToGlobalMapping original, ISLocalToGlobalMapping renumbering, DM dmParallel)
 {
-  DM_Plex     *mesh  = (DM_Plex *)dm->data;
-  DM_Plex     *pmesh = (DM_Plex *)dmParallel->data;
+  DM_Plex     *mesh = (DM_Plex *)dm->data, *pmesh = (DM_Plex *)dmParallel->data;
   MPI_Comm     comm;
   DM           refTree;
   PetscSection origParentSection, newParentSection;
@@ -1359,9 +1347,8 @@ static PetscErrorCode DMPlexDistributeSetupTree(DM dm, PetscSF migrationSF, ISLo
   PetscCall(DMPlexSetReferenceTree(dmParallel, refTree));
   PetscCall(DMPlexGetTree(dm, &origParentSection, &origParents, &origChildIDs, NULL, NULL));
   if (origParentSection != NULL) {
-    PetscInt  pStart, pEnd;
-    PetscInt *newParents, *newChildIDs, *globParents;
-    PetscInt *remoteOffsetsParents, newParentSize;
+    PetscInt  pStart, pEnd, newParentSize;
+    PetscInt *newParents, *newChildIDs, *globParents, *remoteOffsetsParents;
     PetscSF   parentSF;
 
     PetscCall(DMPlexGetChart(dmParallel, &pStart, &pEnd));
@@ -1386,9 +1373,8 @@ static PetscErrorCode DMPlexDistributeSetupTree(DM dm, PetscSF migrationSF, ISLo
     PetscCall(PetscSFBcastEnd(parentSF, MPIU_INT, origChildIDs, newChildIDs, MPI_REPLACE));
     PetscCall(ISGlobalToLocalMappingApplyBlock(renumbering, IS_GTOLM_MASK, newParentSize, newParents, NULL, newParents));
     if (PetscDefined(USE_DEBUG)) {
-      PetscInt  p;
       PetscBool valid = PETSC_TRUE;
-      for (p = 0; p < newParentSize; ++p) {
+      for (PetscInt p = 0; p < newParentSize; ++p) {
         if (newParents[p] < 0) {
           valid = PETSC_FALSE;
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "Point %" PetscInt_FMT " not in overlap SF\n", p));
@@ -1464,10 +1450,9 @@ typedef struct {
 /* MaxLoc, but carry a third piece of information around */
 static void MPIAPI MaxLocCarry(void *in_, void *inout_, PetscMPIInt *len_, MPI_Datatype *dtype)
 {
-  Petsc3Int *a = (Petsc3Int *)inout_;
-  Petsc3Int *b = (Petsc3Int *)in_;
-  PetscInt   i, len = *len_;
-  for (i = 0; i < len; i++) {
+  Petsc3Int *a = (Petsc3Int *)inout_, *b = (Petsc3Int *)in_;
+  PetscInt   len = *len_;
+  for (PetscInt i = 0; i < len; i++) {
     if (a[i].vote < b[i].vote) {
       a[i].vote  = b[i].vote;
       a[i].rank  = b[i].rank;
@@ -1635,8 +1620,7 @@ PetscErrorCode DMPlexMigrate(DM dm, PetscSF sf, DM targetDM)
   MPI_Comm               comm;
   PetscInt               dim, cdim, nroots;
   PetscSF                sfPoint;
-  ISLocalToGlobalMapping ltogMigration;
-  ISLocalToGlobalMapping ltogOriginal = NULL;
+  ISLocalToGlobalMapping ltogMigration, ltogOriginal = NULL;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -1652,7 +1636,7 @@ PetscErrorCode DMPlexMigrate(DM dm, PetscSF sf, DM targetDM)
   PetscCall(PetscSFGetGraph(sfPoint, &nroots, NULL, NULL, NULL));
   if (nroots >= 0) {
     IS        isOriginal;
-    PetscInt  n, size, nleaves;
+    PetscInt  size, nleaves;
     PetscInt *numbering_orig, *numbering_new;
 
     /* Get the original point numbering */
@@ -1661,7 +1645,7 @@ PetscErrorCode DMPlexMigrate(DM dm, PetscSF sf, DM targetDM)
     PetscCall(ISLocalToGlobalMappingGetSize(ltogOriginal, &size));
     PetscCall(ISLocalToGlobalMappingGetBlockIndices(ltogOriginal, (const PetscInt **)&numbering_orig));
     /* Convert to positive global numbers */
-    for (n = 0; n < size; n++) {
+    for (PetscInt n = 0; n < size; n++) {
       if (numbering_orig[n] < 0) numbering_orig[n] = -(numbering_orig[n] + 1);
     }
     /* Derive the new local-to-global mapping from the old one */
@@ -1738,8 +1722,8 @@ static PetscErrorCode DMPlexCreateClosureIndex_CELL(DM dm, PetscSection section)
 {
   PetscSection clSection;
   IS           clPoints;
-  PetscInt     pStart, pEnd, point;
-  PetscInt    *closure, pos = 0;
+  PetscInt     pStart, pEnd, pos = 0;
+  PetscInt    *closure;
 
   PetscFunctionBegin;
   if (section == NULL) PetscCall(DMGetLocalSection(dm, &section));
@@ -1747,7 +1731,7 @@ static PetscErrorCode DMPlexCreateClosureIndex_CELL(DM dm, PetscSection section)
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), &clSection));
   PetscCall(PetscSectionSetChart(clSection, pStart, pEnd));
   PetscCall(PetscMalloc1((2 * (pEnd - pStart)), &closure));
-  for (point = pStart; point < pEnd; point++) {
+  for (PetscInt point = pStart; point < pEnd; point++) {
     PetscCall(PetscSectionSetDof(clSection, point, 2));
     closure[pos++] = point; /* point */
     closure[pos++] = 0;     /* orientation */
@@ -1891,13 +1875,13 @@ PetscErrorCode DMPlexDistribute(DM dm, PetscInt overlap, PeOp PetscSF *sf, DM *d
     PetscHSetI      ht;
     const PetscInt *points;
     PetscInt       *iranks;
-    PetscInt        pStart, pEnd, proc, npoints, poff = 0, nranks;
+    PetscInt        pStart, pEnd, npoints, poff = 0, nranks;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Point Partition", &lblPartition));
     /* Preallocate strata */
     PetscCall(PetscHSetICreate(&ht));
     PetscCall(PetscSectionGetChart(cellPartSection, &pStart, &pEnd));
-    for (proc = pStart; proc < pEnd; proc++) {
+    for (PetscInt proc = pStart; proc < pEnd; proc++) {
       PetscCall(PetscSectionGetDof(cellPartSection, proc, &npoints));
       if (npoints) PetscCall(PetscHSetIAdd(ht, proc));
     }
@@ -1910,7 +1894,7 @@ PetscErrorCode DMPlexDistribute(DM dm, PetscInt overlap, PeOp PetscSF *sf, DM *d
     /* Inline DMPlexPartitionLabelClosure() */
     PetscCall(ISGetIndices(cellPart, &points));
     PetscCall(PetscSectionGetChart(cellPartSection, &pStart, &pEnd));
-    for (proc = pStart; proc < pEnd; proc++) {
+    for (PetscInt proc = pStart; proc < pEnd; proc++) {
       PetscCall(PetscSectionGetDof(cellPartSection, proc, &npoints));
       if (!npoints) continue;
       PetscCall(PetscSectionGetOffset(cellPartSection, proc, &poff));
@@ -2172,8 +2156,7 @@ PetscErrorCode DMPlexGetOverlap_Plex(DM dm, PetscInt *overlap)
 
 PetscErrorCode DMPlexSetOverlap_Plex(DM dm, DM dmSrc, PetscInt overlap)
 {
-  DM_Plex *mesh    = NULL;
-  DM_Plex *meshSrc = NULL;
+  DM_Plex *mesh = NULL, *meshSrc = NULL;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMPLEX);
@@ -2365,8 +2348,7 @@ PetscErrorCode DMPlexGetRedundantDM(DM dm, PetscSF *sf, PeOp DM *redundantMesh)
 {
   MPI_Comm     comm;
   PetscMPIInt  size, rank;
-  PetscInt     pStart, pEnd, p;
-  PetscInt     numPoints = -1;
+  PetscInt     pStart, pEnd, numPoints = -1;
   PetscSF      migrationSF, sfPoint, gatherSF;
   DM           gatherDM, dmCoord;
   PetscSFNode *points;
@@ -2391,7 +2373,7 @@ PetscErrorCode DMPlexGetRedundantDM(DM dm, PetscSF *sf, PeOp DM *redundantMesh)
   PetscCallMPI(MPI_Bcast(&numPoints, 1, MPIU_INT, 0, comm));
   PetscCall(PetscMalloc1(numPoints, &points));
   PetscCall(PetscSFCreate(comm, &migrationSF));
-  for (p = 0; p < numPoints; p++) {
+  for (PetscInt p = 0; p < numPoints; p++) {
     points[p].index = p;
     points[p].rank  = 0;
   }

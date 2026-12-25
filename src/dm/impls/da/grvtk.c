@@ -10,12 +10,12 @@
    scalar-valued fields as opposed to a single vector-valued field */
 static PetscErrorCode DMDAGetFieldsNamed(DM da, PetscBool *fieldsnamed)
 {
-  PetscInt f, bs;
+  PetscInt bs;
 
   PetscFunctionBegin;
   *fieldsnamed = PETSC_FALSE;
   PetscCall(DMDAGetDof(da, &bs));
-  for (f = 0; f < bs; ++f) {
+  for (PetscInt f = 0; f < bs; ++f) {
     const char *fieldname;
     PetscCall(DMDAGetFieldName(da, f, &fieldname));
     if (fieldname != NULL) {
@@ -28,8 +28,7 @@ static PetscErrorCode DMDAGetFieldsNamed(DM da, PetscBool *fieldsnamed)
 
 static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 {
-  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
-  const char              *precision  = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
+  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian", *precision = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
   MPI_Comm                 comm;
   Vec                      Coords;
   PetscViewer_VTK         *vtk = (PetscViewer_VTK *)viewer->data;
@@ -37,7 +36,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
   FILE                    *fp;
   PetscMPIInt              rank, size, tag;
   DMDALocalInfo            info;
-  PetscInt                 dim, mx, my, mz, cdim, bs, maxnnodes, maxbs, i, j, k;
+  PetscInt                 dim, mx, my, mz, cdim, bs, maxnnodes, maxbs;
   PetscInt64               boffset;
   PetscInt                 rloc[6], (*grloc)[6] = NULL;
   PetscScalar             *array, *array2;
@@ -166,9 +165,9 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
           PetscCheck(nn == nnodes * cdim, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Array size mismatch");
         } else PetscCall(PetscArraycpy(array, coords, nnodes * cdim));
         /* Transpose coordinates to VTK (C-style) ordering */
-        for (k = 0; k < zm; k++) {
-          for (j = 0; j < ym; j++) {
-            for (i = 0; i < xm; i++) {
+        for (PetscInt k = 0; k < zm; k++) {
+          for (PetscInt j = 0; j < ym; j++) {
+            for (PetscInt i = 0; i < xm; i++) {
               PetscInt Iloc        = i + xm * (j + ym * k);
               array2[Iloc * 3 + 0] = array[Iloc * cdim + 0];
               array2[Iloc * 3 + 1] = cdim > 1 ? array[Iloc * cdim + 1] : 0.0;
@@ -179,9 +178,9 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
       } else if (r == rank) PetscCallMPI(MPIU_Send((void *)coords, nnodes * cdim, MPIU_SCALAR, 0, tag, comm));
       PetscCall(VecRestoreArrayRead(Coords, &coords));
     } else { /* Fabricate some coordinates using grid index */
-      for (k = 0; k < zm; k++) {
-        for (j = 0; j < ym; j++) {
-          for (i = 0; i < xm; i++) {
+      for (PetscInt k = 0; k < zm; k++) {
+        for (PetscInt j = 0; j < ym; j++) {
+          for (PetscInt i = 0; i < xm; i++) {
             PetscInt Iloc        = i + xm * (j + ym * k);
             array2[Iloc * 3 + 0] = xs + i;
             array2[Iloc * 3 + 1] = ys + j;
@@ -216,9 +215,9 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
         if (fieldsnamed == PETSC_TRUE) {
           for (PetscInt f = 0; f < bs; f++) {
             /* Extract and transpose the f'th field */
-            for (k = 0; k < zm; k++) {
-              for (j = 0; j < ym; j++) {
-                for (i = 0; i < xm; i++) {
+            for (PetscInt k = 0; k < zm; k++) {
+              for (PetscInt j = 0; j < ym; j++) {
+                for (PetscInt i = 0; i < xm; i++) {
                   PetscInt Iloc = i + xm * (j + ym * k);
                   array2[Iloc]  = array[Iloc * bs + f];
                 }
@@ -242,15 +241,14 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 
 static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
 {
-  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
-  const char              *precision  = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
+  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian", *precision = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
   MPI_Comm                 comm;
   PetscViewer_VTK         *vtk = (PetscViewer_VTK *)viewer->data;
   PetscViewerVTKObjectLink link;
   FILE                    *fp;
   PetscMPIInt              rank, size, tag;
   DMDALocalInfo            info;
-  PetscInt                 dim, mx, my, mz, maxnnodes, maxbs, i, j, k;
+  PetscInt                 dim, mx, my, mz, maxnnodes, maxbs;
   PetscInt64               boffset;
   PetscInt                 rloc[6], (*grloc)[6] = NULL;
   PetscScalar             *array, *array2;
@@ -373,19 +371,19 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
             PetscCheck(nn == xm + ym + zm, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Array size mismatch");
           } else {
             /* x coordinates */
-            for (j = 0, k = 0, i = 0; i < xm; i++) {
+            for (PetscInt j = 0, k = 0, i = 0; i < xm; i++) {
               PetscInt Iloc = i + xm * (j + ym * k);
 
               array[i] = coords[Iloc * dim + 0];
             }
             /* y coordinates */
-            for (i = 0, k = 0, j = 0; j < ym; j++) {
+            for (PetscInt i = 0, k = 0, j = 0; j < ym; j++) {
               PetscInt Iloc = i + xm * (j + ym * k);
 
               array[j + xm] = dim > 1 ? coords[Iloc * dim + 1] : 0;
             }
             /* z coordinates */
-            for (i = 0, j = 0, k = 0; k < zm; k++) {
+            for (PetscInt i = 0, j = 0, k = 0; k < zm; k++) {
               PetscInt Iloc = i + xm * (j + ym * k);
 
               array[k + xm + ym] = dim > 2 ? coords[Iloc * dim + 2] : 0;
@@ -395,17 +393,17 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
           xm = info.xm;
           ym = info.ym;
           zm = info.zm;
-          for (j = 0, k = 0, i = 0; i < xm; i++) {
+          for (PetscInt j = 0, k = 0, i = 0; i < xm; i++) {
             PetscInt Iloc = i + xm * (j + ym * k);
 
             array2[i] = coords[Iloc * dim + 0];
           }
-          for (i = 0, k = 0, j = 0; j < ym; j++) {
+          for (PetscInt i = 0, k = 0, j = 0; j < ym; j++) {
             PetscInt Iloc = i + xm * (j + ym * k);
 
             array2[j + xm] = dim > 1 ? coords[Iloc * dim + 1] : 0;
           }
-          for (i = 0, j = 0, k = 0; k < zm; k++) {
+          for (PetscInt i = 0, j = 0, k = 0; k < zm; k++) {
             PetscInt Iloc = i + xm * (j + ym * k);
 
             array2[k + xm + ym] = dim > 2 ? coords[Iloc * dim + 2] : 0;
@@ -414,9 +412,9 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
         }
         PetscCall(VecRestoreArrayRead(Coords, &coords));
       } else { /* Fabricate some coordinates using grid index */
-        for (i = 0; i < xm; i++) array[i] = xs + i;
-        for (j = 0; j < ym; j++) array[j + xm] = ys + j;
-        for (k = 0; k < zm; k++) array[k + xm + ym] = zs + k;
+        for (PetscInt i = 0; i < xm; i++) array[i] = xs + i;
+        for (PetscInt j = 0; j < ym; j++) array[j + xm] = ys + j;
+        for (PetscInt k = 0; k < zm; k++) array[k + xm + ym] = zs + k;
       }
       if (rank == 0) {
         PetscCall(PetscViewerVTKFWrite(viewer, fp, &array[0], xm, MPIU_SCALAR));
@@ -450,9 +448,9 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
         if (fieldsnamed == PETSC_TRUE) {
           for (PetscInt f = 0; f < bs; f++) {
             /* Extract and transpose the f'th field */
-            for (k = 0; k < zm; k++) {
-              for (j = 0; j < ym; j++) {
-                for (i = 0; i < xm; i++) {
+            for (PetscInt k = 0; k < zm; k++) {
+              for (PetscInt j = 0; j < ym; j++) {
+                for (PetscInt i = 0; i < xm; i++) {
                   PetscInt Iloc = i + xm * (j + ym * k);
                   array2[Iloc]  = array[Iloc * bs + f];
                 }

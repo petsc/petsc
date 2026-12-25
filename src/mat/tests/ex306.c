@@ -36,8 +36,8 @@ int main(int argc, char **args)
      neighboring blocks.  All `blocksize` rows of a block share the same column
      pattern, so MatSeqAIJCheckInode() forms `nblock` inodes of size `blocksize`. */
   for (PetscInt Ib = 0; Ib < nblock; Ib++) {
-    PetscInt    Jlo = PetscMax(Ib - 1, 0), Jhi = PetscMin(Ib + 1, nblock - 1);
-    PetscInt    ncols = (Jhi - Jlo + 1) * blocksize, cols[9];
+    PetscInt    Jlo = PetscMax(Ib - 1, 0), Jhi = PetscMin(Ib + 1, nblock - 1), ncols = (Jhi - Jlo + 1) * blocksize;
+    PetscInt    cols[9];
     PetscScalar vals[9];
 
     for (PetscInt Jb = Jlo, k = 0; Jb <= Jhi; Jb++)

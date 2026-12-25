@@ -390,7 +390,7 @@ PetscErrorCode TSGLEERegister(TSGLEEType name, PetscInt order, PetscInt s, Petsc
 {
   GLEETableauLink link;
   GLEETableau     t;
-  PetscInt        i, j;
+  PetscInt        j;
 
   PetscFunctionBegin;
   PetscCall(TSGLEEInitializePackage());
@@ -411,7 +411,7 @@ PetscErrorCode TSGLEERegister(TSGLEEType name, PetscInt order, PetscInt s, Petsc
   PetscCall(PetscArraycpy(t->F, F, r));
   if (c != NULL) PetscCall(PetscArraycpy(t->c, c, s));
   else {
-    for (i = 0; i < s; i++)
+    for (PetscInt i = 0; i < s; i++)
       for (j = 0, t->c[i] = 0; j < s; j++) t->c[i] += A[i * s + j];
   }
   PetscCall(PetscMalloc1(r, &t->Fembed));
@@ -434,7 +434,7 @@ static PetscErrorCode TSEvaluateStep_GLEE(TS ts, PetscInt order, Vec X, PetscBoo
   TS_GLEE     *glee = (TS_GLEE *)ts->data;
   GLEETableau  tab  = glee->tableau;
   PetscReal    h, *B = tab->B, *V = tab->V, *F = tab->F, *Fembed = tab->Fembed;
-  PetscInt     s = tab->s, r = tab->r, i, j;
+  PetscInt     s = tab->s, r = tab->r;
   Vec         *Y = glee->Y, *YdotStage = glee->YdotStage;
   PetscScalar *ws = glee->swork, *wr = glee->rwork;
 
@@ -457,30 +457,30 @@ static PetscErrorCode TSEvaluateStep_GLEE(TS ts, PetscInt order, Vec X, PetscBoo
              beginning of the time step. So no need to roll-back.
     */
     if (glee->status == TS_STEP_INCOMPLETE) {
-      for (i = 0; i < r; i++) {
+      for (PetscInt i = 0; i < r; i++) {
         PetscCall(VecZeroEntries(Y[i]));
-        for (j = 0; j < r; j++) wr[j] = V[i * r + j];
+        for (PetscInt j = 0; j < r; j++) wr[j] = V[i * r + j];
         PetscCall(VecMAXPY(Y[i], r, wr, glee->X));
-        for (j = 0; j < s; j++) ws[j] = h * B[i * s + j];
+        for (PetscInt j = 0; j < s; j++) ws[j] = h * B[i * s + j];
         PetscCall(VecMAXPY(Y[i], s, ws, YdotStage));
       }
       PetscCall(VecZeroEntries(X));
-      for (j = 0; j < r; j++) wr[j] = F[j];
+      for (PetscInt j = 0; j < r; j++) wr[j] = F[j];
       PetscCall(VecMAXPY(X, r, wr, Y));
     } else PetscCall(VecCopy(ts->vec_sol, X));
     PetscFunctionReturn(PETSC_SUCCESS);
 
   } else if (order == tab->order - 1) {
     /* Complete with the embedded method (Fembed) */
-    for (i = 0; i < r; i++) {
+    for (PetscInt i = 0; i < r; i++) {
       PetscCall(VecZeroEntries(Y[i]));
-      for (j = 0; j < r; j++) wr[j] = V[i * r + j];
+      for (PetscInt j = 0; j < r; j++) wr[j] = V[i * r + j];
       PetscCall(VecMAXPY(Y[i], r, wr, glee->X));
-      for (j = 0; j < s; j++) ws[j] = h * B[i * s + j];
+      for (PetscInt j = 0; j < s; j++) ws[j] = h * B[i * s + j];
       PetscCall(VecMAXPY(Y[i], s, ws, YdotStage));
     }
     PetscCall(VecZeroEntries(X));
-    for (j = 0; j < r; j++) wr[j] = Fembed[j];
+    for (PetscInt j = 0; j < r; j++) wr[j] = Fembed[j];
     PetscCall(VecMAXPY(X, r, wr, Y));
 
     if (done != NULL) *done = PETSC_TRUE;
@@ -501,15 +501,14 @@ static PetscErrorCode TSStep_GLEE(TS ts)
   SNES           snes;
   PetscScalar   *ws = glee->swork, *wr = glee->rwork;
   TSAdapt        adapt;
-  PetscInt       i, j, reject, next_scheme, its, lits;
-  PetscReal      next_time_step;
-  PetscReal      t;
+  PetscInt       next_scheme, its, lits;
+  PetscReal      next_time_step, t;
   PetscBool      accept;
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  for (i = 0; i < r; i++) PetscCall(VecCopy(Y[i], X[i]));
+  for (PetscInt i = 0; i < r; i++) PetscCall(VecCopy(Y[i], X[i]));
 
   PetscCall(TSGetSNES(ts, &snes));
   next_time_step = ts->time_step;
@@ -517,27 +516,27 @@ static PetscErrorCode TSStep_GLEE(TS ts)
   accept         = PETSC_TRUE;
   glee->status   = TS_STEP_INCOMPLETE;
 
-  for (reject = 0; reject < ts->max_reject && !ts->reason; reject++, ts->reject++) {
+  for (PetscInt reject = 0; reject < ts->max_reject && !ts->reason; reject++, ts->reject++) {
     PetscReal h = ts->time_step;
     PetscCall(TSPreStep(ts));
 
-    for (i = 0; i < s; i++) {
+    for (PetscInt i = 0; i < s; i++) {
       glee->stage_time = t + h * c[i];
       PetscCall(TSPreStage(ts, glee->stage_time));
 
       if (A[i * s + i] == 0) { /* Explicit stage */
         PetscCall(VecZeroEntries(YStage[i]));
-        for (j = 0; j < r; j++) wr[j] = U[i * r + j];
+        for (PetscInt j = 0; j < r; j++) wr[j] = U[i * r + j];
         PetscCall(VecMAXPY(YStage[i], r, wr, X));
-        for (j = 0; j < i; j++) ws[j] = h * A[i * s + j];
+        for (PetscInt j = 0; j < i; j++) ws[j] = h * A[i * s + j];
         PetscCall(VecMAXPY(YStage[i], i, ws, YdotStage));
       } else { /* Implicit stage */
         glee->scoeff = 1.0 / A[i * s + i];
         /* compute right-hand side */
         PetscCall(VecZeroEntries(W));
-        for (j = 0; j < r; j++) wr[j] = U[i * r + j];
+        for (PetscInt j = 0; j < r; j++) wr[j] = U[i * r + j];
         PetscCall(VecMAXPY(W, r, wr, X));
-        for (j = 0; j < i; j++) ws[j] = h * A[i * s + j];
+        for (PetscInt j = 0; j < i; j++) ws[j] = h * A[i * s + j];
         PetscCall(VecMAXPY(W, i, ws, YdotStage));
         PetscCall(VecScale(W, glee->scoeff / h));
         /* set initial guess */
@@ -574,7 +573,7 @@ static PetscErrorCode TSStep_GLEE(TS ts)
       PetscCall(PetscObjectComposedDataSetReal((PetscObject)ts->vec_sol, explicit_stage_time_id, ts->ptime));
       break;
     } else { /* Roll back the current step */
-      for (j = 0; j < r; j++) wr[j] = F[j];
+      for (PetscInt j = 0; j < r; j++) wr[j] = F[j];
       PetscCall(VecMAXPY(ts->vec_sol, r, wr, X));
       ts->time_step = next_time_step;
       glee->status  = TS_STEP_INCOMPLETE;
@@ -589,7 +588,7 @@ static PetscErrorCode TSStep_GLEE(TS ts)
 static PetscErrorCode TSInterpolate_GLEE(TS ts, PetscReal itime, Vec X)
 {
   TS_GLEE         *glee = (TS_GLEE *)ts->data;
-  PetscInt         s = glee->tableau->s, pinterp = glee->tableau->pinterp, i, j;
+  PetscInt         s = glee->tableau->s, pinterp = glee->tableau->pinterp, j;
   PetscReal        h, tt, t;
   PetscScalar     *b;
   const PetscReal *B = glee->tableau->binterp;
@@ -610,9 +609,9 @@ static PetscErrorCode TSInterpolate_GLEE(TS ts, PetscReal itime, Vec X)
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
   PetscCall(PetscMalloc1(s, &b));
-  for (i = 0; i < s; i++) b[i] = 0;
+  for (PetscInt i = 0; i < s; i++) b[i] = 0;
   for (j = 0, tt = t; j < pinterp; j++, tt *= t) {
-    for (i = 0; i < s; i++) b[i] += h * B[i * pinterp + j] * tt;
+    for (PetscInt i = 0; i < s; i++) b[i] += h * B[i * pinterp + j] * tt;
   }
   PetscCall(VecCopy(glee->YStage[0], X));
   PetscCall(VecMAXPY(X, s, b, glee->YdotStage));
@@ -762,11 +761,11 @@ static PetscErrorCode TSStartingMethod_GLEE(TS ts)
 {
   TS_GLEE    *glee = (TS_GLEE *)ts->data;
   GLEETableau tab  = glee->tableau;
-  PetscInt    r    = tab->r, i;
+  PetscInt    r    = tab->r;
   PetscReal  *S    = tab->S;
 
   PetscFunctionBegin;
-  for (i = 0; i < r; i++) {
+  for (PetscInt i = 0; i < r; i++) {
     PetscCall(VecZeroEntries(glee->Y[i]));
     PetscCall(VecAXPY(glee->Y[i], S[i], ts->vec_sol));
   }
@@ -941,11 +940,10 @@ static PetscErrorCode TSGetAuxSolution_GLEE(TS ts, Vec *X)
   PetscInt     r    = tab->r;
   Vec         *Y    = glee->Y;
   PetscScalar *wr   = glee->rwork;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCall(VecZeroEntries(*X));
-  for (i = 0; i < r; i++) wr[i] = F[i];
+  for (PetscInt i = 0; i < r; i++) wr[i] = F[i];
   PetscCall(VecMAXPY(*X, r, wr, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -958,12 +956,11 @@ static PetscErrorCode TSGetTimeError_GLEE(TS ts, PetscInt n, Vec *X)
   PetscInt     r    = tab->r;
   Vec         *Y    = glee->Y;
   PetscScalar *wr   = glee->rwork;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCall(VecZeroEntries(*X));
   if (n == 0) {
-    for (i = 0; i < r; i++) wr[i] = F[i];
+    for (PetscInt i = 0; i < r; i++) wr[i] = F[i];
     PetscCall(VecMAXPY(*X, r, wr, Y));
   } else if (n == -1) *X = glee->yGErr;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -974,12 +971,12 @@ static PetscErrorCode TSSetTimeError_GLEE(TS ts, Vec X)
   TS_GLEE    *glee = (TS_GLEE *)ts->data;
   GLEETableau tab  = glee->tableau;
   PetscReal  *S    = tab->Serror;
-  PetscInt    r    = tab->r, i;
+  PetscInt    r    = tab->r;
   Vec        *Y    = glee->Y;
 
   PetscFunctionBegin;
   PetscCheck(r == 2, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSSetTimeError_GLEE not supported for '%s' with r=%" PetscInt_FMT ".", tab->name, tab->r);
-  for (i = 1; i < r; i++) {
+  for (PetscInt i = 1; i < r; i++) {
     PetscCall(VecCopy(ts->vec_sol, Y[i]));
     PetscCall(VecAXPBY(Y[i], S[0], S[1], X));
     PetscCall(VecCopy(X, glee->yGErr));

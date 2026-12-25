@@ -291,9 +291,8 @@ static PetscErrorCode MatProductNumeric_X_Dense(Mat C)
 {
   Mat_Product *product = C->product;
   Mat          A = product->A, B = product->B;
-  PetscInt     k, K              = B->cmap->N;
-  PetscBool    t = PETSC_TRUE, iscuda = PETSC_FALSE;
-  PetscBool    Bcpu = PETSC_TRUE, Ccpu = PETSC_TRUE;
+  PetscInt     K = B->cmap->N;
+  PetscBool    t = PETSC_TRUE, iscuda = PETSC_FALSE, Bcpu = PETSC_TRUE, Ccpu = PETSC_TRUE;
   char        *Btype = NULL, *Ctype = NULL;
 
   PetscFunctionBegin;
@@ -330,7 +329,7 @@ static PetscErrorCode MatProductNumeric_X_Dense(Mat C)
       PetscCall(MatBindToCPU(C, PETSC_TRUE));
     }
   }
-  for (k = 0; k < K; k++) {
+  for (PetscInt k = 0; k < K; k++) {
     Vec x, y;
 
     PetscCall(MatDenseGetColumnVecRead(B, k, &x));
@@ -784,9 +783,7 @@ PetscErrorCode MatProductSymbolic(Mat mat)
   PetscLogEvent eventtype = -1;
   PetscBool     missing   = PETSC_FALSE;
   Mat_Product  *product   = mat->product;
-  Mat           A         = product->A;
-  Mat           B         = product->B;
-  Mat           C         = product->C;
+  Mat           A = product->A, B = product->B, C = product->C;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);

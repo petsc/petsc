@@ -11,7 +11,7 @@ int main(int argc, char **args)
   Mat         array[Q * Q], A, a;
   Vec         b, x, sub;
   IS          rows[Q];
-  PetscInt    i, j, *outer, M, N, found = Q;
+  PetscInt    j, *outer, M, N, found = Q;
   PetscMPIInt size;
   PetscBool   flg;
   PetscRandom rctx;
@@ -25,13 +25,13 @@ int main(int argc, char **args)
   if (flg == PETSC_TRUE) {
     PetscCheck(found != 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must supply more than one field");
     j = 0;
-    for (i = 0; i < found; ++i) j += outer[i];
+    for (PetscInt i = 0; i < found; ++i) j += outer[i];
     PetscCheck(j == Q, PETSC_COMM_WORLD, PETSC_ERR_USER, "Sum of outer fieldsplit sizes (%" PetscInt_FMT ") greater than number of blocks in MatNest (%d)", j, Q);
   }
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   size = PetscMax(3, size);
-  for (i = 0; i < Q * Q; ++i) array[i] = NULL;
-  for (i = 0; i < Q; ++i) {
+  for (PetscInt i = 0; i < Q * Q; ++i) array[i] = NULL;
+  for (PetscInt i = 0; i < Q; ++i) {
     if (i == 0) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
     else if (i == 1 || i == 3) PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
     else if (i == 2 || i == 4) PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
@@ -47,7 +47,7 @@ int main(int argc, char **args)
     size *= 2;
   }
   PetscCall(MatGetSize(array[0], &M, NULL));
-  for (i = 2; i < Q; ++i) {
+  for (PetscInt i = 2; i < Q; ++i) {
     PetscCall(MatGetSize(array[(Q + 1) * i], NULL, &N));
     if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, i == 3 ? N : M, i == 3 ? M : N, 0, NULL, 0, NULL, array + i));
     else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, NULL, array + i));
@@ -62,7 +62,7 @@ int main(int argc, char **args)
     }
   }
   PetscCall(MatGetSize(array[0], NULL, &N));
-  for (i = 2; i < Q; i += 2) {
+  for (PetscInt i = 2; i < Q; i += 2) {
     PetscCall(MatGetSize(array[(Q + 1) * i], &M, NULL));
     if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * i));
     else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, N, M, NULL, array + Q * i));
@@ -77,7 +77,7 @@ int main(int argc, char **args)
     }
   }
   PetscCall(MatGetSize(array[(Q + 1) * 3], &M, NULL));
-  for (i = 1; i < 3; ++i) {
+  for (PetscInt i = 1; i < 3; ++i) {
     PetscCall(MatGetSize(array[(Q + 1) * i], NULL, &N));
     PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * 3 + i));
     PetscCall(MatAssemblyBegin(array[Q * 3 + i], MAT_FINAL_ASSEMBLY));
@@ -93,12 +93,12 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&a));
   PetscCall(MatDestroy(array + Q * Q - 1));
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, Q, NULL, Q, NULL, array, &A));
-  for (i = 0; i < Q; ++i) PetscCall(MatDestroy(array + (Q + 1) * i));
-  for (i = 2; i < Q; ++i) {
+  for (PetscInt i = 0; i < Q; ++i) PetscCall(MatDestroy(array + (Q + 1) * i));
+  for (PetscInt i = 2; i < Q; ++i) {
     PetscCall(MatDestroy(array + i));
     PetscCall(MatDestroy(array + Q * i));
   }
-  for (i = 1; i < 3; ++i) PetscCall(MatDestroy(array + Q * 3 + i));
+  for (PetscInt i = 1; i < 3; ++i) PetscCall(MatDestroy(array + Q * 3 + i));
   PetscCall(MatDestroy(array + Q + Q - 1));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(MatNestGetISs(A, rows, NULL));
@@ -108,7 +108,7 @@ int main(int argc, char **args)
   for (j = 0; j < found; ++j) {
     IS expand1, expand2;
     PetscCall(ISDuplicate(rows[M], &expand1));
-    for (i = 1; i < outer[j]; ++i) {
+    for (PetscInt i = 1; i < outer[j]; ++i) {
       PetscCall(ISExpand(expand1, rows[M + i], &expand2));
       PetscCall(ISDestroy(&expand1));
       expand1 = expand2;

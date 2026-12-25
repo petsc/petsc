@@ -5,7 +5,7 @@ static char help[] = "Tests for submesh with both CG and DG coordinates\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt       dim = 1, d, cStart, cEnd, c, q, degree = 2, coordSize, offset;
+  PetscInt       dim = 1, cStart, cEnd, degree = 2, coordSize, offset;
   PetscReal      R = 1.0;
   DM             dm, coordDM, subdm;
   PetscSection   coordSec;
@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSectionSetFieldComponents(coordSec, 0, dim));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(PetscSectionSetChart(coordSec, cStart, cEnd));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscCall(PetscSectionSetDof(coordSec, c, dim * (degree + 1)));
     PetscCall(PetscSectionSetFieldDof(coordSec, c, 0, dim * (degree + 1)));
   }
@@ -47,11 +47,11 @@ int main(int argc, char **argv)
   PetscCall(VecSetSizes(coordVec, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetType(coordVec, VECSTANDARD));
   PetscCall(VecGetArray(coordVec, &coords));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscCall(PetscSectionGetOffset(coordSec, c, &offset));
-    for (q = 0; q < degree + 1; ++q) {
+    for (PetscInt q = 0; q < degree + 1; ++q) {
       /* Make some DG coordinates. Note that dim = 1.*/
-      for (d = 0; d < dim; ++d) coords[offset + dim * q + d] = 100. + (PetscScalar)c + (1.0 / (PetscScalar)degree) * (PetscScalar)q;
+      for (PetscInt d = 0; d < dim; ++d) coords[offset + dim * q + d] = 100. + (PetscScalar)c + (1.0 / (PetscScalar)degree) * (PetscScalar)q;
     }
   }
   PetscCall(VecRestoreArray(coordVec, &coords));

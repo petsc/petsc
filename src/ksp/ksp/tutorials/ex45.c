@@ -73,7 +73,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 {
-  PetscInt       i, j, k, mx, my, mz, xm, ym, zm, xs, ys, zs;
+  PetscInt       mx, my, mz, xm, ym, zm, xs, ys, zs;
   DM             dm;
   PetscScalar    Hx, Hy, Hz, HxHydHz, HyHzdHx, HxHzdHy;
   PetscScalar ***barray;
@@ -91,9 +91,9 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
   PetscCall(DMDAGetCorners(dm, &xs, &ys, &zs, &xm, &ym, &zm));
   PetscCall(DMDAVecGetArray(dm, b, &barray));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         if (i == 0 || j == 0 || k == 0 || i == mx - 1 || j == my - 1 || k == mz - 1) barray[k][j][i] = 2.0 * (HxHydHz + HxHzdHy + HyHzdHx);
         else barray[k][j][i] = Hx * Hy * Hz;
       }
@@ -114,7 +114,7 @@ PetscErrorCode ComputeInitialGuess(KSP ksp, Vec b, PetscCtx ctx)
 PetscErrorCode ComputeMatrix(KSP ksp, Mat jac, Mat B, PetscCtx ctx)
 {
   DM          da;
-  PetscInt    i, j, k, mx, my, mz, xm, ym, zm, xs, ys, zs;
+  PetscInt    mx, my, mz, xm, ym, zm, xs, ys, zs;
   PetscScalar v[7], Hx, Hy, Hz, HxHydHz, HyHzdHx, HxHzdHy;
   MatStencil  row, col[7];
 
@@ -130,9 +130,9 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat jac, Mat B, PetscCtx ctx)
   HyHzdHx = Hy * Hz / Hx;
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
 
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.i = i;
         row.j = j;
         row.k = k;

@@ -448,7 +448,7 @@ static PetscErrorCode PCMatCheckBlocks_Private(PC pc, Mat In, Mat Out, const cha
 static PetscErrorCode PCMatApplyTranspose_Private(PC pc, Mat X, Mat Y, PetscBool transpose)
 {
   Vec      cy, cx;
-  PetscInt n1, N1;
+  PetscInt N1;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
@@ -470,7 +470,7 @@ static PetscErrorCode PCMatApplyTranspose_Private(PC pc, Mat X, Mat Y, PetscBool
     PetscCall(PetscLogEventEnd(PC_MatApply, pc, X, Y, 0));
   } else {
     PetscCall(PetscInfo(pc, "PC type %s applying column by column\n", ((PetscObject)pc)->type_name));
-    for (n1 = 0; n1 < N1; ++n1) {
+    for (PetscInt n1 = 0; n1 < N1; ++n1) {
       PetscCall(MatDenseGetColumnVecRead(X, n1, &cx));
       PetscCall(MatDenseGetColumnVecWrite(Y, n1, &cy));
       if (transpose == PETSC_FALSE) PetscCall(PCApply(pc, cx, cy));

@@ -7,8 +7,7 @@ static char help[] = "Tests VecView()/VecLoad() for DMDA vectors (this tests DMD
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank, size;
-  PetscInt        N = 6, M = 8, P = 5, dof = 1;
-  PetscInt        stencil_width = 1, pt = 0, st = 0;
+  PetscInt        N = 6, M = 8, P = 5, dof = 1, stencil_width = 1, pt = 0, st = 0;
   PetscBool       flg2, flg3, isbinary, mpiio, ishdf5 = PETSC_FALSE;
   DMBoundaryType  bx = DM_BOUNDARY_NONE, by = DM_BOUNDARY_NONE, bz = DM_BOUNDARY_NONE;
   DMDAStencilType stencil_type = DMDA_STENCIL_STAR;

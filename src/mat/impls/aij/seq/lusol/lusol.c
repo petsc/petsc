@@ -191,8 +191,7 @@ static PetscErrorCode MatSolve_LUSOL(Mat A, Vec b, Vec x)
   Mat_LUSOL    *lusol = (Mat_LUSOL *)A->spptr;
   double       *xx;
   const double *bb;
-  int           mode = 5;
-  int           i, m, n, nnz, status;
+  int           mode = 5, m, n, nnz, status;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(x, &xx));
@@ -201,7 +200,7 @@ static PetscErrorCode MatSolve_LUSOL(Mat A, Vec b, Vec x)
   m = n = lusol->n;
   nnz   = lusol->nnz;
 
-  for (i = 0; i < m; i++) lusol->mnsv[i] = bb[i];
+  for (int i = 0; i < m; i++) lusol->mnsv[i] = bb[i];
 
   LU6SOL(&mode, &m, &n, lusol->mnsv, xx, &nnz, lusol->luparm, lusol->parmlu, lusol->data, lusol->indc, lusol->indr, lusol->ip, lusol->iq, lusol->lenc, lusol->lenr, lusol->locc, lusol->locr, &status);
 
@@ -216,9 +215,7 @@ static PetscErrorCode MatLUFactorNumeric_LUSOL(Mat F, Mat A, const MatFactorInfo
 {
   Mat_SeqAIJ *a;
   Mat_LUSOL  *lusol = (Mat_LUSOL *)F->spptr;
-  int         m, n, nz, nnz, status;
-  int         i, rs, re;
-  int         factorizations;
+  int         m, n, nz, nnz, status, rs, re, factorizations;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(A, &m, &n));
@@ -249,7 +246,7 @@ static PetscErrorCode MatLUFactorNumeric_LUSOL(Mat F, Mat A, const MatFactorInfo
 
     /* Fill in the data for the problem.      (1-based Fortran style)  */
     nz = 0;
-    for (i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++) {
       rs = a->i[i];
       re = a->i[i + 1];
 
@@ -306,7 +303,7 @@ static PetscErrorCode MatLUFactorSymbolic_LUSOL(Mat F, Mat A, IS r, IS c, const 
          F  - matrix storing the factorization;
   */
   Mat_LUSOL *lusol;
-  int        i, m, n, nz, nnz;
+  int        m, n, nz, nnz;
 
   PetscFunctionBegin;
   /* Check the arguments.                                                 */
@@ -318,7 +315,7 @@ static PetscErrorCode MatLUFactorSymbolic_LUSOL(Mat F, Mat A, IS r, IS c, const 
   lusol                   = (Mat_LUSOL *)F->spptr;
 
   /* Initialize parameters                                                */
-  for (i = 0; i < 30; i++) {
+  for (int i = 0; i < 30; i++) {
     lusol->luparm[i] = 0;
     lusol->parmlu[i] = 0;
   }

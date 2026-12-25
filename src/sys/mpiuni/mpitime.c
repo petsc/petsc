@@ -20,8 +20,7 @@ double MPI_Wtime(void)
   static double        SecInTick = 0.0;
 
   DWORD  dwStartHigh, dwCurHigh;
-  double dTime, dHigh;
-  double ptime;
+  double dTime, dHigh, ptime;
 
   if (flag) {
     if (!QueryPerformanceCounter(&StartTime)) PETSCABORT(MPI_COMM_WORLD, PETSC_ERR_LIB);

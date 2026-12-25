@@ -35,11 +35,9 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
   PetscBool               changed_y, changed_w;
   Vec                     X, F, Y, W, G;
   SNES                    snes;
-  PetscReal               fnorm, xnorm, ynorm, gnorm, wnorm;
-  PetscReal               lambda, minlambda, stol;
+  PetscReal               fnorm, xnorm, ynorm, gnorm, wnorm, lambda, minlambda, stol, theta, mudash, lambdadash;
   PetscViewer             monitor;
   PetscInt                max_it, count, snes_iteration;
-  PetscReal               theta, mudash, lambdadash;
   SNESLineSearch_NLEQERR *nleqerr = (SNESLineSearch_NLEQERR *)linesearch->data;
   KSPConvergedReason      kspreason;
 

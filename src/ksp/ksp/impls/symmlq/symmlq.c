@@ -14,9 +14,7 @@ static PetscErrorCode KSPSetUp_SYMMLQ(KSP ksp)
 static PetscErrorCode KSPSolve_SYMMLQ(KSP ksp)
 {
   PetscInt    i;
-  PetscScalar alpha, beta, ibeta, betaold, beta1, ceta = 0, ceta_oold = 0.0, ceta_old = 0.0, ceta_bar;
-  PetscScalar c = 1.0, cold = 1.0, s = 0.0, sold = 0.0, coold, soold, rho0, rho1, rho2, rho3;
-  PetscScalar dp = 0.0;
+  PetscScalar alpha, beta, ibeta, betaold, beta1, ceta = 0, ceta_oold = 0.0, ceta_old = 0.0, ceta_bar, c = 1.0, cold = 1.0, s = 0.0, sold = 0.0, coold, soold, rho0, rho1, rho2, rho3, dp = 0.0;
   PetscReal   np = 0.0, s_prod;
   Vec         X, B, R, Z, U, V, W, UOLD, VOLD, Wbar;
   Mat         Amat, Pmat;

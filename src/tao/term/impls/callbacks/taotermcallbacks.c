@@ -126,8 +126,7 @@ static PetscErrorCode TaoTermView_Callbacks(TaoTerm term, PetscViewer viewer)
   if (iascii == PETSC_TRUE) {
     if (tt->tao == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "not attached to a Tao\n"));
     else {
-      const char *name = "[name omitted]";
-      const char *prefix;
+      const char *name = "[name omitted]", *prefix;
 
       if (PetscCIEnabled == PETSC_FALSE) PetscCall(PetscObjectGetName((PetscObject)tt->tao, &name));
       else if (tt->tao->hdr.name != NULL) name = tt->tao->hdr.name;

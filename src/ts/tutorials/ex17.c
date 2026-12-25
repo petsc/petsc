@@ -49,9 +49,8 @@ int main(int argc, char **argv)
   Vec          u;  /* solution, residual vectors */
   Mat          J;  /* Jacobian matrix */
   PetscInt     nsteps;
-  PetscReal    vmin, vmax, norm;
+  PetscReal    vmin, vmax, norm, ftime, dt;
   DM           da;
-  PetscReal    ftime, dt;
   AppCtx       user; /* user-defined work context */
   JacobianType jacType;
 
@@ -156,7 +155,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec
 {
   AppCtx      *user = (AppCtx *)ptr;
   DM           da;
-  PetscInt     i, Mx, xs, xm;
+  PetscInt     Mx, xs, xm;
   PetscReal    hx, sx;
   PetscScalar *u, *udot, *f;
   Vec          localU;
@@ -187,7 +186,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (user->boundary == 0) {                /* Dirichlet BC */
       if (i == 0 || i == Mx - 1) f[i] = u[i]; /* F = U */
       else f[i] = udot[i] + (2. * u[i] - u[i - 1] - u[i + 1]) * sx;
@@ -212,7 +211,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec
 */
 PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, Mat J, Mat Jpre, PetscCtx ctx)
 {
-  PetscInt    i, rstart, rend, Mx;
+  PetscInt    rstart, rend, Mx;
   PetscReal   hx, sx;
   AppCtx     *user = (AppCtx *)ctx;
   DM          da;
@@ -226,7 +225,7 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
   hx = 1.0 / (PetscReal)(Mx - 1);
   sx = 1.0 / (hx * hx);
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     nc    = 0;
     row.i = i;
     if (user->boundary == 0 && (i == 0 || i == Mx - 1)) {
@@ -270,11 +269,10 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
 PetscErrorCode FormInitialSolution(TS ts, Vec U, void *ptr)
 {
   AppCtx      *user = (AppCtx *)ptr;
-  PetscReal    c    = user->c;
+  PetscReal    c    = user->c, hx, x, r;
   DM           da;
-  PetscInt     i, xs, xm, Mx;
+  PetscInt     xs, xm, Mx;
   PetscScalar *u;
-  PetscReal    hx, x, r;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &da));
@@ -289,7 +287,7 @@ PetscErrorCode FormInitialSolution(TS ts, Vec U, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     r = PetscSqrtReal((x - .5) * (x - .5));
     if (r < .125) u[i] = PetscExpReal(c * r * r * r);

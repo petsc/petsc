@@ -36,8 +36,8 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   PetscLayout     map;
   const PetscInt *idxs, *idxs_mult = NULL;
   PetscInt       *leaf_data, *root_data, *gidxs, *ilocal, *ilocalneg;
-  PetscInt        N_n, n, i, bounds[2], Nl, ibs;
-  PetscInt        n_n, nlocals, start, first_index, npos, nneg;
+  PetscInt        N_n, n, i, Nl, ibs, n_n, nlocals, start, first_index, npos, nneg;
+  PetscInt        bounds[2];
   PetscMPIInt     commsize;
   PetscBool       first_found, isblock;
 
@@ -230,7 +230,7 @@ PetscErrorCode ISCreateSubIS(IS is, IS comps, IS *subis)
 {
   PetscSF         sf;
   const PetscInt *is_indices, *comps_indices;
-  PetscInt       *subis_indices, nroots, nleaves, *mine, i, lidx;
+  PetscInt       *subis_indices, nroots, nleaves, *mine, lidx;
   PetscMPIInt     owner;
   PetscSFNode    *remote;
   MPI_Comm        comm;
@@ -250,7 +250,7 @@ PetscErrorCode ISCreateSubIS(IS is, IS comps, IS *subis)
    * Construct a PetscSF in which "is" data serves as roots and "subis" is leaves.
    * Root data are sent to leaves using PetscSFBcast().
    * */
-  for (i = 0; i < nleaves; i++) {
+  for (PetscInt i = 0; i < nleaves; i++) {
     mine[i] = i;
     /* Connect a remote root with the current leaf. The value on the remote root
      * will be received by the current local leaf.
@@ -295,12 +295,10 @@ PetscErrorCode ISCreateSubIS(IS is, IS comps, IS *subis)
 @*/
 PetscErrorCode ISClearInfoCache(IS is, PetscBool clear_permanent_local)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscValidType(is, 1);
-  for (i = 0; i < IS_INFO_MAX; i++) {
+  for (PetscInt i = 0; i < IS_INFO_MAX; i++) {
     if (clear_permanent_local == PETSC_TRUE) is->info_permanent[IS_LOCAL][i] = PETSC_FALSE;
     for (PetscInt j = 0; j < 2; j++) {
       if (is->info_permanent[j][i] == PETSC_FALSE) is->info[j][i] = IS_INFO_UNKNOWN;
@@ -313,8 +311,7 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
 {
   ISInfoBool iflg          = flg == PETSC_TRUE ? IS_INFO_TRUE : IS_INFO_FALSE;
   PetscInt   itype         = (type == IS_LOCAL) ? 0 : 1;
-  PetscBool  permanent_set = (ipermanent == IS_INFO_UNKNOWN) ? PETSC_FALSE : PETSC_TRUE;
-  PetscBool  permanent     = (ipermanent == IS_INFO_TRUE) ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool  permanent_set = (ipermanent == IS_INFO_UNKNOWN) ? PETSC_FALSE : PETSC_TRUE, permanent = (ipermanent == IS_INFO_TRUE) ? PETSC_TRUE : PETSC_FALSE;
 
   PetscFunctionBegin;
   /* set this property */
@@ -509,8 +506,7 @@ static PetscErrorCode ISGetInfo_Sorted_Private(IS is, ISInfoType type, PetscBool
     if (type == IS_GLOBAL && size > 1) {
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flg, 1, MPI_C_BOOL, MPI_LAND, comm));
       if (*flg == PETSC_TRUE) {
-        PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN;
-        PetscInt maxprev;
+        PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN, maxprev;
 
         PetscCall(ISGetLocalSize(is, &n));
         if (n) PetscCall(ISGetMinMax(is, &min, &max));
@@ -656,8 +652,7 @@ static PetscErrorCode ISGetInfo_Interval(IS is, ISInfoType type, PetscBool *flg)
     if (type == IS_GLOBAL && size > 1) {
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flg, 1, MPI_C_BOOL, MPI_LAND, comm));
       if (*flg == PETSC_TRUE) {
-        PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN;
-        PetscInt maxprev;
+        PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN, maxprev;
 
         PetscCall(ISGetLocalSize(is, &n));
         if (n) PetscCall(ISGetMinMax(is, &min, &max));
@@ -748,8 +743,7 @@ PetscErrorCode ISGetInfo(IS is, ISInfo info, ISInfoType type, PetscBool compute,
   MPI_Comm    comm, errcomm;
   PetscMPIInt rank, size;
   PetscInt    itype;
-  PetscBool   hasprop;
-  PetscBool   infer;
+  PetscBool   hasprop, infer;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
@@ -969,7 +963,7 @@ PetscErrorCode ISSetPermutation(IS is)
 
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)is), &size));
     if (size == 1) {
-      PetscInt        i, n, *idx;
+      PetscInt        n, *idx;
       const PetscInt *iidx;
 
       PetscCall(ISGetSize(is, &n));
@@ -977,7 +971,7 @@ PetscErrorCode ISSetPermutation(IS is)
       PetscCall(ISGetIndices(is, &iidx));
       PetscCall(PetscArraycpy(idx, iidx, n));
       PetscCall(PetscIntSortSemiOrdered(n, idx));
-      for (i = 0; i < n; i++) PetscCheck(idx[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Index set is not a permutation");
+      for (PetscInt i = 0; i < n; i++) PetscCheck(idx[i] == i, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Index set is not a permutation");
       PetscCall(PetscFree(idx));
       PetscCall(ISRestoreIndices(is, &iidx));
     }
@@ -1303,7 +1297,7 @@ PetscErrorCode ISRestoreIndices(IS is, const PetscInt *ptr[])
 
 static PetscErrorCode ISGatherTotal_Private(IS is)
 {
-  PetscInt        i, n, N;
+  PetscInt        n, N;
   const PetscInt *lindices;
   MPI_Comm        comm;
   PetscMPIInt     rank, size, *sizes = NULL, *offsets = NULL, nn;
@@ -1320,7 +1314,7 @@ static PetscErrorCode ISGatherTotal_Private(IS is)
   PetscCall(PetscMPIIntCast(n, &nn));
   PetscCallMPI(MPI_Allgather(&nn, 1, MPI_INT, sizes, 1, MPI_INT, comm));
   offsets[0] = 0;
-  for (i = 1; i < size; ++i) offsets[i] = offsets[i - 1] + sizes[i - 1];
+  for (PetscInt i = 1; i < size; ++i) offsets[i] = offsets[i - 1] + sizes[i - 1];
   N = offsets[size - 1] + sizes[size - 1];
 
   PetscCall(PetscMalloc1(N, &is->total));
@@ -1906,13 +1900,13 @@ PetscErrorCode ISSetBlockSize(IS is, PetscInt bs)
   PetscCheck(bs >= 1, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_OUTOFRANGE, "Block size %" PetscInt_FMT ", must be positive", bs);
   if (PetscDefined(USE_DEBUG)) {
     const PetscInt *indices;
-    PetscInt        length, i, j;
+    PetscInt        length;
     PetscCall(ISGetIndices(is, &indices));
     if (indices != NULL) {
       PetscCall(ISGetLocalSize(is, &length));
       PetscCheck(length % bs == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Local size %" PetscInt_FMT " not compatible with proposed block size %" PetscInt_FMT, length, bs);
-      for (i = 1; i < length / bs; i += bs) {
-        for (j = 1; j < bs - 1; j++) {
+      for (PetscInt i = 1; i < length / bs; i += bs) {
+        for (PetscInt j = 1; j < bs - 1; j++) {
           PetscCheck(indices[i * bs + j] == indices[(i - 1) * bs + j] + indices[i * bs] - indices[(i - 1) * bs], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Proposed block size %" PetscInt_FMT " is incompatible with the indices", bs);
         }
       }

@@ -75,7 +75,6 @@ int main(int argc, char **argv)
 {
   AppCtx    user; /* user-defined work context */
   MPI_Comm  comm;
-  PetscInt  i;
   Mat       R;
   DM       *dmhierarchy;
   PetscInt *degrees;
@@ -94,7 +93,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetUp(user.dm));
 
   PetscCall(PetscMalloc(sizeof(DM) * (user.nlevels + 1), &dmhierarchy));
-  for (i = 0; i <= user.nlevels; i++) dmhierarchy[i] = NULL;
+  for (PetscInt i = 0; i <= user.nlevels; i++) dmhierarchy[i] = NULL;
 
   // coarsest grid = 0
   // finest grid = nlevels
@@ -103,7 +102,7 @@ int main(int argc, char **argv)
 
   if (user.nlevels) {
     PetscCall(PetscMalloc1(user.nlevels, &degrees));
-    for (i = 0; i < user.nlevels; i++) degrees[i] = user.degree;
+    for (PetscInt i = 0; i < user.nlevels; i++) degrees[i] = user.degree;
     if (user.debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Generate the MOAB mesh hierarchy with %" PetscInt_FMT " levels.\n", user.nlevels));
     PetscCall(DMMoabGenerateHierarchy(user.dm, user.nlevels, degrees));
 
@@ -114,7 +113,7 @@ int main(int argc, char **argv)
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Level %" PetscInt_FMT "\n", 0));
         PetscCall(DMView(user.dm, 0));
       }
-      for (i = 1; i <= user.nlevels; i++) {
+      for (PetscInt i = 1; i <= user.nlevels; i++) {
         if (user.debug == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Level %" PetscInt_FMT "\n", i));
         PetscCall(DMRefine(dmhierarchy[i - 1], MPI_COMM_NULL, &dmhierarchy[i]));
         if (createR == PETSC_TRUE) PetscCall(DMCreateInterpolation(dmhierarchy[i - 1], dmhierarchy[i], &R, NULL));
@@ -135,7 +134,7 @@ int main(int argc, char **argv)
     PetscCall(DMMoabOutput(dmhierarchy[user.nlevels], (const char *)user.output_file, ""));
   }
 
-  for (i = 0; i <= user.nlevels; i++) PetscCall(DMDestroy(&dmhierarchy[i]));
+  for (PetscInt i = 0; i <= user.nlevels; i++) PetscCall(DMDestroy(&dmhierarchy[i]));
   PetscCall(PetscFree(degrees));
   PetscCall(PetscFree(dmhierarchy));
   PetscCall(DMDestroy(&user.dm));

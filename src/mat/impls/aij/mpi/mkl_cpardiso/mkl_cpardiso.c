@@ -142,14 +142,12 @@ static PetscErrorCode MatCopy_seqaij_seqaij_MKL_CPARDISO(Mat A, MatReuse reuse, 
 static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij_MKL_CPARDISO(Mat A, MatReuse reuse, PetscInt *nnz, PetscInt **r, PetscInt **c, PetscScalar **v)
 {
   const PetscInt    *ai, *aj, *bi, *bj, *garray, m = A->rmap->n, *ajj, *bjj;
-  PetscInt           rstart, nz, i, j, countA, countB;
+  PetscInt           rstart, nz, j, countA, countB, colA_start, jB, jcol;
   PetscInt          *row, *col;
   const PetscScalar *av, *bv;
   PetscScalar       *val;
   Mat_MPIAIJ        *mat = (Mat_MPIAIJ *)A->data;
-  Mat_SeqAIJ        *aa  = (Mat_SeqAIJ *)mat->A->data;
-  Mat_SeqAIJ        *bb  = (Mat_SeqAIJ *)mat->B->data;
-  PetscInt           colA_start, jB, jcol;
+  Mat_SeqAIJ        *aa = (Mat_SeqAIJ *)mat->A->data, *bb = (Mat_SeqAIJ *)mat->B->data;
 
   PetscFunctionBegin;
   ai     = aa->i;
@@ -176,7 +174,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij_MKL_CPARDISO(Mat A, MatR
   }
 
   nz = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     row[i] = nz;
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
@@ -213,14 +211,12 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij_MKL_CPARDISO(Mat A, MatR
 static PetscErrorCode MatConvertToTriples_mpibaij_mpibaij_MKL_CPARDISO(Mat A, MatReuse reuse, PetscInt *nnz, PetscInt **r, PetscInt **c, PetscScalar **v)
 {
   const PetscInt    *ai, *aj, *bi, *bj, *garray, bs = A->rmap->bs, bs2 = bs * bs, m = A->rmap->n / bs, *ajj, *bjj;
-  PetscInt           rstart, nz, i, j, countA, countB;
+  PetscInt           rstart, nz, j, countA, countB, colA_start, jB, jcol;
   PetscInt          *row, *col;
   const PetscScalar *av, *bv;
   PetscScalar       *val;
   Mat_MPIBAIJ       *mat = (Mat_MPIBAIJ *)A->data;
-  Mat_SeqBAIJ       *aa  = (Mat_SeqBAIJ *)mat->A->data;
-  Mat_SeqBAIJ       *bb  = (Mat_SeqBAIJ *)mat->B->data;
-  PetscInt           colA_start, jB, jcol;
+  Mat_SeqBAIJ       *aa = (Mat_SeqBAIJ *)mat->A->data, *bb = (Mat_SeqBAIJ *)mat->B->data;
 
   PetscFunctionBegin;
   ai     = aa->i;
@@ -247,7 +243,7 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpibaij_MKL_CPARDISO(Mat A, Ma
   }
 
   nz = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     row[i] = nz + 1;
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
@@ -286,7 +282,7 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpibaij_MKL_CPARDISO(Mat A, Ma
 static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij_MKL_CPARDISO(Mat A, MatReuse reuse, PetscInt *nnz, PetscInt **r, PetscInt **c, PetscScalar **v)
 {
   const PetscInt    *ai, *aj, *bi, *bj, *garray, bs = A->rmap->bs, bs2 = bs * bs, m = A->rmap->n / bs, *ajj, *bjj;
-  PetscInt           rstart, nz, i, j, countA, countB;
+  PetscInt           rstart, nz, countA, countB;
   PetscInt          *row, *col;
   const PetscScalar *av, *bv;
   PetscScalar       *val;
@@ -319,7 +315,7 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij_MKL_CPARDISO(Mat A, 
   }
 
   nz = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     row[i] = nz + 1;
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
@@ -327,13 +323,13 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij_MKL_CPARDISO(Mat A, 
     bjj    = bj + bi[i];
 
     /* A part */
-    for (j = 0; j < countA; j++) col[nz++] = rstart + ajj[j] + 1;
+    for (PetscInt j = 0; j < countA; j++) col[nz++] = rstart + ajj[j] + 1;
     PetscCall(PetscArraycpy(val, av, countA * bs2));
     val += countA * bs2;
     av += countA * bs2;
 
     /* B part, larger col index */
-    for (j = 0; j < countB; j++) col[nz++] = garray[bjj[j]] + 1;
+    for (PetscInt j = 0; j < countB; j++) col[nz++] = garray[bjj[j]] + 1;
     PetscCall(PetscArraycpy(val, bv, countB * bs2));
     val += countB * bs2;
     bv += countB * bs2;

@@ -6,7 +6,7 @@ int main(int argc, char **argv)
 {
   PetscMPIInt rank, size;
   Mat         A;
-  PetscInt    i, j, k, n = 3, vstart, rstart, rend, margin;
+  PetscInt    n = 3, vstart, rstart, rend, margin;
   Vec         x, y;
 
   PetscFunctionBeginUser;
@@ -35,11 +35,11 @@ int main(int argc, char **argv)
     and MatMultTransposeAdd.
   */
 
-  for (k = 0; k < 3; k++) { /* Three assemblies */
+  for (PetscInt k = 0; k < 3; k++) { /* Three assemblies */
     vstart = (size * k + rank) * n * n + 1;
     margin = (k == 2) ? 0 : 2; /* Create two zero-rows in the first two assemblies */
-    for (i = rstart; i < rend - margin; i++) {
-      for (j = rstart; j < rend; j++) {
+    for (PetscInt i = rstart; i < rend - margin; i++) {
+      for (PetscInt j = rstart; j < rend; j++) {
         PetscCall(MatSetValue(A, i, j, (PetscScalar)vstart, INSERT_VALUES));
         vstart++;
       }

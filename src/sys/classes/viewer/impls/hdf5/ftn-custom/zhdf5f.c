@@ -13,8 +13,7 @@
 
 PETSC_EXTERN void petscviewerhdf5writeattributeint_(PetscViewer *viewer, const char parent[], const char name[], PetscInt *value, int *ierr, PETSC_FORTRAN_CHARLEN_T len1, PETSC_FORTRAN_CHARLEN_T len2)
 {
-  char *c1;
-  char *c2;
+  char *c1, *c2;
 
   FIXCHAR(parent, len1, c1);
   FIXCHAR(name, len2, c2);
@@ -25,8 +24,7 @@ PETSC_EXTERN void petscviewerhdf5writeattributeint_(PetscViewer *viewer, const c
 
 PETSC_EXTERN void petscviewerhdf5writeattributescalar_(PetscViewer *viewer, const char parent[], const char name[], PetscScalar *value, int *ierr, PETSC_FORTRAN_CHARLEN_T len1, PETSC_FORTRAN_CHARLEN_T len2)
 {
-  char *c1;
-  char *c2;
+  char *c1, *c2;
 
   FIXCHAR(parent, len1, c1);
   FIXCHAR(name, len2, c2);
@@ -37,8 +35,7 @@ PETSC_EXTERN void petscviewerhdf5writeattributescalar_(PetscViewer *viewer, cons
 
 PETSC_EXTERN void petscviewerhdf5writeattributereal_(PetscViewer *viewer, const char parent[], const char name[], PetscReal *value, int *ierr, PETSC_FORTRAN_CHARLEN_T len1, PETSC_FORTRAN_CHARLEN_T len2)
 {
-  char *c1;
-  char *c2;
+  char *c1, *c2;
 
   FIXCHAR(parent, len1, c1);
   FIXCHAR(name, len2, c2);

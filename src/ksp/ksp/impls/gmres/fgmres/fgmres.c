@@ -54,8 +54,7 @@ static PetscErrorCode KSPFGMRESResidual(KSP ksp)
 static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
-  PetscReal   res_norm;
-  PetscReal   hapbnd, tt;
+  PetscReal   res_norm, hapbnd, tt;
   PetscBool   hapend = PETSC_FALSE;                /* indicates happy breakdown ending */
   PetscInt    loc_it;                              /* local count of # of dir. in Krylov space */
   PetscInt    restart_size = fgmres->restart_size; /* max # of directions Krylov space */
@@ -249,7 +248,7 @@ static PetscErrorCode KSPDestroy_FGMRES(KSP ksp)
 static PetscErrorCode KSPFGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest, KSP ksp, PetscInt it)
 {
   PetscScalar tt;
-  PetscInt    ii, k, j;
+  PetscInt    k;
   KSP_FGMRES *fgmres = (KSP_FGMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -267,10 +266,10 @@ static PetscErrorCode KSPFGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
      the upper triangular matrix  - put soln in nrs */
   if (*HH(it, it) != 0.0) nrs[it] = *RS(it) / *HH(it, it);
   else nrs[it] = 0.0;
-  for (ii = 1; ii <= it; ii++) {
+  for (PetscInt ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *RS(k);
-    for (j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
+    for (PetscInt j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
     nrs[k] = tt / *HH(k, k);
   }
 

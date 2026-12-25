@@ -22,9 +22,8 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 int main(int argc, char **argv)
 {
-  const char        exampleDMPlexName[]       = "exampleDMPlex";
-  const char        exampleDistributionName[] = "exampleDistribution";
-  PetscViewerFormat format                    = PETSC_VIEWER_HDF5_PETSC;
+  const char        exampleDMPlexName[] = "exampleDMPlex", exampleDistributionName[] = "exampleDistribution";
+  PetscViewerFormat format = PETSC_VIEWER_HDF5_PETSC;
   AppCtx            user;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

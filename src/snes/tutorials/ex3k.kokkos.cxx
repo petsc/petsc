@@ -49,7 +49,7 @@ PetscErrorCode CpuFunction(SNES snes, Vec x, Vec r, PetscCtx ctx)
   ApplicationCtx *user = (ApplicationCtx *)ctx;
   DM              da   = user->da;
   PetscScalar    *X, *R, *F, d;
-  PetscInt        i, M, xs, xm;
+  PetscInt        M, xs, xm;
   Vec             xl;
 
   PetscFunctionBeginUser;
@@ -72,7 +72,7 @@ PetscErrorCode CpuFunction(SNES snes, Vec x, Vec r, PetscCtx ctx)
     xm--;
   }
   d = 1.0 / (user->h * user->h);
-  for (i = xs; i < xs + xm; i++) R[i] = d * (X[i - 1] - 2.0 * X[i] + X[i + 1]) + X[i] * X[i] - F[i];
+  for (PetscInt i = xs; i < xs + xm; i++) R[i] = d * (X[i - 1] - 2.0 * X[i] + X[i + 1]) + X[i] * X[i] - F[i];
 
   PetscCall(DMDAVecRestoreArray(da, xl, &X));
   PetscCall(DMDAVecRestoreArray(da, r, &R));

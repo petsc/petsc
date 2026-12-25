@@ -10,7 +10,7 @@ static char help[] = "Tests PetscRandom functions.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt      i, n = 1000, *values;
+  PetscInt      n = 1000, *values;
   PetscRandom   rnd;
   PetscScalar   value, avg = 0.0;
   PetscMPIInt   rank;
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rnd));
 
   PetscCall(PetscMalloc1(n, &values));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscRandomGetValue(rnd, &value));
     avg += value;
     if (view_rank == rank) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] value[%" PetscInt_FMT "] = %6.4e\n", rank, i, (double)PetscRealPart(value)));
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
 
   PetscCall(PetscRandomSeed(rnd));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscRandomGetValue(rnd, &value));
     values[i] = (PetscInt)(n * PetscRealPart(value) + 2.0);
     /* printf("value[%d] = %g\n",i,value); */
@@ -52,7 +52,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSortInt(n, values));
   PetscCall(PetscLogEventEnd(event, 0, 0, 0, 0));
 
-  for (i = 1; i < n; i++) PetscCheck(values[i] >= values[i - 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Values not sorted");
+  for (PetscInt i = 1; i < n; i++) PetscCheck(values[i] >= values[i - 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Values not sorted");
   PetscCall(PetscFree(values));
   PetscCall(PetscRandomDestroy(&rnd));
 

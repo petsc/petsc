@@ -483,12 +483,10 @@ PetscErrorCode MatCreateVecsFFTW_FFTW(Mat A, Vec *fin, Vec *fout, Vec *bout)
 #if !PetscDefined(HAVE_MPIUNI)
   } else { /* parallel cases */
     Mat_FFTW     *fftw = (Mat_FFTW *)fft->data;
-    PetscInt      ndim = fft->ndim, *dim = fft->dim;
-    ptrdiff_t     alloc_local, local_n0, local_0_start;
-    ptrdiff_t     local_n1;
+    PetscInt      ndim = fft->ndim, n1, N1;
+    PetscInt     *dim  = fft->dim;
+    ptrdiff_t     alloc_local, local_n0, local_0_start, local_n1, local_1_start;
     fftw_complex *data_fout;
-    ptrdiff_t     local_1_start;
-    PetscInt      n1, N1;
   #if PetscDefined(USE_COMPLEX)
     fftw_complex *data_fin, *data_bout;
   #else
@@ -734,9 +732,8 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
 {
   MPI_Comm    comm;
   Mat_FFT    *fft = (Mat_FFT *)A->data;
-  PetscInt    low;
+  PetscInt    low, vsize, vsize1;
   PetscMPIInt rank, size;
-  PetscInt    vsize, vsize1;
   VecScatter  vecscat;
   IS          list1;
 
@@ -759,13 +756,11 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
   } else {
     Mat_FFTW *fftw = (Mat_FFTW *)fft->data;
     PetscInt  ndim = fft->ndim, *dim = fft->dim, n1;
-    ptrdiff_t local_n0, local_0_start;
-    ptrdiff_t local_n1, local_1_start;
+    ptrdiff_t local_n0, local_0_start, local_n1, local_1_start;
     IS        list2;
   #if !PetscDefined(USE_COMPLEX)
-    PetscInt  i, j, k, partial_dim;
-    PetscInt *indx1, *indx2, tempindx, tempindx1;
-    PetscInt  NM;
+    PetscInt  j, partial_dim, tempindx, tempindx1, NM;
+    PetscInt *indx1, *indx2;
     ptrdiff_t temp;
   #else
     PetscInt nstart, nlow;
@@ -814,7 +809,7 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
 
       if (dim[1] % 2 == 0) NM = dim[1] + 2;
       else NM = dim[1] + 1;
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
           tempindx  = i * dim[1] + j;
           tempindx1 = i * NM + j;
@@ -865,9 +860,9 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       if (dim[2] % 2 == 0) NM = dim[2] + 2;
       else NM = dim[2] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
-          for (k = 0; k < dim[2]; k++) {
+          for (PetscInt k = 0; k < dim[2]; k++) {
             tempindx  = i * dim[1] * dim[2] + j * dim[2] + k;
             tempindx1 = i * dim[1] * NM + j * NM + k;
 
@@ -925,7 +920,7 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       else NM = 1;
 
       j = low;
-      for (i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
+      for (PetscInt i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
         indx1[i] = local_0_start * partial_dim + i;
         indx2[i] = j;
         if (k % dim[ndim - 1] == 0) j += NM;
@@ -1003,13 +998,11 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
   } else {
     Mat_FFTW *fftw = (Mat_FFTW *)fft->data;
     PetscInt  ndim = fft->ndim, *dim = fft->dim;
-    ptrdiff_t local_n0, local_0_start;
-    ptrdiff_t local_n1, local_1_start;
+    ptrdiff_t local_n0, local_0_start, local_n1, local_1_start;
     IS        list2;
   #if !PetscDefined(USE_COMPLEX)
-    PetscInt  i, j, k, partial_dim;
-    PetscInt *indx1, *indx2, tempindx, tempindx1;
-    PetscInt  NM;
+    PetscInt  j, partial_dim, tempindx, tempindx1, NM;
+    PetscInt *indx1, *indx2;
     ptrdiff_t temp;
   #else
     PetscInt nlow, nstart;
@@ -1059,7 +1052,7 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       if (dim[1] % 2 == 0) NM = dim[1] + 2;
       else NM = dim[1] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
           tempindx  = i * dim[1] + j;
           tempindx1 = i * NM + j;
@@ -1107,9 +1100,9 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       if (dim[2] % 2 == 0) NM = dim[2] + 2;
       else NM = dim[2] + 1;
 
-      for (i = 0; i < local_n0; i++) {
+      for (PetscInt i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
-          for (k = 0; k < dim[2]; k++) {
+          for (PetscInt k = 0; k < dim[2]; k++) {
             tempindx  = i * dim[1] * dim[2] + j * dim[2] + k;
             tempindx1 = i * dim[1] * NM + j * NM + k;
 
@@ -1166,7 +1159,7 @@ static PetscErrorCode VecScatterFFTWToPetsc_FFTW(Mat A, Vec x, Vec y)
       else NM = 1;
 
       j = low;
-      for (i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
+      for (PetscInt i = 0, k = 1; i < (PetscInt)local_n0 * partial_dim; i++, k++) {
         PetscCall(PetscIntCast(local_0_start * partial_dim + i, &indx1[i]));
         indx2[i] = j;
         if (k % dim[ndim - 1] == 0) j += NM;
@@ -1208,7 +1201,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
   const char *plans[]  = {"FFTW_ESTIMATE", "FFTW_MEASURE", "FFTW_PATIENT", "FFTW_EXHAUSTIVE"};
   unsigned    iplans[] = {FFTW_ESTIMATE, FFTW_MEASURE, FFTW_PATIENT, FFTW_EXHAUSTIVE};
   PetscBool   flg;
-  PetscInt    p_flag, partial_dim = 1, ctr;
+  PetscInt    p_flag, partial_dim = 1;
   PetscMPIInt size, rank;
   ptrdiff_t  *pdim;
 #if !PetscDefined(USE_COMPLEX)
@@ -1228,7 +1221,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
 #if !PetscDefined(USE_COMPLEX)
   tot_dim = 2 * dim[0];
 #endif
-  for (ctr = 1; ctr < ndim; ctr++) {
+  for (PetscInt ctr = 1; ctr < ndim; ctr++) {
     partial_dim *= dim[ctr];
     pdim[ctr] = dim[ctr];
 #if !PetscDefined(USE_COMPLEX)
@@ -1332,7 +1325,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
 #endif
   }
 
-  for (ctr = 0; ctr < ndim; ctr++) (fftw->dim_fftw)[ctr] = dim[ctr];
+  for (PetscInt ctr = 0; ctr < ndim; ctr++) (fftw->dim_fftw)[ctr] = dim[ctr];
 
   fftw->p_forward  = NULL;
   fftw->p_backward = NULL;

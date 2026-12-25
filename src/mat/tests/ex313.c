@@ -15,9 +15,8 @@ static const char
 */
 static PetscScalar Entry(PetscInt i, PetscInt j)
 {
-  PetscReal   magnitude = (PetscReal)(1 + (i % 5) + 2 * (j % 3));
-  PetscReal   sign      = ((i + j) % 2) ? -1.0 : 1.0;
-  PetscScalar v         = sign * magnitude;
+  PetscReal   magnitude = (PetscReal)(1 + (i % 5) + 2 * (j % 3)), sign = ((i + j) % 2) ? -1.0 : 1.0;
+  PetscScalar v = sign * magnitude;
 
 #if PetscDefined(USE_COMPLEX)
   v += PETSC_i * (PetscScalar)(i - 2 * j);

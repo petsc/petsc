@@ -281,8 +281,7 @@ static PetscErrorCode TaoTermView_Sum_NameHasSpaces(const char name[], PetscBool
 
 static PetscErrorCode TaoTermViewSumPrintSubtermName(PetscViewer viewer, TaoTerm subterm, PetscInt i, const char f[], PetscBool colon_newline)
 {
-  const char *subterm_prefix;
-  const char *subterm_name = NULL;
+  const char *subterm_prefix, *subterm_name = NULL;
 
   PetscFunctionBegin;
   if (((PetscObject)subterm)->name != NULL) PetscCall(PetscObjectGetName((PetscObject)subterm, &subterm_name));
@@ -307,8 +306,7 @@ static PetscErrorCode TaoTermViewSumPrintSubtermName(PetscViewer viewer, TaoTerm
 
 PETSC_INTERN PetscErrorCode TaoTermViewSumPrintMapName(PetscViewer viewer, Mat map, PetscInt i, const char A[], PetscBool colon_newline)
 {
-  const char *map_prefix;
-  const char *map_name = NULL;
+  const char *map_prefix, *map_name = NULL;
 
   PetscFunctionBegin;
   if (((PetscObject)map)->name != NULL) PetscCall(PetscObjectGetName((PetscObject)map, &map_name));
@@ -1102,9 +1100,8 @@ static PetscErrorCode TaoTermComputeHessian_Sum(TaoTerm term, Vec x, Vec params,
 
 static PetscErrorCode TaoTermSetUp_Sum(TaoTerm term)
 {
-  TaoTerm_Sum *sum          = (TaoTerm_Sum *)term->data;
-  PetscBool    all_none     = PETSC_TRUE;
-  PetscBool    any_required = PETSC_FALSE;
+  TaoTerm_Sum *sum      = (TaoTerm_Sum *)term->data;
+  PetscBool    all_none = PETSC_TRUE, any_required = PETSC_FALSE;
   PetscInt     k = 0, K = 0;
   Mat         *mats, new_parameters_factory;
   PetscLayout  layout = NULL, clayout;

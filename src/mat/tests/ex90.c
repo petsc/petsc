@@ -45,11 +45,9 @@ static char help[] = "Tests MatPtAP() \n";
 int main(int argc, char **argv)
 {
   Mat         A, P, PtAP;
-  PetscInt    i1[] = {0, 3, 5}, i2[] = {0, 2, 5};
-  PetscInt    j1[] = {0, 1, 3, 1, 2}, j2[] = {0, 2, 1, 2, 3};
+  PetscInt    i1[] = {0, 3, 5}, i2[] = {0, 2, 5}, j1[] = {0, 1, 3, 1, 2}, j2[] = {0, 2, 1, 2, 3};
   PetscScalar a1[] = {1, 2, 4, 1, 2}, a2[] = {2, 4, 1, 2, 1};
-  PetscInt    pi1[] = {0, 1, 3}, pi2[] = {0, 1, 2};
-  PetscInt    pj1[] = {0, 0, 1}, pj2[] = {1, 0};
+  PetscInt    pi1[] = {0, 1, 3}, pi2[] = {0, 1, 2}, pj1[] = {0, 0, 1}, pj2[] = {1, 0};
   PetscScalar pa1[] = {1, 0.3, 0.5}, pa2[] = {0.8, 0.9};
   MPI_Comm    comm;
   PetscMPIInt rank, size;

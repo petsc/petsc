@@ -37,7 +37,6 @@ int main(int argc, char **argv)
   PetscInt           m1 = -1, m2 = -1;                /* Layouts for 2D DMDA */
   PetscInt           gp        = 2;                   /* grid point along sliceaxis to pick the slice */
   DMDirection        sliceaxis = DM_X;                /* Select axis along which the slice will be extracted */
-  PetscInt           i, j, k;                         /* Iteration indices */
   PetscInt           ixs, iys, izs;                   /* Corner indices for 3D vector */
   PetscInt           ixm, iym, izm;                   /* Widths of parent vector */
   PetscInt           low, high;                       /* ownership range indices */
@@ -87,9 +86,9 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(DMDAGetCorners(da3D, &ixs, &iys, &izs, &ixm, &iym, &izm));
   PetscCall(DMDAVecGetArray(da3D, vec_full, &vecdata3d));
-  for (k = izs; k < izs + izm; k++) {
-    for (j = iys; j < iys + iym; j++) {
-      for (i = ixs; i < ixs + ixm; i++) vecdata3d[k][j][i] = ((i - Mx / 2.0) * (j + Mx / 2.0)) + k * 100;
+  for (PetscInt k = izs; k < izs + izm; k++) {
+    for (PetscInt j = iys; j < iys + iym; j++) {
+      for (PetscInt i = ixs; i < ixs + ixm; i++) vecdata3d[k][j][i] = ((i - Mx / 2.0) * (j + Mx / 2.0)) + k * 100;
     }
   }
   PetscCall(DMDAVecRestoreArray(da3D, vec_full, &vecdata3d));

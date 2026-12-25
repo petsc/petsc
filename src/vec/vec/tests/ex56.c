@@ -22,9 +22,7 @@ int main(int argc, char **argv)
   Vec             x;
   cl_program      prg;
   cl_kernel       knl;
-  PETSC_UINTPTR_T clctxptr;
-  PETSC_UINTPTR_T clqueueptr;
-  PETSC_UINTPTR_T clmemptr;
+  PETSC_UINTPTR_T clctxptr, clqueueptr, clmemptr;
   const size_t    gsize = 10, lsize = 2;
 
   PetscFunctionBeginUser;

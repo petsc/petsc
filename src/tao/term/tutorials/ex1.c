@@ -6,9 +6,7 @@ int main(int argc, char **argv)
 {
   TaoTerm     term;
   PetscViewer viewer;
-  PetscBool   view_detail = PETSC_TRUE;
-  PetscBool   dup_type    = PETSC_FALSE;
-  PetscBool   flg;
+  PetscBool   view_detail = PETSC_TRUE, dup_type = PETSC_FALSE, flg;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

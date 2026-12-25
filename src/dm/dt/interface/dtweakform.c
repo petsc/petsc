@@ -247,13 +247,11 @@ static PetscErrorCode PetscWeakFormClearIndexFunction_Private(PetscWeakForm wf, 
 @*/
 PetscErrorCode PetscWeakFormCopy(PetscWeakForm wf, PetscWeakForm wfNew)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   wfNew->Nf = wf->Nf;
   PetscCall(PetscChunkBufferDestroy(&wfNew->funcs));
   PetscCall(PetscChunkBufferDuplicate(wf->funcs, &wfNew->funcs));
-  for (f = 0; f < PETSC_NUM_WF; ++f) {
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) {
     PetscCall(PetscHMapFormDestroy(&wfNew->form[f]));
     PetscCall(PetscHMapFormDuplicate(wf->form[f], &wfNew->form[f]));
   }
@@ -274,10 +272,8 @@ PetscErrorCode PetscWeakFormCopy(PetscWeakForm wf, PetscWeakForm wfNew)
 @*/
 PetscErrorCode PetscWeakFormClear(PetscWeakForm wf)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
-  for (f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormClear(wf->form[f]));
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormClear(wf->form[f]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -350,7 +346,7 @@ PetscErrorCode PetscWeakFormRewriteKeys(PetscWeakForm wf, DMLabel label, PetscIn
 static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, PetscHMapForm hmap, DMLabel label)
 {
   PetscFormKey *keys;
-  PetscInt      n, i, off = 0, maxFuncs = 0;
+  PetscInt      n, off = 0, maxFuncs = 0;
   PetscVoidFn **tmpf;
   const char   *name = NULL;
 
@@ -359,7 +355,7 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
   PetscCall(PetscHMapFormGetSize(hmap, &n));
   PetscCall(PetscMalloc1(n, &keys));
   PetscCall(PetscHMapFormGetKeys(hmap, &off, keys));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscBool   match = PETSC_FALSE;
     const char *lname = NULL;
 
@@ -376,7 +372,7 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
   }
   /* Need temp space because chunk buffer can be reallocated in SetFunction() call */
   PetscCall(PetscMalloc1(maxFuncs, &tmpf));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscBool   match = PETSC_FALSE;
     const char *lname = NULL;
 
@@ -1817,8 +1813,6 @@ PetscErrorCode PetscWeakFormSetNumFields(PetscWeakForm wf, PetscInt Nf)
 @*/
 PetscErrorCode PetscWeakFormDestroy(PetscWeakForm *wf)
 {
-  PetscInt f;
-
   PetscFunctionBegin;
   if (*wf == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*wf, PETSCWEAKFORM_CLASSID, 1);
@@ -1829,7 +1823,7 @@ PetscErrorCode PetscWeakFormDestroy(PetscWeakForm *wf)
   }
   ((PetscObject)*wf)->refct = 0;
   PetscCall(PetscChunkBufferDestroy(&(*wf)->funcs));
-  for (f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormDestroy(&(*wf)->form[f]));
+  for (PetscInt f = 0; f < PETSC_NUM_WF; ++f) PetscCall(PetscHMapFormDestroy(&(*wf)->form[f]));
   PetscCall(PetscFree((*wf)->form));
   PetscCall(PetscHeaderDestroy(wf));
   PetscFunctionReturn(PETSC_SUCCESS);

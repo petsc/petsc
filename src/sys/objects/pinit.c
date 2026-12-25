@@ -314,34 +314,34 @@ MPI_Op MPIU_SUM = 0;
 
 PETSC_EXTERN void MPIAPI PetscSum_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscMPIInt i, count = *cnt;
+  PetscMPIInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
   }
   #endif
   #if PetscDefined(HAVE_REAL___FLOAT128) && !PetscDefined(SKIP_REAL___FLOAT128)
   else if (*datatype == MPIU___FLOAT128) {
     __float128 *xin = (__float128 *)in, *xout = (__float128 *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
     #if PetscDefined(HAVE_COMPLEX)
   } else if (*datatype == MPIU___COMPLEX128) {
     __complex128 *xin = (__complex128 *)in, *xout = (__complex128 *)out;
-    for (i = 0; i < count; i++) xout[i] += xin[i];
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] += xin[i];
     #endif
   }
   #endif
   #if PetscDefined(HAVE_REAL___FP16) && !PetscDefined(SKIP_REAL___FP16)
   else if (*datatype == MPIU___FP16) {
     __fp16 *xin = (__fp16 *)in, *xout = (__fp16 *)out;
-    for (i = 0; i < count; i++) xout[i] = (__fp16)(xin[i] + xout[i]);
+    for (PetscMPIInt i = 0; i < count; i++) xout[i] = (__fp16)(xin[i] + xout[i]);
   }
   #endif
   else {
@@ -366,17 +366,17 @@ MPI_Op MPIU_MIN = 0;
 
 PETSC_EXTERN void MPIAPI PetscMax_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscInt i, count = *cnt;
+  PetscInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscMax(xout[i], xin[i]);
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscMax(xout[i], xin[i]);
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) < PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) < PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
   }
   #endif
   else {
@@ -388,17 +388,17 @@ PETSC_EXTERN void MPIAPI PetscMax_Local(void *in, void *out, PetscMPIInt *cnt, M
 
 PETSC_EXTERN void MPIAPI PetscMin_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Datatype *datatype)
 {
-  PetscInt i, count = *cnt;
+  PetscInt count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype == MPIU_REAL) {
     PetscReal *xin = (PetscReal *)in, *xout = (PetscReal *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscMin(xout[i], xin[i]);
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscMin(xout[i], xin[i]);
   }
   #if PetscDefined(HAVE_COMPLEX)
   else if (*datatype == MPIU_COMPLEX) {
     PetscComplex *xin = (PetscComplex *)in, *xout = (PetscComplex *)out;
-    for (i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) > PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
+    for (PetscInt i = 0; i < count; i++) xout[i] = PetscRealPartComplex(xout[i]) > PetscRealPartComplex(xin[i]) ? xin[i] : xout[i];
   }
   #endif
   else {
@@ -665,7 +665,7 @@ PetscErrorCode PetscGetArgs(int *argc, char ***args)
 @*/
 PetscErrorCode PetscGetArguments(char ***args)
 {
-  PetscInt i, argc = PetscGlobalArgc;
+  PetscInt argc = PetscGlobalArgc;
 
   PetscFunctionBegin;
   PetscCheck(PetscInitializeCalled == PETSC_TRUE || PetscFinalizeCalled == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "You must call after PetscInitialize() but before PetscFinalize()");
@@ -674,7 +674,7 @@ PetscErrorCode PetscGetArguments(char ***args)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscMalloc1(argc, args));
-  for (i = 0; i < argc - 1; i++) PetscCall(PetscStrallocpy(PetscGlobalArgs[i + 1], &(*args)[i]));
+  for (PetscInt i = 0; i < argc - 1; i++) PetscCall(PetscStrallocpy(PetscGlobalArgs[i + 1], &(*args)[i]));
   (*args)[argc - 1] = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -948,10 +948,8 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
       char     *ver, bs[MPI_MAX_LIBRARY_VERSION_STRING], *bsf;
       PetscBool flg                                              = PETSC_FALSE;
     #define PSTRSZ 2
-      char      ompistr1[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"Open MPI", "FUJITSU MPI"};
-      char      ompistr2[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"v", "Library "};
-      int       i;
-      for (i = 0; i < PSTRSZ; i++) {
+      char      ompistr1[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"Open MPI", "FUJITSU MPI"}, ompistr2[PSTRSZ][MPI_MAX_LIBRARY_VERSION_STRING] = {"v", "Library "};
+      for (int i = 0; i < PSTRSZ; i++) {
         PetscCall(PetscStrstr(mpilibraryversion, ompistr1[i], &ver));
         if (ver != NULL) {
           PetscCall(PetscSNPrintf(bs, MPI_MAX_LIBRARY_VERSION_STRING, "%s%d.%d", ompistr2[i], PETSC_PKG_OPENMPI_VERSION_MAJOR, PETSC_PKG_OPENMPI_VERSION_MINOR));
@@ -1564,8 +1562,7 @@ PetscErrorCode PetscFinalize(void)
 {
   PetscMPIInt rank;
   PetscInt    nopt;
-  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flg3 = PETSC_FALSE;
-  PetscBool   flg;
+  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flg3 = PETSC_FALSE, flg;
   char        mname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
@@ -1747,8 +1744,7 @@ PetscErrorCode PetscFinalize(void)
 
 #if !PetscDefined(HAVE_THREADSAFETY)
   if (PETSC_RUNNING_ON_VALGRIND == PETSC_FALSE) {
-    char  fname[PETSC_MAX_PATH_LEN];
-    char  sname[PETSC_MAX_PATH_LEN];
+    char  fname[PETSC_MAX_PATH_LEN], sname[PETSC_MAX_PATH_LEN];
     FILE *fd;
     int   err;
 

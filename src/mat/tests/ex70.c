@@ -6,9 +6,8 @@ static PetscScalar MAGIC_NUMBER = 12345;
 
 static PetscErrorCode CheckLocal(Mat A, Mat B, PetscScalar *a, PetscScalar *b)
 {
-  PetscBool wA = PETSC_FALSE, wB = PETSC_FALSE;
-  PetscBool wAv = PETSC_FALSE, wBv = PETSC_FALSE;
-  PetscInt  lda, i, j, m, n;
+  PetscBool wA = PETSC_FALSE, wB = PETSC_FALSE, wAv = PETSC_FALSE, wBv = PETSC_FALSE;
+  PetscInt  lda, m, n;
 
   PetscFunctionBegin;
   if (a != NULL) {
@@ -17,8 +16,8 @@ static PetscErrorCode CheckLocal(Mat A, Mat B, PetscScalar *a, PetscScalar *b)
     wA = (PetscBool)(a != Aa);
     PetscCall(MatDenseGetLDA(A, &lda));
     PetscCall(MatGetLocalSize(A, &m, &n));
-    for (j = 0; j < n; j++) {
-      for (i = m; i < lda; i++) {
+    for (PetscInt j = 0; j < n; j++) {
+      for (PetscInt i = m; i < lda; i++) {
         if (Aa[j * lda + i] != MAGIC_NUMBER) wAv = PETSC_TRUE;
       }
     }
@@ -30,8 +29,8 @@ static PetscErrorCode CheckLocal(Mat A, Mat B, PetscScalar *a, PetscScalar *b)
     wB = (PetscBool)(b != Bb);
     PetscCall(MatDenseGetLDA(B, &lda));
     PetscCall(MatGetLocalSize(B, &m, &n));
-    for (j = 0; j < n; j++) {
-      for (i = m; i < lda; i++) {
+    for (PetscInt j = 0; j < n; j++) {
+      for (PetscInt i = m; i < lda; i++) {
         if (Bb[j * lda + i] != MAGIC_NUMBER) wBv = PETSC_TRUE;
       }
     }
@@ -64,8 +63,7 @@ PetscErrorCode proj_destroy(PetscCtxRt ctx)
 PetscErrorCode proj_mult(Mat S, Vec X, Vec Y)
 {
   Mat        A, R, P;
-  Vec        Ax, Ay;
-  Vec        Px, Py;
+  Vec        Ax, Ay, Px, Py;
   proj_data *userdata;
 
   PetscFunctionBegin;
@@ -199,8 +197,7 @@ int main(int argc, char **args)
   PetscBool    flg, symm = PETSC_FALSE, testtt = PETSC_TRUE, testnest = PETSC_TRUE, testtranspose = PETSC_TRUE, testcircular = PETSC_FALSE, local = PETSC_TRUE;
   PetscBool    testhtranspose = PETSC_FALSE; /* Hermitian transpose is not handled correctly and generates an error */
   PetscBool    xgpu = PETSC_FALSE, bgpu = PETSC_FALSE, testshellops = PETSC_FALSE, testproj = PETSC_TRUE, testrart = PETSC_TRUE, testmatmatt = PETSC_TRUE, testmattmat = PETSC_TRUE, formt = PETSC_FALSE, testreusemodified = PETSC_FALSE;
-  PetscScalar *dataX = NULL, *dataB = NULL, *dataR = NULL, *dataBt = NULL;
-  PetscScalar *aX, *aB, *aBt;
+  PetscScalar *dataX = NULL, *dataB = NULL, *dataR = NULL, *dataBt = NULL, *aX, *aB, *aBt;
   PetscReal    err, xnorm;
 
   PetscFunctionBeginUser;

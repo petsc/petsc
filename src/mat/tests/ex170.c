@@ -137,8 +137,7 @@ int main(int argc, char **argv)
   Vec          c;    /* A vector giving the component of each vertex */
   Vec          cold; /* The vector c from the last iteration */
   PetscScalar *carray;
-  PetscInt     testnum = 0;
-  PetscInt     V, vStart, vEnd, v, n;
+  PetscInt     testnum = 0, V, vStart, vEnd, v, n;
   PetscMPIInt  size;
 
   PetscFunctionBeginUser;

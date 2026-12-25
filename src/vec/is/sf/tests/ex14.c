@@ -4,8 +4,8 @@ static char help[] = "Test event log of VecScatter with various block sizes\n\n"
 
 int main(int argc, char **argv)
 {
-  PetscInt           i, j, low, high, n = 256, N, tot_errors;
-  PetscInt           bs = 1, ix[2], iy[2];
+  PetscInt           low, high, n = 256, N, tot_errors, bs = 1;
+  PetscInt           ix[2], iy[2];
   PetscMPIInt        nproc, rank;
   PetscScalar       *xval;
   const PetscScalar *yval;
@@ -56,10 +56,10 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePush(stage1));
   PetscCall(PetscLogEventBegin(event1, 0, 0, 0, 0));
   tot_errors = 0;
-  for (i = 0; i < niter; i++) {
+  for (PetscInt i = 0; i < niter; i++) {
     /* set x = 0+i, 1+i, 2+i, ..., N-1+i */
     PetscCall(VecGetArray(x, &xval));
-    for (j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
+    for (PetscInt j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
     PetscCall(VecRestoreArray(x, &xval));
     /* scatter the ghosts to y */
     PetscCall(VecScatterBegin(ctx, x, y, INSERT_VALUES, SCATTER_FORWARD));
@@ -117,10 +117,10 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePush(stage2));
   PetscCall(PetscLogEventBegin(event2, 0, 0, 0, 0));
   tot_errors = 0;
-  for (i = 0; i < niter; i++) {
+  for (PetscInt i = 0; i < niter; i++) {
     /* set x = 0+i, 1+i, 2+i, ..., N-1+i */
     PetscCall(VecGetArray(x, &xval));
-    for (j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
+    for (PetscInt j = 0; j < n; j++) xval[j] = (PetscScalar)(low + j + i);
     PetscCall(VecRestoreArray(x, &xval));
     /* scatter the ghost blocks to y */
     PetscCall(VecScatterBegin(ctx, x, y, INSERT_VALUES, SCATTER_FORWARD));

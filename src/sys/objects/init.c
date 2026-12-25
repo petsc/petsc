@@ -231,12 +231,9 @@ PETSC_INTERN PetscBool PetscObjectsLog;
 PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
 {
   char        string[64];
-  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flag, hasHelp;
-  PetscBool   checkstack = PETSC_FALSE;
+  PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, flag, hasHelp, checkstack = PETSC_FALSE;
   PetscReal   si;
-  PetscInt    intensity;
-  PetscInt    nHelpManSecs = 0;
-  int         i;
+  PetscInt    intensity, nHelpManSecs = 0;
   PetscMPIInt rank;
   char        version[256];
 
@@ -257,8 +254,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     /*
       Setup the memory management; support for tracing malloc() usage
     */
-    PetscBool mdebug = PETSC_FALSE, eachcall = PETSC_FALSE, initializenan = PETSC_FALSE, mlog = PETSC_FALSE;
-    PetscBool flg3 = PETSC_FALSE;
+    PetscBool mdebug = PETSC_FALSE, eachcall = PETSC_FALSE, initializenan = PETSC_FALSE, mlog = PETSC_FALSE, flg3 = PETSC_FALSE;
 
     if (PetscDefined(USE_DEBUG)) {
       mdebug        = PETSC_TRUE;
@@ -415,10 +411,10 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     if (size > 2) {
       PetscMPIInt dummy = 0;
       MPI_Status  status;
-      for (i = 0; i < size; i++) {
+      for (int i = 0; i < size; i++) {
         if (rank != i) PetscCallMPI(MPI_Send(&dummy, 1, MPI_INT, i, 109, PETSC_COMM_WORLD));
       }
-      for (i = 0; i < size; i++) {
+      for (int i = 0; i < size; i++) {
         if (rank != i) PetscCallMPI(MPI_Recv(&dummy, 1, MPI_INT, i, 109, PETSC_COMM_WORLD, &status));
       }
     }
@@ -452,7 +448,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-debugger_ranks", ranks, &lsize, &flag));
     }
     if (flag == PETSC_TRUE) {
-      for (i = 0; i < lsize; i++) {
+      for (int i = 0; i < lsize; i++) {
         if (ranks[i] == rank) {
           flag = PETSC_FALSE;
           break;
@@ -524,9 +520,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       if (start_log_perfstubs == PETSC_TRUE) PetscCall(PetscLogPerfstubsBegin());
     }
     if (PetscDefined(USE_LOG) && PetscDefined(HAVE_CUDA)) {
-      char     *nsys_profiling_session_id = getenv("NSYS_PROFILING_SESSION_ID");
-      char     *nvprof_id                 = getenv("NVPROF_ID");
-      PetscBool start_log_nvtx            = ((nsys_profiling_session_id != NULL) || (nvprof_id != NULL)) ? PETSC_TRUE : PETSC_FALSE;
+      char     *nsys_profiling_session_id = getenv("NSYS_PROFILING_SESSION_ID"), *nvprof_id = getenv("NVPROF_ID");
+      PetscBool start_log_nvtx = ((nsys_profiling_session_id != NULL) || (nvprof_id != NULL)) ? PETSC_TRUE : PETSC_FALSE;
 
       if (nsys_profiling_session_id != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nsys profiling session id %s\n", nsys_profiling_session_id));
       if (nvprof_id != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nvprof session id %s\n", nvprof_id));
@@ -534,9 +529,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       if (start_log_nvtx == PETSC_TRUE) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERNVTX));
     }
     if (PetscDefined(USE_LOG) && PetscDefined(HAVE_ROCTX)) {
-      char     *rocprof_roctx_trace  = getenv("ROCPROFILER_ROCTX_TRACE");
-      char     *rocprof_marker_trace = getenv("ROCPROF_MARKER_API_TRACE");
-      PetscBool start_log_roctx      = ((rocprof_roctx_trace != NULL) || (rocprof_marker_trace != NULL)) ? PETSC_TRUE : PETSC_FALSE;
+      char     *rocprof_roctx_trace = getenv("ROCPROFILER_ROCTX_TRACE"), *rocprof_marker_trace = getenv("ROCPROF_MARKER_API_TRACE");
+      PetscBool start_log_roctx = ((rocprof_roctx_trace != NULL) || (rocprof_marker_trace != NULL)) ? PETSC_TRUE : PETSC_FALSE;
 
       if (rocprof_roctx_trace != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv2 profiling session\n"));
       if (rocprof_marker_trace != NULL && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv3 profiling session\n"));
@@ -562,8 +556,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
 
     PetscCall(PetscOptionsCreateViewers(PETSC_COMM_WORLD, NULL, NULL, "-log_view", &n_max, NULL, format, NULL));
     if (n_max > 0) {
-      PetscBool any_nested  = PETSC_FALSE;
-      PetscBool any_default = PETSC_FALSE;
+      PetscBool any_nested = PETSC_FALSE, any_default = PETSC_FALSE;
 
       for (PetscInt i = 0; i < n_max; i++) {
         if (format[i] == PETSC_VIEWER_ASCII_XML || format[i] == PETSC_VIEWER_ASCII_FLAMEGRAPH) any_nested = PETSC_TRUE;

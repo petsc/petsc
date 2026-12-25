@@ -88,8 +88,7 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][2][2] = {{{0}}};
-  PetscInt           i, j, k;
-  User               user = (User)ctx;
+  User               user          = (User)ctx;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -100,10 +99,10 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   dJdU[1][0][0] = -2. * user->mu * u[1];
   dJdU[1][1][0] = -2. * user->mu * u[0];
   dJdU[1][0][1] = -2. * user->mu * u[0];
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));
@@ -118,7 +117,6 @@ static PetscErrorCode RHSHessianProductUP(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdP[2][2][1] = {{{0}}};
-  PetscInt           i, j, k;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -128,10 +126,10 @@ static PetscErrorCode RHSHessianProductUP(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
 
   dJdP[1][0][0] = -(1. + 2. * u[0] * u[1]);
   dJdP[1][1][0] = 1. - u[0] * u[0];
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 1; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdP[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 1; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdP[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));
@@ -146,7 +144,6 @@ static PetscErrorCode RHSHessianProductPU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][1][2] = {{{0}}};
-  PetscInt           i, j, k;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -156,10 +153,10 @@ static PetscErrorCode RHSHessianProductPU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
 
   dJdU[1][0][0] = -1. - 2. * u[1] * u[0];
   dJdU[1][0][1] = 1. - u[0] * u[0];
-  for (j = 0; j < 1; j++) {
+  for (PetscInt j = 0; j < 1; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));
@@ -249,8 +246,7 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][2][2] = {{{0}}};
-  PetscInt           i, j, k;
-  User               user = (User)ctx;
+  User               user          = (User)ctx;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -261,10 +257,10 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   dJdU[1][0][0] = 2. * user->mu * u[1];
   dJdU[1][1][0] = 2. * user->mu * u[0];
   dJdU[1][0][1] = 2. * user->mu * u[0];
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));
@@ -279,7 +275,6 @@ static PetscErrorCode IHessianProductUP(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdP[2][2][1] = {{{0}}};
-  PetscInt           i, j, k;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -289,10 +284,10 @@ static PetscErrorCode IHessianProductUP(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
 
   dJdP[1][0][0] = 1. + 2. * u[0] * u[1];
   dJdP[1][1][0] = u[0] * u[0] - 1.;
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 1; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdP[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 1; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdP[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));
@@ -307,7 +302,6 @@ static PetscErrorCode IHessianProductPU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   const PetscScalar *vl, *vr, *u;
   PetscScalar       *vhv;
   PetscScalar        dJdU[2][1][2] = {{{0}}};
-  PetscInt           i, j, k;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
@@ -317,10 +311,10 @@ static PetscErrorCode IHessianProductPU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
 
   dJdU[1][0][0] = 1. + 2. * u[1] * u[0];
   dJdU[1][0][1] = u[0] * u[0] - 1.;
-  for (j = 0; j < 1; j++) {
+  for (PetscInt j = 0; j < 1; j++) {
     vhv[j] = 0;
-    for (k = 0; k < 2; k++)
-      for (i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
+    for (PetscInt k = 0; k < 2; k++)
+      for (PetscInt i = 0; i < 2; i++) vhv[j] += vl[i] * dJdU[i][j][k] * vr[k];
   }
 
   PetscCall(VecRestoreArrayRead(U, &u));

@@ -33,7 +33,6 @@ typedef struct {
  */
 static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, PetscScalar **x, PetscScalar **xdot, PetscScalar **f, AppCtx *app)
 {
-  PetscInt    i, j;
   PetscReal   lambda, hx, hy;
   PetscScalar ut, u, ue, uw, un, us, uxx, uyy;
 
@@ -45,8 +44,8 @@ static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, Petsc
   /*
      Compute RHS function over the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
         /* boundary points */
         f[j][i] = x[j][i] - (PetscReal)0;
@@ -73,7 +72,7 @@ static PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal t, Petsc
 */
 static PetscErrorCode FormIJacobianLocal(DMDALocalInfo *info, PetscReal t, PetscScalar **x, PetscScalar **xdot, PetscScalar shift, Mat jac, Mat jacpre, AppCtx *app)
 {
-  PetscInt    i, j, k;
+  PetscInt    k;
   MatStencil  col[5], row;
   PetscScalar v[5], lambda, hx, hy;
 
@@ -85,8 +84,8 @@ static PetscErrorCode FormIJacobianLocal(DMDALocalInfo *info, PetscReal t, Petsc
   /*
      Compute Jacobian entries for the locally owned part of the grid
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       row.j = j;
       row.i = i;
       k     = 0;
@@ -139,9 +138,7 @@ int main(int argc, char **argv)
   Vec             U;  /* solution vector */
   DMBoundaryType  bt = DM_BOUNDARY_NONE;
   DMDAStencilType st = DMDA_STENCIL_STAR;
-  PetscInt        sw = 1;
-  PetscInt        N  = 17;
-  PetscInt        n  = PETSC_DECIDE;
+  PetscInt        sw = 1, N = 17, n = PETSC_DECIDE;
   AppCtx          app;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

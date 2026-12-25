@@ -55,7 +55,7 @@ PetscErrorCode StarGraphCreate(MPI_Comm comm, PetscInt numdofvert, PetscInt numd
 {
   DM          dm;
   PetscMPIInt rank;
-  PetscInt    ne        = 0, compkey, scalarkey, eStart, eEnd, vStart, vEnd, e, v;
+  PetscInt    ne        = 0, compkey, scalarkey, eStart, eEnd, vStart, vEnd;
   PetscInt   *edgelist  = NULL, *compedge, *compvert;
   PetscScalar scalar[2] = {1.25, 2.5};
 
@@ -72,14 +72,14 @@ PetscErrorCode StarGraphCreate(MPI_Comm comm, PetscInt numdofvert, PetscInt numd
   PetscCall(DMNetworkGetEdgeRange(dm, &eStart, &eEnd));
   PetscCall(DMNetworkGetVertexRange(dm, &vStart, &vEnd));
   PetscCall(PetscMalloc2(eEnd - eStart, &compedge, vEnd - vStart, &compvert));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     compedge[e - eStart] = e;
     PetscCall(DMNetworkAddComponent(dm, e, compkey, &compedge[e - eStart], numdofedge));
     PetscCall(DMNetworkAddComponent(dm, e, scalarkey, scalar, 0));
     PetscCall(DMNetworkAddComponent(dm, e, compkey, &compedge[e - eStart], 0));
     PetscCall(DMNetworkAddComponent(dm, e, scalarkey, scalar, 0));
   }
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     compvert[v - vStart] = v;
     PetscCall(DMNetworkAddComponent(dm, v, compkey, &compvert[v - vStart], numdofvert));
   }

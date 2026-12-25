@@ -4,13 +4,13 @@ static char help[] = "Tests assembly of a matrix from another matrix's hash tabl
 
 PetscErrorCode SetValues(Mat A, PetscBool zero, PetscBool insertvals)
 {
-  PetscInt    m, n, i, j;
+  PetscInt    m, n;
   PetscScalar v;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetSize(A, &m, &n));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = zero == PETSC_TRUE ? 0.0 : 10.0 * i + j + 1;
       PetscCall(MatSetValues(A, 1, &i, 1, &j, &v, insertvals == PETSC_TRUE ? INSERT_VALUES : ADD_VALUES));
     }

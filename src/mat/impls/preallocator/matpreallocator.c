@@ -44,13 +44,13 @@ static PetscErrorCode MatSetUp_Preallocator(Mat A)
 static PetscErrorCode MatSetValues_Preallocator(Mat A, PetscInt m, const PetscInt *rows, PetscInt n, const PetscInt *cols, const PetscScalar *values, InsertMode addv)
 {
   Mat_Preallocator *p = (Mat_Preallocator *)A->data;
-  PetscInt          rStart, rEnd, r, cStart, cEnd, c, bs;
+  PetscInt          rStart, rEnd, cStart, cEnd, bs;
 
   PetscFunctionBegin;
   PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(MatGetOwnershipRange(A, &rStart, &rEnd));
   PetscCall(MatGetOwnershipRangeColumn(A, &cStart, &cEnd));
-  for (r = 0; r < m; ++r) {
+  for (PetscInt r = 0; r < m; ++r) {
     PetscHashIJKey key;
     PetscBool      missing;
 
@@ -60,7 +60,7 @@ static PetscErrorCode MatSetValues_Preallocator(Mat A, PetscInt m, const PetscIn
     else {
       // Hash table is for blocked rows/cols
       key.i = rows[r] / bs;
-      for (c = 0; c < n; ++c) {
+      for (PetscInt c = 0; c < n; ++c) {
         key.j = cols[c] / bs;
         if (key.j < 0) continue;
         PetscCall(PetscHSetIJQueryAdd(p->ht, key, &missing));
@@ -94,7 +94,7 @@ static PetscErrorCode MatAssemblyEnd_Preallocator(Mat A, MatAssemblyType type)
 {
   PetscScalar *val;
   PetscInt    *row, *col;
-  PetscInt     i, j, rstart, ncols, flg;
+  PetscInt     j, rstart, ncols, flg;
   PetscMPIInt  n;
 
   PetscFunctionBegin;
@@ -102,7 +102,7 @@ static PetscErrorCode MatAssemblyEnd_Preallocator(Mat A, MatAssemblyType type)
     PetscCall(MatStashScatterGetMesg_Private(&A->stash, &n, &row, &col, &val, &flg));
     if (!flg) break;
 
-    for (i = 0; i < n;) {
+    for (PetscInt i = 0; i < n;) {
       /* Now identify the consecutive vals belonging to the same row */
       for (j = i, rstart = row[j]; j < n; j++) {
         if (row[j] != rstart) break;
@@ -163,8 +163,7 @@ static PetscErrorCode MatPreallocatorPreallocate_Preallocator(Mat mat, PetscBool
 
     if (A->structure_only == PETSC_FALSE) PetscCall(PetscCalloc1(maxrow * bs * bs, &zeros));
     for (PetscInt i = 0; i < rEnd - rStart; i++) {
-      PetscInt grow = rStart + i;
-      PetscInt end = rowstarts[i], start = end - p->dnz[i] - p->onz[i];
+      PetscInt grow = rStart + i, end = rowstarts[i], start = end - p->dnz[i] - p->onz[i];
       PetscCall(PetscSortInt(end - start, PetscSafePointerPlusOffset(cols, start)));
       PetscCall(MatSetValuesBlocked(A, 1, &grow, end - start, PetscSafePointerPlusOffset(cols, start), zeros, INSERT_VALUES));
     }

@@ -58,10 +58,8 @@ static inline PetscErrorCode PetscVTKIntCast(PetscCount a, PetscVTKInt *b)
 /* the only problem we've encountered so far is spaces not being acceptable for paraview field names */
 static inline PetscErrorCode PetscViewerVTKSanitizeName_Internal(char name[], size_t maxlen)
 {
-  size_t c;
-
   PetscFunctionBegin;
-  for (c = 0; c < maxlen; c++) {
+  for (size_t c = 0; c < maxlen; c++) {
     char a = name[c];
     if (a == '\0') break;
     if (a == ' ') name[c] = '_';

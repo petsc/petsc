@@ -59,9 +59,7 @@ static PetscErrorCode TestMatrix(Mat A, Vec X, Vec Y, Vec Z)
   const PetscScalar multadd[2]  = {PetscCMPLX(1.4926230300000000e+08, -1.2811063360000000e+09), PetscCMPLX(-1.2985220710000000e+09, -2.1029893020000000e+09)};
   const PetscScalar multtadd[2] = {PetscCMPLX(-1.5271967100000000e+08, -1.2648172000000000e+09), PetscCMPLX(-9.9654009700000000e+08, -2.1192784380000000e+09)};
 #else
-  const PetscScalar diag[2]     = {2.9678190300000000e+08, 1.4173141580000000e+09};
-  const PetscScalar multadd[2]  = {-6.8966198500000000e+08, -2.0310609940000000e+09};
-  const PetscScalar multtadd[2] = {-9.1052873900000000e+08, -1.8101942400000000e+09};
+  const PetscScalar diag[2] = {2.9678190300000000e+08, 1.4173141580000000e+09}, multadd[2] = {-6.8966198500000000e+08, -2.0310609940000000e+09}, multtadd[2] = {-9.1052873900000000e+08, -1.8101942400000000e+09};
 #endif
 
   PetscFunctionBegin;

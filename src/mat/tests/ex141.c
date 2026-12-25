@@ -6,7 +6,7 @@ static char help[] = "Tests converting a SBAIJ matrix to BAIJ format with MatCon
 int main(int argc, char **args)
 {
   Mat         C, B;
-  PetscInt    i, bs = 2, mbs, m, block, d_nz = 6, col[3];
+  PetscInt    i, bs = 2, mbs, m, d_nz = 6, col[3];
   PetscMPIInt size;
   char        file[PETSC_MAX_PATH_LEN];
   PetscViewer fd;
@@ -40,7 +40,7 @@ int main(int argc, char **args)
     PetscCall(MatSetUp(C));
     PetscCall(MatSetOption(C, MAT_IGNORE_LOWER_TRIANGULAR, PETSC_TRUE));
 
-    for (block = 0; block < mbs; block++) {
+    for (PetscInt block = 0; block < mbs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -72,7 +72,7 @@ int main(int argc, char **args)
     value[1] = -0.1;
     value[2] = 0.0;
     value[3] = -1.0; /* row-oriented */
-    for (block = 0; block < mbs - 1; block++) {
+    for (PetscInt block = 0; block < mbs - 1; block++) {
       for (i = 0; i < bs; i++) {
         ridx[i] = block * bs + i;
         cidx[i] = (block + 1) * bs + i;

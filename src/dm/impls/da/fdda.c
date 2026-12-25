@@ -14,15 +14,15 @@ extern PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM, ISColoringType, ISColori
 
 static PetscErrorCode DMDASetBlockFills_Private(const PetscInt *dfill, PetscInt w, PetscInt **rfill)
 {
-  PetscInt i, j, nz, *fill;
+  PetscInt nz, *fill;
 
   PetscFunctionBegin;
   if (dfill == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* count number nonzeros */
   nz = 0;
-  for (i = 0; i < w; i++) {
-    for (j = 0; j < w; j++) {
+  for (PetscInt i = 0; i < w; i++) {
+    for (PetscInt j = 0; j < w; j++) {
       if (dfill[w * i + j]) nz++;
     }
   }
@@ -31,9 +31,9 @@ static PetscErrorCode DMDASetBlockFills_Private(const PetscInt *dfill, PetscInt 
   /*  fill[0 -- w] marks starts of each row of column indices (and end of last row)
    so fill[1] - fill[0] gives number of nonzeros in first row etc */
   nz = w + 1;
-  for (i = 0; i < w; i++) {
+  for (PetscInt i = 0; i < w; i++) {
     fill[i] = nz;
-    for (j = 0; j < w; j++) {
+    for (PetscInt j = 0; j < w; j++) {
       if (dfill[w * i + j]) {
         fill[nz] = j;
         nz++;
@@ -64,16 +64,16 @@ static PetscErrorCode DMDASetBlockFillsSparse_Private(const PetscInt *dfillspars
 
 static PetscErrorCode DMDASetBlockFills_Private2(DM_DA *dd)
 {
-  PetscInt i, k, cnt = 1;
+  PetscInt cnt = 1;
 
   PetscFunctionBegin;
   /* ofillcount tracks the columns of ofill that have any nonzero in them; the value in each location is the number of
    columns to the left with any nonzeros in them plus 1 */
   PetscCall(PetscCalloc1(dd->w, &dd->ofillcols));
-  for (i = 0; i < dd->w; i++) {
-    for (k = dd->ofill[i]; k < dd->ofill[i + 1]; k++) dd->ofillcols[dd->ofill[k]] = 1;
+  for (PetscInt i = 0; i < dd->w; i++) {
+    for (PetscInt k = dd->ofill[i]; k < dd->ofill[i + 1]; k++) dd->ofillcols[dd->ofill[k]] = 1;
   }
-  for (i = 0; i < dd->w; i++) {
+  for (PetscInt i = 0; i < dd->w; i++) {
     if (dd->ofillcols[i]) dd->ofillcols[i] = cnt++;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -259,8 +259,7 @@ PetscErrorCode DMCreateColoring_DA(DM da, ISColoringType ctype, ISColoring *colo
 
 PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         xs, ys, nx, ny, i, j, ii, gxs, gys, gnx, gny, m, n, M, N, dim, s, k, nc, col;
-  PetscInt         ncolors = 0;
+  PetscInt         xs, ys, nx, ny, ii, gxs, gys, gnx, gny, m, n, M, N, dim, s, nc, col, ncolors = 0;
   MPI_Comm         comm;
   DMBoundaryType   bx, by;
   DMDAStencilType  st;
@@ -286,9 +285,9 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       if (dd->localcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * nx * ny, &colors));
         ii = 0;
-        for (j = ys; j < ys + ny; j++) {
-          for (i = xs; i < xs + nx; i++) {
-            for (k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((i % col) + col * (j % col)), colors + ii++));
+        for (PetscInt j = ys; j < ys + ny; j++) {
+          for (PetscInt i = xs; i < xs + nx; i++) {
+            for (PetscInt k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((i % col) + col * (j % col)), colors + ii++));
           }
         }
         ncolors = nc + nc * (col - 1 + col * (col - 1));
@@ -300,9 +299,9 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       if (dd->ghostedcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
         ii = 0;
-        for (j = gys; j < gys + gny; j++) {
-          for (i = gxs; i < gxs + gnx; i++) {
-            for (k = 0; k < nc; k++) {
+        for (PetscInt j = gys; j < gys + gny; j++) {
+          for (PetscInt i = gxs; i < gxs + gnx; i++) {
+            for (PetscInt k = 0; k < nc; k++) {
               /* the complicated stuff is to handle periodic boundaries */
               PetscCall(ISColoringValueCast(k + nc * ((SetInRange(i, m) % col) + col * (SetInRange(j, n) % col)), colors + ii++));
             }
@@ -323,8 +322,7 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
 
 PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         xs, ys, nx, ny, i, j, gxs, gys, gnx, gny, m, n, p, dim, s, k, nc, col, zs, gzs, ii, l, nz, gnz, M, N, P;
-  PetscInt         ncolors;
+  PetscInt         xs, ys, nx, ny, gxs, gys, gnx, gny, m, n, p, dim, s, nc, col, zs, gzs, ii, nz, gnz, M, N, P, ncolors;
   MPI_Comm         comm;
   DMBoundaryType   bx, by, bz;
   DMDAStencilType  st;
@@ -351,10 +349,10 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     if (dd->localcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * nx * ny * nz, &colors));
       ii = 0;
-      for (k = zs; k < zs + nz; k++) {
-        for (j = ys; j < ys + ny; j++) {
-          for (i = xs; i < xs + nx; i++) {
-            for (l = 0; l < nc; l++) PetscCall(ISColoringValueCast(l + nc * ((i % col) + col * (j % col) + col * col * (k % col)), colors + ii++));
+      for (PetscInt k = zs; k < zs + nz; k++) {
+        for (PetscInt j = ys; j < ys + ny; j++) {
+          for (PetscInt i = xs; i < xs + nx; i++) {
+            for (PetscInt l = 0; l < nc; l++) PetscCall(ISColoringValueCast(l + nc * ((i % col) + col * (j % col) + col * col * (k % col)), colors + ii++));
           }
         }
       }
@@ -367,10 +365,10 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny * gnz, &colors));
       ii = 0;
-      for (k = gzs; k < gzs + gnz; k++) {
-        for (j = gys; j < gys + gny; j++) {
-          for (i = gxs; i < gxs + gnx; i++) {
-            for (l = 0; l < nc; l++) {
+      for (PetscInt k = gzs; k < gzs + gnz; k++) {
+        for (PetscInt j = gys; j < gys + gny; j++) {
+          for (PetscInt i = gxs; i < gxs + gnx; i++) {
+            for (PetscInt l = 0; l < nc; l++) {
               /* the complicated stuff is to handle periodic boundaries */
               PetscCall(ISColoringValueCast(l + nc * ((SetInRange(i, m) % col) + col * (SetInRange(j, n) % col) + col * col * (SetInRange(k, p) % col)), colors + ii++));
             }
@@ -389,8 +387,7 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
 
 PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         xs, nx, i, i1, gxs, gnx, l, m, M, dim, s, nc, col;
-  PetscInt         ncolors;
+  PetscInt         xs, nx, i1, gxs, gnx, m, M, dim, s, nc, col, ncolors;
   MPI_Comm         comm;
   DMBoundaryType   bx;
   ISColoringValue *colors;
@@ -414,10 +411,10 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       PetscCall(PetscMalloc1(nc * nx, &colors));
       if (dd->ofillcols != NULL) {
         PetscInt tc = 0;
-        for (i = 0; i < nc; i++) tc += (PetscInt)(dd->ofillcols[i] > 0);
+        for (PetscInt i = 0; i < nc; i++) tc += (PetscInt)(dd->ofillcols[i] > 0);
         i1 = 0;
-        for (i = xs; i < xs + nx; i++) {
-          for (l = 0; l < nc; l++) {
+        for (PetscInt i = xs; i < xs + nx; i++) {
+          for (PetscInt l = 0; l < nc; l++) {
             if (dd->ofillcols[l] && (i % col)) PetscCall(ISColoringValueCast(nc - 1 + tc * ((i % col) - 1) + dd->ofillcols[l], colors + i1++));
             else PetscCall(ISColoringValueCast(l, colors + i1++));
           }
@@ -425,8 +422,8 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
         ncolors = nc + 2 * s * tc;
       } else {
         i1 = 0;
-        for (i = xs; i < xs + nx; i++) {
-          for (l = 0; l < nc; l++) PetscCall(ISColoringValueCast(l + nc * (i % col), colors + i1++));
+        for (PetscInt i = xs; i < xs + nx; i++) {
+          for (PetscInt l = 0; l < nc; l++) PetscCall(ISColoringValueCast(l + nc * (i % col), colors + i1++));
         }
         ncolors = nc + nc * (col - 1);
       }
@@ -438,8 +435,8 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx, &colors));
       i1 = 0;
-      for (i = gxs; i < gxs + gnx; i++) {
-        for (l = 0; l < nc; l++) {
+      for (PetscInt i = gxs; i < gxs + gnx; i++) {
+        for (PetscInt l = 0; l < nc; l++) {
           /* the complicated stuff is to handle periodic boundaries */
           PetscCall(ISColoringValueCast(l + nc * (SetInRange(i, m) % col), colors + i1++));
         }
@@ -456,8 +453,7 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
 
 PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         xs, ys, nx, ny, i, j, ii, gxs, gys, gnx, gny, m, n, dim, s, k, nc;
-  PetscInt         ncolors;
+  PetscInt         xs, ys, nx, ny, ii, gxs, gys, gnx, gny, m, n, dim, s, nc, ncolors;
   MPI_Comm         comm;
   DMBoundaryType   bx, by;
   ISColoringValue *colors;
@@ -477,9 +473,9 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
     if (dd->localcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * nx * ny, &colors));
       ii = 0;
-      for (j = ys; j < ys + ny; j++) {
-        for (i = xs; i < xs + nx; i++) {
-          for (k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((3 * j + i) % 5), colors + ii++));
+      for (PetscInt j = ys; j < ys + ny; j++) {
+        for (PetscInt i = xs; i < xs + nx; i++) {
+          for (PetscInt k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((3 * j + i) % 5), colors + ii++));
         }
       }
       ncolors = 5 * nc;
@@ -491,9 +487,9 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
       ii = 0;
-      for (j = gys; j < gys + gny; j++) {
-        for (i = gxs; i < gxs + gnx; i++) {
-          for (k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((3 * SetInRange(j, n) + SetInRange(i, m)) % 5), colors + ii++));
+      for (PetscInt j = gys; j < gys + gny; j++) {
+        for (PetscInt i = gxs; i < gxs + gnx; i++) {
+          for (PetscInt k = 0; k < nc; k++) PetscCall(ISColoringValueCast(k + nc * ((3 * SetInRange(j, n) + SetInRange(i, m)) % 5), colors + ii++));
         }
       }
       ncolors = 5 * nc;
@@ -527,7 +523,7 @@ static PetscErrorCode MatView_MPI_DA(Mat A, PetscViewer viewer)
   const char       *prefix;
   Mat               AA, Anatural;
   AO                ao;
-  PetscInt          rstart, rend, *petsc, i;
+  PetscInt          rstart, rend, *petsc;
   IS                is;
   MPI_Comm          comm;
   PetscViewerFormat format;
@@ -545,7 +541,7 @@ static PetscErrorCode MatView_MPI_DA(Mat A, PetscViewer viewer)
   PetscCall(DMDAGetAO(da, &ao));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   PetscCall(PetscMalloc1(rend - rstart, &petsc));
-  for (i = rstart; i < rend; i++) petsc[i - rstart] = i;
+  for (PetscInt i = rstart; i < rend; i++) petsc[i - rstart] = i;
   PetscCall(AOApplicationToPetsc(ao, rend - rstart, petsc));
   PetscCall(ISCreateGeneral(comm, rend - rstart, petsc, PETSC_OWN_POINTER, &is));
 
@@ -573,7 +569,7 @@ static PetscErrorCode MatLoad_MPI_DA(Mat A, PetscViewer viewer)
   DM       da;
   Mat      Anatural, Aapp;
   AO       ao;
-  PetscInt rstart, rend, *app, i, m, n, M, N;
+  PetscInt rstart, rend, *app, m, n, M, N;
   IS       is;
   MPI_Comm comm;
 
@@ -594,7 +590,7 @@ static PetscErrorCode MatLoad_MPI_DA(Mat A, PetscViewer viewer)
   PetscCall(DMDAGetAO(da, &ao));
   PetscCall(MatGetOwnershipRange(Anatural, &rstart, &rend));
   PetscCall(PetscMalloc1(rend - rstart, &app));
-  for (i = rstart; i < rend; i++) app[i - rstart] = i;
+  for (PetscInt i = rstart; i < rend; i++) app[i - rstart] = i;
   PetscCall(AOPetscToApplication(ao, rend - rstart, app));
   PetscCall(ISCreateGeneral(comm, rend - rstart, app, PETSC_OWN_POINTER, &is));
 
@@ -611,8 +607,7 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
   PetscInt    dim, dof, nx, ny, nz, dims[3], starts[3], M, N, P;
   Mat         A;
   MPI_Comm    comm;
-  MatType     Atype;
-  MatType     mtype;
+  MatType     Atype, mtype;
   PetscMPIInt size;
   DM_DA      *dd  = (DM_DA *)da->data;
   PetscBool   aij = PETSC_FALSE, baij = PETSC_FALSE, sbaij = PETSC_FALSE, sell = PETSC_FALSE, is = PETSC_FALSE;
@@ -754,7 +749,7 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
   IS                     is;
   PetscBT                bt;
   const PetscInt        *e_loc, *idx;
-  PetscInt               i, nel, nen, nv, dof, *gidx, n, N;
+  PetscInt               nel, nen, nv, dof, *gidx, n, N;
 
   /* The l2g map of DMDA has all ghosted nodes, and e_loc is a subset of all the local nodes (including the ghosted)
      We need to filter out the local indices that are not represented through the DMDAGetElements decomposition */
@@ -767,14 +762,14 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
   PetscCall(ISLocalToGlobalMappingGetSize(ltog, &nv));
   PetscCall(PetscBTCreate(nv / dof, &bt));
   PetscCall(DMDAGetElements(dm, &nel, &nen, &e_loc)); /* this will throw an error if the stencil type is not DMDA_STENCIL_BOX */
-  for (i = 0; i < nel * nen; i++) PetscCall(PetscBTSet(bt, e_loc[i]));
+  for (PetscInt i = 0; i < nel * nen; i++) PetscCall(PetscBTSet(bt, e_loc[i]));
 
   /* filter out (set to -1) the global indices not used by the local elements */
   PetscCall(PetscMalloc1(nv / dof, &gidx));
   PetscCall(ISLocalToGlobalMappingGetBlockIndices(ltog, &idx));
   PetscCall(PetscArraycpy(gidx, idx, nv / dof));
   PetscCall(ISLocalToGlobalMappingRestoreBlockIndices(ltog, &idx));
-  for (i = 0; i < nv / dof; i++)
+  for (PetscInt i = 0; i < nv / dof; i++)
     if (!PetscBTLookup(bt, i)) gidx[i] = -1;
   PetscCall(PetscBTDestroy(&bt));
   PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)dm), dof, nv / dof, gidx, PETSC_OWN_POINTER, &is));
@@ -796,7 +791,7 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
     PetscCall(MatSetSizes(P, n, n, N, N));
     PetscCall(MatSetBlockSize(P, dof));
     PetscCall(MatSetUp(P));
-    for (i = 0; i < nel; i++) PetscCall(MatSetValuesBlockedLocal(P, nen, e_loc + i * nen, nen, e_loc + i * nen, NULL, INSERT_VALUES));
+    for (PetscInt i = 0; i < nel; i++) PetscCall(MatSetValuesBlockedLocal(P, nen, e_loc + i * nen, nen, e_loc + i * nen, NULL, INSERT_VALUES));
     PetscCall(MatPreallocatorPreallocate(P, (PetscBool)(da->prealloc_only == PETSC_FALSE), lJ));
     PetscCall(MatISRestoreLocalMat(J, &lJ));
     PetscCall(DMDARestoreElements(dm, &nel, &nen, &e_loc));
@@ -810,8 +805,8 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_2d_MPISELL(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny, m, n, dim, s, *cols = NULL, k, nc, *rows = NULL, col, cnt, l, p;
-  PetscInt               lstart, lend, pstart, pend, *dnz, *onz;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, lstart, lend, pstart, pend;
+  PetscInt              *cols = NULL, *rows = NULL, *dnz, *onz;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by;
@@ -835,20 +830,20 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISELL(DM da, Mat J)
   PetscCall(MatSetBlockSize(J, nc));
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nc * nx * ny, nc * nx * ny, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       slot = i - gxs + gnx * (j - gys);
 
       lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
       cnt = 0;
-      for (k = 0; k < nc; k++) {
-        for (l = lstart; l < lend + 1; l++) {
-          for (p = pstart; p < pend + 1; p++) {
+      for (PetscInt k = 0; k < nc; k++) {
+        for (PetscInt l = lstart; l < lend + 1; l++) {
+          for (PetscInt p = pstart; p < pend + 1; p++) {
             if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star have either l = 0 or p = 0 */
               cols[cnt++] = k + nc * (slot + gnx * l + p);
             }
@@ -873,20 +868,20 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISELL(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         slot = i - gxs + gnx * (j - gys);
 
         lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
         cnt = 0;
-        for (k = 0; k < nc; k++) {
-          for (l = lstart; l < lend + 1; l++) {
-            for (p = pstart; p < pend + 1; p++) {
+        for (PetscInt k = 0; k < nc; k++) {
+          for (PetscInt l = lstart; l < lend + 1; l++) {
+            for (PetscInt p = pstart; p < pend + 1; p++) {
               if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star have either l = 0 or p = 0 */
                 cols[cnt++] = k + nc * (slot + gnx * l + p);
               }
@@ -911,9 +906,8 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISELL(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_3d_MPISELL(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols = NULL, k, nc, *rows = NULL, col, cnt, l, p, *dnz = NULL, *onz = NULL;
-  PetscInt               istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, ii, jj, kk, M, N, P;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, p, istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, M, N, P;
+  PetscInt              *cols = NULL, *rows = NULL, *dnz = NULL, *onz = NULL;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by, bz;
@@ -937,23 +931,23 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISELL(DM da, Mat J)
   PetscCall(MatSetBlockSize(J, nc));
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nc * nx * ny * nz, nc * nx * ny * nz, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-      for (k = zs; k < zs + nz; k++) {
+      for (PetscInt k = zs; k < zs + nz; k++) {
         kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
         kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
         slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
         cnt = 0;
-        for (l = 0; l < nc; l++) {
-          for (ii = istart; ii < iend + 1; ii++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (kk = kstart; kk < kend + 1; kk++) {
+        for (PetscInt l = 0; l < nc; l++) {
+          for (PetscInt ii = istart; ii < iend + 1; ii++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                 if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                   cols[cnt++] = l + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                 }
@@ -979,23 +973,23 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISELL(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-        for (k = zs; k < zs + nz; k++) {
+        for (PetscInt k = zs; k < zs + nz; k++) {
           kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
           kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
           slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
           cnt = 0;
-          for (l = 0; l < nc; l++) {
-            for (ii = istart; ii < iend + 1; ii++) {
-              for (jj = jstart; jj < jend + 1; jj++) {
-                for (kk = kstart; kk < kend + 1; kk++) {
+          for (PetscInt l = 0; l < nc; l++) {
+            for (PetscInt ii = istart; ii < iend + 1; ii++) {
+              for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+                for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                   if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                     cols[cnt++] = l + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   }
@@ -1022,8 +1016,8 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISELL(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny, m, n, dim, s, *cols = NULL, k, nc, *rows = NULL, col, cnt, l, p, M, N;
-  PetscInt               lstart, lend, pstart, pend, *dnz, *onz;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, M, N, lstart, lend, pstart, pend;
+  PetscInt              *cols = NULL, *rows = NULL, *dnz, *onz;
   MPI_Comm               comm;
   DMBoundaryType         bx, by;
   ISLocalToGlobalMapping ltog, mltog;
@@ -1054,20 +1048,20 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
   PetscCall(MatSetBlockSize(J, nc));
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nc * nx * ny, nc * nx * ny, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       slot = i - gxs + gnx * (j - gys);
 
       lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
       cnt = 0;
-      for (k = 0; k < nc; k++) {
-        for (l = lstart; l < lend + 1; l++) {
-          for (p = pstart; p < pend + 1; p++) {
+      for (PetscInt k = 0; k < nc; k++) {
+        for (PetscInt l = lstart; l < lend + 1; l++) {
+          for (PetscInt p = pstart; p < pend + 1; p++) {
             if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star have either l = 0 or p = 0 */
               cols[cnt++] = k + nc * (slot + gnx * l + p);
             }
@@ -1092,29 +1086,29 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
     PETSc ordering.
   */
   if (da->prealloc_only == PETSC_FALSE) {
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         slot = i - gxs + gnx * (j - gys);
 
         lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
         cnt = 0;
-        for (l = lstart; l < lend + 1; l++) {
-          for (p = pstart; p < pend + 1; p++) {
+        for (PetscInt l = lstart; l < lend + 1; l++) {
+          for (PetscInt p = pstart; p < pend + 1; p++) {
             if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star have either l = 0 or p = 0 */
               cols[cnt++] = nc * (slot + gnx * l + p);
-              for (k = 1; k < nc; k++) {
+              for (PetscInt k = 1; k < nc; k++) {
                 cols[cnt] = 1 + cols[cnt - 1];
                 cnt++;
               }
             }
           }
         }
-        for (k = 0; k < nc; k++) rows[k] = k + nc * slot;
+        for (PetscInt k = 0; k < nc; k++) rows[k] = k + nc * slot;
         PetscCall(MatSetValuesLocal(J, nc, rows, cnt, cols, NULL, INSERT_VALUES));
       }
     }
@@ -1133,11 +1127,9 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, k, nc, row, col, cnt, maxcnt = 0, l, p, M, N;
-  PetscInt               lstart, lend, pstart, pend, *dnz, *onz;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, row, col, cnt, maxcnt = 0, M, N, lstart, lend, pstart, pend;
   DM_DA                 *dd = (DM_DA *)da->data;
-  PetscInt               ifill_col, *ofill = dd->ofill, *dfill = dd->dfill;
+  PetscInt              *cols, *dnz, *onz, *ofill = dd->ofill, *dfill = dd->dfill;
   MPI_Comm               comm;
   DMBoundaryType         bx, by;
   ISLocalToGlobalMapping ltog;
@@ -1167,28 +1159,28 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
   PetscCall(MatSetBlockSize(J, nc));
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nc * nx * ny, nc * nx * ny, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       slot = i - gxs + gnx * (j - gys);
 
       lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
-      for (k = 0; k < nc; k++) {
+      for (PetscInt k = 0; k < nc; k++) {
         cnt = 0;
-        for (l = lstart; l < lend + 1; l++) {
-          for (p = pstart; p < pend + 1; p++) {
+        for (PetscInt l = lstart; l < lend + 1; l++) {
+          for (PetscInt p = pstart; p < pend + 1; p++) {
             if (l || p) {
               if (st == DMDA_STENCIL_BOX || !l || !p) /* entries on star */
-                for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
+                for (PetscInt ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
             } else {
               if (dfill != NULL)
-                for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
+                for (PetscInt ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
               else
-                for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
+                for (PetscInt ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
             }
           }
         }
@@ -1210,28 +1202,28 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
     PETSc ordering.
   */
   if (da->prealloc_only == PETSC_FALSE) {
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
 
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         slot = i - gxs + gnx * (j - gys);
 
         lstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         lend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
 
-        for (k = 0; k < nc; k++) {
+        for (PetscInt k = 0; k < nc; k++) {
           cnt = 0;
-          for (l = lstart; l < lend + 1; l++) {
-            for (p = pstart; p < pend + 1; p++) {
+          for (PetscInt l = lstart; l < lend + 1; l++) {
+            for (PetscInt p = pstart; p < pend + 1; p++) {
               if (l || p) {
                 if (st == DMDA_STENCIL_BOX || !l || !p) /* entries on star */
-                  for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
+                  for (PetscInt ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
               } else {
                 if (dfill != NULL)
-                  for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
+                  for (PetscInt ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
                 else
-                  for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
+                  for (PetscInt ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
               }
             }
           }
@@ -1253,9 +1245,8 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols = NULL, k, nc, *rows = NULL, col, cnt, l, p, *dnz = NULL, *onz = NULL;
-  PetscInt               istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, ii, jj, kk, M, N, P;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, p, istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, M, N, P;
+  PetscInt              *cols = NULL, *rows = NULL, *dnz = NULL, *onz = NULL;
   MPI_Comm               comm;
   DMBoundaryType         bx, by, bz;
   ISLocalToGlobalMapping ltog, mltog;
@@ -1289,23 +1280,23 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
   PetscCall(MatSetBlockSize(J, nc));
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nc * nx * ny * nz, nc * nx * ny * nz, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-      for (k = zs; k < zs + nz; k++) {
+      for (PetscInt k = zs; k < zs + nz; k++) {
         kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
         kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
         slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
         cnt = 0;
-        for (l = 0; l < nc; l++) {
-          for (ii = istart; ii < iend + 1; ii++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (kk = kstart; kk < kend + 1; kk++) {
+        for (PetscInt l = 0; l < nc; l++) {
+          for (PetscInt ii = istart; ii < iend + 1; ii++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                 if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                   cols[cnt++] = l + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                 }
@@ -1332,25 +1323,25 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
     PETSc ordering.
   */
   if (da->prealloc_only == PETSC_FALSE) {
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-        for (k = zs; k < zs + nz; k++) {
+        for (PetscInt k = zs; k < zs + nz; k++) {
           kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
           kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
           slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
           cnt = 0;
-          for (kk = kstart; kk < kend + 1; kk++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (ii = istart; ii < iend + 1; ii++) {
+          for (PetscInt kk = kstart; kk < kend + 1; kk++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt ii = istart; ii < iend + 1; ii++) {
                 if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                   cols[cnt++] = nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                  for (l = 1; l < nc; l++) {
+                  for (PetscInt l = 1; l < nc; l++) {
                     cols[cnt] = 1 + cols[cnt - 1];
                     cnt++;
                   }
@@ -1359,7 +1350,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
             }
           }
           rows[0] = nc * slot;
-          for (l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
+          for (PetscInt l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
           PetscCall(MatSetValuesLocal(J, nc, rows, cnt, cols, NULL, INSERT_VALUES));
         }
       }
@@ -1378,9 +1369,9 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
 {
-  DM_DA                 *dd = (DM_DA *)da->data;
-  PetscInt               xs, nx, i, j, gxs, gnx, row, k, l;
-  PetscInt               m, dim, s, *cols = NULL, nc, cnt, maxcnt = 0, *ocols;
+  DM_DA                 *dd   = (DM_DA *)da->data;
+  PetscInt              *cols = NULL, *ocols;
+  PetscInt               xs, nx, gxs, gnx, row, m, dim, s, nc, cnt, maxcnt = 0;
   PetscInt              *ofill = dd->ofill, *dfill = dd->dfill;
   DMBoundaryType         bx;
   ISLocalToGlobalMapping ltog;
@@ -1407,8 +1398,8 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
   */
   cnt = 0;
   /* coupling with process to the left */
-  for (i = 0; i < s; i++) {
-    for (j = 0; j < nc; j++) {
+  for (PetscInt i = 0; i < s; i++) {
+    for (PetscInt j = 0; j < nc; j++) {
       ocols[cnt] = ((rank == 0) ? 0 : (s - i) * (ofill[j + 1] - ofill[j]));
       cols[cnt]  = dfill[j + 1] - dfill[j] + (s + i) * (ofill[j + 1] - ofill[j]);
       if (rank == 0 && (dd->bx == DM_BOUNDARY_PERIODIC)) {
@@ -1419,16 +1410,16 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
       cnt++;
     }
   }
-  for (i = s; i < nx - s; i++) {
-    for (j = 0; j < nc; j++) {
+  for (PetscInt i = s; i < nx - s; i++) {
+    for (PetscInt j = 0; j < nc; j++) {
       cols[cnt] = dfill[j + 1] - dfill[j] + 2 * s * (ofill[j + 1] - ofill[j]);
       maxcnt    = PetscMax(maxcnt, ocols[cnt] + cols[cnt]);
       cnt++;
     }
   }
   /* coupling with process to the right */
-  for (i = nx - s; i < nx; i++) {
-    for (j = 0; j < nc; j++) {
+  for (PetscInt i = nx - s; i < nx; i++) {
+    for (PetscInt j = 0; j < nc; j++) {
       ocols[cnt] = ((rank == (size - 1)) ? 0 : (i - nx + s + 1) * (ofill[j + 1] - ofill[j]));
       cols[cnt]  = dfill[j + 1] - dfill[j] + (s + nx - i - 1) * (ofill[j + 1] - ofill[j]);
       if (rank == size - 1 && dd->bx == DM_BOUNDARY_PERIODIC) {
@@ -1456,66 +1447,66 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
     PetscCall(PetscMalloc1(maxcnt, &cols));
     row = xs * nc;
     /* coupling with process to the left */
-    for (i = xs; i < xs + s; i++) {
-      for (j = 0; j < nc; j++) {
+    for (PetscInt i = xs; i < xs + s; i++) {
+      for (PetscInt j = 0; j < nc; j++) {
         cnt = 0;
         if (rank) {
-          for (l = 0; l < s; l++) {
-            for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
+          for (PetscInt l = 0; l < s; l++) {
+            for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
           }
         }
         if (rank == 0 && (dd->bx == DM_BOUNDARY_PERIODIC)) {
-          for (l = 0; l < s; l++) {
-            for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (m + i - s - l) * nc + ofill[k];
+          for (PetscInt l = 0; l < s; l++) {
+            for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (m + i - s - l) * nc + ofill[k];
           }
         }
         if (dfill != NULL)
-          for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
+          for (PetscInt k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         else
-          for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
-        for (l = 0; l < s; l++) {
-          for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
+          for (PetscInt k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
+        for (PetscInt l = 0; l < s; l++) {
+          for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
         }
         PetscCall(MatSetValues(J, 1, &row, cnt, cols, NULL, INSERT_VALUES));
         row++;
       }
     }
-    for (i = xs + s; i < xs + nx - s; i++) {
-      for (j = 0; j < nc; j++) {
+    for (PetscInt i = xs + s; i < xs + nx - s; i++) {
+      for (PetscInt j = 0; j < nc; j++) {
         cnt = 0;
-        for (l = 0; l < s; l++) {
-          for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
+        for (PetscInt l = 0; l < s; l++) {
+          for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
         if (dfill != NULL)
-          for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
+          for (PetscInt k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         else
-          for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
-        for (l = 0; l < s; l++) {
-          for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
+          for (PetscInt k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
+        for (PetscInt l = 0; l < s; l++) {
+          for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
         }
         PetscCall(MatSetValues(J, 1, &row, cnt, cols, NULL, INSERT_VALUES));
         row++;
       }
     }
     /* coupling with process to the right */
-    for (i = xs + nx - s; i < xs + nx; i++) {
-      for (j = 0; j < nc; j++) {
+    for (PetscInt i = xs + nx - s; i < xs + nx; i++) {
+      for (PetscInt j = 0; j < nc; j++) {
         cnt = 0;
-        for (l = 0; l < s; l++) {
-          for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
+        for (PetscInt l = 0; l < s; l++) {
+          for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
         if (dfill != NULL)
-          for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
+          for (PetscInt k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
         else
-          for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
+          for (PetscInt k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
         if (rank < size - 1) {
-          for (l = 0; l < s; l++) {
-            for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
+          for (PetscInt l = 0; l < s; l++) {
+            for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
           }
         }
         if (rank == size - 1 && dd->bx == DM_BOUNDARY_PERIODIC) {
-          for (l = 0; l < s; l++) {
-            for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s - l - m + 2) * nc + ofill[k];
+          for (PetscInt l = 0; l < s; l++) {
+            for (PetscInt k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s - l - m + 2) * nc + ofill[k];
           }
         }
         PetscCall(MatSetValues(J, 1, &row, cnt, cols, NULL, INSERT_VALUES));
@@ -1535,9 +1526,8 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM da, Mat J)
 {
-  PetscInt               xs, nx, i, i1, slot, gxs, gnx;
-  PetscInt               m, dim, s, *cols = NULL, nc, *rows = NULL, col, cnt, l;
-  PetscInt               istart, iend;
+  PetscInt               xs, nx, slot, gxs, gnx, m, dim, s, nc, col, cnt, istart, iend;
+  PetscInt              *cols = NULL, *rows = NULL;
   DMBoundaryType         bx;
   ISLocalToGlobalMapping ltog, mltog;
 
@@ -1568,21 +1558,21 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscMalloc2(nc, &rows, col * nc * nc, &cols));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = PetscMax(-s, gxs - i);
       iend   = PetscMin(s, gxs + gnx - i - 1);
       slot   = i - gxs;
 
       cnt = 0;
-      for (i1 = istart; i1 < iend + 1; i1++) {
+      for (PetscInt i1 = istart; i1 < iend + 1; i1++) {
         cols[cnt++] = nc * (slot + i1);
-        for (l = 1; l < nc; l++) {
+        for (PetscInt l = 1; l < nc; l++) {
           cols[cnt] = 1 + cols[cnt - 1];
           cnt++;
         }
       }
       rows[0] = nc * slot;
-      for (l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
+      for (PetscInt l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
       PetscCall(MatSetValuesLocal(J, nc, rows, cnt, cols, NULL, INSERT_VALUES));
     }
     /* do not copy values to GPU since they are all zero and not yet needed there */
@@ -1599,9 +1589,8 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM da, Mat J)
 {
-  PetscInt               xs, nx, i, i1, slot, gxs, gnx;
-  PetscInt               m, dim, s, *cols = NULL, nc, *rows = NULL, col, cnt, l;
-  PetscInt               istart, iend;
+  PetscInt               xs, nx, slot, gxs, gnx, m, dim, s, nc, col, cnt, istart, iend;
+  PetscInt              *cols = NULL, *rows = NULL;
   DMBoundaryType         bx;
   ISLocalToGlobalMapping ltog, mltog;
 
@@ -1630,21 +1619,21 @@ PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscMalloc2(nc, &rows, col * nc * nc, &cols));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = PetscMax(-s, gxs - i);
       iend   = PetscMin(s, gxs + gnx - i - 1);
       slot   = i - gxs;
 
       cnt = 0;
-      for (i1 = istart; i1 < iend + 1; i1++) {
+      for (PetscInt i1 = istart; i1 < iend + 1; i1++) {
         cols[cnt++] = nc * (slot + i1);
-        for (l = 1; l < nc; l++) {
+        for (PetscInt l = 1; l < nc; l++) {
           cols[cnt] = 1 + cols[cnt - 1];
           cnt++;
         }
       }
       rows[0] = nc * slot;
-      for (l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
+      for (PetscInt l = 1; l < nc; l++) rows[l] = 1 + rows[l - 1];
       PetscCall(MatSetValuesLocal(J, nc, rows, cnt, cols, NULL, INSERT_VALUES));
     }
     /* do not copy values to GPU since they are all zero and not yet needed there */
@@ -1662,9 +1651,8 @@ PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_2d_MPIBAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, nc, col, cnt, *dnz, *onz;
-  PetscInt               istart, iend, jstart, jend, ii, jj;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, istart, iend, jstart, jend;
+  PetscInt              *cols, *dnz, *onz;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by;
@@ -1689,18 +1677,18 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIBAIJ(DM da, Mat J)
 
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nx * ny, nx * ny, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
       slot   = i - gxs + gnx * (j - gys);
 
       /* Find block columns in block row */
       cnt = 0;
-      for (ii = istart; ii < iend + 1; ii++) {
-        for (jj = jstart; jj < jend + 1; jj++) {
+      for (PetscInt ii = istart; ii < iend + 1; ii++) {
+        for (PetscInt jj = jstart; jj < jend + 1; jj++) {
           if (st == DMDA_STENCIL_BOX || !ii || !jj) { /* BOX or on the STAR */
             cols[cnt++] = slot + ii + gnx * jj;
           }
@@ -1722,16 +1710,16 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIBAIJ(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
         slot   = i - gxs + gnx * (j - gys);
         cnt    = 0;
-        for (ii = istart; ii < iend + 1; ii++) {
-          for (jj = jstart; jj < jend + 1; jj++) {
+        for (PetscInt ii = istart; ii < iend + 1; ii++) {
+          for (PetscInt jj = jstart; jj < jend + 1; jj++) {
             if (st == DMDA_STENCIL_BOX || !ii || !jj) { /* BOX or on the STAR */
               cols[cnt++] = slot + ii + gnx * jj;
             }
@@ -1754,9 +1742,8 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIBAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_3d_MPIBAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, k, nc, col, cnt, p, *dnz, *onz;
-  PetscInt               istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, ii, jj, kk;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, p, istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz;
+  PetscInt              *cols, *dnz, *onz;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by, bz;
@@ -1781,13 +1768,13 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIBAIJ(DM da, Mat J)
 
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nx * ny * nz, nx * ny * nz, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-      for (k = zs; k < zs + nz; k++) {
+      for (PetscInt k = zs; k < zs + nz; k++) {
         kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
         kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
@@ -1795,9 +1782,9 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIBAIJ(DM da, Mat J)
 
         /* Find block columns in block row */
         cnt = 0;
-        for (ii = istart; ii < iend + 1; ii++) {
-          for (jj = jstart; jj < jend + 1; jj++) {
-            for (kk = kstart; kk < kend + 1; kk++) {
+        for (PetscInt ii = istart; ii < iend + 1; ii++) {
+          for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+            for (PetscInt kk = kstart; kk < kend + 1; kk++) {
               if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                 cols[cnt++] = slot + ii + gnx * jj + gnx * gny * kk;
               }
@@ -1821,22 +1808,22 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIBAIJ(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-        for (k = zs; k < zs + nz; k++) {
+        for (PetscInt k = zs; k < zs + nz; k++) {
           kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
           kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
           slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
           cnt = 0;
-          for (ii = istart; ii < iend + 1; ii++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (kk = kstart; kk < kend + 1; kk++) {
+          for (PetscInt ii = istart; ii < iend + 1; ii++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                 if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
                   cols[cnt++] = slot + ii + gnx * jj + gnx * gny * kk;
                 }
@@ -1879,9 +1866,8 @@ static PetscErrorCode L2GFilterUpperTriangular(ISLocalToGlobalMapping ltog, Pets
 
 PetscErrorCode DMCreateMatrix_DA_2d_MPISBAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, nc, col, cnt, *dnz, *onz;
-  PetscInt               istart, iend, jstart, jend, ii, jj;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, istart, iend, jstart, jend;
+  PetscInt              *cols, *dnz, *onz;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by;
@@ -1906,18 +1892,18 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISBAIJ(DM da, Mat J)
 
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nx * ny, nx * ny, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
       slot   = i - gxs + gnx * (j - gys);
 
       /* Find block columns in block row */
       cnt = 0;
-      for (ii = istart; ii < iend + 1; ii++) {
-        for (jj = jstart; jj < jend + 1; jj++) {
+      for (PetscInt ii = istart; ii < iend + 1; ii++) {
+        for (PetscInt jj = jstart; jj < jend + 1; jj++) {
           if (st == DMDA_STENCIL_BOX || !ii || !jj) cols[cnt++] = slot + ii + gnx * jj;
         }
       }
@@ -1938,18 +1924,18 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISBAIJ(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
         slot   = i - gxs + gnx * (j - gys);
 
         /* Find block columns in block row */
         cnt = 0;
-        for (ii = istart; ii < iend + 1; ii++) {
-          for (jj = jstart; jj < jend + 1; jj++) {
+        for (PetscInt ii = istart; ii < iend + 1; ii++) {
+          for (PetscInt jj = jstart; jj < jend + 1; jj++) {
             if (st == DMDA_STENCIL_BOX || !ii || !jj) cols[cnt++] = slot + ii + gnx * jj;
           }
         }
@@ -1971,9 +1957,8 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISBAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, k, nc, col, cnt, p, *dnz, *onz;
-  PetscInt               istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, ii, jj, kk;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, col, cnt, p, istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz;
+  PetscInt              *cols, *dnz, *onz;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by, bz;
@@ -1999,13 +1984,13 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
 
   /* determine the matrix preallocation information */
   MatPreallocateBegin(comm, nx * ny * nz, nx * ny * nz, dnz, onz);
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-      for (k = zs; k < zs + nz; k++) {
+      for (PetscInt k = zs; k < zs + nz; k++) {
         kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
         kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
@@ -2013,9 +1998,9 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
 
         /* Find block columns in block row */
         cnt = 0;
-        for (ii = istart; ii < iend + 1; ii++) {
-          for (jj = jstart; jj < jend + 1; jj++) {
-            for (kk = kstart; kk < kend + 1; kk++) {
+        for (PetscInt ii = istart; ii < iend + 1; ii++) {
+          for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+            for (PetscInt kk = kstart; kk < kend + 1; kk++) {
               if (st == DMDA_STENCIL_BOX || (!ii && !jj) || (!jj && !kk) || (!ii && !kk)) cols[cnt++] = slot + ii + gnx * jj + gnx * gny * kk;
             }
           }
@@ -2038,22 +2023,22 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-        for (k = zs; k < zs + nz; k++) {
+        for (PetscInt k = zs; k < zs + nz; k++) {
           kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
           kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
           slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
           cnt = 0;
-          for (ii = istart; ii < iend + 1; ii++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (kk = kstart; kk < kend + 1; kk++) {
+          for (PetscInt ii = istart; ii < iend + 1; ii++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                 if (st == DMDA_STENCIL_BOX || (!ii && !jj) || (!jj && !kk) || (!ii && !kk)) cols[cnt++] = slot + ii + gnx * jj + gnx * gny * kk;
               }
             }
@@ -2077,11 +2062,9 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
 
 PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
 {
-  PetscInt               xs, ys, nx, ny, i, j, slot, gxs, gys, gnx, gny;
-  PetscInt               m, n, dim, s, *cols, k, nc, row, col, cnt, maxcnt = 0, l, p, *dnz, *onz;
-  PetscInt               istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, ii, jj, kk, M, N, P;
+  PetscInt               xs, ys, nx, ny, slot, gxs, gys, gnx, gny, m, n, dim, s, nc, row, col, cnt, maxcnt = 0, p, istart, iend, jstart, jend, kstart, kend, zs, nz, gzs, gnz, M, N, P;
   DM_DA                 *dd = (DM_DA *)da->data;
-  PetscInt               ifill_col, *dfill = dd->dfill, *ofill = dd->ofill;
+  PetscInt              *cols, *dnz, *onz, *dfill = dd->dfill, *ofill = dd->ofill;
   MPI_Comm               comm;
   PetscScalar           *values;
   DMBoundaryType         bx, by, bz;
@@ -2116,31 +2099,31 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
   MatPreallocateBegin(comm, nc * nx * ny * nz, nc * nx * ny * nz, dnz, onz);
 
   PetscCall(MatSetBlockSize(J, nc));
-  for (i = xs; i < xs + nx; i++) {
+  for (PetscInt i = xs; i < xs + nx; i++) {
     istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
     iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-    for (j = ys; j < ys + ny; j++) {
+    for (PetscInt j = ys; j < ys + ny; j++) {
       jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
       jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-      for (k = zs; k < zs + nz; k++) {
+      for (PetscInt k = zs; k < zs + nz; k++) {
         kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
         kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
         slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
-        for (l = 0; l < nc; l++) {
+        for (PetscInt l = 0; l < nc; l++) {
           cnt = 0;
-          for (ii = istart; ii < iend + 1; ii++) {
-            for (jj = jstart; jj < jend + 1; jj++) {
-              for (kk = kstart; kk < kend + 1; kk++) {
+          for (PetscInt ii = istart; ii < iend + 1; ii++) {
+            for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+              for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                 if (ii || jj || kk) {
                   if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) /* entries on star*/
-                    for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                    for (PetscInt ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                 } else {
                   if (dfill != NULL)
-                    for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                    for (PetscInt ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   else
-                    for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                    for (PetscInt ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                 }
               }
             }
@@ -2165,31 +2148,31 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
   */
   if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(maxcnt, &values));
-    for (i = xs; i < xs + nx; i++) {
+    for (PetscInt i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
-      for (j = ys; j < ys + ny; j++) {
+      for (PetscInt j = ys; j < ys + ny; j++) {
         jstart = (by == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -j));
         jend   = (by == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, n - j - 1));
-        for (k = zs; k < zs + nz; k++) {
+        for (PetscInt k = zs; k < zs + nz; k++) {
           kstart = (bz == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -k));
           kend   = (bz == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, p - k - 1));
 
           slot = i - gxs + gnx * (j - gys) + gnx * gny * (k - gzs);
 
-          for (l = 0; l < nc; l++) {
+          for (PetscInt l = 0; l < nc; l++) {
             cnt = 0;
-            for (ii = istart; ii < iend + 1; ii++) {
-              for (jj = jstart; jj < jend + 1; jj++) {
-                for (kk = kstart; kk < kend + 1; kk++) {
+            for (PetscInt ii = istart; ii < iend + 1; ii++) {
+              for (PetscInt jj = jstart; jj < jend + 1; jj++) {
+                for (PetscInt kk = kstart; kk < kend + 1; kk++) {
                   if (ii || jj || kk) {
                     if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) /* entries on star*/
-                      for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                      for (PetscInt ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   } else {
                     if (dfill != NULL)
-                      for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                      for (PetscInt ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                     else
-                      for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
+                      for (PetscInt ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
                   }
                 }
               }

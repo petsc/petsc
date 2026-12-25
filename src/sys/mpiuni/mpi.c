@@ -157,11 +157,11 @@ static int Keyval_setup(void)
 
 int MPI_Comm_create_keyval(PETSC_UNUSED MPI_Copy_function *copy_fn, PETSC_UNUSED MPI_Delete_function *delete_fn, int *keyval, void *extra_state)
 {
-  int i, keyid;
+  int keyid;
 
   (void)copy_fn;
   (void)delete_fn;
-  for (i = 1; i < num_attr; i++) { /* the first attribute is always in use */
+  for (int i = 1; i < num_attr; i++) { /* the first attribute is always in use */
     if (!attr_keyval[i].active) {
       keyid = i;
       goto found;
@@ -286,9 +286,8 @@ int MPI_Comm_set_name(MPI_Comm comm, const char *comm_name)
 
 int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *newcomm)
 {
-  int j;
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  for (j = 3; j <= MaxComm; j++) {
+  for (int j = 3; j <= MaxComm; j++) {
     if (!comm_active[CommIdx(j)]) {
       comm_active[CommIdx(j)] = 1;
       *newcomm                = j;
@@ -303,9 +302,8 @@ int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *newcomm)
 
 int MPI_Comm_dup(MPI_Comm comm, MPI_Comm *out)
 {
-  int j;
   if (comm < 1 || comm > MaxComm) return MPI_FAILURE;
-  for (j = 3; j <= MaxComm; j++) {
+  for (int j = 3; j <= MaxComm; j++) {
     if (!comm_active[CommIdx(j)]) {
       comm_active[CommIdx(j)] = 1;
       *out                    = j;

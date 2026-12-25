@@ -73,7 +73,6 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat A, Mat B, Petsc
   const PetscScalar *x;
   adouble            f_a[2];       /* 'active' double for dependent variables */
   adouble            x_a[2], mu_a; /* 'active' doubles for independent variables */
-  PetscInt           i, j;
 
   PetscFunctionBeginUser;
   /* Set values for independent variables and parameters */
@@ -103,8 +102,8 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec X, Mat A, Mat B, Petsc
   J[1] = (PetscScalar *)f_a[1].getADValue();
 
   /* Set matrix values */
-  for (i = 0; i < user->adctx->m; i++) {
-    for (j = 0; j < user->adctx->n; j++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
+  for (PetscInt i = 0; i < user->adctx->m; i++) {
+    for (PetscInt j = 0; j < user->adctx->n; j++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
   }
   PetscCall(PetscFree(J));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -126,7 +125,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   PetscScalar  *x;
   adouble       f_a[2];       /* 'active' double for dependent variables */
   adouble       x_a[2], mu_a; /* 'active' doubles for independent variables */
-  PetscInt      i, j = 0;
+  PetscInt      j = 0;
 
   PetscFunctionBeginUser;
   /* Set values for independent variables and parameters */
@@ -156,7 +155,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   J[1] = (PetscScalar *)f_a[1].getADValue();
 
   /* Set matrix values */
-  for (i = 0; i < user->adctx->m; i++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][user->adctx->n], INSERT_VALUES));
+  for (PetscInt i = 0; i < user->adctx->m; i++) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][user->adctx->n], INSERT_VALUES));
   PetscCall(PetscFree(J));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));

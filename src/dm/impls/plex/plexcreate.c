@@ -494,38 +494,32 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
     switch (dim) {
     case 2:
       if (simplex == PETSC_TRUE) {
-        PetscInt    numPoints[2]        = {4, 2};
-        PetscInt    coneSize[6]         = {3, 3, 0, 0, 0, 0};
-        PetscInt    cones[6]            = {2, 3, 4, 5, 4, 3};
-        PetscInt    coneOrientations[6] = {0, 0, 0, 0, 0, 0};
-        PetscScalar vertexCoords[8]     = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
+        PetscInt    numPoints[2] = {4, 2};
+        PetscInt    coneSize[6] = {3, 3, 0, 0, 0, 0}, cones[6] = {2, 3, 4, 5, 4, 3}, coneOrientations[6] = {0, 0, 0, 0, 0, 0};
+        PetscScalar vertexCoords[8] = {-0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.5};
 
         PetscCall(DMPlexCreateFromDAG(dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
       } else {
-        PetscInt    numPoints[2]        = {6, 2};
-        PetscInt    coneSize[8]         = {4, 4, 0, 0, 0, 0, 0, 0};
-        PetscInt    cones[8]            = {2, 3, 4, 5, 3, 6, 7, 4};
-        PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        PetscScalar vertexCoords[12]    = {-1.0, -0.5, 0.0, -0.5, 0.0, 0.5, -1.0, 0.5, 1.0, -0.5, 1.0, 0.5};
+        PetscInt    numPoints[2] = {6, 2};
+        PetscInt    coneSize[8] = {4, 4, 0, 0, 0, 0, 0, 0}, cones[8] = {2, 3, 4, 5, 3, 6, 7, 4}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        PetscScalar vertexCoords[12] = {-1.0, -0.5, 0.0, -0.5, 0.0, 0.5, -1.0, 0.5, 1.0, -0.5, 1.0, 0.5};
 
         PetscCall(DMPlexCreateFromDAG(dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
       }
       break;
     case 3:
       if (simplex == PETSC_TRUE) {
-        PetscInt    numPoints[2]        = {5, 2};
-        PetscInt    coneSize[7]         = {4, 4, 0, 0, 0, 0, 0};
-        PetscInt    cones[8]            = {4, 3, 5, 2, 5, 3, 4, 6};
-        PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        PetscScalar vertexCoords[15]    = {-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0};
+        PetscInt    numPoints[2] = {5, 2};
+        PetscInt    coneSize[7]  = {4, 4, 0, 0, 0, 0, 0};
+        PetscInt    cones[8] = {4, 3, 5, 2, 5, 3, 4, 6}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        PetscScalar vertexCoords[15] = {-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0};
 
         PetscCall(DMPlexCreateFromDAG(dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
       } else {
-        PetscInt    numPoints[2]         = {12, 2};
-        PetscInt    coneSize[14]         = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-        PetscInt    cones[16]            = {2, 3, 4, 5, 6, 7, 8, 9, 5, 4, 10, 11, 7, 12, 13, 8};
-        PetscInt    coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-        PetscScalar vertexCoords[36]     = {-1.0, -0.5, -0.5, -1.0, 0.5, -0.5, 0.0, 0.5, -0.5, 0.0, -0.5, -0.5, -1.0, -0.5, 0.5, 0.0, -0.5, 0.5, 0.0, 0.5, 0.5, -1.0, 0.5, 0.5, 1.0, 0.5, -0.5, 1.0, -0.5, -0.5, 1.0, -0.5, 0.5, 1.0, 0.5, 0.5};
+        PetscInt    numPoints[2] = {12, 2};
+        PetscInt    coneSize[14] = {8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        PetscInt    cones[16] = {2, 3, 4, 5, 6, 7, 8, 9, 5, 4, 10, 11, 7, 12, 13, 8}, coneOrientations[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        PetscScalar vertexCoords[36] = {-1.0, -0.5, -0.5, -1.0, 0.5, -0.5, 0.0, 0.5, -0.5, 0.0, -0.5, -0.5, -1.0, -0.5, 0.5, 0.0, -0.5, 0.5, 0.0, 0.5, 0.5, -1.0, 0.5, 0.5, 1.0, 0.5, -0.5, 1.0, -0.5, -0.5, 1.0, -0.5, 0.5, 1.0, 0.5, 0.5};
 
         PetscCall(DMPlexCreateFromDAG(dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
       }
@@ -560,16 +554,14 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
 
 static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_1D_Internal(DM dm, const PetscReal lower[], const PetscReal upper[], const PetscInt edges[])
 {
-  const PetscInt numVertices    = 2;
-  PetscInt       markerRight    = 1;
-  PetscInt       markerLeft     = 1;
+  const PetscInt numVertices = 2;
+  PetscInt       markerRight = 1, markerLeft = 1, coordSize;
   PetscBool      markerSeparate = PETSC_FALSE;
   Vec            coordinates;
   PetscSection   coordSection;
   PetscScalar   *coords;
-  PetscInt       coordSize;
   PetscMPIInt    rank;
-  PetscInt       cdim = 1, v;
+  PetscInt       cdim = 1;
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
@@ -592,7 +584,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_1D_Internal(DM dm, const
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetChart(coordSection, 0, numVertices));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, cdim));
-  for (v = 0; v < numVertices; ++v) {
+  for (PetscInt v = 0; v < numVertices; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, cdim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, cdim));
   }
@@ -614,19 +606,13 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_1D_Internal(DM dm, const
 
 static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const PetscReal lower[], const PetscReal upper[], const PetscInt edges[])
 {
-  const PetscInt numVertices    = (edges[0] + 1) * (edges[1] + 1);
-  const PetscInt numEdges       = edges[0] * (edges[1] + 1) + (edges[0] + 1) * edges[1];
-  PetscInt       markerTop      = 1;
-  PetscInt       markerBottom   = 1;
-  PetscInt       markerRight    = 1;
-  PetscInt       markerLeft     = 1;
+  const PetscInt numVertices = (edges[0] + 1) * (edges[1] + 1), numEdges = edges[0] * (edges[1] + 1) + (edges[0] + 1) * edges[1];
+  PetscInt       markerTop = 1, markerBottom = 1, markerRight = 1, markerLeft = 1, coordSize;
   PetscBool      markerSeparate = PETSC_FALSE;
   Vec            coordinates;
   PetscSection   coordSection;
   PetscScalar   *coords;
-  PetscInt       coordSize;
   PetscMPIInt    rank;
-  PetscInt       v, vx, vy;
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
@@ -638,15 +624,12 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
   }
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   if (rank == 0) {
-    PetscInt e, ex, ey;
-
     PetscCall(DMPlexSetChart(dm, 0, numEdges + numVertices));
-    for (e = 0; e < numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
+    for (PetscInt e = 0; e < numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
     PetscCall(DMSetUp(dm)); /* Allocate space for cones */
-    for (vx = 0; vx <= edges[0]; vx++) {
-      for (ey = 0; ey < edges[1]; ey++) {
-        PetscInt edge   = vx * edges[1] + ey + edges[0] * (edges[1] + 1);
-        PetscInt vertex = ey * (edges[0] + 1) + vx + numEdges;
+    for (PetscInt vx = 0; vx <= edges[0]; vx++) {
+      for (PetscInt ey = 0; ey < edges[1]; ey++) {
+        PetscInt edge = vx * edges[1] + ey + edges[0] * (edges[1] + 1), vertex = ey * (edges[0] + 1) + vx + numEdges;
         PetscInt cone[2];
 
         cone[0] = vertex;
@@ -669,10 +652,9 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
         }
       }
     }
-    for (vy = 0; vy <= edges[1]; vy++) {
-      for (ex = 0; ex < edges[0]; ex++) {
-        PetscInt edge   = vy * edges[0] + ex;
-        PetscInt vertex = vy * (edges[0] + 1) + ex + numEdges;
+    for (PetscInt vy = 0; vy <= edges[1]; vy++) {
+      for (PetscInt ex = 0; ex < edges[0]; ex++) {
+        PetscInt edge = vy * edges[0] + ex, vertex = vy * (edges[0] + 1) + ex + numEdges;
         PetscInt cone[2];
 
         cone[0] = vertex;
@@ -704,7 +686,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetChart(coordSection, numEdges, numEdges + numVertices));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, 2));
-  for (v = numEdges; v < numEdges + numVertices; ++v) {
+  for (PetscInt v = numEdges; v < numEdges + numVertices; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, 2));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, 2));
   }
@@ -716,8 +698,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
   PetscCall(VecSetBlockSize(coordinates, 2));
   PetscCall(VecSetType(coordinates, VECSTANDARD));
   PetscCall(VecGetArray(coordinates, &coords));
-  for (vy = 0; vy <= edges[1]; ++vy) {
-    for (vx = 0; vx <= edges[0]; ++vx) {
+  for (PetscInt vy = 0; vy <= edges[1]; ++vy) {
+    for (PetscInt vx = 0; vx <= edges[0]; ++vx) {
       coords[(vy * (edges[0] + 1) + vx) * 2 + 0] = lower[0] + ((upper[0] - lower[0]) / edges[0]) * vx;
       coords[(vy * (edges[0] + 1) + vx) * 2 + 1] = lower[1] + ((upper[1] - lower[1]) / edges[1]) * vy;
     }
@@ -730,21 +712,13 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
 
 static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const PetscReal lower[], const PetscReal upper[], const PetscInt faces[])
 {
-  PetscInt     vertices[3], numVertices;
-  PetscInt     numFaces       = 2 * faces[0] * faces[1] + 2 * faces[1] * faces[2] + 2 * faces[0] * faces[2];
-  PetscInt     markerTop      = 1;
-  PetscInt     markerBottom   = 1;
-  PetscInt     markerFront    = 1;
-  PetscInt     markerBack     = 1;
-  PetscInt     markerRight    = 1;
-  PetscInt     markerLeft     = 1;
+  PetscInt     vertices[3];
+  PetscInt     numVertices, numFaces = 2 * faces[0] * faces[1] + 2 * faces[1] * faces[2] + 2 * faces[0] * faces[2], markerTop = 1, markerBottom = 1, markerFront = 1, markerBack = 1, markerRight = 1, markerLeft = 1, coordSize;
   PetscBool    markerSeparate = PETSC_FALSE;
   Vec          coordinates;
   PetscSection coordSection;
   PetscScalar *coords;
-  PetscInt     coordSize;
   PetscMPIInt  rank;
-  PetscInt     v, vx, vy, vz;
   PetscInt     voffset, iface = 0, cone[4];
 
   PetscFunctionBegin;
@@ -769,8 +743,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     PetscCall(DMSetUp(dm)); /* Allocate space for cones */
 
     /* Side 0 (Top) */
-    for (vy = 0; vy < faces[1]; vy++) {
-      for (vx = 0; vx < faces[0]; vx++) {
+    for (PetscInt vy = 0; vy < faces[1]; vy++) {
+      for (PetscInt vx = 0; vx < faces[0]; vx++) {
         voffset = numFaces + vertices[0] * vertices[1] * (vertices[2] - 1) + vy * vertices[0] + vx;
         cone[0] = voffset;
         cone[1] = voffset + 1;
@@ -787,8 +761,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     }
 
     /* Side 1 (Bottom) */
-    for (vy = 0; vy < faces[1]; vy++) {
-      for (vx = 0; vx < faces[0]; vx++) {
+    for (PetscInt vy = 0; vy < faces[1]; vy++) {
+      for (PetscInt vx = 0; vx < faces[0]; vx++) {
         voffset = numFaces + vy * (faces[0] + 1) + vx;
         cone[0] = voffset + 1;
         cone[1] = voffset;
@@ -805,8 +779,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     }
 
     /* Side 2 (Front) */
-    for (vz = 0; vz < faces[2]; vz++) {
-      for (vx = 0; vx < faces[0]; vx++) {
+    for (PetscInt vz = 0; vz < faces[2]; vz++) {
+      for (PetscInt vx = 0; vx < faces[0]; vx++) {
         voffset = numFaces + vz * vertices[0] * vertices[1] + vx;
         cone[0] = voffset;
         cone[1] = voffset + 1;
@@ -823,8 +797,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     }
 
     /* Side 3 (Back) */
-    for (vz = 0; vz < faces[2]; vz++) {
-      for (vx = 0; vx < faces[0]; vx++) {
+    for (PetscInt vz = 0; vz < faces[2]; vz++) {
+      for (PetscInt vx = 0; vx < faces[0]; vx++) {
         voffset = numFaces + vz * vertices[0] * vertices[1] + vertices[0] * (vertices[1] - 1) + vx;
         cone[0] = voffset + vertices[0] * vertices[1];
         cone[1] = voffset + vertices[0] * vertices[1] + 1;
@@ -841,8 +815,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     }
 
     /* Side 4 (Left) */
-    for (vz = 0; vz < faces[2]; vz++) {
-      for (vy = 0; vy < faces[1]; vy++) {
+    for (PetscInt vz = 0; vz < faces[2]; vz++) {
+      for (PetscInt vy = 0; vy < faces[1]; vy++) {
         voffset = numFaces + vz * vertices[0] * vertices[1] + vy * vertices[0];
         cone[0] = voffset;
         cone[1] = voffset + vertices[0] * vertices[1];
@@ -859,8 +833,8 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
     }
 
     /* Side 5 (Right) */
-    for (vz = 0; vz < faces[2]; vz++) {
-      for (vy = 0; vy < faces[1]; vy++) {
+    for (PetscInt vz = 0; vz < faces[2]; vz++) {
+      for (PetscInt vy = 0; vy < faces[1]; vy++) {
         voffset = numFaces + vz * vertices[0] * vertices[1] + vy * vertices[0] + faces[0];
         cone[0] = voffset + vertices[0] * vertices[1];
         cone[1] = voffset;
@@ -884,7 +858,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetChart(coordSection, numFaces, numFaces + numVertices));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, 3));
-  for (v = numFaces; v < numFaces + numVertices; ++v) {
+  for (PetscInt v = numFaces; v < numFaces + numVertices; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, 3));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, 3));
   }
@@ -896,9 +870,9 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
   PetscCall(VecSetBlockSize(coordinates, 3));
   PetscCall(VecSetType(coordinates, VECSTANDARD));
   PetscCall(VecGetArray(coordinates, &coords));
-  for (vz = 0; vz <= faces[2]; ++vz) {
-    for (vy = 0; vy <= faces[1]; ++vy) {
-      for (vx = 0; vx <= faces[0]; ++vx) {
+  for (PetscInt vz = 0; vz <= faces[2]; ++vz) {
+    for (PetscInt vy = 0; vy <= faces[1]; ++vy) {
+      for (PetscInt vx = 0; vx <= faces[0]; ++vx) {
         coords[((vz * (faces[1] + 1) + vy) * (faces[0] + 1) + vx) * 3 + 0] = lower[0] + ((upper[0] - lower[0]) / faces[0]) * vx;
         coords[((vz * (faces[1] + 1) + vy) * (faces[0] + 1) + vx) * 3 + 1] = lower[1] + ((upper[1] - lower[1]) / faces[1]) * vy;
         coords[((vz * (faces[1] + 1) + vy) * (faces[0] + 1) + vx) * 3 + 2] = lower[2] + ((upper[2] - lower[2]) / faces[2]) * vz;
@@ -959,8 +933,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Internal(DM dm, PetscInt dim, c
 PetscErrorCode DMPlexCreateBoxSurfaceMesh(MPI_Comm comm, PetscInt dim, const PetscInt faces[], const PetscReal lower[], const PetscReal upper[], PetscBool interpolate, DM *dm)
 {
   PetscInt  fac[3] = {1, 1, 1};
-  PetscReal low[3] = {0, 0, 0};
-  PetscReal upp[3] = {1, 1, 1};
+  PetscReal low[3] = {0, 0, 0}, upp[3] = {1, 1, 1};
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));
@@ -971,13 +944,12 @@ PetscErrorCode DMPlexCreateBoxSurfaceMesh(MPI_Comm comm, PetscInt dim, const Pet
 
 static PetscErrorCode DMPlexCreateLineMesh_Internal(DM dm, PetscInt segments, PetscReal lower, PetscReal upper, DMBoundaryType bd)
 {
-  PetscInt     i, fStart, fEnd, numCells = 0, numVerts = 0;
+  PetscInt     fStart, fEnd, numCells = 0, numVerts = 0;
   PetscInt     numPoints[2], *coneSize, *cones, *coneOrientations;
   PetscScalar *vertexCoords;
   PetscReal    L, maxCell;
   PetscBool    markerSeparate = PETSC_FALSE;
-  PetscInt     markerLeft = 1, faceMarkerLeft = 1;
-  PetscInt     markerRight = 1, faceMarkerRight = 2;
+  PetscInt     markerLeft = 1, faceMarkerLeft = 1, markerRight = 1, faceMarkerRight = 2;
   PetscBool    wrap = (bd == DM_BOUNDARY_PERIODIC || bd == DM_BOUNDARY_TWIST) ? PETSC_TRUE : PETSC_FALSE;
   PetscMPIInt  rank;
 
@@ -996,13 +968,13 @@ static PetscErrorCode DMPlexCreateLineMesh_Internal(DM dm, PetscInt segments, Pe
   numPoints[1] = numCells;
   PetscCall(PetscMalloc4(numCells + numVerts, &coneSize, numCells * 2, &cones, numCells + numVerts, &coneOrientations, numVerts, &vertexCoords));
   PetscCall(PetscArrayzero(coneOrientations, numCells + numVerts));
-  for (i = 0; i < numCells; ++i) coneSize[i] = 2;
-  for (i = 0; i < numVerts; ++i) coneSize[numCells + i] = 0;
-  for (i = 0; i < numCells; ++i) {
+  for (PetscInt i = 0; i < numCells; ++i) coneSize[i] = 2;
+  for (PetscInt i = 0; i < numVerts; ++i) coneSize[numCells + i] = 0;
+  for (PetscInt i = 0; i < numCells; ++i) {
     cones[2 * i]     = numCells + i % numVerts;
     cones[2 * i + 1] = numCells + (i + 1) % numVerts;
   }
-  for (i = 0; i < numVerts; ++i) vertexCoords[i] = lower + (upper - lower) * ((PetscReal)i / (PetscReal)numCells);
+  for (PetscInt i = 0; i < numVerts; ++i) vertexCoords[i] = lower + (upper - lower) * ((PetscReal)i / (PetscReal)numCells);
   PetscCall(DMPlexCreateFromDAG(dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   PetscCall(PetscFree4(coneSize, cones, coneOrientations, vertexCoords));
 
@@ -1035,9 +1007,8 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
   Vec             coordinates;
   DMLabel         label;
   IS              faces_is;
-  PetscInt        dim, num_face = 0;
+  PetscInt        dim, num_face = 0, faceMarkerBottom, faceMarkerTop, faceMarkerFront, faceMarkerBack, faceMarkerRight, faceMarkerLeft;
   const PetscInt *faces;
-  PetscInt        faceMarkerBottom, faceMarkerTop, faceMarkerFront, faceMarkerBack, faceMarkerRight, faceMarkerLeft;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
@@ -1280,10 +1251,7 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
 
 static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const PetscInt edges[], const PetscReal lower[], const PetscReal upper[], const DMBoundaryType bd[])
 {
-  PetscInt       markerTop = 1, faceMarkerTop = 3;
-  PetscInt       markerBottom = 1, faceMarkerBottom = 1;
-  PetscInt       markerRight = 1, faceMarkerRight = 2;
-  PetscInt       markerLeft = 1, faceMarkerLeft = 4;
+  PetscInt       markerTop = 1, faceMarkerTop = 3, markerBottom = 1, faceMarkerBottom = 1, markerRight = 1, faceMarkerRight = 2, markerLeft = 1, faceMarkerLeft = 4;
   PetscBool      markerSeparate = PETSC_FALSE;
   DMBoundaryType bdX = bd[0], bdY = bd[1];
   PetscMPIInt    rank;
@@ -1303,56 +1271,32 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
     markerLeft   = faceMarkerLeft;
   }
   {
-    const PetscInt numXEdges    = rank == 0 ? edges[0] : 0;
-    const PetscInt numYEdges    = rank == 0 ? edges[1] : 0;
+    const PetscInt numXEdges = rank == 0 ? edges[0] : 0, numYEdges = rank == 0 ? edges[1] : 0;
     const PetscInt numZEdges    = rank == 0 ? 4 * edges[0] * edges[1] : 0; /* Z-edges are the 4 internal edges per cell */
-    const PetscInt numXVertices = rank == 0 ? (bdX == DM_BOUNDARY_PERIODIC ? edges[0] : edges[0] + 1) : 0;
-    const PetscInt numYVertices = rank == 0 ? (bdY == DM_BOUNDARY_PERIODIC ? edges[1] : edges[1] + 1) : 0;
-    const PetscInt numZVertices = rank == 0 ? edges[0] * edges[1] : 0;
-    const PetscInt numCells     = 4 * numXEdges * numYEdges;
-    const PetscInt numTotXEdges = numXEdges * numYVertices;
-    const PetscInt numTotYEdges = numYEdges * numXVertices;
-    const PetscInt numVertices  = numXVertices * numYVertices + numZVertices;
-    const PetscInt numEdges     = numTotXEdges + numTotYEdges + numZEdges;
-    const PetscInt firstVertex  = numCells;
-    const PetscInt firstXEdge   = numCells + numVertices;
-    const PetscInt firstYEdge   = firstXEdge + numTotXEdges;
-    const PetscInt firstZEdge   = firstYEdge + numTotYEdges;
+    const PetscInt numXVertices = rank == 0 ? (bdX == DM_BOUNDARY_PERIODIC ? edges[0] : edges[0] + 1) : 0, numYVertices = rank == 0 ? (bdY == DM_BOUNDARY_PERIODIC ? edges[1] : edges[1] + 1) : 0, numZVertices = rank == 0 ? edges[0] * edges[1] : 0;
+    const PetscInt numCells = 4 * numXEdges * numYEdges, numTotXEdges = numXEdges * numYVertices, numTotYEdges = numYEdges * numXVertices, numVertices = numXVertices * numYVertices + numZVertices, numEdges = numTotXEdges + numTotYEdges + numZEdges;
+    const PetscInt firstVertex = numCells, firstXEdge = numCells + numVertices, firstYEdge = firstXEdge + numTotXEdges, firstZEdge = firstYEdge + numTotYEdges;
     Vec            coordinates;
     PetscSection   coordSection;
     PetscScalar   *coords;
     PetscInt       coordSize;
-    PetscInt       v, vx, vy;
-    PetscInt       c, e, ex, ey;
 
     PetscCall(DMPlexSetChart(dm, 0, numCells + numEdges + numVertices));
-    for (c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 3));
-    for (e = firstXEdge; e < firstXEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
+    for (PetscInt c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 3));
+    for (PetscInt e = firstXEdge; e < firstXEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
     PetscCall(DMSetUp(dm));
 
     /* Build cells and Z-edges */
-    for (ey = 0; ey < numYEdges; ++ey) {
-      for (ex = 0; ex < numXEdges; ++ex) {
-        const PetscInt exp1 = (ex + 1) % numXVertices;
-        const PetscInt eyp1 = (ey + 1) % numYVertices;
-        const PetscInt ez   = firstZEdge + 4 * (ey * numXEdges + ex);
-        const PetscInt vc   = firstVertex + numXVertices * numYVertices + ey * numXEdges + ex;
-        const PetscInt v0   = firstVertex + ey * numXVertices + ex;
-        const PetscInt v1   = firstVertex + ey * numXVertices + exp1;
-        const PetscInt v2   = firstVertex + eyp1 * numXVertices + exp1;
-        const PetscInt v3   = firstVertex + eyp1 * numXVertices + ex;
-        const PetscInt e0   = firstXEdge + ey * numXEdges + ex;
-        const PetscInt e1   = firstYEdge + exp1 * numYEdges + ey;
-        const PetscInt e2   = firstXEdge + eyp1 * numXEdges + ex;
-        const PetscInt e3   = firstYEdge + ex * numYEdges + ey;
+    for (PetscInt ey = 0; ey < numYEdges; ++ey) {
+      for (PetscInt ex = 0; ex < numXEdges; ++ex) {
+        const PetscInt exp1 = (ex + 1) % numXVertices, eyp1 = (ey + 1) % numYVertices, ez = firstZEdge + 4 * (ey * numXEdges + ex), vc = firstVertex + numXVertices * numYVertices + ey * numXEdges + ex, v0 = firstVertex + ey * numXVertices + ex;
+        const PetscInt v1 = firstVertex + ey * numXVertices + exp1, v2 = firstVertex + eyp1 * numXVertices + exp1, v3 = firstVertex + eyp1 * numXVertices + ex, e0 = firstXEdge + ey * numXEdges + ex, e1 = firstYEdge + exp1 * numYEdges + ey;
+        const PetscInt e2 = firstXEdge + eyp1 * numXEdges + ex, e3 = firstYEdge + ex * numYEdges + ey;
 
-        const PetscInt cones[] = {ez, e0, ez + 1, ez + 1, e1, ez + 2, ez + 2, e2, ez + 3, ez + 3, e3, ez};
-        const PetscInt ornts[] = {-1, 0, 0, -1, 0, 0, -1, -1, 0, -1, -1, 0};
-        const PetscInt verts[] = {v0, vc, v1, vc, v2, vc, v3, vc};
+        const PetscInt cones[] = {ez, e0, ez + 1, ez + 1, e1, ez + 2, ez + 2, e2, ez + 3, ez + 3, e3, ez}, ornts[] = {-1, 0, 0, -1, 0, 0, -1, -1, 0, -1, -1, 0}, verts[] = {v0, vc, v1, vc, v2, vc, v3, vc};
 
-        for (c = 0; c < 4; c++) {
-          PetscInt cell = 4 * (ey * numXEdges + ex) + c;
-          PetscInt edge = ez + c;
+        for (PetscInt c = 0; c < 4; c++) {
+          PetscInt cell = 4 * (ey * numXEdges + ex) + c, edge = ez + c;
 
           PetscCall(DMPlexSetCone(dm, cell, cones + 3 * c));
           PetscCall(DMPlexSetConeOrientation(dm, cell, ornts + 3 * c));
@@ -1362,11 +1306,9 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
     }
 
     /* Build Y edges*/
-    for (vx = 0; vx < numXVertices; vx++) {
-      for (ey = 0; ey < numYEdges; ey++) {
-        const PetscInt edge   = firstYEdge + vx * numYEdges + ey;
-        const PetscInt v0     = firstVertex + ey * numXVertices + vx;
-        const PetscInt v1     = firstVertex + ((ey + 1) % numYVertices) * numXVertices + vx;
+    for (PetscInt vx = 0; vx < numXVertices; vx++) {
+      for (PetscInt ey = 0; ey < numYEdges; ey++) {
+        const PetscInt edge = firstYEdge + vx * numYEdges + ey, v0 = firstVertex + ey * numXVertices + vx, v1 = firstVertex + ((ey + 1) % numYVertices) * numXVertices + vx;
         const PetscInt cone[] = {v0, v1};
 
         PetscCall(DMPlexSetCone(dm, edge, cone));
@@ -1387,11 +1329,9 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
     }
 
     /* Build X edges*/
-    for (vy = 0; vy < numYVertices; vy++) {
-      for (ex = 0; ex < numXEdges; ex++) {
-        const PetscInt edge   = firstXEdge + vy * numXEdges + ex;
-        const PetscInt v0     = firstVertex + vy * numXVertices + ex;
-        const PetscInt v1     = firstVertex + vy * numXVertices + (ex + 1) % numXVertices;
+    for (PetscInt vy = 0; vy < numYVertices; vy++) {
+      for (PetscInt ex = 0; ex < numXEdges; ex++) {
+        const PetscInt edge = firstXEdge + vy * numXEdges + ex, v0 = firstVertex + vy * numXVertices + ex, v1 = firstVertex + vy * numXVertices + (ex + 1) % numXVertices;
         const PetscInt cone[] = {v0, v1};
 
         PetscCall(DMPlexSetCone(dm, edge, cone));
@@ -1421,7 +1361,7 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
     PetscCall(PetscSectionSetNumFields(coordSection, 1));
     PetscCall(PetscSectionSetFieldComponents(coordSection, 0, 2));
     PetscCall(PetscSectionSetChart(coordSection, firstVertex, firstVertex + numVertices));
-    for (v = firstVertex; v < firstVertex + numVertices; ++v) {
+    for (PetscInt v = firstVertex; v < firstVertex + numVertices; ++v) {
       PetscCall(PetscSectionSetDof(coordSection, v, 2));
       PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, 2));
     }
@@ -1433,14 +1373,14 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
     PetscCall(VecSetBlockSize(coordinates, 2));
     PetscCall(VecSetType(coordinates, VECSTANDARD));
     PetscCall(VecGetArray(coordinates, &coords));
-    for (vy = 0; vy < numYVertices; ++vy) {
-      for (vx = 0; vx < numXVertices; ++vx) {
+    for (PetscInt vy = 0; vy < numYVertices; ++vy) {
+      for (PetscInt vx = 0; vx < numXVertices; ++vx) {
         coords[2 * (vy * numXVertices + vx) + 0] = lower[0] + ((upper[0] - lower[0]) / numXEdges) * vx;
         coords[2 * (vy * numXVertices + vx) + 1] = lower[1] + ((upper[1] - lower[1]) / numYEdges) * vy;
       }
     }
-    for (ey = 0; ey < numYEdges; ++ey) {
-      for (ex = 0; ex < numXEdges; ++ex) {
+    for (PetscInt ey = 0; ey < numYEdges; ++ey) {
+      for (PetscInt ex = 0; ex < numXEdges; ++ex) {
         const PetscInt c = ey * numXEdges + ex + numYVertices * numXVertices;
 
         coords[2 * c + 0] = lower[0] + ((upper[0] - lower[0]) / numXEdges) * (ex + 0.5);
@@ -1453,8 +1393,7 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
 
     /* handle periodic BC */
     if (bdX == DM_BOUNDARY_PERIODIC || bdY == DM_BOUNDARY_PERIODIC) {
-      PetscReal L[2]       = {-1., -1.};
-      PetscReal maxCell[2] = {-1., -1.};
+      PetscReal L[2] = {-1., -1.}, maxCell[2] = {-1., -1.};
 
       for (PetscInt d = 0; d < 2; ++d) {
         if (bd[d] != DM_BOUNDARY_NONE) {
@@ -1502,13 +1441,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Simplex_Internal(DM dm, PetscInt dim, 
 static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower[], const PetscReal upper[], const PetscInt edges[], DMBoundaryType bdX, DMBoundaryType bdY, DMBoundaryType bdZ)
 {
   DMLabel     cutLabel  = NULL;
-  PetscInt    markerTop = 1, faceMarkerTop = 1;
-  PetscInt    markerBottom = 1, faceMarkerBottom = 1;
-  PetscInt    markerFront = 1, faceMarkerFront = 1;
-  PetscInt    markerBack = 1, faceMarkerBack = 1;
-  PetscInt    markerRight = 1, faceMarkerRight = 1;
-  PetscInt    markerLeft = 1, faceMarkerLeft = 1;
-  PetscInt    dim;
+  PetscInt    markerTop = 1, faceMarkerTop = 1, markerBottom = 1, faceMarkerBottom = 1, markerFront = 1, faceMarkerFront = 1, markerBack = 1, faceMarkerBack = 1, markerRight = 1, faceMarkerRight = 1, markerLeft = 1, faceMarkerLeft = 1, dim;
   PetscBool   markerSeparate = PETSC_FALSE, cutMarker = PETSC_FALSE;
   PetscMPIInt rank;
 
@@ -1552,54 +1485,29 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
     markerLeft   = faceMarkerLeft;
   }
   {
-    const PetscInt numXEdges    = rank == 0 ? edges[0] : 0;
-    const PetscInt numYEdges    = rank == 0 ? edges[1] : 0;
-    const PetscInt numZEdges    = rank == 0 ? edges[2] : 0;
-    const PetscInt numXVertices = rank == 0 ? (bdX == DM_BOUNDARY_PERIODIC || bdX == DM_BOUNDARY_TWIST ? edges[0] : edges[0] + 1) : 0;
-    const PetscInt numYVertices = rank == 0 ? (bdY == DM_BOUNDARY_PERIODIC || bdY == DM_BOUNDARY_TWIST ? edges[1] : edges[1] + 1) : 0;
-    const PetscInt numZVertices = rank == 0 ? (bdZ == DM_BOUNDARY_PERIODIC || bdZ == DM_BOUNDARY_TWIST ? edges[2] : edges[2] + 1) : 0;
-    const PetscInt numCells     = numXEdges * numYEdges * numZEdges;
-    const PetscInt numXFaces    = numYEdges * numZEdges;
-    const PetscInt numYFaces    = numXEdges * numZEdges;
-    const PetscInt numZFaces    = numXEdges * numYEdges;
-    const PetscInt numTotXFaces = numXVertices * numXFaces;
-    const PetscInt numTotYFaces = numYVertices * numYFaces;
-    const PetscInt numTotZFaces = numZVertices * numZFaces;
-    const PetscInt numFaces     = numTotXFaces + numTotYFaces + numTotZFaces;
-    const PetscInt numTotXEdges = numXEdges * numYVertices * numZVertices;
-    const PetscInt numTotYEdges = numYEdges * numXVertices * numZVertices;
-    const PetscInt numTotZEdges = numZEdges * numXVertices * numYVertices;
-    const PetscInt numVertices  = numXVertices * numYVertices * numZVertices;
-    const PetscInt numEdges     = numTotXEdges + numTotYEdges + numTotZEdges;
-    const PetscInt firstVertex  = (dim == 2) ? numFaces : numCells;
-    const PetscInt firstXFace   = (dim == 2) ? 0 : numCells + numVertices;
-    const PetscInt firstYFace   = firstXFace + numTotXFaces;
-    const PetscInt firstZFace   = firstYFace + numTotYFaces;
-    const PetscInt firstXEdge   = numCells + numFaces + numVertices;
-    const PetscInt firstYEdge   = firstXEdge + numTotXEdges;
-    const PetscInt firstZEdge   = firstYEdge + numTotYEdges;
+    const PetscInt numXEdges = rank == 0 ? edges[0] : 0, numYEdges = rank == 0 ? edges[1] : 0, numZEdges = rank == 0 ? edges[2] : 0, numXVertices = rank == 0 ? (bdX == DM_BOUNDARY_PERIODIC || bdX == DM_BOUNDARY_TWIST ? edges[0] : edges[0] + 1) : 0;
+    const PetscInt numYVertices = rank == 0 ? (bdY == DM_BOUNDARY_PERIODIC || bdY == DM_BOUNDARY_TWIST ? edges[1] : edges[1] + 1) : 0, numZVertices = rank == 0 ? (bdZ == DM_BOUNDARY_PERIODIC || bdZ == DM_BOUNDARY_TWIST ? edges[2] : edges[2] + 1) : 0;
+    const PetscInt numCells = numXEdges * numYEdges * numZEdges, numXFaces = numYEdges * numZEdges, numYFaces = numXEdges * numZEdges, numZFaces = numXEdges * numYEdges, numTotXFaces = numXVertices * numXFaces;
+    const PetscInt numTotYFaces = numYVertices * numYFaces, numTotZFaces = numZVertices * numZFaces, numFaces = numTotXFaces + numTotYFaces + numTotZFaces, numTotXEdges = numXEdges * numYVertices * numZVertices;
+    const PetscInt numTotYEdges = numYEdges * numXVertices * numZVertices, numTotZEdges = numZEdges * numXVertices * numYVertices, numVertices = numXVertices * numYVertices * numZVertices, numEdges = numTotXEdges + numTotYEdges + numTotZEdges;
+    const PetscInt firstVertex = (dim == 2) ? numFaces : numCells, firstXFace = (dim == 2) ? 0 : numCells + numVertices, firstYFace = firstXFace + numTotXFaces, firstZFace = firstYFace + numTotYFaces, firstXEdge = numCells + numFaces + numVertices;
+    const PetscInt firstYEdge = firstXEdge + numTotXEdges, firstZEdge = firstYEdge + numTotYEdges;
     Vec            coordinates;
     PetscSection   coordSection;
     PetscScalar   *coords;
     PetscInt       coordSize;
-    PetscInt       v, vx, vy, vz;
-    PetscInt       c, f, fx, fy, fz, e, ex, ey, ez;
 
     PetscCall(DMPlexSetChart(dm, 0, numCells + numFaces + numEdges + numVertices));
-    for (c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 6));
-    for (f = firstXFace; f < firstXFace + numFaces; ++f) PetscCall(DMPlexSetConeSize(dm, f, 4));
-    for (e = firstXEdge; e < firstXEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
+    for (PetscInt c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 6));
+    for (PetscInt f = firstXFace; f < firstXFace + numFaces; ++f) PetscCall(DMPlexSetConeSize(dm, f, 4));
+    for (PetscInt e = firstXEdge; e < firstXEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
     PetscCall(DMSetUp(dm)); /* Allocate space for cones */
     /* Build cells */
-    for (fz = 0; fz < numZEdges; ++fz) {
-      for (fy = 0; fy < numYEdges; ++fy) {
-        for (fx = 0; fx < numXEdges; ++fx) {
-          PetscInt cell  = (fz * numYEdges + fy) * numXEdges + fx;
-          PetscInt faceB = firstZFace + (fy * numXEdges + fx) * numZVertices + fz;
-          PetscInt faceT = firstZFace + (fy * numXEdges + fx) * numZVertices + ((fz + 1) % numZVertices);
-          PetscInt faceF = firstYFace + (fz * numXEdges + fx) * numYVertices + fy;
-          PetscInt faceK = firstYFace + (fz * numXEdges + fx) * numYVertices + ((fy + 1) % numYVertices);
-          PetscInt faceL = firstXFace + (fz * numYEdges + fy) * numXVertices + fx;
+    for (PetscInt fz = 0; fz < numZEdges; ++fz) {
+      for (PetscInt fy = 0; fy < numYEdges; ++fy) {
+        for (PetscInt fx = 0; fx < numXEdges; ++fx) {
+          PetscInt cell = (fz * numYEdges + fy) * numXEdges + fx, faceB = firstZFace + (fy * numXEdges + fx) * numZVertices + fz, faceT = firstZFace + (fy * numXEdges + fx) * numZVertices + ((fz + 1) % numZVertices);
+          PetscInt faceF = firstYFace + (fz * numXEdges + fx) * numYVertices + fy, faceK = firstYFace + (fz * numXEdges + fx) * numYVertices + ((fy + 1) % numYVertices), faceL = firstXFace + (fz * numYEdges + fy) * numXVertices + fx;
           PetscInt faceR = firstXFace + (fz * numYEdges + fy) * numXVertices + ((fx + 1) % numXVertices);
           /* B,  T,  F,  K,  R,  L */
           PetscInt ornt[6] = {-2, 0, 0, -3, 0, -2}; /* ??? */
@@ -1621,16 +1529,12 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build x faces */
-    for (fz = 0; fz < numZEdges; ++fz) {
-      for (fy = 0; fy < numYEdges; ++fy) {
-        for (fx = 0; fx < numXVertices; ++fx) {
-          PetscInt face    = firstXFace + (fz * numYEdges + fy) * numXVertices + fx;
-          PetscInt edgeL   = firstZEdge + (fy * numXVertices + fx) * numZEdges + fz;
-          PetscInt edgeR   = firstZEdge + (((fy + 1) % numYVertices) * numXVertices + fx) * numZEdges + fz;
-          PetscInt edgeB   = firstYEdge + (fz * numXVertices + fx) * numYEdges + fy;
-          PetscInt edgeT   = firstYEdge + (((fz + 1) % numZVertices) * numXVertices + fx) * numYEdges + fy;
-          PetscInt ornt[4] = {0, 0, -1, -1};
-          PetscInt cone[4];
+    for (PetscInt fz = 0; fz < numZEdges; ++fz) {
+      for (PetscInt fy = 0; fy < numYEdges; ++fy) {
+        for (PetscInt fx = 0; fx < numXVertices; ++fx) {
+          PetscInt face = firstXFace + (fz * numYEdges + fy) * numXVertices + fx, edgeL = firstZEdge + (fy * numXVertices + fx) * numZEdges + fz, edgeR = firstZEdge + (((fy + 1) % numYVertices) * numXVertices + fx) * numZEdges + fz;
+          PetscInt edgeB = firstYEdge + (fz * numXVertices + fx) * numYEdges + fy, edgeT = firstYEdge + (((fz + 1) % numZVertices) * numXVertices + fx) * numYEdges + fy;
+          PetscInt ornt[4] = {0, 0, -1, -1}, cone[4];
 
           if (dim == 3) {
             /* markers */
@@ -1654,16 +1558,12 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build y faces */
-    for (fz = 0; fz < numZEdges; ++fz) {
-      for (fx = 0; fx < numXEdges; ++fx) {
-        for (fy = 0; fy < numYVertices; ++fy) {
-          PetscInt face    = firstYFace + (fz * numXEdges + fx) * numYVertices + fy;
-          PetscInt edgeL   = firstZEdge + (fy * numXVertices + fx) * numZEdges + fz;
-          PetscInt edgeR   = firstZEdge + (fy * numXVertices + ((fx + 1) % numXVertices)) * numZEdges + fz;
-          PetscInt edgeB   = firstXEdge + (fz * numYVertices + fy) * numXEdges + fx;
-          PetscInt edgeT   = firstXEdge + (((fz + 1) % numZVertices) * numYVertices + fy) * numXEdges + fx;
-          PetscInt ornt[4] = {0, 0, -1, -1};
-          PetscInt cone[4];
+    for (PetscInt fz = 0; fz < numZEdges; ++fz) {
+      for (PetscInt fx = 0; fx < numXEdges; ++fx) {
+        for (PetscInt fy = 0; fy < numYVertices; ++fy) {
+          PetscInt face = firstYFace + (fz * numXEdges + fx) * numYVertices + fy, edgeL = firstZEdge + (fy * numXVertices + fx) * numZEdges + fz, edgeR = firstZEdge + (fy * numXVertices + ((fx + 1) % numXVertices)) * numZEdges + fz;
+          PetscInt edgeB = firstXEdge + (fz * numYVertices + fy) * numXEdges + fx, edgeT = firstXEdge + (((fz + 1) % numZVertices) * numYVertices + fy) * numXEdges + fx;
+          PetscInt ornt[4] = {0, 0, -1, -1}, cone[4];
 
           if (dim == 3) {
             /* markers */
@@ -1687,16 +1587,12 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build z faces */
-    for (fy = 0; fy < numYEdges; ++fy) {
-      for (fx = 0; fx < numXEdges; ++fx) {
-        for (fz = 0; fz < numZVertices; fz++) {
-          PetscInt face    = firstZFace + (fy * numXEdges + fx) * numZVertices + fz;
-          PetscInt edgeL   = firstYEdge + (fz * numXVertices + fx) * numYEdges + fy;
-          PetscInt edgeR   = firstYEdge + (fz * numXVertices + ((fx + 1) % numXVertices)) * numYEdges + fy;
-          PetscInt edgeB   = firstXEdge + (fz * numYVertices + fy) * numXEdges + fx;
-          PetscInt edgeT   = firstXEdge + (fz * numYVertices + ((fy + 1) % numYVertices)) * numXEdges + fx;
-          PetscInt ornt[4] = {0, 0, -1, -1};
-          PetscInt cone[4];
+    for (PetscInt fy = 0; fy < numYEdges; ++fy) {
+      for (PetscInt fx = 0; fx < numXEdges; ++fx) {
+        for (PetscInt fz = 0; fz < numZVertices; fz++) {
+          PetscInt face = firstZFace + (fy * numXEdges + fx) * numZVertices + fz, edgeL = firstYEdge + (fz * numXVertices + fx) * numYEdges + fy, edgeR = firstYEdge + (fz * numXVertices + ((fx + 1) % numXVertices)) * numYEdges + fy;
+          PetscInt edgeB = firstXEdge + (fz * numYVertices + fy) * numXEdges + fx, edgeT = firstXEdge + (fz * numYVertices + ((fy + 1) % numYVertices)) * numXEdges + fx;
+          PetscInt ornt[4] = {0, 0, -1, -1}, cone[4];
 
           if (dim == 2) {
             if (bdX == DM_BOUNDARY_TWIST && fx == numXEdges - 1) {
@@ -1731,12 +1627,10 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build Z edges*/
-    for (vy = 0; vy < numYVertices; vy++) {
-      for (vx = 0; vx < numXVertices; vx++) {
-        for (ez = 0; ez < numZEdges; ez++) {
-          const PetscInt edge    = firstZEdge + (vy * numXVertices + vx) * numZEdges + ez;
-          const PetscInt vertexB = firstVertex + (ez * numYVertices + vy) * numXVertices + vx;
-          const PetscInt vertexT = firstVertex + (((ez + 1) % numZVertices) * numYVertices + vy) * numXVertices + vx;
+    for (PetscInt vy = 0; vy < numYVertices; vy++) {
+      for (PetscInt vx = 0; vx < numXVertices; vx++) {
+        for (PetscInt ez = 0; ez < numZEdges; ez++) {
+          const PetscInt edge = firstZEdge + (vy * numXVertices + vx) * numZEdges + ez, vertexB = firstVertex + (ez * numYVertices + vy) * numXVertices + vx, vertexT = firstVertex + (((ez + 1) % numZVertices) * numYVertices + vy) * numXVertices + vx;
           PetscInt       cone[2];
 
           cone[0] = vertexB;
@@ -1770,13 +1664,11 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build Y edges*/
-    for (vz = 0; vz < numZVertices; vz++) {
-      for (vx = 0; vx < numXVertices; vx++) {
-        for (ey = 0; ey < numYEdges; ey++) {
-          const PetscInt nextv   = (dim == 2 && bdY == DM_BOUNDARY_TWIST && ey == numYEdges - 1) ? (numXVertices - vx - 1) : (vz * numYVertices + ((ey + 1) % numYVertices)) * numXVertices + vx;
-          const PetscInt edge    = firstYEdge + (vz * numXVertices + vx) * numYEdges + ey;
-          const PetscInt vertexF = firstVertex + (vz * numYVertices + ey) * numXVertices + vx;
-          const PetscInt vertexK = firstVertex + nextv;
+    for (PetscInt vz = 0; vz < numZVertices; vz++) {
+      for (PetscInt vx = 0; vx < numXVertices; vx++) {
+        for (PetscInt ey = 0; ey < numYEdges; ey++) {
+          const PetscInt nextv = (dim == 2 && bdY == DM_BOUNDARY_TWIST && ey == numYEdges - 1) ? (numXVertices - vx - 1) : (vz * numYVertices + ((ey + 1) % numYVertices)) * numXVertices + vx;
+          const PetscInt edge = firstYEdge + (vz * numXVertices + vx) * numYEdges + ey, vertexF = firstVertex + (vz * numYVertices + ey) * numXVertices + vx, vertexK = firstVertex + nextv;
           PetscInt       cone[2];
 
           cone[0] = vertexF;
@@ -1830,13 +1722,11 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
       }
     }
     /* Build X edges*/
-    for (vz = 0; vz < numZVertices; vz++) {
-      for (vy = 0; vy < numYVertices; vy++) {
-        for (ex = 0; ex < numXEdges; ex++) {
-          const PetscInt nextv   = (dim == 2 && bdX == DM_BOUNDARY_TWIST && ex == numXEdges - 1) ? (numYVertices - vy - 1) * numXVertices : (vz * numYVertices + vy) * numXVertices + (ex + 1) % numXVertices;
-          const PetscInt edge    = firstXEdge + (vz * numYVertices + vy) * numXEdges + ex;
-          const PetscInt vertexL = firstVertex + (vz * numYVertices + vy) * numXVertices + ex;
-          const PetscInt vertexR = firstVertex + nextv;
+    for (PetscInt vz = 0; vz < numZVertices; vz++) {
+      for (PetscInt vy = 0; vy < numYVertices; vy++) {
+        for (PetscInt ex = 0; ex < numXEdges; ex++) {
+          const PetscInt nextv = (dim == 2 && bdX == DM_BOUNDARY_TWIST && ex == numXEdges - 1) ? (numYVertices - vy - 1) * numXVertices : (vz * numYVertices + vy) * numXVertices + (ex + 1) % numXVertices;
+          const PetscInt edge = firstXEdge + (vz * numYVertices + vy) * numXEdges + ex, vertexL = firstVertex + (vz * numYVertices + vy) * numXVertices + ex, vertexR = firstVertex + nextv;
           PetscInt       cone[2];
 
           cone[0] = vertexL;
@@ -1896,7 +1786,7 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
     PetscCall(PetscSectionSetNumFields(coordSection, 1));
     PetscCall(PetscSectionSetFieldComponents(coordSection, 0, dim));
     PetscCall(PetscSectionSetChart(coordSection, firstVertex, firstVertex + numVertices));
-    for (v = firstVertex; v < firstVertex + numVertices; ++v) {
+    for (PetscInt v = firstVertex; v < firstVertex + numVertices; ++v) {
       PetscCall(PetscSectionSetDof(coordSection, v, dim));
       PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, dim));
     }
@@ -1908,9 +1798,9 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
     PetscCall(VecSetBlockSize(coordinates, dim));
     PetscCall(VecSetType(coordinates, VECSTANDARD));
     PetscCall(VecGetArray(coordinates, &coords));
-    for (vz = 0; vz < numZVertices; ++vz) {
-      for (vy = 0; vy < numYVertices; ++vy) {
-        for (vx = 0; vx < numXVertices; ++vx) {
+    for (PetscInt vz = 0; vz < numZVertices; ++vz) {
+      for (PetscInt vy = 0; vy < numYVertices; ++vy) {
+        for (PetscInt vx = 0; vx < numXVertices; ++vx) {
           coords[((vz * numYVertices + vy) * numXVertices + vx) * dim + 0] = lower[0] + ((upper[0] - lower[0]) / numXEdges) * vx;
           coords[((vz * numYVertices + vy) * numXVertices + vx) * dim + 1] = lower[1] + ((upper[1] - lower[1]) / numYEdges) * vy;
           if (dim == 3) coords[((vz * numYVertices + vy) * numXVertices + vx) * dim + 2] = lower[2] + ((upper[2] - lower[2]) / numZEdges) * vz;
@@ -1927,22 +1817,21 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
 static PetscErrorCode DMPlexCreateBoxMesh_Tensor_Internal(DM dm, PetscInt dim, const PetscInt faces[], const PetscReal lower[], const PetscReal upper[], const DMBoundaryType periodicity[])
 {
   DMBoundaryType bdt[3] = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
-  PetscInt       fac[3] = {0, 0, 0}, d;
+  PetscInt       fac[3] = {0, 0, 0};
 
   PetscFunctionBegin;
   PetscAssertPointer(dm, 1);
   PetscValidLogicalCollectiveInt(dm, dim, 2);
   PetscCall(DMSetDimension(dm, dim));
-  for (d = 0; d < dim; ++d) {
+  for (PetscInt d = 0; d < dim; ++d) {
     fac[d] = faces[d];
     bdt[d] = periodicity[d];
   }
   PetscCall(DMPlexCreateCubeMesh_Internal(dm, lower, upper, fac, bdt[0], bdt[1], bdt[2]));
   if (periodicity[0] == DM_BOUNDARY_PERIODIC || periodicity[0] == DM_BOUNDARY_TWIST || periodicity[1] == DM_BOUNDARY_PERIODIC || periodicity[1] == DM_BOUNDARY_TWIST || (dim > 2 && (periodicity[2] == DM_BOUNDARY_PERIODIC || periodicity[2] == DM_BOUNDARY_TWIST))) {
-    PetscReal L[3]       = {-1., -1., -1.};
-    PetscReal maxCell[3] = {-1., -1., -1.};
+    PetscReal L[3] = {-1., -1., -1.}, maxCell[3] = {-1., -1., -1.};
 
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       if (periodicity[d] != DM_BOUNDARY_NONE) {
         L[d]       = upper[d] - lower[d];
         maxCell[d] = 1.1 * (L[d] / PetscMax(1, faces[d]));
@@ -2042,8 +1931,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Internal(DM dm, DMPlexShape shape, Pet
 PetscErrorCode DMPlexCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool simplex, const PetscInt faces[], const PetscReal lower[], const PetscReal upper[], const DMBoundaryType periodicity[], PetscBool interpolate, PetscInt localizationHeight, PetscBool sparseLocalize, DM *dm)
 {
   PetscInt       fac[3] = {1, 1, 1};
-  PetscReal      low[3] = {0, 0, 0};
-  PetscReal      upp[3] = {1, 1, 1};
+  PetscReal      low[3] = {0, 0, 0}, upp[3] = {1, 1, 1};
   DMBoundaryType bdt[3] = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
 
   PetscFunctionBegin;
@@ -2063,12 +1951,11 @@ PetscErrorCode DMPlexCreateBoxMesh(MPI_Comm comm, PetscInt dim, PetscBool simple
 
 static PetscErrorCode DMPlexCreateWedgeBoxMesh_Internal(DM dm, const PetscInt faces[], const PetscReal lower[], const PetscReal upper[], const DMBoundaryType periodicity[])
 {
-  DM       bdm, vol;
-  PetscInt i;
+  DM bdm, vol;
 
   PetscFunctionBegin;
   // TODO Now we can support periodicity
-  for (i = 0; i < 3; ++i) PetscCheck(periodicity[i] == DM_BOUNDARY_NONE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Periodicity not yet supported");
+  for (PetscInt i = 0; i < 3; ++i) PetscCheck(periodicity[i] == DM_BOUNDARY_NONE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Periodicity not yet supported");
   PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &bdm));
   PetscCall(DMSetType(bdm, DMPLEX));
   PetscCall(DMSetDimension(bdm, 2));
@@ -2088,7 +1975,7 @@ static PetscErrorCode DMPlexCreateWedgeBoxMesh_Internal(DM dm, const PetscInt fa
     PetscCall(VecGetLocalSize(v, &n));
     PetscCall(VecGetArray(v, &x));
     x += cDim;
-    for (i = 0; i < n; i += cDim) x[i] += lower[2];
+    for (PetscInt i = 0; i < n; i += cDim) x[i] += lower[2];
     PetscCall(VecRestoreArray(v, &x));
     PetscCall(DMSetCoordinatesLocal(dm, v));
   }
@@ -2119,8 +2006,7 @@ static PetscErrorCode DMPlexCreateWedgeBoxMesh_Internal(DM dm, const PetscInt fa
 PetscErrorCode DMPlexCreateWedgeBoxMesh(MPI_Comm comm, const PetscInt faces[], const PetscReal lower[], const PetscReal upper[], const DMBoundaryType periodicity[], PetscBool orderHeight, PetscBool interpolate, DM *dm)
 {
   PetscInt       fac[3] = {1, 1, 1};
-  PetscReal      low[3] = {0, 0, 0};
-  PetscReal      upp[3] = {1, 1, 1};
+  PetscReal      low[3] = {0, 0, 0}, upp[3] = {1, 1, 1};
   DMBoundaryType bdt[3] = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
 
   PetscFunctionBegin;
@@ -2192,9 +2078,7 @@ static void IndexToTuple_Private(PetscInt len, const PetscInt max[], PetscInt id
 static void TupleToRanks_Private(PetscInt len, const PetscInt max[], const PetscInt procs[], const PetscInt tup[], PetscInt ranks[])
 {
   for (PetscInt i = 0; i < len; ++i) {
-    const PetscInt div = max[i] / procs[i];
-    const PetscInt rem = max[i] % procs[i];
-    const PetscInt idx = (tup[i] < 0 ? max[i] + tup[i] : tup[i]) % max[i];
+    const PetscInt div = max[i] / procs[i], rem = max[i] % procs[i], idx = (tup[i] < 0 ? max[i] + tup[i] : tup[i]) % max[i];
 
     if (idx < rem * (div + 1)) ranks[i] = idx / (div + 1);
     else ranks[i] = rem + (idx - rem * (div + 1)) / div;
@@ -2204,8 +2088,7 @@ static void TupleToRanks_Private(PetscInt len, const PetscInt max[], const Petsc
 static void RanksToSizes_Private(PetscInt len, const PetscInt max[], const PetscInt procs[], const PetscInt ranks[], PetscInt sizes[])
 {
   for (PetscInt i = 0; i < len; ++i) {
-    const PetscInt div = max[i] / procs[i];
-    const PetscInt rem = max[i] % procs[i];
+    const PetscInt div = max[i] / procs[i], rem = max[i] % procs[i];
 
     sizes[i] = ranks[i] < rem ? div + 1 : div;
   }
@@ -2228,11 +2111,9 @@ static PetscErrorCode DMPlexCreateHypercubicMesh_Internal(DM dm, PetscInt dim, c
   PetscSF        sf;
   Vec            coordinates;
   PetscSection   coordSection;
-  DMLabel        cutLabel    = NULL;
-  PetscBool      cutMarker   = PETSC_FALSE;
-  PetscBool      periodic    = PETSC_FALSE;
-  PetscInt       numCells    = 1;
-  PetscInt       numVertices = 1;
+  DMLabel        cutLabel  = NULL;
+  PetscBool      cutMarker = PETSC_FALSE, periodic = PETSC_FALSE;
+  PetscInt       numCells = 1, numVertices = 1;
   PetscSFNode   *remotes;
   PetscScalar   *coords;
   PetscInt      *procs;     // The number of processes along each dimension
@@ -2565,8 +2446,7 @@ PetscErrorCode DMPlexSetOptionsPrefix(DM dm, const char prefix[])
 */
 static void snapToCylinder(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal dis = 1.0 / PetscSqrtReal(2.0);
-  const PetscReal ds2 = 0.5 * dis;
+  const PetscReal dis = 1.0 / PetscSqrtReal(2.0), ds2 = 0.5 * dis;
 
   if ((PetscAbsScalar(u[0]) <= ds2) && (PetscAbsScalar(u[1]) <= ds2)) {
     f0[0] = u[0];
@@ -2608,7 +2488,7 @@ static PetscErrorCode DMPlexCreateHexCylinderMesh_Internal(DM dm, DMBoundaryType
   PetscCall(DMSetDimension(dm, dim));
   /* Create topology */
   {
-    PetscInt cone[8], c;
+    PetscInt cone[8];
 
     numCells    = rank == 0 ? 5 : 0;
     numVertices = rank == 0 ? 16 : 0;
@@ -2617,7 +2497,7 @@ static PetscErrorCode DMPlexCreateHexCylinderMesh_Internal(DM dm, DMBoundaryType
       numVertices = rank == 0 ? 24 : 0;
     }
     PetscCall(DMPlexSetChart(dm, 0, numCells + numVertices));
-    for (c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 8));
+    for (PetscInt c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 8));
     PetscCall(DMSetUp(dm));
     if (rank == 0) {
       if (periodicZ == DM_BOUNDARY_PERIODIC) {
@@ -2815,8 +2695,7 @@ static PetscErrorCode DMPlexCreateHexCylinderMesh_Internal(DM dm, DMBoundaryType
     PetscSection    coordSection;
     PetscScalar    *coords;
     PetscInt        coordSize;
-    const PetscReal dis = 1.0 / PetscSqrtReal(2.0);
-    const PetscReal ds2 = dis / 2.0;
+    const PetscReal dis = 1.0 / PetscSqrtReal(2.0), ds2 = dis / 2.0;
 
     /* Build coordinates */
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
@@ -2917,11 +2796,8 @@ static PetscErrorCode DMPlexCreateHexCylinderMesh_Internal(DM dm, DMBoundaryType
   }
   /* Create periodicity */
   if (periodicZ == DM_BOUNDARY_PERIODIC || periodicZ == DM_BOUNDARY_TWIST) {
-    PetscReal L[3]       = {-1., -1., 0.};
-    PetscReal maxCell[3] = {-1., -1., 0.};
-    PetscReal lower[3]   = {0.0, 0.0, 0.0};
-    PetscReal upper[3]   = {1.0, 1.0, 1.5};
-    PetscInt  numZCells  = 3;
+    PetscReal L[3] = {-1., -1., 0.}, maxCell[3] = {-1., -1., 0.}, lower[3] = {0.0, 0.0, 0.0}, upper[3] = {1.0, 1.0, 1.5};
+    PetscInt  numZCells = 3;
 
     L[2]       = upper[2] - lower[2];
     maxCell[2] = 1.1 * (L[2] / numZCells);
@@ -3050,7 +2926,7 @@ PetscErrorCode DMPlexCreateHexCylinderMesh(MPI_Comm comm, DMBoundaryType periodi
 static PetscErrorCode DMPlexCreateWedgeCylinderMesh_Internal(DM dm, PetscInt n, PetscBool interpolate)
 {
   const PetscInt dim = 3;
-  PetscInt       numCells, numVertices, v;
+  PetscInt       numCells, numVertices;
   PetscMPIInt    rank;
 
   PetscFunctionBegin;
@@ -3062,14 +2938,14 @@ static PetscErrorCode DMPlexCreateWedgeCylinderMesh_Internal(DM dm, PetscInt n, 
   PetscCall(DMCreateLabel(dm, "celltype"));
   /* Create topology */
   {
-    PetscInt cone[6], c;
+    PetscInt cone[6];
 
     numCells    = rank == 0 ? n : 0;
     numVertices = rank == 0 ? 2 * (n + 1) : 0;
     PetscCall(DMPlexSetChart(dm, 0, numCells + numVertices));
-    for (c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 6));
+    for (PetscInt c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 6));
     PetscCall(DMSetUp(dm));
-    for (c = 0; c < numCells; c++) {
+    for (PetscInt c = 0; c < numCells; c++) {
       cone[0] = c + n * 1;
       cone[1] = (c + 1) % n + n * 1;
       cone[2] = 0 + 3 * n;
@@ -3082,7 +2958,7 @@ static PetscErrorCode DMPlexCreateWedgeCylinderMesh_Internal(DM dm, PetscInt n, 
     PetscCall(DMPlexSymmetrize(dm));
     PetscCall(DMPlexStratify(dm));
   }
-  for (v = numCells; v < numCells + numVertices; ++v) PetscCall(DMPlexSetCellType(dm, v, DM_POLYTOPE_POINT));
+  for (PetscInt v = numCells; v < numCells + numVertices; ++v) PetscCall(DMPlexSetCellType(dm, v, DM_POLYTOPE_POINT));
   /* Create cylinder geometry */
   {
     Vec          coordinates;
@@ -3095,7 +2971,7 @@ static PetscErrorCode DMPlexCreateWedgeCylinderMesh_Internal(DM dm, PetscInt n, 
     PetscCall(PetscSectionSetNumFields(coordSection, 1));
     PetscCall(PetscSectionSetFieldComponents(coordSection, 0, dim));
     PetscCall(PetscSectionSetChart(coordSection, numCells, numCells + numVertices));
-    for (v = numCells; v < numCells + numVertices; ++v) {
+    for (PetscInt v = numCells; v < numCells + numVertices; ++v) {
       PetscCall(PetscSectionSetDof(coordSection, v, dim));
       PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, dim));
     }
@@ -3177,13 +3053,12 @@ static inline PetscReal DotReal(PetscInt dim, const PetscReal x[], const PetscRe
 /* The first constant is the sphere radius */
 static void snapToSphere(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscReal r     = PetscRealPart(constants[0]);
-  PetscReal norm2 = 0.0, fac;
-  PetscInt  n     = uOff[1] - uOff[0], d;
+  PetscReal r = PetscRealPart(constants[0]), norm2 = 0.0, fac;
+  PetscInt  n = uOff[1] - uOff[0];
 
-  for (d = 0; d < n; ++d) norm2 += PetscSqr(PetscRealPart(u[d]));
+  for (PetscInt d = 0; d < n; ++d) norm2 += PetscSqr(PetscRealPart(u[d]));
   fac = r / PetscSqrtReal(norm2);
-  for (d = 0; d < n; ++d) f0[d] = u[d] * fac;
+  for (PetscInt d = 0; d < n; ++d) f0[d] = u[d] * fac;
 }
 
 static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, PetscBool simplex, PetscReal R)
@@ -3193,7 +3068,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
   Vec            coordinates;
   PetscScalar   *coords;
   PetscReal     *coordsIn;
-  PetscInt       numCells, numEdges, numVerts = 0, firstVertex = 0, v, firstEdge, coordSize, d, e;
+  PetscInt       numCells, numEdges, numVerts = 0, firstVertex = 0, firstEdge, coordSize;
   PetscMPIInt    rank;
 
   PetscFunctionBegin;
@@ -3230,12 +3105,10 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
     break;
   case 2:
     if (simplex == PETSC_TRUE) {
-      const PetscReal radius    = PetscSqrtReal(1 + PETSC_PHI * PETSC_PHI) / (1.0 + PETSC_PHI);
-      const PetscReal edgeLen   = 2.0 / (1.0 + PETSC_PHI) * (R / radius);
+      const PetscReal radius = PetscSqrtReal(1 + PETSC_PHI * PETSC_PHI) / (1.0 + PETSC_PHI), edgeLen = 2.0 / (1.0 + PETSC_PHI) * (R / radius);
       const PetscInt  degree    = 5;
       PetscReal       vertex[3] = {0.0, 1.0 / (1.0 + PETSC_PHI), PETSC_PHI / (1.0 + PETSC_PHI)};
-      PetscInt        s[3]      = {1, 1, 1};
-      PetscInt        cone[3];
+      PetscInt        s[3]      = {1, 1, 1}, cone[3];
       PetscInt       *graph;
 
       vertex[0] *= R / radius;
@@ -3257,7 +3130,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
         for (PetscInt p = 0, i = 0; p < embedDim; ++p) {
           for (s[1] = -1; s[1] < 2; s[1] += 2) {
             for (s[2] = -1; s[2] < 2; s[2] += 2) {
-              for (d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[(d + p) % embedDim] * vertex[(d + p) % embedDim];
+              for (PetscInt d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[(d + p) % embedDim] * vertex[(d + p) % embedDim];
               ++i;
             }
           }
@@ -3296,7 +3169,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
                 };
                 PetscReal normal[3];
 
-                for (d = 0; d < embedDim; ++d) {
+                for (PetscInt d = 0; d < embedDim; ++d) {
                   normal[d] = 0.0;
                   for (PetscInt e = 0; e < embedDim; ++e) {
                     for (PetscInt f = 0; f < embedDim; ++f) normal[d] += epsilon[d][e][f] * (coordsIn[j * embedDim + e] - coordsIn[i * embedDim + e]) * (coordsIn[k * embedDim + f] - coordsIn[i * embedDim + f]);
@@ -3346,7 +3219,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
       /* Build Topology */
       PetscCall(DMPlexSetChart(dm, 0, numCells + numEdges + numVerts));
       for (PetscInt c = 0; c < numCells; c++) PetscCall(DMPlexSetConeSize(dm, c, 4));
-      for (e = firstEdge; e < firstEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
+      for (PetscInt e = firstEdge; e < firstEdge + numEdges; ++e) PetscCall(DMPlexSetConeSize(dm, e, 2));
       PetscCall(DMSetUp(dm)); /* Allocate space for cones */
       if (rank == 0) {
         /* Cell 0 */
@@ -3487,10 +3360,8 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
     break;
   case 3:
     if (simplex == PETSC_TRUE) {
-      const PetscReal edgeLen         = 1.0 / PETSC_PHI;
-      PetscReal       vertexA[4]      = {0.5, 0.5, 0.5, 0.5};
-      PetscReal       vertexB[4]      = {1.0, 0.0, 0.0, 0.0};
-      PetscReal       vertexC[4]      = {0.5, 0.5 * PETSC_PHI, 0.5 / PETSC_PHI, 0.0};
+      const PetscReal edgeLen    = 1.0 / PETSC_PHI;
+      PetscReal       vertexA[4] = {0.5, 0.5, 0.5, 0.5}, vertexB[4] = {1.0, 0.0, 0.0, 0.0}, vertexC[4] = {0.5, 0.5 * PETSC_PHI, 0.5 / PETSC_PHI, 0.0};
       const PetscInt  degree          = 12;
       PetscInt        s[4]            = {1, 1, 1};
       PetscInt        evenPerm[12][4] = {
@@ -3508,7 +3379,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
         {3, 2, 1, 0}
       };
       PetscInt  cone[4];
-      PetscInt *graph, p, i, j, k, l;
+      PetscInt *graph, i, j, k;
 
       vertexA[0] *= R;
       vertexA[1] *= R;
@@ -3545,25 +3416,25 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
           for (s[1] = -1; s[1] < 2; s[1] += 2) {
             for (s[2] = -1; s[2] < 2; s[2] += 2) {
               for (s[3] = -1; s[3] < 2; s[3] += 2) {
-                for (d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[d] * vertexA[d];
+                for (PetscInt d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[d] * vertexA[d];
                 ++i;
               }
             }
           }
         }
-        for (p = 0; p < embedDim; ++p) {
+        for (PetscInt p = 0; p < embedDim; ++p) {
           s[1] = s[2] = s[3] = 1;
           for (s[0] = -1; s[0] < 2; s[0] += 2) {
-            for (d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[(d + p) % embedDim] * vertexB[(d + p) % embedDim];
+            for (PetscInt d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[(d + p) % embedDim] * vertexB[(d + p) % embedDim];
             ++i;
           }
         }
-        for (p = 0; p < 12; ++p) {
+        for (PetscInt p = 0; p < 12; ++p) {
           s[3] = 1;
           for (s[0] = -1; s[0] < 2; s[0] += 2) {
             for (s[1] = -1; s[1] < 2; s[1] += 2) {
               for (s[2] = -1; s[2] < 2; s[2] += 2) {
-                for (d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[evenPerm[p][d]] * vertexC[evenPerm[p][d]];
+                for (PetscInt d = 0; d < embedDim; ++d) coordsIn[i * embedDim + d] = s[evenPerm[p][d]] * vertexC[evenPerm[p][d]];
                 ++i;
               }
             }
@@ -3591,7 +3462,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
         for (PetscInt i = 0, c = 0; i < numVerts; ++i) {
           for (j = 0; j < i; ++j) {
             for (k = 0; k < j; ++k) {
-              for (l = 0; l < k; ++l) {
+              for (PetscInt l = 0; l < k; ++l) {
                 if (graph[i * numVerts + j] && graph[j * numVerts + k] && graph[k * numVerts + i] && graph[l * numVerts + i] && graph[l * numVerts + j] && graph[l * numVerts + k]) {
                   cone[0] = firstVertex + i;
                   cone[1] = firstVertex + j;
@@ -3609,13 +3480,12 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
                       {{{0, 0, 0, 0}, {0, 0, -1, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}}, {{0, 0, 1, 0}, {0, 0, 0, 0}, {-1, 0, 0, 0}, {0, 0, 0, 0}}, {{0, -1, 0, 0}, {1, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}, {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}} }
                     };
                     PetscReal normal[4];
-                    PetscInt  e, f, g;
 
-                    for (d = 0; d < embedDim; ++d) {
+                    for (PetscInt d = 0; d < embedDim; ++d) {
                       normal[d] = 0.0;
-                      for (e = 0; e < embedDim; ++e) {
-                        for (f = 0; f < embedDim; ++f) {
-                          for (g = 0; g < embedDim; ++g) {
+                      for (PetscInt e = 0; e < embedDim; ++e) {
+                        for (PetscInt f = 0; f < embedDim; ++f) {
+                          for (PetscInt g = 0; g < embedDim; ++g) {
                             normal[d] += epsilon[d][e][f][g] * (coordsIn[j * embedDim + e] - coordsIn[i * embedDim + e]) * (coordsIn[k * embedDim + f] - coordsIn[i * embedDim + f]) * (coordsIn[l * embedDim + f] - coordsIn[i * embedDim + f]);
                           }
                         }
@@ -3647,7 +3517,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, embedDim));
   PetscCall(PetscSectionSetChart(coordSection, firstVertex, firstVertex + numVerts));
-  for (v = firstVertex; v < firstVertex + numVerts; ++v) {
+  for (PetscInt v = firstVertex; v < firstVertex + numVerts; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, embedDim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, embedDim));
   }
@@ -3659,8 +3529,8 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
   PetscCall(VecSetSizes(coordinates, coordSize, PETSC_DETERMINE));
   PetscCall(VecSetType(coordinates, VECSTANDARD));
   PetscCall(VecGetArray(coordinates, &coords));
-  for (v = 0; v < numVerts; ++v)
-    for (d = 0; d < embedDim; ++d) coords[v * embedDim + d] = coordsIn[v * embedDim + d];
+  for (PetscInt v = 0; v < numVerts; ++v)
+    for (PetscInt d = 0; d < embedDim; ++d) coords[v * embedDim + d] = coordsIn[v * embedDim + d];
   PetscCall(VecRestoreArray(coordinates, &coords));
   PetscCall(DMSetCoordinatesLocal(dm, coordinates));
   PetscCall(VecDestroy(&coordinates));
@@ -3691,9 +3561,8 @@ typedef void (*TPSEvaluateFunc)(const PetscReal[], PetscReal *, PetscReal[], Pet
 */
 static void TPSEvaluate_SchwarzP(const PetscReal y[3], PetscReal *f, PetscReal grad[], PetscReal (*hess)[3])
 {
-  PetscReal c[3] = {PetscCosReal(y[0] * PETSC_PI), PetscCosReal(y[1] * PETSC_PI), PetscCosReal(y[2] * PETSC_PI)};
-  PetscReal g[3] = {-PetscSinReal(y[0] * PETSC_PI), -PetscSinReal(y[1] * PETSC_PI), -PetscSinReal(y[2] * PETSC_PI)};
-  f[0]           = c[0] + c[1] + c[2];
+  PetscReal c[3] = {PetscCosReal(y[0] * PETSC_PI), PetscCosReal(y[1] * PETSC_PI), PetscCosReal(y[2] * PETSC_PI)}, g[3] = {-PetscSinReal(y[0] * PETSC_PI), -PetscSinReal(y[1] * PETSC_PI), -PetscSinReal(y[2] * PETSC_PI)};
+  f[0] = c[0] + c[1] + c[2];
   for (PetscInt i = 0; i < 3; i++) {
     grad[i] = PETSC_PI * g[i];
     for (PetscInt j = 0; j < 3; j++) hess[i][j] = (i == j) ? -PetscSqr(PETSC_PI) * c[i] : 0.;
@@ -3715,31 +3584,29 @@ static PetscErrorCode TPSExtrudeNormalFunc_SchwarzP(PetscInt dim, PetscReal time
 */
 static void TPSEvaluate_Gyroid(const PetscReal y[3], PetscReal *f, PetscReal grad[], PetscReal (*hess)[3])
 {
-  PetscReal s[3] = {PetscSinReal(PETSC_PI * y[0]), PetscSinReal(PETSC_PI * (y[1] + .5)), PetscSinReal(PETSC_PI * (y[2] + .25))};
-  PetscReal c[3] = {PetscCosReal(PETSC_PI * y[0]), PetscCosReal(PETSC_PI * (y[1] + .5)), PetscCosReal(PETSC_PI * (y[2] + .25))};
-  f[0]           = s[0] * c[1] + s[1] * c[2] + s[2] * c[0];
-  grad[0]        = PETSC_PI * (c[0] * c[1] - s[2] * s[0]);
-  grad[1]        = PETSC_PI * (c[1] * c[2] - s[0] * s[1]);
-  grad[2]        = PETSC_PI * (c[2] * c[0] - s[1] * s[2]);
-  hess[0][0]     = -PetscSqr(PETSC_PI) * (s[0] * c[1] + s[2] * c[0]);
-  hess[0][1]     = -PetscSqr(PETSC_PI) * (c[0] * s[1]);
-  hess[0][2]     = -PetscSqr(PETSC_PI) * (c[2] * s[0]);
-  hess[1][0]     = -PetscSqr(PETSC_PI) * (s[1] * c[2] + s[0] * c[1]);
-  hess[1][1]     = -PetscSqr(PETSC_PI) * (c[1] * s[2]);
-  hess[2][2]     = -PetscSqr(PETSC_PI) * (c[0] * s[1]);
-  hess[2][0]     = -PetscSqr(PETSC_PI) * (s[2] * c[0] + s[1] * c[2]);
-  hess[2][1]     = -PetscSqr(PETSC_PI) * (c[2] * s[0]);
-  hess[2][2]     = -PetscSqr(PETSC_PI) * (c[1] * s[2]);
+  PetscReal s[3] = {PetscSinReal(PETSC_PI * y[0]), PetscSinReal(PETSC_PI * (y[1] + .5)), PetscSinReal(PETSC_PI * (y[2] + .25))}, c[3] = {PetscCosReal(PETSC_PI * y[0]), PetscCosReal(PETSC_PI * (y[1] + .5)), PetscCosReal(PETSC_PI * (y[2] + .25))};
+  f[0]       = s[0] * c[1] + s[1] * c[2] + s[2] * c[0];
+  grad[0]    = PETSC_PI * (c[0] * c[1] - s[2] * s[0]);
+  grad[1]    = PETSC_PI * (c[1] * c[2] - s[0] * s[1]);
+  grad[2]    = PETSC_PI * (c[2] * c[0] - s[1] * s[2]);
+  hess[0][0] = -PetscSqr(PETSC_PI) * (s[0] * c[1] + s[2] * c[0]);
+  hess[0][1] = -PetscSqr(PETSC_PI) * (c[0] * s[1]);
+  hess[0][2] = -PetscSqr(PETSC_PI) * (c[2] * s[0]);
+  hess[1][0] = -PetscSqr(PETSC_PI) * (s[1] * c[2] + s[0] * c[1]);
+  hess[1][1] = -PetscSqr(PETSC_PI) * (c[1] * s[2]);
+  hess[2][2] = -PetscSqr(PETSC_PI) * (c[0] * s[1]);
+  hess[2][0] = -PetscSqr(PETSC_PI) * (s[2] * c[0] + s[1] * c[2]);
+  hess[2][1] = -PetscSqr(PETSC_PI) * (c[2] * s[0]);
+  hess[2][2] = -PetscSqr(PETSC_PI) * (c[1] * s[2]);
 }
 
 // u[] is a tentative normal on input. Replace with the implicit function gradient in the same direction
 static PetscErrorCode TPSExtrudeNormalFunc_Gyroid(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt r, PetscScalar u[], PetscCtx ctx)
 {
-  PetscReal s[3] = {PetscSinReal(PETSC_PI * x[0]), PetscSinReal(PETSC_PI * (x[1] + .5)), PetscSinReal(PETSC_PI * (x[2] + .25))};
-  PetscReal c[3] = {PetscCosReal(PETSC_PI * x[0]), PetscCosReal(PETSC_PI * (x[1] + .5)), PetscCosReal(PETSC_PI * (x[2] + .25))};
-  u[0]           = PETSC_PI * (c[0] * c[1] - s[2] * s[0]);
-  u[1]           = PETSC_PI * (c[1] * c[2] - s[0] * s[1]);
-  u[2]           = PETSC_PI * (c[2] * c[0] - s[1] * s[2]);
+  PetscReal s[3] = {PetscSinReal(PETSC_PI * x[0]), PetscSinReal(PETSC_PI * (x[1] + .5)), PetscSinReal(PETSC_PI * (x[2] + .25))}, c[3] = {PetscCosReal(PETSC_PI * x[0]), PetscCosReal(PETSC_PI * (x[1] + .5)), PetscCosReal(PETSC_PI * (x[2] + .25))};
+  u[0] = PETSC_PI * (c[0] * c[1] - s[2] * s[0]);
+  u[1] = PETSC_PI * (c[1] * c[2] - s[0] * s[1]);
+  u[2] = PETSC_PI * (c[2] * c[0] - s[1] * s[2]);
   return PETSC_SUCCESS;
 }
 
@@ -3766,9 +3633,8 @@ static PetscErrorCode TPSExtrudeNormalFunc_Gyroid(PetscInt dim, PetscReal time, 
 */
 static void TPSNearestPointResJac(TPSEvaluateFunc feval, const PetscScalar x[], const PetscScalar y[], PetscScalar res[], PetscScalar J[])
 {
-  PetscReal yreal[3] = {PetscRealPart(y[0]), PetscRealPart(y[1]), PetscRealPart(y[2])};
-  PetscReal d[3]     = {PetscRealPart(y[0] - x[0]), PetscRealPart(y[1] - x[1]), PetscRealPart(y[2] - x[2])};
-  PetscReal f, grad[3], n[3], norm, norm_y[3], nd, nd_y[3], sign;
+  PetscReal yreal[3] = {PetscRealPart(y[0]), PetscRealPart(y[1]), PetscRealPart(y[2])}, d[3] = {PetscRealPart(y[0] - x[0]), PetscRealPart(y[1] - x[1]), PetscRealPart(y[2] - x[2])}, grad[3], n[3], norm_y[3], nd_y[3];
+  PetscReal f, norm, nd, sign;
   PetscReal n_y[3][3] = {
     {0, 0, 0},
     {0, 0, 0},
@@ -4015,10 +3881,8 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
       // As for how this method turned into the names given to the vertices:
       // that was not systematic, it was just the way it worked out in my handwritten notes.
 
-      PetscInt facesPerBlock = 64;
-      PetscInt vertsPerBlock = 56;
+      PetscInt facesPerBlock = 64, vertsPerBlock = 56, numBlocks, numBlocksPlus;
       PetscInt extentPlus[3];
-      PetscInt numBlocks, numBlocksPlus;
       const PetscInt A = 0, B = 1, C = 2, D = 3, E = 4, F = 5, G = 6, H = 7, II = 8, J = 9, K = 10, L = 11, M = 12, N = 13, O = 14, P = 15, Q = 16, R = 17, S = 18, T = 19, U = 20, V = 21, W = 22, X = 23, Y = 24, Z = 25, Ap = 26, Bp = 27, Cp = 28, Dp = 29, Ep = 30, Fp = 31, Gp = 32, Hp = 33, Ip = 34, Jp = 35, Kp = 36, Lp = 37, Mp = 38, Np = 39, Op = 40, Pp = 41, Qp = 42, Rp = 43, Sp = 44, Tp = 45, Up = 46, Vp = 47, Wp = 48, Xp = 49, Yp = 50, Zp = 51, Aq = 52, Bq = 53, Cq = 54, Dq = 55;
       const PetscInt pattern[64][4] = {
         /* face to vertex within the coarse discretization of a single gyroid block */
@@ -4179,16 +4043,9 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
           for (PetscInt i = 0; i < extent[0]; i++) {
             for (PetscInt f = 0; f < facesPerBlock; f++) {
               for (PetscInt v = 0; v < 4; v++) {
-                PetscInt vertRaw     = pattern[f][v];
-                PetscInt blockidx    = vertRaw / 56;
-                PetscInt patternvert = vertRaw % 56;
-                PetscInt xplus       = (blockidx & 1);
-                PetscInt yplus       = (blockidx & 2) >> 1;
-                PetscInt zplus       = (blockidx & 4) >> 2;
-                PetscInt zcoord      = (periodic != NULL && periodic[2] == DM_BOUNDARY_PERIODIC) ? ((k + zplus) % extent[2]) : (k + zplus);
-                PetscInt ycoord      = (periodic != NULL && periodic[1] == DM_BOUNDARY_PERIODIC) ? ((j + yplus) % extent[1]) : (j + yplus);
-                PetscInt xcoord      = (periodic != NULL && periodic[0] == DM_BOUNDARY_PERIODIC) ? ((i + xplus) % extent[0]) : (i + xplus);
-                PetscInt vert        = ((zcoord * extentPlus[1] + ycoord) * extentPlus[0] + xcoord) * 56 + patternvert;
+                PetscInt vertRaw = pattern[f][v], blockidx = vertRaw / 56, patternvert = vertRaw % 56, xplus = (blockidx & 1), yplus = (blockidx & 2) >> 1, zplus = (blockidx & 4) >> 2;
+                PetscInt zcoord = (periodic != NULL && periodic[2] == DM_BOUNDARY_PERIODIC) ? ((k + zplus) % extent[2]) : (k + zplus), ycoord = (periodic != NULL && periodic[1] == DM_BOUNDARY_PERIODIC) ? ((j + yplus) % extent[1]) : (j + yplus);
+                PetscInt xcoord = (periodic != NULL && periodic[0] == DM_BOUNDARY_PERIODIC) ? ((i + xplus) % extent[0]) : (i + xplus), vert = ((zcoord * extentPlus[1] + ycoord) * extentPlus[0] + xcoord) * 56 + patternvert;
 
                 cells[(k * extent[1] + j) * extent[0] + i][f][v] = vert;
                 seen[vert]                                       = PETSC_TRUE;
@@ -4560,9 +4417,7 @@ static const PetscReal DIIID_WALL[][2] = {
 
 static PetscErrorCode DMPlexCreateDIIIDBoundary_Private(MPI_Comm comm, DM *boundary)
 {
-  const PetscInt Nv   = DIIID_NPTS;
-  const PetscInt dim  = 1;
-  const PetscInt cdim = 2;
+  const PetscInt Nv = DIIID_NPTS, dim = 1, cdim = 2;
   PetscInt       edges[DIIID_NPTS * 2];
   PetscReal      coords[DIIID_NPTS * 2];
 
@@ -4612,51 +4467,44 @@ static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType 
   PetscFunctionBegin;
   switch (ct) {
   case DM_POLYTOPE_POINT: {
-    PetscInt    numPoints[1]        = {1};
-    PetscInt    coneSize[1]         = {0};
-    PetscInt    cones[1]            = {0};
-    PetscInt    coneOrientations[1] = {0};
-    PetscScalar vertexCoords[1]     = {0.0};
+    PetscInt    numPoints[1] = {1}, coneSize[1] = {0}, cones[1] = {0}, coneOrientations[1] = {0};
+    PetscScalar vertexCoords[1] = {0.0};
 
     PetscCall(DMSetDimension(rdm, 0));
     PetscCall(DMPlexCreateFromDAG(rdm, 0, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_SEGMENT: {
-    PetscInt    numPoints[2]        = {2, 1};
-    PetscInt    coneSize[3]         = {2, 0, 0};
-    PetscInt    cones[2]            = {1, 2};
-    PetscInt    coneOrientations[2] = {0, 0};
-    PetscScalar vertexCoords[2]     = {-1.0, 1.0};
+    PetscInt    numPoints[2] = {2, 1};
+    PetscInt    coneSize[3]  = {2, 0, 0};
+    PetscInt    cones[2] = {1, 2}, coneOrientations[2] = {0, 0};
+    PetscScalar vertexCoords[2] = {-1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 1));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_POINT_PRISM_TENSOR: {
-    PetscInt    numPoints[2]        = {2, 1};
-    PetscInt    coneSize[3]         = {2, 0, 0};
-    PetscInt    cones[2]            = {1, 2};
-    PetscInt    coneOrientations[2] = {0, 0};
-    PetscScalar vertexCoords[2]     = {-1.0, 1.0};
+    PetscInt    numPoints[2] = {2, 1};
+    PetscInt    coneSize[3]  = {2, 0, 0};
+    PetscInt    cones[2] = {1, 2}, coneOrientations[2] = {0, 0};
+    PetscScalar vertexCoords[2] = {-1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 1));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_TRIANGLE: {
-    PetscInt    numPoints[2]        = {3, 1};
-    PetscInt    coneSize[4]         = {3, 0, 0, 0};
-    PetscInt    cones[3]            = {1, 2, 3};
-    PetscInt    coneOrientations[3] = {0, 0, 0};
-    PetscScalar vertexCoords[6]     = {-1.0, -1.0, 1.0, -1.0, -1.0, 1.0};
+    PetscInt    numPoints[2] = {3, 1};
+    PetscInt    coneSize[4]  = {3, 0, 0, 0};
+    PetscInt    cones[3] = {1, 2, 3}, coneOrientations[3] = {0, 0, 0};
+    PetscScalar vertexCoords[6] = {-1.0, -1.0, 1.0, -1.0, -1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 2));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_QUADRILATERAL: {
-    PetscInt    numPoints[2]        = {4, 1};
-    PetscInt    coneSize[5]         = {4, 0, 0, 0, 0};
-    PetscInt    cones[4]            = {1, 2, 3, 4};
-    PetscInt    coneOrientations[4] = {0, 0, 0, 0};
-    PetscScalar vertexCoords[8]     = {-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0};
+    PetscInt    numPoints[2] = {4, 1};
+    PetscInt    coneSize[5]  = {4, 0, 0, 0, 0};
+    PetscInt    cones[4] = {1, 2, 3, 4}, coneOrientations[4] = {0, 0, 0, 0};
+    PetscScalar vertexCoords[8] = {-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 2));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
@@ -4682,61 +4530,55 @@ static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType 
     PetscCall(PetscFree4(coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_SEG_PRISM_TENSOR: {
-    PetscInt    numPoints[2]        = {4, 1};
-    PetscInt    coneSize[5]         = {4, 0, 0, 0, 0};
-    PetscInt    cones[4]            = {1, 2, 3, 4};
-    PetscInt    coneOrientations[4] = {0, 0, 0, 0};
-    PetscScalar vertexCoords[8]     = {-1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0};
+    PetscInt    numPoints[2] = {4, 1};
+    PetscInt    coneSize[5]  = {4, 0, 0, 0, 0};
+    PetscInt    cones[4] = {1, 2, 3, 4}, coneOrientations[4] = {0, 0, 0, 0};
+    PetscScalar vertexCoords[8] = {-1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 2));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_TETRAHEDRON: {
-    PetscInt    numPoints[2]        = {4, 1};
-    PetscInt    coneSize[5]         = {4, 0, 0, 0, 0};
-    PetscInt    cones[4]            = {1, 2, 3, 4};
-    PetscInt    coneOrientations[4] = {0, 0, 0, 0};
-    PetscScalar vertexCoords[12]    = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0};
+    PetscInt    numPoints[2] = {4, 1};
+    PetscInt    coneSize[5]  = {4, 0, 0, 0, 0};
+    PetscInt    cones[4] = {1, 2, 3, 4}, coneOrientations[4] = {0, 0, 0, 0};
+    PetscScalar vertexCoords[12] = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 3));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_HEXAHEDRON: {
-    PetscInt    numPoints[2]        = {8, 1};
-    PetscInt    coneSize[9]         = {8, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscInt    cones[8]            = {1, 2, 3, 4, 5, 6, 7, 8};
-    PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    PetscScalar vertexCoords[24]    = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0};
+    PetscInt    numPoints[2] = {8, 1};
+    PetscInt    coneSize[9]  = {8, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscInt    cones[8] = {1, 2, 3, 4, 5, 6, 7, 8}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    PetscScalar vertexCoords[24] = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 3));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_TRI_PRISM: {
-    PetscInt    numPoints[2]        = {6, 1};
-    PetscInt    coneSize[7]         = {6, 0, 0, 0, 0, 0, 0};
-    PetscInt    cones[6]            = {1, 2, 3, 4, 5, 6};
-    PetscInt    coneOrientations[6] = {0, 0, 0, 0, 0, 0};
-    PetscScalar vertexCoords[18]    = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, 1.0};
+    PetscInt    numPoints[2] = {6, 1};
+    PetscInt    coneSize[7]  = {6, 0, 0, 0, 0, 0, 0};
+    PetscInt    cones[6] = {1, 2, 3, 4, 5, 6}, coneOrientations[6] = {0, 0, 0, 0, 0, 0};
+    PetscScalar vertexCoords[18] = {-1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 3));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_TRI_PRISM_TENSOR: {
-    PetscInt    numPoints[2]        = {6, 1};
-    PetscInt    coneSize[7]         = {6, 0, 0, 0, 0, 0, 0};
-    PetscInt    cones[6]            = {1, 2, 3, 4, 5, 6};
-    PetscInt    coneOrientations[6] = {0, 0, 0, 0, 0, 0};
-    PetscScalar vertexCoords[18]    = {-1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, 1.0};
+    PetscInt    numPoints[2] = {6, 1};
+    PetscInt    coneSize[7]  = {6, 0, 0, 0, 0, 0, 0};
+    PetscInt    cones[6] = {1, 2, 3, 4, 5, 6}, coneOrientations[6] = {0, 0, 0, 0, 0, 0};
+    PetscScalar vertexCoords[18] = {-1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 3));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_QUAD_PRISM_TENSOR: {
-    PetscInt    numPoints[2]        = {8, 1};
-    PetscInt    coneSize[9]         = {8, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscInt    cones[8]            = {1, 2, 3, 4, 5, 6, 7, 8};
-    PetscInt    coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    PetscScalar vertexCoords[24]    = {-1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0};
+    PetscInt    numPoints[2] = {8, 1};
+    PetscInt    coneSize[9]  = {8, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscInt    cones[8] = {1, 2, 3, 4, 5, 6, 7, 8}, coneOrientations[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    PetscScalar vertexCoords[24] = {-1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0};
 
     PetscCall(DMSetDimension(rdm, 3));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
@@ -4823,10 +4665,7 @@ static PetscErrorCode DMPlexCreateBoundaryLabel_Private(DM dm, const char name[]
 */
 static void boxToAnnulus(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal low = PetscRealPart(constants[0]);
-  const PetscReal upp = PetscRealPart(constants[1]);
-  const PetscReal r   = PetscRealPart(u[1]);
-  const PetscReal th  = 2. * PETSC_PI * (PetscRealPart(u[0]) - low) / (upp - low);
+  const PetscReal low = PetscRealPart(constants[0]), upp = PetscRealPart(constants[1]), r = PetscRealPart(u[1]), th = 2. * PETSC_PI * (PetscRealPart(u[0]) - low) / (upp - low);
 
   f0[0] = r * PetscCosReal(th);
   f0[1] = r * PetscSinReal(th);
@@ -4870,12 +4709,9 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
   DMPlexShape    shape = DM_SHAPE_BOX;
   DMPolytopeType cell  = DM_POLYTOPE_TRIANGLE;
   PetscInt       dim = 2, ngon_sides = 5;
-  PetscBool      simplex = PETSC_TRUE, interpolate = PETSC_TRUE, orient = PETSC_FALSE, adjCone = PETSC_FALSE, adjClosure = PETSC_TRUE, refDomain = PETSC_FALSE;
-  PetscBool      flg, flg2, fflg, strflg, bdfflg, nameflg;
+  PetscBool      simplex = PETSC_TRUE, interpolate = PETSC_TRUE, orient = PETSC_FALSE, adjCone = PETSC_FALSE, adjClosure = PETSC_TRUE, refDomain = PETSC_FALSE, flg, flg2, fflg, strflg, bdfflg, nameflg;
   MPI_Comm       comm;
-  char           filename[PETSC_MAX_PATH_LEN]   = "<unspecified>";
-  char           bdFilename[PETSC_MAX_PATH_LEN] = "<unspecified>";
-  char           plexname[PETSC_MAX_PATH_LEN]   = "";
+  char           filename[PETSC_MAX_PATH_LEN] = "<unspecified>", bdFilename[PETSC_MAX_PATH_LEN] = "<unspecified>", plexname[PETSC_MAX_PATH_LEN] = "";
   const char    *option;
 
   PetscFunctionBegin;
@@ -4940,9 +4776,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     PetscViewer viewer;
     const char *contents;
     char       *strname;
-    char        tmpdir[PETSC_MAX_PATH_LEN];
-    char        tmpfilename[PETSC_MAX_PATH_LEN];
-    char        name[PETSC_MAX_PATH_LEN];
+    char        tmpdir[PETSC_MAX_PATH_LEN], tmpfilename[PETSC_MAX_PATH_LEN], name[PETSC_MAX_PATH_LEN];
     MPI_Comm    comm;
     PetscMPIInt rank;
 
@@ -4973,9 +4807,8 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     case DM_SHAPE_BOX:
     case DM_SHAPE_ZBOX:
     case DM_SHAPE_ANNULUS: {
-      PetscInt       faces[3]  = {0, 0, 0};
-      PetscReal      lower[3]  = {0, 0, 0};
-      PetscReal      upper[3]  = {1, 1, 1};
+      PetscInt       faces[3] = {0, 0, 0};
+      PetscReal      lower[3] = {0, 0, 0}, upper[3] = {1, 1, 1};
       DMBoundaryType bdt[3]    = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
       PetscBool      isAnnular = shape == DM_SHAPE_ANNULUS ? PETSC_TRUE : PETSC_FALSE;
       PetscInt       n;
@@ -5029,8 +4862,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     } break;
     case DM_SHAPE_BOX_SURFACE: {
       PetscInt  faces[3] = {0, 0, 0};
-      PetscReal lower[3] = {0, 0, 0};
-      PetscReal upper[3] = {1, 1, 1};
+      PetscReal lower[3] = {0, 0, 0}, upper[3] = {1, 1, 1};
       PetscInt  n;
 
       n = dim + 1;
@@ -5058,8 +4890,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     } break;
     case DM_SHAPE_CYLINDER: {
       DMBoundaryType bdt = DM_BOUNDARY_NONE;
-      PetscInt       Nw  = 6;
-      PetscInt       Nr  = 0;
+      PetscInt       Nw = 6, Nr = 0;
 
       PetscCall(PetscOptionsEnum("-dm_plex_cylinder_bd", "Boundary type in the z direction", "", DMBoundaryTypes, (PetscEnum)bdt, (PetscEnum *)&bdt, NULL));
       PetscCall(PetscOptionsInt("-dm_plex_cylinder_num_wedges", "Number of wedges around the cylinder", "", Nw, &Nw, NULL));
@@ -5099,10 +4930,10 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       PetscCall(DMPlexReplace_Internal(dm, &dmnew));
     } break;
     case DM_SHAPE_HYPERCUBIC: {
-      PetscInt       *edges, overlap = 1;
+      PetscInt       *edges;
+      PetscInt        overlap = 1, n;
       PetscReal      *lower, *upper;
       DMBoundaryType *bdt;
-      PetscInt        n;
 
       *useCoordSpace = PETSC_FALSE;
       PetscCall(PetscMalloc4(dim, &edges, dim, &lower, dim, &upper, dim, &bdt));
@@ -5164,8 +4995,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     DMLabel    label;
     PetscInt   points[1024], n, pStart, pEnd, Nl = 1;
     PetscBool  noCreate = PETSC_FALSE;
-    char       fulloption[PETSC_MAX_PATH_LEN];
-    char       name[PETSC_MAX_PATH_LEN];
+    char       fulloption[PETSC_MAX_PATH_LEN], name[PETSC_MAX_PATH_LEN];
     const char opt[]  = "dm_plex_cohesive_label_";
     char      *suffix = NULL;
     size_t     len;
@@ -5224,8 +5054,7 @@ PetscErrorCode DMSetFromOptions_NonRefinement_Plex(DM dm, PetscOptionItems Petsc
 {
   DM_Plex  *mesh = (DM_Plex *)dm->data;
   PetscBool flg, flg2;
-  char      bdLabel[PETSC_MAX_PATH_LEN];
-  char      method[PETSC_MAX_PATH_LEN];
+  char      bdLabel[PETSC_MAX_PATH_LEN], method[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   /* Handle viewing */
@@ -5306,7 +5135,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
 {
   PetscInt  numOvLabels = 16, numOvExLabels = 16;
   char     *ovLabelNames[16], *ovExLabelNames[16];
-  PetscInt  numOvValues = 16, numOvExValues = 16, l;
+  PetscInt  numOvValues = 16, numOvExValues = 16;
   PetscBool flg;
 
   PetscFunctionBegin;
@@ -5315,7 +5144,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
   if (flg == PETSC_FALSE) numOvLabels = 0;
   if (numOvLabels) {
     ((DM_Plex *)dm->data)->numOvLabels = numOvLabels;
-    for (l = 0; l < numOvLabels; ++l) {
+    for (PetscInt l = 0; l < numOvLabels; ++l) {
       PetscCall(DMGetLabel(dm, ovLabelNames[l], &((DM_Plex *)dm->data)->ovLabels[l]));
       PetscCheck(((DM_Plex *)dm->data)->ovLabels[l] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovLabelNames[l]);
       PetscCall(PetscFree(ovLabelNames[l]));
@@ -5327,7 +5156,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
     PetscCall(PetscOptionsStringArray("-dm_distribute_overlap_exclude_labels", "List of overlap exclude label names", "DMPlexDistribute", ovExLabelNames, &numOvExLabels, &flg));
     if (flg == PETSC_FALSE) numOvExLabels = 0;
     ((DM_Plex *)dm->data)->numOvExLabels = numOvExLabels;
-    for (l = 0; l < numOvExLabels; ++l) {
+    for (PetscInt l = 0; l < numOvExLabels; ++l) {
       PetscCall(DMGetLabel(dm, ovExLabelNames[l], &((DM_Plex *)dm->data)->ovExLabels[l]));
       PetscCheck(((DM_Plex *)dm->data)->ovExLabels[l] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid label name %s", ovExLabelNames[l]);
       PetscCall(PetscFree(ovExLabelNames[l]));
@@ -5347,7 +5176,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   char                 sublabelname[PETSC_MAX_PATH_LEN] = "";
   DMReorderDefaultFlag reorder;
   PetscReal            volume    = -1.0;
-  PetscInt             prerefine = 0, refine = 0, r, coarsen = 0, overlap = 0, extLayers = 0, dim;
+  PetscInt             prerefine = 0, refine = 0, coarsen = 0, overlap = 0, extLayers = 0, dim;
   PetscBool            uniformOrig = PETSC_FALSE, uniform = PETSC_TRUE, distribute, saveSF = PETSC_FALSE, interpolate = PETSC_TRUE, coordSpace = PETSC_FALSE, remap = PETSC_TRUE, ghostCells = PETSC_FALSE, isHierarchy, flg;
 
   PetscFunctionBegin;
@@ -5424,7 +5253,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     prerefine = PetscMax(prerefine, 1);
   }
   if (prerefine) PetscCall(DMLocalizeCoordinates(dm));
-  for (r = 0; r < prerefine; ++r) {
+  for (PetscInt r = 0; r < prerefine; ++r) {
     DM            rdm;
     PetscPointFn *coordFunc;
 
@@ -5514,8 +5343,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   /* Create coordinate space */
   PetscCall(PetscOptionsBool("-dm_coord_space", "Use an FEM space for coordinates", "", coordSpace, &coordSpace, NULL));
   if (coordSpace == PETSC_TRUE) {
-    PetscInt  degree = 1, deg;
-    PetscInt  height = 0;
+    PetscInt  degree = 1, deg, height = 0;
     DM        cdm;
     PetscBool localize = PETSC_TRUE, sparseLocalize = PETSC_TRUE;
 
@@ -5563,8 +5391,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   if (flg == PETSC_TRUE) {
     DMLabel    label;
     PetscInt   points[1024], n, Nl = 1;
-    char       fulloption[PETSC_MAX_PATH_LEN];
-    char       name[PETSC_MAX_PATH_LEN];
+    char       fulloption[PETSC_MAX_PATH_LEN], name[PETSC_MAX_PATH_LEN];
     const char opt[]  = "dm_plex_cohesive_label_";
     char      *suffix = NULL;
     size_t     len;
@@ -5617,13 +5444,13 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(DMSetCoarseDM(dms[refine - 1], coarseDM));
     PetscCall(PetscObjectDereference((PetscObject)coarseDM));
     /* Free DMs */
-    for (r = 0; r < refine; ++r) {
+    for (PetscInt r = 0; r < refine; ++r) {
       PetscCall(DMSetFromOptions_NonRefinement_Plex(dms[r], PetscOptionsObject));
       PetscCall(DMDestroy(&dms[r]));
     }
     PetscCall(PetscFree(dms));
   } else {
-    for (r = 0; r < refine; ++r) {
+    for (PetscInt r = 0; r < refine; ++r) {
       DM            rdm;
       PetscPointFn *coordFunc;
 
@@ -5648,13 +5475,13 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(PetscMalloc1(coarsen, &dms));
     PetscCall(DMCoarsenHierarchy(dm, coarsen, dms));
     /* Free DMs */
-    for (r = 0; r < coarsen; ++r) {
+    for (PetscInt r = 0; r < coarsen; ++r) {
       PetscCall(DMSetFromOptions_NonRefinement_Plex(dms[r], PetscOptionsObject));
       PetscCall(DMDestroy(&dms[r]));
     }
     PetscCall(PetscFree(dms));
   } else {
-    for (r = 0; r < coarsen; ++r) {
+    for (PetscInt r = 0; r < coarsen; ++r) {
       DM            cdm;
       PetscPointFn *coordFunc;
 
@@ -6171,19 +5998,19 @@ PetscErrorCode DMPlexBuildFromCellListParallel(DM dm, PetscInt numCells, PetscIn
 {
   PetscSF     sfPoint;
   PetscLayout layout;
-  PetscInt    numVerticesAdj, *verticesAdj, *cones, c, p;
+  PetscInt    numVerticesAdj, *verticesAdj, *cones;
 
   PetscFunctionBegin;
   PetscValidLogicalCollectiveInt(dm, NVertices, 4);
   PetscCall(PetscLogEventBegin(DMPLEX_BuildFromCellList, dm, 0, 0, 0));
   /* Get/check global number of vertices */
   {
-    PetscInt       NVerticesInCells, i;
+    PetscInt       NVerticesInCells;
     const PetscInt len = numCells * numCorners;
 
     /* NVerticesInCells = max(cells) + 1 */
     NVerticesInCells = PETSC_INT_MIN;
-    for (i = 0; i < len; i++)
+    for (PetscInt i = 0; i < len; i++)
       if (cells[i] > NVerticesInCells) NVerticesInCells = cells[i];
     ++NVerticesInCells;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &NVerticesInCells, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)dm)));
@@ -6198,8 +6025,8 @@ PetscErrorCode DMPlexBuildFromCellListParallel(DM dm, PetscInt numCells, PetscIn
     PetscInt   off = 0;
 
     PetscCall(PetscHSetICreate(&vhash));
-    for (c = 0; c < numCells; ++c) {
-      for (p = 0; p < numCorners; ++p) PetscCall(PetscHSetIAdd(vhash, cells[c * numCorners + p]));
+    for (PetscInt c = 0; c < numCells; ++c) {
+      for (PetscInt p = 0; p < numCorners; ++p) PetscCall(PetscHSetIAdd(vhash, cells[c * numCorners + p]));
     }
     PetscCall(PetscHSetIGetSize(vhash, &numVerticesAdj));
     PetscCall(PetscMalloc1(numVerticesAdj, &verticesAdj));
@@ -6210,11 +6037,11 @@ PetscErrorCode DMPlexBuildFromCellListParallel(DM dm, PetscInt numCells, PetscIn
   PetscCall(PetscSortInt(numVerticesAdj, verticesAdj));
   /* Create cones */
   PetscCall(DMPlexSetChart(dm, 0, numCells + numVerticesAdj));
-  for (c = 0; c < numCells; ++c) PetscCall(DMPlexSetConeSize(dm, c, numCorners));
+  for (PetscInt c = 0; c < numCells; ++c) PetscCall(DMPlexSetConeSize(dm, c, numCorners));
   PetscCall(DMSetUp(dm));
   PetscCall(DMPlexGetCones(dm, &cones));
-  for (c = 0; c < numCells; ++c) {
-    for (p = 0; p < numCorners; ++p) {
+  for (PetscInt c = 0; c < numCells; ++c) {
+    for (PetscInt p = 0; p < numCorners; ++p) {
       const PetscInt gv = cells[c * numCorners + p];
       PetscInt       lv;
 
@@ -6434,7 +6261,7 @@ PetscErrorCode DMPlexBuildCoordinatesFromCellListParallel(DM dm, PetscInt spaceD
   PetscSection coordSection;
   Vec          coordinates;
   PetscScalar *coords;
-  PetscInt     numVertices, numVerticesAdj, coordSize, v, vStart, vEnd;
+  PetscInt     numVertices, numVerticesAdj, coordSize, vStart, vEnd;
   PetscMPIInt  spaceDimi;
 
   PetscFunctionBegin;
@@ -6448,7 +6275,7 @@ PetscErrorCode DMPlexBuildCoordinatesFromCellListParallel(DM dm, PetscInt spaceD
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, spaceDim));
   PetscCall(PetscSectionSetChart(coordSection, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, spaceDim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, spaceDim));
   }
@@ -6664,19 +6491,19 @@ PetscErrorCode DMPlexCreateFromCellSectionParallel(MPI_Comm comm, PetscInt dim, 
 @*/
 PetscErrorCode DMPlexBuildFromCellList(DM dm, PetscInt numCells, PetscInt numVertices, PetscInt numCorners, const PetscInt cells[])
 {
-  PetscInt *cones, c, p, dim;
+  PetscInt *cones, dim;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_BuildFromCellList, dm, 0, 0, 0));
   PetscCall(DMGetDimension(dm, &dim));
   /* Get/check global number of vertices */
   {
-    PetscInt       NVerticesInCells, i;
+    PetscInt       NVerticesInCells;
     const PetscInt len = numCells * numCorners;
 
     /* NVerticesInCells = max(cells) + 1 */
     NVerticesInCells = PETSC_INT_MIN;
-    for (i = 0; i < len; i++)
+    for (PetscInt i = 0; i < len; i++)
       if (cells[i] > NVerticesInCells) NVerticesInCells = cells[i];
     ++NVerticesInCells;
 
@@ -6685,11 +6512,11 @@ PetscErrorCode DMPlexBuildFromCellList(DM dm, PetscInt numCells, PetscInt numVer
       PetscCheck(numVertices >= NVerticesInCells, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Specified number of vertices %" PetscInt_FMT " must be greater than or equal to the number of vertices in cells %" PetscInt_FMT, numVertices, NVerticesInCells);
   }
   PetscCall(DMPlexSetChart(dm, 0, numCells + numVertices));
-  for (c = 0; c < numCells; ++c) PetscCall(DMPlexSetConeSize(dm, c, numCorners));
+  for (PetscInt c = 0; c < numCells; ++c) PetscCall(DMPlexSetConeSize(dm, c, numCorners));
   PetscCall(DMSetUp(dm));
   PetscCall(DMPlexGetCones(dm, &cones));
-  for (c = 0; c < numCells; ++c) {
-    for (p = 0; p < numCorners; ++p) cones[c * numCorners + p] = cells[c * numCorners + p] + numCells;
+  for (PetscInt c = 0; c < numCells; ++c) {
+    for (PetscInt p = 0; p < numCorners; ++p) cones[c * numCorners + p] = cells[c * numCorners + p] + numCells;
   }
   PetscCall(DMPlexSymmetrize(dm));
   PetscCall(DMPlexStratify(dm));
@@ -6717,7 +6544,7 @@ PetscErrorCode DMPlexBuildCoordinatesFromCellList(DM dm, PetscInt spaceDim, cons
   Vec          coordinates;
   DM           cdm;
   PetscScalar *coords;
-  PetscInt     v, vStart, vEnd, d;
+  PetscInt     vStart, vEnd;
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(DMPLEX_BuildCoordinatesFromCellList, dm, 0, 0, 0));
@@ -6728,7 +6555,7 @@ PetscErrorCode DMPlexBuildCoordinatesFromCellList(DM dm, PetscInt spaceDim, cons
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, spaceDim));
   PetscCall(PetscSectionSetChart(coordSection, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, spaceDim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, spaceDim));
   }
@@ -6739,8 +6566,8 @@ PetscErrorCode DMPlexBuildCoordinatesFromCellList(DM dm, PetscInt spaceDim, cons
   PetscCall(VecSetBlockSize(coordinates, spaceDim));
   PetscCall(PetscObjectSetName((PetscObject)coordinates, "coordinates"));
   PetscCall(VecGetArrayWrite(coordinates, &coords));
-  for (v = 0; v < vEnd - vStart; ++v) {
-    for (d = 0; d < spaceDim; ++d) coords[v * spaceDim + d] = vertexCoords[v * spaceDim + d];
+  for (PetscInt v = 0; v < vEnd - vStart; ++v) {
+    for (PetscInt d = 0; d < spaceDim; ++d) coords[v * spaceDim + d] = vertexCoords[v * spaceDim + d];
   }
   PetscCall(VecRestoreArrayWrite(coordinates, &coords));
   PetscCall(DMSetCoordinatesLocal(dm, coordinates));
@@ -6852,21 +6679,21 @@ PetscErrorCode DMPlexCreateFromDAG(DM dm, PetscInt depth, const PetscInt numPoin
   Vec          coordinates;
   PetscSection coordSection;
   PetscScalar *coords;
-  PetscInt     coordSize, firstVertex = -1, pStart = 0, pEnd = 0, p, v, dim, dimEmbed, d, off;
+  PetscInt     coordSize, firstVertex = -1, pStart = 0, pEnd = 0, dim, dimEmbed;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &dimEmbed));
   PetscCheck(dimEmbed >= dim, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Embedding dimension %" PetscInt_FMT " cannot be less than intrinsic dimension %" PetscInt_FMT, dimEmbed, dim);
-  for (d = 0; d <= depth; ++d) pEnd += numPoints[d];
+  for (PetscInt d = 0; d <= depth; ++d) pEnd += numPoints[d];
   PetscCall(DMPlexSetChart(dm, pStart, pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscCall(DMPlexSetConeSize(dm, p, coneSize[p - pStart]));
     if (firstVertex < 0 && !coneSize[p - pStart]) firstVertex = p - pStart;
   }
   PetscCheck(firstVertex >= 0 || !numPoints[0], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Expected %" PetscInt_FMT " vertices but could not find any", numPoints[0]);
   PetscCall(DMSetUp(dm)); /* Allocate space for cones */
-  for (p = pStart, off = 0; p < pEnd; off += coneSize[p - pStart], ++p) {
+  for (PetscInt p = pStart, off = 0; p < pEnd; off += coneSize[p - pStart], ++p) {
     PetscCall(DMPlexSetCone(dm, p, &cones[off]));
     PetscCall(DMPlexSetConeOrientation(dm, p, &coneOrientations[off]));
   }
@@ -6877,7 +6704,7 @@ PetscErrorCode DMPlexCreateFromDAG(DM dm, PetscInt depth, const PetscInt numPoin
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, dimEmbed));
   PetscCall(PetscSectionSetChart(coordSection, firstVertex, firstVertex + numPoints[0]));
-  for (v = firstVertex; v < firstVertex + numPoints[0]; ++v) {
+  for (PetscInt v = firstVertex; v < firstVertex + numPoints[0]; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, dimEmbed));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, dimEmbed));
   }
@@ -6890,11 +6717,11 @@ PetscErrorCode DMPlexCreateFromDAG(DM dm, PetscInt depth, const PetscInt numPoin
   PetscCall(VecSetType(coordinates, VECSTANDARD));
   if (vertexCoords != NULL) {
     PetscCall(VecGetArray(coordinates, &coords));
-    for (v = 0; v < numPoints[0]; ++v) {
+    for (PetscInt v = 0; v < numPoints[0]; ++v) {
       PetscInt off;
 
       PetscCall(PetscSectionGetOffset(coordSection, v + firstVertex, &off));
-      for (d = 0; d < dimEmbed; ++d) coords[off + d] = vertexCoords[v * dimEmbed + d];
+      for (PetscInt d = 0; d < dimEmbed; ++d) coords[off + d] = vertexCoords[v * dimEmbed + d];
     }
   }
   PetscCall(VecRestoreArray(coordinates, &coords));
@@ -6939,7 +6766,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
   PetscSection coordSection;
   PetscScalar *coords;
   char         line[PETSC_MAX_PATH_LEN];
-  PetscInt     cdim, coordSize, v, c, d;
+  PetscInt     cdim, coordSize;
   PetscMPIInt  rank;
   int          snum, dim, Nv, Nc, Ncn, Nl;
 
@@ -6965,17 +6792,17 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
   if (rank == 0) {
     char     format[PETSC_MAX_PATH_LEN];
     PetscInt cone[8];
-    int      vbuf[8], v;
+    int      vbuf[8];
 
-    for (c = 0; c < Ncn; ++c) {
+    for (PetscInt c = 0; c < Ncn; ++c) {
       format[c * 3 + 0] = '%';
       format[c * 3 + 1] = 'd';
       format[c * 3 + 2] = ' ';
     }
     format[Ncn * 3 - 1] = '\0';
-    for (c = 0; c < Nc; ++c) PetscCall(DMPlexSetConeSize(*dm, c, Ncn));
+    for (PetscInt c = 0; c < Nc; ++c) PetscCall(DMPlexSetConeSize(*dm, c, Ncn));
     PetscCall(DMSetUp(*dm));
-    for (c = 0; c < Nc; ++c) {
+    for (PetscInt c = 0; c < Nc; ++c) {
       PetscCall(PetscViewerRead(viewer, line, Ncn, NULL, PETSC_STRING));
       switch (Ncn) {
       case 2:
@@ -6997,7 +6824,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No cell shape with %d vertices", Ncn);
       }
       PetscCheck(snum == Ncn, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse cell-vertex file: %s", line);
-      for (v = 0; v < Ncn; ++v) cone[v] = vbuf[v] + Nc;
+      for (int v = 0; v < Ncn; ++v) cone[v] = vbuf[v] + Nc;
       /* Hexahedra are inverted */
       if (Ncn == 8) {
         PetscInt tmp = cone[1];
@@ -7014,7 +6841,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, cdim));
   PetscCall(PetscSectionSetChart(coordSection, Nc, Nc + Nv));
-  for (v = Nc; v < Nc + Nv; ++v) {
+  for (PetscInt v = Nc; v < Nc + Nv; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, cdim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, cdim));
   }
@@ -7029,10 +6856,10 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
   if (rank == 0) {
     char   format[PETSC_MAX_PATH_LEN];
     double x[3];
-    int    l, val[3];
+    int    val[3];
 
     if (Nl) {
-      for (l = 0; l < Nl; ++l) {
+      for (int l = 0; l < Nl; ++l) {
         format[l * 3 + 0] = '%';
         format[l * 3 + 1] = 'd';
         format[l * 3 + 2] = ' ';
@@ -7041,7 +6868,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
       PetscCall(DMCreateLabel(*dm, "marker"));
       PetscCall(DMGetLabel(*dm, "marker", &marker));
     }
-    for (v = 0; v < Nv; ++v) {
+    for (PetscInt v = 0; v < Nv; ++v) {
       PetscCall(PetscViewerRead(viewer, line, 3 + Nl, NULL, PETSC_STRING));
       snum = sscanf(line, "%lg %lg %lg", &x[0], &x[1], &x[2]);
       PetscCheck(snum == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse cell-vertex file: %s", line);
@@ -7062,8 +6889,8 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Request support for %d labels", Nl);
       }
       PetscCheck(snum == Nl, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse cell-vertex file: %s", line);
-      for (d = 0; d < cdim; ++d) coords[v * cdim + d] = x[d];
-      for (l = 0; l < Nl; ++l) PetscCall(DMLabelSetValue(marker, v + Nc, val[l]));
+      for (PetscInt d = 0; d < cdim; ++d) coords[v * cdim + d] = x[d];
+      for (int l = 0; l < Nl; ++l) PetscCall(DMLabelSetValue(marker, v + Nc, val[l]));
     }
   }
   PetscCall(VecRestoreArray(coordinates, &coords));
@@ -7126,14 +6953,13 @@ static PetscErrorCode DMPlexCreateSTLFromFile(MPI_Comm comm, const char filename
   Vec          coordinates;
   PetscSection coordSection;
   PetscScalar *coords;
-  PetscInt     coordSize;
   char         line[PETSC_MAX_PATH_LEN];
   PetscBT      bt;
   float       *trialCoords = NULL;
   PetscInt    *cells       = NULL;
   PetscBool    isascii;
   PetscMPIInt  rank;
-  PetscInt     Nc, Nv, nv = 0;
+  PetscInt     coordSize, Nc, Nv, nv = 0;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -7476,27 +7302,8 @@ static PetscErrorCode DMPlexCreateShapefileFromFile(MPI_Comm comm, const char fi
 @*/
 PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const char plexname[], PetscBool interpolate, DM *dm)
 {
-  const char  extGmsh[]      = ".msh";
-  const char  extGmsh2[]     = ".msh2";
-  const char  extGmsh4[]     = ".msh4";
-  const char  extCGNS[]      = ".cgns";
-  const char  extExodus[]    = ".exo";
-  const char  extExodus_e[]  = ".e";
-  const char  extGenesis[]   = ".gen";
-  const char  extFluent[]    = ".cas";
-  const char  extHDF5[]      = ".h5";
-  const char  extXDMFHDF5[]  = ".xdmf.h5";
-  const char  extPLY[]       = ".ply";
-  const char  extEGADSlite[] = ".egadslite";
-  const char  extEGADS[]     = ".egads";
-  const char  extIGES[]      = ".igs";
-  const char  extIGES2[]     = ".iges";
-  const char  extSTEP[]      = ".stp";
-  const char  extSTEP2[]     = ".step";
-  const char  extBREP[]      = ".brep";
-  const char  extCV[]        = ".dat";
-  const char  extSTL[]       = ".stl";
-  const char  extSHP[]       = ".shp";
+  const char  extGmsh[] = ".msh", extGmsh2[] = ".msh2", extGmsh4[] = ".msh4", extCGNS[] = ".cgns", extExodus[] = ".exo", extExodus_e[] = ".e", extGenesis[] = ".gen", extFluent[] = ".cas", extHDF5[] = ".h5", extXDMFHDF5[] = ".xdmf.h5";
+  const char  extPLY[] = ".ply", extEGADSlite[] = ".egadslite", extEGADS[] = ".egads", extIGES[] = ".igs", extIGES2[] = ".iges", extSTEP[] = ".stp", extSTEP2[] = ".step", extBREP[] = ".brep", extCV[] = ".dat", extSTL[] = ".stl", extSHP[] = ".shp";
   size_t      len;
   PetscBool   isGmsh, isGmsh2, isGmsh4, isCGNS, isExodus, isGenesis, isFluent, isHDF5, isPLY, isEGADSlite, isEGADS, isIGES, isIGES2, isSTEP, isSTEP2, isBREP, isCV, isSTL, isSHP, isXDMFHDF5;
   PetscMPIInt rank;

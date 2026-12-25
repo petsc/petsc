@@ -5,7 +5,7 @@ static char help[] = "Tests ISComplement().\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt rank, size;
-  PetscInt    i, j, n, cnt = 0, rstart, rend;
+  PetscInt    n, cnt = 0, rstart, rend;
   PetscBool   flg;
   IS          is[2], isc;
 
@@ -17,7 +17,7 @@ int main(int argc, char **argv)
   n      = 3 * size;                    /* Number of local indices, same on each process. */
   rstart = 3 * (size + 2) * rank;       /* start of local range */
   rend   = 3 * (size + 2) * (rank + 1); /* end of local range */
-  for (i = 0; i < 2; i++) {
+  for (PetscInt i = 0; i < 2; i++) {
     PetscCall(ISCreate(PETSC_COMM_WORLD, &is[i]));
     PetscCall(ISSetType(is[i], ISGENERAL));
   }
@@ -25,8 +25,8 @@ int main(int argc, char **argv)
     PetscBool *mask;
 
     PetscCall(PetscCalloc1(rend - rstart, &mask));
-    for (i = 0; i < 3; i++) {
-      for (j = 0; j < size; j++) mask[i * (size + 2) + j] = PETSC_TRUE;
+    for (PetscInt i = 0; i < 3; i++) {
+      for (PetscInt j = 0; j < size; j++) mask[i * (size + 2) + j] = PETSC_TRUE;
     }
     PetscCall(ISGeneralSetIndicesFromMask(is[0], rstart, rend, mask));
     PetscCall(PetscFree(mask));
@@ -35,8 +35,8 @@ int main(int argc, char **argv)
     PetscInt *indices;
 
     PetscCall(PetscMalloc1(n, &indices));
-    for (i = 0; i < 3; i++) {
-      for (j = 0; j < size; j++) indices[cnt++] = rstart + i * (size + 2) + j;
+    for (PetscInt i = 0; i < 3; i++) {
+      for (PetscInt j = 0; j < size; j++) indices[cnt++] = rstart + i * (size + 2) + j;
     }
     PetscCheck(cnt == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "inconsistent count");
     PetscCall(ISGeneralSetIndices(is[1], n, indices, PETSC_COPY_VALUES));
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
   PetscCall(ISView(is[0], PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(ISView(isc, PETSC_VIEWER_STDOUT_WORLD));
 
-  for (i = 0; i < 2; i++) PetscCall(ISDestroy(&is[i]));
+  for (PetscInt i = 0; i < 2; i++) PetscCall(ISDestroy(&is[i]));
   PetscCall(ISDestroy(&isc));
   PetscCall(PetscFinalize());
   return 0;

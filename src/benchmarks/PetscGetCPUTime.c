@@ -3,13 +3,13 @@
 int main(int argc, char **argv)
 {
   PetscLogDouble x, y;
-  long int       i, j, A[100000], ierr;
+  long int       A[100000], ierr;
 
   PetscCall(PetscInitialize(&argc, &argv, 0, 0));
   /* To take care of paging effects */
   PetscCall(PetscGetCPUTime(&y));
 
-  for (i = 0; i < 2; i++) {
+  for (long int i = 0; i < 2; i++) {
     PetscCall(PetscGetCPUTime(&x));
 
     /*
@@ -17,7 +17,7 @@ int main(int argc, char **argv)
        cannot measure anything less than that
      */
 
-    for (j = 0; j < 20000 * (i + 1); j++) A[j] = i + j;
+    for (long int j = 0; j < 20000 * (i + 1); j++) A[j] = i + j;
     PetscCall(PetscGetCPUTime(&y));
     fprintf(stdout, "%-15s : %e sec\n", "PetscGetCPUTime", (y - x) / 10.0);
   }

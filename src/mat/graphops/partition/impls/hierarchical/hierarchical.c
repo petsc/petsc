@@ -34,22 +34,17 @@ typedef struct {
 static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS *partitioning)
 {
   MatPartitioning_Hierarchical *hpart = (MatPartitioning_Hierarchical *)part->data;
-  const PetscInt               *fineparts_indices, *coarseparts_indices;
-  PetscInt                     *fineparts_indices_tmp;
-  PetscInt                     *parts_indices, i, j, mat_localsize, *offsets;
+  const PetscInt               *fineparts_indices, *coarseparts_indices, *svweights_indices;
   Mat                           mat = part->adj, adj, sadj;
   PetscReal                    *part_weights;
-  PetscBool                     flg;
-  PetscInt                      bs                    = 1;
-  PetscInt                     *coarse_vertex_weights = NULL;
+  PetscBool                     flg, use_edge_weights;
+  PetscInt                      mat_localsize, bs = 1, nsvwegihts;
+  PetscInt                     *fineparts_indices_tmp, *parts_indices, *offsets, *coarse_vertex_weights = NULL, *fp_vweights;
   PetscMPIInt                   size, rank;
   MPI_Comm                      comm, scomm;
   IS                            destination, fineparts_temp, vweights, svweights;
-  PetscInt                      nsvwegihts, *fp_vweights;
-  const PetscInt               *svweights_indices;
   ISLocalToGlobalMapping        mapping;
   const char                   *prefix;
-  PetscBool                     use_edge_weights;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)part, &comm));
@@ -99,13 +94,13 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
 
   part_weights[0] = ((PetscReal)offsets[1]) / part->n;
 
-  for (i = 2; i <= hpart->ncoarseparts; i++) {
+  for (PetscInt i = 2; i <= hpart->ncoarseparts; i++) {
     offsets[i]          = hpart->nfineparts;
     part_weights[i - 1] = ((PetscReal)offsets[i]) / part->n;
   }
 
   offsets[0] = 0;
-  for (i = 1; i <= hpart->ncoarseparts; i++) offsets[i] += offsets[i - 1];
+  for (PetscInt i = 1; i <= hpart->ncoarseparts; i++) offsets[i] += offsets[i - 1];
 
   /* If these exists a mat partitioner, we should delete it */
   PetscCall(MatPartitioningDestroy(&hpart->coarseMatPart));
@@ -146,7 +141,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   if (part->vertex_weights != NULL) PetscCall(ISCreateGeneral(comm, mat_localsize, part->vertex_weights, PETSC_COPY_VALUES, &vweights));
 
   PetscCall(PetscCalloc1(mat_localsize, &fineparts_indices_tmp));
-  for (i = 0; i < hpart->ncoarseparts; i += size) {
+  for (PetscInt i = 0; i < hpart->ncoarseparts; i += size) {
     /* Determine where we want to send big subdomains */
     PetscCall(MatPartitioningHierarchical_DetermineDestination(part, hpart->coarseparts, i, i + size, &destination));
     /* Assemble a submatrix and its vertex weights for partitioning subdomains  */
@@ -204,7 +199,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
     /* Send partition back to the original owners */
     PetscCall(MatPartitioningHierarchical_ReassembleFineparts(adj, fineparts_temp, mapping, &hpart->fineparts));
     PetscCall(ISGetIndices(hpart->fineparts, &fineparts_indices));
-    for (j = 0; j < mat_localsize; j++)
+    for (PetscInt j = 0; j < mat_localsize; j++)
       if (fineparts_indices[j] >= 0) fineparts_indices_tmp[j] = fineparts_indices[j];
 
     PetscCall(ISRestoreIndices(hpart->fineparts, &fineparts_indices));
@@ -220,8 +215,8 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   PetscCall(ISGetIndices(hpart->coarseparts, &coarseparts_indices));
   PetscCall(PetscMalloc1(bs * adj->rmap->n, &parts_indices));
   /* Modify the local indices to the global indices by combing the coarse partition and the fine partitions */
-  for (i = 0; i < adj->rmap->n; i++) {
-    for (j = 0; j < bs; j++) parts_indices[bs * i + j] = fineparts_indices[i] + offsets[coarseparts_indices[i]];
+  for (PetscInt i = 0; i < adj->rmap->n; i++) {
+    for (PetscInt j = 0; j < bs; j++) parts_indices[bs * i + j] = fineparts_indices[i] + offsets[coarseparts_indices[i]];
   }
   PetscCall(ISRestoreIndices(hpart->fineparts, &fineparts_indices));
   PetscCall(ISRestoreIndices(hpart->coarseparts, &coarseparts_indices));
@@ -233,7 +228,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
 
 static PetscErrorCode MatPartitioningHierarchical_ReassembleFineparts(Mat adj, IS fineparts, ISLocalToGlobalMapping mapping, IS *sfineparts)
 {
-  PetscInt       *local_indices, *global_indices, *sfineparts_indices, localsize, i;
+  PetscInt       *local_indices, *global_indices, *sfineparts_indices, localsize;
   const PetscInt *ranges, *fineparts_indices;
   PetscMPIInt     rank, *owners;
   MPI_Comm        comm;
@@ -248,21 +243,21 @@ static PetscErrorCode MatPartitioningHierarchical_ReassembleFineparts(Mat adj, I
   PetscCall(MatGetLayouts(adj, &rmap, NULL));
   PetscCall(ISGetLocalSize(fineparts, &localsize));
   PetscCall(PetscMalloc2(localsize, &global_indices, localsize, &local_indices));
-  for (i = 0; i < localsize; i++) local_indices[i] = i;
+  for (PetscInt i = 0; i < localsize; i++) local_indices[i] = i;
   /* map local indices back to global so that we can permulate data globally */
   PetscCall(ISLocalToGlobalMappingApply(mapping, localsize, local_indices, global_indices));
   PetscCall(PetscCalloc1(localsize, &owners));
   /* find owners for global indices */
-  for (i = 0; i < localsize; i++) PetscCall(PetscLayoutFindOwner(rmap, global_indices[i], &owners[i]));
+  for (PetscInt i = 0; i < localsize; i++) PetscCall(PetscLayoutFindOwner(rmap, global_indices[i], &owners[i]));
   PetscCall(PetscLayoutGetRanges(rmap, &ranges));
   PetscCall(PetscMalloc1(ranges[rank + 1] - ranges[rank], &sfineparts_indices));
 
-  for (i = 0; i < ranges[rank + 1] - ranges[rank]; i++) sfineparts_indices[i] = -1;
+  for (PetscInt i = 0; i < ranges[rank + 1] - ranges[rank]; i++) sfineparts_indices[i] = -1;
 
   PetscCall(ISGetIndices(fineparts, &fineparts_indices));
   PetscCall(PetscSFCreate(comm, &sf));
   PetscCall(PetscMalloc1(localsize, &remote));
-  for (i = 0; i < localsize; i++) {
+  for (PetscInt i = 0; i < localsize; i++) {
     remote[i].rank  = owners[i];
     remote[i].index = global_indices[i] - ranges[owners[i]];
   }

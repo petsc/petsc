@@ -8,8 +8,8 @@ int main(int argc, char **argv)
   DM                    dm;
   Vec                   x;
   PetscBool             coords;
-  PetscInt              dim, dof[4];
-  PetscInt              n_loc[4];
+  PetscInt              dim;
+  PetscInt              dof[4], n_loc[4];
   DMStagStencilLocation loc[4][3];
 
   PetscFunctionBeginUser;

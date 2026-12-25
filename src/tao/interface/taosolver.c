@@ -2075,12 +2075,8 @@ PetscErrorCode TaoMonitorResidual(Tao tao, PetscViewerAndFormat *vf)
 @*/
 PetscErrorCode TaoDefaultConvergenceTest(Tao tao, void *dummy)
 {
-  PetscInt           niter     = tao->niter, nfuncs;
-  PetscInt           max_funcs = tao->max_funcs;
-  PetscReal          gnorm = tao->residual, gnorm0 = tao->gnorm0;
-  PetscReal          f = tao->fc, steptol = tao->steptol, trradius = tao->step;
-  PetscReal          gatol = tao->gatol, grtol = tao->grtol, gttol = tao->gttol;
-  PetscReal          catol = tao->catol, crtol = tao->crtol;
+  PetscInt           niter = tao->niter, nfuncs, max_funcs = tao->max_funcs;
+  PetscReal          gnorm = tao->residual, gnorm0 = tao->gnorm0, f = tao->fc, steptol = tao->steptol, trradius = tao->step, gatol = tao->gatol, grtol = tao->grtol, gttol = tao->gttol, catol = tao->catol, crtol = tao->crtol;
   PetscReal          fmin = tao->fmin, cnorm = tao->cnorm;
   TaoConvergedReason reason = tao->reason;
 
@@ -3140,13 +3136,11 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
   // One TaoTerm has been set. Create TAOTERMSUM to store that, and the new one
   if (is_sum == PETSC_FALSE) {
     TaoTerm     old_sum;
-    const char *tao_prefix;
-    const char *term_prefix;
+    const char *tao_prefix, *term_prefix;
 
     PetscCall(TaoTermDuplicate(tao->objective_term.term, TAOTERM_DUPLICATE_SIZEONLY, &old_sum));
     if (tao->objective_term.map != NULL) {
-      VecType     map_vectype;
-      VecType     param_vectype;
+      VecType     map_vectype, param_vectype;
       PetscLayout cmap, param_layout;
 
       PetscCall(MatGetVecType(tao->objective_term.map, &map_vectype));

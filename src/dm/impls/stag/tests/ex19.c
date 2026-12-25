@@ -29,16 +29,15 @@ int main(int argc, char **argv)
     PetscCall(VecSet(localCoarse, -1.0));
     PetscCall(VecSet(localFine, -1.0));
     {
-      PetscInt       i, j, startx, starty, nx, ny, extrax, extray;
-      PetscInt       p, vx, vy;
+      PetscInt       startx, starty, nx, ny, extrax, extray, p, vx, vy;
       PetscScalar ***arr;
       PetscCall(DMStagGetCorners(dmCoarse, &startx, &starty, NULL, &nx, &ny, NULL, &extrax, &extray, NULL));
       PetscCall(DMStagVecGetArray(dmCoarse, localCoarse, &arr));
       PetscCall(DMStagGetLocationSlot(dmCoarse, DMSTAG_LEFT, 0, &vx));
       PetscCall(DMStagGetLocationSlot(dmCoarse, DMSTAG_DOWN, 0, &vy));
       PetscCall(DMStagGetLocationSlot(dmCoarse, DMSTAG_ELEMENT, 0, &p));
-      for (j = starty; j < starty + ny + extray; ++j) {
-        for (i = startx; i < startx + nx + extrax; ++i) {
+      for (PetscInt j = starty; j < starty + ny + extray; ++j) {
+        for (PetscInt i = startx; i < startx + nx + extrax; ++i) {
           arr[j][i][vy] = (i < startx + nx) ? 10.0 : -1;
           arr[j][i][vx] = (j < starty + ny) ? 20.0 : -1;
           arr[j][i][p]  = (i < startx + nx) && (j < starty + ny) ? 30.0 : -1;
@@ -50,19 +49,16 @@ int main(int argc, char **argv)
     PetscCall(MatInterpolate(Ai, globalCoarse, globalFine));
     PetscCall(DMGlobalToLocal(dm, globalFine, INSERT_VALUES, localFine));
     {
-      PetscInt       i, j, startx, starty, nx, ny, extrax, extray;
-      PetscInt       p, vx, vy;
+      PetscInt       startx, starty, nx, ny, extrax, extray, p, vx, vy;
       PetscScalar ***arr;
       PetscCall(DMStagGetCorners(dm, &startx, &starty, NULL, &nx, &ny, NULL, &extrax, &extray, NULL));
       PetscCall(DMStagVecGetArrayRead(dm, localFine, &arr));
       PetscCall(DMStagGetLocationSlot(dm, DMSTAG_LEFT, 0, &vx));
       PetscCall(DMStagGetLocationSlot(dm, DMSTAG_DOWN, 0, &vy));
       PetscCall(DMStagGetLocationSlot(dm, DMSTAG_ELEMENT, 0, &p));
-      for (j = starty; j < starty + ny + extray; ++j) {
-        for (i = startx; i < startx + nx + extrax; ++i) {
-          const PetscScalar expected_vy = (i < startx + nx) ? 10.0 : -1;
-          const PetscScalar expected_vx = (j < starty + ny) ? 20.0 : -1;
-          const PetscScalar expected_p  = (i < startx + nx) && (j < starty + ny) ? 30.0 : -1;
+      for (PetscInt j = starty; j < starty + ny + extray; ++j) {
+        for (PetscInt i = startx; i < startx + nx + extrax; ++i) {
+          const PetscScalar expected_vy = (i < startx + nx) ? 10.0 : -1, expected_vx = (j < starty + ny) ? 20.0 : -1, expected_p = (i < startx + nx) && (j < starty + ny) ? 30.0 : -1;
           if (arr[j][i][vy] != expected_vy) PetscCall(PetscPrintf(PETSC_COMM_SELF, "wrong %" PetscInt_FMT " %" PetscInt_FMT "\n", i, j));
           if (arr[j][i][vx] != expected_vx) PetscCall(PetscPrintf(PETSC_COMM_SELF, "wrong %" PetscInt_FMT " %" PetscInt_FMT "\n", i, j));
           if (arr[j][i][p] != expected_p) PetscCall(PetscPrintf(PETSC_COMM_SELF, "wrong %" PetscInt_FMT " %" PetscInt_FMT "\n", i, j));

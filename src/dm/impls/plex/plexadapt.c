@@ -2,23 +2,21 @@
 
 static PetscErrorCode DMPlexLabelToVolumeConstraint(DM dm, DMLabel adaptLabel, PetscInt cStart, PetscInt cEnd, PetscReal refRatio, PetscReal maxVolumes[])
 {
-  PetscInt dim, c;
+  PetscInt dim;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
   refRatio = refRatio == (PetscReal)PETSC_DEFAULT ? (PetscReal)(1 << dim) : refRatio;
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscReal vol;
-    PetscInt  closureSize = 0, cl;
+    PetscInt  closureSize = 0;
     PetscInt *closure     = NULL;
-    PetscBool anyRefine   = PETSC_FALSE;
-    PetscBool anyCoarsen  = PETSC_FALSE;
-    PetscBool anyKeep     = PETSC_FALSE;
+    PetscBool anyRefine = PETSC_FALSE, anyCoarsen = PETSC_FALSE, anyKeep = PETSC_FALSE;
 
     PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &vol, NULL, NULL));
     maxVolumes[c - cStart] = vol;
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize * 2; cl += 2) {
+    for (PetscInt cl = 0; cl < closureSize * 2; cl += 2) {
       const PetscInt point = closure[cl];
       PetscInt       refFlag;
 
@@ -56,7 +54,7 @@ static PetscErrorCode DMPlexLabelToMetricConstraint(DM dm, DMLabel adaptLabel, P
   Mat             A;
   PetscScalar    *metric, *eqns;
   const PetscReal coarseRatio = refRatio == (PetscReal)PETSC_DEFAULT ? PetscSqr(0.5) : 1 / refRatio;
-  PetscInt        dim, Nv, Neq, c, v;
+  PetscInt        dim, Nv, Neq;
 
   PetscFunctionBegin;
   PetscCall(DMPlexUninterpolate(dm, &udm));
@@ -72,18 +70,18 @@ static PetscErrorCode DMPlexLabelToMetricConstraint(DM dm, DMLabel adaptLabel, P
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, Neq, Neq, eqns, &A));
   PetscCall(MatCreateVecs(A, &mx, &mb));
   PetscCall(VecSet(mb, 1.0));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     const PetscScalar *sol;
     PetscScalar       *cellCoords = NULL;
     PetscReal          e[3], vol;
     const PetscInt    *cone;
-    PetscInt           coneSize, cl, i, j, d, r;
+    PetscInt           coneSize;
 
     PetscCall(DMPlexVecGetClosure(dm, coordSection, coordinates, c, NULL, &cellCoords));
     /* Only works for simplices */
-    for (i = 0, r = 0; i < dim + 1; ++i) {
-      for (j = 0; j < i; ++j, ++r) {
-        for (d = 0; d < dim; ++d) e[d] = PetscRealPart(cellCoords[i * dim + d] - cellCoords[j * dim + d]);
+    for (PetscInt i = 0, r = 0; i < dim + 1; ++i) {
+      for (PetscInt j = 0; j < i; ++j, ++r) {
+        for (PetscInt d = 0; d < dim; ++d) e[d] = PetscRealPart(cellCoords[i * dim + d] - cellCoords[j * dim + d]);
         /* FORTRAN ORDERING */
         switch (dim) {
         case 2:
@@ -110,7 +108,7 @@ static PetscErrorCode DMPlexLabelToMetricConstraint(DM dm, DMLabel adaptLabel, P
     PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &vol, NULL, NULL));
     PetscCall(DMPlexGetCone(udm, c, &cone));
     PetscCall(DMPlexGetConeSize(udm, c, &coneSize));
-    for (cl = 0; cl < coneSize; ++cl) {
+    for (PetscInt cl = 0; cl < coneSize; ++cl) {
       const PetscInt v = cone[cl] - vStart;
 
       if (dim == 2) {
@@ -132,7 +130,7 @@ static PetscErrorCode DMPlexLabelToMetricConstraint(DM dm, DMLabel adaptLabel, P
     }
     PetscCall(VecRestoreArrayRead(mx, &sol));
   }
-  for (v = 0; v < Nv; ++v) {
+  for (PetscInt v = 0; v < Nv; ++v) {
     const PetscInt *support;
     PetscInt        supportSize;
     PetscReal       vol, totVol = 0.0;
@@ -166,7 +164,7 @@ PetscErrorCode DMPlexRefine_Internal(DM dm, PETSC_UNUSED Vec metric, DMLabel ada
   char       genname[PETSC_MAX_PATH_LEN], *name = NULL;
   PetscReal  refinementLimit;
   PetscReal *maxVolumes;
-  PetscInt   dim, cStart, cEnd, c;
+  PetscInt   dim, cStart, cEnd;
   PetscBool  flg, flg2, localized;
 
   PetscFunctionBegin;
@@ -217,14 +215,14 @@ gotit:
       PetscCall(PetscMalloc1(cEnd - cStart, &maxVolumes));
       if (adaptLabel != NULL) PetscCall(DMPlexLabelToVolumeConstraint(dm, adaptLabel, cStart, cEnd, PETSC_DEFAULT, maxVolumes));
       else if (refinementFunc != NULL) {
-        for (c = cStart; c < cEnd; ++c) {
+        for (PetscInt c = cStart; c < cEnd; ++c) {
           PetscReal vol, centroid[3];
 
           PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &vol, centroid, NULL));
           PetscCall((*refinementFunc)(centroid, &maxVolumes[c - cStart]));
         }
       } else
-        for (c = 0; c < cEnd - cStart; ++c) maxVolumes[c] = refinementLimit;
+        for (PetscInt c = 0; c < cEnd - cStart; ++c) maxVolumes[c] = refinementLimit;
       PetscCall((*refine)(dm, maxVolumes, dmRefined));
       PetscCall(PetscFree(maxVolumes));
     }
@@ -267,7 +265,7 @@ PetscErrorCode DMAdaptLabel_Plex(DM dm, PETSC_UNUSED Vec metric, DMLabel adaptLa
 {
   IS              flagIS;
   const PetscInt *flags;
-  PetscInt        defFlag, minFlag, maxFlag, numFlags, f;
+  PetscInt        defFlag, minFlag, maxFlag, numFlags;
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetDefaultValue(adaptLabel, &defFlag));
@@ -276,7 +274,7 @@ PetscErrorCode DMAdaptLabel_Plex(DM dm, PETSC_UNUSED Vec metric, DMLabel adaptLa
   PetscCall(DMLabelGetValueIS(adaptLabel, &flagIS));
   PetscCall(ISGetLocalSize(flagIS, &numFlags));
   PetscCall(ISGetIndices(flagIS, &flags));
-  for (f = 0; f < numFlags; ++f) {
+  for (PetscInt f = 0; f < numFlags; ++f) {
     const PetscInt flag = flags[f];
 
     minFlag = PetscMin(minFlag, flag);

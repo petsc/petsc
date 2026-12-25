@@ -16,10 +16,8 @@
 @*/
 PetscErrorCode TSMonitorLGCtxNetworkDestroy(TSMonitorLGCtxNetwork *ctx)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < (*ctx)->nlg; i++) PetscCall(PetscDrawLGDestroy(&(*ctx)->lg[i]));
+  for (PetscInt i = 0; i < (*ctx)->nlg; i++) PetscCall(PetscDrawLGDestroy(&(*ctx)->lg[i]));
   PetscCall(PetscFree((*ctx)->lg));
   PetscCall(PetscFree(*ctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -55,7 +53,7 @@ PetscErrorCode TSMonitorLGCtxNetworkCreate(TS ts, const char host[], const char 
   PetscDraw draw;
   MPI_Comm  comm;
   DM        dm;
-  PetscInt  i, Start, End, e, nvar;
+  PetscInt  i, Start, End, nvar;
 
   PetscFunctionBegin;
   PetscCall(TSGetDM(ts, &dm));
@@ -64,14 +62,14 @@ PetscErrorCode TSMonitorLGCtxNetworkCreate(TS ts, const char host[], const char 
   i = 0;
   /* loop over edges counting number of line graphs needed */
   PetscCall(DMNetworkGetEdgeRange(dm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(dm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
     i++;
   }
   /* loop over vertices */
   PetscCall(DMNetworkGetVertexRange(dm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(dm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
     i++;
@@ -82,7 +80,7 @@ PetscErrorCode TSMonitorLGCtxNetworkCreate(TS ts, const char host[], const char 
   i = 0;
   /* loop over edges creating all needed line graphs*/
   PetscCall(DMNetworkGetEdgeRange(dm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(dm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
     PetscCall(PetscDrawCreate(comm, host, label, x, y, m, n, &draw));
@@ -94,7 +92,7 @@ PetscErrorCode TSMonitorLGCtxNetworkCreate(TS ts, const char host[], const char 
   }
   /* loop over vertices */
   PetscCall(DMNetworkGetVertexRange(dm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(dm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
     PetscCall(PetscDrawCreate(comm, host, label, x, y, m, n, &draw));
@@ -140,7 +138,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
   TSMonitorLGCtxNetwork ctx = (TSMonitorLGCtxNetwork)dctx;
   const PetscScalar    *xv;
   PetscScalar          *yv;
-  PetscInt              i, v, Start, End, offset, nvar, e;
+  PetscInt              i, Start, End, offset, nvar;
   TSConvergedReason     reason;
   DM                    dm;
   Vec                   uv;
@@ -174,7 +172,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
   PetscCall(TSGetDM(ts, &dm));
   i = 0;
   PetscCall(DMNetworkGetEdgeRange(dm, &Start, &End));
-  for (e = Start; e < End; e++) {
+  for (PetscInt e = Start; e < End; e++) {
     PetscCall(DMNetworkGetComponent(dm, e, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -185,7 +183,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
 
   /* iterate over vertices */
   PetscCall(DMNetworkGetVertexRange(dm, &Start, &End));
-  for (v = Start; v < End; v++) {
+  for (PetscInt v = Start; v < End; v++) {
     PetscCall(DMNetworkGetComponent(dm, v, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 

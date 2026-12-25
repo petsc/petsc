@@ -16,7 +16,7 @@ int main(int argc, char **args)
   Mat         A, Pmat, Aseq, AA; /* linear system matrix */
   KSP         ksp;               /* linear solver context */
   PetscReal   norm, norm0;       /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, n = 7, m = 8, its, nblocks = 2;
+  PetscInt    i, j, J, Istart, Iend, n = 7, m = 8, its, nblocks = 2;
   PetscBool   flg, ismpi;
   PetscScalar v;
   PetscMPIInt size, rank;
@@ -48,7 +48,7 @@ int main(int argc, char **args)
   /*
     Set matrix elements for the 2-D, five-point stencil.
     */
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -82,7 +82,7 @@ int main(int argc, char **args)
   else PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
   PetscCall(PCASMCreateSubdomains(Aseq, nblocks, &loc_blocks)); // A
   Mat nest, array[10000];
-  for (Ii = 0; Ii < 10000; Ii++) array[Ii] = NULL;
+  for (PetscInt Ii = 0; Ii < 10000; Ii++) array[Ii] = NULL;
   for (PetscInt bid = 0; bid < nblocks; bid++) {
     Mat matblock;
     PetscCall(MatCreateSubMatrix(Aseq, loc_blocks[bid], loc_blocks[bid], MAT_INITIAL_MATRIX, &matblock));

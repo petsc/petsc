@@ -188,15 +188,14 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscReal hx = user->hx, hy = user->hy, temp;
-  PetscReal val;
-  PetscInt  i, j, k, nx = user->mx, ny = user->my;
+  PetscReal hx = user->hx, hy = user->hy, temp, val;
+  PetscInt  k, nx = user->mx, ny = user->my;
 
   /* Compute initial guess */
   PetscFunctionBeginUser;
-  for (j = 0; j < ny; j++) {
+  for (PetscInt j = 0; j < ny; j++) {
     temp = PetscMin(j + 1, ny - j) * hy;
-    for (i = 0; i < nx; i++) {
+    for (PetscInt i = 0; i < nx; i++) {
       k   = nx * j + i;
       val = PetscMin((PetscMin(i + 1, nx - i)) * hx, temp);
       PetscCall(VecSetValues(X, 1, &k, &val, ADD_VALUES));
@@ -243,19 +242,17 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
 PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *f, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscReal          hx = user->hx, hy = user->hy, area, three = 3.0, p5 = 0.5;
-  PetscReal          zero = 0.0, vb, vl, vr, vt, dvdx, dvdy, flin = 0.0, fquad = 0.0;
-  PetscReal          v, cdiv3 = user->param / three;
+  PetscReal          hx = user->hx, hy = user->hy, area, three = 3.0, p5 = 0.5, zero = 0.0, vb, vl, vr, vt, dvdx, dvdy, flin = 0.0, fquad = 0.0, v, cdiv3 = user->param / three;
   const PetscScalar *x;
-  PetscInt           nx = user->mx, ny = user->my, i, j, k;
+  PetscInt           nx = user->mx, ny = user->my, k;
 
   PetscFunctionBeginUser;
   /* Get pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute function contributions over the lower triangular elements */
-  for (j = -1; j < ny; j++) {
-    for (i = -1; i < nx; i++) {
+  for (PetscInt j = -1; j < ny; j++) {
+    for (PetscInt i = -1; i < nx; i++) {
       k  = nx * j + i;
       v  = zero;
       vr = zero;
@@ -271,8 +268,8 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *f, void *ptr)
   }
 
   /* Compute function contributions over the upper triangular elements */
-  for (j = 0; j <= ny; j++) {
-    for (i = 0; i <= nx; i++) {
+  for (PetscInt j = 0; j <= ny; j++) {
+    for (PetscInt i = 0; i <= nx; i++) {
       k  = nx * j + i;
       vb = zero;
       vl = zero;
@@ -314,10 +311,8 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
   PetscReal          zero = 0.0, p5 = 0.5, three = 3.0, area, val;
-  PetscInt           nx = user->mx, ny = user->my, ind, i, j, k;
-  PetscReal          hx = user->hx, hy = user->hy;
-  PetscReal          vb, vl, vr, vt, dvdx, dvdy;
-  PetscReal          v, cdiv3 = user->param / three;
+  PetscInt           nx = user->mx, ny = user->my, ind, k;
+  PetscReal          hx = user->hx, hy = user->hy, vb, vl, vr, vt, dvdx, dvdy, v, cdiv3 = user->param / three;
   const PetscScalar *x;
 
   PetscFunctionBeginUser;
@@ -328,8 +323,8 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute gradient contributions over the lower triangular elements */
-  for (j = -1; j < ny; j++) {
-    for (i = -1; i < nx; i++) {
+  for (PetscInt j = -1; j < ny; j++) {
+    for (PetscInt i = -1; i < nx; i++) {
       k  = nx * j + i;
       v  = zero;
       vr = zero;
@@ -358,8 +353,8 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
   }
 
   /* Compute gradient contributions over the upper triangular elements */
-  for (j = 0; j <= ny; j++) {
-    for (i = 0; i <= nx; i++) {
+  for (PetscInt j = 0; j <= ny; j++) {
+    for (PetscInt i = 0; i <= nx; i++) {
       k  = nx * j + i;
       vb = zero;
       vl = zero;
@@ -421,7 +416,7 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
-  PetscInt   i, j, ndim = user->ndim;
+  PetscInt   ndim = user->ndim;
   PetscReal *y, zero = 0.0, one = 1.0;
   PetscBool  assembled;
 
@@ -435,7 +430,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscCall(VecSet(user->s, zero));
 
   /* Loop over matrix columns to compute entries of the Hessian */
-  for (j = 0; j < ndim; j++) {
+  for (PetscInt j = 0; j < ndim; j++) {
     PetscCall(VecSetValues(user->s, 1, &j, &one, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(user->s));
     PetscCall(VecAssemblyEnd(user->s));
@@ -447,7 +442,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
     PetscCall(VecAssemblyEnd(user->s));
 
     PetscCall(VecGetArray(user->y, &y));
-    for (i = 0; i < ndim; i++) {
+    for (PetscInt i = 0; i < ndim; i++) {
       if (y[i] != zero) PetscCall(MatSetValues(H, 1, &i, 1, &j, &y[i], ADD_VALUES));
     }
     PetscCall(VecRestoreArray(user->y, &y));
@@ -518,10 +513,9 @@ PetscErrorCode HessianProductMat(Mat mat, Vec svec, Vec y)
 PetscErrorCode HessianProduct(void *ptr, Vec svec, Vec y)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscReal          p5 = 0.5, zero = 0.0, one = 1.0, hx, hy, val, area;
+  PetscReal          p5 = 0.5, zero = 0.0, one = 1.0, hx, hy, val, area, v, vb, vl, vr, vt, hxhx, hyhy;
   const PetscScalar *x, *s;
-  PetscReal          v, vb, vl, vr, vt, hxhx, hyhy;
-  PetscInt           nx, ny, i, j, k, ind;
+  PetscInt           nx, ny, k, ind;
 
   PetscFunctionBeginUser;
   nx   = user->mx;
@@ -539,8 +533,8 @@ PetscErrorCode HessianProduct(void *ptr, Vec svec, Vec y)
   PetscCall(VecSet(y, zero));
 
   /* Compute f''(x)*s over the lower triangular elements */
-  for (j = -1; j < ny; j++) {
-    for (i = -1; i < nx; i++) {
+  for (PetscInt j = -1; j < ny; j++) {
+    for (PetscInt i = -1; i < nx; i++) {
       k  = nx * j + i;
       v  = zero;
       vr = zero;
@@ -567,8 +561,8 @@ PetscErrorCode HessianProduct(void *ptr, Vec svec, Vec y)
   }
 
   /* Compute f''(x)*s over the upper triangular elements */
-  for (j = 0; j <= ny; j++) {
-    for (i = 0; i <= nx; i++) {
+  for (PetscInt j = 0; j <= ny; j++) {
+    for (PetscInt i = 0; i <= nx; i++) {
       k  = nx * j + i;
       v  = zero;
       vl = zero;

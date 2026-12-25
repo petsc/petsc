@@ -177,7 +177,7 @@ int main(int argc, char **argv)
   /* add custom labels to test adding/removal */
   {
     DMLabel  label0, label1, label2, label3;
-    PetscInt p, pStart, pEnd;
+    PetscInt pStart, pEnd;
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
     /* create label in DM and get from DM */
     PetscCall(DMCreateLabel(dm, "label0"));
@@ -187,7 +187,7 @@ int main(int argc, char **argv)
     PetscCall(DMAddLabel(dm, label1));
 
     pEnd = PetscMin(pEnd, pStart + 5);
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(DMLabelSetValue(label0, p, 1));
       PetscCall(DMLabelSetValue(label1, p, 2));
     }
@@ -209,8 +209,7 @@ int main(int argc, char **argv)
   /* do label perturbations and comparisons */
   {
     DMLabel  label0, label1, label2, label3;
-    PetscInt val;
-    PetscInt p, pStart, pEnd;
+    PetscInt val, pStart, pEnd;
 
     PetscCall(DMGetLabel(dm, "label0", &label0));
     PetscCall(DMGetLabel(dm, "label1", &label1));
@@ -229,7 +228,7 @@ int main(int argc, char **argv)
 
     PetscCall(DMLabelGetBounds(label1, &pStart, &pEnd));
 
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(DMLabelGetValue(label1, p, &val));
       // This is weird. Perhaps we should not need to call DMLabelClearValue()
       PetscCall(DMLabelClearValue(label1, p, val));
@@ -237,7 +236,7 @@ int main(int argc, char **argv)
       PetscCall(DMLabelSetValue(label1, p, val));
     }
     PetscCall(CheckLabelsNotSame(label1, label3));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscCall(DMLabelGetValue(label1, p, &val));
       // This is weird. Perhaps we should not need to call DMLabelClearValue()
       PetscCall(DMLabelClearValue(label1, p, val));

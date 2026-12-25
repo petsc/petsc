@@ -233,13 +233,13 @@ PetscErrorCode PCReset_MG(PC pc)
 {
   PC_MG         *mg       = (PC_MG *)pc->data;
   PC_MG_Levels **mglevels = mg->levels;
-  PetscInt       i, n;
+  PetscInt       n;
 
   PetscFunctionBegin;
   PetscCall(PCMatWorkReset(pc));
   if (mglevels != NULL) {
     n = mglevels[0]->levels;
-    for (i = 0; i < n - 1; i++) {
+    for (PetscInt i = 0; i < n - 1; i++) {
       PetscCall(VecDestroy(&mglevels[i + 1]->r));
       PetscCall(VecDestroy(&mglevels[i]->b));
       PetscCall(VecDestroy(&mglevels[i]->x));
@@ -256,7 +256,7 @@ PetscErrorCode PCReset_MG(PC pc)
        changes the rhs during PreSolve */
     PetscCall(VecDestroy(&mglevels[n - 1]->b));
 
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCall(MatDestroy(&mglevels[i]->coarseSpace));
       PetscCall(MatDestroy(&mglevels[i]->A));
       if (mglevels[i]->smoothd != mglevels[i]->smoothu) PetscCall(KSPReset(mglevels[i]->smoothd));
@@ -372,12 +372,10 @@ PetscErrorCode PCMGSetLevels_MG(PC pc, PetscInt levels, MPI_Comm *comms)
   MPI_Comm       comm;
   PC_MG_Levels **mglevels = mg->levels;
   PCMGType       mgtype   = mg->am;
-  PetscInt       mgctype  = (PetscInt)PC_MG_CYCLE_V;
-  PetscInt       i;
+  PetscInt       mgctype  = (PetscInt)PC_MG_CYCLE_V, n;
   PetscMPIInt    size;
   const char    *prefix;
   PC             ipc;
-  PetscInt       n;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
@@ -389,7 +387,7 @@ PetscErrorCode PCMGSetLevels_MG(PC pc, PetscInt levels, MPI_Comm *comms)
     /* changing the number of levels so free up the previous stuff */
     PetscCall(PCReset_MG(pc));
     n = mglevels[0]->levels;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (mglevels[i]->smoothd != mglevels[i]->smoothu) PetscCall(KSPDestroy(&mglevels[i]->smoothd));
       PetscCall(KSPDestroy(&mglevels[i]->smoothu));
       PetscCall(KSPDestroy(&mglevels[i]->cr));
@@ -405,7 +403,7 @@ PetscErrorCode PCMGSetLevels_MG(PC pc, PetscInt levels, MPI_Comm *comms)
   PetscCall(PCGetOptionsPrefix(pc, &prefix));
 
   mg->stageApply = 0;
-  for (i = 0; i < levels; i++) {
+  for (PetscInt i = 0; i < levels; i++) {
     PetscCall(PetscNew(&mglevels[i]));
 
     mglevels[i]->level               = i;
@@ -535,13 +533,13 @@ PetscErrorCode PCDestroy_MG(PC pc)
 {
   PC_MG         *mg       = (PC_MG *)pc->data;
   PC_MG_Levels **mglevels = mg->levels;
-  PetscInt       i, n;
+  PetscInt       n;
 
   PetscFunctionBegin;
   PetscCall(PCReset_MG(pc));
   if (mglevels != NULL) {
     n = mglevels[0]->levels;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (mglevels[i]->smoothd != mglevels[i]->smoothu) PetscCall(KSPDestroy(&mglevels[i]->smoothd));
       PetscCall(KSPDestroy(&mglevels[i]->smoothu));
       PetscCall(KSPDestroy(&mglevels[i]->cr));
@@ -579,7 +577,7 @@ static PetscErrorCode PCApply_MG_Internal(PC pc, Vec b, Vec x, Mat B, Mat X, Pet
   PC_MG         *mg       = (PC_MG *)pc->data;
   PC_MG_Levels **mglevels = mg->levels;
   PC             tpc;
-  PetscInt       levels = mglevels[0]->levels, i;
+  PetscInt       levels = mglevels[0]->levels;
   PetscBool      changeu, changed, matapp;
 
   PetscFunctionBegin;
@@ -598,7 +596,7 @@ static PetscErrorCode PCApply_MG_Internal(PC pc, Vec b, Vec x, Mat B, Mat X, Pet
   }
   if (mg->stageApply) PetscCall(PetscLogStagePush(mg->stageApply));
   /* When the DM is supplying the matrix then it will not exist until here */
-  for (i = 0; i < levels; i++) {
+  for (PetscInt i = 0; i < levels; i++) {
     if (mglevels[i]->A == NULL) {
       PetscCall(KSPGetOperators(mglevels[i]->smoothu, &mglevels[i]->A, NULL));
       PetscCall(PetscObjectReference((PetscObject)mglevels[i]->A));
@@ -651,7 +649,7 @@ static PetscErrorCode PCApply_MG_Internal(PC pc, Vec b, Vec x, Mat B, Mat X, Pet
   if (mg->am == PC_MG_MULTIPLICATIVE) {
     if (matapp == PETSC_TRUE) PetscCall(MatZeroEntries(X));
     else PetscCall(VecZeroEntries(x));
-    for (i = 0; i < mg->cyclesperpcapply; i++) PetscCall(PCMGMCycle_Private(pc, mglevels + levels - 1, transpose, matapp, NULL));
+    for (PetscInt i = 0; i < mg->cyclesperpcapply; i++) PetscCall(PCMGMCycle_Private(pc, mglevels + levels - 1, transpose, matapp, NULL));
   } else if (mg->am == PC_MG_ADDITIVE) PetscCall(PCMGACycle_Private(pc, mglevels, transpose, matapp));
   else if (mg->am == PC_MG_KASKADE) PetscCall(PCMGKCycle_Private(pc, mglevels, transpose, matapp));
   else PetscCall(PCMGFCycle_Private(pc, mglevels, transpose, matapp));
@@ -758,11 +756,10 @@ PetscErrorCode PCSetFromOptions_MG(PC pc, PetscOptionItems PetscOptionsObject)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-pc_mg_log", "Log times for each multigrid level", "None", flg, &flg, NULL));
   if (flg == PETSC_TRUE) {
-    PetscInt i;
-    char     eventname[128];
+    char eventname[128];
 
     levels = mglevels[0]->levels;
-    for (i = 0; i < levels; i++) {
+    for (PetscInt i = 0; i < levels; i++) {
       PetscCall(PetscSNPrintf(eventname, PETSC_STATIC_ARRAY_LENGTH(eventname), "MGSetup Level %" PetscInt_FMT, i));
       PetscCall(PetscLogEventRegister(eventname, ((PetscObject)pc)->classid, &mglevels[i]->eventsmoothsetup));
       PetscCall(PetscSNPrintf(eventname, PETSC_STATIC_ARRAY_LENGTH(eventname), "MGSmooth Level %" PetscInt_FMT, i));
@@ -800,7 +797,7 @@ PetscErrorCode PCView_MG(PC pc, PetscViewer viewer)
 {
   PC_MG         *mg       = (PC_MG *)pc->data;
   PC_MG_Levels **mglevels = mg->levels;
-  PetscInt       levels   = mglevels != NULL ? mglevels[0]->levels : 0, i;
+  PetscInt       levels   = mglevels != NULL ? mglevels[0]->levels : 0;
   PetscBool      isascii, isbinary, isdraw;
 
   PetscFunctionBegin;
@@ -819,7 +816,7 @@ PetscErrorCode PCView_MG(PC pc, PetscViewer viewer)
     else if (mg->galerkin == PC_MG_GALERKIN_EXTERNAL) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using externally compute Galerkin coarse grid matrices\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using Galerkin computed coarse grid matrices\n"));
     if (mg->view != NULL) PetscCall((*mg->view)(pc, viewer));
-    for (i = 0; i < levels; i++) {
+    for (PetscInt i = 0; i < levels; i++) {
       if (i) PetscCall(PetscViewerASCIIPrintf(viewer, "Down solver (pre-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "Coarse grid solver -- level %" PetscInt_FMT " -------------------------------\n", i));
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -840,7 +837,7 @@ PetscErrorCode PCView_MG(PC pc, PetscViewer viewer)
       }
     }
   } else if (isbinary == PETSC_TRUE) {
-    for (i = levels - 1; i >= 0; i--) {
+    for (PetscInt i = levels - 1; i >= 0; i--) {
       PetscCall(KSPView(mglevels[i]->smoothd, viewer));
       if (i && mglevels[i]->smoothd != mglevels[i]->smoothu) PetscCall(KSPView(mglevels[i]->smoothu, viewer));
     }
@@ -851,7 +848,7 @@ PetscErrorCode PCView_MG(PC pc, PetscViewer viewer)
     PetscCall(PetscDrawGetCurrentPoint(draw, &x, &y));
     PetscCall(PetscDrawStringGetSize(draw, NULL, &th));
     bottom = y - th;
-    for (i = levels - 1; i >= 0; i--) {
+    for (PetscInt i = levels - 1; i >= 0; i--) {
       if (mglevels[i]->smoothu == NULL || (mglevels[i]->smoothu == mglevels[i]->smoothd)) {
         PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
         PetscCall(KSPView(mglevels[i]->smoothd, viewer));
@@ -888,8 +885,7 @@ PetscErrorCode PCSetUp_MG(PC pc)
   Vec            tvec;
   DM            *dms;
   PetscViewer    viewer = NULL;
-  PetscBool      dAeqdB = PETSC_FALSE, needRestricts = PETSC_FALSE, doCR = PETSC_FALSE;
-  PetscBool      adaptInterpolation = mg->adaptInterpolation;
+  PetscBool      dAeqdB = PETSC_FALSE, needRestricts = PETSC_FALSE, doCR = PETSC_FALSE, adaptInterpolation = mg->adaptInterpolation;
 
   PetscFunctionBegin;
   PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set MG levels with PCMGSetLevels() before setting up");
@@ -1469,14 +1465,14 @@ PetscErrorCode PCMGSetCycleType(PC pc, PCMGCycleType n)
 {
   PC_MG         *mg       = (PC_MG *)pc->data;
   PC_MG_Levels **mglevels = mg->levels;
-  PetscInt       i, levels;
+  PetscInt       levels;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidLogicalCollectiveEnum(pc, n, 2);
   PetscCheck(mglevels != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Must set MG levels with PCMGSetLevels() before calling");
   levels = mglevels[0]->levels;
-  for (i = 0; i < levels; i++) mglevels[i]->cycles = n;
+  for (PetscInt i = 0; i < levels; i++) mglevels[i]->cycles = n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

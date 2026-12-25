@@ -89,16 +89,14 @@ int main(int argc, char **argv)
     PetscCall(VecRestoreArrayWrite(test, &_test));
     for (PetscInt j = 0; j < 2; j++) {
       Vec                out = j ? z : y;
-      const PetscScalar *_out;
-      const PetscScalar *_test;
+      const PetscScalar *_out, *_test;
 
       PetscCall(VecCopy(x, y));
       PetscCall(VecPointwiseSign(out, y, sign_type));
       PetscCall(VecGetArrayRead(out, &_out));
       PetscCall(VecGetArrayRead(test, &_test));
       for (PetscInt i = 0; i < n; i++) {
-        PetscScalar _o = _out[i];
-        PetscScalar _t = _test[i];
+        PetscScalar _o = _out[i], _t = _test[i];
 
         PetscCheck(PetscImaginaryPart(_o) == 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Nonzero imaginary part");
         PetscCheck(PetscAbsScalar(_o) == PetscAbsScalar(_t), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected magnitude");

@@ -7,7 +7,7 @@ int main(int argc, char *argv[])
   MPI_Comm     comm;
   Vec          X, Y, Z, W;
   PetscMPIInt  rank, size;
-  PetscInt     i, rstart, rend, idxs[3];
+  PetscInt     rstart, rend, idxs[3];
   PetscScalar *x, *y, *w, *z;
   PetscViewer  viewer;
   IS           is0, is1, is2;
@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
   PetscCall(VecGetOwnershipRange(X, &rstart, &rend));
 
   PetscCall(VecGetArray(X, &x));
-  for (i = 0; i < rend - rstart; i++) x[i] = rstart + i;
+  for (PetscInt i = 0; i < rend - rstart; i++) x[i] = rstart + i;
   PetscCall(VecRestoreArray(X, &x));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iscuda, VECSEQCUDA, VECMPICUDA, ""));
   if (iscuda == PETSC_TRUE) { /* trigger a copy of the data on the GPU */

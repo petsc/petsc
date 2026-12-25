@@ -75,14 +75,14 @@ struct ApplyStencil {
 
 PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
 {
-  PetscInt           i, Mx, xs, xm, xstartshift, xendshift, fstart, lsize;
-  PetscScalar       *xx, *ff, hx;
+  PetscInt           Mx, xs, xm, xstartshift, xendshift, fstart, lsize;
+  PetscScalar       *xx, *ff, *farray;
+  PetscScalar        hx;
   DM                 da = (DM)ctx;
   Vec                xlocal;
   PetscMPIInt        rank, size;
   MPI_Comm           comm;
   PetscScalar const *xarray;
-  PetscScalar       *farray;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
@@ -149,7 +149,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
     PetscCall(DMDAVecGetArray(da, f, &ff));
     PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || i == Mx - 1) ff[i] = xx[i] / hx;
       else ff[i] = (2.0 * xx[i] - xx[i - 1] - xx[i + 1]) / hx - hx * PetscExpScalar(xx[i]);
     }
@@ -162,7 +162,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
 PetscErrorCode ComputeJacobian(SNES, Vec x, Mat J, Mat, PetscCtx ctx)
 {
   DM          da = (DM)ctx;
-  PetscInt    i, Mx, xm, xs;
+  PetscInt    Mx, xm, xs;
   PetscScalar hx, *xx;
   Vec         xlocal;
 
@@ -175,7 +175,7 @@ PetscErrorCode ComputeJacobian(SNES, Vec x, Mat J, Mat, PetscCtx ctx)
   PetscCall(DMDAVecGetArray(da, xlocal, &xx));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0 || i == Mx - 1) PetscCall(MatSetValue(J, i, i, 1.0 / hx, INSERT_VALUES));
     else {
       PetscCall(MatSetValue(J, i, i - 1, -1.0 / hx, INSERT_VALUES));

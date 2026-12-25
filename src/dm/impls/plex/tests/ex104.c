@@ -101,8 +101,7 @@ static PetscErrorCode CheckColoring(DM dm, PetscInt distance, PetscInt ncolors, 
 PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 {
   DM       pdm     = NULL;
-  PetscInt overlap = user->distance;
-  PetscInt dim;
+  PetscInt overlap = user->distance, dim;
 
   PetscFunctionBegin;
   PetscCall(DMCreate(comm, dm));

@@ -49,13 +49,12 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
   DM           odm;
   PetscSF      migrationSF = NULL, sectionSF;
   PetscSection sec, tsec, ogsec, olsec;
-  PetscInt     n, mh, ddovl = 0, pStart, pEnd, ni, no, nl;
+  PetscInt     n, mh, ddovl = 0, pStart, pEnd, ni, no, nl, rst, ren, c;
   PetscDS      ds;
   DMLabel      label;
   const char  *oname = "__internal_plex_dd_ovl_";
-  IS           gi_is, li_is, go_is, gl_is, ll_is;
-  IS           gis, lis;
-  PetscInt     rst, ren, c, *gidxs, *lidxs, *tidxs;
+  IS           gi_is, li_is, go_is, gl_is, ll_is, gis, lis;
+  PetscInt    *gidxs, *lidxs, *tidxs;
   Vec          gvec;
 
   PetscFunctionBegin;

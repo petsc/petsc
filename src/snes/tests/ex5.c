@@ -215,8 +215,9 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
 {
   Vec                g = (Vec)ctx;
   const PetscScalar *xx, *gg;
-  PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscScalar        d;
+  PetscScalar       *ff;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   /*
@@ -237,7 +238,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
   ff[n - 1] = xx[n - 1] - 1.0;
 
   /*

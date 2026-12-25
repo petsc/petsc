@@ -120,7 +120,7 @@ PetscErrorCode DMMoabGetVecRange(Vec vec, moab::Range *range)
 PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   moab::Tag      vtag;
   PetscScalar  **varray;
   PetscScalar   *marray;
@@ -173,7 +173,7 @@ PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
       //(*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]]=marray[i];
     }
   }
@@ -198,7 +198,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
   moab::Tag      vtag;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   PetscScalar  **varray;
   PetscScalar   *marray;
   PetscContainer moabdata;
@@ -242,7 +242,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) marray[i] = (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) marray[i] = (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f];
       //marray[i] = (*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]];
     }
 
@@ -275,7 +275,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
 PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
 {
   DM_Moab       *dmmoab;
-  PetscInt       count, i, f;
+  PetscInt       count, i;
   moab::Tag      vtag;
   PetscScalar  **varray;
   PetscScalar   *marray;
@@ -326,7 +326,7 @@ PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
 
     i = 0;
     for (moab::Range::iterator iter = dmmoab->vlocal->begin(); iter != dmmoab->vlocal->end(); iter++) {
-      for (f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
+      for (PetscInt f = 0; f < dmmoab->numFields; f++, i++) (*varray)[dmmoab->lidmap[(PetscInt)*iter - dmmoab->seqstart] * dmmoab->numFields + f] = marray[i];
       //(*varray)[dmmoab->llmap[dmmoab->lidmap[((PetscInt)*iter-dmmoab->seqstart)]*dmmoab->numFields+f]]=marray[i];
     }
   }

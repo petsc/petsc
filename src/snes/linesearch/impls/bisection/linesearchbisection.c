@@ -6,11 +6,9 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
   PetscBool   changed_y, changed_w;
   Vec         X, F, Y, W, G;
   SNES        snes;
-  PetscReal   ynorm;
-  PetscReal   lambda_left, lambda, lambda_right, lambda_old, fnorm;
+  PetscReal   ynorm, lambda_left, lambda, lambda_right, lambda_old, fnorm, rtol, atol, ltol;
   PetscScalar fty_left, fty, fty_initial;
   PetscViewer monitor;
-  PetscReal   rtol, atol, ltol;
   PetscInt    it, max_it;
 
   PetscFunctionBegin;

@@ -276,7 +276,7 @@ static PetscErrorCode TSDestroy_Sundials(TS ts)
 static PetscErrorCode TSSetUp_Sundials(TS ts)
 {
   TS_Sundials *cvode = (TS_Sundials *)ts->data;
-  PetscInt     glosize, locsize, i;
+  PetscInt     glosize, locsize;
   PetscScalar *y_data, *parray;
   PC           pc;
   PCType       pctype;
@@ -302,7 +302,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   /* initialize N_Vec y: copy ts->vec_sol to cvode->y */
   PetscCall(VecGetArray(ts->vec_sol, &parray));
   y_data = (PetscScalar *)N_VGetArrayPointer(cvode->y);
-  for (i = 0; i < locsize; i++) y_data[i] = parray[i];
+  for (PetscInt i = 0; i < locsize; i++) y_data[i] = parray[i];
   PetscCall(VecRestoreArray(ts->vec_sol, NULL));
 
   PetscCall(VecDuplicate(ts->vec_sol, &cvode->update));
@@ -405,8 +405,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
 {
   TS_Sundials *cvode = (TS_Sundials *)ts->data;
   char        *type;
-  char         atype[] = "Adams";
-  char         btype[] = "BDF: backward differentiation formula";
+  char         atype[] = "Adams", btype[] = "BDF: backward differentiation formula";
   PetscBool    isascii, isstring;
   long int     nsteps, its, nfevals, nlinsetups, nfails, itmp;
   PetscInt     qlast, qcur;

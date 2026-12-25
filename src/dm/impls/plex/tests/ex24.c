@@ -70,8 +70,7 @@ int main(int argc, char **argv)
   MatPartitioning        mp;
   PetscPartitioner       part1, part2;
   AppCtx                 user;
-  IS                     is1 = NULL, is2 = NULL;
-  IS                     is1g, is2g;
+  IS                     is1 = NULL, is2 = NULL, is1g, is2g;
   PetscSection           s1 = NULL, s2 = NULL, tpws = NULL;
   PetscBool              flg;
   PetscMPIInt            size;

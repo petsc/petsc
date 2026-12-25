@@ -8,16 +8,17 @@ static char help[] = "Test MatDenseGetSubMatrix() on a CUDA matrix and MatFlag()
 static PetscErrorCode CheckInf(Mat A)
 {
   const PetscScalar *a;
-  PetscInt           i, j, m, N, lda;
+  PetscInt           m, N, lda;
 
   PetscFunctionBeginUser;
   PetscCall(MatGetLocalSize(A, &m, NULL));
   PetscCall(MatGetSize(A, NULL, &N));
   PetscCall(MatDenseGetLDA(A, &lda));
   PetscCall(MatDenseGetArrayRead(A, &a));
-  for (j = 0; j < N; j++) {
-    for (i = 0; i < m; i++) PetscCheck(PetscIsInfReal(PetscRealPart(a[i + j * lda])) == PETSC_TRUE && PetscRealPart(a[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry (%" PetscInt_FMT ",%" PetscInt_FMT ") is not positive infinity", i, j);
-    for (i = m; i < lda; i++) PetscCheck(a[i + j * lda] == 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Padding entry (%" PetscInt_FMT ",%" PetscInt_FMT ") was overwritten", i, j);
+  for (PetscInt j = 0; j < N; j++) {
+    for (PetscInt i = 0; i < m; i++)
+      PetscCheck(PetscIsInfReal(PetscRealPart(a[i + j * lda])) == PETSC_TRUE && PetscRealPart(a[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry (%" PetscInt_FMT ",%" PetscInt_FMT ") is not positive infinity", i, j);
+    for (PetscInt i = m; i < lda; i++) PetscCheck(a[i + j * lda] == 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Padding entry (%" PetscInt_FMT ",%" PetscInt_FMT ") was overwritten", i, j);
   }
   PetscCall(MatDenseRestoreArrayRead(A, &a));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -73,7 +74,7 @@ int main(int argc, char **argv)
 {
   Mat          A, B;
   PetscScalar *b;
-  PetscInt     n = 4, lda = 5, i, k;
+  PetscInt     n = 4, lda = 5;
   PetscBool    cuda = PETSC_FALSE, set_inf = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -92,10 +93,10 @@ int main(int argc, char **argv)
 #endif
       PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, lda, n, NULL, &A));
 
-    for (k = 0; k < 3; k++) {
+    for (PetscInt k = 0; k < 3; k++) {
       PetscCall(MatDenseGetSubMatrix(A, 0, n, 0, n, &B));
       PetscCall(MatDenseGetArray(B, &b));
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         b[i + i * lda] = 2.0 * (i + 1);
         if (i > 0) b[i + (i - 1) * lda] = (PetscReal)(k + 1);
       }

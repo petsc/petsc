@@ -144,7 +144,6 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, 
   User          user = (User)ptr;
   DM            da;
   DMDALocalInfo info;
-  PetscInt      i;
   Field        *f;
   const Field  *x, *xdot;
 
@@ -158,7 +157,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, 
   PetscCall(DMDAVecGetArray(da, F, &f));
 
   /* Compute function over the locally owned part of the grid */
-  for (i = info.xs; i < info.xs + info.xm; i++) {
+  for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
     f[i][0] = xdot[i][0] + user->k[0] * x[i][0] - user->k[1] * x[i][1] - user->s[0];
     f[i][1] = xdot[i][1] - user->k[0] * x[i][0] + user->k[1] * x[i][1] - user->s[1];
   }

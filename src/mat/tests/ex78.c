@@ -40,7 +40,7 @@ int main(int argc, char **args)
   Vec         b, u = NULL, u_tmp;
   char        Ain[PETSC_MAX_PATH_LEN], rhs[PETSC_MAX_PATH_LEN], solu[PETSC_MAX_PATH_LEN];
   int         m, n = 0, nz, dummy; /* these are fscaned so kept as int */
-  PetscInt    i, col, row, shift = 1, sizes[3], nsizes;
+  PetscInt    col, row, shift = 1, sizes[3], nsizes;
   PetscScalar val;
   PetscReal   res_norm;
   FILE       *Afile, *bfile, *ufile;
@@ -76,7 +76,7 @@ int main(int argc, char **args)
     PetscCall(MatSeqAIJSetPreallocation(A, nz / m, NULL));
     PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
 
-    for (i = 0; i < nz; i++) {
+    for (PetscInt i = 0; i < nz; i++) {
       PetscCheck(fscanf(Afile, "%d %d %le", &row, &col, (double *)&val) == 3, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       row -= shift;
       col -= shift; /* set index set starts at 0 */
@@ -94,7 +94,7 @@ int main(int argc, char **args)
     PetscCall(VecSetFromOptions(b));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read rhs in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, rhs, "r", &bfile));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(fscanf(bfile, "%d %le", &dummy, (double *)&val) == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       PetscCall(VecSetValues(b, 1, &i, &val, INSERT_VALUES));
     }
@@ -110,7 +110,7 @@ int main(int argc, char **args)
     PetscCall(VecSetFromOptions(u));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read exact solution in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, solu, "r", &ufile));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(fscanf(ufile, "%d  %le", &dummy, (double *)&val) == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Badly formatted input file");
       PetscCall(VecSetValues(u, 1, &i, &val, INSERT_VALUES));
     }

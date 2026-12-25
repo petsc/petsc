@@ -42,12 +42,12 @@ int main(int argc, char **argv)
     value[1] = -1.0;
     PetscCall(MatSetValues(seqmat, 1, &i, 2, col, value, INSERT_VALUES));
   } else {
-    PetscInt *rows, *cols, j;
+    PetscInt *rows, *cols;
     PetscCall(PetscMalloc3(bs * bs, &vals, bs, &rows, bs, &cols));
     /* diagonal blocks */
     for (i = 0; i < bs * bs; i++) vals[i] = 2.0;
     for (i = 0; i < n * bs; i += bs) {
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         rows[j] = i + j;
         cols[j] = i + j;
       }
@@ -56,7 +56,7 @@ int main(int argc, char **argv)
     /* off-diagonal blocks */
     for (i = 0; i < bs * bs; i++) vals[i] = -1.0;
     for (i = 0; i < (n - 1) * bs; i += bs) {
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         rows[j] = i + j;
         cols[j] = i + bs + j;
       }

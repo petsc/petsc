@@ -44,11 +44,10 @@ PetscErrorCode monitor(Tao tao, AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  Vec          p;
+  Vec          p, lowerb, upperb;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   AppCtx       ctx;
-  Vec          lowerb, upperb;
   Tao          tao;
   KSP          ksp;
   PC           pc;
@@ -162,9 +161,8 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   TS                 ts, quadts;
   Vec                U; /* solution will be stored here */
   Mat                A; /* Jacobian matrix */
-  PetscInt           n = 2;
+  PetscInt           n = 2, steps;
   PetscReal          ftime;
-  PetscInt           steps;
   PetscScalar       *u;
   const PetscScalar *x_ptr, *qx_ptr;
   Vec                q;

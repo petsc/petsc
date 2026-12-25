@@ -29,7 +29,7 @@
 @*/
 PETSC_EXTERN PetscErrorCode MatCheckCompressedRow(Mat A, PetscInt nrows, Mat_CompressedRow *compressedrow, PetscInt *ai, PetscInt mbs, PetscReal ratio)
 {
-  PetscInt *cpi = NULL, *ridx = NULL, nz, i, row;
+  PetscInt *cpi = NULL, *ridx = NULL, nz, row;
 
   PetscFunctionBegin;
   /* in case this is being reused, delete old space */
@@ -53,7 +53,7 @@ PETSC_EXTERN PetscErrorCode MatCheckCompressedRow(Mat A, PetscInt nrows, Mat_Com
     PetscCall(PetscMalloc2(nrows + 1, &cpi, nrows, &ridx));
     row    = 0;
     cpi[0] = 0;
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       nz = ai[i + 1] - ai[i];
       if (nz == 0) continue;
       cpi[row + 1] = ai[i + 1]; /* compressed row pointer */

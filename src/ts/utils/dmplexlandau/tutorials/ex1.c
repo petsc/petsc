@@ -333,8 +333,7 @@ int main(int argc, char **argv)
   Vec        *XsubArray = NULL;
   LandauCtx  *ctx;
   PetscMPIInt rank;
-  PetscBool   use_nrl   = PETSC_TRUE;
-  PetscBool   print_nrl = PETSC_FALSE;
+  PetscBool   use_nrl = PETSC_TRUE, print_nrl = PETSC_FALSE;
   PetscReal   dt0;
 
   PetscFunctionBeginUser;

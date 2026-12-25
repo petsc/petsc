@@ -7,8 +7,7 @@ int main(int argc, char **args)
   Mat         C, Credundant;
   MatInfo     info;
   PetscMPIInt rank, size, subsize;
-  PetscInt    i, j, m = 3, n = 2, low, high, iglobal;
-  PetscInt    Ii, J, ldim, nsubcomms;
+  PetscInt    m = 3, n = 2, low, high, iglobal, Ii, J, ldim, nsubcomms;
   PetscBool   flg_info, flg_mat;
   PetscScalar v, one = 1.0;
   Vec         x, y;
@@ -27,8 +26,8 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(C));
 
   /* Create the matrix for the five point stencil, YET AGAIN */
-  for (i = 0; i < m; i++) {
-    for (j = 2 * rank; j < 2 * rank + 2; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 2 * rank; j < 2 * rank + 2; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {
@@ -69,7 +68,7 @@ int main(int argc, char **args)
   PetscCall(MatCreateVecs(C, &x, &y));
   PetscCall(VecGetLocalSize(x, &ldim));
   PetscCall(VecGetOwnershipRange(x, &low, &high));
-  for (i = 0; i < ldim; i++) {
+  for (PetscInt i = 0; i < ldim; i++) {
     iglobal = i + low;
     v       = one * ((PetscReal)i) + 100.0 * rank;
     PetscCall(VecSetValues(x, 1, &iglobal, &v, INSERT_VALUES));

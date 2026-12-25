@@ -11,9 +11,8 @@ static char help[] = "Demonstrates VecStrideSum().\n\n";
 int main(int argc, char **argv)
 {
   Vec         x; /* vectors */
-  PetscScalar sum;
-  PetscInt    n   = 20;
-  PetscScalar one = 1.0;
+  PetscInt    n = 20;
+  PetscScalar sum, one = 1.0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

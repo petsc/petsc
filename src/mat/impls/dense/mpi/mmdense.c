@@ -24,7 +24,7 @@ static PetscErrorCode MatCreateSubMatrices_MPIDense_Local(Mat, PetscInt, const I
 
 PetscErrorCode MatCreateSubMatrices_MPIDense(Mat C, PetscInt ismax, const IS isrow[], const IS iscol[], MatReuse scall, Mat *submat[])
 {
-  PetscInt nmax, nstages, i, pos, max_no;
+  PetscInt nmax, nstages, max_no;
 
   PetscFunctionBegin;
   /* Allocate memory to hold all the submatrices */
@@ -37,7 +37,7 @@ PetscErrorCode MatCreateSubMatrices_MPIDense(Mat C, PetscInt ismax, const IS isr
   /* Make sure every processor loops through the nstages */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &nstages, 1, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)C)));
 
-  for (i = 0, pos = 0; i < nstages; i++) {
+  for (PetscInt i = 0, pos = 0; i < nstages; i++) {
     if (pos + nmax <= ismax) max_no = nmax;
     else if (pos == ismax) max_no = 0;
     else max_no = ismax - pos;
@@ -55,11 +55,9 @@ static PetscErrorCode MatCreateSubMatrices_MPIDense_Local(Mat C, PetscInt ismax,
   PetscMPIInt      rank, size, tag0, tag1, idex, end, i, proc, nrqs, *rtable, *pa, nrqr;
   PetscInt         N = C->cmap->N, rstart = C->rmap->rstart, count;
   const PetscInt **irow, **icol, *irow_i;
-  PetscInt        *nrow, *ncol, *w1, *w3, *w4, start, inrqr;
-  PetscInt       **sbuf1, m, ct1, **rbuf1, row;
-  PetscInt         msz, **ptr, *ctr, *tmp, bsz;
-  PetscInt         is_no, jmax, **rmap, *rmap_i;
-  PetscInt         ctr_j, *sbuf1_j, *rbuf1_i;
+  PetscInt        *nrow, *ncol, *w1, *w3, *w4, *ctr, *tmp, *rmap_i, *sbuf1_j, *rbuf1_i;
+  PetscInt         start, inrqr, m, ct1, row, msz, bsz, is_no, jmax, ctr_j;
+  PetscInt       **sbuf1, **rbuf1, **ptr, **rmap;
   MPI_Request     *s_waits1, *r_waits1, *s_waits2, *r_waits2;
   MPI_Status      *r_status1, *r_status2, *s_status1, *s_status2;
   MPI_Comm         comm;
@@ -330,10 +328,10 @@ static PetscErrorCode MatCreateSubMatrices_MPIDense_Local(Mat C, PetscInt ismax,
   /* Now Receive the row_values and assemble the rest of the matrix */
   PetscCall(PetscMalloc1(nrqs + 1, &r_status2));
   {
-    PetscInt     is_max, tmp1, col, *sbuf1_i, is_sz;
+    PetscInt     is_max, col, *sbuf1_i, is_sz;
     PetscScalar *rbuf2_i, *imat_v, *imat_vi;
 
-    for (tmp1 = 0; tmp1 < nrqs; tmp1++) { /* For each message */
+    for (PetscInt tmp1 = 0; tmp1 < nrqs; tmp1++) { /* For each message */
       PetscCallMPI(MPI_Waitany(nrqs, r_waits2, &i, r_status2 + tmp1));
       /* Now dig out the corresponding sbuf1, which contains the IS data_structure */
       sbuf1_i = sbuf1[pa[i]];

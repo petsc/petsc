@@ -357,8 +357,7 @@ static inline PetscScalar CalcSecInv(Field **x, PetscInt i, PetscInt j, PetscInt
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1;
-  PetscScalar uN, uS, uE, uW, wN, wS, wE, wW;
-  PetscScalar eps11, eps12, eps22;
+  PetscScalar uN, uS, uE, uW, wN, wS, wE, wW, eps11, eps12, eps22;
 
   if (i < j) return EPS_ZERO;
   if (i == ilim) i--;
@@ -422,9 +421,7 @@ static inline PetscScalar Viscosity(PetscScalar T, PetscScalar eps, PetscScalar 
   PetscReal   result = 0.0;
   ViscParam   difn = param->diffusion, disl = param->dislocation;
   PetscInt    iVisc     = param->ivisc;
-  PetscScalar eps_scale = param->V / (param->L * 1000.0);
-  PetscScalar strain_power, v1, v2, P;
-  PetscScalar rho_g = 32340.0, R = 8.3144;
+  PetscScalar eps_scale = param->V / (param->L * 1000.0), strain_power, v1, v2, P, rho_g = 32340.0, R = 8.3144;
 
   P = rho_g * (z * param->L * 1000.0); /* Pa */
 
@@ -463,10 +460,7 @@ static inline PetscScalar XMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
-  PetscScalar etaN, etaS, etaE, etaW, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0;
-  PetscScalar TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdx, residual, z_scale;
-  PetscScalar dudxW, dudxE, dudzN, dudzS, dwdxN, dwdxS;
+  PetscScalar dx = grid->dx, dz = grid->dz, etaN, etaS, etaE, etaW, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0, TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdx, residual, z_scale, dudxW, dudxE, dudzN, dudzS, dwdxN, dwdxS;
   PetscInt    jlim = grid->nj - 1;
 
   z_scale = param->z_scale;
@@ -514,10 +508,7 @@ static inline PetscScalar ZMomentumResidual(Field **x, PetscInt i, PetscInt j, A
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
-  PetscScalar etaN = 0.0, etaS = 0.0, etaE = 0.0, etaW = 0.0, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0;
-  PetscScalar TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdz, residual, z_scale;
-  PetscScalar dudzE, dudzW, dwdxW, dwdxE, dwdzN, dwdzS;
+  PetscScalar dx = grid->dx, dz = grid->dz, etaN = 0.0, etaS = 0.0, etaE = 0.0, etaW = 0.0, epsN = 0.0, epsS = 0.0, epsE = 0.0, epsW = 0.0, TE = 0.0, TN = 0.0, TS = 0.0, TW = 0.0, dPdz, residual, z_scale, dudzE, dudzW, dwdxW, dwdxE, dwdzN, dwdzS;
   PetscInt    ilim = grid->ni - 1;
 
   /* geometric and other parameters */
@@ -584,11 +575,8 @@ static inline PetscScalar EnergyResidual(Field **x, PetscInt i, PetscInt j, AppC
 {
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
-  PetscScalar dx = grid->dx, dz = grid->dz;
+  PetscScalar dx = grid->dx, dz = grid->dz, TE, TN, TS, TW, residual, uE, uW, wN, wS, fN, fS, fE, fW, dTdxW, dTdxE, dTdzN, dTdzS;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1, jlid = grid->jlid;
-  PetscScalar TE, TN, TS, TW, residual;
-  PetscScalar uE, uW, wN, wS;
-  PetscScalar fN, fS, fE, fW, dTdxW, dTdxE, dTdzN, dTdzS;
 
   dTdzN = (x[j + 1][i].T - x[j][i].T) / dz;
   dTdzS = (x[j][i].T - x[j - 1][i].T) / dz;
@@ -718,8 +706,7 @@ static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
   GridInfo   *grid  = user->grid;
   PetscScalar dz    = grid->dz;
   PetscInt    ilim = grid->ni - 1, jlim = grid->nj - 1, ivisc;
-  PetscScalar epsC = 0.0, etaC, TC;
-  PetscScalar pC, wN, wS, z_scale;
+  PetscScalar epsC = 0.0, etaC, TC, pC, wN, wS, z_scale;
   if (i < j || j <= grid->jlid) return EPS_ZERO;
 
   ivisc   = param->ivisc;
@@ -757,8 +744,7 @@ static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
    command line changes */
 PetscErrorCode SetParams(Parameter *param, GridInfo *grid)
 {
-  PetscReal SEC_PER_YR                     = 3600.00 * 24.00 * 365.2500;
-  PetscReal alpha_g_on_cp_units_inverse_km = 4.0e-5 * 9.8;
+  PetscReal SEC_PER_YR = 3600.00 * 24.00 * 365.2500, alpha_g_on_cp_units_inverse_km = 4.0e-5 * 9.8;
 
   PetscFunctionBeginUser;
   /* domain geometry */
@@ -959,7 +945,7 @@ PetscErrorCode Initialize(DM da)
   AppCtx    *user;
   Parameter *param;
   GridInfo  *grid;
-  PetscInt   i, j, is, js, im, jm;
+  PetscInt   is, js, im, jm;
   Field    **x;
   Vec        Xguess;
 
@@ -973,8 +959,8 @@ PetscErrorCode Initialize(DM da)
   PetscCall(DMDAVecGetArray(da, Xguess, (void **)&x));
 
   /* Compute initial guess */
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       if (i < j) x[j][i].u = param->cb;
       else if (j <= grid->jlid) x[j][i].u = 0.0;
       else x[j][i].u = HorizVelocity(i, j, user);
@@ -1094,7 +1080,7 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   Vec        localX;
   Field    **v, **x;
   PetscReal  eps, /* dx,*/ dz, T, epsC, TC;
-  PetscInt   i, j, is, js, im, jm, ilim, jlim, ivt;
+  PetscInt   is, js, im, jm, ilim, jlim, ivt;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetApplicationContext(da, &user));
@@ -1117,8 +1103,8 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
 
   /* Compute real temperature, strain rate and viscosity */
   PetscCall(DMDAGetCorners(da, &is, &js, NULL, &im, &jm, NULL));
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       T = PetscRealPart(param->potentialT * x[j][i].T * PetscExpScalar((j - 0.5) * dz * param->z_scale));
       if (i < ilim && j < jlim) TC = PetscRealPart(param->potentialT * TInterp(x, i, j) * PetscExpScalar(j * dz * param->z_scale));
       else TC = T;
@@ -1145,7 +1131,7 @@ PetscErrorCode StressField(DM da)
 /* ------------------------------------------------------------------- */
 {
   AppCtx  *user;
-  PetscInt i, j, is, js, im, jm;
+  PetscInt is, js, im, jm;
   Vec      locVec;
   Field  **x, **y;
 
@@ -1162,8 +1148,8 @@ PetscErrorCode StressField(DM da)
   PetscCall(DMDAVecGetArray(da, locVec, (void **)&y));
 
   /* Compute stress on the corner points */
-  for (j = js; j < js + jm; j++) {
-    for (i = is; i < is + im; i++) {
+  for (PetscInt j = js; j < js + jm; j++) {
+    for (PetscInt i = is; i < is + im; i++) {
       x[j][i].u = ShearStress(y, i, j, CELL_CENTER, user);
       x[j][i].w = ShearStress(y, i, j, CELL_CORNER, user);
       x[j][i].p = XNormalStress(y, i, j, CELL_CENTER, user);
@@ -1285,7 +1271,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
   Parameter  *param = user->param;
   GridInfo   *grid  = user->grid;
   PetscScalar mag_w, mag_u;
-  PetscInt    i, j, mx, mz, ilim, jlim;
+  PetscInt    mx, mz, ilim, jlim;
   PetscInt    is, ie, js, je, ibound; /* ,ivisc */
 
   PetscFunctionBeginUser;
@@ -1302,8 +1288,8 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
   /* Define geometric and numeric parameters */
   /* ivisc = param->ivisc; */ ibound = param->ibound;
 
-  for (j = js; j < je; j++) {
-    for (i = is; i < ie; i++) {
+  for (PetscInt j = js; j < je; j++) {
+    for (PetscInt i = is; i < ie; i++) {
       /************* X-MOMENTUM/VELOCITY *************/
       if (i < j) f[j][i].u = x[j][i].u - SlabVel('U', i, j, user);
       else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].u = x[j][i].u - 0.0;

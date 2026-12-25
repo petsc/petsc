@@ -128,10 +128,8 @@ PetscErrorCode GiveGhostPoints2d(DM da, T *cgs, T **a2d[])
 template <class T>
 PetscErrorCode Subidentity(PetscInt n, PetscInt s, T **S)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) S[i][i + s] = 1.;
+  for (PetscInt i = 0; i < n; i++) S[i][i + s] = 1.;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

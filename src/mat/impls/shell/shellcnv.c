@@ -6,9 +6,8 @@ PetscErrorCode MatConvert_Shell(Mat oldmat, MatType newtype, MatReuse reuse, Mat
   Mat          mat;
   Vec          in, out;
   PetscScalar *array;
-  PetscInt    *dnnz, *onnz, *dnnzu, *onnzu;
-  PetscInt     cst, cen, Nbs, mbs, nbs, rbs, cbs;
-  PetscInt     im, i, m, n, M, N, *rows, start;
+  PetscInt    *dnnz, *onnz, *dnnzu, *onnzu, *rows;
+  PetscInt     cst, cen, Nbs, mbs, nbs, rbs, cbs, im, m, n, M, N, start;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(oldmat, &start, NULL));
@@ -28,7 +27,7 @@ PetscErrorCode MatConvert_Shell(Mat oldmat, MatType newtype, MatReuse reuse, Mat
     Nbs = N / cbs;
     cst = cst / cbs;
     PetscCall(PetscMalloc4(mbs, &dnnz, mbs, &onnz, mbs, &dnnzu, mbs, &onnzu));
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       dnnz[i]  = nbs;
       onnz[i]  = Nbs - nbs;
       dnnzu[i] = PetscMax(nbs - i, 0);
@@ -42,7 +41,7 @@ PetscErrorCode MatConvert_Shell(Mat oldmat, MatType newtype, MatReuse reuse, Mat
     mat = *newmat;
     PetscCall(MatZeroEntries(mat));
   }
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     PetscInt j;
 
     PetscCall(VecZeroEntries(in));

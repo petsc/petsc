@@ -12,16 +12,16 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "This example requires LAPACK routines dstebz and stien and real numbers");
 #else
-  PetscReal   *work, tols[2];
-  PetscInt     i, j;
-  PetscBLASInt n, il = 1, iu = 5, *iblock, *isplit, *iwork, nevs, *ifail, cklvl = 2;
-  PetscMPIInt  size;
-  PetscBool    flg;
-  Vec         *evecs;
-  PetscScalar *evecs_array, *D, *E, *evals;
-  Mat          T;
-  PetscReal    vl = 0.0, vu = 4.0, tol = 1000 * PETSC_MACHINE_EPSILON;
-  PetscBLASInt nsplit;
+  PetscReal    *work, tols[2];
+  PetscInt      j;
+  PetscBLASInt  n, il = 1, iu = 5, nevs, cklvl = 2, nsplit;
+  PetscBLASInt *iblock, *isplit, *iwork, *ifail;
+  PetscMPIInt   size;
+  PetscBool     flg;
+  Vec          *evecs;
+  PetscScalar  *evecs_array, *D, *E, *evals;
+  Mat           T;
+  PetscReal     vl = 0.0, vu = 4.0, tol = 1000 * PETSC_MACHINE_EPSILON;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -39,7 +39,7 @@ int main(int argc, char **args)
   isplit = iblock + n;
 
   /* Set symmetric tridiagonal matrix */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     D[i] = 2.0;
     E[i] = 1.0;
   }
@@ -56,7 +56,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-eig_view", &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " %d evals: \n", nevs));
-    for (i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
+    for (PetscInt i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
   }
 
   /* Check residuals and orthogonality */
@@ -65,7 +65,7 @@ int main(int argc, char **args)
   PetscCall(MatSetType(T, MATSBAIJ));
   PetscCall(MatSetFromOptions(T));
   PetscCall(MatSetUp(T));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(MatSetValues(T, 1, &i, 1, &i, &D[i], INSERT_VALUES));
     if (i != n - 1) {
       j = i + 1;
@@ -76,7 +76,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(T, MAT_FINAL_ASSEMBLY));
 
   PetscCall(PetscMalloc1(nevs + 1, &evecs));
-  for (i = 0; i < nevs; i++) {
+  for (PetscInt i = 0; i < nevs; i++) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &evecs[i]));
     PetscCall(VecSetSizes(evecs[i], PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(evecs[i]));
@@ -87,13 +87,13 @@ int main(int argc, char **args)
   tols[1] = 1.e-8;
   PetscCall(CkEigenSolutions(cklvl, T, il - 1, iu - 1, evals, evecs, tols));
 
-  for (i = 0; i < nevs; i++) PetscCall(VecResetArray(evecs[i]));
+  for (PetscInt i = 0; i < nevs; i++) PetscCall(VecResetArray(evecs[i]));
 
   /* free space */
 
   PetscCall(MatDestroy(&T));
 
-  for (i = 0; i < nevs; i++) PetscCall(VecDestroy(&evecs[i]));
+  for (PetscInt i = 0; i < nevs; i++) PetscCall(VecDestroy(&evecs[i]));
   PetscCall(PetscFree(evecs));
   PetscCall(PetscFree(D));
   PetscCall(PetscFree(work));
@@ -122,11 +122,10 @@ int main(int argc, char **args)
 #undef DEBUG_CkEigenSolutions
 PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu, PetscScalar *eval, Vec *evec, PetscReal *tols)
 {
-  PetscInt    i, j, nev;
+  PetscInt    nev;
   Vec         vt1, vt2; /* tmp vectors */
-  PetscReal   norm, norm_max;
+  PetscReal   norm, norm_max, dot_max;
   PetscScalar dot, tmp;
-  PetscReal   dot_max;
 
   PetscFunctionBegin;
   nev = iu - il;
@@ -138,9 +137,9 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
   switch (cklvl) {
   case 2:
     dot_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(VecCopy(evec[i], vt1));
-      for (j = il; j < iu; j++) {
+      for (PetscInt j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
         if (j == i) dot = PetscAbsScalar(dot - (PetscScalar)1.0);
         else dot = PetscAbsScalar(dot);
@@ -157,7 +156,7 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
 
   case 1:
     norm_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(MatMult(A, evec[i], vt1));
       PetscCall(VecCopy(evec[i], vt2));
       tmp = -eval[i];

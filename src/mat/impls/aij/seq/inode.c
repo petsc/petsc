@@ -53,8 +53,8 @@ static PetscErrorCode MatCreateColInode_Private(Mat A, PetscInt *size, PetscInt 
 static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode_Symmetric(Mat A, const PetscInt *iia[], const PetscInt *jja[], PetscInt ishift, PetscInt oshift)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt       *work, *ia, *ja, nz, nslim_row, nslim_col, m, row, col, n;
-  PetscInt       *tns, *tvc, *ns_row = a->inode.size_csr, *ns_col, nsz, i1, i2;
+  PetscInt       *work, *ia, *ja, *tns, *tvc, *ns_row = a->inode.size_csr, *ns_col;
+  PetscInt        nz, nslim_row, nslim_col, m, row, col, n, nsz, i1, i2;
   const PetscInt *j, *jmax, *ai = a->i, *aj = a->j;
 
   PetscFunctionBegin;
@@ -140,8 +140,8 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode_Symmetric(Mat A, const PetscInt *
 static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode_Nonsymmetric(Mat A, const PetscInt *iia[], const PetscInt *jja[], PetscInt ishift, PetscInt oshift)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt       *work, *ia, *ja, nz, nslim_row, n, row, col, *ns_col, nslim_col;
-  PetscInt       *tns, *tvc, nsz, i1, i2;
+  PetscInt       *work, *ia, *ja, *ns_col, *tns, *tvc;
+  PetscInt        nz, nslim_row, n, row, col, nslim_col, nsz, i1, i2;
   const PetscInt *j, *ai = a->i, *aj = a->j, *ns_row = a->inode.size_csr;
 
   PetscFunctionBegin;
@@ -244,8 +244,8 @@ static PetscErrorCode MatRestoreRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, Petsc
 static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode_Nonsymmetric(Mat A, const PetscInt *iia[], const PetscInt *jja[], PetscInt ishift, PetscInt oshift)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt   *work, *ia, *ja, *j, nz, nslim_row, n, row, col, *ns_col, nslim_col;
-  PetscInt   *tns, *tvc, *ns_row = a->inode.size_csr, nsz, i1, i2, *ai = a->i, *aj = a->j;
+  PetscInt   *work, *ia, *ja, *j, *ns_col, *tns, *tvc, *ns_row = a->inode.size_csr, *ai = a->i, *aj = a->j;
+  PetscInt    nz, nslim_row, n, row, col, nslim_col, nsz, i1, i2;
 
   PetscFunctionBegin;
   PetscCheck(a->inode.size_csr != NULL, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Inode Structure");
@@ -548,7 +548,7 @@ PetscErrorCode MatMultAdd_SeqAIJ_Inode(Mat A, Vec xx, Vec zz, Vec yy)
   const MatScalar   *v1, *v2, *v3, *v4, *v5;
   const PetscScalar *x;
   PetscScalar       *y, *z, *zt;
-  PetscInt           i1, i2, n, i, row, node_max, nsz, sz;
+  PetscInt           i1, i2, n, row, node_max, nsz, sz;
   const PetscInt    *idx, *ns, *ii;
 
   PetscFunctionBegin;
@@ -564,7 +564,7 @@ PetscErrorCode MatMultAdd_SeqAIJ_Inode(Mat A, Vec xx, Vec zz, Vec yy)
   v1  = a->a;
   ii  = a->i;
 
-  for (i = 0; i < node_max; ++i) {
+  for (PetscInt i = 0; i < node_max; ++i) {
     row = ns[i];
     nsz = ns[i + 1] - ns[i];
     n   = ii[1] - ii[0];
@@ -745,12 +745,11 @@ static PetscErrorCode MatSolve_SeqAIJ_Inode_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  PetscInt           i, j, n = A->rmap->n, nz;
-  PetscInt           node_max, *ns, row, nsz, aii, i0, i1;
-  const PetscInt    *ai = a->i, *a_j = a->j, *vi, *ad, *aj;
-  PetscScalar       *x, *tmp, *tmps, tmp0, tmp1;
-  PetscScalar        sum1, sum2, sum3, sum4, sum5;
+  PetscInt           j, n                  = A->rmap->n, nz, node_max, row, nsz, aii, i0, i1;
+  PetscInt          *ns;
+  const PetscInt    *r, *c, *rout, *cout, *ai = a->i, *a_j = a->j, *vi, *ad, *aj;
+  PetscScalar       *x, *tmp, *tmps;
+  PetscScalar        tmp0, tmp1, sum1, sum2, sum3, sum4, sum5;
   const MatScalar   *v1, *v2, *v3, *v4, *v5, *a_a = a->a, *aa;
   const PetscScalar *b;
 
@@ -774,7 +773,7 @@ static PetscErrorCode MatSolve_SeqAIJ_Inode_inplace(Mat A, Vec bb, Vec xx)
   aj   = a_j;
   ad   = a->diag;
 
-  for (i = 0; i < node_max; ++i) {
+  for (PetscInt i = 0; i < node_max; ++i) {
     row = ns[i];
     nsz = ns[i + 1] - ns[i];
     aii = ai[row];
@@ -970,7 +969,7 @@ static PetscErrorCode MatSolve_SeqAIJ_Inode_inplace(Mat A, Vec bb, Vec xx)
     }
   }
   /* backward solve the upper triangular */
-  for (i = node_max - 1; i >= 0; i--) {
+  for (PetscInt i = node_max - 1; i >= 0; i--) {
     row = ns[i + 1];
     nsz = ns[i + 1] - ns[i];
     aii = ai[row + 1] - 1;
@@ -1181,19 +1180,15 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
   Mat              C = B;
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)C->data;
   IS               isrow = b->row, isicol = b->icol;
-  const PetscInt  *r, *ic, *ics;
-  const PetscInt   n = A->rmap->n, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bdiag = b->diag;
-  PetscInt         i, j, k, nz, nzL, row, *pj;
-  const PetscInt  *ajtmp, *bjtmp;
-  MatScalar       *pc, *pc1, *pc2, *pc3, *pc4, mul1, mul2, mul3, mul4, *pv, *rtmp1, *rtmp2, *rtmp3, *rtmp4;
+  const PetscInt   n = A->rmap->n;
+  const PetscInt  *r, *ic, *ics, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bdiag = b->diag, *ajtmp, *bjtmp, *ddiag, *ns;
+  PetscInt         i, j, nz, nzL, row, inod, nodesz, node_max, col;
+  PetscInt        *pj, *tmp_vec1, *tmp_vec2, *nsmap;
+  MatScalar       *pc, *pc1, *pc2, *pc3, *pc4, *pv, *rtmp1, *rtmp2, *rtmp3, *rtmp4;
+  MatScalar        mul1, mul2, mul3, mul4, d;
   const MatScalar *aa = a->a, *v, *v1, *v2, *v3, *v4;
   FactorShiftCtx   sctx;
-  const PetscInt  *ddiag;
   PetscReal        rs;
-  MatScalar        d;
-  PetscInt         inod, nodesz, node_max, col;
-  const PetscInt  *ns;
-  PetscInt        *tmp_vec1, *tmp_vec2, *nsmap;
 
   PetscFunctionBegin;
   /* MatPivotSetUp(): initialize shift context sctx */
@@ -1294,7 +1289,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         bjtmp = bj + bi[i];
         row   = *bjtmp++;
         nzL   = bi[i + 1] - bi[i];
-        for (k = 0; k < nzL; k++) {
+        for (PetscInt k = 0; k < nzL; k++) {
           pc = rtmp1 + row;
           if (*pc != 0.0) {
             pv   = b->a + bdiag[row];
@@ -1378,7 +1373,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         bjtmp = bj + bi[i];
         row   = *bjtmp++; /* pivot row */
         nzL   = bi[i + 1] - bi[i];
-        for (k = 0; k < nzL; k++) {
+        for (PetscInt k = 0; k < nzL; k++) {
           pc1 = rtmp1 + row;
           pc2 = rtmp2 + row;
           if (*pc1 != 0.0 || *pc2 != 0.0) {
@@ -1515,7 +1510,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         bjtmp = bj + bi[i];
         row   = *bjtmp++; /* pivot row */
         nzL   = bi[i + 1] - bi[i];
-        for (k = 0; k < nzL; k++) {
+        for (PetscInt k = 0; k < nzL; k++) {
           pc1 = rtmp1 + row;
           pc2 = rtmp2 + row;
           pc3 = rtmp3 + row;
@@ -1706,7 +1701,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         bjtmp = bj + bi[i];
         row   = *bjtmp++; /* pivot row */
         nzL   = bi[i + 1] - bi[i];
-        for (k = 0; k < nzL; k++) {
+        for (PetscInt k = 0; k < nzL; k++) {
           pc1 = rtmp1 + row;
           pc2 = rtmp2 + row;
           pc3 = rtmp3 + row;
@@ -1956,12 +1951,10 @@ PetscErrorCode MatSolve_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  const PetscInt    *r, *c, *rout, *cout;
-  PetscInt           i, j;
-  PetscInt           node_max, row, nsz, aii, i0, i1, nz;
-  const PetscInt    *ai = a->i, *a_j = a->j, *ns, *vi, *ad, *aj;
-  PetscScalar       *x, *tmp, *tmps, tmp0, tmp1;
-  PetscScalar        sum1, sum2, sum3, sum4, sum5;
+  PetscInt           j, node_max, row, nsz, aii, i0, i1, nz;
+  const PetscInt    *r, *c, *rout, *cout, *ai = a->i, *a_j = a->j, *ns, *vi, *ad, *aj;
+  PetscScalar       *x, *tmp, *tmps;
+  PetscScalar        tmp0, tmp1, sum1, sum2, sum3, sum4, sum5;
   const MatScalar   *v1, *v2, *v3, *v4, *v5, *a_a = a->a, *aa;
   const PetscScalar *b;
 
@@ -1985,7 +1978,7 @@ PetscErrorCode MatSolve_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
   aj   = a_j;
   ad   = a->diag;
 
-  for (i = 0; i < node_max; ++i) {
+  for (PetscInt i = 0; i < node_max; ++i) {
     row = ns[i];
     nsz = ns[i + 1] - ns[i];
     aii = ai[row];
@@ -2159,7 +2152,7 @@ PetscErrorCode MatSolve_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
     }
   }
   /* backward solve the upper triangular */
-  for (i = node_max - 1; i >= 0; i--) {
+  for (PetscInt i = node_max - 1; i >= 0; i--) {
     row = ns[i + 1] - 1;
     nsz = ns[i + 1] - ns[i];
     aii = ad[row + 1] + 1;
@@ -2359,8 +2352,8 @@ PetscErrorCode MatSolve_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
 static PetscErrorCode MatColoringPatch_SeqAIJ_Inode(Mat mat, PetscInt ncolors, PetscInt nin, ISColoringValue coloring[], ISColoring *iscoloring)
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)mat->data;
-  PetscInt         n = mat->cmap->n, m = a->inode.node_count, j, *ns = a->inode.size_csr, row;
-  PetscInt        *colorused, i;
+  PetscInt         n = mat->cmap->n, m = a->inode.node_count, row;
+  PetscInt        *ns = a->inode.size_csr, *colorused;
   ISColoringValue *newcolor;
 
   PetscFunctionBegin;
@@ -2368,17 +2361,17 @@ static PetscErrorCode MatColoringPatch_SeqAIJ_Inode(Mat mat, PetscInt ncolors, P
   PetscCall(PetscMalloc1(n + 1, &newcolor));
   /* loop over inodes, marking a color for each column*/
   row = 0;
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < (ns[i + 1] - ns[i]); j++) PetscCall(ISColoringValueCast(coloring[i] + j * ncolors, newcolor + row++));
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < (ns[i + 1] - ns[i]); j++) PetscCall(ISColoringValueCast(coloring[i] + j * ncolors, newcolor + row++));
   }
 
   /* eliminate unneeded colors */
   PetscCall(PetscCalloc1(5 * ncolors, &colorused));
-  for (i = 0; i < n; i++) colorused[newcolor[i]] = 1;
+  for (PetscInt i = 0; i < n; i++) colorused[newcolor[i]] = 1;
 
-  for (i = 1; i < 5 * ncolors; i++) colorused[i] += colorused[i - 1];
+  for (PetscInt i = 1; i < 5 * ncolors; i++) colorused[i] += colorused[i - 1];
   ncolors = colorused[5 * ncolors - 1];
-  for (i = 0; i < n; i++) PetscCall(ISColoringValueCast(colorused[newcolor[i]] - 1, newcolor + i));
+  for (PetscInt i = 0; i < n; i++) PetscCall(ISColoringValueCast(colorused[newcolor[i]] - 1, newcolor + i));
   PetscCall(PetscFree(colorused));
   PetscCall(ISColoringCreate(PetscObjectComm((PetscObject)mat), ncolors, n, newcolor, PETSC_OWN_POINTER, iscoloring));
   PetscCall(PetscFree(coloring));
@@ -2396,8 +2389,8 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
   MatScalar       *ibdiag, *bdiag, work[25];
   const MatScalar *v         = a->a;
   PetscReal        zeropivot = 100. * PETSC_MACHINE_EPSILON, shift = 0.0;
-  PetscInt         m = a->inode.node_count, cnt = 0, i, j, row, nodesz;
-  PetscInt         k, ipvt[5];
+  PetscInt         m = a->inode.node_count, cnt = 0, nodesz;
+  PetscInt         ipvt[5];
   PetscBool        allowzeropivot = PetscNot(A->erroriffailure), zeropivotdetected;
   const PetscInt  *sizes          = a->inode.size_csr, *diag;
 
@@ -2407,7 +2400,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
   if (a->inode.ibdiag == NULL) {
     /* calculate space needed for diagonal blocks */
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       nodesz = sizes[i + 1] - sizes[i];
       cnt += nodesz * nodesz;
     }
@@ -2419,10 +2412,10 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
   ibdiag = a->inode.ibdiag;
   bdiag  = a->inode.bdiag;
   cnt    = 0;
-  for (i = 0, row = 0; i < m; i++) {
+  for (PetscInt i = 0, row = 0; i < m; i++) {
     nodesz = sizes[i + 1] - sizes[i];
-    for (j = 0; j < nodesz; j++) {
-      for (k = 0; k < nodesz; k++) bdiag[cnt + k * nodesz + j] = v[diag[row + j] - j + k];
+    for (PetscInt j = 0; j < nodesz; j++) {
+      for (PetscInt k = 0; k < nodesz; k++) bdiag[cnt + k * nodesz + j] = v[diag[row + j] - j + k];
     }
     PetscCall(PetscArraycpy(ibdiag + cnt, bdiag + cnt, nodesz * nodesz));
 
@@ -2467,13 +2460,12 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
 PetscErrorCode MatSOR_SeqAIJ_Inode(Mat A, Vec bb, PetscReal omega, MatSORType flag, PetscReal fshift, PetscInt its, PetscInt lits, Vec xx)
 {
   Mat_SeqAIJ        *a    = (Mat_SeqAIJ *)A->data;
-  PetscScalar        sum1 = 0.0, sum2 = 0.0, sum3 = 0.0, sum4 = 0.0, sum5 = 0.0, tmp0, tmp1, tmp2, tmp3;
+  PetscScalar        sum1 = 0.0, sum2 = 0.0, sum3 = 0.0, sum4 = 0.0, sum5 = 0.0, tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, x1, x2, x3, x4, x5;
   MatScalar         *ibdiag, *bdiag, *t;
-  PetscScalar       *x, tmp4, tmp5, x1, x2, x3, x4, x5;
+  PetscScalar       *x;
   const MatScalar   *v1 = NULL, *v2 = NULL, *v3 = NULL, *v4 = NULL, *v5 = NULL;
   const PetscScalar *xb, *b;
-  PetscInt           n, m = a->inode.node_count, cnt = 0, i, row, i1, i2, nodesz;
-  PetscInt           sz;
+  PetscInt           n, m = a->inode.node_count, cnt = 0, i, row, i1, i2, nodesz, sz;
   const PetscInt    *sizes = a->inode.size_csr, *idx, *diag, *ii = a->i;
 
   PetscFunctionBegin;
@@ -3788,7 +3780,7 @@ static PetscErrorCode MatMultDiagonalBlock_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
   PetscScalar       *x, tmp1, tmp2, tmp3, tmp4, tmp5, x1, x2, x3, x4, x5;
   const MatScalar   *bdiag = a->inode.bdiag;
   const PetscScalar *b;
-  PetscInt           m = a->inode.node_count, cnt = 0, i, row, nodesz;
+  PetscInt           m = a->inode.node_count, cnt = 0, nodesz;
   const PetscInt    *sizes = a->inode.size_csr;
 
   PetscFunctionBegin;
@@ -3796,7 +3788,7 @@ static PetscErrorCode MatMultDiagonalBlock_SeqAIJ_Inode(Mat A, Vec bb, Vec xx)
   PetscCall(VecGetArray(xx, &x));
   PetscCall(VecGetArrayRead(bb, &b));
   cnt = 0;
-  for (i = 0, row = 0; i < m; i++) {
+  for (PetscInt i = 0, row = 0; i < m; i++) {
     nodesz = sizes[i + 1] - sizes[i];
     switch (nodesz) {
     case 1:
@@ -4112,10 +4104,9 @@ PetscErrorCode MatInodeAdjustForInodes(Mat A, IS *rperm, IS *cperm)
 PetscErrorCode MatInodeAdjustForInodes_SeqAIJ_Inode(Mat A, IS *rperm, IS *cperm)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        m = A->rmap->n, n = A->cmap->n, i, j, nslim_row = a->inode.node_count;
+  PetscInt        m = A->rmap->n, n = A->cmap->n, i, nslim_row = a->inode.node_count, row, col, start_val, end_val, indx, nslim_col;
   const PetscInt *ridx, *cidx;
-  PetscInt        row, col, *permr, *permc, *ns_row = a->inode.size_csr, *tns, start_val, end_val, indx;
-  PetscInt        nslim_col, *ns_col;
+  PetscInt       *permr, *permc, *ns_row = a->inode.size_csr, *tns, *ns_col;
   IS              ris = *rperm, cis = *cperm;
 
   PetscFunctionBegin;
@@ -4137,7 +4128,7 @@ PetscErrorCode MatInodeAdjustForInodes_SeqAIJ_Inode(Mat A, IS *rperm, IS *cperm)
     indx      = ridx[i];
     start_val = tns[indx];
     end_val   = tns[indx + 1];
-    for (j = start_val; j < end_val; ++j, ++row) permr[row] = j;
+    for (PetscInt j = start_val; j < end_val; ++j, ++row) permr[row] = j;
   }
 
   /* Form the inode structure for the columns of permuted matrix using inv perm*/
@@ -4148,7 +4139,7 @@ PetscErrorCode MatInodeAdjustForInodes_SeqAIJ_Inode(Mat A, IS *rperm, IS *cperm)
     indx      = cidx[i];
     start_val = tns[indx];
     end_val   = tns[indx + 1];
-    for (j = start_val; j < end_val; ++j, ++col) permc[col] = j;
+    for (PetscInt j = start_val; j < end_val; ++j, ++col) permc[col] = j;
   }
 
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, permr, PETSC_COPY_VALUES, rperm));

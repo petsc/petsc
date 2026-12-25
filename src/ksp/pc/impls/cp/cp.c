@@ -15,7 +15,7 @@ typedef struct {
 static PetscErrorCode PCSetUp_CP(PC pc)
 {
   PC_CP      *cp = (PC_CP *)pc->data;
-  PetscInt    i, j, *colcnt;
+  PetscInt   *colcnt;
   PetscBool   flg;
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)pc->pmat->data;
 
@@ -34,12 +34,12 @@ static PetscErrorCode PCSetUp_CP(PC pc)
   if (cp->a == NULL) PetscCall(PetscMalloc3(aij->nz, &cp->a, cp->n + 1, &cp->i, aij->nz, &cp->j));
   PetscCall(PetscCalloc1(cp->n, &colcnt));
 
-  for (i = 0; i < aij->nz; i++) colcnt[aij->j[i]]++;
+  for (PetscInt i = 0; i < aij->nz; i++) colcnt[aij->j[i]]++;
   cp->i[0] = 0;
-  for (i = 0; i < cp->n; i++) cp->i[i + 1] = cp->i[i] + colcnt[i];
+  for (PetscInt i = 0; i < cp->n; i++) cp->i[i + 1] = cp->i[i] + colcnt[i];
   PetscCall(PetscArrayzero(colcnt, cp->n));
-  for (i = 0; i < cp->m; i++) {                   /* over rows */
-    for (j = aij->i[i]; j < aij->i[i + 1]; j++) { /* over columns in row */
+  for (PetscInt i = 0; i < cp->m; i++) {                   /* over rows */
+    for (PetscInt j = aij->i[i]; j < aij->i[i + 1]; j++) { /* over columns in row */
       cp->j[cp->i[aij->j[j]] + colcnt[aij->j[j]]]   = i;
       cp->a[cp->i[aij->j[j]] + colcnt[aij->j[j]]++] = aij->a[j];
     }
@@ -47,9 +47,9 @@ static PetscErrorCode PCSetUp_CP(PC pc)
   PetscCall(PetscFree(colcnt));
 
   /* compute sum of squares of each column d[] */
-  for (i = 0; i < cp->n; i++) { /* over columns */
+  for (PetscInt i = 0; i < cp->n; i++) { /* over columns */
     cp->d[i] = 0.;
-    for (j = cp->i[i]; j < cp->i[i + 1]; j++) cp->d[i] += cp->a[j] * cp->a[j]; /* over rows in column */
+    for (PetscInt j = cp->i[i]; j < cp->i[i + 1]; j++) cp->d[i] += cp->a[j] * cp->a[j]; /* over rows in column */
     cp->d[i] = 1.0 / cp->d[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);

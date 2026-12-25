@@ -255,7 +255,7 @@ int main(int argc, char **argv)
 {
   Mat         mat, submat, submat1;
   Mat        *submatrices;
-  PetscInt    m = 10, n = 10, i = 4, tmp, rstart, rend;
+  PetscInt    m = 10, n = 10, tmp, rstart, rend;
   IS          irow, icol;
   PetscScalar value = 1.0;
   PetscViewer sviewer;
@@ -273,7 +273,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(mat));
   PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     value = (PetscReal)i + 1;
     tmp   = i % 5;
     PetscCall(MatSetValues(mat, 1, &tmp, 1, &i, &value, INSERT_VALUES));

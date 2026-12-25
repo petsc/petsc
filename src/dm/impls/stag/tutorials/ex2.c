@@ -145,8 +145,7 @@ Note: this system is not well-scaled! Generally one would adjust the equations
 static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPressure)
 {
   PetscInt      N[2];
-  PetscInt      ex, ey, startx, starty, nx, ny;
-  PetscInt      iprev, icenter, inext;
+  PetscInt      startx, starty, nx, ny, iprev, icenter, inext;
   Mat           A;
   Vec           rhs;
   PetscReal     hx, hy;
@@ -177,8 +176,8 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
 
   /* Loop over all local elements. Note that it may be more efficient in real
      applications to loop over each boundary separately */
-  for (ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
-    for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
       if (ex == N[0] - 1) {
         /* Right Boundary velocity Dirichlet */
         DMStagStencil     row;
@@ -567,8 +566,8 @@ static PetscErrorCode AttachNullspace(DM dmSol, Mat A)
    Here, we use the more direct method of iterating over arrays.  */
 static PetscErrorCode CreateReferenceSolution(DM dmSol, Vec *pSolRef)
 {
-  PetscInt       startx, starty, nx, ny, nExtra[2], ex, ey;
-  PetscInt       iuy, iux, ip, iprev, icenter;
+  PetscInt       startx, starty, nx, ny, iuy, iux, ip, iprev, icenter;
+  PetscInt       nExtra[2];
   PetscScalar ***arrSol, **cArrX, **cArrY;
   Vec            solRefLocal;
 
@@ -588,8 +587,8 @@ static PetscErrorCode CreateReferenceSolution(DM dmSol, Vec *pSolRef)
 
   PetscCall(DMStagVecGetArray(dmSol, solRefLocal, &arrSol));
   PetscCall(DMStagGetCorners(dmSol, &startx, &starty, NULL, &nx, &ny, NULL, &nExtra[0], &nExtra[1], NULL));
-  for (ey = starty; ey < starty + ny + nExtra[1]; ++ey) {
-    for (ex = startx; ex < startx + nx + nExtra[0]; ++ex) {
+  for (PetscInt ey = starty; ey < starty + ny + nExtra[1]; ++ey) {
+    for (PetscInt ex = startx; ex < startx + nx + nExtra[0]; ++ex) {
       arrSol[ey][ex][iuy] = uyRef(cArrX[ex][icenter], cArrY[ey][iprev]);
       arrSol[ey][ex][iux] = uxRef(cArrX[ex][iprev], cArrY[ey][icenter]);
       if (ey < starty + ny && ex < startx + nx) { /* Don't fill on the dummy elements (though you could, and these values would just be ignored) */

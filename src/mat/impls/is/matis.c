@@ -99,8 +99,8 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
   Mat             Po, Pd;
   IS              zd, zo;
   const PetscInt *garray;
-  PetscInt       *aux, i, bs;
-  PetscInt        dc, stc, oc, ctd, cto;
+  PetscInt       *aux;
+  PetscInt        bs, dc, stc, oc, ctd, cto;
   PetscBool       ismpiaij, ismpibaij, isseqaij, isseqbaij;
   MPI_Comm        comm;
 
@@ -145,11 +145,11 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
     PetscCall(ISGetLocalSize(zd, &nz));
     PetscCall(ISGetIndices(zd, &idxs));
     ctd = nz / bs;
-    for (i = 0; i < ctd; i++) aux[i] = (idxs[bs * i] + stc) / bs;
+    for (PetscInt i = 0; i < ctd; i++) aux[i] = (idxs[bs * i] + stc) / bs;
     PetscCall(ISRestoreIndices(zd, &idxs));
   } else {
     ctd = dc / bs;
-    for (i = 0; i < ctd; i++) aux[i] = i + stc / bs;
+    for (PetscInt i = 0; i < ctd; i++) aux[i] = i + stc / bs;
   }
   if (zo != NULL) {
     const PetscInt *idxs;
@@ -160,11 +160,11 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
     PetscCall(ISGetLocalSize(zo, &nz));
     PetscCall(ISGetIndices(zo, &idxs));
     cto = nz / bs;
-    for (i = 0; i < cto; i++) aux[i + ctd] = garray[idxs[bs * i] / bs];
+    for (PetscInt i = 0; i < cto; i++) aux[i + ctd] = garray[idxs[bs * i] / bs];
     PetscCall(ISRestoreIndices(zo, &idxs));
   } else {
     cto = oc / bs;
-    for (i = 0; i < cto; i++) aux[i + ctd] = garray[i];
+    for (PetscInt i = 0; i < cto; i++) aux[i + ctd] = garray[i];
   }
   PetscCall(ISCreateBlock(comm, bs, ctd + cto, aux, PETSC_OWN_POINTER, cis));
   PetscCall(ISDestroy(&zd));
@@ -289,11 +289,10 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_IS_XAIJ(Mat C)
 static PetscErrorCode MatISContainerDestroyFields_Private(PetscCtxRt ptr)
 {
   MatISLocalFields lf = *(MatISLocalFields *)ptr;
-  PetscInt         i;
 
   PetscFunctionBegin;
-  for (i = 0; i < lf->nr; i++) PetscCall(ISDestroy(&lf->rf[i]));
-  for (i = 0; i < lf->nc; i++) PetscCall(ISDestroy(&lf->cf[i]));
+  for (PetscInt i = 0; i < lf->nr; i++) PetscCall(ISDestroy(&lf->rf[i]));
+  for (PetscInt i = 0; i < lf->nc; i++) PetscCall(ISDestroy(&lf->cf[i]));
   PetscCall(PetscFree2(lf->rf, lf->cf));
   PetscCall(PetscFree(lf));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -363,7 +362,7 @@ static PetscErrorCode MatISScaleDisassembling_Private(Mat A)
   Mat_IS         *matis = (Mat_IS *)A->data;
   PetscScalar    *aa;
   const PetscInt *ii, *jj;
-  PetscInt        i, n, m;
+  PetscInt        n, m;
   PetscInt       *ecount, **eneighs;
   PetscBool       flg;
 
@@ -373,14 +372,14 @@ static PetscErrorCode MatISScaleDisassembling_Private(Mat A)
   PetscCall(ISLocalToGlobalMappingGetNodeInfo(matis->rmapping, &n, &ecount, &eneighs));
   PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected %" PetscInt_FMT " != %" PetscInt_FMT, m, n);
   PetscCall(MatSeqAIJGetArray(matis->A, &aa));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (ecount[i] > 1) {
       for (PetscInt j = ii[i]; j < ii[i + 1]; j++) {
-        PetscInt  i2   = jj[j], p, p2;
+        PetscInt  i2   = jj[j];
         PetscReal scal = 0.0;
 
-        for (p = 0; p < ecount[i]; p++) {
-          for (p2 = 0; p2 < ecount[i2]; p2++) {
+        for (PetscInt p = 0; p < ecount[i]; p++) {
+          for (PetscInt p2 = 0; p2 < ecount[i2]; p2++) {
             if (eneighs[i][p] == eneighs[i2][p2]) {
               scal += 1.0;
               break;
@@ -621,10 +620,8 @@ PETSC_INTERN PetscErrorCode MatConvert_XAIJ_IS(Mat A, MatType type, MatReuse reu
   MPI_Comm               comm;
   void                  *ptrs[2];
   const char            *names[2] = {"_convert_csr_aux", "_convert_csr_data"};
-  const PetscInt        *garray;
+  const PetscInt        *garray, *di, *dj, *oi, *oj, *odi, *odj, *ooi, *ooj;
   PetscScalar           *dd, *od, *aa, *data;
-  const PetscInt        *di, *dj, *oi, *oj;
-  const PetscInt        *odi, *odj, *ooi, *ooj;
   PetscInt              *aux, *ii, *jj;
   PetscInt               rbs, cbs, lc, dr, dc, oc, str, stc, nnz, i, jd, jo, cum;
   PetscBool              flg, ismpiaij, ismpibaij, was_inplace = PETSC_FALSE, cong;
@@ -1793,39 +1790,39 @@ PetscErrorCode MatISSetPreallocation(Mat B, PetscInt d_nz, const PetscInt d_nnz[
 static PetscErrorCode MatISSetPreallocation_IS(Mat B, PetscInt d_nz, const PetscInt d_nnz[], PetscInt o_nz, const PetscInt o_nnz[])
 {
   Mat_IS  *matis = (Mat_IS *)B->data;
-  PetscInt bs, i, nlocalcols;
+  PetscInt bs, nlocalcols;
 
   PetscFunctionBegin;
   PetscCall(MatSetUp(B));
   if (d_nnz == NULL)
-    for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nz;
+    for (PetscInt i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nz;
   else
-    for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nnz[i];
+    for (PetscInt i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] = d_nnz[i];
 
   if (o_nnz == NULL)
-    for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nz;
+    for (PetscInt i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nz;
   else
-    for (i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nnz[i];
+    for (PetscInt i = 0; i < matis->sf->nroots; i++) matis->sf_rootdata[i] += o_nnz[i];
 
   PetscCall(PetscSFBcastBegin(matis->sf, MPIU_INT, matis->sf_rootdata, matis->sf_leafdata, MPI_REPLACE));
   PetscCall(MatGetSize(matis->A, NULL, &nlocalcols));
   PetscCall(MatGetBlockSize(matis->A, &bs));
   PetscCall(PetscSFBcastEnd(matis->sf, MPIU_INT, matis->sf_rootdata, matis->sf_leafdata, MPI_REPLACE));
 
-  for (i = 0; i < matis->sf->nleaves; i++) matis->sf_leafdata[i] = PetscMin(matis->sf_leafdata[i], nlocalcols);
+  for (PetscInt i = 0; i < matis->sf->nleaves; i++) matis->sf_leafdata[i] = PetscMin(matis->sf_leafdata[i], nlocalcols);
   PetscCall(MatSeqAIJSetPreallocation(matis->A, 0, matis->sf_leafdata));
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(MatHYPRESetPreallocation(matis->A, 0, matis->sf_leafdata, 0, NULL));
 #endif
 
-  for (i = 0; i < matis->sf->nleaves / bs; i++) {
+  for (PetscInt i = 0; i < matis->sf->nleaves / bs; i++) {
     matis->sf_leafdata[i] = matis->sf_leafdata[i * bs] / bs;
     for (PetscInt b = 1; b < bs; b++) matis->sf_leafdata[i] = PetscMax(matis->sf_leafdata[i], matis->sf_leafdata[i * bs + b] / bs);
   }
   PetscCall(MatSeqBAIJSetPreallocation(matis->A, bs, 0, matis->sf_leafdata));
 
   nlocalcols /= bs;
-  for (i = 0; i < matis->sf->nleaves / bs; i++) matis->sf_leafdata[i] = PetscMin(matis->sf_leafdata[i], nlocalcols - i);
+  for (PetscInt i = 0; i < matis->sf->nleaves / bs; i++) matis->sf_leafdata[i] = PetscMin(matis->sf_leafdata[i], nlocalcols - i);
   PetscCall(MatSeqSBAIJSetPreallocation(matis->A, bs, 0, matis->sf_leafdata));
 
   /* for other matrix types */
@@ -1839,8 +1836,7 @@ PETSC_INTERN PetscErrorCode MatConvert_IS_XAIJ(Mat mat, MatType mtype, MatReuse 
   Mat                local_mat = NULL, MT;
   MatState          *coostate  = NULL;
   MatState           lstate;
-  PetscInt           rbs, cbs, rows, cols, lrows, lcols;
-  PetscInt           local_rows, local_cols;
+  PetscInt           rbs, cbs, rows, cols, lrows, lcols, local_rows, local_cols;
   PetscBool          isseqdense, isseqsbaij, isseqaij, isseqbaij;
   PetscMPIInt        size;
   const PetscScalar *array;
@@ -3027,7 +3023,7 @@ static PetscErrorCode MatAssemblyBegin_IS(Mat A, MatAssemblyType type)
 static PetscErrorCode ISLocalToGlobalMappingSetBlockSizeFromMapping_Private(MPI_Comm comm, ISLocalToGlobalMapping omap, ISLocalToGlobalMapping nmap)
 {
   const PetscInt *idxs;
-  PetscInt        bs, n, i, j;
+  PetscInt        bs, n;
   PetscBool       blocked = PETSC_TRUE;
 
   PetscFunctionBegin;
@@ -3036,10 +3032,10 @@ static PetscErrorCode ISLocalToGlobalMappingSetBlockSizeFromMapping_Private(MPI_
   if (bs == 1 || n % bs) blocked = PETSC_FALSE;
   if (blocked == PETSC_TRUE) {
     PetscCall(ISLocalToGlobalMappingGetIndices(nmap, &idxs));
-    for (i = 0; i < n / bs && blocked == PETSC_TRUE; i++) {
+    for (PetscInt i = 0; i < n / bs && blocked == PETSC_TRUE; i++) {
       PetscInt dropped = 0;
 
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         if (idxs[i * bs + j] < 0) dropped++;
         else if (j && idxs[i * bs + j] != idxs[i * bs + j - 1] + 1) blocked = PETSC_FALSE;
       }
@@ -3090,7 +3086,7 @@ static PetscErrorCode MatAssemblyEnd_IS(Mat A, MatAssemblyType type)
     if (newl2g == PETSC_TRUE) {
       IS              zr, zc;
       const PetscInt *ridxs, *cidxs, *zridxs, *zcidxs;
-      PetscInt       *nidxs, i;
+      PetscInt       *nidxs;
 
       PetscCall(ISComplement(nzr, 0, nr, &zr));
       PetscCall(ISComplement(nzc, 0, nc, &zc));
@@ -3103,11 +3099,11 @@ static PetscErrorCode MatAssemblyEnd_IS(Mat A, MatAssemblyType type)
       PetscCall(ISGetLocalSize(zc, &nnzc));
 
       PetscCall(PetscArraycpy(nidxs, ridxs, nr));
-      for (i = 0; i < nnzr; i++) nidxs[zridxs[i]] = -1;
+      for (PetscInt i = 0; i < nnzr; i++) nidxs[zridxs[i]] = -1;
       PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)A), 1, nr, nidxs, PETSC_COPY_VALUES, &rl2g));
       PetscCall(ISLocalToGlobalMappingSetBlockSizeFromMapping_Private(PetscObjectComm((PetscObject)A), is->rmapping, rl2g));
       PetscCall(PetscArraycpy(nidxs, cidxs, nc));
-      for (i = 0; i < nnzc; i++) nidxs[zcidxs[i]] = -1;
+      for (PetscInt i = 0; i < nnzc; i++) nidxs[zcidxs[i]] = -1;
       PetscCall(ISLocalToGlobalMappingCreate(PetscObjectComm((PetscObject)A), 1, nc, nidxs, PETSC_COPY_VALUES, &cl2g));
       PetscCall(ISLocalToGlobalMappingSetBlockSizeFromMapping_Private(PetscObjectComm((PetscObject)A), is->cmapping, cl2g));
 
@@ -3342,8 +3338,7 @@ static PetscErrorCode MatSetOption_IS(Mat A, MatOption op, PetscBool flg)
 
 static PetscErrorCode MatAXPY_IS(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  Mat_IS *y = (Mat_IS *)Y->data;
-  Mat_IS *x;
+  Mat_IS *y = (Mat_IS *)Y->data, *x;
 
   PetscFunctionBegin;
   if (PetscDefined(USE_DEBUG)) {
@@ -3425,7 +3420,7 @@ static PetscErrorCode MatGetLocalSubMatrix_IS(Mat A, IS row, IS col, Mat *submat
   Mat_IS                *matis = (Mat_IS *)A->data;
   ISLocalToGlobalMapping rl2g, cl2g;
   const PetscInt        *rl, *cl;
-  PetscInt               nrg, ncg, rbs, cbs, lrbs, lcbs, nrl, ncl, i;
+  PetscInt               nrg, ncg, rbs, cbs, lrbs, lcbs, nrl, ncl;
   PetscBool              blocked;
 
   PetscFunctionBegin;
@@ -3438,8 +3433,8 @@ static PetscErrorCode MatGetLocalSubMatrix_IS(Mat A, IS row, IS col, Mat *submat
   PetscCall(ISLocalToGlobalMappingGetSize(A->rmap->mapping, &nrg));
   PetscCall(ISLocalToGlobalMappingGetSize(A->cmap->mapping, &ncg));
   if (PetscDefined(USE_DEBUG)) {
-    for (i = 0; i < nrl; i++) PetscCheck(rl[i] < nrg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row index %" PetscInt_FMT " -> %" PetscInt_FMT " greater than maximum possible %" PetscInt_FMT, i, rl[i], nrg);
-    for (i = 0; i < ncl; i++) PetscCheck(cl[i] < ncg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local column index %" PetscInt_FMT " -> %" PetscInt_FMT " greater than maximum possible %" PetscInt_FMT, i, cl[i], ncg);
+    for (PetscInt i = 0; i < nrl; i++) PetscCheck(rl[i] < nrg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row index %" PetscInt_FMT " -> %" PetscInt_FMT " greater than maximum possible %" PetscInt_FMT, i, rl[i], nrg);
+    for (PetscInt i = 0; i < ncl; i++) PetscCheck(cl[i] < ncg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local column index %" PetscInt_FMT " -> %" PetscInt_FMT " greater than maximum possible %" PetscInt_FMT, i, cl[i], ncg);
   }
   PetscCall(MatISGetLocalInsertionBlockSizes_Private(A, &lrbs, &lcbs));
   blocked = (PetscBool)((rbs > 1 || cbs > 1) && rbs == lrbs && cbs == lcbs && BlockIndicesAligned(nrl, rl, rbs) == PETSC_TRUE && BlockIndicesAligned(ncl, cl, cbs) == PETSC_TRUE);

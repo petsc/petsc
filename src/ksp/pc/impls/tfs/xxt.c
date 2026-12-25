@@ -162,29 +162,17 @@ static PetscErrorCode do_xxt_factor(xxt_ADT xxt_handle)
 
 static PetscErrorCode xxt_generate(xxt_ADT xxt_handle)
 {
-  PetscInt      i, j, k, idex;
-  PetscInt      dim, col;
-  PetscScalar  *u, *uu, *v, *z, *w, alpha, alpha_w;
-  PetscInt     *segs;
+  PetscScalar  *u, *uu, *v, *z, *w, *x_ptr, *x;
   PetscInt      op[] = {GL_ADD, 0};
-  PetscInt      off, len;
-  PetscScalar  *x_ptr;
-  PetscInt     *iptr, flag;
-  PetscInt      start = 0, end, work;
+  PetscInt      i, j, idex, dim, col, off, len, flag, start = 0, end, work;
   PetscInt      op2[] = {GL_MIN, 0};
   PCTFS_gs_ADT  PCTFS_gs_handle;
-  PetscInt     *nsep, *lnsep, *fo;
-  PetscInt      a_n            = xxt_handle->mvi->n;
-  PetscInt      a_m            = xxt_handle->mvi->m;
-  PetscInt     *a_local2global = xxt_handle->mvi->local2global;
-  PetscInt      level;
-  PetscInt      xxt_nnz = 0, xxt_max_nnz = 0;
-  PetscInt      n, m;
-  PetscInt     *col_sz, *col_indices, *stages;
-  PetscScalar **col_vals, *x;
-  PetscInt      n_global;
-  PetscBLASInt  i1  = 1, dlen;
-  PetscScalar   dm1 = -1.0;
+  PetscInt      a_n = xxt_handle->mvi->n, a_m = xxt_handle->mvi->m, level;
+  PetscInt     *segs, *iptr, *nsep, *lnsep, *fo, *a_local2global = xxt_handle->mvi->local2global, *col_sz, *col_indices, *stages;
+  PetscInt      xxt_nnz = 0, xxt_max_nnz = 0, n, m, n_global;
+  PetscScalar **col_vals;
+  PetscBLASInt  i1 = 1, dlen;
+  PetscScalar   alpha, alpha_w, dm1 = -1.0;
 
   n               = xxt_handle->mvi->n;
   nsep            = xxt_handle->info->nsep;
@@ -283,7 +271,7 @@ static PetscErrorCode xxt_generate(xxt_ADT xxt_handle)
     PetscCall(PCTFS_rvec_zero(uu, m));
     x_ptr = x;
     iptr  = col_indices;
-    for (k = 0; k < i; k++) {
+    for (PetscInt k = 0; k < i; k++) {
       off = *iptr++;
       len = *iptr++;
       PetscCall(PetscBLASIntCast(len, &dlen));
@@ -298,7 +286,7 @@ static PetscErrorCode xxt_generate(xxt_ADT xxt_handle)
     PetscCall(PCTFS_rvec_zero(z, n));
     x_ptr = x;
     iptr  = col_indices;
-    for (k = 0; k < i; k++) {
+    for (PetscInt k = 0; k < i; k++) {
       off = *iptr++;
       len = *iptr++;
       PetscCall(PetscBLASIntCast(len, &dlen));
@@ -334,7 +322,7 @@ static PetscErrorCode xxt_generate(xxt_ADT xxt_handle)
     /* add newly generated column, v_l, to X */
     flag = 1;
     off = len = 0;
-    for (k = 0; k < n; k++) {
+    for (PetscInt k = 0; k < n; k++) {
       if (v[k] != 0.0) {
         len = k;
         if (flag) {
@@ -403,17 +391,10 @@ static PetscErrorCode xxt_generate(xxt_ADT xxt_handle)
 
 static PetscErrorCode do_xxt_solve(xxt_ADT xxt_handle, PetscScalar *uc)
 {
-  PetscInt     off, len, *iptr;
-  PetscInt     level       = xxt_handle->level;
-  PetscInt     n           = xxt_handle->info->n;
-  PetscInt     m           = xxt_handle->info->m;
-  PetscInt    *stages      = xxt_handle->info->stages;
-  PetscInt    *col_indices = xxt_handle->info->col_indices;
-  PetscScalar *x_ptr, *uu_ptr;
-  PetscScalar *solve_uu = xxt_handle->info->solve_uu;
-  PetscScalar *solve_w  = xxt_handle->info->solve_w;
-  PetscScalar *x        = xxt_handle->info->x;
-  PetscBLASInt i1       = 1, dlen;
+  PetscInt     off, len, level = xxt_handle->level, n = xxt_handle->info->n, m = xxt_handle->info->m;
+  PetscInt    *iptr, *stages = xxt_handle->info->stages, *col_indices = xxt_handle->info->col_indices;
+  PetscScalar *x_ptr, *uu_ptr, *solve_uu = xxt_handle->info->solve_uu, *solve_w = xxt_handle->info->solve_w, *x = xxt_handle->info->x;
+  PetscBLASInt i1 = 1, dlen;
 
   PetscFunctionBegin;
   uu_ptr = solve_uu;
@@ -459,20 +440,14 @@ static PetscErrorCode check_handle(xxt_ADT xxt_handle)
 
 static PetscErrorCode det_separators(xxt_ADT xxt_handle)
 {
-  PetscInt     i, ct, id;
-  PetscInt     mask, edge, *iptr;
-  PetscInt    *dir, *used;
   PetscInt     sum[4], w[4];
   PetscScalar  rsum[4], rw[4];
   PetscInt     op[] = {GL_ADD, 0};
   PetscScalar *lhs, *rhs;
-  PetscInt    *nsep, *lnsep, *fo, nfo = 0;
+  PetscInt     i, ct, id, mask, edge, nfo = 0;
   PCTFS_gs_ADT PCTFS_gs_handle = xxt_handle->mvi->PCTFS_gs_handle;
-  PetscInt    *local2global    = xxt_handle->mvi->local2global;
-  PetscInt     n               = xxt_handle->mvi->n;
-  PetscInt     m               = xxt_handle->mvi->m;
-  PetscInt     level           = xxt_handle->level;
-  PetscInt     shared          = 0;
+  PetscInt    *iptr, *dir, *used, *nsep, *lnsep, *fo, *local2global = xxt_handle->mvi->local2global;
+  PetscInt     n = xxt_handle->mvi->n, m = xxt_handle->mvi->m, level = xxt_handle->level, shared = 0;
 
   PetscFunctionBegin;
   dir   = (PetscInt *)malloc(sizeof(PetscInt) * (level + 1));

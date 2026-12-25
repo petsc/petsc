@@ -3,9 +3,7 @@ static char help[] = "Demonstrates PetscFOpens() and PetscSynchronizedFGets().\n
 #include <petscsys.h>
 int main(int argc, char **argv)
 {
-  const char  line1[]    = "hello 1\n";
-  const char  line2[]    = "hello 2\n";
-  const char  filename[] = "testfile";
+  const char  line1[] = "hello 1\n", line2[] = "hello 2\n", filename[] = "testfile";
   PetscMPIInt rank;
   FILE       *fp;
 

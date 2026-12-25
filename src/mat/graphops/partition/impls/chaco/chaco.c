@@ -51,15 +51,16 @@ typedef struct {
 static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *partitioning)
 {
   int                    cerr;
-  PetscInt              *parttab, *locals, i, nb_locals, M, N;
+  PetscInt              *parttab, *locals, nb_locals, M, N;
   PetscMPIInt            size, rank;
   Mat                    mat = part->adj, matAdj, matSeq, *A;
   Mat_MPIAdj            *adj;
   MatPartitioning_Chaco *chaco = (MatPartitioning_Chaco *)part->data;
   PetscBool              flg;
   IS                     isrow, iscol;
-  int                    nvtxs, *start, *adjacency, *vwgts, architecture, ndims_tot;
-  int                    mesh_dims[3], global_method, local_method, rqi_flag, vmax, ndims;
+  int                    nvtxs, architecture, ndims_tot, global_method, local_method, rqi_flag, vmax, ndims;
+  int                   *start, *adjacency, *vwgts;
+  int                    mesh_dims[3];
 #if PetscDefined(HAVE_CHACO_INT_ASSIGNMENT)
   int *assignment;
 #else
@@ -122,7 +123,7 @@ static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *parti
 
   PetscCall(PetscMalloc1(mat->rmap->N, &assignment));
   PetscCall(PetscMalloc1(start[nvtxs], &adjacency));
-  for (i = 0; i < start[nvtxs]; i++) adjacency[i] = (adj->j)[i] + 1; /* 1-based indexing */
+  for (PetscInt i = 0; i < start[nvtxs]; i++) adjacency[i] = (adj->j)[i] + 1; /* 1-based indexing */
 
   /* redirect output to buffer */
 #if PetscDefined(HAVE_UNISTD_H)
@@ -152,7 +153,7 @@ static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *parti
   PetscCheck(!cerr, PETSC_COMM_SELF, PETSC_ERR_LIB, "Chaco failed");
 
   PetscCall(PetscMalloc1(mat->rmap->N, &parttab));
-  for (i = 0; i < nvtxs; i++) parttab[i] = assignment[i];
+  for (PetscInt i = 0; i < nvtxs; i++) parttab[i] = assignment[i];
 
   /* creation of the index set */
   nb_locals = mat->rmap->n;

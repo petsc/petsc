@@ -144,13 +144,13 @@ static PetscErrorCode ISLocate_Stride(IS is, PetscInt key, PetscInt *location)
 static PetscErrorCode ISGetIndices_Stride(IS is, const PetscInt *idx[])
 {
   IS_Stride *sub = (IS_Stride *)is->data;
-  PetscInt   i, **dx = (PetscInt **)idx;
+  PetscInt **dx  = (PetscInt **)idx;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(is->map->n, (PetscInt **)idx));
   if (is->map->n) {
     (*dx)[0] = sub->first;
-    for (i = 1; i < is->map->n; i++) (*dx)[i] = (*dx)[i - 1] + sub->step;
+    for (PetscInt i = 1; i < is->map->n; i++) (*dx)[i] = (*dx)[i - 1] + sub->step;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -165,7 +165,7 @@ static PetscErrorCode ISRestoreIndices_Stride(IS in, const PetscInt *idx[])
 static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
 {
   IS_Stride        *sub = (IS_Stride *)is->data;
-  PetscInt          i, n = is->map->n;
+  PetscInt          n   = is->map->n;
   PetscMPIInt       rank, size;
   PetscBool         isascii, ibinary;
   PetscViewerFormat fmt;
@@ -190,7 +190,7 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, "%s = [%" PetscInt_FMT " : %" PetscInt_FMT " : %" PetscInt_FMT "];\n", name, sub->first + 1, sub->step, sub->first + sub->step * (n - 1) + 1));
       } else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Number of indices in (stride) set %" PetscInt_FMT "\n", n));
-        for (i = 0; i < n; i++) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, sub->first + i * sub->step));
+        for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, sub->first + i * sub->step));
       }
       PetscCall(PetscViewerFlush(viewer));
     } else {
@@ -202,7 +202,7 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%s_%d = [%" PetscInt_FMT " : %" PetscInt_FMT " : %" PetscInt_FMT "];\n", name, rank, sub->first + 1, sub->step, sub->first + sub->step * (n - 1) + 1));
       } else {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Number of indices in (stride) set %" PetscInt_FMT "\n", rank, n));
-        for (i = 0; i < n; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " %" PetscInt_FMT "\n", rank, i, sub->first + i * sub->step));
+        for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT " %" PetscInt_FMT "\n", rank, i, sub->first + i * sub->step));
       }
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));

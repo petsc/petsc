@@ -16,7 +16,7 @@ static PetscErrorCode DMLabelEphemeralComputeStratumSize_Private(DMLabel label, 
   DMLabel         olabel;
   IS              opointIS;
   const PetscInt *opoints;
-  PetscInt        Np = 0, Nop, op, v;
+  PetscInt        Np = 0, Nop, v;
 
   PetscFunctionBegin;
   PetscCall(DMLabelEphemeralGetTransform(label, &tr));
@@ -27,7 +27,7 @@ static PetscErrorCode DMLabelEphemeralComputeStratumSize_Private(DMLabel label, 
   PetscCall(DMLabelGetStratumIS(olabel, value, &opointIS));
   PetscCall(ISGetLocalSize(opointIS, &Nop));
   PetscCall(ISGetIndices(opointIS, &opoints));
-  for (op = 0; op < Nop; ++op) {
+  for (PetscInt op = 0; op < Nop; ++op) {
     const PetscInt  point = opoints[op];
     DMPolytopeType  ct;
     DMPolytopeType *rct;
@@ -69,12 +69,12 @@ static PetscErrorCode DMLabelGetStratumIS_Ephemeral(DMLabel label, PetscInt v, I
     DMPolytopeType  ct;
     DMPolytopeType *rct;
     PetscInt       *rsize, *rcone, *rornt;
-    PetscInt        Nct, n, r, pNew = 0;
+    PetscInt        Nct, pNew = 0;
 
     PetscCall(DMPlexGetCellType(dm, point, &ct));
     PetscCall(DMPlexTransformCellTransform(tr, ct, point, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
-    for (n = 0; n < Nct; ++n) {
-      for (r = 0; r < rsize[n]; ++r) {
+    for (PetscInt n = 0; n < Nct; ++n) {
+      for (PetscInt r = 0; r < rsize[n]; ++r) {
         PetscCall(DMPlexTransformGetTargetPoint(tr, ct, rct[n], point, r, &pNew));
         points[p++] = pNew;
       }

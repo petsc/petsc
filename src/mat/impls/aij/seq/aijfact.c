@@ -56,11 +56,10 @@ PetscErrorCode MatLUFactorSymbolic_SeqAIJ(Mat B, Mat A, IS isrow, IS iscol, cons
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *b;
   IS                 isicol;
   const PetscInt    *r, *ic, *ai = a->i, *aj = a->j, *ajtmp;
-  PetscInt           i, n = A->rmap->n;
-  PetscInt          *bi, *bj;
-  PetscInt          *bdiag, row, nnz, nzi, reallocs = 0, nzbd, *im;
+  PetscInt           n = A->rmap->n, row, nnz, nzi, reallocs = 0, nzbd, nlnk, k;
+  PetscInt          *bi, *bj, *bdiag, *im, *lnk;
   PetscReal          f;
-  PetscInt           nlnk, *lnk, k, **bi_ptr;
+  PetscInt         **bi_ptr;
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   PetscBT            lnkbt;
   PetscBool          diagDense;
@@ -91,7 +90,7 @@ PetscErrorCode MatLUFactorSymbolic_SeqAIJ(Mat B, Mat A, IS isrow, IS iscol, cons
   PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(f, ai[n] + 1), &free_space));
   current_space = free_space;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* copy previous fill into linked list */
     nzi   = 0;
     nnz   = ai[r[i] + 1] - ai[r[i]];
@@ -215,18 +214,16 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
   Mat              C = B;
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)C->data;
   IS               isrow = b->row, isicol = b->icol;
-  const PetscInt  *r, *ic, *ics;
-  const PetscInt   n = A->rmap->n, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bdiag = b->diag;
-  PetscInt         i, j, k, nz, nzL, row, *pj;
-  const PetscInt  *ajtmp, *bjtmp;
-  MatScalar       *rtmp, *pc, multiplier, *pv;
+  const PetscInt   n = A->rmap->n;
+  const PetscInt  *r, *ic, *ics, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *bdiag = b->diag;
+  PetscInt         nz, nzL, row, *pj;
+  const PetscInt  *ajtmp, *bjtmp, *ddiag;
+  MatScalar       *rtmp, *pc, *pv, *ba;
+  MatScalar        multiplier, d;
   const MatScalar *aa, *v;
-  MatScalar       *ba;
   PetscBool        row_identity, col_identity;
   FactorShiftCtx   sctx;
-  const PetscInt  *ddiag;
   PetscReal        rs;
-  MatScalar        d;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
@@ -237,13 +234,13 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
   if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) { /* set sctx.shift_top=max{rs} */
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &ddiag, NULL));
     sctx.shift_top = info->zeropivot;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* calculate sum(|aij|)-RealPart(aii), amt of shift needed for this row */
       d  = aa[ddiag[i]];
       rs = -PetscAbsScalar(d) - PetscRealPart(d);
       v  = aa + ai[i];
       nz = ai[i + 1] - ai[i];
-      for (j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
+      for (PetscInt j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
       if (rs > sctx.shift_top) sctx.shift_top = rs;
     }
     sctx.shift_top *= 1.1;
@@ -259,23 +256,23 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
 
   do {
     sctx.newshift = PETSC_FALSE;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* zero rtmp */
       /* L part */
       nz    = bi[i + 1] - bi[i];
       bjtmp = bj + bi[i];
-      for (j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
+      for (PetscInt j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
 
       /* U part */
       nz    = bdiag[i] - bdiag[i + 1];
       bjtmp = bj + bdiag[i + 1] + 1;
-      for (j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
+      for (PetscInt j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
 
       /* load in initial (unfactored row) */
       nz    = ai[r[i] + 1] - ai[r[i]];
       ajtmp = aj + ai[r[i]];
       v     = aa + ai[r[i]];
-      for (j = 0; j < nz; j++) rtmp[ics[ajtmp[j]]] = v[j];
+      for (PetscInt j = 0; j < nz; j++) rtmp[ics[ajtmp[j]]] = v[j];
       /* ZeropivotApply() */
       rtmp[i] += sctx.shift_amount; /* shift the diagonal of the matrix */
 
@@ -283,7 +280,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
       bjtmp = bj + bi[i];
       row   = *bjtmp++;
       nzL   = bi[i + 1] - bi[i];
-      for (k = 0; k < nzL; k++) {
+      for (PetscInt k = 0; k < nzL; k++) {
         pc = rtmp + row;
         if (*pc != 0.0) {
           pv         = ba + bdiag[row];
@@ -294,7 +291,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
           pv = ba + bdiag[row + 1] + 1;
           nz = bdiag[row] - bdiag[row + 1] - 1; /* num of entries in U(row,:) excluding diag */
 
-          for (j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
+          for (PetscInt j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
           PetscCall(PetscLogFlops(1 + 2.0 * nz));
         }
         row = *bjtmp++;
@@ -306,7 +303,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
       pv = ba + bi[i];
       pj = b->j + bi[i];
       nz = bi[i + 1] - bi[i];
-      for (j = 0; j < nz; j++) {
+      for (PetscInt j = 0; j < nz; j++) {
         pv[j] = rtmp[pj[j]];
         rs += PetscAbsScalar(pv[j]);
       }
@@ -315,7 +312,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
       pv = ba + bdiag[i + 1] + 1;
       pj = b->j + bdiag[i + 1] + 1;
       nz = bdiag[i] - bdiag[i + 1] - 1;
-      for (j = 0; j < nz; j++) {
+      for (PetscInt j = 0; j < nz; j++) {
         pv[j] = rtmp[pj[j]];
         rs += PetscAbsScalar(pv[j]);
       }
@@ -387,13 +384,11 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
   Mat              C = B;
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)C->data;
   IS               isrow = b->row, isicol = b->icol;
-  const PetscInt  *r, *ic, *ics;
-  PetscInt         nz, row, i, j, n = A->rmap->n, diag;
-  const PetscInt  *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
-  const PetscInt  *ajtmp, *bjtmp, *ddiag, *pj;
-  MatScalar       *pv, *rtmp, *pc, multiplier, d;
+  PetscInt         nz, row, n = A->rmap->n, diag;
+  const PetscInt  *r, *ic, *ics, *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *ajtmp, *bjtmp, *ddiag, *pj;
+  MatScalar       *pv, *rtmp, *pc, *ba;
+  MatScalar        multiplier, d;
   const MatScalar *v, *aa;
-  MatScalar       *ba;
   PetscReal        rs = 0.0;
   FactorShiftCtx   sctx;
   PetscBool        row_identity, col_identity;
@@ -409,13 +404,13 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
   if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) { /* set sctx.shift_top=max{rs} */
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &ddiag, NULL));
     sctx.shift_top = info->zeropivot;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* calculate sum(|aij|)-RealPart(aii), amt of shift needed for this row */
       d  = aa[ddiag[i]];
       rs = -PetscAbsScalar(d) - PetscRealPart(d);
       v  = aa + ai[i];
       nz = ai[i + 1] - ai[i];
-      for (j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
+      for (PetscInt j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
       if (rs > sctx.shift_top) sctx.shift_top = rs;
     }
     sctx.shift_top *= 1.1;
@@ -431,16 +426,16 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
 
   do {
     sctx.newshift = PETSC_FALSE;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       nz    = bi[i + 1] - bi[i];
       bjtmp = bj + bi[i];
-      for (j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
+      for (PetscInt j = 0; j < nz; j++) rtmp[bjtmp[j]] = 0.0;
 
       /* load in initial (unfactored row) */
       nz    = ai[r[i] + 1] - ai[r[i]];
       ajtmp = aj + ai[r[i]];
       v     = aa + ai[r[i]];
-      for (j = 0; j < nz; j++) rtmp[ics[ajtmp[j]]] = v[j];
+      for (PetscInt j = 0; j < nz; j++) rtmp[ics[ajtmp[j]]] = v[j];
       rtmp[ics[r[i]]] += sctx.shift_amount; /* shift the diagonal of the matrix */
 
       row = *bjtmp++;
@@ -452,7 +447,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
           multiplier = *pc / *pv++;
           *pc        = multiplier;
           nz         = bi[row + 1] - ddiag[row] - 1;
-          for (j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
+          for (PetscInt j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
           PetscCall(PetscLogFlops(1 + 2.0 * nz));
         }
         row = *bjtmp++;
@@ -463,7 +458,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
       nz   = bi[i + 1] - bi[i];
       diag = ddiag[i] - bi[i];
       rs   = 0.0;
-      for (j = 0; j < nz; j++) {
+      for (PetscInt j = 0; j < nz; j++) {
         pv[j] = rtmp[pj[j]];
         rs += PetscAbsScalar(pv[j]);
       }
@@ -490,7 +485,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
   } while (sctx.newshift == PETSC_TRUE);
 
   /* invert diagonal entries for simpler triangular solves */
-  for (i = 0; i < n; i++) ba[ddiag[i]] = 1.0 / ba[ddiag[i]];
+  for (PetscInt i = 0; i < n; i++) ba[ddiag[i]] = 1.0 / ba[ddiag[i]];
   PetscCall(PetscFree(rtmp));
   PetscCall(ISRestoreIndices(isicol, &ic));
   PetscCall(ISRestoreIndices(isrow, &r));
@@ -540,14 +535,12 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
   Mat_SeqAIJ     *a     = (Mat_SeqAIJ *)A->data;
   IS              isrow = a->row, isicol = a->icol;
   const PetscInt *r, *ic, *ics;
-  PetscInt        i, j, n = A->rmap->n, *ai = a->i, *aj = a->j;
-  PetscInt       *ajtmp, nz, row;
-  PetscInt        nbdiag, *pj;
+  PetscInt        n  = A->rmap->n, nz, row, nbdiag;
+  PetscInt       *ai = a->i, *aj = a->j, *ajtmp, *pj;
   PetscScalar    *rtmp, *pc, multiplier, d;
-  MatScalar      *pv, *v;
+  MatScalar      *pv, *v, *aa, *vtmp;
   PetscReal       rs;
   FactorShiftCtx  sctx;
-  MatScalar      *aa, *vtmp;
   PetscInt       *diag;
 
   PetscFunctionBegin;
@@ -563,13 +556,13 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
 
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &ddiag, NULL));
     sctx.shift_top = info->zeropivot;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* calculate sum(|aij|)-RealPart(aii), amt of shift needed for this row */
       d    = aa[ddiag[i]];
       rs   = -PetscAbsScalar(d) - PetscRealPart(d);
       vtmp = aa + ai[i];
       nz   = ai[i + 1] - ai[i];
-      for (j = 0; j < nz; j++) rs += PetscAbsScalar(vtmp[j]);
+      for (PetscInt j = 0; j < nz; j++) rs += PetscAbsScalar(vtmp[j]);
       if (rs > sctx.shift_top) sctx.shift_top = rs;
     }
     sctx.shift_top *= 1.1;
@@ -593,13 +586,13 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
 
   if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) { /* set sctx.shift_top=max{rs} */
     sctx.shift_top = 0.;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* calculate sum(|aij|)-RealPart(aii), amt of shift needed for this row */
       d  = aa[diag[i]];
       rs = -PetscAbsScalar(d) - PetscRealPart(d);
       v  = aa + ai[i];
       nz = ai[i + 1] - ai[i];
-      for (j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
+      for (PetscInt j = 0; j < nz; j++) rs += PetscAbsScalar(v[j]);
       if (rs > sctx.shift_top) sctx.shift_top = rs;
     }
     if (sctx.shift_top < info->zeropivot) sctx.shift_top = info->zeropivot;
@@ -615,17 +608,17 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
 
   do {
     sctx.newshift = PETSC_FALSE;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* load in initial unfactored row */
       nz    = ai[r[i] + 1] - ai[r[i]];
       ajtmp = aj + ai[r[i]];
       v     = aa + ai[r[i]];
       /* sort permuted ajtmp and values v accordingly */
-      for (j = 0; j < nz; j++) ajtmp[j] = ics[ajtmp[j]];
+      for (PetscInt j = 0; j < nz; j++) ajtmp[j] = ics[ajtmp[j]];
       PetscCall(PetscSortIntWithScalarArray(nz, ajtmp, v));
 
       diag[r[i]] = ai[r[i]];
-      for (j = 0; j < nz; j++) {
+      for (PetscInt j = 0; j < nz; j++) {
         rtmp[ajtmp[j]] = v[j];
         if (ajtmp[j] < i) diag[r[i]]++; /* update a->diag */
       }
@@ -641,7 +634,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
           multiplier = *pc / *pv++;
           *pc        = multiplier;
           nz         = ai[r[row] + 1] - diag[r[row]] - 1;
-          for (j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
+          for (PetscInt j = 0; j < nz; j++) rtmp[pj[j]] -= multiplier * pv[j];
           PetscCall(PetscLogFlops(1 + 2.0 * nz));
         }
         row = *ajtmp++;
@@ -653,7 +646,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
       nbdiag = diag[r[i]] - ai[r[i]]; /* num of entries before the diagonal */
 
       rs = 0.0;
-      for (j = 0; j < nz; j++) {
+      for (PetscInt j = 0; j < nz; j++) {
         pv[j] = rtmp[pj[j]];
         if (j != nbdiag) rs += PetscAbsScalar(pv[j]);
       }
@@ -679,7 +672,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
   } while (sctx.newshift == PETSC_TRUE);
 
   /* invert diagonal entries for simpler triangular solves */
-  for (i = 0; i < n; i++) aa[diag[r[i]]] = 1.0 / aa[diag[r[i]]];
+  for (PetscInt i = 0; i < n; i++) aa[diag[r[i]]] = 1.0 / aa[diag[r[i]]];
 
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   PetscCall(PetscFree(rtmp));
@@ -723,8 +716,8 @@ PetscErrorCode MatSolve_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
+  PetscInt          *vi, *ai = a->i, *aj = a->j;
   const PetscInt    *rout, *cout, *r, *c;
   PetscScalar       *x, *tmp, *tmps, sum;
   const PetscScalar *b;
@@ -748,7 +741,7 @@ PetscErrorCode MatSolve_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
   /* forward solve the lower triangular */
   tmp[0] = b[*r++];
   tmps   = tmp;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + ai[i];
     vi  = aj + ai[i];
     nz  = adiag[i] - ai[i];
@@ -758,7 +751,7 @@ PetscErrorCode MatSolve_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + adiag[i] + 1;
     vi  = aj + adiag[i] + 1;
     nz  = ai[i + 1] - adiag[i] - 1;
@@ -779,8 +772,8 @@ static PetscErrorCode MatMatSolve_SeqAIJ_inplace(Mat A, Mat B, Mat X)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           nz, neq, ldb, ldx;
+  PetscInt           n = A->rmap->n, nz, ldb, ldx;
+  PetscInt          *vi, *ai = a->i, *aj = a->j;
   const PetscInt    *rout, *cout, *r, *c;
   PetscScalar       *x, *tmp = a->solve_work, *tmps, sum;
   const PetscScalar *b, *aa, *v;
@@ -806,11 +799,11 @@ static PetscErrorCode MatMatSolve_SeqAIJ_inplace(Mat A, Mat B, Mat X)
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
   c = cout;
-  for (neq = 0; neq < B->cmap->n; neq++) {
+  for (PetscInt neq = 0; neq < B->cmap->n; neq++) {
     /* forward solve the lower triangular */
     tmp[0] = b[r[0]];
     tmps   = tmp;
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       v   = aa + ai[i];
       vi  = aj + ai[i];
       nz  = adiag[i] - ai[i];
@@ -819,7 +812,7 @@ static PetscErrorCode MatMatSolve_SeqAIJ_inplace(Mat A, Mat B, Mat X)
       tmp[i] = sum;
     }
     /* backward solve the upper triangular */
-    for (i = n - 1; i >= 0; i--) {
+    for (PetscInt i = n - 1; i >= 0; i--) {
       v   = aa + adiag[i] + 1;
       vi  = aj + adiag[i] + 1;
       nz  = ai[i + 1] - adiag[i] - 1;
@@ -843,10 +836,9 @@ PetscErrorCode MatMatSolve_SeqAIJ(Mat A, Mat B, Mat X)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j;
-  const PetscInt    *adiag;
-  PetscInt           nz, neq, ldb, ldx;
-  const PetscInt    *rout, *cout, *r, *c;
+  PetscInt           n = A->rmap->n, nz, ldb, ldx;
+  PetscInt          *vi, *ai = a->i, *aj = a->j;
+  const PetscInt    *adiag, *rout, *cout, *r, *c;
   PetscScalar       *x, *tmp = a->solve_work, sum;
   const PetscScalar *b, *aa, *v;
   PetscBool          isdense;
@@ -870,12 +862,12 @@ PetscErrorCode MatMatSolve_SeqAIJ(Mat A, Mat B, Mat X)
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
   c = cout;
-  for (neq = 0; neq < B->cmap->n; neq++) {
+  for (PetscInt neq = 0; neq < B->cmap->n; neq++) {
     /* forward solve the lower triangular */
     tmp[0] = b[r[0]];
     v      = aa;
     vi     = aj;
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       nz  = ai[i + 1] - ai[i];
       sum = b[r[i]];
       PetscSparseDenseMinusDot(sum, tmp, v, vi, nz);
@@ -884,7 +876,7 @@ PetscErrorCode MatMatSolve_SeqAIJ(Mat A, Mat B, Mat X)
       vi += nz;
     }
     /* backward solve the upper triangular */
-    for (i = n - 1; i >= 0; i--) {
+    for (PetscInt i = n - 1; i >= 0; i--) {
       v   = aa + adiag[i + 1] + 1;
       vi  = aj + adiag[i + 1] + 1;
       nz  = adiag[i] - adiag[i + 1] - 1;
@@ -908,10 +900,9 @@ PetscErrorCode MatMatSolveTranspose_SeqAIJ(Mat A, Mat B, Mat X)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j, j;
-  const PetscInt    *adiag = a->diag;
-  PetscInt           nz, neq, ldb, ldx;
-  const PetscInt    *rout, *cout, *r, *c;
+  PetscInt           n = A->rmap->n, nz, ldb, ldx;
+  PetscInt          *vi, *ai = a->i, *aj = a->j;
+  const PetscInt    *adiag = a->diag, *rout, *cout, *r, *c;
   PetscScalar       *x, *tmp = a->solve_work, s1;
   const PetscScalar *b, *aa, *v;
   PetscBool          isdense;
@@ -935,32 +926,32 @@ PetscErrorCode MatMatSolveTranspose_SeqAIJ(Mat A, Mat B, Mat X)
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
   c = cout;
-  for (neq = 0; neq < B->cmap->n; neq++) {
+  for (PetscInt neq = 0; neq < B->cmap->n; neq++) {
     /* copy the b into temp work space according to permutation */
-    for (i = 0; i < n; i++) tmp[i] = b[c[i]];
+    for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
 
     /* forward solve the U^T */
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       v  = aa + adiag[i + 1] + 1;
       vi = aj + adiag[i + 1] + 1;
       nz = adiag[i] - adiag[i + 1] - 1;
       s1 = tmp[i];
       s1 *= v[nz]; /* multiply by inverse of diagonal entry */
-      for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+      for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
       tmp[i] = s1;
     }
 
     /* backward solve the L^T */
-    for (i = n - 1; i >= 0; i--) {
+    for (PetscInt i = n - 1; i >= 0; i--) {
       v  = aa + ai[i];
       vi = aj + ai[i];
       nz = ai[i + 1] - ai[i];
       s1 = tmp[i];
-      for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+      for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
     }
 
     /* copy tmp into x according to permutation */
-    for (i = 0; i < n; i++) x[r[i]] = tmp[i];
+    for (PetscInt i = 0; i < n; i++) x[r[i]] = tmp[i];
     b += ldb;
     x += ldx;
   }
@@ -978,8 +969,8 @@ static PetscErrorCode MatSolve_SeqAIJ_InplaceWithPerm(Mat A, Vec bb, Vec xx)
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *r, *c, *rout, *cout, *adiag;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j;
-  PetscInt           nz;
+  PetscInt           i, n    = A->rmap->n, nz;
+  PetscInt          *vi, *ai = a->i, *aj = a->j;
   PetscScalar       *x, *tmp, *tmps, sum;
   const PetscScalar *b;
   const MatScalar   *aa, *v;
@@ -1040,7 +1031,7 @@ static PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering_inplace(Mat A, Vec bb, Vec
   const PetscScalar *b;
   const MatScalar   *aa;
 #if !PetscDefined(USE_FORTRAN_KERNEL_SOLVEAIJ)
-  PetscInt         adiag_i, i, nz, ai_i;
+  PetscInt         adiag_i, nz, ai_i;
   const PetscInt  *vi;
   const MatScalar *v;
   PetscScalar      sum;
@@ -1058,7 +1049,7 @@ static PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering_inplace(Mat A, Vec bb, Vec
 #else
   /* forward solve the lower triangular */
   x[0] = b[0];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     ai_i = ai[i];
     v    = aa + ai_i;
     vi   = aj + ai_i;
@@ -1069,7 +1060,7 @@ static PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering_inplace(Mat A, Vec bb, Vec
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     adiag_i = adiag[i];
     v       = aa + adiag_i + 1;
     vi      = aj + adiag_i + 1;
@@ -1090,8 +1081,7 @@ static PetscErrorCode MatSolveAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec yy, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n                  = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   const PetscInt    *rout, *cout, *r, *c, *vi, *ai = a->i, *aj = a->j, *adiag;
   PetscScalar       *x, *tmp, sum;
   const PetscScalar *b;
@@ -1113,22 +1103,22 @@ static PetscErrorCode MatSolveAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec yy, Vec xx)
 
   /* forward solve the lower triangular */
   tmp[0] = b[*r++];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + ai[i];
     vi  = aj + ai[i];
     nz  = adiag[i] - ai[i];
     sum = b[*r++];
-    for (j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
+    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
     tmp[i] = sum;
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + adiag[i] + 1;
     vi  = aj + adiag[i] + 1;
     nz  = ai[i + 1] - adiag[i] - 1;
     sum = tmp[i];
-    for (j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
+    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
     tmp[i] = sum * aa[adiag[i]];
     x[*c--] += tmp[i];
   }
@@ -1146,8 +1136,7 @@ PetscErrorCode MatSolveAdd_SeqAIJ(Mat A, Vec bb, Vec yy, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n                  = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   const PetscInt    *rout, *cout, *r, *c, *vi, *ai = a->i, *aj = a->j, *adiag;
   PetscScalar       *x, *tmp, sum;
   const PetscScalar *b;
@@ -1171,10 +1160,10 @@ PetscErrorCode MatSolveAdd_SeqAIJ(Mat A, Vec bb, Vec yy, Vec xx)
   tmp[0] = b[r[0]];
   v      = aa;
   vi     = aj;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     nz  = ai[i + 1] - ai[i];
     sum = b[r[i]];
-    for (j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
+    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
     tmp[i] = sum;
     v += nz;
     vi += nz;
@@ -1183,10 +1172,10 @@ PetscErrorCode MatSolveAdd_SeqAIJ(Mat A, Vec bb, Vec yy, Vec xx)
   /* backward solve the upper triangular */
   v  = aa + adiag[n - 1];
   vi = aj + adiag[n - 1];
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     nz  = adiag[i] - adiag[i + 1] - 1;
     sum = tmp[i];
-    for (j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
+    for (PetscInt j = 0; j < nz; j++) sum -= v[j] * tmp[vi[j]];
     tmp[i] = sum * v[nz];
     x[c[i]] += tmp[i];
     v += nz + 1;
@@ -1207,8 +1196,7 @@ PetscErrorCode MatSolveTranspose_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *rout, *cout, *r, *c, *diag = a->diag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           i, n = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   PetscScalar       *x, *tmp, s1;
   const MatScalar   *aa, *v;
   const PetscScalar *b;
@@ -1225,30 +1213,30 @@ PetscErrorCode MatSolveTranspose_SeqAIJ_inplace(Mat A, Vec bb, Vec xx)
   c = cout;
 
   /* copy the b into temp work space according to permutation */
-  for (i = 0; i < n; i++) tmp[i] = b[c[i]];
+  for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
 
   /* forward solve the U^T */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v  = aa + diag[i];
     vi = aj + diag[i] + 1;
     nz = ai[i + 1] - diag[i] - 1;
     s1 = tmp[i];
     s1 *= (*v++); /* multiply by inverse of diagonal entry */
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
     tmp[i] = s1;
   }
 
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + diag[i] - 1;
     vi = aj + diag[i] - 1;
     nz = diag[i] - ai[i];
     s1 = tmp[i];
-    for (j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
   }
 
   /* copy tmp into x according to permutation */
-  for (i = 0; i < n; i++) x[r[i]] = tmp[i];
+  for (PetscInt i = 0; i < n; i++) x[r[i]] = tmp[i];
 
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
@@ -1265,8 +1253,7 @@ PetscErrorCode MatSolveTranspose_SeqAIJ(Mat A, Vec bb, Vec xx)
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *rout, *cout, *r, *c, *adiag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           i, n = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   PetscScalar       *x, *tmp, s1;
   const MatScalar   *aa, *v;
   const PetscScalar *b;
@@ -1284,30 +1271,30 @@ PetscErrorCode MatSolveTranspose_SeqAIJ(Mat A, Vec bb, Vec xx)
   c = cout;
 
   /* copy the b into temp work space according to permutation */
-  for (i = 0; i < n; i++) tmp[i] = b[c[i]];
+  for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
 
   /* forward solve the U^T */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v  = aa + adiag[i + 1] + 1;
     vi = aj + adiag[i + 1] + 1;
     nz = adiag[i] - adiag[i + 1] - 1;
     s1 = tmp[i];
     s1 *= v[nz]; /* multiply by inverse of diagonal entry */
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
     tmp[i] = s1;
   }
 
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + ai[i];
     vi = aj + ai[i];
     nz = ai[i + 1] - ai[i];
     s1 = tmp[i];
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
   }
 
   /* copy tmp into x according to permutation */
-  for (i = 0; i < n; i++) x[r[i]] = tmp[i];
+  for (PetscInt i = 0; i < n; i++) x[r[i]] = tmp[i];
 
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
@@ -1324,8 +1311,7 @@ PetscErrorCode MatSolveTransposeAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec zz, Vec xx
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *rout, *cout, *r, *c, *diag = a->diag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           i, n = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   PetscScalar       *x, *tmp, s1;
   const MatScalar   *aa, *v;
   const PetscScalar *b;
@@ -1343,30 +1329,30 @@ PetscErrorCode MatSolveTransposeAdd_SeqAIJ_inplace(Mat A, Vec bb, Vec zz, Vec xx
   c = cout;
 
   /* copy the b into temp work space according to permutation */
-  for (i = 0; i < n; i++) tmp[i] = b[c[i]];
+  for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
 
   /* forward solve the U^T */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v  = aa + diag[i];
     vi = aj + diag[i] + 1;
     nz = ai[i + 1] - diag[i] - 1;
     s1 = tmp[i];
     s1 *= (*v++); /* multiply by inverse of diagonal entry */
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
     tmp[i] = s1;
   }
 
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + diag[i] - 1;
     vi = aj + diag[i] - 1;
     nz = diag[i] - ai[i];
     s1 = tmp[i];
-    for (j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j > -nz; j--) tmp[vi[j]] -= s1 * v[j];
   }
 
   /* copy tmp into x according to permutation */
-  for (i = 0; i < n; i++) x[r[i]] += tmp[i];
+  for (PetscInt i = 0; i < n; i++) x[r[i]] += tmp[i];
 
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
@@ -1383,8 +1369,7 @@ PetscErrorCode MatSolveTransposeAdd_SeqAIJ(Mat A, Vec bb, Vec zz, Vec xx)
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
   const PetscInt    *rout, *cout, *r, *c, *adiag, *ai = a->i, *aj = a->j, *vi;
-  PetscInt           i, n = A->rmap->n, j;
-  PetscInt           nz;
+  PetscInt           n = A->rmap->n, nz;
   PetscScalar       *x, *tmp, s1;
   const MatScalar   *aa, *v;
   const PetscScalar *b;
@@ -1403,30 +1388,30 @@ PetscErrorCode MatSolveTransposeAdd_SeqAIJ(Mat A, Vec bb, Vec zz, Vec xx)
   c = cout;
 
   /* copy the b into temp work space according to permutation */
-  for (i = 0; i < n; i++) tmp[i] = b[c[i]];
+  for (PetscInt i = 0; i < n; i++) tmp[i] = b[c[i]];
 
   /* forward solve the U^T */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v  = aa + adiag[i + 1] + 1;
     vi = aj + adiag[i + 1] + 1;
     nz = adiag[i] - adiag[i + 1] - 1;
     s1 = tmp[i];
     s1 *= v[nz]; /* multiply by inverse of diagonal entry */
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
     tmp[i] = s1;
   }
 
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v  = aa + ai[i];
     vi = aj + ai[i];
     nz = ai[i + 1] - ai[i];
     s1 = tmp[i];
-    for (j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
+    for (PetscInt j = 0; j < nz; j++) tmp[vi[j]] -= s1 * v[j];
   }
 
   /* copy tmp into x according to permutation */
-  for (i = 0; i < n; i++) x[r[i]] += tmp[i];
+  for (PetscInt i = 0; i < n; i++) x[r[i]] += tmp[i];
 
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
@@ -1458,7 +1443,7 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ_ilu0(Mat fact, Mat A, IS isrow, IS is
 {
   Mat_SeqAIJ    *a = (Mat_SeqAIJ *)A->data, *b;
   const PetscInt n = A->rmap->n, *ai = a->i, *aj, *adiag;
-  PetscInt       i, j, k = 0, nz, *bi, *bj, *bdiag;
+  PetscInt       k = 0, nz, *bi, *bj, *bdiag;
   IS             isicol;
 
   PetscFunctionBegin;
@@ -1484,19 +1469,19 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ_ilu0(Mat fact, Mat A, IS isrow, IS is
 
   /* L part */
   bi[0] = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     nz        = adiag[i] - ai[i];
     bi[i + 1] = bi[i] + nz;
     aj        = a->j + ai[i];
-    for (j = 0; j < nz; j++) bj[k++] = aj[j];
+    for (PetscInt j = 0; j < nz; j++) bj[k++] = aj[j];
   }
 
   /* U part */
   bdiag[n] = bi[n] - 1;
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     nz = ai[i + 1] - adiag[i] - 1;
     aj = a->j + adiag[i] + 1;
-    for (j = 0; j < nz; j++) bj[k++] = aj[j];
+    for (PetscInt j = 0; j < nz; j++) bj[k++] = aj[j];
     /* diag[i] */
     bj[k++]  = i;
     bdiag[i] = bdiag[i + 1] + nz + 1;
@@ -1524,18 +1509,15 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS isrow, IS iscol, 
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *b;
   IS                 isicol;
   const PetscInt    *r, *ic;
-  PetscInt           n = A->rmap->n, *ai = a->i, *aj = a->j;
-  PetscInt          *bi, *cols, nnz, *cols_lvl;
-  PetscInt          *bdiag, prow, fm, nzbd, reallocs = 0, dcount = 0;
-  PetscInt           i, levels = (PetscInt)info->levels, diagonal_fill;
-  PetscBool          col_identity, row_identity;
+  PetscInt           n  = A->rmap->n, nnz;
+  PetscInt          *ai = a->i, *aj = a->j, *bi, *cols, *cols_lvl, *bdiag;
+  PetscInt           prow, fm, nzbd, reallocs = 0, dcount = 0, levels = (PetscInt)info->levels, diagonal_fill, nlnk, nzi;
+  PetscBool          col_identity, row_identity, diagDense;
   PetscReal          f;
-  PetscInt           nlnk, *lnk, *lnk_lvl = NULL;
+  PetscInt          *lnk, *lnk_lvl = NULL, *bj;
   PetscBT            lnkbt;
-  PetscInt           nzi, *bj, **bj_ptr, **bjlvl_ptr;
-  PetscFreeSpaceList free_space = NULL, current_space = NULL;
-  PetscFreeSpaceList free_space_lvl = NULL, current_space_lvl = NULL;
-  PetscBool          diagDense;
+  PetscInt         **bj_ptr, **bjlvl_ptr;
+  PetscFreeSpaceList free_space = NULL, current_space = NULL, free_space_lvl = NULL, current_space_lvl = NULL;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
@@ -1572,7 +1554,7 @@ PetscErrorCode MatILUFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS isrow, IS iscol, 
   current_space = free_space;
   PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(f, ai[n] + 1), &free_space_lvl));
   current_space_lvl = free_space_lvl;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     nzi = 0;
     /* copy current row into linked list */
     nnz = ai[r[i] + 1] - ai[r[i]];
@@ -1689,17 +1671,15 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo
   Mat_SeqAIJ      *a  = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ    *b  = (Mat_SeqSBAIJ *)C->data;
   IS               ip = b->row, iip = b->icol;
-  const PetscInt  *rip, *riip;
-  PetscInt         i, j, mbs = A->rmap->n, *bi = b->i, *bj = b->j, *bdiag = b->diag, *bjtmp;
-  PetscInt        *ai = a->i, *aj = a->j;
-  PetscInt         k, jmin, jmax, *c2r, *il, col, nexti, ili, nz;
-  MatScalar       *rtmp, *ba = b->a, *bval, dk, uikdi;
+  const PetscInt  *rip, *riip, *adiag;
+  PetscInt         i, j, mbs = A->rmap->n, jmin, jmax, col, nexti, ili, nz;
+  PetscInt        *bi = b->i, *bj = b->j, *bdiag = b->diag, *bjtmp, *ai = a->i, *aj = a->j, *c2r, *il;
+  MatScalar       *rtmp, *ba = b->a, *bval;
+  MatScalar        dk, uikdi, d;
   PetscBool        perm_identity;
   FactorShiftCtx   sctx;
   PetscReal        rs;
   const MatScalar *aa, *v;
-  MatScalar        d;
-  const PetscInt  *adiag;
 
   PetscFunctionBegin;
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
@@ -1739,7 +1719,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo
     for (i = 0; i < mbs; i++) c2r[i] = mbs;
     if (mbs) il[0] = 0;
 
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       /* zero rtmp */
       nz    = bi[k + 1] - bi[k];
       bjtmp = bj + bi[k];
@@ -1853,17 +1833,15 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFa
   Mat_SeqAIJ      *a  = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ    *b  = (Mat_SeqSBAIJ *)C->data;
   IS               ip = b->row, iip = b->icol;
-  const PetscInt  *rip, *riip;
-  PetscInt         i, j, mbs = A->rmap->n, *bi = b->i, *bj = b->j, *bcol, *bjtmp;
-  PetscInt        *ai = a->i, *aj = a->j;
-  PetscInt         k, jmin, jmax, *jl, *il, col, nexti, ili, nz;
-  MatScalar       *rtmp, *ba = b->a, *bval, dk, uikdi;
+  const PetscInt  *rip, *riip, *adiag;
+  PetscInt         i, j, mbs = A->rmap->n, jmin, jmax, col, nexti, ili, nz;
+  PetscInt        *bi = b->i, *bj = b->j, *bcol, *bjtmp, *ai = a->i, *aj = a->j, *jl, *il;
+  MatScalar       *rtmp, *ba = b->a, *bval;
+  MatScalar        dk, uikdi, d;
   const MatScalar *aa, *v;
   PetscBool        perm_identity;
   FactorShiftCtx   sctx;
   PetscReal        rs;
-  MatScalar        d;
-  const PetscInt  *adiag;
 
   PetscFunctionBegin;
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
@@ -1900,7 +1878,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFa
     for (i = 0; i < mbs; i++) jl[i] = mbs;
     il[0] = 0;
 
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       /* zero rtmp */
       nz    = bi[k + 1] - bi[k];
       bjtmp = bj + bi[k];
@@ -2029,18 +2007,17 @@ PetscErrorCode MatICCFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const MatFa
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ      *b;
-  PetscBool          perm_identity;
-  PetscInt           reallocs = 0, i, *ai = a->i, *aj = a->j, am = A->rmap->n, *ui, *udiag, levels = (PetscInt)info->levels;
+  PetscBool          perm_identity, diagDense;
+  PetscInt           reallocs = 0, i;
+  PetscInt          *ai = a->i, *aj = a->j, *ui, *udiag, *jl, *il;
+  PetscInt           am = A->rmap->n, levels = (PetscInt)info->levels, jmin, jmax, nzk, j, prow, nextprow, nlnk, ncols, ncols_upper;
   const PetscInt    *rip, *riip, *adiag;
-  PetscInt           jmin, jmax, nzk, k, j, *jl, prow, *il, nextprow;
-  PetscInt           nlnk, *lnk, *lnk_lvl = NULL;
-  PetscInt           ncols, ncols_upper, *cols, *ajtmp, *uj, **uj_ptr, **uj_lvl_ptr;
+  PetscInt          *lnk, *lnk_lvl = NULL, *cols, *ajtmp, *uj;
+  PetscInt         **uj_ptr, **uj_lvl_ptr;
   PetscReal          fill       = info->fill;
-  PetscFreeSpaceList free_space = NULL, current_space = NULL;
-  PetscFreeSpaceList free_space_lvl = NULL, current_space_lvl = NULL;
+  PetscFreeSpaceList free_space = NULL, current_space = NULL, free_space_lvl = NULL, current_space_lvl = NULL;
   PetscBT            lnkbt;
   IS                 iperm;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
@@ -2093,7 +2070,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const MatFa
     PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, (ai[am] + am) / 2), &free_space_lvl));
     current_space_lvl = free_space_lvl;
 
-    for (k = 0; k < am; k++) { /* for each active row k */
+    for (PetscInt k = 0; k < am; k++) { /* for each active row k */
       /* initialize lnk by the column indices of row rip[k] of A */
       nzk   = 0;
       ncols = ai[rip[k] + 1] - ai[rip[k]];
@@ -2226,16 +2203,16 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const 
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ      *b;
-  PetscBool          perm_identity;
+  PetscBool          perm_identity, diagDense;
   PetscReal          fill = info->fill;
   const PetscInt    *rip, *riip;
-  PetscInt           i, am = A->rmap->n, *ai = a->i, *aj = a->j, reallocs = 0, prow;
-  PetscInt          *jl, jmin, jmax, nzk, *ui, k, j, *il, nextprow;
-  PetscInt           nlnk, *lnk, ncols, ncols_upper, *cols, *uj, **ui_ptr, *uj_ptr, *udiag;
+  PetscInt           i, am = A->rmap->n;
+  PetscInt          *ai = a->i, *aj = a->j, *jl, *ui, *il, *lnk, *cols, *uj, *uj_ptr, *udiag;
+  PetscInt           reallocs = 0, prow, jmin, jmax, nzk, j, nextprow, nlnk, ncols, ncols_upper;
+  PetscInt         **ui_ptr;
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   PetscBT            lnkbt;
   IS                 iperm;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
@@ -2269,7 +2246,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const 
   PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, (ai[am] + am) / 2), &free_space));
   current_space = free_space;
 
-  for (k = 0; k < am; k++) { /* for each active row k */
+  for (PetscInt k = 0; k < am; k++) { /* for each active row k */
     /* initialize lnk by the column indices of row rip[k] of A */
     nzk   = 0;
     ncols = ai[rip[k] + 1] - ai[rip[k]];
@@ -2393,7 +2370,7 @@ PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering(Mat A, Vec bb, Vec xx)
   PetscScalar       *x, sum;
   const PetscScalar *b;
   const MatScalar   *aa, *v;
-  PetscInt           i, nz;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   if (!n) PetscFunctionReturn(PETSC_SUCCESS);
@@ -2406,7 +2383,7 @@ PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering(Mat A, Vec bb, Vec xx)
   x[0] = b[0];
   v    = aa;
   vi   = aj;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     nz  = ai[i + 1] - ai[i];
     sum = b[i];
     PetscSparseDenseMinusDot(sum, x, v, vi, nz);
@@ -2416,7 +2393,7 @@ PetscErrorCode MatSolve_SeqAIJ_NaturalOrdering(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + adiag[i + 1] + 1;
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -2436,7 +2413,7 @@ PetscErrorCode MatSolve_SeqAIJ(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqAIJ        *a     = (Mat_SeqAIJ *)A->data;
   IS                 iscol = a->col, isrow = a->row;
-  PetscInt           i, n = A->rmap->n, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, nz;
+  PetscInt           n = A->rmap->n, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag, nz;
   const PetscInt    *rout, *cout, *r, *c;
   PetscScalar       *x, *tmp, sum;
   const PetscScalar *b;
@@ -2459,7 +2436,7 @@ PetscErrorCode MatSolve_SeqAIJ(Mat A, Vec bb, Vec xx)
   tmp[0] = b[r[0]];
   v      = aa;
   vi     = aj;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     nz  = ai[i + 1] - ai[i];
     sum = b[r[i]];
     PetscSparseDenseMinusDot(sum, tmp, v, vi, nz);
@@ -2469,7 +2446,7 @@ PetscErrorCode MatSolve_SeqAIJ(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + adiag[i + 1] + 1;
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;

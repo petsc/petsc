@@ -933,11 +933,8 @@ PetscErrorCode TSAdaptCandidatesGet(TSAdapt adapt, PetscInt *n, const PetscInt *
 @*/
 PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_sc, PetscReal *next_h, PetscBool *accept)
 {
-  PetscInt  ncandidates = adapt->candidates.n;
-  PetscInt  scheme      = 0;
-  PetscReal wlte        = -1.0;
-  PetscReal wltea       = -1.0;
-  PetscReal wlter       = -1.0;
+  PetscInt  ncandidates = adapt->candidates.n, scheme = 0;
+  PetscReal wlte = -1.0, wltea = -1.0, wlter = -1.0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(adapt, TSADAPT_CLASSID, 1);
@@ -977,9 +974,7 @@ PetscErrorCode TSAdaptChoose(TSAdapt adapt, TS ts, PetscReal h, PetscInt *next_s
 
   if (*accept == PETSC_TRUE && ts->exact_final_time == TS_EXACTFINALTIME_MATCHSTEP) {
     /* Increase/reduce step size if end time of next step is close to or overshoots max time */
-    PetscReal t = ts->ptime + ts->time_step, tend, tmax, h1, hmax;
-    PetscReal a = (PetscReal)(1.0 + adapt->matchstepfac[0]);
-    PetscReal b = adapt->matchstepfac[1];
+    PetscReal t = ts->ptime + ts->time_step, tend, tmax, h1, hmax, a = (PetscReal)(1.0 + adapt->matchstepfac[0]), b = adapt->matchstepfac[1];
 
     /*
       Logic in using 'dt_span_cached':

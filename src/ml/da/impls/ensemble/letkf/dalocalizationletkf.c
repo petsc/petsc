@@ -37,16 +37,12 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 {
   MPI_Comm           comm;
   PetscMPIInt        size, two_dim_mpi;
-  PetscInt           n_vert_local, obs_rstart, obs_rend, n_obs_local;
-  PetscInt           n_periodic = 0;
-  PetscInt           total_send = 0, total_recv = 0;
+  PetscInt           n_vert_local, obs_rstart, obs_rend, n_obs_local, n_periodic = 0, total_send = 0, total_recv = 0;
   PetscReal          local_bbox[2 * 3] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}; /* layout: [vmin_0..vmin_{d-1}, vmax_0..vmax_{d-1}] */
   PetscReal         *all_bboxes        = NULL;
-  PetscInt          *send_counts = NULL, *send_displs = NULL, *recv_counts = NULL, *recv_displs = NULL;
-  PetscInt          *send_idx = NULL, *recv_idx = NULL, *pos = NULL;
+  PetscInt          *send_counts = NULL, *send_displs = NULL, *recv_counts = NULL, *recv_displs = NULL, *send_idx = NULL, *recv_idx = NULL, *pos = NULL;
   PetscReal         *send_crd = NULL, *recv_crd = NULL;
-  PetscMPIInt       *send_counts_mpi = NULL, *send_displs_mpi = NULL, *recv_counts_mpi = NULL, *recv_displs_mpi = NULL;
-  PetscMPIInt       *send_counts_crd = NULL, *send_displs_crd = NULL, *recv_counts_crd = NULL, *recv_displs_crd = NULL;
+  PetscMPIInt       *send_counts_mpi = NULL, *send_displs_mpi = NULL, *recv_counts_mpi = NULL, *recv_displs_mpi = NULL, *send_counts_crd = NULL, *send_displs_crd = NULL, *recv_counts_crd = NULL, *recv_displs_crd = NULL;
   const PetscScalar *obs_arr[3] = {NULL, NULL, NULL};
 
   PetscFunctionBegin;
@@ -298,8 +294,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscCalloc1(n_vert_local, &d_nnz));
   PetscCall(PetscCalloc1(n_vert_local, &o_nnz));
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt nnz = row_counts[i];
-    PetscInt off = row_offsets[i];
+    PetscInt nnz = row_counts[i], off = row_offsets[i];
     for (PetscInt k = 0; k < nnz; ++k) {
       PetscInt col = col_indices[off + k];
       if (col >= cstart && col < cend) d_nnz[i]++;
@@ -314,9 +309,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscFree(o_nnz));
 
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt global_row = rstart + i;
-    PetscInt nnz        = row_counts[i];
-    PetscInt off        = row_offsets[i];
+    PetscInt global_row = rstart + i, nnz = row_counts[i], off = row_offsets[i];
     PetscCall(MatSetValues(*Q, 1, &global_row, nnz, &col_indices[off], &values[off], INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(*Q, MAT_FINAL_ASSEMBLY));
@@ -352,8 +345,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLogQStats(Mat Q, PetscDALETKFLocalizatio
 */
 static PetscErrorCode PetscDALETKFCreateLocalizationMat_AIJ(PetscDALETKFLocalizationType type, PetscReal radius, Vec xyz[], PetscReal bd[], Mat H, Mat *Q, PetscInt *max_nnz_local, PetscInt *n_nnz_local)
 {
-  PetscInt     dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand;
-  PetscInt     total_nnz   = 0;
+  PetscInt     dim, n_vert_local, n_obs_global, n_obs_local, n_obs_cand, total_nnz = 0;
   PetscInt64   total_nnz64 = 0;
   PetscInt     row_max     = 0;
   PetscInt    *row_counts, *row_offsets, *col_indices, *obs_global_idx;
@@ -421,8 +413,7 @@ static PetscErrorCode PetscDALETKFCreateLocalizationMat_AIJ(PetscDALETKFLocaliza
      is debug-only insurance against future drift in LETKFRowWeight itself. */
   PetscCall(PetscMalloc2(total_nnz, &col_indices, total_nnz, &values));
   for (PetscInt i = 0; i < n_vert_local; ++i) {
-    PetscInt offset = row_offsets[i];
-    PetscInt pos    = 0;
+    PetscInt offset = row_offsets[i], pos = 0;
     for (PetscInt j = 0; j < n_obs_cand; ++j) {
       PetscReal w = LETKFRowWeight(type, radius, cutoff2, dim, &vertex_coords[i * dim], &obs_coords[j * dim], bd);
       if (w > 0.0) {

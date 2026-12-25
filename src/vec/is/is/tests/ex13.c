@@ -9,7 +9,7 @@ type = 2 block
 */
 static PetscErrorCode CreateIS(MPI_Comm comm, PetscInt type, PetscInt n, PetscInt first, PetscInt step, IS *is)
 {
-  PetscInt   *idx, i, j;
+  PetscInt   *idx;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -18,7 +18,7 @@ static PetscErrorCode CreateIS(MPI_Comm comm, PetscInt type, PetscInt n, PetscIn
   switch (type) {
   case 0:
     PetscCall(PetscMalloc1(n, &idx));
-    for (i = 0, j = first; i < n; i++, j += step) idx[i] = j;
+    for (PetscInt i = 0, j = first; i < n; i++, j += step) idx[i] = j;
     PetscCall(ISCreateGeneral(comm, n, idx, PETSC_OWN_POINTER, is));
     break;
   case 1:
@@ -26,7 +26,7 @@ static PetscErrorCode CreateIS(MPI_Comm comm, PetscInt type, PetscInt n, PetscIn
     break;
   case 2:
     PetscCall(PetscMalloc1(n, &idx));
-    for (i = 0, j = first; i < n; i++, j += step) idx[i] = j;
+    for (PetscInt i = 0, j = first; i < n; i++, j += step) idx[i] = j;
     PetscCall(ISCreateBlock(comm, 1, n, idx, PETSC_OWN_POINTER, is));
     break;
   }
@@ -37,8 +37,7 @@ int main(int argc, char **argv)
 {
   IS        is[128];
   IS        tmp;
-  PetscInt  n = 10, first = 0, step = 1, offset = 0;
-  PetscInt  i, j = 0, type;
+  PetscInt  n = 10, first = 0, step = 1, offset = 0, j = 0;
   PetscBool verbose = PETSC_FALSE, flg;
   MPI_Comm  comm;
 
@@ -52,7 +51,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-offset", &offset, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-verbose", &verbose, NULL));
 
-  for (type = 0; type < 3; type++) {
+  for (PetscInt type = 0; type < 3; type++) {
     PetscCall(CreateIS(comm, type, n, first + offset, step, &is[j]));
     j++;
 
@@ -93,13 +92,13 @@ int main(int argc, char **argv)
   PetscAssert(j < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(is), comm, PETSC_ERR_ARG_OUTOFRANGE, "assertion failed: j < length of is[])");
   PetscCall(ISViewFromOptions(is[0], NULL, "-is0_view"));
   PetscCall(ISViewFromOptions(is[j / 2], NULL, "-is1_view"));
-  for (i = 0; i < j; i++) {
+  for (PetscInt i = 0; i < j; i++) {
     if (is[i] == NULL) continue;
     PetscCall(ISEqualUnsorted(is[i], is[0], &flg));
     PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "is[%02" PetscInt_FMT "] differs from is[0]", i);
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "is[%02" PetscInt_FMT "] identical to is[0]\n", i));
   }
-  for (i = 0; i < j; i++) PetscCall(ISDestroy(&is[i]));
+  for (PetscInt i = 0; i < j; i++) PetscCall(ISDestroy(&is[i]));
   PetscCall(PetscFinalize());
   return 0;
 }

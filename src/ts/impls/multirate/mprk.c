@@ -68,21 +68,19 @@ typedef struct {
 
 static PetscErrorCode TSMPRKGenerateTableau2(PetscInt ratio, PetscInt s, const PetscReal Abase[], const PetscReal bbase[], PetscReal A1[], PetscReal b1[], PetscReal A2[], PetscReal b2[])
 {
-  PetscInt i, j, k, l;
-
   PetscFunctionBegin;
-  for (k = 0; k < ratio; k++) {
+  for (PetscInt k = 0; k < ratio; k++) {
     /* diagonal blocks */
-    for (i = 0; i < s; i++)
-      for (j = 0; j < s; j++) {
+    for (PetscInt i = 0; i < s; i++)
+      for (PetscInt j = 0; j < s; j++) {
         A1[(k * s + i) * ratio * s + k * s + j] = Abase[i * s + j];
         A2[(k * s + i) * ratio * s + k * s + j] = Abase[i * s + j] / ratio;
       }
     /* off-diagonal blocks */
-    for (l = 0; l < k; l++)
-      for (i = 0; i < s; i++)
-        for (j = 0; j < s; j++) A2[(k * s + i) * ratio * s + l * s + j] = bbase[j] / ratio;
-    for (j = 0; j < s; j++) {
+    for (PetscInt l = 0; l < k; l++)
+      for (PetscInt i = 0; i < s; i++)
+        for (PetscInt j = 0; j < s; j++) A2[(k * s + i) * ratio * s + l * s + j] = bbase[j] / ratio;
+    for (PetscInt j = 0; j < s; j++) {
       b1[k * s + j] = bbase[j] / ratio;
       b2[k * s + j] = bbase[j] / ratio;
     }
@@ -92,31 +90,29 @@ static PetscErrorCode TSMPRKGenerateTableau2(PetscInt ratio, PetscInt s, const P
 
 static PetscErrorCode TSMPRKGenerateTableau3(PetscInt ratio, PetscInt s, const PetscReal Abase[], const PetscReal bbase[], PetscReal A1[], PetscReal b1[], PetscReal A2[], PetscReal b2[], PetscReal A3[], PetscReal b3[])
 {
-  PetscInt i, j, k, l, m, n;
-
   PetscFunctionBegin;
-  for (k = 0; k < ratio; k++) { /* diagonal blocks of size ratio*s by ratio*s */
-    for (l = 0; l < ratio; l++) /* diagonal sub-blocks of size s by s */
-      for (i = 0; i < s; i++)
-        for (j = 0; j < s; j++) {
+  for (PetscInt k = 0; k < ratio; k++) { /* diagonal blocks of size ratio*s by ratio*s */
+    for (PetscInt l = 0; l < ratio; l++) /* diagonal sub-blocks of size s by s */
+      for (PetscInt i = 0; i < s; i++)
+        for (PetscInt j = 0; j < s; j++) {
           A1[((k * ratio + l) * s + i) * ratio * ratio * s + (k * ratio + l) * s + j] = Abase[i * s + j];
           A2[((k * ratio + l) * s + i) * ratio * ratio * s + (k * ratio + l) * s + j] = Abase[i * s + j] / ratio;
           A3[((k * ratio + l) * s + i) * ratio * ratio * s + (k * ratio + l) * s + j] = Abase[i * s + j] / ratio / ratio;
         }
-    for (l = 0; l < k; l++) /* off-diagonal blocks of size ratio*s by ratio*s */
-      for (m = 0; m < ratio; m++)
-        for (n = 0; n < ratio; n++)
-          for (i = 0; i < s; i++)
-            for (j = 0; j < s; j++) {
+    for (PetscInt l = 0; l < k; l++) /* off-diagonal blocks of size ratio*s by ratio*s */
+      for (PetscInt m = 0; m < ratio; m++)
+        for (PetscInt n = 0; n < ratio; n++)
+          for (PetscInt i = 0; i < s; i++)
+            for (PetscInt j = 0; j < s; j++) {
               A2[((k * ratio + m) * s + i) * ratio * ratio * s + (l * ratio + n) * s + j] = bbase[j] / ratio / ratio;
               A3[((k * ratio + m) * s + i) * ratio * ratio * s + (l * ratio + n) * s + j] = bbase[j] / ratio / ratio;
             }
-    for (m = 0; m < ratio; m++)
-      for (n = 0; n < m; n++) /* off-diagonal sub-blocks of size s by s in the diagonal blocks */
-        for (i = 0; i < s; i++)
-          for (j = 0; j < s; j++) A3[((k * ratio + m) * s + i) * ratio * ratio * s + (k * ratio + n) * s + j] = bbase[j] / ratio / ratio;
-    for (n = 0; n < ratio; n++)
-      for (j = 0; j < s; j++) {
+    for (PetscInt m = 0; m < ratio; m++)
+      for (PetscInt n = 0; n < m; n++) /* off-diagonal sub-blocks of size s by s in the diagonal blocks */
+        for (PetscInt i = 0; i < s; i++)
+          for (PetscInt j = 0; j < s; j++) A3[((k * ratio + m) * s + i) * ratio * ratio * s + (k * ratio + n) * s + j] = bbase[j] / ratio / ratio;
+    for (PetscInt n = 0; n < ratio; n++)
+      for (PetscInt j = 0; j < s; j++) {
         b1[(k * ratio + n) * s + j] = bbase[j] / ratio / ratio;
         b2[(k * ratio + n) * s + j] = bbase[j] / ratio / ratio;
         b3[(k * ratio + n) * s + j] = bbase[j] / ratio / ratio;
@@ -465,7 +461,7 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
 {
   MPRKTableauLink link;
   MPRKTableau     t;
-  PetscInt        s, i, j;
+  PetscInt        s, j;
 
   PetscFunctionBegin;
   PetscAssertPointer(name, 1);
@@ -495,10 +491,10 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
   PetscCall(PetscArraycpy(t->Af, Af, s * s));
   if (bf != NULL) PetscCall(PetscArraycpy(t->bf, bf, s));
   else
-    for (i = 0; i < s; i++) t->bf[i] = Af[(s - 1) * s + i];
+    for (PetscInt i = 0; i < s; i++) t->bf[i] = Af[(s - 1) * s + i];
   if (cf != NULL) PetscCall(PetscArraycpy(t->cf, cf, s));
   else {
-    for (i = 0; i < s; i++)
+    for (PetscInt i = 0; i < s; i++)
       for (j = 0, t->cf[i] = 0; j < s; j++) t->cf[i] += Af[i * s + j];
   }
 
@@ -508,10 +504,10 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
     PetscCall(PetscArraycpy(t->Amb, Amb, s * s));
     if (bmb != NULL) PetscCall(PetscArraycpy(t->bmb, bmb, s));
     else
-      for (i = 0; i < s; i++) t->bmb[i] = Amb[(s - 1) * s + i];
+      for (PetscInt i = 0; i < s; i++) t->bmb[i] = Amb[(s - 1) * s + i];
     if (cmb != NULL) PetscCall(PetscArraycpy(t->cmb, cmb, s));
     else {
-      for (i = 0; i < s; i++)
+      for (PetscInt i = 0; i < s; i++)
         for (j = 0, t->cmb[i] = 0; j < s; j++) t->cmb[i] += Amb[i * s + j];
     }
     if (rmb != NULL) {
@@ -524,10 +520,10 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
   PetscCall(PetscArraycpy(t->Asb, Asb, s * s));
   if (bsb != NULL) PetscCall(PetscArraycpy(t->bsb, bsb, s));
   else
-    for (i = 0; i < s; i++) t->bsb[i] = Asb[(s - 1) * s + i];
+    for (PetscInt i = 0; i < s; i++) t->bsb[i] = Asb[(s - 1) * s + i];
   if (csb != NULL) PetscCall(PetscArraycpy(t->csb, csb, s));
   else {
-    for (i = 0; i < s; i++)
+    for (PetscInt i = 0; i < s; i++)
       for (j = 0, t->csb[i] = 0; j < s; j++) t->csb[i] += Asb[i * s + j];
   }
   if (rsb != NULL) {
@@ -618,10 +614,10 @@ static PetscErrorCode TSEvaluateStep_MPRK(TS ts, PetscInt order, Vec X, PetscBoo
   MPRKTableau  tab  = mprk->tableau;
   PetscScalar *wf   = mprk->work_fast;
   PetscReal    h    = ts->time_step;
-  PetscInt     s    = tab->s, j;
+  PetscInt     s    = tab->s;
 
   PetscFunctionBegin;
-  for (j = 0; j < s; j++) wf[j] = h * tab->bf[j];
+  for (PetscInt j = 0; j < s; j++) wf[j] = h * tab->bf[j];
   PetscCall(VecCopy(ts->vec_sol, X));
   PetscCall(VecMAXPY(X, s, wf, mprk->YdotRHS));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -636,58 +632,57 @@ static PetscErrorCode TSStep_MPRK(TS ts)
   const PetscInt   s   = tab->s;
   const PetscReal *Af = tab->Af, *cf = tab->cf, *Asb = tab->Asb, *csb = tab->csb;
   PetscScalar     *wf = mprk->work_fast, *wsb = mprk->work_slowbuffer;
-  PetscInt         i, j;
   PetscReal        next_time_step = ts->time_step, t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s; i++) {
     mprk->stage_time = t + h * cf[i];
     PetscCall(TSPreStage(ts, mprk->stage_time));
     PetscCall(VecCopy(ts->vec_sol, Y[i]));
 
     /* slow buffer region */
-    for (j = 0; j < i; j++) wsb[j] = h * Asb[i * s + j];
-    for (j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_slowbuffer, &YdotRHS_slowbuffer[j]));
+    for (PetscInt j = 0; j < i; j++) wsb[j] = h * Asb[i * s + j];
+    for (PetscInt j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_slowbuffer, &YdotRHS_slowbuffer[j]));
     PetscCall(VecGetSubVector(Y[i], mprk->is_slowbuffer, &Yslowbuffer));
     PetscCall(VecMAXPY(Yslowbuffer, i, wsb, mprk->YdotRHS_slowbuffer));
     PetscCall(VecRestoreSubVector(Y[i], mprk->is_slowbuffer, &Yslowbuffer));
-    for (j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_slowbuffer, &YdotRHS_slowbuffer[j]));
+    for (PetscInt j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_slowbuffer, &YdotRHS_slowbuffer[j]));
     /* slow region */
     if (mprk->is_slow != NULL) {
-      for (j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_slow, &YdotRHS_slow[j]));
+      for (PetscInt j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_slow, &YdotRHS_slow[j]));
       PetscCall(VecGetSubVector(Y[i], mprk->is_slow, &Yslow));
       PetscCall(VecMAXPY(Yslow, i, wsb, mprk->YdotRHS_slow));
       PetscCall(VecRestoreSubVector(Y[i], mprk->is_slow, &Yslow));
-      for (j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_slow, &YdotRHS_slow[j]));
+      for (PetscInt j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_slow, &YdotRHS_slow[j]));
     }
 
     /* fast region */
-    for (j = 0; j < i; j++) wf[j] = h * Af[i * s + j];
-    for (j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_fast, &YdotRHS_fast[j]));
+    for (PetscInt j = 0; j < i; j++) wf[j] = h * Af[i * s + j];
+    for (PetscInt j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_fast, &YdotRHS_fast[j]));
     PetscCall(VecGetSubVector(Y[i], mprk->is_fast, &Yfast));
     PetscCall(VecMAXPY(Yfast, i, wf, mprk->YdotRHS_fast));
     PetscCall(VecRestoreSubVector(Y[i], mprk->is_fast, &Yfast));
-    for (j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_fast, &YdotRHS_fast[j]));
+    for (PetscInt j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_fast, &YdotRHS_fast[j]));
     if (tab->np == 3) {
       Vec         *YdotRHS_medium = mprk->YdotRHS_medium, *YdotRHS_mediumbuffer = mprk->YdotRHS_mediumbuffer;
       Vec          Ymedium, Ymediumbuffer;
       PetscScalar *wmb = mprk->work_mediumbuffer;
 
-      for (j = 0; j < i; j++) wmb[j] = h * tab->Amb[i * s + j];
+      for (PetscInt j = 0; j < i; j++) wmb[j] = h * tab->Amb[i * s + j];
       /* medium region */
       if (mprk->is_medium != NULL) {
-        for (j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_medium, &YdotRHS_medium[j]));
+        for (PetscInt j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_medium, &YdotRHS_medium[j]));
         PetscCall(VecGetSubVector(Y[i], mprk->is_medium, &Ymedium));
         PetscCall(VecMAXPY(Ymedium, i, wmb, mprk->YdotRHS_medium));
         PetscCall(VecRestoreSubVector(Y[i], mprk->is_medium, &Ymedium));
-        for (j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_medium, &YdotRHS_medium[j]));
+        for (PetscInt j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_medium, &YdotRHS_medium[j]));
       }
       /* medium buffer region */
-      for (j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_mediumbuffer, &YdotRHS_mediumbuffer[j]));
+      for (PetscInt j = 0; j < i; j++) PetscCall(VecGetSubVector(YdotRHS[j], mprk->is_mediumbuffer, &YdotRHS_mediumbuffer[j]));
       PetscCall(VecGetSubVector(Y[i], mprk->is_mediumbuffer, &Ymediumbuffer));
       PetscCall(VecMAXPY(Ymediumbuffer, i, wmb, mprk->YdotRHS_mediumbuffer));
       PetscCall(VecRestoreSubVector(Y[i], mprk->is_mediumbuffer, &Ymediumbuffer));
-      for (j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_mediumbuffer, &YdotRHS_mediumbuffer[j]));
+      for (PetscInt j = 0; j < i; j++) PetscCall(VecRestoreSubVector(YdotRHS[j], mprk->is_mediumbuffer, &YdotRHS_mediumbuffer[j]));
     }
     PetscCall(TSPostStage(ts, mprk->stage_time, i, Y));
     /* compute the stage RHS by fast and slow tableau respectively */
@@ -711,7 +706,7 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
   Vec          Xslow, Xfast, Xslowbuffer; /* subvectors for slow and fast components in X respectively */
   PetscScalar *wf = mprk->work_fast, *ws = mprk->work_slow, *wsb = mprk->work_slowbuffer;
   PetscReal    h = ts->time_step;
-  PetscInt     s = tab->s, j, computedstages;
+  PetscInt     s = tab->s, computedstages;
 
   PetscFunctionBegin;
   PetscCall(VecCopy(ts->vec_sol, X));
@@ -719,7 +714,7 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
   /* slow region */
   if (mprk->is_slow != NULL) {
     computedstages = 0;
-    for (j = 0; j < s; j++) {
+    for (PetscInt j = 0; j < s; j++) {
       if (tab->rsb[j]) ws[tab->rsb[j] - 1] += h * tab->bsb[j];
       else ws[computedstages++] = h * tab->bsb[j];
     }
@@ -730,7 +725,7 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
 
   if (tab->np == 3 && mprk->is_medium != NULL) {
     computedstages = 0;
-    for (j = 0; j < s; j++) {
+    for (PetscInt j = 0; j < s; j++) {
       if (tab->rmb[j]) wsb[computedstages - tab->sbase + (tab->rmb[j] - 1) % tab->sbase] += h * tab->bsb[j];
       else wsb[computedstages++] = h * tab->bsb[j];
     }
@@ -739,7 +734,7 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
     PetscCall(VecRestoreSubVector(X, mprk->is_slowbuffer, &Xslowbuffer));
   } else {
     /* slow buffer region */
-    for (j = 0; j < s; j++) wsb[j] = h * tab->bsb[j];
+    for (PetscInt j = 0; j < s; j++) wsb[j] = h * tab->bsb[j];
     PetscCall(VecGetSubVector(X, mprk->is_slowbuffer, &Xslowbuffer));
     PetscCall(VecMAXPY(Xslowbuffer, s, wsb, mprk->YdotRHS_slowbuffer));
     PetscCall(VecRestoreSubVector(X, mprk->is_slowbuffer, &Xslowbuffer));
@@ -750,7 +745,7 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
     /* medium region and slow buffer region */
     if (mprk->is_medium != NULL) {
       computedstages = 0;
-      for (j = 0; j < s; j++) {
+      for (PetscInt j = 0; j < s; j++) {
         if (tab->rmb[j]) wm[computedstages - tab->sbase + (tab->rmb[j] - 1) % tab->sbase] += h * tab->bmb[j];
         else wm[computedstages++] = h * tab->bmb[j];
       }
@@ -759,13 +754,13 @@ static PetscErrorCode TSEvaluateStep_MPRKSPLIT(TS ts, PetscInt order, Vec X, Pet
       PetscCall(VecRestoreSubVector(X, mprk->is_medium, &Xmedium));
     }
     /* medium buffer region */
-    for (j = 0; j < s; j++) wmb[j] = h * tab->bmb[j];
+    for (PetscInt j = 0; j < s; j++) wmb[j] = h * tab->bmb[j];
     PetscCall(VecGetSubVector(X, mprk->is_mediumbuffer, &Xmediumbuffer));
     PetscCall(VecMAXPY(Xmediumbuffer, s, wmb, mprk->YdotRHS_mediumbuffer));
     PetscCall(VecRestoreSubVector(X, mprk->is_mediumbuffer, &Xmediumbuffer));
   }
   /* fast region */
-  for (j = 0; j < s; j++) wf[j] = h * tab->bf[j];
+  for (PetscInt j = 0; j < s; j++) wf[j] = h * tab->bf[j];
   PetscCall(VecGetSubVector(X, mprk->is_fast, &Xfast));
   PetscCall(VecMAXPY(Xfast, s, wf, mprk->YdotRHS_fast));
   PetscCall(VecRestoreSubVector(X, mprk->is_fast, &Xfast));
@@ -778,19 +773,18 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
   MPRKTableau      tab  = mprk->tableau;
   Vec             *Y = mprk->Y, *YdotRHS_fast = mprk->YdotRHS_fast, *YdotRHS_slow = mprk->YdotRHS_slow, *YdotRHS_slowbuffer = mprk->YdotRHS_slowbuffer;
   Vec              Yslow, Yslowbuffer, Yfast; /* subvectors for slow and fast components in Y[i] respectively */
-  PetscInt         s  = tab->s;
+  PetscInt         s  = tab->s, computedstages;
   const PetscReal *Af = tab->Af, *cf = tab->cf, *Asb = tab->Asb, *csb = tab->csb;
   PetscScalar     *wf = mprk->work_fast, *ws = mprk->work_slow, *wsb = mprk->work_slowbuffer;
-  PetscInt         i, j, computedstages;
   PetscReal        next_time_step = ts->time_step, t = ts->ptime, h = ts->time_step;
 
   PetscFunctionBegin;
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s; i++) {
     mprk->stage_time = t + h * cf[i];
     PetscCall(TSPreStage(ts, mprk->stage_time));
     /* calculate the stage value for fast and slow components respectively */
     PetscCall(VecCopy(ts->vec_sol, Y[i]));
-    for (j = 0; j < i; j++) wsb[j] = h * Asb[i * s + j];
+    for (PetscInt j = 0; j < i; j++) wsb[j] = h * Asb[i * s + j];
 
     /* slow buffer region */
     if (tab->np == 3 && mprk->is_medium != NULL) {
@@ -801,7 +795,7 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
       } else {
         PetscScalar *wm = mprk->work_medium;
         computedstages  = 0;
-        for (j = 0; j < i; j++) {
+        for (PetscInt j = 0; j < i; j++) {
           if (tab->rmb[j]) wm[computedstages - tab->sbase + (tab->rmb[j] - 1) % tab->sbase] += wsb[j];
           else wm[computedstages++] = wsb[j];
         }
@@ -823,7 +817,7 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
         PetscCall(VecRestoreSubVector(Y[i], mprk->is_slow, &Yslow));
       } else {
         computedstages = 0;
-        for (j = 0; j < i; j++) {
+        for (PetscInt j = 0; j < i; j++) {
           if (tab->rsb[j]) ws[tab->rsb[j] - 1] += wsb[j];
           else ws[computedstages++] = wsb[j];
         }
@@ -836,7 +830,7 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
     }
 
     /* fast region */
-    for (j = 0; j < i; j++) wf[j] = h * Af[i * s + j];
+    for (PetscInt j = 0; j < i; j++) wf[j] = h * Af[i * s + j];
     PetscCall(VecGetSubVector(Y[i], mprk->is_fast, &Yfast));
     PetscCall(VecMAXPY(Yfast, i, wf, YdotRHS_fast));
     PetscCall(VecRestoreSubVector(Y[i], mprk->is_fast, &Yfast));
@@ -847,7 +841,7 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
       const PetscReal *Amb = tab->Amb, *cmb = tab->cmb;
       PetscScalar     *wm = mprk->work_medium, *wmb = mprk->work_mediumbuffer;
 
-      for (j = 0; j < i; j++) wmb[j] = h * Amb[i * s + j];
+      for (PetscInt j = 0; j < i; j++) wmb[j] = h * Amb[i * s + j];
       /* medium buffer region */
       PetscCall(VecGetSubVector(Y[i], mprk->is_mediumbuffer, &Ymediumbuffer));
       PetscCall(VecMAXPY(Ymediumbuffer, i, wmb, YdotRHS_mediumbuffer));
@@ -860,7 +854,7 @@ static PetscErrorCode TSStep_MPRKSPLIT(TS ts)
           PetscCall(VecRestoreSubVector(Y[i], mprk->is_medium, &Ymedium));
         } else {
           computedstages = 0;
-          for (j = 0; j < i; j++) {
+          for (PetscInt j = 0; j < i; j++) {
             if (tab->rmb[j]) wm[computedstages - tab->sbase + (tab->rmb[j] - 1) % tab->sbase] += wmb[j];
             else wm[computedstages++] = wmb[j];
           }
@@ -1075,8 +1069,7 @@ static PetscErrorCode TSView_MPRK(TS ts, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     MPRKTableau tab = mprk->tableau;
     TSMPRKType  mprktype;
-    char        fbuf[512];
-    char        sbuf[512];
+    char        fbuf[512], sbuf[512];
     PetscCall(TSMPRKGetType(ts, &mprktype));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  MPRK type %s\n", mprktype));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Order: %" PetscInt_FMT "\n", tab->order));

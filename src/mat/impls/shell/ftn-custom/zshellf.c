@@ -105,8 +105,7 @@ static PetscErrorCode ourgetdiagonal(Mat mat, Vec x)
 static PetscErrorCode ourdiagonalscale(Mat mat, Vec l, Vec r)
 {
   Vec  aa = (Vec)-1;
-  Vec *a  = (l == NULL ? &aa : &l);
-  Vec *b  = (r == NULL ? &aa : &r);
+  Vec *a = (l == NULL ? &aa : &l), *b = (r == NULL ? &aa : &r);
 
   PetscCallFortranVoidFunction((*(void (*)(Mat *, Vec *, Vec *, PetscErrorCode *))(((PetscObject)mat)->fortran_func_pointers[FORTRAN_MATOP_DIAGONAL_SCALE]))(&mat, a, b, &ierr));
   return PETSC_SUCCESS;
@@ -151,8 +150,7 @@ static PetscErrorCode ourview(Mat mat, PetscViewer v)
 static PetscErrorCode ourgetvecs(Mat mat, Vec *l, Vec *r)
 {
   Vec  aa = (Vec)-1;
-  Vec *a  = (l == NULL ? &aa : l);
-  Vec *b  = (r == NULL ? &aa : r);
+  Vec *a = (l == NULL ? &aa : l), *b = (r == NULL ? &aa : r);
 
   PetscCallFortranVoidFunction((*(void (*)(Mat *, Vec *, Vec *, PetscErrorCode *))(((PetscObject)mat)->fortran_func_pointers[FORTRAN_MATOP_CREATE_VECS]))(&mat, a, b, &ierr));
   return PETSC_SUCCESS;

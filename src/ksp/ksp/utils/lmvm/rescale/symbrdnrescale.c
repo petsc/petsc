@@ -7,8 +7,7 @@ const char *const MatLMVMSymBroydenScaleTypes[] = {"none", "scalar", "diagonal",
 static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscReal a, b, c, signew;
-  PetscReal sigma_inv, sigma;
+  PetscReal a, b, c, signew, sigma_inv, sigma;
   PetscInt  oldest, next;
 
   PetscFunctionBegin;
@@ -163,10 +162,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
     PetscReal ss_sum = 0; /*  No safeguard required */
     PetscInt  start  = PetscMax(oldest, lmvm->k - ldb->sigma_hist);
 
-    Vec D_minus_beta             = NULL;
-    Vec D_minus_beta_squared     = NULL;
-    Vec D_one_minus_beta         = NULL;
-    Vec D_one_minus_beta_squared = NULL;
+    Vec D_minus_beta = NULL, D_minus_beta_squared = NULL, D_one_minus_beta = NULL, D_one_minus_beta_squared = NULL;
     if (ldb->beta == 0.5) {
       D_minus_beta_squared = ldb->invDnew; // (D^(-0.5))^2 = D^-1
 
@@ -245,10 +241,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
       /* yy_sum is never 0; if it were, we'd be at the minimum */
       sigma = ys_sum / yy_sum;
     } else {
-      PetscReal a         = ldb->alpha * yy_sum;
-      PetscReal b         = -(2.0 * ldb->alpha - 1.0) * ys_sum;
-      PetscReal c         = (ldb->alpha - 1.0) * ss_sum;
-      PetscReal sqrt_disc = PetscSqrtReal(b * b - 4 * a * c);
+      PetscReal a = ldb->alpha * yy_sum, b = -(2.0 * ldb->alpha - 1.0) * ys_sum, c = (ldb->alpha - 1.0) * ss_sum, sqrt_disc = PetscSqrtReal(b * b - 4 * a * c);
 
       // numerically stable computation of positive root
       if (b >= 0.0) {
@@ -304,8 +297,7 @@ PETSC_INTERN PetscErrorCode SymBroydenRescaleUpdate(Mat B, SymBroydenRescale ldb
   PetscCall(PetscLogEventBegin(SBRDN_Rescale, NULL, NULL, NULL, NULL));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > ldb->k) {
-    PetscInt new_oldest = PetscMax(0, next - ldb->sigma_hist);
-    PetscInt ldb_oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
+    PetscInt new_oldest = PetscMax(0, next - ldb->sigma_hist), ldb_oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
 
     if (new_oldest > ldb_oldest) {
       for (PetscInt i = new_oldest; i < ldb->k; i++) {

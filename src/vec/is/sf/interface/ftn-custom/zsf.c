@@ -52,9 +52,8 @@ PETSC_EXTERN void petscsfrestoregraph_(PetscSF *sf, PetscInt *nroots, PetscInt *
 
 PETSC_EXTERN void petscsfgetleafranks_(PetscSF *sf, PetscMPIInt *niranks, F90Array1d *airanks, F90Array1d *aioffset, F90Array1d *airootloc, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(piranks) PETSC_F90_2PTR_PROTO(pioffset) PETSC_F90_2PTR_PROTO(pirootloc))
 {
-  const PetscMPIInt *iranks   = NULL;
-  const PetscInt    *ioffset  = NULL;
-  const PetscInt    *irootloc = NULL;
+  const PetscMPIInt *iranks  = NULL;
+  const PetscInt    *ioffset = NULL, *irootloc = NULL;
 
   *ierr = PetscSFGetLeafRanks(*sf, niranks, &iranks, &ioffset, &irootloc);
   if (*ierr) return;
@@ -69,9 +68,7 @@ PETSC_EXTERN void petscsfgetleafranks_(PetscSF *sf, PetscMPIInt *niranks, F90Arr
 PETSC_EXTERN void petscsfgetrootranks_(PetscSF *sf, PetscMPIInt *nranks, F90Array1d *aranks, F90Array1d *aroffset, F90Array1d *armine, F90Array1d *arremote, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(pranks) PETSC_F90_2PTR_PROTO(proffset) PETSC_F90_2PTR_PROTO(prmine) PETSC_F90_2PTR_PROTO(prremote))
 {
   const PetscMPIInt *ranks   = NULL;
-  const PetscInt    *roffset = NULL;
-  const PetscInt    *rmine   = NULL;
-  const PetscInt    *rremote = NULL;
+  const PetscInt    *roffset = NULL, *rmine = NULL, *rremote = NULL;
 
   *ierr = PetscSFGetRootRanks(*sf, nranks, &ranks, &roffset, &rmine, &rremote);
   if (*ierr) return;

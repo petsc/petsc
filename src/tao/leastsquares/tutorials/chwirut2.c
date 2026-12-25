@@ -621,8 +621,7 @@ PetscErrorCode TaskWorker(AppCtx *user)
 
 PetscErrorCode RunSimulation(PetscReal *x, PetscInt i, PetscReal *f, AppCtx *user)
 {
-  PetscReal *t = user->t;
-  PetscReal *y = user->y;
+  PetscReal *t = user->t, *y = user->y;
 
   PetscFunctionBeginUser;
 #if PetscDefined(USE_REAL_SINGLE)

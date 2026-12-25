@@ -18,7 +18,7 @@ PetscErrorCode MatDisAssemble_MPISELL(Mat A)
   Mat_MPISELL *sell  = (Mat_MPISELL *)A->data;
   Mat          B     = sell->B, Bnew;
   Mat_SeqSELL *Bsell = (Mat_SeqSELL *)B->data;
-  PetscInt     i, j, totalslices, N = A->cmap->N, row;
+  PetscInt     totalslices, N = A->cmap->N;
   PetscBool    isnonzero;
 
   PetscFunctionBegin;
@@ -54,8 +54,8 @@ PetscErrorCode MatDisAssemble_MPISELL(Mat A)
   Bnew->nonzerostate = B->nonzerostate;
 
   totalslices = PetscCeilInt(B->rmap->n, Bsell->sliceheight);
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
-    for (j = Bsell->sliidx[i], row = 0; j < Bsell->sliidx[i + 1]; j++, row = (row + 1) % Bsell->sliceheight) {
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
+    for (PetscInt j = Bsell->sliidx[i], row = 0; j < Bsell->sliidx[i + 1]; j++, row = (row + 1) % Bsell->sliceheight) {
       isnonzero = (PetscBool)((j - Bsell->sliidx[i]) / Bsell->sliceheight < Bsell->rlen[Bsell->sliceheight * i + row]);
       if (isnonzero == PETSC_TRUE) PetscCall(MatSetValue(Bnew, Bsell->sliceheight * i + row, sell->garray[Bsell->colidx[j]], Bsell->val[j], B->insertmode));
     }
@@ -72,9 +72,9 @@ PetscErrorCode MatDisAssemble_MPISELL(Mat A)
 
 PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
 {
-  Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
-  Mat_SeqSELL *B    = (Mat_SeqSELL *)sell->B->data;
-  PetscInt     i, j, *bcolidx = B->colidx, ec = 0, *garray, totalslices;
+  Mat_MPISELL *sell    = (Mat_MPISELL *)mat->data;
+  Mat_SeqSELL *B       = (Mat_SeqSELL *)sell->B->data;
+  PetscInt    *bcolidx = B->colidx, ec = 0, *garray, totalslices;
   IS           from, to;
   Vec          gvec;
   PetscBool    isnonzero;
@@ -93,8 +93,8 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
 #if PetscDefined(USE_CTABLE)
   /* use a table */
   PetscCall(PetscHMapICreateWithSize(sell->B->rmap->n, &gid1_lid1));
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
-    for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
+    for (PetscInt j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
       if (isnonzero == PETSC_TRUE) { /* check the mask bit */
         PetscInt data, gid1 = bcolidx[j] + 1;
@@ -119,11 +119,11 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   }
   PetscCall(PetscSortInt(ec, garray)); /* sort, and rebuild */
   PetscCall(PetscHMapIClear(gid1_lid1));
-  for (i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
+  for (PetscInt i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
 
   /* compact out the extra columns in B */
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
-    for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
+    for (PetscInt j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
       if (isnonzero == PETSC_TRUE) {
         PetscInt gid1 = bcolidx[j] + 1;
@@ -140,8 +140,8 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   /* Make an array as long as the number of columns */
   PetscCall(PetscCalloc1(N, &indices));
   /* mark those columns that are in sell->B */
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
-    for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
+    for (PetscInt j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
       if (isnonzero == PETSC_TRUE) {
         if (!indices[bcolidx[j]]) ec++;
@@ -153,16 +153,16 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   /* form array of columns we need */
   PetscCall(PetscMalloc1(ec, &garray));
   ec = 0;
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     if (indices[i]) garray[ec++] = i;
   }
 
   /* make indices now point into garray */
-  for (i = 0; i < ec; i++) indices[garray[i]] = i;
+  for (PetscInt i = 0; i < ec; i++) indices[garray[i]] = i;
 
   /* compact out the extra columns in B */
-  for (i = 0; i < totalslices; i++) { /* loop over slices */
-    for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
+  for (PetscInt i = 0; i < totalslices; i++) { /* loop over slices */
+    for (PetscInt j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
       if (isnonzero == PETSC_TRUE) bcolidx[j] = indices[bcolidx[j]];
     }
@@ -200,15 +200,15 @@ static Vec       auglydd = NULL, auglyoo = NULL;        /* work vectors used to 
 static PetscErrorCode MatMPISELLDiagonalScaleLocalSetUp(Mat inA, Vec scale)
 {
   Mat_MPISELL *ina = (Mat_MPISELL *)inA->data; /*access private part of matrix */
-  PetscInt     i, n, nt, cstart, cend, no, *garray = ina->garray, *lindices;
-  PetscInt    *r_rmapd, *r_rmapo;
+  PetscInt     n, nt, cstart, cend, no;
+  PetscInt    *garray = ina->garray, *lindices, *r_rmapd, *r_rmapo;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(inA, &cstart, &cend));
   PetscCall(MatGetSize(ina->A, NULL, &n));
   PetscCall(PetscCalloc1(inA->rmap->mapping->n, &r_rmapd));
   nt = 0;
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (inA->rmap->mapping->indices[i] >= cstart && inA->rmap->mapping->indices[i] < cend) {
       nt++;
       r_rmapd[i] = inA->rmap->mapping->indices[i] + 1;
@@ -216,17 +216,17 @@ static PetscErrorCode MatMPISELLDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   }
   PetscCheck(nt == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt %" PetscInt_FMT " n %" PetscInt_FMT, nt, n);
   PetscCall(PetscMalloc1(n, &auglyrmapd));
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (r_rmapd[i]) auglyrmapd[(r_rmapd[i] - 1) - cstart] = i;
   }
   PetscCall(PetscFree(r_rmapd));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &auglydd));
   PetscCall(PetscCalloc1(inA->cmap->N, &lindices));
-  for (i = 0; i < ina->B->cmap->n; i++) lindices[garray[i]] = i + 1;
+  for (PetscInt i = 0; i < ina->B->cmap->n; i++) lindices[garray[i]] = i + 1;
   no = inA->rmap->mapping->n - nt;
   PetscCall(PetscCalloc1(inA->rmap->mapping->n, &r_rmapo));
   nt = 0;
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (lindices[inA->rmap->mapping->indices[i]]) {
       nt++;
       r_rmapo[i] = lindices[inA->rmap->mapping->indices[i]];
@@ -235,7 +235,7 @@ static PetscErrorCode MatMPISELLDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCheck(nt <= no, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt %" PetscInt_FMT " no %" PetscInt_FMT, nt, n);
   PetscCall(PetscFree(lindices));
   PetscCall(PetscMalloc1(nt, &auglyrmapo));
-  for (i = 0; i < inA->rmap->mapping->n; i++) {
+  for (PetscInt i = 0; i < inA->rmap->mapping->n; i++) {
     if (r_rmapo[i]) auglyrmapo[(r_rmapo[i] - 1)] = i;
   }
   PetscCall(PetscFree(r_rmapo));

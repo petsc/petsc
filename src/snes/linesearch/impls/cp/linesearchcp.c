@@ -6,8 +6,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   PetscBool   changed_y, changed_w;
   Vec         X, Y, F, W;
   SNES        snes;
-  PetscReal   xnorm, ynorm, gnorm, minlambda, maxlambda, rtol, atol, ltol;
-  PetscReal   lambda, lambda_old, lambda_update, delLambda;
+  PetscReal   xnorm, ynorm, gnorm, minlambda, maxlambda, rtol, atol, ltol, lambda, lambda_old, lambda_update, delLambda;
   PetscScalar fty, fty_init, fty_old, fty_mid1, fty_mid2, s;
   PetscInt    max_it;
   PetscViewer monitor;

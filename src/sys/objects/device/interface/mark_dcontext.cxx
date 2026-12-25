@@ -671,9 +671,8 @@ PetscErrorCode PetscDeviceContextMarkIntentFromID(PetscDeviceContext dctx, Petsc
   int                    line;
   PETSC_UNUSED PetscBool valid = PetscStackGetValidFrame_Private(&petscstack, index, &file, &function, &line);
 #else
-  constexpr const char *file     = nullptr;
-  constexpr const char *function = nullptr;
-  constexpr auto        line     = 0;
+  constexpr const char *file = nullptr, *function = nullptr;
+  constexpr auto        line = 0;
 #endif
 
   PetscFunctionBegin;

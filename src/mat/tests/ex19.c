@@ -33,8 +33,9 @@ int main(int argc, char **args)
   Mat         C;
   Vec         u, b;
   PetscMPIInt size, rank;
-  PetscInt    i, m = 5, N, start, end, M, idx[4];
-  PetscInt    j, nrsub, ncsub, *rsub, *csub, mystart, myend;
+  PetscInt    m = 5, N, start, end, M, nrsub, ncsub, mystart, myend;
+  PetscInt    idx[4];
+  PetscInt   *rsub, *csub;
   PetscBool   flg;
   PetscScalar one = 1.0, Ke[16], *vals;
   PetscReal   h, norm;
@@ -60,7 +61,7 @@ int main(int argc, char **args)
 
   /* Form the element stiffness for the Laplacian */
   PetscCall(FormElementStiffness(h * h, Ke));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* location of lower left corner of element */
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);
@@ -75,7 +76,7 @@ int main(int argc, char **args)
   /* Assemble the matrix again */
   PetscCall(MatZeroEntries(C));
 
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* location of lower left corner of element */
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);
@@ -108,13 +109,13 @@ int main(int argc, char **args)
     PetscCall(PetscMalloc1(nrsub * ncsub, &vals));
     PetscCall(PetscMalloc1(nrsub, &rsub));
     PetscCall(PetscMalloc1(ncsub, &csub));
-    for (i = myend - 1; i >= mystart; i--) rsub[myend - i - 1] = i;
-    for (i = 0; i < ncsub; i++) csub[i] = 2 * (ncsub - i) + mystart;
+    for (PetscInt i = myend - 1; i >= mystart; i--) rsub[myend - i - 1] = i;
+    for (PetscInt i = 0; i < ncsub; i++) csub[i] = 2 * (ncsub - i) + mystart;
     PetscCall(MatGetValues(C, nrsub, rsub, ncsub, csub, vals));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "processor number %d: start=%" PetscInt_FMT ", end=%" PetscInt_FMT ", mystart=%" PetscInt_FMT ", myend=%" PetscInt_FMT "\n", rank, start, end, mystart, myend));
-    for (i = 0; i < nrsub; i++) {
-      for (j = 0; j < ncsub; j++) {
+    for (PetscInt i = 0; i < nrsub; i++) {
+      for (PetscInt j = 0; j < ncsub; j++) {
         if (PetscImaginaryPart(vals[i * ncsub + j]) != 0.0) {
           PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "  C[%" PetscInt_FMT ", %" PetscInt_FMT "] = %g + %g i\n", rsub[i], csub[j], (double)PetscRealPart(vals[i * ncsub + j]), (double)PetscImaginaryPart(vals[i * ncsub + j])));
         } else PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "  C[%" PetscInt_FMT ", %" PetscInt_FMT "] = %g\n", rsub[i], csub[j], (double)PetscRealPart(vals[i * ncsub + j])));

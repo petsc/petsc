@@ -9,12 +9,7 @@ int main(int argc, char **argv)
   PetscLogEvent   runtime_event, unrelated_event[4];
   PetscLogHandler default_handler;
   PetscClassId    runtime_classid, unrelated_classid[4];
-  PetscBool       main_visible      = PETSC_FALSE;
-  PetscBool       unrelated_visible = PETSC_FALSE;
-  PetscBool       get_main_visible;
-  PetscBool       get_unrelated_1_visible;
-  PetscBool       get_unrelated_2_visible;
-  PetscBool       is_active;
+  PetscBool       main_visible = PETSC_FALSE, unrelated_visible = PETSC_FALSE, get_main_visible, get_unrelated_1_visible, get_unrelated_2_visible, is_active;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogIsActive(&is_active));

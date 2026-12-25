@@ -36,10 +36,8 @@ static char help[] = "2D Shallow water equations forward model with MMS verifica
 static PetscErrorCode ComputeManufacturedError(Vec numerical, DM da, PetscReal time, PetscReal Lx, PetscReal Ly, PetscReal h0, PetscReal A, PetscReal *L1_error, PetscReal *L2_error, PetscReal *Linf_error)
 {
   const PetscScalar ***x_num;
-  PetscInt             xs, ys, xm, ym;
-  PetscInt             nx, ny;
-  PetscReal            dx, dy, dA;
-  PetscReal            L1_local = 0.0, L2_local = 0.0;
+  PetscInt             xs, ys, xm, ym, nx, ny;
+  PetscReal            dx, dy, dA, L1_local = 0.0, L2_local = 0.0;
   PetscReal            sums[2];
 
   PetscFunctionBeginUser;
@@ -53,10 +51,7 @@ static PetscErrorCode ComputeManufacturedError(Vec numerical, DM da, PetscReal t
 
   for (PetscInt j = ys; j < ys + ym; j++) {
     for (PetscInt i = xs; i < xs + xm; i++) {
-      PetscReal x = ((PetscReal)i + 0.5) * dx;
-      PetscReal y = ((PetscReal)j + 0.5) * dy;
-      PetscReal h_exact, hu_exact, hv_exact;
-      PetscReal error;
+      PetscReal x = ((PetscReal)i + 0.5) * dx, y = ((PetscReal)j + 0.5) * dy, h_exact, hu_exact, hv_exact, error;
 
       ManufacturedSolution2D(Lx, Ly, x, y, time, h0, A, &h_exact, &hu_exact, &hv_exact);
       error = PetscAbsReal(PetscRealPart(x_num[j][i][0]) - h_exact);
@@ -141,9 +136,7 @@ int main(int argc, char **argv)
 
   if (test_mms_spatial_order == PETSC_TRUE) {
     PetscInt  medium_nx = conv_refine * conv_nx_coarse, medium_ny = conv_refine * conv_ny_coarse, fine_nx = conv_refine * medium_nx, fine_ny = conv_refine * medium_ny;
-    PetscReal coarse_L1, coarse_L2, coarse_Linf, medium_L1, medium_L2, medium_Linf, fine_L1, fine_L2, fine_Linf;
-    PetscReal order_cm_L1, order_cm_L2, order_cm_Linf;
-    PetscReal order_mf_L1, order_mf_L2, order_mf_Linf;
+    PetscReal coarse_L1, coarse_L2, coarse_Linf, medium_L1, medium_L2, medium_Linf, fine_L1, fine_L2, fine_Linf, order_cm_L1, order_cm_L2, order_cm_Linf, order_mf_L1, order_mf_L2, order_mf_Linf;
 
     /* MMS spatial-order check: each refinement reuses cfg with Ay=Ax=A and verify_mms=TRUE
        so the manufactured source is symmetric in x/y. */

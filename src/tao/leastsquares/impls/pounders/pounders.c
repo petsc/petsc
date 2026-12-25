@@ -28,7 +28,7 @@ static PetscErrorCode pounders_fg(Tao subtao, Vec x, PetscReal *f, Vec g, PetscC
 static PetscErrorCode pounders_feval(Tao tao, Vec x, Vec F, PetscReal *fsum)
 {
   TAO_POUNDERS *mfqP = (TAO_POUNDERS *)tao->data;
-  PetscInt      i, row, col;
+  PetscInt      row, col;
   PetscReal     fr, fc;
 
   PetscFunctionBegin;
@@ -38,7 +38,7 @@ static PetscErrorCode pounders_feval(Tao tao, Vec x, Vec F, PetscReal *fsum)
     PetscCall(VecDot(mfqP->workfvec, mfqP->workfvec, fsum));
   } else if (tao->res_weights_w != NULL) {
     *fsum = 0;
-    for (i = 0; i < tao->res_weights_n; i++) {
+    for (PetscInt i = 0; i < tao->res_weights_n; i++) {
       row = tao->res_weights_rows[i];
       col = tao->res_weights_cols[i];
       PetscCall(VecGetValues(F, 1, &row, &fr));
@@ -60,7 +60,6 @@ static PetscErrorCode gqtwrap(Tao tao, PetscReal *gnorm, PetscReal *qmin)
   PetscFunctionBegin;
   if (mfqP->usegqt == PETSC_FALSE) {
     PetscReal maxval;
-    PetscInt  i, j;
 
     PetscCall(VecSetValues(mfqP->subb, mfqP->n, mfqP->indices, mfqP->Gres, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(mfqP->subb));
@@ -72,8 +71,8 @@ static PetscErrorCode gqtwrap(Tao tao, PetscReal *gnorm, PetscReal *qmin)
     PetscCall(VecSet(mfqP->subpdel, +1.0));
 
     /* Complete the lower triangle of the Hessian matrix */
-    for (i = 0; i < mfqP->n; i++) {
-      for (j = i + 1; j < mfqP->n; j++) mfqP->Hres[j + mfqP->n * i] = mfqP->Hres[mfqP->n * j + i];
+    for (PetscInt i = 0; i < mfqP->n; i++) {
+      for (PetscInt j = i + 1; j < mfqP->n; j++) mfqP->Hres[j + mfqP->n * i] = mfqP->Hres[mfqP->n * j + i];
     }
     PetscCall(MatSetValues(mfqP->subH, mfqP->n, mfqP->indices, mfqP->n, mfqP->indices, mfqP->Hres, INSERT_VALUES));
     PetscCall(MatAssemblyBegin(mfqP->subH, MAT_FINAL_ASSEMBLY));
@@ -139,7 +138,7 @@ static PetscErrorCode gqtwrap(Tao tao, PetscReal *gnorm, PetscReal *qmin)
 static PetscErrorCode pounders_update_res(Tao tao)
 {
   TAO_POUNDERS *mfqP = (TAO_POUNDERS *)tao->data;
-  PetscInt      i, row, col;
+  PetscInt      row, col;
   PetscBLASInt  blasn, blasn2, blasm, ione = 1;
   PetscReal     zero = 0.0, one = 1.0, wii, factor;
 
@@ -147,13 +146,13 @@ static PetscErrorCode pounders_update_res(Tao tao)
   PetscCall(PetscBLASIntCast(mfqP->n, &blasn));
   PetscCall(PetscBLASIntCast(mfqP->m, &blasm));
   PetscCall(PetscBLASIntCast(mfqP->n * mfqP->n, &blasn2));
-  for (i = 0; i < mfqP->n; i++) mfqP->Gres[i] = 0;
-  for (i = 0; i < mfqP->n * mfqP->n; i++) mfqP->Hres[i] = 0;
+  for (PetscInt i = 0; i < mfqP->n; i++) mfqP->Gres[i] = 0;
+  for (PetscInt i = 0; i < mfqP->n * mfqP->n; i++) mfqP->Hres[i] = 0;
 
   /* Compute Gres= sum_ij[wij * (cjgi + cigj)] */
   if (tao->res_weights_v != NULL) {
     /* Vector(diagonal) weights: gres = sum_i(wii*ci*gi) */
-    for (i = 0; i < mfqP->m; i++) {
+    for (PetscInt i = 0; i < mfqP->m; i++) {
       PetscCall(VecGetValues(tao->res_weights_v, 1, &i, &factor));
       factor = factor * mfqP->C[i];
       PetscCallBLAS("BLASaxpy", BLASaxpy_(&blasn, &factor, &mfqP->Fdiff[blasn * i], &ione, mfqP->Gres, &ione));
@@ -161,7 +160,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
 
     /* compute Hres = sum_ij [wij * (*ci*Hj + cj*Hi + gi gj' + gj gi') ] */
     /* vector(diagonal weights) Hres = sum_i(wii*(ci*Hi + gi * gi')*/
-    for (i = 0; i < mfqP->m; i++) {
+    for (PetscInt i = 0; i < mfqP->m; i++) {
       PetscCall(VecGetValues(tao->res_weights_v, 1, &i, &wii));
       if (tao->niter > 1) {
         factor = wii * mfqP->C[i];
@@ -173,7 +172,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
     }
   } else if (tao->res_weights_w != NULL) {
     /* General case: .5 * Gres= sum_ij[wij * (cjgi + cigj)] */
-    for (i = 0; i < tao->res_weights_n; i++) {
+    for (PetscInt i = 0; i < tao->res_weights_n; i++) {
       row = tao->res_weights_rows[i];
       col = tao->res_weights_cols[i];
 
@@ -185,7 +184,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
 
     /* compute Hres = sum_ij [wij * (*ci*Hj + cj*Hi + gi gj' + gj gi') ] */
     /* .5 * sum_ij [wij * (*ci*Hj + cj*Hi + gi gj' + gj gi') ] */
-    for (i = 0; i < tao->res_weights_n; i++) {
+    for (PetscInt i = 0; i < tao->res_weights_n; i++) {
       row    = tao->res_weights_rows[i];
       col    = tao->res_weights_cols[i];
       factor = tao->res_weights_w[i] / 2.0;
@@ -194,7 +193,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
       PetscCallBLAS("BLASgemm", BLASgemm_("N", "T", &blasn, &blasn, &ione, &factor, &mfqP->Fdiff[blasn * col], &blasn, &mfqP->Fdiff[blasn * row], &blasn, &one, mfqP->Hres, &blasn));
     }
     if (tao->niter > 1) {
-      for (i = 0; i < tao->res_weights_n; i++) {
+      for (PetscInt i = 0; i < tao->res_weights_n; i++) {
         row = tao->res_weights_rows[i];
         col = tao->res_weights_cols[i];
 
@@ -218,7 +217,7 @@ static PetscErrorCode pounders_update_res(Tao tao)
 
     /* sum(F(xkin,i)*H(:,:,i)) */
     if (tao->niter > 1) {
-      for (i = 0; i < mfqP->m; i++) {
+      for (PetscInt i = 0; i < mfqP->m; i++) {
         factor = mfqP->C[i];
         PetscCallBLAS("BLASaxpy", BLASaxpy_(&blasn2, &factor, &mfqP->H[i], &blasm, mfqP->Hres, &ione));
       }
@@ -230,15 +229,15 @@ static PetscErrorCode pounders_update_res(Tao tao)
 static PetscErrorCode phi2eval(PetscReal *x, PetscInt n, PetscReal *phi)
 {
   /* Phi = .5*[x(1)^2  sqrt(2)*x(1)*x(2) ... sqrt(2)*x(1)*x(n) ... x(2)^2 sqrt(2)*x(2)*x(3) .. x(n)^2] */
-  PetscInt  i, j, k;
+  PetscInt  j;
   PetscReal sqrt2 = PetscSqrtReal(2.0);
 
   PetscFunctionBegin;
   j = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     phi[j] = 0.5 * x[i] * x[i];
     j++;
-    for (k = i + 1; k < n; k++) {
+    for (PetscInt k = i + 1; k < n; k++) {
       phi[j] = x[i] * x[k] / sqrt2;
       j++;
     }
@@ -253,10 +252,9 @@ static PetscErrorCode getquadpounders(TAO_POUNDERS *mfqP)
    for j=1,...,m and with a Hessian matrix of least Frobenius norm */
 
   /* NB --we are ignoring c */
-  PetscInt     i, j, k, num, np = mfqP->nmodelpoints;
+  PetscInt     num, np = mfqP->nmodelpoints;
   PetscReal    one = 1.0, zero = 0.0, negone = -1.0;
-  PetscBLASInt blasnpmax, blasnplus1, blasnp, blasint, blasint2;
-  PetscBLASInt ione  = 1;
+  PetscBLASInt blasnpmax, blasnplus1, blasnp, blasint, blasint2, ione = 1;
   PetscReal    sqrt2 = PetscSqrtReal(2.0);
 
   PetscFunctionBegin;
@@ -265,15 +263,15 @@ static PetscErrorCode getquadpounders(TAO_POUNDERS *mfqP)
   PetscCall(PetscBLASIntCast(np, &blasnp));
   PetscCall(PetscBLASIntCast(mfqP->n * (mfqP->n + 1) / 2, &blasint));
   PetscCall(PetscBLASIntCast(np - mfqP->n - 1, &blasint2));
-  for (i = 0; i < mfqP->n * mfqP->m; i++) mfqP->Gdel[i] = 0;
-  for (i = 0; i < mfqP->n * mfqP->n * mfqP->m; i++) mfqP->Hdel[i] = 0;
+  for (PetscInt i = 0; i < mfqP->n * mfqP->m; i++) mfqP->Gdel[i] = 0;
+  for (PetscInt i = 0; i < mfqP->n * mfqP->n * mfqP->m; i++) mfqP->Hdel[i] = 0;
 
   /* factor M */
   PetscCallLAPACKInfo("LAPACKgetrf", LAPACKgetrf_(&blasnplus1, &blasnp, mfqP->M, &blasnplus1, mfqP->npmaxiwork, &info));
 
   if (np == mfqP->n + 1) {
-    for (i = 0; i < mfqP->npmax - mfqP->n - 1; i++) mfqP->omega[i] = 0.0;
-    for (i = 0; i < mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->beta[i] = 0.0;
+    for (PetscInt i = 0; i < mfqP->npmax - mfqP->n - 1; i++) mfqP->omega[i] = 0.0;
+    for (PetscInt i = 0; i < mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->beta[i] = 0.0;
   } else {
     /* Let Ltmp = (L'*L) */
     PetscCallBLAS("BLASgemm", BLASgemm_("T", "N", &blasint2, &blasint2, &blasint, &one, &mfqP->L[(mfqP->n + 1) * blasint], &blasint, &mfqP->L[(mfqP->n + 1) * blasint], &blasint, &zero, mfqP->L_tmp, &blasint));
@@ -282,7 +280,7 @@ static PetscErrorCode getquadpounders(TAO_POUNDERS *mfqP)
     PetscCallLAPACKInfo("LAPACKpotrf", LAPACKpotrf_("L", &blasint2, mfqP->L_tmp, &blasint, &info));
   }
 
-  for (k = 0; k < mfqP->m; k++) {
+  for (PetscInt k = 0; k < mfqP->m; k++) {
     if (np != mfqP->n + 1) {
       /* Solve L'*L*Omega = Z' * RESk*/
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &blasnp, &blasint2, &one, mfqP->Z, &blasnpmax, &mfqP->RES[mfqP->npmax * k], &ione, &zero, mfqP->omega, &ione));
@@ -297,15 +295,15 @@ static PetscErrorCode getquadpounders(TAO_POUNDERS *mfqP)
     PetscCallLAPACKInfo("LAPACKgetrs", LAPACKgetrs_("T", &blasnplus1, &ione, mfqP->M, &blasnplus1, mfqP->npmaxiwork, &mfqP->RES[mfqP->npmax * k], &blasnplus1, &info));
 
     /* Gdel(:,k) = Alpha(2:n+1) */
-    for (i = 0; i < mfqP->n; i++) mfqP->Gdel[i + mfqP->n * k] = mfqP->RES[mfqP->npmax * k + i + 1];
+    for (PetscInt i = 0; i < mfqP->n; i++) mfqP->Gdel[i + mfqP->n * k] = mfqP->RES[mfqP->npmax * k + i + 1];
 
     /* Set Hdels */
     num = 0;
-    for (i = 0; i < mfqP->n; i++) {
+    for (PetscInt i = 0; i < mfqP->n; i++) {
       /* H[i,i,k] = Beta(num) */
       mfqP->Hdel[(i * mfqP->n + i) * mfqP->m + k] = mfqP->beta[num];
       num++;
-      for (j = i + 1; j < mfqP->n; j++) {
+      for (PetscInt j = i + 1; j < mfqP->n; j++) {
         /* H[i,j,k] = H[j,i,k] = Beta(num)/sqrt(2) */
         mfqP->Hdel[(j * mfqP->n + i) * mfqP->m + k] = mfqP->beta[num] / sqrt2;
         mfqP->Hdel[(i * mfqP->n + j) * mfqP->m + k] = mfqP->beta[num] / sqrt2;
@@ -322,8 +320,7 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
    Finishes adding points to mfqP->model_indices (up to npmax)
    Computes L,Z,M,N
    np is actual number of points in model (should equal npmax?) */
-  PetscInt         point, i, j, offset;
-  PetscInt         reject;
+  PetscInt         point, offset, reject;
   PetscBLASInt     blasn, blasnpmax, blasnplus1, blasnmax, blasint, blasint2, blasnp, blasmaxmn;
   const PetscReal *x;
   PetscReal        normd;
@@ -335,10 +332,10 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
   PetscCall(PetscBLASIntCast(mfqP->n + 1, &blasnplus1));
   PetscCall(PetscBLASIntCast(mfqP->n, &blasnp));
   /* Initialize M,N */
-  for (i = 0; i < mfqP->n + 1; i++) {
+  for (PetscInt i = 0; i < mfqP->n + 1; i++) {
     PetscCall(VecGetArrayRead(mfqP->Xhist[mfqP->model_indices[i]], &x));
     mfqP->M[(mfqP->n + 1) * i] = 1.0;
-    for (j = 0; j < mfqP->n; j++) mfqP->M[j + 1 + ((mfqP->n + 1) * i)] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
+    for (PetscInt j = 0; j < mfqP->n; j++) mfqP->M[j + 1 + ((mfqP->n + 1) * i)] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
     PetscCall(VecRestoreArrayRead(mfqP->Xhist[mfqP->model_indices[i]], &x));
     PetscCall(phi2eval(&mfqP->M[1 + ((mfqP->n + 1) * i)], mfqP->n, &mfqP->N[mfqP->n * (mfqP->n + 1) / 2 * i]));
   }
@@ -349,7 +346,7 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
   while (mfqP->nmodelpoints < mfqP->npmax && point >= 0) {
     /* Reject any points already in the model */
     reject = 0;
-    for (j = 0; j < mfqP->n + 1; j++) {
+    for (PetscInt j = 0; j < mfqP->n + 1; j++) {
       if (point == mfqP->model_indices[j]) {
         reject = 1;
         break;
@@ -371,14 +368,14 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
 
     PetscCall(VecGetArrayRead(mfqP->Xhist[point], &x));
     mfqP->M[(mfqP->n + 1) * mfqP->nmodelpoints] = 1.0;
-    for (j = 0; j < mfqP->n; j++) mfqP->M[j + 1 + ((mfqP->n + 1) * mfqP->nmodelpoints)] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
+    for (PetscInt j = 0; j < mfqP->n; j++) mfqP->M[j + 1 + ((mfqP->n + 1) * mfqP->nmodelpoints)] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
     PetscCall(VecRestoreArrayRead(mfqP->Xhist[point], &x));
     PetscCall(phi2eval(&mfqP->M[1 + (mfqP->n + 1) * mfqP->nmodelpoints], mfqP->n, &mfqP->N[mfqP->n * (mfqP->n + 1) / 2 * (mfqP->nmodelpoints)]));
 
     /* Update QR factorization */
     /* Copy M' to Q_tmp */
-    for (i = 0; i < mfqP->n + 1; i++) {
-      for (j = 0; j < mfqP->npmax; j++) mfqP->Q_tmp[j + mfqP->npmax * i] = mfqP->M[i + (mfqP->n + 1) * j];
+    for (PetscInt i = 0; i < mfqP->n + 1; i++) {
+      for (PetscInt j = 0; j < mfqP->npmax; j++) mfqP->Q_tmp[j + mfqP->npmax * i] = mfqP->M[i + (mfqP->n + 1) * j];
     }
     PetscCall(PetscBLASIntCast(mfqP->nmodelpoints + 1, &blasnp));
     /* Q_tmp,R = qr(M') */
@@ -389,14 +386,14 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
     /* L = N*Qtmp */
     PetscCall(PetscBLASIntCast(mfqP->n * (mfqP->n + 1) / 2, &blasint2));
     /* Copy N to L_tmp */
-    for (i = 0; i < mfqP->n * (mfqP->n + 1) / 2 * mfqP->npmax; i++) mfqP->L_tmp[i] = mfqP->N[i];
+    for (PetscInt i = 0; i < mfqP->n * (mfqP->n + 1) / 2 * mfqP->npmax; i++) mfqP->L_tmp[i] = mfqP->N[i];
     /* Copy L_save to L_tmp */
 
     /* L_tmp = N*Qtmp' */
     PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("R", "N", &blasint2, &blasnp, &blasnplus1, mfqP->Q_tmp, &blasnpmax, mfqP->tau_tmp, mfqP->L_tmp, &blasint2, mfqP->npmaxwork, &blasnmax, &info));
 
     /* Copy L_tmp to L_save */
-    for (i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L_save[i] = mfqP->L_tmp[i];
+    for (PetscInt i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L_save[i] = mfqP->L_tmp[i];
 
     /* Get svd for L_tmp(:,n+2:np+1) (L_tmp is modified in process) */
     PetscCall(PetscBLASIntCast(mfqP->nmodelpoints - mfqP->n, &blasint));
@@ -408,13 +405,13 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
       /* accept point */
       mfqP->model_indices[mfqP->nmodelpoints] = point;
       /* Copy Q_tmp to Q */
-      for (i = 0; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Q[i] = mfqP->Q_tmp[i];
-      for (i = 0; i < mfqP->npmax; i++) mfqP->tau[i] = mfqP->tau_tmp[i];
+      for (PetscInt i = 0; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Q[i] = mfqP->Q_tmp[i];
+      for (PetscInt i = 0; i < mfqP->npmax; i++) mfqP->tau[i] = mfqP->tau_tmp[i];
       mfqP->nmodelpoints++;
       PetscCall(PetscBLASIntCast(mfqP->nmodelpoints, &blasnp));
 
       /* Copy L_save to L */
-      for (i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L[i] = mfqP->L_save[i];
+      for (PetscInt i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L[i] = mfqP->L_save[i];
     }
     point--;
   }
@@ -422,20 +419,20 @@ static PetscErrorCode morepoints(TAO_POUNDERS *mfqP)
   PetscCall(PetscBLASIntCast(mfqP->nmodelpoints, &blasnp));
   /* Copy Q(:,n+2:np) to Z */
   /* First set Q_tmp to I */
-  for (i = 0; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Q_tmp[i] = 0.0;
-  for (i = 0; i < mfqP->npmax; i++) mfqP->Q_tmp[i + mfqP->npmax * i] = 1.0;
+  for (PetscInt i = 0; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Q_tmp[i] = 0.0;
+  for (PetscInt i = 0; i < mfqP->npmax; i++) mfqP->Q_tmp[i + mfqP->npmax * i] = 1.0;
 
   /* Q_tmp = I * Q */
   PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("R", "N", &blasnp, &blasnp, &blasnplus1, mfqP->Q, &blasnpmax, mfqP->tau, mfqP->Q_tmp, &blasnpmax, mfqP->npmaxwork, &blasnmax, &info));
 
   /* Copy Q_tmp(:,n+2:np) to Z) */
   offset = mfqP->npmax * (mfqP->n + 1);
-  for (i = offset; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Z[i - offset] = mfqP->Q_tmp[i];
+  for (PetscInt i = offset; i < mfqP->npmax * mfqP->npmax; i++) mfqP->Z[i - offset] = mfqP->Q_tmp[i];
 
   if (mfqP->nmodelpoints == mfqP->n + 1) {
     /* Set L to I_{n+1} */
-    for (i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L[i] = 0.0;
-    for (i = 0; i < mfqP->n; i++) mfqP->L[(mfqP->n * (mfqP->n + 1) / 2) * i + i] = 1.0;
+    for (PetscInt i = 0; i < mfqP->npmax * mfqP->n * (mfqP->n + 1) / 2; i++) mfqP->L[i] = 0.0;
+    for (PetscInt i = 0; i < mfqP->n; i++) mfqP->L[(mfqP->n * (mfqP->n + 1) / 2) * i + i] = 1.0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -469,10 +466,9 @@ static PetscErrorCode addpoint(Tao tao, TAO_POUNDERS *mfqP, PetscInt index)
 static PetscErrorCode modelimprove(Tao tao, TAO_POUNDERS *mfqP, PetscInt addallpoints)
 {
   /* modeld = Q(:,np+1:n)' */
-  PetscInt     i, j, minindex = 0;
+  PetscInt     minindex = 0;
   PetscReal    dp, half = 0.5, one = 1.0, minvalue = PETSC_INFINITY;
-  PetscBLASInt blasn, blasnpmax, blask;
-  PetscBLASInt blas1 = 1, blasnmax;
+  PetscBLASInt blasn, blasnpmax, blask, blas1      = 1, blasnmax;
 
   PetscFunctionBegin;
   PetscCall(PetscBLASIntCast(mfqP->n, &blasn));
@@ -481,20 +477,20 @@ static PetscErrorCode modelimprove(Tao tao, TAO_POUNDERS *mfqP, PetscInt addallp
   PetscCall(PetscBLASIntCast(mfqP->nmax, &blasnmax));
 
   /* Qtmp = I(n x n) */
-  for (i = 0; i < mfqP->n; i++) {
-    for (j = 0; j < mfqP->n; j++) mfqP->Q_tmp[i + mfqP->npmax * j] = 0.0;
+  for (PetscInt i = 0; i < mfqP->n; i++) {
+    for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Q_tmp[i + mfqP->npmax * j] = 0.0;
   }
-  for (j = 0; j < mfqP->n; j++) mfqP->Q_tmp[j + mfqP->npmax * j] = 1.0;
+  for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Q_tmp[j + mfqP->npmax * j] = 1.0;
 
   /* Qtmp = Q * I */
   PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("R", "N", &blasn, &blasn, &blask, mfqP->Q, &blasnpmax, mfqP->tau, mfqP->Q_tmp, &blasnpmax, mfqP->npmaxwork, &blasnmax, &info));
 
-  for (i = mfqP->nmodelpoints; i < mfqP->n; i++) {
+  for (PetscInt i = mfqP->nmodelpoints; i < mfqP->n; i++) {
     PetscCallBLAS("BLASdot", dp = BLASdot_(&blasn, &mfqP->Q_tmp[i * mfqP->npmax], &blas1, mfqP->Gres, &blas1));
     if (dp > 0.0) /* Model says use the other direction! */
-      for (j = 0; j < mfqP->n; j++) mfqP->Q_tmp[i * mfqP->npmax + j] *= -1;
+      for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Q_tmp[i * mfqP->npmax + j] *= -1;
     /* mfqP->work[i] = Cres+Modeld(i,:)*(Gres+.5*Hres*Modeld(i,:)') */
-    for (j = 0; j < mfqP->n; j++) mfqP->work2[j] = mfqP->Gres[j];
+    for (PetscInt j = 0; j < mfqP->n; j++) mfqP->work2[j] = mfqP->Gres[j];
     PetscCallBLAS("BLASgemv", BLASgemv_("N", &blasn, &blasn, &half, mfqP->Hres, &blasn, &mfqP->Q_tmp[i * mfqP->npmax], &blas1, &one, mfqP->work2, &blas1));
     PetscCallBLAS("BLASdot", mfqP->work[i] = BLASdot_(&blasn, &mfqP->Q_tmp[i * mfqP->npmax], &blas1, mfqP->work2, &blas1));
     if (i == mfqP->nmodelpoints || mfqP->work[i] < minvalue) {
@@ -509,9 +505,7 @@ static PetscErrorCode modelimprove(Tao tao, TAO_POUNDERS *mfqP, PetscInt addallp
 
 static PetscErrorCode affpoints(TAO_POUNDERS *mfqP, PetscReal *xmin, PetscReal c)
 {
-  PetscInt         i, j;
-  PetscBLASInt     blasm, blasj, blask, blasn, ione = 1;
-  PetscBLASInt     blasnpmax, blasmaxmn;
+  PetscBLASInt     blasm, blasj, blask, blasn, ione = 1, blasnpmax, blasmaxmn;
   PetscReal        proj, normd;
   const PetscReal *x;
 
@@ -519,9 +513,9 @@ static PetscErrorCode affpoints(TAO_POUNDERS *mfqP, PetscReal *xmin, PetscReal c
   PetscCall(PetscBLASIntCast(mfqP->npmax, &blasnpmax));
   PetscCall(PetscBLASIntCast(mfqP->m, &blasm));
   PetscCall(PetscBLASIntCast(mfqP->n, &blasn));
-  for (i = mfqP->nHist - 1; i >= 0; i--) {
+  for (PetscInt i = mfqP->nHist - 1; i >= 0; i--) {
     PetscCall(VecGetArrayRead(mfqP->Xhist[i], &x));
-    for (j = 0; j < mfqP->n; j++) mfqP->work[j] = (x[j] - xmin[j]) / mfqP->delta;
+    for (PetscInt j = 0; j < mfqP->n; j++) mfqP->work[j] = (x[j] - xmin[j]) / mfqP->delta;
     PetscCall(VecRestoreArrayRead(mfqP->Xhist[i], &x));
     PetscCallBLAS("BLAScopy", BLAScopy_(&blasn, mfqP->work, &ione, mfqP->work2, &ione));
     PetscCallBLAS("BLASnrm2", normd = BLASnrm2_(&blasn, mfqP->work, &ione));
@@ -554,19 +548,13 @@ static PetscErrorCode affpoints(TAO_POUNDERS *mfqP, PetscReal *xmin, PetscReal c
 static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
 {
   TAO_POUNDERS    *mfqP = (TAO_POUNDERS *)tao->data;
-  PetscInt         i, ii, j, k, l;
-  PetscReal        step = 1.0;
-  PetscInt         low, high;
-  PetscReal        minnorm;
+  PetscInt         ii, low, high;
+  PetscReal        step = 1.0, minnorm, deltaold, gnorm, mdec, rho, normxsp;
   PetscReal       *x, *f;
   const PetscReal *xmint, *fmin;
-  PetscReal        deltaold;
-  PetscReal        gnorm;
-  PetscBLASInt     info, ione = 1, iblas;
+  PetscBLASInt     info, ione = 1, iblas, blasm, blasn, blasncopy, blasnpmax;
   PetscBool        valid, same;
-  PetscReal        mdec, rho, normxsp;
   PetscReal        one = 1.0, zero = 0.0, ratio;
-  PetscBLASInt     blasm, blasn, blasncopy, blasnpmax;
   static PetscBool set = PETSC_FALSE;
 
   /* n = # of parameters
@@ -613,7 +601,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
   PetscCall(PetscBLASIntCast(mfqP->m, &blasm));
   PetscCall(PetscBLASIntCast(mfqP->n, &blasn));
   PetscCall(PetscBLASIntCast(mfqP->npmax, &blasnpmax));
-  for (i = 0; i < mfqP->n * mfqP->n * mfqP->m; ++i) mfqP->H[i] = 0;
+  for (PetscInt i = 0; i < mfqP->n * mfqP->n * mfqP->m; ++i) mfqP->H[i] = 0;
 
   PetscCall(VecCopy(tao->solution, mfqP->Xhist[0]));
 
@@ -626,7 +614,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
   minnorm        = mfqP->Fres[0];
 
   PetscCall(VecGetOwnershipRange(mfqP->Xhist[0], &low, &high));
-  for (i = 1; i < mfqP->n + 1; ++i) {
+  for (PetscInt i = 1; i < mfqP->n + 1; ++i) {
     PetscCall(VecCopy(mfqP->Xhist[0], mfqP->Xhist[i]));
 
     if (i - 1 >= low && i - 1 < high) {
@@ -657,23 +645,23 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
   PetscCall(PetscInfo(tao, "Build matrix: %d\n", mfqP->size));
   if (1 == mfqP->size) {
     PetscCall(VecGetArrayRead(mfqP->Xhist[mfqP->minindex], &xmint));
-    for (i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
+    for (PetscInt i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
     PetscCall(VecRestoreArrayRead(mfqP->Xhist[mfqP->minindex], &xmint));
     PetscCall(VecGetArrayRead(mfqP->Fhist[mfqP->minindex], &fmin));
-    for (i = 0; i < mfqP->n + 1; i++) {
+    for (PetscInt i = 0; i < mfqP->n + 1; i++) {
       if (i == mfqP->minindex) continue;
 
       PetscCall(VecGetArray(mfqP->Xhist[i], &x));
-      for (j = 0; j < mfqP->n; j++) mfqP->Disp[ii + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
+      for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Disp[ii + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
       PetscCall(VecRestoreArray(mfqP->Xhist[i], &x));
 
       PetscCall(VecGetArray(mfqP->Fhist[i], &f));
-      for (j = 0; j < mfqP->m; j++) mfqP->Fdiff[ii + mfqP->n * j] = f[j] - fmin[j];
+      for (PetscInt j = 0; j < mfqP->m; j++) mfqP->Fdiff[ii + mfqP->n * j] = f[j] - fmin[j];
       PetscCall(VecRestoreArray(mfqP->Fhist[i], &f));
 
       mfqP->model_indices[ii++] = i;
     }
-    for (j = 0; j < mfqP->m; j++) mfqP->C[j] = fmin[j];
+    for (PetscInt j = 0; j < mfqP->m; j++) mfqP->C[j] = fmin[j];
     PetscCall(VecRestoreArrayRead(mfqP->Fhist[mfqP->minindex], &fmin));
   } else {
     PetscCall(VecSet(mfqP->localxmin, 0));
@@ -681,30 +669,30 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     PetscCall(VecScatterEnd(mfqP->scatterx, mfqP->Xhist[mfqP->minindex], mfqP->localxmin, INSERT_VALUES, SCATTER_FORWARD));
 
     PetscCall(VecGetArrayRead(mfqP->localxmin, &xmint));
-    for (i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
+    for (PetscInt i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
     PetscCall(VecRestoreArrayRead(mfqP->localxmin, &xmint));
 
     PetscCall(VecScatterBegin(mfqP->scatterf, mfqP->Fhist[mfqP->minindex], mfqP->localfmin, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(mfqP->scatterf, mfqP->Fhist[mfqP->minindex], mfqP->localfmin, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecGetArrayRead(mfqP->localfmin, &fmin));
-    for (i = 0; i < mfqP->n + 1; i++) {
+    for (PetscInt i = 0; i < mfqP->n + 1; i++) {
       if (i == mfqP->minindex) continue;
 
       PetscCall(VecScatterBegin(mfqP->scatterx, mfqP->Xhist[ii], mfqP->localx, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(mfqP->scatterx, mfqP->Xhist[ii], mfqP->localx, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecGetArray(mfqP->localx, &x));
-      for (j = 0; j < mfqP->n; j++) mfqP->Disp[ii + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
+      for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Disp[ii + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / mfqP->delta;
       PetscCall(VecRestoreArray(mfqP->localx, &x));
 
       PetscCall(VecScatterBegin(mfqP->scatterf, mfqP->Fhist[ii], mfqP->localf, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(mfqP->scatterf, mfqP->Fhist[ii], mfqP->localf, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecGetArray(mfqP->localf, &f));
-      for (j = 0; j < mfqP->m; j++) mfqP->Fdiff[ii + mfqP->n * j] = f[j] - fmin[j];
+      for (PetscInt j = 0; j < mfqP->m; j++) mfqP->Fdiff[ii + mfqP->n * j] = f[j] - fmin[j];
       PetscCall(VecRestoreArray(mfqP->localf, &f));
 
       mfqP->model_indices[ii++] = i;
     }
-    for (j = 0; j < mfqP->m; j++) mfqP->C[j] = fmin[j];
+    for (PetscInt j = 0; j < mfqP->m; j++) mfqP->C[j] = fmin[j];
     PetscCall(VecRestoreArrayRead(mfqP->localfmin, &fmin));
   }
 
@@ -744,7 +732,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     PetscCall(gqtwrap(tao, &gnm, &mdec));
     /* Evaluate the function at the new point */
 
-    for (i = 0; i < mfqP->n; i++) mfqP->work[i] = mfqP->Xsubproblem[i] * mfqP->delta + mfqP->xmin[i];
+    for (PetscInt i = 0; i < mfqP->n; i++) mfqP->work[i] = mfqP->Xsubproblem[i] * mfqP->delta + mfqP->xmin[i];
     PetscCall(VecDuplicate(tao->solution, &mfqP->Xhist[mfqP->nHist]));
     PetscCall(VecDuplicate(tao->ls_res, &mfqP->Fhist[mfqP->nHist]));
     PetscCall(VecSetValues(mfqP->Xhist[mfqP->nHist], mfqP->n, mfqP->indices, mfqP->work, INSERT_VALUES));
@@ -759,15 +747,15 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     /* Update the center */
     if ((rho >= mfqP->eta1) || (rho > mfqP->eta0 && valid == PETSC_TRUE)) {
       /* Update model to reflect new base point */
-      for (i = 0; i < mfqP->n; i++) mfqP->work[i] = (mfqP->work[i] - mfqP->xmin[i]) / mfqP->delta;
-      for (j = 0; j < mfqP->m; j++) {
+      for (PetscInt i = 0; i < mfqP->n; i++) mfqP->work[i] = (mfqP->work[i] - mfqP->xmin[i]) / mfqP->delta;
+      for (PetscInt j = 0; j < mfqP->m; j++) {
         /* C(j) = C(j) + work*G(:,j) + .5*work*H(:,:,j)*work';
          G(:,j) = G(:,j) + H(:,:,j)*work' */
-        for (k = 0; k < mfqP->n; k++) {
+        for (PetscInt k = 0; k < mfqP->n; k++) {
           mfqP->work2[k] = 0.0;
-          for (l = 0; l < mfqP->n; l++) mfqP->work2[k] += mfqP->H[j + mfqP->m * (k + l * mfqP->n)] * mfqP->work[l];
+          for (PetscInt l = 0; l < mfqP->n; l++) mfqP->work2[k] += mfqP->H[j + mfqP->m * (k + l * mfqP->n)] * mfqP->work[l];
         }
-        for (i = 0; i < mfqP->n; i++) {
+        for (PetscInt i = 0; i < mfqP->n; i++) {
           mfqP->C[j] += mfqP->work[i] * (mfqP->Fdiff[i + mfqP->n * j] + 0.5 * mfqP->work2[i]);
           mfqP->Fdiff[i + mfqP->n * j] += mfqP->work2[i];
         }
@@ -776,13 +764,13 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
        Gres += Hres*work'; */
 
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &blasn, &blasn, &one, mfqP->Hres, &blasn, mfqP->work, &ione, &zero, mfqP->work2, &ione));
-      for (i = 0; i < mfqP->n; i++) mfqP->Gres[i] += mfqP->work2[i];
+      for (PetscInt i = 0; i < mfqP->n; i++) mfqP->Gres[i] += mfqP->work2[i];
       mfqP->minindex = mfqP->nHist - 1;
       minnorm        = mfqP->Fres[mfqP->minindex];
       PetscCall(VecCopy(mfqP->Fhist[mfqP->minindex], tao->ls_res));
       /* Change current center */
       PetscCall(VecGetArrayRead(mfqP->Xhist[mfqP->minindex], &xmint));
-      for (i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
+      for (PetscInt i = 0; i < mfqP->n; i++) mfqP->xmin[i] = xmint[i];
       PetscCall(VecRestoreArrayRead(mfqP->Xhist[mfqP->minindex], &xmint));
     }
 
@@ -800,7 +788,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     /* Update the trust region radius */
     deltaold = mfqP->delta;
     normxsp  = 0;
-    for (i = 0; i < mfqP->n; i++) normxsp += mfqP->Xsubproblem[i] * mfqP->Xsubproblem[i];
+    for (PetscInt i = 0; i < mfqP->n; i++) normxsp += mfqP->Xsubproblem[i] * mfqP->Xsubproblem[i];
     normxsp = PetscSqrtReal(normxsp);
     if (rho >= mfqP->eta1 && normxsp > 0.5 * mfqP->delta) mfqP->delta = PetscMin(mfqP->delta * mfqP->gamma1, mfqP->deltamax);
     else if (valid == PETSC_TRUE) mfqP->delta = PetscMax(mfqP->delta * mfqP->gamma0, mfqP->deltamin);
@@ -820,19 +808,19 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
         PetscCall(modelimprove(tao, mfqP, mfqP->n - mfqP->nmodelpoints));
       }
     }
-    for (i = mfqP->nmodelpoints; i > 0; i--) mfqP->model_indices[i] = mfqP->model_indices[i - 1];
+    for (PetscInt i = mfqP->nmodelpoints; i > 0; i--) mfqP->model_indices[i] = mfqP->model_indices[i - 1];
     mfqP->nmodelpoints++;
     mfqP->model_indices[0] = mfqP->minindex;
     PetscCall(morepoints(mfqP));
-    for (i = 0; i < mfqP->nmodelpoints; i++) {
+    for (PetscInt i = 0; i < mfqP->nmodelpoints; i++) {
       PetscCall(VecGetArray(mfqP->Xhist[mfqP->model_indices[i]], &x));
-      for (j = 0; j < mfqP->n; j++) mfqP->Disp[i + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / deltaold;
+      for (PetscInt j = 0; j < mfqP->n; j++) mfqP->Disp[i + mfqP->npmax * j] = (x[j] - mfqP->xmin[j]) / deltaold;
       PetscCall(VecRestoreArray(mfqP->Xhist[mfqP->model_indices[i]], &x));
       PetscCall(VecGetArray(mfqP->Fhist[mfqP->model_indices[i]], &f));
-      for (j = 0; j < mfqP->m; j++) {
-        for (k = 0; k < mfqP->n; k++) {
+      for (PetscInt j = 0; j < mfqP->m; j++) {
+        for (PetscInt k = 0; k < mfqP->n; k++) {
           mfqP->work[k] = 0.0;
-          for (l = 0; l < mfqP->n; l++) mfqP->work[k] += mfqP->H[j + mfqP->m * (k + mfqP->n * l)] * mfqP->Disp[i + mfqP->npmax * l];
+          for (PetscInt l = 0; l < mfqP->n; l++) mfqP->work[k] += mfqP->H[j + mfqP->m * (k + mfqP->n * l)] * mfqP->Disp[i + mfqP->npmax * l];
         }
         PetscCallBLAS("BLASdot", mfqP->RES[j * mfqP->npmax + i] = -mfqP->C[j] - BLASdot_(&blasn, &mfqP->Fdiff[j * mfqP->n], &ione, &mfqP->Disp[i], &blasnpmax) - 0.5 * BLASdot_(&blasn, mfqP->work, &ione, &mfqP->Disp[i], &blasnpmax) + f[j]);
       }
@@ -872,7 +860,7 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     /* test for repeated model */
     if (mfqP->nmodelpoints == mfqP->last_nmodelpoints) same = PETSC_TRUE;
     else same = PETSC_FALSE;
-    for (i = 0; i < mfqP->nmodelpoints; i++) {
+    for (PetscInt i = 0; i < mfqP->nmodelpoints; i++) {
       if (same == PETSC_TRUE) {
         if (mfqP->model_indices[i] == mfqP->last_model_indices[i]) same = PETSC_TRUE;
         else same = PETSC_FALSE;

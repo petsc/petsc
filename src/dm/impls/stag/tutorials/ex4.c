@@ -270,8 +270,7 @@ int main(int argc, char **argv)
       /* Transfer Operators */
       if (level > 0) {
         Mat restriction, interpolation;
-        DM  dm_level   = ctx->levels[level]->dm_faces;
-        DM  dm_coarser = ctx->levels[level - 1]->dm_faces;
+        DM  dm_level = ctx->levels[level]->dm_faces, dm_coarser = ctx->levels[level - 1]->dm_faces;
 
         PetscCall(DMCreateInterpolation(dm_coarser, dm_level, &interpolation, NULL));
         PetscCall(PCMGSetInterpolation(pc_faces, level, interpolation));
@@ -335,76 +334,50 @@ static PetscScalar GetEta_layers(Ctx ctx, PetscScalar x, PetscScalar y, PetscSca
 static PetscScalar GetRho_sinker_box2(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
   (void)z;
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5;
   return (xx * xx > 0.15 * 0.15 || yy * yy > 0.15 * 0.15) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_box2(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
   (void)z;
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5;
   return (xx * xx > 0.15 * 0.15 || yy * yy > 0.15 * 0.15) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetRho_sinker_box3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.15;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.15;
   return (PetscAbsReal(xx) > half_width || PetscAbsReal(yy) > half_width || PetscAbsReal(zz) > half_width) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_box3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.15;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.15;
   return (PetscAbsReal(xx) > half_width || PetscAbsReal(yy) > half_width || PetscAbsReal(zz) > half_width) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetRho_sinker_sphere3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.3;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.3;
   return (xx * xx + yy * yy + zz * zz > half_width * half_width) ? ctx->rho1 : ctx->rho2;
 }
 
 static PetscScalar GetEta_sinker_sphere3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d          = ctx->xmax - ctx->xmin;
-  const PetscReal xx         = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy         = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz         = PetscRealPart(z) / d - 0.5;
-  const PetscReal half_width = 0.3;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5, half_width = 0.3;
   return (xx * xx + yy * yy + zz * zz > half_width * half_width) ? ctx->eta1 : ctx->eta2;
 }
 
 static PetscScalar GetEta_blob3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz = PetscRealPart(z) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5;
   return ctx->eta1 + ctx->eta2 * PetscExpScalar(-20.0 * (xx * xx + yy * yy + zz * zz));
 }
 
 static PetscScalar GetRho_blob3(Ctx ctx, PetscScalar x, PetscScalar y, PetscScalar z)
 {
-  const PetscReal d  = ctx->xmax - ctx->xmin;
-  const PetscReal xx = PetscRealPart(x) / d - 0.5;
-  const PetscReal yy = PetscRealPart(y) / d - 0.5;
-  const PetscReal zz = PetscRealPart(z) / d - 0.5;
+  const PetscReal d = ctx->xmax - ctx->xmin, xx = PetscRealPart(x) / d - 0.5, yy = PetscRealPart(y) / d - 0.5, zz = PetscRealPart(z) / d - 0.5;
   return ctx->rho1 + ctx->rho2 * PetscExpScalar(-20.0 * (xx * xx + yy * yy + zz * zz));
 }
 
@@ -564,16 +537,14 @@ static PetscErrorCode SystemParametersDestroy(SystemParameters *parameters)
 static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscInt    N[2];
-  PetscInt    ex, ey, startx, starty, nx, ny;
   Mat         A;
-  Vec         rhs;
+  Vec         rhs, coefficients_local;
   PetscReal   hx, hy, dv;
-  Vec         coefficients_local;
   PetscBool   build_rhs;
   DM          dm_main, dm_coefficients;
   PetscScalar K_cont, K_bound;
-  Ctx         ctx   = parameters->ctx;
-  PetscInt    level = parameters->level;
+  Ctx         ctx = parameters->ctx;
+  PetscInt    startx, starty, nx, ny, level = parameters->level;
 
   PetscFunctionBeginUser;
   if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
@@ -598,18 +569,14 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
   PetscCall(DMGlobalToLocal(dm_coefficients, ctx->levels[level]->coeff, INSERT_VALUES, coefficients_local));
 
   /* Loop over all local elements */
-  for (ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
-    for (ex = startx; ex < startx + nx; ++ex) {
-      const PetscBool left_boundary   = (PetscBool)(ex == 0);
-      const PetscBool right_boundary  = (PetscBool)(ex == N[0] - 1);
-      const PetscBool bottom_boundary = (PetscBool)(ey == 0);
-      const PetscBool top_boundary    = (PetscBool)(ey == N[1] - 1);
+  for (PetscInt ey = starty; ey < starty + ny; ++ey) { /* With DMStag, always iterate x fastest, y second fastest, z slowest */
+    for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+      const PetscBool left_boundary = (PetscBool)(ex == 0), right_boundary = (PetscBool)(ex == N[0] - 1), bottom_boundary = (PetscBool)(ey == 0), top_boundary = (PetscBool)(ey == N[1] - 1);
 
       if (ey == N[1] - 1) {
         /* Top boundary velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
@@ -622,8 +589,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
       if (ey == 0) {
         /* Bottom boundary velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
@@ -638,9 +604,10 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         DMStagStencil row, col[11];
         PetscScalar   val_A[11];
         DMStagStencil rhoPoint[2];
-        PetscScalar   rho[2], val_rhs;
+        PetscScalar   rho[2];
+        PetscScalar   val_rhs, eta_left, eta_right, eta_up, eta_down;
         DMStagStencil etaPoint[4];
-        PetscScalar   eta[4], eta_left, eta_right, eta_up, eta_down;
+        PetscScalar   eta[4];
 
         row.i   = ex;
         row.j   = ey;
@@ -765,8 +732,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
         /* Right Boundary velocity Dirichlet */
         /* Redundant in the corner */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
@@ -778,8 +744,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
       if (ex == 0) {
         /* Left velocity Dirichlet */
         DMStagStencil     row;
-        const PetscScalar val_rhs = 0.0;
-        const PetscScalar val_A   = K_bound;
+        const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
         row.i   = ex;
         row.j   = ey;
@@ -913,8 +878,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
       if (parameters->faces_only == PETSC_FALSE) {
         if (ctx->pin_pressure == PETSC_TRUE && ex == 0 && ey == 0) { /* Pin the first pressure node to zero, if requested */
           DMStagStencil     row;
-          const PetscScalar val_A   = K_bound;
-          const PetscScalar val_rhs = 0.0;
+          const PetscScalar val_A = K_bound, val_rhs = 0.0;
 
           row.i   = ex;
           row.j   = ey;
@@ -977,16 +941,14 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
 static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscInt    N[3];
-  PetscInt    ex, ey, ez, startx, starty, startz, nx, ny, nz;
   Mat         A;
   PetscReal   hx, hy, hz, dv;
-  PetscInt    pinx, piny, pinz;
   Vec         coeff_local, rhs;
   PetscBool   build_rhs;
   DM          dm_main, dm_coefficients;
   PetscScalar K_cont, K_bound;
-  Ctx         ctx   = parameters->ctx;
-  PetscInt    level = parameters->level;
+  Ctx         ctx = parameters->ctx;
+  PetscInt    startx, starty, startz, nx, ny, nz, pinx, piny, pinz, level = parameters->level;
 
   PetscFunctionBeginUser;
   if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
@@ -1023,15 +985,11 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
      - velocity dof on the right, top, and front faces of the element (only on domain boundaries)
 
    */
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
-        const PetscBool left_boundary   = (PetscBool)(ex == 0);
-        const PetscBool right_boundary  = (PetscBool)(ex == N[0] - 1);
-        const PetscBool bottom_boundary = (PetscBool)(ey == 0);
-        const PetscBool top_boundary    = (PetscBool)(ey == N[1] - 1);
-        const PetscBool back_boundary   = (PetscBool)(ez == 0);
-        const PetscBool front_boundary  = (PetscBool)(ez == N[2] - 1);
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+        const PetscBool left_boundary = (PetscBool)(ex == 0), right_boundary = (PetscBool)(ex == N[0] - 1), bottom_boundary = (PetscBool)(ey == 0), top_boundary = (PetscBool)(ey == N[1] - 1), back_boundary = (PetscBool)(ez == 0);
+        const PetscBool front_boundary = (PetscBool)(ez == N[2] - 1);
 
         /* Note that below, we depend on the check above that there is never one
            element (globally) in a given direction.  Thus, for example, an
@@ -1041,8 +999,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
         if (right_boundary == PETSC_TRUE) {
           /* Right x-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1065,8 +1022,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
           if (left_boundary == PETSC_TRUE) {
             /* Left x-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
             if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
@@ -1265,8 +1221,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
         if (top_boundary == PETSC_TRUE) {
           /* Top y-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1289,8 +1244,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
           if (bottom_boundary == PETSC_TRUE) {
             /* Bottom y-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
             if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
@@ -1517,8 +1471,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
         if (front_boundary == PETSC_TRUE) {
           /* Front z-velocity Dirichlet */
           DMStagStencil     row;
-          const PetscScalar val_rhs = 0.0;
-          const PetscScalar val_A   = K_bound;
+          const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
           row.i   = ex;
           row.j   = ey;
@@ -1541,8 +1494,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
           if (back_boundary == PETSC_TRUE) {
             /* Back z-velocity Dirichlet */
-            const PetscScalar val_rhs = 0.0;
-            const PetscScalar val_A   = K_bound;
+            const PetscScalar val_rhs = 0.0, val_A = K_bound;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
             if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
@@ -1750,8 +1702,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 
           if (ctx->pin_pressure == PETSC_TRUE && ex == pinx && ey == piny && ez == pinz) {
             /* Pin a pressure node to zero, if requested */
-            const PetscScalar val_A   = K_bound;
-            const PetscScalar val_rhs = 0.0;
+            const PetscScalar val_A = K_bound, val_rhs = 0.0;
 
             PetscCall(DMStagMatSetValuesStencil(dm_main, A, 1, &row, 1, &row, &val_A, INSERT_VALUES));
             if (build_rhs == PETSC_TRUE) PetscCall(DMStagVecSetValuesStencil(dm_main, rhs, 1, &row, &val_rhs, INSERT_VALUES));
@@ -1837,15 +1788,11 @@ static PetscErrorCode CreateSystem(SystemParameters parameters, Mat *pA, Vec *pR
 
 PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 {
-  PetscInt    dim;
+  PetscInt    dim, startx, starty, startz, nx, ny, nz, slot_prev, slot_center, slot_rho_downleft, slot_rho_backleft, slot_rho_backdown, slot_eta_element, slot_eta_downleft, slot_eta_backleft, slot_eta_backdown;
   PetscInt    N[3];
-  PetscInt    ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  PetscInt    slot_prev, slot_center;
-  PetscInt    slot_rho_downleft, slot_rho_backleft, slot_rho_backdown, slot_eta_element, slot_eta_downleft, slot_eta_backleft, slot_eta_backdown;
-  Vec         coeff_local;
+  Vec         coeff_local, coeff;
   PetscReal **arr_coordinates_x, **arr_coordinates_y, **arr_coordinates_z;
   DM          dm_coefficients;
-  Vec         coeff;
 
   PetscFunctionBeginUser;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
@@ -1873,8 +1820,8 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 
     PetscCall(DMStagVecGetArray(dm_coefficients, coeff_local, &arr_coefficients));
     /* Note that these ranges are with respect to the local representation */
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         arr_coefficients[ey][ex][slot_eta_element]  = ctx->GetEta(ctx, arr_coordinates_x[ex][slot_center], arr_coordinates_y[ey][slot_center], 0.0);
         arr_coefficients[ey][ex][slot_eta_downleft] = ctx->GetEta(ctx, arr_coordinates_x[ex][slot_prev], arr_coordinates_y[ey][slot_prev], 0.0);
         arr_coefficients[ey][ex][slot_rho_downleft] = ctx->GetRho(ctx, arr_coordinates_x[ex][slot_prev], arr_coordinates_y[ey][slot_prev], 0.0);
@@ -1891,14 +1838,10 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
     PetscCall(DMStagGetLocationSlot(dm_coefficients, DMSTAG_BACK_DOWN, 1, &slot_rho_backdown));
     PetscCall(DMStagVecGetArray(dm_coefficients, coeff_local, &arr_coefficients));
     /* Note that these are with respect to the entire local representation, including ghosts */
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
-          const PetscScalar x_prev   = arr_coordinates_x[ex][slot_prev];
-          const PetscScalar y_prev   = arr_coordinates_y[ey][slot_prev];
-          const PetscScalar z_prev   = arr_coordinates_z[ez][slot_prev];
-          const PetscScalar x_center = arr_coordinates_x[ex][slot_center];
-          const PetscScalar y_center = arr_coordinates_y[ey][slot_center];
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
+          const PetscScalar x_prev = arr_coordinates_x[ex][slot_prev], y_prev = arr_coordinates_y[ey][slot_prev], z_prev = arr_coordinates_z[ez][slot_prev], x_center = arr_coordinates_x[ex][slot_center], y_center = arr_coordinates_y[ey][slot_center];
           const PetscScalar z_center = arr_coordinates_z[ez][slot_center];
 
           arr_coefficients[ez][ey][ex][slot_eta_element]  = ctx->GetEta(ctx, x_center, y_center, z_center);
@@ -1921,9 +1864,8 @@ PetscErrorCode PopulateCoefficientData(Ctx ctx, PetscInt level)
 
 static PetscErrorCode CreateAuxiliaryOperator(Ctx ctx, PetscInt level, Mat *p_S_hat)
 {
-  DM  dm_element;
+  DM  dm_element, dm_stokes, dm_coefficients;
   Mat S_hat;
-  DM  dm_stokes, dm_coefficients;
   Vec coeff;
 
   PetscFunctionBeginUser;
@@ -1946,7 +1888,7 @@ static PetscErrorCode CreateAuxiliaryOperator(Ctx ctx, PetscInt level, Mat *p_S_
 
 static PetscErrorCode OperatorInsertInverseViscosityPressureTerms(DM dm, DM dm_coefficients, Vec coefficients, PetscScalar scale, Mat mat)
 {
-  PetscInt dim, ex, ey, ez, startx, starty, startz, nx, ny, nz;
+  PetscInt dim, startx, starty, startz, nx, ny, nz;
   Vec      coeff_local;
 
   PetscFunctionBeginUser;
@@ -1958,9 +1900,9 @@ static PetscErrorCode OperatorInsertInverseViscosityPressureTerms(DM dm, DM dm_c
     startz = 0;
     nz     = 1;
   }
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil from, to;
         PetscScalar   val;
 
@@ -2015,16 +1957,9 @@ static PetscErrorCode AttachNullspace(DM dmSol, Mat A)
 
 static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
 {
-  DM       dm_stokes, dm_coefficients;
-  Vec      coeff;
-  DM       dm_vel_avg;
-  Vec      vel_avg;
-  DM       da_vel_avg, da_p, da_eta_element;
-  Vec      vec_vel_avg, vec_p, vec_eta_element;
-  DM       da_eta_down_left, da_rho_down_left, da_eta_back_left, da_rho_back_left, da_eta_back_down, da_rho_back_down;
-  Vec      vec_eta_down_left, vec_rho_down_left, vec_eta_back_left, vec_rho_back_left, vec_eta_back_down, vec_rho_back_down;
-  PetscInt ex, ey, ez, startx, starty, startz, nx, ny, nz;
-  Vec      stokesLocal;
+  DM       dm_stokes, dm_coefficients, dm_vel_avg, da_vel_avg, da_p, da_eta_element, da_eta_down_left, da_rho_down_left, da_eta_back_left, da_rho_back_left, da_eta_back_down, da_rho_back_down;
+  Vec      coeff, vel_avg, vec_vel_avg, vec_p, vec_eta_element, vec_eta_down_left, vec_rho_down_left, vec_eta_back_left, vec_rho_back_left, vec_eta_back_down, vec_rho_back_down, stokesLocal;
+  PetscInt startx, starty, startz, nx, ny, nz;
 
   PetscFunctionBeginUser;
   dm_stokes       = ctx->levels[level]->dm_stokes;
@@ -2046,8 +1981,8 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
   PetscCall(DMGlobalToLocal(dm_stokes, x, INSERT_VALUES, stokesLocal));
   PetscCall(DMStagGetCorners(dm_vel_avg, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
   if (ctx->dim == 2) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         DMStagStencil from[4], to[2];
         PetscScalar   valFrom[4], valTo[2];
 
@@ -2082,9 +2017,9 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
       }
     }
   } else if (ctx->dim == 3) {
-    for (ez = startz; ez < startz + nz; ++ez) {
-      for (ey = starty; ey < starty + ny; ++ey) {
-        for (ex = startx; ex < startx + nx; ++ex) {
+    for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+      for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+        for (PetscInt ex = startx; ex < startx + nx; ++ex) {
           DMStagStencil from[6], to[3];
           PetscScalar   valFrom[6], valTo[3];
 

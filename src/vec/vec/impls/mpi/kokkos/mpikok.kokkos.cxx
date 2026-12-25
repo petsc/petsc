@@ -159,16 +159,10 @@ static PetscErrorCode VecSetPreallocationCOO_MPIKokkos(Vec x, PetscCount ncoo, c
 
 static PetscErrorCode VecSetValuesCOO_MPIKokkos(Vec x, const PetscScalar v[], InsertMode imode)
 {
-  const auto                  vecmpi  = static_cast<Vec_MPI *>(x->data);
-  const auto                  veckok  = static_cast<Vec_Kokkos *>(x->spptr);
-  const PetscCountKokkosView &jmap1   = veckok->jmap1_d;
-  const PetscCountKokkosView &perm1   = veckok->perm1_d;
-  const PetscCountKokkosView &imap2   = veckok->imap2_d;
-  const PetscCountKokkosView &jmap2   = veckok->jmap2_d;
-  const PetscCountKokkosView &perm2   = veckok->perm2_d;
-  const PetscCountKokkosView &Cperm   = veckok->Cperm_d;
-  PetscScalarKokkosView      &sendbuf = veckok->sendbuf_d;
-  PetscScalarKokkosView      &recvbuf = veckok->recvbuf_d;
+  const auto                  vecmpi = static_cast<Vec_MPI *>(x->data);
+  const auto                  veckok = static_cast<Vec_Kokkos *>(x->spptr);
+  const PetscCountKokkosView &jmap1 = veckok->jmap1_d, &perm1 = veckok->perm1_d, &imap2 = veckok->imap2_d, &jmap2 = veckok->jmap2_d, &perm2 = veckok->perm2_d, &Cperm = veckok->Cperm_d;
+  PetscScalarKokkosView      &sendbuf = veckok->sendbuf_d, &recvbuf = veckok->recvbuf_d;
   PetscScalarKokkosView       xv;
   ConstPetscScalarKokkosView  vv;
   PetscMemType                memtype;

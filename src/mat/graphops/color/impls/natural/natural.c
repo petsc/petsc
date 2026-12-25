@@ -3,16 +3,13 @@
 
 static PetscErrorCode MatColoringApply_Natural(MatColoring mc, ISColoring *iscoloring)
 {
-  PetscInt         start, end, i, bs = 1, n;
-  ISColoringValue *colors;
+  PetscInt         start, end, bs = 1, n, rstart, rend, N_loc, nc;
+  ISColoringValue *colors, *colors_loc;
   MPI_Comm         comm;
   PetscBool        flg1, flg2;
-  Mat              mat     = mc->mat;
-  Mat              mat_seq = mc->mat;
+  Mat              mat = mc->mat, mat_seq = mc->mat;
   PetscMPIInt      size;
   ISColoring       iscoloring_seq;
-  ISColoringValue *colors_loc;
-  PetscInt         rstart, rend, N_loc, nc;
 
   PetscFunctionBegin;
   /* this is ugly way to get blocksize but cannot call MatGetBlockSize() because AIJ can have bs > 1 */
@@ -35,7 +32,7 @@ static PetscErrorCode MatColoringApply_Natural(MatColoring mc, ISColoring *iscol
   start = start / bs;
   end   = end / bs;
   PetscCall(PetscMalloc1(end - start + 1, &colors));
-  for (i = start; i < end; i++) colors[i - start] = (ISColoringValue)i;
+  for (PetscInt i = start; i < end; i++) colors[i - start] = (ISColoringValue)i;
   PetscCall(ISColoringCreate(comm, n, end - start, colors, PETSC_OWN_POINTER, iscoloring));
 
   if (size > 1) {
@@ -49,7 +46,7 @@ static PetscErrorCode MatColoringApply_Natural(MatColoring mc, ISColoring *iscol
 
     /* get local colors for each local node */
     PetscCall(PetscMalloc1(N_loc + 1, &colors_loc));
-    for (i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
+    for (PetscInt i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
     /* create a parallel iscoloring */
     nc = iscoloring_seq->n;
     PetscCall(ISColoringCreate(comm, nc, N_loc, colors_loc, PETSC_OWN_POINTER, iscoloring));

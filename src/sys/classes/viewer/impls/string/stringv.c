@@ -36,8 +36,7 @@ static PetscErrorCode PetscViewerDestroy_String(PetscViewer viewer)
 PetscErrorCode PetscViewerStringSPrintf(PetscViewer viewer, const char format[], ...)
 {
   va_list             Argp;
-  size_t              fullLength;
-  size_t              shift, cshift;
+  size_t              fullLength, shift, cshift;
   PetscBool           isstring;
   char                tmp[4096];
   PetscViewer_String *vstr = (PetscViewer_String *)viewer->data;
@@ -101,8 +100,7 @@ static PetscErrorCode PetscViewerGetSubViewer_String(PetscViewer viewer, MPI_Com
 
 static PetscErrorCode PetscViewerRestoreSubViewer_String(PetscViewer viewer, MPI_Comm comm, PetscViewer *sviewer)
 {
-  PetscViewer_String *iviewer = (PetscViewer_String *)(*sviewer)->data;
-  PetscViewer_String *vstr    = (PetscViewer_String *)viewer->data;
+  PetscViewer_String *iviewer = (PetscViewer_String *)(*sviewer)->data, *vstr = (PetscViewer_String *)viewer->data;
 
   PetscFunctionBegin;
   vstr->head = iviewer->head;

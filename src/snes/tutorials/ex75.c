@@ -53,24 +53,11 @@ $  meaning that the density rho is -sigma*sin(km*z)*cos(kn*x). The viscosity eta
 */
 PetscErrorCode SolKxSolution(PetscReal x, PetscReal z, PetscReal kn, PetscReal km, PetscReal B, PetscScalar *vx, PetscScalar *vz, PetscScalar *p, PetscScalar *sxx, PetscScalar *sxz, PetscScalar *szz)
 {
-  PetscScalar sigma;
-  PetscScalar _C1, _C2, _C3, _C4;
-  PetscScalar Rp, UU, VV;
-  PetscScalar a, b, r, _aa, _bb, AA, BB, Rm;
-  PetscScalar num1, num2, num3, num4, den1;
+  PetscScalar sigma, _C1, _C2, _C3, _C4, Rp, UU, VV, a, b, r, _aa, _bb, AA, BB, Rm, num1, num2, num3, num4, den1;
 
-  PetscScalar t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
-  PetscScalar t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21;
-  PetscScalar t22, t23, t24, t25, t26, t28, t29, t30, t31, t32;
-  PetscScalar t33, t34, t35, t36, t37, t38, t39, t40, t41, t42;
-  PetscScalar t44, t45, t46, t47, t48, t49, t51, t52, t53, t54;
-  PetscScalar t56, t58, t61, t62, t63, t64, t65, t66, t67, t68;
-  PetscScalar t69, t70, t71, t72, t73, t74, t75, t76, t77, t78;
-  PetscScalar t79, t80, t81, t82, t83, t84, t85, t86, t87, t88;
-  PetscScalar t89, t90, t91, t92, t93, t94, t95, t96, t97, t98;
-  PetscScalar t99, t100, t101, t103, t104, t105, t106, t107, t108, t109;
-  PetscScalar t110, t111, t112, t113, t114, t115, t116, t117, t118, t119;
-  PetscScalar t120, t121, t123, t125, t127, t128, t130, t131, t132, t133;
+  PetscScalar t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40, t41, t42;
+  PetscScalar t44, t45, t46, t47, t48, t49, t51, t52, t53, t54, t56, t58, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76, t77, t78, t79, t80, t81, t82, t83, t84, t85, t86, t87, t88;
+  PetscScalar t89, t90, t91, t92, t93, t94, t95, t96, t97, t98, t99, t100, t101, t103, t104, t105, t106, t107, t108, t109, t110, t111, t112, t113, t114, t115, t116, t117, t118, t119, t120, t121, t123, t125, t127, t128, t130, t131, t132, t133;
   PetscScalar t135, t136, t138, t140, t141, t142, t143, t152, t160, t162;
 
   PetscFunctionBegin;
@@ -491,9 +478,7 @@ PetscErrorCode SolKxSolution(PetscReal x, PetscReal z, PetscReal kn, PetscReal k
 
 PetscErrorCode SolKxWrapperV(PetscInt dim, const PetscReal x[], PetscInt Nf, PetscScalar v[], PetscCtx ctx)
 {
-  PetscReal   B  = 100.0;
-  PetscReal   kn = 100 * M_PI;
-  PetscReal   km = 100 * M_PI;
+  PetscReal   B = 100.0, kn = 100 * M_PI, km = 100 * M_PI;
   PetscScalar p, sxx, sxz, szz;
 
   PetscFunctionBeginUser;
@@ -503,9 +488,7 @@ PetscErrorCode SolKxWrapperV(PetscInt dim, const PetscReal x[], PetscInt Nf, Pet
 
 PetscErrorCode SolKxWrapperP(PetscInt dim, const PetscReal x[], PetscInt Nf, PetscScalar v[], PetscCtx ctx)
 {
-  PetscReal   B  = 100.0;
-  PetscReal   kn = 100 * M_PI;
-  PetscReal   km = 100 * M_PI;
+  PetscReal   B = 100.0, kn = 100 * M_PI, km = 100 * M_PI;
   PetscScalar vx, vz, sxx, sxz, szz;
 
   PetscFunctionBeginUser;

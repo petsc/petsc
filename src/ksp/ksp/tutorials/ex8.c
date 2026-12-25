@@ -42,10 +42,9 @@ int main(int argc, char **args)
   PetscInt    Nsub;           /* number of subdomains */
   PetscInt    m = 15, n = 17; /* mesh dimensions in x- and y- directions */
   PetscInt    M = 2, N = 1;   /* number of subdomains in x- and y- directions */
-  PetscInt    i, j, Ii, J, Istart, Iend;
+  PetscInt    i, j, J, Istart, Iend;
   PetscMPIInt size;
-  PetscBool   flg;
-  PetscBool   user_subdomains = PETSC_FALSE;
+  PetscBool   flg, user_subdomains = PETSC_FALSE;
   PCASMType   asmtype;
   PetscScalar v, one = 1.0;
   PetscReal   e;
@@ -73,7 +72,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

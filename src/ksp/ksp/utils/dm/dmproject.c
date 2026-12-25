@@ -76,7 +76,7 @@ static PetscErrorCode DMGlobalToLocalSolve_project1(PetscInt dim, PetscReal time
 PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
 {
   Mat                   CtC;
-  PetscInt              n, N, cStart, cEnd, c;
+  PetscInt              n, N, cStart, cEnd;
   PetscBool             isPlex;
   KSP                   ksp;
   PC                    pc;
@@ -96,7 +96,7 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
       PetscCall(DMPlexVecGetClosure(dm, NULL, mask, cStart, &numValues, NULL));
       PetscCall(PetscMalloc1(numValues, &ones));
       for (PetscInt i = 0; i < numValues; i++) ones[i] = 1.;
-      for (c = cStart; c < cEnd; c++) PetscCall(DMPlexVecSetClosure(dm, NULL, mask, c, ones, INSERT_VALUES));
+      for (PetscInt c = cStart; c < cEnd; c++) PetscCall(DMPlexVecSetClosure(dm, NULL, mask, c, ones, INSERT_VALUES));
       PetscCall(PetscFree(ones));
     }
   } else {
@@ -250,7 +250,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscScalar       *A, *b, *x, *workscalar;
   PetscReal         *w, *sing, *workreal, rcond = PETSC_SMALL;
   PetscBLASInt       M, N, one = 1, irank, lwrk;
-  PetscInt           debug = 0, rStart, rEnd, r, maxcols = 0, k, Nc, ldac, ldaf;
+  PetscInt           debug = 0, rStart, rEnd, maxcols = 0, Nc, ldac, ldaf;
   PetscBool          allocVc = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -262,7 +262,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
 #if 0
   PetscCall(MatGetMaxRowLen(In, &maxcols));
 #else
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     PetscInt ncols;
 
     PetscCall(MatGetRow(In, r, &ncols, NULL, NULL));
@@ -271,7 +271,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   }
 #endif
   if (Nc < maxcols) PetscCall(PetscPrintf(PETSC_COMM_SELF, "The number of input vectors %" PetscInt_FMT " < %" PetscInt_FMT " the maximum number of column entries\n", Nc, maxcols));
-  for (k = 0; k < Nc && debug; ++k) {
+  for (PetscInt k = 0; k < Nc && debug; ++k) {
     char        name[PETSC_MAX_PATH_LEN];
     const char *prefix;
     Vec         vc, vf;
@@ -297,7 +297,7 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscCall(KSPGetOperators(smoother, &globalA, NULL));
 
   PetscCall(MatMatMult(globalA, MF, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &AF));
-  for (k = 0; k < Nc; ++k) {
+  for (PetscInt k = 0; k < Nc; ++k) {
     PetscScalar vnorm, vAnorm;
     Vec         vf;
 
@@ -329,13 +329,13 @@ PetscErrorCode DMAdaptInterpolator(DM dmc, DM dmf, Mat In, KSP smoother, Mat MF,
   PetscCall(MatDenseGetLDA(MF, &ldaf));
   PetscCall(MatDenseGetArrayRead(MC, &ac));
   PetscCall(MatDenseGetLDA(MC, &ldac));
-  for (r = rStart; r < rEnd; ++r) {
+  for (PetscInt r = rStart; r < rEnd; ++r) {
     PetscInt           ncols;
     const PetscInt    *cols;
     const PetscScalar *vals;
 
     PetscCall(MatGetRow(In, r, &ncols, &cols, &vals));
-    for (k = 0; k < Nc; ++k) {
+    for (PetscInt k = 0; k < Nc; ++k) {
       /* Need to fit lowest mode exactly */
       const PetscReal wk = ((ncols == 1) && (k > 0)) ? 0.0 : PetscSqrtReal(w[k]);
 
@@ -429,13 +429,13 @@ PetscErrorCode DMCheckInterpolator(DM dmf, Mat In, Mat MC, Mat MF, PetscReal tol
 {
   Vec       tmp;
   PetscReal norminf, norm2, maxnorminf = 0.0, maxnorm2 = 0.0;
-  PetscInt  k, Nc;
+  PetscInt  Nc;
 
   PetscFunctionBegin;
   PetscCall(DMGetGlobalVector(dmf, &tmp));
   PetscCall(MatViewFromOptions(In, NULL, "-dm_interpolator_adapt_error"));
   PetscCall(MatGetSize(MF, NULL, &Nc));
-  for (k = 0; k < Nc; ++k) {
+  for (PetscInt k = 0; k < Nc; ++k) {
     Vec vc, vf;
 
     PetscCall(MatDenseGetColumnVecRead(MC, k, &vc));
@@ -558,11 +558,10 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
   DMSwarmCellDM      celldm;
   Vec                v_field_l, denom_l, coor_l, denom;
   PetscScalar       *_field_l, *_denom_l;
-  PetscInt           k, p, e, npoints, nel, npe, Nfc;
+  PetscInt           e, npoints, nel, npe, Nfc;
   PetscInt          *mpfield_cell;
   PetscReal         *mpfield_coor;
-  const PetscInt    *element_list;
-  const PetscInt    *element;
+  const PetscInt    *element_list, *element;
   PetscScalar        xi_p[2], Ni[4];
   const PetscScalar *_coor;
   const char       **coordFields, *cellid;
@@ -593,10 +592,9 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
   PetscCall(DMSwarmGetField(swarm, coordFields[0], NULL, NULL, (void **)&mpfield_coor));
   PetscCall(DMSwarmGetField(swarm, cellid, NULL, NULL, (void **)&mpfield_cell));
 
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     PetscReal         *coor_p;
-    const PetscScalar *x0;
-    const PetscScalar *x2;
+    const PetscScalar *x0, *x2;
     PetscScalar        dx[2];
 
     e       = mpfield_cell[p];
@@ -619,7 +617,7 @@ static PetscErrorCode DMSwarmProjectField_ApproxQ1_DA_2D(DM swarm, PetscReal *sw
     Ni[2] = 0.25 * (1.0 + xi_p[0]) * (1.0 + xi_p[1]);
     Ni[3] = 0.25 * (1.0 - xi_p[0]) * (1.0 + xi_p[1]);
 
-    for (k = 0; k < npe; k++) {
+    for (PetscInt k = 0; k < npe; k++) {
       _field_l[element[k]] += Ni[k] * swarm_field[p];
       _denom_l[element[k]] += Ni[k];
     }
@@ -1064,8 +1062,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
   PetscInt      xend[3], vend[3];
   PetscReal    *x, *v, *w, *rw;
   PetscReal     hx[3], hv[3];
-  PetscInt      dim, xcdim, vcdim, xcStart, xcEnd, vcStart, vcEnd, Np, Nfc;
-  PetscInt      debug = ((DM_Swarm *)sw->data)->printWeights;
+  PetscInt      dim, xcdim, vcdim, xcStart, xcEnd, vcStart, vcEnd, Np, Nfc, debug = ((DM_Swarm *)sw->data)->printWeights;
   const char  **coordFields;
 
   PetscFunctionBegin;
@@ -1123,8 +1120,8 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
   PetscCall(DMGetCoordinatesLocalSetUp(xdm));
   for (PetscInt i = 0; i < Np; ++i) rw[i] = 0.;
   for (PetscInt c = 0; c < xcEnd - xcStart; ++c) {
-    PetscInt *pidx, Npc;
-    PetscInt *rpidx, rNpc;
+    PetscInt *pidx, *rpidx;
+    PetscInt  Npc, rNpc;
 
     PetscCall(DMSwarmSortGetPointsPerCell(sw, c, &Npc, &pidx));
     for (PetscInt q = 0; q < Npc; ++q) {
@@ -1135,8 +1132,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
 
       // Determine the containing cell
       for (PetscInt d = 0; d < dim; ++d) {
-        const PetscReal xp = x[p * dim + d];
-        const PetscReal vp = v[p * dim + d];
+        const PetscReal xp = x[p * dim + d], vp = v[p * dim + d];
 
         xs[d] = PetscFloorReal((xp - xmin[d]) / hx[d]);
         vs[d] = PetscFloorReal((vp - vmin[d]) / hv[d]);
@@ -1155,8 +1151,7 @@ static PetscErrorCode DMSwarmRemap_Colella_Internal(DM sw, DM *rsw)
           for (PetscInt vi = PetscMax(vs[0] - 1, 0); vi < PetscMin(vs[0] + 3, vend[0]); ++vi) {
             PetscCall(W_3_Interpolation_Private((vmin[0] + (vi + 0.5) * hv[0] - v[p * dim + 0]) / hv[0], &Wv[0]));
             for (PetscInt vj = PetscMax(vs[1] - 1, 0); vj < PetscMin(vs[1] + 3, vend[1]); ++vj) {
-              const PetscInt rc = xip * xend[1] + xj;
-              const PetscInt rv = vi * vend[1] + vj;
+              const PetscInt rc = xip * xend[1] + xj, rv = vi * vend[1] + vj;
 
               PetscCall(DMSwarmSortGetPointsPerCell(*rsw, rc, &rNpc, &rpidx));
               if (vcdim > 1) PetscCall(W_3_Interpolation_Private((vmin[1] + (vj + 0.5) * hv[1] - v[p * dim + 1]) / hv[1], &Wv[1]));

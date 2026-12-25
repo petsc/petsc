@@ -29,7 +29,7 @@ static PetscErrorCode ISDestroy_Block(IS is)
 static PetscErrorCode ISLocate_Block(IS is, PetscInt key, PetscInt *location)
 {
   IS_Block *sub = (IS_Block *)is->data;
-  PetscInt  numIdx, i, bs, bkey, mkey;
+  PetscInt  numIdx, bs, bkey, mkey;
   PetscBool sorted;
 
   PetscFunctionBegin;
@@ -48,7 +48,7 @@ static PetscErrorCode ISLocate_Block(IS is, PetscInt key, PetscInt *location)
     const PetscInt *idx = sub->idx;
 
     *location = -1;
-    for (i = 0; i < numIdx; i++) {
+    for (PetscInt i = 0; i < numIdx; i++) {
       if (idx[i] == bkey) {
         *location = i;
         break;
@@ -62,7 +62,7 @@ static PetscErrorCode ISLocate_Block(IS is, PetscInt key, PetscInt *location)
 static PetscErrorCode ISGetIndices_Block(IS in, const PetscInt *idx[])
 {
   IS_Block *sub = (IS_Block *)in->data;
-  PetscInt  i, j, k, bs, n, *ii, *jj;
+  PetscInt  k, bs, n, *ii, *jj;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetBlockSize(in->map, &bs));
@@ -75,8 +75,8 @@ static PetscErrorCode ISGetIndices_Block(IS in, const PetscInt *idx[])
       *idx = jj;
       k    = 0;
       ii   = sub->idx;
-      for (i = 0; i < n; i++)
-        for (j = 0; j < bs; j++) jj[k++] = bs * ii[i] + j;
+      for (PetscInt i = 0; i < n; i++)
+        for (PetscInt j = 0; j < bs; j++) jj[k++] = bs * ii[i] + j;
     } else {
       /* do not malloc for zero size because F90Array1dCreate() inside ISRestoreArray() does not keep array when zero length array */
       *idx = NULL;
@@ -100,7 +100,7 @@ static PetscErrorCode ISRestoreIndices_Block(IS is, const PetscInt *idx[])
 static PetscErrorCode ISInvertPermutation_Block(IS is, PetscInt nlocal, IS *isout)
 {
   IS_Block   *sub = (IS_Block *)is->data;
-  PetscInt    i, *ii, bs, n, *idx = sub->idx;
+  PetscInt   *ii, bs, n, *idx = sub->idx;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -110,7 +110,7 @@ static PetscErrorCode ISInvertPermutation_Block(IS is, PetscInt nlocal, IS *isou
   n /= bs;
   PetscCheck(size == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "No inversion written yet for block IS");
   PetscCall(PetscMalloc1(n, &ii));
-  for (i = 0; i < n; i++) ii[idx[i]] = i;
+  for (PetscInt i = 0; i < n; i++) ii[idx[i]] = i;
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, n, ii, PETSC_OWN_POINTER, isout));
   PetscCall(ISSetPermutation(*isout));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -119,7 +119,7 @@ static PetscErrorCode ISInvertPermutation_Block(IS is, PetscInt nlocal, IS *isou
 static PetscErrorCode ISView_Block(IS is, PetscViewer viewer)
 {
   IS_Block *sub = (IS_Block *)is->data;
-  PetscInt  i, bs, n, *idx = sub->idx;
+  PetscInt  bs, n, *idx = sub->idx;
   PetscBool isascii, ibinary;
 
   PetscFunctionBegin;
@@ -155,7 +155,7 @@ static PetscErrorCode ISView_Block(IS is, PetscViewer viewer)
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Block size %" PetscInt_FMT "\n", bs));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Number of block indices in set %" PetscInt_FMT "\n", n));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "The first indices of each block are\n"));
-      for (i = 0; i < n; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Block %" PetscInt_FMT " Index %" PetscInt_FMT "\n", i, idx[i]));
+      for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Block %" PetscInt_FMT " Index %" PetscInt_FMT "\n", i, idx[i]));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }
@@ -326,15 +326,14 @@ static PetscErrorCode ISOnComm_Block(IS is, MPI_Comm comm, PetscCopyMode mode, I
 
 static PetscErrorCode ISShift_Block(IS is, PetscInt shift, IS isy)
 {
-  IS_Block *isb  = (IS_Block *)is->data;
-  IS_Block *isby = (IS_Block *)isy->data;
-  PetscInt  i, n, bs;
+  IS_Block *isb = (IS_Block *)is->data, *isby = (IS_Block *)isy->data;
+  PetscInt  n, bs;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   PetscCall(PetscLayoutGetBlockSize(is->map, &bs));
   shift /= bs;
-  for (i = 0; i < n / bs; i++) isby->idx[i] = isb->idx[i] + shift;
+  for (PetscInt i = 0; i < n / bs; i++) isby->idx[i] = isb->idx[i] + shift;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -439,7 +438,7 @@ PetscErrorCode ISBlockSetIndices(IS is, PetscInt bs, PetscInt n, const PetscInt 
 
 static PetscErrorCode ISBlockSetIndices_Block(IS is, PetscInt bs, PetscInt n, const PetscInt idx[], PetscCopyMode mode)
 {
-  PetscInt    i, min, max;
+  PetscInt    min, max;
   IS_Block   *sub = (IS_Block *)is->data;
   PetscLayout map;
 
@@ -467,7 +466,7 @@ static PetscErrorCode ISBlockSetIndices_Block(IS is, PetscInt bs, PetscInt n, co
 
   if (n) {
     min = max = idx[0];
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       if (idx[i] < min) min = idx[i];
       if (idx[i] > max) max = idx[i];
     }

@@ -62,8 +62,7 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Moab(DM dm, Mat *J)
 
 PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt *innz, PetscInt *nnz, PetscInt *ionz, PetscInt *onz, PetscBool isbaij)
 {
-  PetscInt                        i, f, nloc, vpere, bs, n_nnz, n_onz, ivtx = 0;
-  PetscInt                        ibs, jbs, inbsize, iobsize, nfields, nlsiz;
+  PetscInt                        nloc, vpere, bs, n_nnz, n_onz, ivtx = 0, jbs, inbsize, iobsize, nfields, nlsiz;
   DM_Moab                        *dmmoab = (DM_Moab *)dm->data;
   moab::Range                     found;
   std::vector<moab::EntityHandle> adjs, storage;
@@ -99,7 +98,7 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
       PetscCallMOAB(dmmoab->mbiface->get_connectivity(adjs[jter], connect, vpere, false, &storage));
 
       /* loop over each element connected to the adjacent vertex and update as needed */
-      for (i = 0; i < vpere; ++i) {
+      for (PetscInt i = 0; i < vpere; ++i) {
         /* find the truly user-expected layer of ghosted entities to decipher NNZ pattern */
         if (connect[i] == vtx || found.find(connect[i]) != found.end()) continue; /* make sure we don't double count shared vertices */
         if (dmmoab->vghost->find(connect[i]) != dmmoab->vghost->end()) n_onz++;   /* update out-of-proc onz */
@@ -114,12 +113,12 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
       if (onz != nullptr) onz[ivtx] = n_onz; /* add ghost non-owned nodes */
     } else {                                 /* AIJ matrices */
       if (isinterlaced == PETSC_FALSE) {
-        for (f = 0; f < nfields; f++) {
+        for (PetscInt f = 0; f < nfields; f++) {
           nnz[f * nloc + ivtx] = n_nnz;                     /* leave out self to avoid repeats -> node shared by multiple elements */
           if (onz != nullptr) onz[f * nloc + ivtx] = n_onz; /* add ghost non-owned nodes */
         }
       } else {
-        for (f = 0; f < nfields; f++) {
+        for (PetscInt f = 0; f < nfields; f++) {
           nnz[nfields * ivtx + f] = n_nnz;                     /* leave out self to avoid repeats -> node shared by multiple elements */
           if (onz != nullptr) onz[nfields * ivtx + f] = n_onz; /* add ghost non-owned nodes */
         }
@@ -127,11 +126,11 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
     }
   }
 
-  for (i = 0; i < nlsiz; i++) nnz[i] += 1; /* self count the node */
+  for (PetscInt i = 0; i < nlsiz; i++) nnz[i] += 1; /* self count the node */
 
   for (ivtx = 0; ivtx < nloc; ivtx++) {
     if (isbaij == PETSC_FALSE) {
-      for (ibs = 0; ibs < nfields; ibs++) {
+      for (PetscInt ibs = 0; ibs < nfields; ibs++) {
         if (dmmoab->dfill != nullptr) { /* first address the diagonal block */
           /* just add up the ints -- easier/faster rather than branching based on "1" */
           for (jbs = 0, inbsize = 0; jbs < nfields; jbs++) inbsize += dmmoab->dfill[ibs * nfields + jbs];
@@ -158,7 +157,7 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
   if (innz != nullptr || ionz != nullptr) {
     if (innz != nullptr) *innz = 0;
     if (ionz != nullptr) *ionz = 0;
-    for (i = 0; i < nlsiz; i++) {
+    for (PetscInt i = 0; i < nlsiz; i++) {
       if (innz != nullptr && nnz[i] > *innz) *innz = nnz[i];
       if (ionz != nullptr && onz != nullptr && onz[i] > *ionz) *ionz = onz[i];
     }
@@ -168,13 +167,13 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
 
 static PetscErrorCode DMMoabSetBlockFills_Private(PetscInt w, const PetscInt *fill, PetscInt **rfill)
 {
-  PetscInt i, j, *ifill;
+  PetscInt *ifill;
 
   PetscFunctionBegin;
   if (fill == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMalloc1(w * w, &ifill));
-  for (i = 0; i < w; i++) {
-    for (j = 0; j < w; j++) ifill[i * w + j] = fill[i * w + j];
+  for (PetscInt i = 0; i < w; i++) {
+    for (PetscInt j = 0; j < w; j++) ifill[i * w + j] = fill[i * w + j];
   }
 
   *rfill = ifill;

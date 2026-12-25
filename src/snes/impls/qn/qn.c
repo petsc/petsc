@@ -62,9 +62,7 @@ static PetscErrorCode SNESQNGetMatrix_Private(SNES snes, Mat *B)
 static PetscErrorCode SNESSolve_QN(SNES snes)
 {
   SNES_QN             *qn = (SNES_QN *)snes->data;
-  Vec                  X, F, W;
-  Vec                  Y, D, Dold;
-  PetscInt             i, i_r;
+  Vec                  X, F, W, Y, D, Dold;
   PetscReal            fnorm, xnorm, ynorm;
   SNESLineSearchReason lsreason;
   PetscBool            powell, periodic, restart;
@@ -121,7 +119,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
   if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
   restart = PETSC_TRUE;
-  for (i = 0, i_r = 0; i < snes->max_its; i++, i_r++) {
+  for (PetscInt i = 0, i_r = 0; i < snes->max_its; i++, i_r++) {
     PetscScalar gdx;
 
     /* general purpose update */

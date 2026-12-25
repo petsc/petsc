@@ -4,7 +4,7 @@ static char help[] = "Tests TS time span \n\n";
 
 static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec F, PetscCtx ctx)
 {
-  PetscInt           i, n;
+  PetscInt           n;
   const PetscScalar *xx;
   PetscScalar       *ff;
 
@@ -13,7 +13,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec F, PetscCtx ctx
   PetscCall(VecGetArrayRead(X, &xx));
   PetscCall(VecGetArray(F, &ff));
   if (n >= 1) ff[0] = 1;
-  for (i = 1; i < n; i++) ff[i] = (i + 1) * (xx[i - 1] + PetscPowReal(t, i)) / 2;
+  for (PetscInt i = 1; i < n; i++) ff[i] = (i + 1) * (xx[i - 1] + PetscPowReal(t, i)) / 2;
   PetscCall(VecRestoreArrayRead(X, &xx));
   PetscCall(VecRestoreArray(F, &ff));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
 {
   TS               ts;
   Vec              X, *Xs;
-  PetscInt         i, n, N = 9;
+  PetscInt         n, N = 9;
   PetscReal        tspan[8] = {16.0, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7};
   const PetscReal *tspan2, *sol_times;
 
@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
   PetscCall(TSGetEvaluationSolutions(ts, &n, &sol_times, &Xs));
   PetscCall(TSGetEvaluationTimes(ts, &n, &tspan2));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Time Span: "));
-  for (i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %g", (double)tspan2[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %g", (double)tspan2[i]));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
   for (PetscInt i = 0; i < n; i++) {
     PetscCheck(PetscIsCloseAtTol(tspan2[i], sol_times[i], 1e-6, 1e2 * PETSC_MACHINE_EPSILON) == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Requested solution at time %g, but received time at %g", (double)tspan[i], (double)sol_times[i]);

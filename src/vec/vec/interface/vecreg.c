@@ -56,8 +56,7 @@ PetscErrorCode VecSetType(Vec vec, VecType newType)
   PetscMPIInt  size;
   PetscBool    dstSeq = PETSC_FALSE; // type info of the new type
   MPI_Comm     comm;
-  char         seqType[PETSC_MAX_VECTYPE_LEN] = {0};
-  char         mpiType[PETSC_MAX_VECTYPE_LEN] = {0};
+  char         seqType[PETSC_MAX_VECTYPE_LEN] = {0}, mpiType[PETSC_MAX_VECTYPE_LEN] = {0};
   PetscScalar *oldValue;
   PetscBool    srcStandard, dstStandard;
 

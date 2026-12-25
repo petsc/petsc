@@ -18,7 +18,7 @@ int main(int argc, char **args)
   const char  *funcNames[NUM_FUNCS] = {"random", "constant", "tanh"};
   Mat          A;
   PetscMPIInt  size;
-  PetscInt     n = 10, N, ndim = 4, dim[4], DIM, i, j;
+  PetscInt     n = 10, N, ndim = 4, dim[4], i;
   Vec          w, x, y1, y2, z1, z2;
   PetscScalar *a, *a2, *a3;
   PetscScalar  s;
@@ -38,11 +38,11 @@ int main(int argc, char **args)
   function = (FuncType)func;
   PetscOptionsEnd();
 
-  for (DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
+  for (PetscInt DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  for (DIM = 1; DIM < 5; DIM++) {
+  for (PetscInt DIM = 1; DIM < 5; DIM++) {
     /* create vectors of length N=n^DIM */
     for (i = 0, N = 1; i < DIM; i++) N *= dim[i];
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n %d-D: FFTW on vector of size %d \n", DIM, N));
@@ -97,9 +97,8 @@ int main(int argc, char **args)
       /* PetscInt checkInd = (i > N/2-1)? i-N/2: i+N/2;*/
 
       a3[i] = 0.0;
-      for (j = -N / 2 + 1; j < N / 2; ++j) {
-        PetscInt xpInd   = (j < 0) ? N + j : j;
-        PetscInt diffInd = (i - j < 0) ? N - (j - i) : (i - j > N - 1) ? i - j - N : i - j;
+      for (PetscInt j = -N / 2 + 1; j < N / 2; ++j) {
+        PetscInt xpInd = (j < 0) ? N + j : j, diffInd = (i - j < 0) ? N - (j - i) : (i - j > N - 1) ? i - j - N : i - j;
 
         a3[i] += a[xpInd] * a2[diffInd];
       }

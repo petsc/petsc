@@ -137,7 +137,7 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
 {
   AppCtx     *appctx = (AppCtx *)ptr;
   DM          da;
-  PetscInt    i, Mx, xs, xm;
+  PetscInt    Mx, xs, xm;
   PetscReal   hx, sx;
   PetscScalar rho, c, rhoxx, cxx, cx, rhox, kcxrhox;
   Field      *u, *f, *udot;
@@ -187,7 +187,7 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     rho   = u[i].rho;
     rhoxx = (-2.0 * rho + u[i - 1].rho + u[i + 1].rho) * sx;
     c     = u[i].c;
@@ -216,7 +216,7 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
 /* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, xs, xm, Mx;
+  PetscInt  xs, xm, Mx;
   Field    *u;
   PetscReal hx, x;
 
@@ -238,7 +238,7 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     x = i * hx;
     if (i < Mx - 1) u[i].rho = 0.0;
     else u[i].rho = 1.0;

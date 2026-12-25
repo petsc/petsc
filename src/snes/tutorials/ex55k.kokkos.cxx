@@ -37,9 +37,8 @@ KOKKOS_INLINE_FUNCTION PetscErrorCode MMSForcing1(PetscReal user_param, const DM
 
 PetscErrorCode FormFunctionLocalVec(DMDALocalInfo *info, Vec x, Vec f, AppCtx *user)
 {
-  PetscReal lambda, hx, hy, hxdhy, hydhx;
   PetscInt  xs = info->xs, ys = info->ys, xm = info->xm, ym = info->ym, mx = info->mx, my = info->my;
-  PetscReal user_param = user->param;
+  PetscReal lambda, hx, hy, hxdhy, hydhx, user_param                                      = user->param;
 
   ConstPetscScalarKokkosOffsetView2D xv;
   PetscScalarKokkosOffsetView2D      fv;
@@ -171,7 +170,6 @@ PetscErrorCode FormObjectiveLocalVec(DMDALocalInfo *info, Vec x, PetscReal *obj,
 
 PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jacpre, AppCtx *user)
 {
-  PetscInt     i, j;
   PetscInt     xs = info->xs, ys = info->ys, xm = info->xm, ym = info->ym, mx = info->mx, my = info->my;
   MatStencil   col[5], row;
   PetscScalar  lambda, hx, hy, hxdhy, hydhx, sc;
@@ -204,8 +202,8 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
 
     ip = coo_i;
     jp = coo_j;
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         row.j = j;
         row.i = i;
         /* Initialize neighbors with negative indices */

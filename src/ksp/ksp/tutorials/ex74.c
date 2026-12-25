@@ -82,10 +82,12 @@ int main(int argc, char **argv)
 {
   Vec               u, uex, rhs, z;
   UserContext       ctxt;
-  PetscInt          nstages, is, ie, matis, matie, *ix, *ix2;
-  PetscInt          n, i, s, t, total_its;
-  PetscScalar      *A, *B, *At, *b, *zvals, one = 1.0;
-  PetscReal        *c, err, time;
+  PetscInt          nstages, is, ie, matis, matie, n, total_its;
+  PetscInt         *ix, *ix2;
+  PetscScalar       one = 1.0;
+  PetscScalar      *A, *B, *At, *b, *zvals;
+  PetscReal         err, time;
+  PetscReal        *c;
   Mat               Identity, J, TA, SC, R;
   KSP               ksp;
   PetscFunctionList IRKList      = NULL;
@@ -149,14 +151,14 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&A_baij));
   }
   /* Scale (1/dt)*A^{-1} and (1/dt)*b */
-  for (s = 0; s < nstages * nstages; s++) A[s] *= 1.0 / ctxt.dt;
-  for (s = 0; s < nstages; s++) b[s] *= (-ctxt.dt);
+  for (PetscInt s = 0; s < nstages * nstages; s++) A[s] *= 1.0 / ctxt.dt;
+  for (PetscInt s = 0; s < nstages; s++) b[s] *= (-ctxt.dt);
 
   /* Compute row sums At and identity B */
   PetscCall(PetscMalloc2(nstages, &At, PetscSqr(nstages), &B));
-  for (s = 0; s < nstages; s++) {
+  for (PetscInt s = 0; s < nstages; s++) {
     At[s] = 0;
-    for (t = 0; t < nstages; t++) {
+    for (PetscInt t = 0; t < nstages; t++) {
       At[s] += A[s + nstages * t];        /* Row sums of  */
       B[s + nstages * t] = 1. * (s == t); /* identity */
     }
@@ -173,7 +175,7 @@ int main(int argc, char **argv)
   PetscCall(MatGetOwnershipRange(J, &matis, &matie));
   PetscCall(MatSetSizes(Identity, matie - matis, matie - matis, ctxt.imax, ctxt.imax));
   PetscCall(MatSetUp(Identity));
-  for (i = matis; i < matie; i++) PetscCall(MatSetValues(Identity, 1, &i, 1, &i, &one, INSERT_VALUES));
+  for (PetscInt i = matis; i < matie; i++) PetscCall(MatSetValues(Identity, 1, &i, 1, &i, &one, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(Identity, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Identity, MAT_FINAL_ASSEMBLY));
 
@@ -250,7 +252,7 @@ int main(int argc, char **argv)
 PetscErrorCode ExactSolution(Vec u, void *c, PetscReal t)
 {
   UserContext *ctxt = (UserContext *)c;
-  PetscInt     i, is, ie;
+  PetscInt     is, ie;
   PetscScalar *uarr;
   PetscReal    x, dx, a = ctxt->a, pi = PETSC_PI;
 
@@ -258,7 +260,7 @@ PetscErrorCode ExactSolution(Vec u, void *c, PetscReal t)
   dx = (ctxt->xmax - ctxt->xmin) / ((PetscReal)ctxt->imax);
   PetscCall(VecGetOwnershipRange(u, &is, &ie));
   PetscCall(VecGetArray(u, &uarr));
-  for (i = is; i < ie; i++) {
+  for (PetscInt i = is; i < ie; i++) {
     x = i * dx;
     switch (ctxt->physics_type) {
     case PHYSICS_DIFFUSION:
@@ -280,17 +282,16 @@ static PetscErrorCode RKCreate_Gauss(PetscInt nstages, PetscScalar **gauss_A, Pe
 {
   PetscScalar *A, *G0, *G1;
   PetscReal   *b, *c;
-  PetscInt     i;
   Mat          G0mat, G1mat, Amat;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc3(PetscSqr(nstages), &A, nstages, gauss_b, nstages, &c));
   PetscCall(PetscMalloc3(nstages, &b, PetscSqr(nstages), &G0, PetscSqr(nstages), &G1));
   PetscCall(PetscDTGaussQuadrature(nstages, 0., 1., c, b));
-  for (i = 0; i < nstages; i++) (*gauss_b)[i] = b[i]; /* copy to possibly-complex array */
+  for (PetscInt i = 0; i < nstages; i++) (*gauss_b)[i] = b[i]; /* copy to possibly-complex array */
 
   /* A^T = G0^{-1} G1 */
-  for (i = 0; i < nstages; i++) {
+  for (PetscInt i = 0; i < nstages; i++) {
     for (PetscInt j = 0; j < nstages; j++) {
       G0[i * nstages + j] = PetscPowRealInt(c[i], j);
       G1[i * nstages + j] = PetscPowRealInt(c[i], j + 1) / (j + 1);
@@ -315,7 +316,7 @@ static PetscErrorCode RKCreate_Gauss(PetscInt nstages, PetscScalar **gauss_A, Pe
 
 static PetscErrorCode Assemble_AdvDiff(MPI_Comm comm, UserContext *user, Mat *J)
 {
-  PetscInt  matis, matie, i;
+  PetscInt  matis, matie;
   PetscReal dx, dx2;
 
   PetscFunctionBeginUser;
@@ -326,7 +327,7 @@ static PetscErrorCode Assemble_AdvDiff(MPI_Comm comm, UserContext *user, Mat *J)
   PetscCall(MatSetSizes(*J, PETSC_DECIDE, PETSC_DECIDE, user->imax, user->imax));
   PetscCall(MatSetUp(*J));
   PetscCall(MatGetOwnershipRange(*J, &matis, &matie));
-  for (i = matis; i < matie; i++) {
+  for (PetscInt i = matis; i < matie; i++) {
     PetscScalar values[3];
     PetscInt    col[3];
     switch (user->physics_type) {

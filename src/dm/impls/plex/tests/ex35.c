@@ -5,15 +5,15 @@ static char help[] = "Exhaustive memory tracking for DMPlex.\n\n\n";
 static PetscErrorCode EstimateMemory(DM dm, PetscLogDouble *est)
 {
   DMLabel  marker;
-  PetscInt cdim, depth, d, pStart, pEnd, p, Nd[4] = {0, 0, 0, 0}, lsize = 0, rmem = 0, imem = 0;
-  PetscInt coneSecMem = 0, coneMem = 0, supportSecMem = 0, supportMem = 0, labelMem = 0;
+  PetscInt Nd[4] = {0, 0, 0, 0};
+  PetscInt cdim, depth, pStart, pEnd, lsize = 0, rmem = 0, imem = 0, coneSecMem = 0, coneMem = 0, supportSecMem = 0, supportMem = 0, labelMem = 0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Memory Estimates\n"));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (d = 0; d <= depth; ++d) {
+  for (PetscInt d = 0; d <= depth; ++d) {
     PetscInt start, end;
 
     PetscCall(DMPlexGetDepthStratum(dm, d, &start, &end));
@@ -24,9 +24,9 @@ static PetscErrorCode EstimateMemory(DM dm, PetscLogDouble *est)
   imem += 2 * Nd[0] + 2 * Nd[0];
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Coordinate mem:  %" PetscInt_FMT " %" PetscInt_FMT "\n", (PetscInt)(cdim * Nd[0] * sizeof(PetscReal)), (PetscInt)(4 * Nd[0] * sizeof(PetscInt))));
   /* Depth:       Nc+Nf+Ne+Nv ints */
-  for (d = 0; d <= depth; ++d) labelMem += Nd[d];
+  for (PetscInt d = 0; d <= depth; ++d) labelMem += Nd[d];
   /* Cell Type:   Nc+Nf+Ne+Nv ints */
-  for (d = 0; d <= depth; ++d) labelMem += Nd[d];
+  for (PetscInt d = 0; d <= depth; ++d) labelMem += Nd[d];
   /* Marker */
   PetscCall(DMGetLabel(dm, "marker", &marker));
   if (marker != NULL) PetscCall(DMLabelGetStratumSize(marker, 1, &lsize));
@@ -34,8 +34,8 @@ static PetscErrorCode EstimateMemory(DM dm, PetscLogDouble *est)
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Label mem:       %" PetscInt_FMT "\n", (PetscInt)(labelMem * sizeof(PetscInt))));
   //imem += labelMem;
   /* Cones and Orientations:       4 Nc + 3 Nf + 2 Ne ints + (Nc+Nf+Ne) ints no separate orientation section */
-  for (d = 0; d <= depth; ++d) coneSecMem += 2 * Nd[d];
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt d = 0; d <= depth; ++d) coneSecMem += 2 * Nd[d];
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt csize;
 
     PetscCall(DMPlexGetConeSize(dm, p, &csize));
@@ -44,8 +44,8 @@ static PetscErrorCode EstimateMemory(DM dm, PetscLogDouble *est)
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Cone mem:        %" PetscInt_FMT " %" PetscInt_FMT " (%" PetscInt_FMT ")\n", (PetscInt)(coneMem * sizeof(PetscInt)), (PetscInt)(coneSecMem * sizeof(PetscInt)), (PetscInt)(coneMem * sizeof(PetscInt))));
   imem += 2 * coneMem + coneSecMem;
   /* Supports:       4 Nc + 3 Nf + 2 Ne ints + Nc+Nf+Ne ints */
-  for (d = 0; d <= depth; ++d) supportSecMem += 2 * Nd[d];
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt d = 0; d <= depth; ++d) supportSecMem += 2 * Nd[d];
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt ssize;
 
     PetscCall(DMPlexGetSupportSize(dm, p, &ssize));

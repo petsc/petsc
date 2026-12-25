@@ -5,15 +5,15 @@ static char help[] = "Tests MatCreateSubMatrices().\n\n";
 int main(int argc, char **args)
 {
   Mat         A, B, *Bsub;
-  PetscInt    i, j, m = 6, n = 6, N = 36, Ii, J;
+  PetscInt    m = 6, n = 6, N = 36, Ii, J;
   PetscScalar v;
   IS          isrow;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, N, N, 5, NULL, &A));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

@@ -11,7 +11,7 @@
 */
 PetscErrorCode DMDAGetNatural_Private(DM da, PetscInt *outNlocal, IS *isnatural)
 {
-  PetscInt Nlocal, i, j, k, *lidx, lict = 0, dim = da->dim;
+  PetscInt Nlocal, *lidx, lict = 0, dim = da->dim;
   DM_DA   *dd = (DM_DA *)da->data;
 
   PetscFunctionBegin;
@@ -22,21 +22,21 @@ PetscErrorCode DMDAGetNatural_Private(DM da, PetscInt *outNlocal, IS *isnatural)
   PetscCall(PetscMalloc1(Nlocal, &lidx));
 
   if (dim == 1) {
-    for (i = dd->xs; i < dd->xe; i++) {
+    for (PetscInt i = dd->xs; i < dd->xe; i++) {
       /*  global number in natural ordering */
       lidx[lict++] = i;
     }
   } else if (dim == 2) {
-    for (j = dd->ys; j < dd->ye; j++) {
-      for (i = dd->xs; i < dd->xe; i++) {
+    for (PetscInt j = dd->ys; j < dd->ye; j++) {
+      for (PetscInt i = dd->xs; i < dd->xe; i++) {
         /*  global number in natural ordering */
         lidx[lict++] = i + j * dd->M * dd->w;
       }
     }
   } else if (dim == 3) {
-    for (k = dd->zs; k < dd->ze; k++) {
-      for (j = dd->ys; j < dd->ye; j++) {
-        for (i = dd->xs; i < dd->xe; i++) lidx[lict++] = i + j * dd->M * dd->w + k * dd->M * dd->N * dd->w;
+    for (PetscInt k = dd->zs; k < dd->ze; k++) {
+      for (PetscInt j = dd->ys; j < dd->ye; j++) {
+        for (PetscInt i = dd->xs; i < dd->xe; i++) lidx[lict++] = i + j * dd->M * dd->w + k * dd->M * dd->N * dd->w;
       }
     }
   }

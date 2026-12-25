@@ -51,14 +51,13 @@ int main(int argc, char **args)
   char           matTypeStr[64], prodTypeStr[32];
   char           fileA[PETSC_MAX_PATH_LEN], fileP[PETSC_MAX_PATH_LEN];
   PetscViewer    fdA, fdP;
-  PetscBool      flg, flgA, flgP, equal = PETSC_FALSE;
+  PetscBool      flg, flgA, flgP, equal = PETSC_FALSE, isAP, isAtP, isAPt, isPtAP, isPAPt;
   PetscLogStage  stage;
-  PetscInt       i, n = 100, nskip = 2, M, N;
+  PetscInt       n = 100, nskip = 2, M, N;
   MatInfo        info;
   PetscLogDouble tstart = 0, tend = 0, avgTime;
   PetscMPIInt    size;
   MatProductType prodType;
-  PetscBool      isAP, isAtP, isAPt, isPtAP, isPAPt;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, nullptr, help));
@@ -162,7 +161,7 @@ int main(int argc, char **args)
 
   /* Measure  MatProductNumeric */
   PetscCall(PetscLogStageRegister("MatProductNumeric", &stage));
-  for (i = 0; i < n + nskip; i++) {
+  for (PetscInt i = 0; i < n + nskip; i++) {
     if (i == nskip) {
       SyncDevice();
       PetscCall(PetscLogStagePush(stage));

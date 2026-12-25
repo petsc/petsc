@@ -151,8 +151,7 @@ PetscErrorCode MatLMVMClearJ0(Mat B)
 PetscErrorCode MatLMVMSetJ0Scale(Mat B, PetscReal scale)
 {
   Mat_LMVM *lmvm;
-  PetscBool same;
-  PetscBool isconstant;
+  PetscBool same, isconstant;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
@@ -373,8 +372,7 @@ PETSC_INTERN PetscErrorCode MatLMVMJ0KSPIsExact(Mat B, PetscBool *is_exact)
 PetscErrorCode MatLMVMSetJ0(Mat B, Mat J0)
 {
   Mat_LMVM *lmvm;
-  PetscBool same;
-  PetscBool J0_has_solve;
+  PetscBool same, J0_has_solve;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
@@ -997,10 +995,9 @@ static PetscErrorCode MatLMVMUpdateOpVecs(Mat B, LMBasis X, LMBasis OpX, PetscEr
 static PetscErrorCode MatLMVMUpdateOpDiffVecs(Mat B, LMBasis Y, PetscScalar alpha, LMBasis OpX, LMBasis YmalphaOpX)
 {
   Mat_LMVM        *lmvm = (Mat_LMVM *)B->data;
-  PetscInt         start;
+  PetscInt         start, oldest, next;
   PetscObjectId    J0_id;
   PetscObjectState J0_state;
-  PetscInt         oldest, next;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetId((PetscObject)lmvm->J0, &J0_id));
@@ -1063,8 +1060,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
       *returned_type = (type == LMBASIS_B0S) ? LMBASIS_S : LMBASIS_Y;
       *scale         = (type == LMBASIS_B0S) ? scale_ : (1.0 / scale_);
     } else {
-      LMBasis orig_basis = (type == LMBASIS_B0S) ? lmvm->basis[LMBASIS_S] : lmvm->basis[LMBASIS_Y];
-      LMBasis basis;
+      LMBasis orig_basis = (type == LMBASIS_B0S) ? lmvm->basis[LMBASIS_S] : lmvm->basis[LMBASIS_Y], basis;
 
       *returned_type = type;
       *scale         = 1.0;
@@ -1109,10 +1105,8 @@ PETSC_INTERN PetscErrorCode MatLMVMBasisGetVecRead(Mat B, MatLMVMBasisType type,
       *scale = (type == LMBASIS_B0S) ? scale_ : (1.0 / scale_);
       PetscCall(LMBasisGetVecRead(lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y], i, y));
     } else if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
-      Vec     tmp;
-      Vec     w;
-      LMBasis orig_basis = (type == LMBASIS_B0S) ? lmvm->basis[LMBASIS_S] : lmvm->basis[LMBASIS_Y];
-      LMBasis size_basis = lmvm->basis[MatLMVMBasisSizeOf(type)];
+      Vec     tmp, w;
+      LMBasis orig_basis = (type == LMBASIS_B0S) ? lmvm->basis[LMBASIS_S] : lmvm->basis[LMBASIS_Y], size_basis = lmvm->basis[MatLMVMBasisSizeOf(type)];
 
       PetscCall(LMBasisGetVecRead(orig_basis, i, &w));
       PetscCall(LMBasisGetWorkVec(size_basis, &tmp));
@@ -1207,8 +1201,7 @@ static PetscErrorCode MatLMVMApplyOpThenVecs(PetscScalar alpha, Mat B, PetscInt 
 static PetscErrorCode MatLMVMApplyVecsThenOp(PetscScalar alpha, Mat B, PetscInt oldest, PetscInt next, MatLMVMBasisType type_S, MatLMVMBasisType type_Y, PetscErrorCode (*op)(Mat, Vec, Vec), Vec x, PetscScalar beta, Vec y)
 {
   LMBasis S, Y;
-  Vec     S_x;
-  Vec     B0S_x;
+  Vec     S_x, B0S_x;
 
   PetscFunctionBegin;
   PetscCall(MatLMVMGetUpdatedBasis(B, type_S, &S, NULL, NULL));

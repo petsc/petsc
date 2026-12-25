@@ -72,8 +72,7 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
 
   #define PetscCheckCompatibleDeviceTypes(dtype1, argno1, dtype2, argno2) \
     do { \
-      PetscDeviceType pccdt_dtype1_ = PetscDeviceTypeCast(dtype1); \
-      PetscDeviceType pccdt_dtype2_ = PetscDeviceTypeCast(dtype2); \
+      PetscDeviceType pccdt_dtype1_ = PetscDeviceTypeCast(dtype1), pccdt_dtype2_ = PetscDeviceTypeCast(dtype2); \
       PetscValidDeviceType(pccdt_dtype1_, 1); \
       PetscValidDeviceType(pccdt_dtype2_, 2); \
       PetscCheck(pccdt_dtype1_ == pccdt_dtype2_, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "PetscDeviceTypes are incompatible: Arguments #%d and #%d. Expected PetscDeviceType '%s' but have '%s' instead", argno1, argno2, PetscDeviceTypes[pccdt_dtype1_], PetscDeviceTypes[pccdt_dtype2_]); \

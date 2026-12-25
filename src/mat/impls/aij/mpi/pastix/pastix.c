@@ -57,8 +57,7 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
   const PetscInt    *row, *col;
   PetscInt           n;
   const PetscScalar *val;
-  PetscBool          ismpiaij, isseqaij, ismpisbaij, isseqsbaij;
-  PetscBool          flag;
+  PetscBool          ismpiaij, isseqaij, ismpisbaij, isseqsbaij, flag;
   spmatrix_t         spm2, *spm = NULL;
   int                spm_err;
 

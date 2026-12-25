@@ -66,8 +66,6 @@ extern PetscErrorCode ReactingFlowPostCheck(SNESLineSearch, Vec, Vec, Vec, Petsc
 
 PetscErrorCode SetFromOptions(AppCtx *ctx)
 {
-  PetscInt i, j;
-
   PetscFunctionBeginUser;
   ctx->dispersivity     = 0.5;
   ctx->porosity         = 0.25;
@@ -86,8 +84,8 @@ PetscErrorCode SetFromOptions(AppCtx *ctx)
   ctx->x_inflow.sp[1] = 0.05;
   ctx->x_inflow.sp[2] = 0.0;
 
-  for (i = 0; i < N_REACTIONS; i++) {
-    for (j = 0; j < N_SPECIES; j++) stoich(i, j) = 0.;
+  for (PetscInt i = 0; i < N_REACTIONS; i++) {
+    for (PetscInt j = 0; j < N_SPECIES; j++) stoich(i, j) = 0.;
   }
 
   /* set up a pretty easy example */
@@ -161,7 +159,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormInitialGuess(DM da, AppCtx *ctx, Vec X)
 {
-  PetscInt i, j, l, Mx, My, xs, ys, xm, ym;
+  PetscInt Mx, My, xs, ys, xm, ym;
   Field  **x;
 
   PetscFunctionBeginUser;
@@ -169,9 +167,9 @@ PetscErrorCode FormInitialGuess(DM da, AppCtx *ctx, Vec X)
   PetscCall(DMDAVecGetArray(da, X, &x));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
-      for (l = 0; l < N_SPECIES; l++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      for (PetscInt l = 0; l < N_SPECIES; l++) {
         if (i == 0) {
           if (l == 0) x[j][i].sp[l] = (ctx->x_inflow.sp[l] * ((PetscScalar)j) / (My - 1));
           else if (l == 1) x[j][i].sp[l] = (ctx->x_inflow.sp[l] * (1. - ((PetscScalar)j) / (My - 1)));
@@ -186,11 +184,8 @@ PetscErrorCode FormInitialGuess(DM da, AppCtx *ctx, Vec X)
 
 PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscScalar ptime, Field **x, Field **xt, Field **f, AppCtx *ctx)
 {
-  PetscInt    i, j, l, m;
   PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx, scale;
-  PetscScalar u, uxx, uyy;
-  PetscScalar vx, vy, sxp, syp, sxm, sym, avx, vxp, vxm, avy, vyp, vym, f_advect;
-  PetscScalar rate;
+  PetscScalar u, uxx, uyy, vx, vy, sxp, syp, sxm, sym, avx, vxp, vxm, avy, vyp, vym, f_advect, rate;
 
   PetscFunctionBeginUser;
   hx = ctx->length[0] / ((PetscReal)(info->mx - 1));
@@ -202,8 +197,8 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscScalar ptime, Field 
   hydhx = hy / hx;
   scale = hx * hy;
 
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       vx  = ctx->gradq_inflow * ctx->porosity * ctx->saturation;
       vy  = 0.0 * dhy;
       avx = PetscAbsScalar(vx);
@@ -213,7 +208,7 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscScalar ptime, Field 
       vyp = .5 * (vy + avy);
       vym = .5 * (vy - avy);
       /* chemical reactions */
-      for (l = 0; l < N_SPECIES; l++) {
+      for (PetscInt l = 0; l < N_SPECIES; l++) {
         /* determine the velocites as the gradients of the pressure */
         if (i == 0) {
           sxp = (x[j][i + 1].sp[l] - x[j][i].sp[l]) * dhx;
@@ -261,16 +256,16 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscScalar ptime, Field 
       }
       /* reaction */
       if (i != 0) {
-        for (m = 0; m < N_REACTIONS; m++) {
+        for (PetscInt m = 0; m < N_REACTIONS; m++) {
           rate = ctx->rate_constant[m];
-          for (l = 0; l < N_SPECIES; l++) {
+          for (PetscInt l = 0; l < N_SPECIES; l++) {
             if (stoich(m, l) < 0) {
               /* assume an elementary reaction */
               rate *= PetscPowScalar(x[j][i].sp[l], PetscAbsScalar(stoich(m, l)));
               /* ~10 flops per reaction per species per point */
             }
           }
-          for (l = 0; l < N_SPECIES; l++) {
+          for (PetscInt l = 0; l < N_SPECIES; l++) {
             f[j][i].sp[l] += -scale * stoich(m, l) * rate; /* Reaction term */
                                                            /* 3 flops per reaction per species per point */
           }
@@ -284,7 +279,7 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscScalar ptime, Field 
 
 PetscErrorCode ReactingFlowPostCheck(SNESLineSearch linesearch, Vec X, Vec Y, Vec W, PetscBool *changed_y, PetscBool *changed_w, void *vctx)
 {
-  PetscInt    i, j, l, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   Field     **x;
   SNES        snes;
   DM          da;
@@ -301,9 +296,9 @@ PetscErrorCode ReactingFlowPostCheck(SNESLineSearch linesearch, Vec X, Vec Y, Ve
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, &My, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
   PetscCall(DMDAVecGetArray(da, W, &x));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
-      for (l = 0; l < N_SPECIES; l++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
+      for (PetscInt l = 0; l < N_SPECIES; l++) {
         if (x[j][i].sp[l] < 0.) x[j][i].sp[l] = 0.;
       }
     }

@@ -33,8 +33,7 @@ PetscErrorCode PetscDualSpaceRefinedSetCellSpaces(PetscDualSpace sp, const Petsc
 static PetscErrorCode PetscDualSpaceRefinedSetCellSpaces_Refined(PetscDualSpace sp, const PetscDualSpace cellSpaces[])
 {
   DM       dm;
-  PetscInt pStart, pEnd;
-  PetscInt cStart, cEnd, c;
+  PetscInt pStart, pEnd, cStart, cEnd;
 
   PetscFunctionBegin;
   dm = sp->dm;
@@ -42,7 +41,7 @@ static PetscErrorCode PetscDualSpaceRefinedSetCellSpaces_Refined(PetscDualSpace 
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   if (sp->pointSpaces == NULL) PetscCall(PetscCalloc1(pEnd - pStart, &sp->pointSpaces));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = 0; c < cEnd - cStart; c++) {
+  for (PetscInt c = 0; c < cEnd - cStart; c++) {
     PetscCall(PetscObjectReference((PetscObject)cellSpaces[c]));
     PetscCall(PetscDualSpaceDestroy(&sp->pointSpaces[c + cStart - pStart]));
     sp->pointSpaces[c + cStart - pStart] = cellSpaces[c];
@@ -62,8 +61,7 @@ static PetscErrorCode PetscDualSpaceDestroy_Refined(PetscDualSpace sp)
 
 static PetscErrorCode PetscDualSpaceSetUp_Refined(PetscDualSpace sp)
 {
-  PetscInt     pStart, pEnd, depth;
-  PetscInt     cStart, cEnd, c, spdim;
+  PetscInt     pStart, pEnd, depth, cStart, cEnd, c, spdim;
   DM           dm;
   PetscSection section;
 
@@ -98,16 +96,14 @@ static PetscErrorCode PetscDualSpaceSetUp_Refined(PetscDualSpace sp)
     for (c = hStart; c < hEnd; c++) {
       PetscInt        coneSize;
       PetscDualSpace  cspace = sp->pointSpaces[c - pStart];
-      const PetscInt *cone;
-      const PetscInt *refCone;
+      const PetscInt *cone, *refCone;
 
       if (cspace == NULL) continue;
       PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
       PetscCall(DMPlexGetCone(dm, c, &cone));
       PetscCall(DMPlexGetCone(cspace->dm, 0, &refCone));
       for (PetscInt e = 0; e < coneSize; e++) {
-        PetscInt       point    = cone[e];
-        PetscInt       refpoint = refCone[e];
+        PetscInt       point = cone[e], refpoint = refCone[e];
         PetscDualSpace espace;
 
         PetscCall(PetscDualSpaceGetPointSubspace(cspace, refpoint, &espace));
@@ -129,14 +125,13 @@ static PetscErrorCode PetscDualSpaceRefinedView_Ascii(PetscDualSpace sp, PetscVi
 {
   PetscFunctionBegin;
   if (sp->dm != NULL && sp->pointSpaces != NULL) {
-    PetscInt pStart, pEnd;
-    PetscInt cStart, cEnd, c;
+    PetscInt pStart, pEnd, cStart, cEnd;
 
     PetscCall(DMPlexGetChart(sp->dm, &pStart, &pEnd));
     PetscCall(DMPlexGetHeightStratum(sp->dm, 0, &cStart, &cEnd));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Refined dual space:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    for (c = cStart; c < cEnd; c++) {
+    for (PetscInt c = cStart; c < cEnd; c++) {
       if (sp->pointSpaces[c - pStart] == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Cell space %" PetscInt_FMT " not set yet\n", c));
       else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Cell space %" PetscInt_FMT ":ot set yet\n", c));

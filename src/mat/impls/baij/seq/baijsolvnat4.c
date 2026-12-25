@@ -9,9 +9,8 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a  = (Mat_SeqBAIJ *)A->data;
   PetscInt           n  = a->mbs;
-  const PetscInt    *ai = a->i, *aj = a->j;
-  const PetscInt    *diag = a->diag;
-  const MatScalar   *aa   = a->a;
+  const PetscInt    *ai = a->i, *aj = a->j, *diag = a->diag;
+  const MatScalar   *aa = a->a;
   PetscScalar       *x;
   const PetscScalar *b;
 
@@ -30,7 +29,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
   {
     PetscScalar      s1, s2, s3, s4, x1, x2, x3, x4;
     const MatScalar *v;
-    PetscInt         jdx, idt, idx, nz, i, ai16;
+    PetscInt         jdx, idt, idx, nz, ai16;
     const PetscInt  *vi;
 
     /* forward solve the lower triangular */
@@ -39,7 +38,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
     x[1] = b[1];
     x[2] = b[2];
     x[3] = b[3];
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       v  = aa + 16 * ai[i];
       vi = aj + ai[i];
       nz = diag[i] - ai[i];
@@ -67,7 +66,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
     }
     /* backward solve the upper triangular */
     idt = 4 * (n - 1);
-    for (i = n - 1; i >= 0; i--) {
+    for (PetscInt i = n - 1; i >= 0; i--) {
       ai16 = 16 * diag[i];
       v    = aa + ai16 + 16;
       vi   = aj + diag[i] + 1;
@@ -108,7 +107,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
   const PetscInt     n = a->mbs, *vi, *ai = a->i, *aj = a->j, *adiag = a->diag;
-  PetscInt           i, k, nz, idx, jdx, idt;
+  PetscInt           nz, idx, jdx, idt;
   const PetscInt     bs = A->rmap->bs, bs2 = a->bs2;
   const MatScalar   *aa = a->a, *v;
   PetscScalar       *x;
@@ -124,7 +123,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering(Mat A, Vec bb, Vec xx)
   x[1] = b[1 + idx];
   x[2] = b[2 + idx];
   x[3] = b[3 + idx];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v   = aa + bs2 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -133,7 +132,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s2  = b[1 + idx];
     s3  = b[2 + idx];
     s4  = b[3 + idx];
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       jdx = bs * vi[k];
       x1  = x[jdx];
       x2  = x[1 + jdx];
@@ -154,7 +153,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering(Mat A, Vec bb, Vec xx)
   }
 
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + bs2 * (adiag[i + 1] + 1);
     vi  = aj + adiag[i + 1] + 1;
     nz  = adiag[i] - adiag[i + 1] - 1;
@@ -164,7 +163,7 @@ PetscErrorCode MatSolve_SeqBAIJ_4_NaturalOrdering(Mat A, Vec bb, Vec xx)
     s3  = x[2 + idt];
     s4  = x[3 + idt];
 
-    for (k = 0; k < nz; k++) {
+    for (PetscInt k = 0; k < nz; k++) {
       idx = bs * vi[k];
       x1  = x[idx];
       x2  = x[1 + idx];

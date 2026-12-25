@@ -54,14 +54,14 @@ static PetscErrorCode TSSSPStep_RK_2(TS ts, PetscReal t0, PetscReal dt, Vec sol)
 {
   TS_SSP  *ssp = (TS_SSP *)ts->data;
   Vec     *work, F;
-  PetscInt i, s;
+  PetscInt s;
 
   PetscFunctionBegin;
   s = ssp->nstages;
   PetscCall(TSSSPGetWorkVectors(ts, 2, &work));
   F = work[1];
   PetscCall(VecCopy(sol, work[0]));
-  for (i = 0; i < s - 1; i++) {
+  for (PetscInt i = 0; i < s - 1; i++) {
     PetscReal stage_time = t0 + dt * (i / (s - 1.));
     PetscCall(TSPreStage(ts, stage_time));
     PetscCall(TSComputeRHSFunction(ts, stage_time, work[0], F));

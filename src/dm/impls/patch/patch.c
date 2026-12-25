@@ -46,8 +46,7 @@ PetscErrorCode DMPatchZoom(DM dm, MatStencil lower, MatStencil upper, MPI_Comm c
   const PetscInt *ranges, *indices;
   PetscInt       *localPoints  = NULL;
   PetscSFNode    *remotePoints = NULL;
-  PetscInt        dim, dof;
-  PetscInt        M, N, P, rM, rN, rP, halo = 1, sxb, syb, szb, sxr, syr, szr, exr, eyr, ezr, mxb, myb, mzb, i, j, k, l, q;
+  PetscInt        dim, dof, M, N, P, rM, rN, rP, halo = 1, sxb, syb, szb, sxr, syr, szr, exr, eyr, ezr, mxb, myb, mzb, q;
   PetscMPIInt     size;
   PetscBool       patchis_offproc = PETSC_TRUE;
   Vec             X;
@@ -110,12 +109,12 @@ PetscErrorCode DMPatchZoom(DM dm, MatStencil lower, MatStencil upper, MPI_Comm c
     ezr = 1;
   }
   q = 0;
-  for (k = szb; k < szb + mzb; ++k) {
+  for (PetscInt k = szb; k < szb + mzb; ++k) {
     if (k < szr || k >= ezr) continue;
-    for (j = syb; j < syb + myb; ++j) {
+    for (PetscInt j = syb; j < syb + myb; ++j) {
       if (j < syr || j >= eyr) continue;
-      for (i = sxb; i < sxb + mxb; ++i) {
-        for (l = 0; l < dof; l++) {
+      for (PetscInt i = sxb; i < sxb + mxb; ++i) {
+        for (PetscInt l = 0; l < dof; l++) {
           const PetscInt lp = l + dof * (((k - szb) * rN + (j - syb)) * rM + i - sxb);
           PetscMPIInt    r;
           PetscInt       ir;
@@ -151,9 +150,9 @@ PetscErrorCode DMPatchZoom(DM dm, MatStencil lower, MatStencil upper, MPI_Comm c
     PetscCall(ISGetIndices(is, &indices));
 
     q = 0;
-    for (k = szb; k < szb + mzb; ++k) {
-      for (j = syb; j < syb + myb; ++j) {
-        for (i = sxb; i < sxb + mxb; ++i, ++q) {
+    for (PetscInt k = szb; k < szb + mzb; ++k) {
+      for (PetscInt j = syb; j < syb + myb; ++j) {
+        for (PetscInt i = sxb; i < sxb + mxb; ++i, ++q) {
           PetscInt    ir;
           PetscMPIInt r;
 
@@ -205,9 +204,8 @@ PetscErrorCode DMPatchSolve(DM dm)
   PetscSF     sfz, sfzr;
   Vec         XC;
   MatStencil  patchSize, commSize, gridRank, lower, upper;
-  PetscInt    M, N, P, i, j, k, l, m, n, p = 0;
+  PetscInt    M, N, P, l, m, n, p = 0, debug = 0;
   PetscMPIInt rank, size;
-  PetscInt    debug = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
@@ -239,8 +237,7 @@ PetscErrorCode DMPatchSolve(DM dm)
   else {
     PetscInt    newComm = ((gridRank.k / commSize.k) * (m / commSize.j) + gridRank.j / commSize.j) * (l / commSize.i) + gridRank.i / commSize.i;
     PetscInt    newRank = ((gridRank.k % commSize.k) * commSize.j + gridRank.j % commSize.j) * commSize.i + gridRank.i % commSize.i;
-    PetscMPIInt newCommi;
-    PetscMPIInt newRanki;
+    PetscMPIInt newCommi, newRanki;
 
     PetscCall(PetscMPIIntCast(newComm, &newCommi));
     PetscCall(PetscMPIIntCast(newRank, &newRanki));
@@ -258,9 +255,9 @@ PetscErrorCode DMPatchSolve(DM dm)
      - l,m,n divides patchSize
      - commSize divides patchSize
    */
-  for (k = 0; k < P; k += PetscMax(patchSize.k, 1)) {
-    for (j = 0; j < N; j += PetscMax(patchSize.j, 1)) {
-      for (i = 0; i < M; i += PetscMax(patchSize.i, 1), ++p) {
+  for (PetscInt k = 0; k < P; k += PetscMax(patchSize.k, 1)) {
+    for (PetscInt j = 0; j < N; j += PetscMax(patchSize.j, 1)) {
+      for (PetscInt i = 0; i < M; i += PetscMax(patchSize.i, 1), ++p) {
         MPI_Comm commp = MPI_COMM_NULL;
         DM       dmz   = NULL;
 #if 0
@@ -268,8 +265,7 @@ PetscErrorCode DMPatchSolve(DM dm)
         Mat         interpz = NULL;
 #endif
         Vec          XZ      = NULL;
-        PetscScalar *xcarray = NULL;
-        PetscScalar *xzarray = NULL;
+        PetscScalar *xcarray = NULL, *xzarray = NULL;
 
         if ((gridRank.k / commSize.k == p / (l / commSize.i * m / commSize.j) % n / commSize.k) && (gridRank.j / commSize.j == p / (l / commSize.i) % m / commSize.j) && (gridRank.i / commSize.i == p % l / commSize.i)) {
           if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Rank %d is accepting Patch %" PetscInt_FMT "\n", rank, p));

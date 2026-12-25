@@ -55,7 +55,6 @@ PetscErrorCode PetscDrawScalePopup(PetscDraw popup, PetscReal min, PetscReal max
   PetscBool   isnull;
   PetscReal   xl = 0.0, yl = 0.0, xr = 1.0, yr = 1.0;
   PetscMPIInt rank;
-  int         i;
   char        string[32];
 
   PetscFunctionBegin;
@@ -71,12 +70,12 @@ PetscErrorCode PetscDrawScalePopup(PetscDraw popup, PetscReal min, PetscReal max
   PetscCall(PetscDrawSetCoordinates(popup, xl, yl, xr, yr));
   PetscDrawCollectiveBegin(popup);
   if (rank == 0) {
-    for (i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++) {
       int c = PetscDrawRealToColor((PetscReal)i / 9, 0, 1);
       PetscCall(PetscDrawRectangle(popup, xl, yl, xr, yr, c, c, c, c));
       yl += 0.1;
     }
-    for (i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++) {
       PetscReal value = min + ((PetscReal)i) * (max - min) / 9;
       /* look for a value that should be zero, but is not due to round-off */
       if (PetscAbsReal(value) < 1.e-10 && max - min > 1.e-6) value = 0.0;
@@ -101,14 +100,13 @@ typedef struct {
 
 static PetscErrorCode PetscDrawTensorContour_Zoom(PetscDraw win, void *dctx)
 {
-  int      i;
   ZoomCtx *ctx = (ZoomCtx *)dctx;
 
   PetscFunctionBegin;
   PetscCall(PetscDrawTensorContourPatch(win, ctx->m, ctx->n, ctx->x, ctx->y, ctx->min, ctx->max, ctx->v));
   if (ctx->showgrid == PETSC_TRUE) {
-    for (i = 0; i < ctx->m; i++) PetscCall(PetscDrawLine(win, ctx->x[i], ctx->y[0], ctx->x[i], ctx->y[ctx->n - 1], PETSC_DRAW_BLACK));
-    for (i = 0; i < ctx->n; i++) PetscCall(PetscDrawLine(win, ctx->x[0], ctx->y[i], ctx->x[ctx->m - 1], ctx->y[i], PETSC_DRAW_BLACK));
+    for (int i = 0; i < ctx->m; i++) PetscCall(PetscDrawLine(win, ctx->x[i], ctx->y[0], ctx->x[i], ctx->y[ctx->n - 1], PETSC_DRAW_BLACK));
+    for (int i = 0; i < ctx->n; i++) PetscCall(PetscDrawLine(win, ctx->x[0], ctx->y[i], ctx->x[ctx->m - 1], ctx->y[i], PETSC_DRAW_BLACK));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -139,7 +137,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
   int         N = m * n;
   PetscBool   isnull;
   PetscDraw   popup;
-  int         xin = 1, yin = 1, i;
+  int         xin = 1, yin = 1;
   PetscMPIInt size;
   PetscReal   h;
   ZoomCtx     ctx;
@@ -156,7 +154,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
   ctx.m   = m;
   ctx.n   = n;
   ctx.max = ctx.min = v[0];
-  for (i = 0; i < N; i++) {
+  for (int i = 0; i < N; i++) {
     if (ctx.max < ctx.v[i]) ctx.max = ctx.v[i];
     if (ctx.min > ctx.v[i]) ctx.min = ctx.v[i];
   }
@@ -178,7 +176,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
     PetscCall(PetscMalloc1(ctx.m, &ctx.x));
     h        = 1.0 / (ctx.m - 1);
     ctx.x[0] = 0.0;
-    for (i = 1; i < ctx.m; i++) ctx.x[i] = ctx.x[i - 1] + h;
+    for (int i = 1; i < ctx.m; i++) ctx.x[i] = ctx.x[i - 1] + h;
   } else ctx.x = (PetscReal *)xi;
 
   if (yi == NULL) {
@@ -186,7 +184,7 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
     PetscCall(PetscMalloc1(ctx.n, &ctx.y));
     h        = 1.0 / (ctx.n - 1);
     ctx.y[0] = 0.0;
-    for (i = 1; i < ctx.n; i++) ctx.y[i] = ctx.y[i - 1] + h;
+    for (int i = 1; i < ctx.n; i++) ctx.y[i] = ctx.y[i - 1] + h;
   } else ctx.y = (PetscReal *)yi;
 
   PetscCall(PetscDrawZoom(draw, PetscDrawTensorContour_Zoom, &ctx));
@@ -225,14 +223,14 @@ PetscErrorCode PetscDrawTensorContour(PetscDraw draw, int m, int n, const PetscR
 @*/
 PetscErrorCode PetscDrawTensorContourPatch(PetscDraw draw, int m, int n, PetscReal *x, PetscReal *y, PetscReal min, PetscReal max, PetscReal *v)
 {
-  int       c1, c2, c3, c4, i, j;
+  int       c1, c2, c3, c4;
   PetscReal x1, x2, x3, x4, y_1, y2, y3, y4;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   /* PetscDraw the contour plot patch */
-  for (j = 0; j < n - 1; j++) {
-    for (i = 0; i < m - 1; i++) {
+  for (int j = 0; j < n - 1; j++) {
+    for (int i = 0; i < m - 1; i++) {
       x1  = x[i];
       y_1 = y[j];
       c1  = PetscDrawRealToColor(v[i + j * m], min, max);

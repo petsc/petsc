@@ -6,7 +6,7 @@
 */
 PETSC_INTERN PetscErrorCode MatGetOrdering_QMD(Mat mat, MatOrderingType type, IS *row, IS *col)
 {
-  PetscInt        i, *deg, *marker, *rchset, *nbrhd, *qsize, *qlink, nofsub, *iperm, nrow, *perm;
+  PetscInt       *deg, *marker, *rchset, *nbrhd, *qsize, *qlink, nofsub, *iperm, nrow, *perm;
   const PetscInt *ia, *ja;
   PetscBool       done;
 
@@ -23,7 +23,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_QMD(Mat mat, MatOrderingType type, IS
 
   PetscCall(PetscFree2(qsize, qlink));
   PetscCall(PetscFree5(iperm, deg, marker, rchset, nbrhd));
-  for (i = 0; i < nrow; i++) perm[i]--;
+  for (PetscInt i = 0; i < nrow; i++) perm[i]--;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, row));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_OWN_POINTER, col));
   PetscFunctionReturn(PETSC_SUCCESS);

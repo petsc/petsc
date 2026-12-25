@@ -38,10 +38,7 @@ PetscErrorCode DMDAConvertToCell(DM dm, MatStencil s, PetscInt *cell)
 
 PetscErrorCode DMGetLocalBoundingBox_DA(DM da, PetscReal lmin[], PetscReal lmax[], PetscInt cs[], PetscInt ce[])
 {
-  PetscInt           xs, xe, Xs, Xe;
-  PetscInt           ys, ye, Ys, Ye;
-  PetscInt           zs, ze, Zs, Ze;
-  PetscInt           dim, M, N, P, c0, c1;
+  PetscInt           xs, xe, Xs, Xe, ys, ye, Ys, Ye, zs, ze, Zs, Ze, dim, M, N, P, c0, c1;
   PetscReal          gmax[3] = {0., 0., 0.};
   const PetscReal   *L, *Lstart;
   Vec                coordinates;
@@ -129,12 +126,9 @@ PetscErrorCode DMGetLocalBoundingBox_DA(DM da, PetscReal lmin[], PetscReal lmax[
 
 static PetscErrorCode private_DMDALocatePointsIS_2D_Regular(DM dmregular, Vec pos, IS *iscell)
 {
-  PetscInt           n, bs, npoints;
+  PetscInt           n, bs, npoints, xs, xe, mxlocal, ys, ye, mylocal;
   PetscInt           cs[2], ce[2];
-  PetscInt           xs, xe, mxlocal;
-  PetscInt           ys, ye, mylocal;
-  PetscReal          gmin_l[2], gmax_l[2], dx[2];
-  PetscReal          gmin[2], gmax[2];
+  PetscReal          gmin_l[2], gmax_l[2], dx[2], gmin[2], gmax[2];
   PetscInt          *cellidx;
   const PetscScalar *coor;
 
@@ -191,13 +185,9 @@ static PetscErrorCode private_DMDALocatePointsIS_2D_Regular(DM dmregular, Vec po
 
 static PetscErrorCode private_DMDALocatePointsIS_3D_Regular(DM dmregular, Vec pos, IS *iscell)
 {
-  PetscInt           n, bs, npoints;
+  PetscInt           n, bs, npoints, xs, xe, mxlocal, ys, ye, mylocal, zs, ze, mzlocal;
   PetscInt           cs[3], ce[3];
-  PetscInt           xs, xe, mxlocal;
-  PetscInt           ys, ye, mylocal;
-  PetscInt           zs, ze, mzlocal;
-  PetscReal          gmin_l[3], gmax_l[3], dx[3];
-  PetscReal          gmin[3], gmax[3];
+  PetscReal          gmin_l[3], gmax_l[3], dx[3], gmin[3], gmax[3];
   PetscInt          *cellidx;
   const PetscScalar *coor;
 
@@ -267,7 +257,7 @@ PetscErrorCode DMLocatePoints_DA_Regular(DM dm, Vec pos, DMPointLocationType lty
 {
   IS              iscell;
   PetscSFNode    *cells;
-  PetscInt        p, bs, dim, npoints, nfound;
+  PetscInt        bs, dim, npoints, nfound;
   const PetscInt *boxCells;
 
   PetscFunctionBegin;
@@ -292,7 +282,7 @@ PetscErrorCode DMLocatePoints_DA_Regular(DM dm, Vec pos, DMPointLocationType lty
   PetscCall(PetscMalloc1(npoints, &cells));
   PetscCall(ISGetIndices(iscell, &boxCells));
 
-  for (p = 0; p < npoints; p++) {
+  for (PetscInt p = 0; p < npoints; p++) {
     cells[p].rank  = 0;
     cells[p].index = boxCells[p];
   }

@@ -30,7 +30,7 @@ int main(int argc, char **argv)
   DM           dm;
   PetscSection section;
   PetscFE      fe;
-  PetscInt     dim, Nf = 1, c, cStart, cEnd;
+  PetscInt     dim, Nf = 1, cStart, cEnd;
   PetscBool    view_coord = PETSC_FALSE, tensor = PETSC_TRUE, project = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -73,7 +73,7 @@ int main(int argc, char **argv)
   if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscInt numindices, *indices;
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &numindices, &indices, NULL, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Element #%" PetscInt_FMT "\n", c - cStart));
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
     PetscCall(DMLocalizeCoordinates(dm));
     PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       const PetscScalar *array;
       PetscScalar       *x = NULL;
       PetscInt           ndof;

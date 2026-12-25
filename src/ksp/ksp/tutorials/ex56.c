@@ -24,7 +24,7 @@ PetscErrorCode elem_3d_elast_v_25(PetscScalar *);
 int main(int argc, char **args)
 {
   Mat           Amat;
-  PetscInt      m, nn, M, Istart, Iend, i, j, k, ii, jj, kk, ic, ne = 4, id;
+  PetscInt      m, nn, M, Istart, Iend, i, ii, ic, ne = 4, id;
   PetscReal     x, y, z, h, *coords, soft_alpha = 1.e-3;
   PetscBool     two_solves = PETSC_FALSE, test_nonzero_cols = PETSC_FALSE, use_nearnullspace = PETSC_FALSE, test_late_bs = PETSC_FALSE, test_rap_bs = PETSC_FALSE;
   Vec           xx, bb;
@@ -86,11 +86,8 @@ int main(int argc, char **args)
   PetscCall(KSPSetFromOptions(ksp));
   {
     /* configuration */
-    const PetscInt NP  = (PetscInt)(PetscPowReal((PetscReal)npe, 1. / 3.) + .5);
-    const PetscInt ipx = mype % NP, ipy = (mype % (NP * NP)) / NP, ipz = mype / (NP * NP);
-    const PetscInt Ni0 = ipx * (nn / NP), Nj0 = ipy * (nn / NP), Nk0 = ipz * (nn / NP);
-    const PetscInt Ni1 = Ni0 + (m > 0 ? (nn / NP) : 0), Nj1 = Nj0 + (nn / NP), Nk1 = Nk0 + (nn / NP);
-    const PetscInt NN = nn / NP, id0 = ipz * nn * nn * NN + ipy * nn * NN * NN + ipx * NN * NN * NN;
+    const PetscInt NP = (PetscInt)(PetscPowReal((PetscReal)npe, 1. / 3.) + .5), ipx = mype % NP, ipy = (mype % (NP * NP)) / NP, ipz = mype / (NP * NP), Ni0 = ipx * (nn / NP), Nj0 = ipy * (nn / NP), Nk0 = ipz * (nn / NP);
+    const PetscInt Ni1 = Ni0 + (m > 0 ? (nn / NP) : 0), Nj1 = Nj0 + (nn / NP), Nk1 = Nk0 + (nn / NP), NN = nn / NP, id0 = ipz * nn * nn * NN + ipy * nn * NN * NN + ipx * NN * NN * NN;
     PetscInt      *d_nnz, *o_nnz, osz[4] = {0, 9, 15, 19}, nbc;
     PetscScalar    vv[24], v2[24];
     PetscCheck(npe == NP * NP * NP, comm, PETSC_ERR_ARG_WRONG, "npe=%d: npe^{1/3} must be integer", npe);
@@ -100,13 +97,13 @@ int main(int argc, char **args)
     PetscCall(PetscMalloc1(m + 1, &d_nnz));
     PetscCall(PetscMalloc1(m + 1, &o_nnz));
     for (i = Ni0, ic = 0; i < Ni1; i++) {
-      for (j = Nj0; j < Nj1; j++) {
-        for (k = Nk0; k < Nk1; k++) {
+      for (PetscInt j = Nj0; j < Nj1; j++) {
+        for (PetscInt k = Nk0; k < Nk1; k++) {
           nbc = 0;
           if (i == Ni0 || i == Ni1 - 1) nbc++;
           if (j == Nj0 || j == Nj1 - 1) nbc++;
           if (k == Nk0 || k == Nk1 - 1) nbc++;
-          for (jj = 0; jj < 3; jj++, ic++) {
+          for (PetscInt jj = 0; jj < 3; jj++, ic++) {
             d_nnz[ic] = 3 * (27 - osz[nbc]);
             o_nnz[ic] = 3 * osz[nbc];
           }
@@ -139,7 +136,7 @@ int main(int argc, char **args)
       if (hasData == PETSC_FALSE) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t No data is provided\n"));
         for (i = 0; i < 24; i++) {
-          for (j = 0; j < 24; j++) {
+          for (PetscInt j = 0; j < 24; j++) {
             if (i == j) DD1[i][j] = 1.0;
             else DD1[i][j] = -.25;
           }
@@ -151,7 +148,7 @@ int main(int argc, char **args)
 
       /* BC version of element */
       for (i = 0; i < 24; i++) {
-        for (j = 0; j < 24; j++) {
+        for (PetscInt j = 0; j < 24; j++) {
           if (i < 12 || (j < 12 && test_nonzero_cols == PETSC_FALSE)) {
             if (i == j) DD2[i][j] = 0.1 * DD1[i][j];
             else DD2[i][j] = 0.0;
@@ -176,8 +173,8 @@ int main(int argc, char **args)
 
     /* forms the element stiffness and coordinates */
     for (i = Ni0, ic = 0, ii = 0; i < Ni1; i++, ii++) {
-      for (j = Nj0, jj = 0; j < Nj1; j++, jj++) {
-        for (k = Nk0, kk = 0; k < Nk1; k++, kk++, ic++) {
+      for (PetscInt j = Nj0, jj = 0; j < Nj1; j++, jj++) {
+        for (PetscInt k = Nk0, kk = 0; k < Nk1; k++, kk++, ic++) {
           /* coords */
           x = coords[3 * ic] = h * (PetscReal)i;
           y = coords[3 * ic + 1] = h * (PetscReal)j;
@@ -186,9 +183,8 @@ int main(int argc, char **args)
           id = id0 + ii + NN * jj + NN * NN * kk;
           if (i < ne && j < ne && k < ne) {
             /* radius */
-            PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2) + (z - .5 + h / 2) * (z - .5 + h / 2));
-            PetscReal alpha  = 1.0;
-            PetscInt  jx, ix, idx[8], idx3[24];
+            PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2) + (z - .5 + h / 2) * (z - .5 + h / 2)), alpha = 1.0;
+            PetscInt  idx[8], idx3[24];
             idx[0] = id;
             idx[1] = id + 1;
             idx[2] = id + NN + 1;
@@ -220,15 +216,15 @@ int main(int argc, char **args)
 
             if (radius < 0.25) alpha = soft_alpha;
 
-            for (ix = 0; ix < 24; ix++) {
-              for (jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD1[ix][jx];
+            for (PetscInt ix = 0; ix < 24; ix++) {
+              for (PetscInt jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD1[ix][jx];
             }
             if (k > 0) {
               if (test_late_bs == PETSC_FALSE) {
                 PetscCall(MatSetValuesBlocked(Amat, 8, idx, 8, idx, (const PetscScalar *)DD, ADD_VALUES));
                 PetscCall(VecSetValuesBlocked(bb, 8, idx, (const PetscScalar *)vv, ADD_VALUES));
               } else {
-                for (ix = 0; ix < 8; ix++) {
+                for (PetscInt ix = 0; ix < 8; ix++) {
                   idx3[3 * ix]     = 3 * idx[ix];
                   idx3[3 * ix + 1] = 3 * idx[ix] + 1;
                   idx3[3 * ix + 2] = 3 * idx[ix] + 2;
@@ -238,14 +234,14 @@ int main(int argc, char **args)
               }
             } else {
               /* a BC */
-              for (ix = 0; ix < 24; ix++) {
-                for (jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD2[ix][jx];
+              for (PetscInt ix = 0; ix < 24; ix++) {
+                for (PetscInt jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD2[ix][jx];
               }
               if (test_late_bs == PETSC_FALSE) {
                 PetscCall(MatSetValuesBlocked(Amat, 8, idx, 8, idx, (const PetscScalar *)DD, ADD_VALUES));
                 PetscCall(VecSetValuesBlocked(bb, 8, idx, (const PetscScalar *)v2, ADD_VALUES));
               } else {
-                for (ix = 0; ix < 8; ix++) {
+                for (PetscInt ix = 0; ix < 8; ix++) {
                   idx3[3 * ix]     = 3 * idx[ix];
                   idx3[3 * ix + 1] = 3 * idx[ix] + 1;
                   idx3[3 * ix + 2] = 3 * idx[ix] + 2;
@@ -371,8 +367,7 @@ int main(int argc, char **args)
 
   /* 2nd solve */
   if (two_solves == PETSC_TRUE) {
-    PetscReal emax, emin;
-    PetscReal norm, norm2;
+    PetscReal emax, emin, norm, norm2;
     Vec       res;
 
     PetscCall(MaybeLogStagePush(stage[2]));

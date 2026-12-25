@@ -3,8 +3,7 @@
 static PetscErrorCode PetscSpaceTensorCreateSubspace(PetscSpace space, PetscInt Nvs, PetscInt Ncs, PetscSpace *subspace)
 {
   PetscInt    degree;
-  const char *prefix;
-  const char *name;
+  const char *prefix, *name;
   char        subname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
@@ -28,7 +27,7 @@ static PetscErrorCode PetscSpaceTensorCreateSubspace(PetscSpace space, PetscInt 
 static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOptionItems PetscOptionsObject)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
-  PetscInt           Ns, Nc, i, Nv, deg;
+  PetscInt           Ns, Nc, Nv, deg;
   PetscBool          uniform = PETSC_TRUE;
 
   PetscFunctionBegin;
@@ -41,7 +40,7 @@ static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOption
     PetscSpace s0;
 
     PetscCall(PetscSpaceTensorGetSubspace(sp, 0, &s0));
-    for (i = 1; i < Ns; i++) {
+    for (PetscInt i = 1; i < Ns; i++) {
       PetscSpace si;
 
       PetscCall(PetscSpaceTensorGetSubspace(sp, i, &si));
@@ -60,8 +59,7 @@ static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOption
   PetscCheck(Nv <= 0 || Ns <= Nv, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have a tensor space with %" PetscInt_FMT " subspaces over %" PetscInt_FMT " variables", Ns, Nv);
   if (Ns != tens->numTensSpaces) PetscCall(PetscSpaceTensorSetNumSubspaces(sp, Ns));
   if (uniform == PETSC_TRUE) {
-    PetscInt   Nvs = Nv / Ns;
-    PetscInt   Ncs;
+    PetscInt   Nvs = Nv / Ns, Ncs;
     PetscSpace subspace;
 
     PetscCheck(Nv % Ns == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " variable space", Ns, Nv);
@@ -71,10 +69,10 @@ static PetscErrorCode PetscSpaceSetFromOptions_Tensor(PetscSpace sp, PetscOption
     if (subspace == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &subspace));
     else PetscCall(PetscObjectReference((PetscObject)subspace));
     PetscCall(PetscSpaceSetFromOptions(subspace));
-    for (i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, subspace));
+    for (PetscInt i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, subspace));
     PetscCall(PetscSpaceDestroy(&subspace));
   } else {
-    for (i = 0; i < Ns; i++) {
+    for (PetscInt i = 0; i < Ns; i++) {
       PetscSpace subspace;
 
       PetscCall(PetscSpaceTensorGetSubspace(sp, i, &subspace));
@@ -97,10 +95,10 @@ static PetscErrorCode PetscSpaceTensorView_Ascii(PetscSpace sp, PetscViewer v)
 {
   PetscSpace_Tensor *tens    = (PetscSpace_Tensor *)sp->data;
   PetscBool          uniform = PETSC_TRUE;
-  PetscInt           Ns      = tens->numTensSpaces, i, n;
+  PetscInt           Ns      = tens->numTensSpaces, n;
 
   PetscFunctionBegin;
-  for (i = 1; i < Ns; i++) {
+  for (PetscInt i = 1; i < Ns; i++) {
     if (tens->tensspaces[i] != tens->tensspaces[0]) {
       uniform = PETSC_FALSE;
       break;
@@ -109,7 +107,7 @@ static PetscErrorCode PetscSpaceTensorView_Ascii(PetscSpace sp, PetscViewer v)
   if (uniform == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(v, "Tensor space of %" PetscInt_FMT " subspaces (all identical)\n", Ns));
   else PetscCall(PetscViewerASCIIPrintf(v, "Tensor space of %" PetscInt_FMT " subspaces\n", Ns));
   n = uniform == PETSC_TRUE ? 1 : Ns;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscViewerASCIIPushTab(v));
     PetscCall(PetscSpaceView(tens->tensspaces[i], v));
     PetscCall(PetscViewerASCIIPopTab(v));
@@ -156,8 +154,7 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
     }
   }
   if (uniform == PETSC_TRUE) {
-    PetscInt Nvs = Nv / Ns;
-    PetscInt Ncs;
+    PetscInt Nvs = Nv / Ns, Ncs;
 
     PetscCheck(Nv % Ns == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " variable space", Ns, Nv);
     Ncs = (PetscInt)(PetscPowReal((PetscReal)Nc, 1. / Ns));
@@ -193,10 +190,8 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
     PetscCheck(Nc % Ncprod == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Product of subspace components %" PetscInt_FMT " does not divide the number of components %" PetscInt_FMT, Ncprod, Nc);
   }
   if (Ncprod != Nc) {
-    PetscInt    Ncopies = Nc / Ncprod;
-    PetscInt    Nv      = sp->Nv;
-    const char *prefix;
-    const char *name;
+    PetscInt    Ncopies = Nc / Ncprod, Nv = sp->Nv;
+    const char *prefix, *name;
     char        subname[PETSC_MAX_PATH_LEN];
     PetscSpace  subsp;
 
@@ -248,7 +243,7 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
 static PetscErrorCode PetscSpaceDestroy_Tensor(PetscSpace sp)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
-  PetscInt           Ns, i;
+  PetscInt           Ns;
 
   PetscFunctionBegin;
   Ns = tens->numTensSpaces;
@@ -258,7 +253,7 @@ static PetscErrorCode PetscSpaceDestroy_Tensor(PetscSpace sp)
     for (PetscInt d = 0; d < sp->Nv; ++d) PetscCall(PetscSpaceDestroy(&tens->heightsubspaces[d]));
   }
   PetscCall(PetscFree(tens->heightsubspaces));
-  for (i = 0; i < Ns; i++) PetscCall(PetscSpaceDestroy(&tens->tensspaces[i]));
+  for (PetscInt i = 0; i < Ns; i++) PetscCall(PetscSpaceDestroy(&tens->tensspaces[i]));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpaceTensorSetSubspace_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpaceTensorGetSubspace_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpaceTensorSetNumSubspaces_C", NULL));
@@ -271,13 +266,13 @@ static PetscErrorCode PetscSpaceDestroy_Tensor(PetscSpace sp)
 static PetscErrorCode PetscSpaceGetDimension_Tensor(PetscSpace sp, PetscInt *dim)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
-  PetscInt           i, Ns, d;
+  PetscInt           Ns, d;
 
   PetscFunctionBegin;
   PetscCall(PetscSpaceSetUp(sp));
   Ns = tens->numTensSpaces;
   d  = 1;
-  for (i = 0; i < Ns; i++) {
+  for (PetscInt i = 0; i < Ns; i++) {
     PetscInt id;
 
     PetscCall(PetscSpaceGetDimension(tens->tensspaces[i], &id));
@@ -291,11 +286,8 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
   DM                 dm   = sp->dm;
-  PetscInt           Nc   = sp->Nc;
-  PetscInt           Nv   = sp->Nv;
-  PetscInt           Ns;
+  PetscInt           Nc = sp->Nc, Nv = sp->Nv, Ns, pdim;
   PetscReal         *lpoints, *sB = NULL, *sD = NULL, *sH = NULL;
-  PetscInt           pdim;
 
   PetscFunctionBegin;
   if (tens->setupcalled == PETSC_FALSE) {
@@ -316,8 +308,7 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
   if (H != NULL)
     for (PetscInt i = 0; i < npoints * pdim * Nc * Nv * Nv; i++) H[i] = 1.;
   for (PetscInt s = 0, d = 0, vstep = 1, cstep = 1; s < Ns; s++) {
-    PetscInt sNv, sNc, spdim;
-    PetscInt vskip, cskip;
+    PetscInt sNv, sNc, spdim, vskip, cskip;
 
     PetscCall(PetscSpaceGetNumVariables(tens->tensspaces[s], &sNv));
     PetscCall(PetscSpaceGetNumComponents(tens->tensspaces[s], &sNc));
@@ -559,7 +550,7 @@ static PetscErrorCode PetscSpaceTensorSetSubspace_Tensor(PetscSpace space, Petsc
 static PetscErrorCode PetscSpaceGetHeightSubspace_Tensor(PetscSpace sp, PetscInt height, PetscSpace *subsp)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
-  PetscInt           Nc, dim, order, i;
+  PetscInt           Nc, dim, order;
   PetscSpace         bsp;
 
   PetscFunctionBegin;
@@ -583,7 +574,7 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Tensor(PetscSpace sp, PetscInt
       PetscCall(PetscSpaceSetDegree(sub, order, PETSC_DETERMINE));
       PetscCall(PetscSpaceSetNumVariables(sub, dim - height));
       PetscCall(PetscSpaceTensorSetNumSubspaces(sub, dim - height));
-      for (i = 0; i < dim - height; i++) PetscCall(PetscSpaceTensorSetSubspace(sub, i, bsp));
+      for (PetscInt i = 0; i < dim - height; i++) PetscCall(PetscSpaceTensorSetSubspace(sub, i, bsp));
       PetscCall(PetscSpaceSetUp(sub));
       tens->heightsubspaces[height - 1] = sub;
     }

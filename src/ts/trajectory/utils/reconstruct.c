@@ -4,8 +4,8 @@
 /* these two functions have been stolen from bdf.c */
 static inline void LagrangeBasisVals(PetscInt n, PetscReal t, const PetscReal T[], PetscScalar L[])
 {
-  PetscInt k, j;
-  for (k = 0; k < n; k++) {
+  PetscInt j;
+  for (PetscInt k = 0; k < n; k++) {
     for (L[k] = 1, j = 0; j < n; j++) {
       if (j != k) L[k] *= (t - T[j]) / (T[k] - T[j]);
     }
@@ -14,12 +14,12 @@ static inline void LagrangeBasisVals(PetscInt n, PetscReal t, const PetscReal T[
 
 static inline void LagrangeBasisDers(PetscInt n, PetscReal t, const PetscReal T[], PetscScalar dL[])
 {
-  PetscInt k, j, i;
-  for (k = 0; k < n; k++) {
+  PetscInt j;
+  for (PetscInt k = 0; k < n; k++) {
     for (dL[k] = 0, j = 0; j < n; j++) {
       if (j != k) {
         PetscReal L = 1 / (T[k] - T[j]);
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
           if (i != j && i != k) L *= (t - T[i]) / (T[k] - T[i]);
         }
         dL[k] += L;
@@ -52,35 +52,33 @@ PetscErrorCode TSTrajectoryReconstruct_Private(TSTrajectory tj, TS ts, PetscReal
   TSHistory        tsh = tj->tsh;
   const PetscReal *tshhist;
   const PetscInt  *tshhist_id;
-  PetscInt         id, cnt, i, tshn;
+  PetscInt         id, cnt, tshn;
 
   PetscFunctionBegin;
   PetscCall(TSHistoryGetLocFromTime(tsh, t, &id));
   PetscCall(TSHistoryGetHistory(tsh, &tshn, &tshhist, &tshhist_id, NULL));
   if (id == -1 || id == -tshn - 1) {
-    PetscReal t0 = tshn ? tshhist[0] : 0.0;
-    PetscReal tf = tshn ? tshhist[tshn - 1] : 0.0;
+    PetscReal t0 = tshn ? tshhist[0] : 0.0, tf = tshn ? tshhist[tshn - 1] : 0.0;
     SETERRQ(PetscObjectComm((PetscObject)tj), PETSC_ERR_PLIB, "Requested time %g is outside the history interval [%g, %g] (%" PetscInt_FMT ")", (double)t, (double)t0, (double)tf, tshn);
   }
   if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Reconstructing at time %g, order %" PetscInt_FMT "\n", (double)t, tj->lag.order));
   if (tj->lag.T == NULL) {
     PetscInt o = tj->lag.order + 1;
     PetscCall(PetscMalloc5(o, &tj->lag.L, o, &tj->lag.T, o, &tj->lag.WW, 2 * o, &tj->lag.TT, o, &tj->lag.TW));
-    for (i = 0; i < o; i++) tj->lag.T[i] = PETSC_MAX_REAL;
+    for (PetscInt i = 0; i < o; i++) tj->lag.T[i] = PETSC_MAX_REAL;
     PetscCall(VecDuplicateVecs(U != NULL ? U : Udot, o, &tj->lag.W));
   }
   cnt = 0;
   PetscCall(PetscArrayzero(tj->lag.TT, 2 * (tj->lag.order + 1)));
   if (id < 0 || Udot != NULL) { /* populate snapshots for interpolation */
-    PetscInt s, nid = id < 0 ? -(id + 1) : id;
+    PetscInt nid = id < 0 ? -(id + 1) : id;
 
-    PetscInt up  = PetscMin(nid + tj->lag.order / 2 + 1, tshn);
-    PetscInt low = PetscMax(up - tj->lag.order - 1, 0);
-    up           = PetscMin(PetscMax(low + tj->lag.order + 1, up), tshn);
+    PetscInt up = PetscMin(nid + tj->lag.order / 2 + 1, tshn), low = PetscMax(up - tj->lag.order - 1, 0);
+    up = PetscMin(PetscMax(low + tj->lag.order + 1, up), tshn);
     if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPushTab(tj->monitor));
 
     /* first see if we can reuse any */
-    for (s = up - 1; s >= low; s--) {
+    for (PetscInt s = up - 1; s >= low; s--) {
       PetscReal t   = tshhist[s];
       PetscInt  tid = LagrangeGetId(t, tj->lag.order + 1, tj->lag.T, tj->lag.TT);
       if (tid < 0) continue;
@@ -93,7 +91,7 @@ PetscErrorCode TSTrajectoryReconstruct_Private(TSTrajectory tj, TS ts, PetscReal
     }
 
     /* now load the missing ones */
-    for (s = up - 1; s >= low; s--) {
+    for (PetscInt s = up - 1; s >= low; s--) {
       PetscReal t = tshhist[s];
       PetscInt  tid;
 

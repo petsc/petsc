@@ -14,9 +14,7 @@ _._._._._._._._._._._._._._._._._._._._._.*/
 
 int main(int argc, char *argv[])
 {
-  PetscInt nx = 2;
-  PetscInt ny = 2;
-  PetscInt nz = 128;
+  PetscInt nx = 2, ny = 2, nz = 128;
   DM       da;
   Mat      A;
 

@@ -18,7 +18,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_PGMRES *pgmres = (KSP_PGMRES *)ksp->data;
   PetscReal   res_norm, res, newnorm;
-  PetscInt    it     = 0, j, k;
+  PetscInt    it     = 0;
   PetscBool   hapend = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -94,7 +94,7 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
       PetscCall(VecScale(Znext, 1. / *HH(it - 1, it - 2)));
 
       /* In the previous iteration, we projected an unnormalized Zcur against the Krylov basis, so we need to fix the column of H resulting from that projection. */
-      for (k = 0; k < it; k++) *HH(k, it - 1) /= *HH(it - 1, it - 2);
+      for (PetscInt k = 0; k < it; k++) *HH(k, it - 1) /= *HH(it - 1, it - 2);
       /* When Zcur was projected against the Krylov basis, VV(it-1) was still not normalized, so fix that too. This
        * column is complete except for HH(it,it-1) which we won't know until the next iteration. */
       *HH(it - 1, it - 1) /= *HH(it - 1, it - 2);
@@ -127,15 +127,15 @@ static PetscErrorCode KSPPGMRESCycle(PetscInt *itcount, KSP ksp)
        * Note that column it-1 of HH is correct. For all previous columns, we must look at HES because HH has already
        * been transformed to upper triangular form.
        */
-      for (k = 0; k < it + 1; k++) {
+      for (PetscInt k = 0; k < it + 1; k++) {
         work[k] = 0;
-        for (j = PetscMax(0, k - 1); j < it - 1; j++) work[k] -= *HES(k, j) * *HH(j, it - 1);
+        for (PetscInt j = PetscMax(0, k - 1); j < it - 1; j++) work[k] -= *HES(k, j) * *HH(j, it - 1);
       }
       PetscCall(VecMAXPY(Znext, it + 1, work, &VEC_VV(0)));
       PetscCall(VecAXPY(Znext, -*HH(it - 1, it - 1), Zcur));
 
       /* Orthogonalize Zcur against existing basis vectors. */
-      for (k = 0; k < it; k++) work[k] = -*HH(k, it - 1);
+      for (PetscInt k = 0; k < it; k++) work[k] = -*HH(k, it - 1);
       PetscCall(VecMAXPY(Zcur, it, work, &VEC_VV(0)));
       /* Zcur is now orthogonal, and will be referred to as VEC_VV(it) again, though it is still not normalized. */
       /* Begin computing the norm of the new vector, will be normalized after the MatMult in the next iteration. */

@@ -88,15 +88,15 @@ int main(int argc, char **args)
   } else {
     /* Use PETSc-FFTW interface                  */
     /*-------------------------------------------*/
-    PetscInt i, *dim, k, DIM;
-    Mat      A;
-    Vec      input, output;
+    PetscInt *dim, DIM;
+    Mat       A;
+    Vec       input, output;
 
     N = 30;
-    for (i = 2; i < 3; i++) { /* (i=3,4: -- error in VecScatterPetscToFFTW(A,input,x); */
+    for (PetscInt i = 2; i < 3; i++) { /* (i=3,4: -- error in VecScatterPetscToFFTW(A,input,x); */
       DIM = i;
       PetscCall(PetscMalloc1(i, &dim));
-      for (k = 0; k < i; k++) dim[k] = 30;
+      for (PetscInt k = 0; k < i; k++) dim[k] = 30;
       N *= dim[i - 1];
 
       /* Create FFTW object */

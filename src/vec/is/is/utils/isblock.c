@@ -25,7 +25,7 @@
 @*/
 PetscErrorCode ISCompressIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs, PetscInt imax, const IS is_in[], IS is_out[])
 {
-  PetscInt        isz, len, i, j, ival, bbs;
+  PetscInt        isz, len, j, ival, bbs;
   const PetscInt *idx;
   PetscBool       flg;
 #if PetscDefined(USE_CTABLE)
@@ -46,7 +46,7 @@ PetscErrorCode ISCompressIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs,
   PetscCall(PetscMalloc1(Nbs, &nidx));
   PetscCall(PetscBTCreate(Nbs, &table));
 #endif
-  for (i = 0; i < imax; i++) {
+  for (PetscInt i = 0; i < imax; i++) {
     PetscCall(ISGetLocalSize(is_in[i], &len));
     PetscCall(ISGetBlockSize(is_in[i], &bbs));
     /* special cases where IS already has the correct block size */
@@ -147,24 +147,24 @@ PetscErrorCode ISCompressIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs,
 @*/
 PetscErrorCode ISExpandIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs, PetscInt imax, const IS is_in[], IS is_out[])
 {
-  PetscInt        len, i, j, k, *nidx;
+  PetscInt        len, maxsz;
+  PetscInt       *nidx;
   const PetscInt *idx;
-  PetscInt        maxsz;
 
   PetscFunctionBegin;
   /* Check max size of is_in[] */
   maxsz = 0;
-  for (i = 0; i < imax; i++) {
+  for (PetscInt i = 0; i < imax; i++) {
     PetscCall(ISGetLocalSize(is_in[i], &len));
     if (len > maxsz) maxsz = len;
   }
   PetscCall(PetscMalloc1(maxsz * bs, &nidx));
 
-  for (i = 0; i < imax; i++) {
+  for (PetscInt i = 0; i < imax; i++) {
     PetscCall(ISGetLocalSize(is_in[i], &len));
     PetscCall(ISGetIndices(is_in[i], &idx));
-    for (j = 0; j < len; ++j) {
-      for (k = 0; k < bs; k++) nidx[j * bs + k] = idx[j] * bs + k;
+    for (PetscInt j = 0; j < len; ++j) {
+      for (PetscInt k = 0; k < bs; k++) nidx[j * bs + k] = idx[j] * bs + k;
     }
     PetscCall(ISRestoreIndices(is_in[i], &idx));
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)is_in[i]), len * bs, nidx, PETSC_COPY_VALUES, is_out + i));

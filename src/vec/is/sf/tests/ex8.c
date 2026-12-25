@@ -3,7 +3,7 @@ static char help[] = "Test VecScatterCreateToZero, VecScatterCreateToAll\n\n";
 #include <petscvec.h>
 int main(int argc, char **argv)
 {
-  PetscInt    i, N = 10, n = PETSC_DECIDE, low, high, onlylocal = -1;
+  PetscInt    N = 10, n = PETSC_DECIDE, low, high, onlylocal = -1;
   PetscMPIInt size, rank;
   Vec         x, y;
   VecScatter  vscat;
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
   /*-------------------------------------*/
 
   /* MPI vec x = [0, 1, 2, .., N-1] */
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
   /*-------------------------------------*/
   /*       VecScatterCreateToAll         */
   /*-------------------------------------*/
-  for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 

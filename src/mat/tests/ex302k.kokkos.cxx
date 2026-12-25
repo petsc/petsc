@@ -53,16 +53,14 @@ static PetscErrorCode TestConvertFromHost(Mat A)
 
 int main(int argc, char **argv)
 {
-  Mat             A, B, BT;
-  PetscInt        i, j, column, M, N, m, n, m_ab, n_ab;
-  PetscInt       *di, *dj, *oi, *oj, nd;
+  Mat             A, B, BT, AA, AB;
+  PetscInt        column, M, N, m, n, m_ab, n_ab, nd;
+  PetscInt       *di, *dj, *oi, *oj, *garray_h;
   const PetscInt *garray;
-  PetscInt       *garray_h;
   PetscScalar    *oa, *da;
   PetscScalar     value;
   PetscRandom     rctx;
   PetscBool       equal, done;
-  Mat             AA, AB;
   PetscMPIInt     size, rank;
 
   // ~~~~~~~~~~~~~~~~~~~~~
@@ -84,8 +82,8 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
   PetscCall(PetscRandomSetFromOptions(rctx));
 
-  for (i = 5 * rank; i < 5 * rank + 5; i++) {
-    for (j = 0; j < 5 * size; j++) {
+  for (PetscInt i = 5 * rank; i < 5 * rank + 5; i++) {
+    for (PetscInt j = 0; j < 5 * size; j++) {
       PetscCall(PetscRandomGetValue(rctx, &value));
       column = (PetscInt)(5 * size * PetscRealPart(value));
 
@@ -113,13 +111,11 @@ int main(int argc, char **argv)
   {
     // Local
     Kokkos::View<PetscScalar *> a_local_d;
-    Kokkos::View<PetscInt *>    i_local_d;
-    Kokkos::View<PetscInt *>    j_local_d;
+    Kokkos::View<PetscInt *>    i_local_d, j_local_d;
 
     // Nonlocal
     Kokkos::View<PetscScalar *> a_nonlocal_d;
-    Kokkos::View<PetscInt *>    i_nonlocal_d;
-    Kokkos::View<PetscInt *>    j_nonlocal_d;
+    Kokkos::View<PetscInt *>    i_nonlocal_d, j_nonlocal_d;
 
     // Create device memory
     PetscCallCXX(a_local_d = Kokkos::View<PetscScalar *>("a_local_d", di[5]));
@@ -136,11 +132,9 @@ int main(int argc, char **argv)
     // by copying in the existing host values
     // ~~~~~~~~~~~~~~~~~~~~~
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_local_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_local_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    j_local_h;
+    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_local_h, j_local_h;
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_nonlocal_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_nonlocal_h;
-    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    j_nonlocal_h;
+    Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_nonlocal_h, j_nonlocal_h;
 
     PetscCallCXX(a_local_h = Kokkos::View<PetscScalar *, HostMirrorMemorySpace>(da, di[5]));
     PetscCallCXX(i_local_h = Kokkos::View<PetscInt *, HostMirrorMemorySpace>(di, m + 1));

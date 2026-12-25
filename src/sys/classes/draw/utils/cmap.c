@@ -45,11 +45,10 @@ static inline double PetscHlsHelper(double m1, double m2, double h)
 static inline void PetscHlsToRgb(double h, double l, double s, double *r, double *g, double *b)
 {
   if (s > 0.0) {
-    double m2 = l <= 0.5 ? l * (1.0 + s) : l + s - (l * s);
-    double m1 = 2 * l - m2;
-    *r        = PetscHlsHelper(m1, m2, h + 1 / 3.);
-    *g        = PetscHlsHelper(m1, m2, h);
-    *b        = PetscHlsHelper(m1, m2, h - 1 / 3.);
+    double m2 = l <= 0.5 ? l * (1.0 + s) : l + s - (l * s), m1 = 2 * l - m2;
+    *r = PetscHlsHelper(m1, m2, h + 1 / 3.);
+    *g = PetscHlsHelper(m1, m2, h);
+    *b = PetscHlsHelper(m1, m2, h - 1 / 3.);
   } else {
     /* ignore hue */
     *r = *g = *b = l;
@@ -66,11 +65,10 @@ static inline void PetscGammaCorrect(double *r, double *g, double *b)
 
 static PetscErrorCode PetscDrawCmap_Hue(int mapsize, unsigned char R[], unsigned char G[], unsigned char B[])
 {
-  int    i;
   double maxhue = 212.0 / 360, lightness = 0.5, saturation = 1.0;
 
   PetscFunctionBegin;
-  for (i = 0; i < mapsize; i++) {
+  for (int i = 0; i < mapsize; i++) {
     double hue = maxhue * (double)i / (mapsize - 1), r, g, b;
     PetscHlsToRgb(hue, lightness, saturation, &r, &g, &b);
     PetscGammaCorrect(&r, &g, &b);
@@ -90,13 +88,11 @@ static PetscErrorCode PetscDrawCmap_Gray(int mapsize, unsigned char R[], unsigne
 
 static PetscErrorCode PetscDrawCmap_Jet(int mapsize, unsigned char R[], unsigned char G[], unsigned char B[])
 {
-  int          i;
   const double knots[] = {0, 1 / 8., 3 / 8., 5 / 8., 7 / 8., 1};
 
   PetscFunctionBegin;
-  for (i = 0; i < mapsize; i++) {
-    double u = (double)i / (mapsize - 1);
-    double m, r = 0, g = 0, b = 0;
+  for (int i = 0; i < mapsize; i++) {
+    double u = (double)i / (mapsize - 1), m, r = 0, g = 0, b = 0;
     int    k = 0;
     while (k < 4 && u > knots[k + 1]) k++;
     m = (u - knots[k]) / (knots[k + 1] - knots[k]);
@@ -136,13 +132,11 @@ static PetscErrorCode PetscDrawCmap_Jet(int mapsize, unsigned char R[], unsigned
 
 static PetscErrorCode PetscDrawCmap_Hot(int mapsize, unsigned char R[], unsigned char G[], unsigned char B[])
 {
-  int          i;
   const double knots[] = {0, 3 / 8., 3 / 4., 1};
 
   PetscFunctionBegin;
-  for (i = 0; i < mapsize; i++) {
-    double u = (double)i / (mapsize - 1);
-    double m, r = 0, g = 0, b = 0;
+  for (int i = 0; i < mapsize; i++) {
+    double u = (double)i / (mapsize - 1), m, r = 0, g = 0, b = 0;
     int    k = 0;
     while (k < 2 && u > knots[k + 1]) k++;
     m = (u - knots[k]) / (knots[k + 1] - knots[k]);
@@ -175,13 +169,10 @@ static PetscErrorCode PetscDrawCmap_Bone(int mapsize, unsigned char R[], unsigne
   PetscFunctionBegin;
   (void)PetscDrawCmap_Hot(mapsize, R, G, B);
   for (int i = 0; i < mapsize; i++) {
-    double u = (double)i / (mapsize - 1);
-    double r = (7 * u + B[i] / 255.0) / 8;
-    double g = (7 * u + G[i] / 255.0) / 8;
-    double b = (7 * u + R[i] / 255.0) / 8;
-    R[i]     = (unsigned char)(255 * PetscMin(r, 1.0));
-    G[i]     = (unsigned char)(255 * PetscMin(g, 1.0));
-    B[i]     = (unsigned char)(255 * PetscMin(b, 1.0));
+    double u = (double)i / (mapsize - 1), r = (7 * u + B[i] / 255.0) / 8, g = (7 * u + G[i] / 255.0) / 8, b = (7 * u + R[i] / 255.0) / 8;
+    R[i] = (unsigned char)(255 * PetscMin(r, 1.0));
+    G[i] = (unsigned char)(255 * PetscMin(g, 1.0));
+    B[i] = (unsigned char)(255 * PetscMin(b, 1.0));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -288,12 +279,10 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
   if (brighten == PETSC_TRUE) {
     PetscReal gamma = (beta > 0.0) ? (1 - beta) : (1 / (1 + beta));
     for (i = 0; i < mapsize; i++) {
-      PetscReal r = PetscPowReal((PetscReal)R[i] / 255, gamma);
-      PetscReal g = PetscPowReal((PetscReal)G[i] / 255, gamma);
-      PetscReal b = PetscPowReal((PetscReal)B[i] / 255, gamma);
-      R[i]        = (unsigned char)(255 * PetscMin(r, (PetscReal)1.0));
-      G[i]        = (unsigned char)(255 * PetscMin(g, (PetscReal)1.0));
-      B[i]        = (unsigned char)(255 * PetscMin(b, (PetscReal)1.0));
+      PetscReal r = PetscPowReal((PetscReal)R[i] / 255, gamma), g = PetscPowReal((PetscReal)G[i] / 255, gamma), b = PetscPowReal((PetscReal)B[i] / 255, gamma);
+      R[i] = (unsigned char)(255 * PetscMin(r, (PetscReal)1.0));
+      G[i] = (unsigned char)(255 * PetscMin(g, (PetscReal)1.0));
+      B[i] = (unsigned char)(255 * PetscMin(b, (PetscReal)1.0));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

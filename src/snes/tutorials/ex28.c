@@ -38,10 +38,9 @@ struct _UserCtx {
 static PetscErrorCode FormFunctionLocal_U(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], PetscScalar f[])
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     if (i == 0) f[i] = 1. / hx * u[i];
     else if (i == info->mx - 1) f[i] = 1. / hx * (u[i] - 1.0);
     else f[i] = hx * ((k[i - 1] * (u[i] - u[i - 1]) - k[i] * (u[i + 1] - u[i])) / (hx * hx) - 1.0);
@@ -52,10 +51,9 @@ static PetscErrorCode FormFunctionLocal_U(User user, DMDALocalInfo *info, const 
 static PetscErrorCode FormFunctionLocal_K(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], PetscScalar f[])
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     const PetscScalar ubar = 0.5 * (u[i + 1] + u[i]), gradu = (u[i + 1] - u[i]) / hx, g = 1. + gradu * gradu, w = 1. / (1. + ubar) + 1. / g;
     f[i] = hx * (PetscExpScalar(k[i] - 1.0) + k[i] - 1. / w);
   }
@@ -67,8 +65,7 @@ static PetscErrorCode FormFunction_All(SNES snes, Vec X, Vec F, PetscCtx ctx)
   User          user = (User)ctx;
   DM            dau, dak;
   DMDALocalInfo infou, infok;
-  PetscScalar  *u, *k;
-  PetscScalar  *fu, *fk;
+  PetscScalar  *u, *k, *fu, *fk;
   Vec           Uloc, Kloc, Fu, Fk;
 
   PetscFunctionBeginUser;
@@ -122,10 +119,9 @@ static PetscErrorCode FormFunction_All(SNES snes, Vec X, Vec F, PetscCtx ctx)
 static PetscErrorCode FormJacobianLocal_U(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], Mat Buu)
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     PetscInt    row = i - info->gxs, cols[] = {row - 1, row, row + 1};
     PetscScalar val = 1. / hx;
     if (i == 0) PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
@@ -141,10 +137,9 @@ static PetscErrorCode FormJacobianLocal_U(User user, DMDALocalInfo *info, const 
 static PetscErrorCode FormJacobianLocal_K(User user, DMDALocalInfo *info, const PetscScalar u[], const PetscScalar k[], Mat Bkk)
 {
   PetscReal hx = 1. / info->mx;
-  PetscInt  i;
 
   PetscFunctionBeginUser;
-  for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
     PetscInt    row    = i - info->gxs;
     PetscScalar vals[] = {hx * (PetscExpScalar(k[i] - 1.) + (PetscScalar)1.)};
     PetscCall(MatSetValuesLocal(Bkk, 1, &row, 1, &row, vals, INSERT_VALUES));

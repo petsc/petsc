@@ -5,7 +5,7 @@ static char help[] = "Tests mirror boundary conditions in 1-d.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt      M = 6, stencil_width = 1, dof = 1, m, xstart, i, j;
+  PetscInt      M = 6, stencil_width = 1, dof = 1, m, xstart;
   DM            da;
   Vec           global, local;
   PetscScalar **vglobal;
@@ -23,8 +23,8 @@ int main(int argc, char **argv)
 
   PetscCall(DMCreateGlobalVector(da, &global));
   PetscCall(DMDAVecGetArrayDOF(da, global, &vglobal));
-  for (i = xstart; i < xstart + m; i++) {
-    for (j = 0; j < dof; j++) vglobal[i][j] = 100 * (i + 1) + j;
+  for (PetscInt i = xstart; i < xstart + m; i++) {
+    for (PetscInt j = 0; j < dof; j++) vglobal[i][j] = 100 * (i + 1) + j;
   }
   PetscCall(DMDAVecRestoreArrayDOF(da, global, &vglobal));
 

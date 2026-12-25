@@ -172,8 +172,8 @@ int main(int argc, char **argv)
 PetscErrorCode FormJacobian_Grid(AppCtx *user, GridCtx *grid, Mat *J)
 {
   Mat                    jac = *J;
-  PetscInt               i, j, row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, col[5];
-  PetscInt               grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, grow;
+  PetscInt               col[5];
   const PetscInt        *ltog;
   PetscScalar            two = 2.0, one = 1.0, v[5], hx, hy, hxdhy, hydhx, value;
   ISLocalToGlobalMapping ltogm;
@@ -193,9 +193,9 @@ PetscErrorCode FormJacobian_Grid(AppCtx *user, GridCtx *grid, Mat *J)
   PetscCall(ISLocalToGlobalMappingGetIndices(ltogm, &ltog));
 
   /* Evaluate Jacobian of function */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - Ys) * Xm + xs - Xs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       if (i > 0 && i < mx - 1 && j > 0 && j < my - 1) {

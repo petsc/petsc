@@ -176,13 +176,11 @@ PETSC_EXTERN PetscErrorCode PetscFEOpenCLGetRealType(PetscFE, PetscDataType *);
       { \
         const CeedScalar *u = in[0], *du = in[1], *qdata = in[2]; \
         CeedScalar       *v = out[0], *dv = out[1]; \
-        const PetscInt    Nc   = 1; \
-        const PetscInt    cdim = 2; \
+        const PetscInt    Nc = 1, cdim = 2; \
 \
         CeedPragmaSIMD for (CeedInt i = 0; i < Q; ++i) \
         { \
-          const PetscInt   uOff[2]    = {0, Nc}; \
-          const PetscInt   uOff_x[2]  = {0, Nc * cdim}; \
+          const PetscInt   uOff[2] = {0, Nc}, uOff_x[2] = {0, Nc * cdim}; \
           const CeedScalar x[2]       = {qdata[i + Q * 1], qdata[i + Q * 2]}; \
           const CeedScalar invJ[2][2] = { \
             {qdata[i + Q * 3], qdata[i + Q * 5]}, \

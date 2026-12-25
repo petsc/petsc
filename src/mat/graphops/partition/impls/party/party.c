@@ -23,7 +23,7 @@ typedef struct {
 static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *partitioning)
 {
   int                    perr;
-  PetscInt               i, *parttab, *locals, nb_locals, M, N;
+  PetscInt              *parttab, *locals, nb_locals, M, N;
   PetscMPIInt            size, rank;
   Mat                    mat = part->adj, matAdj, matSeq, *A;
   Mat_MPIAdj            *adj;
@@ -114,7 +114,7 @@ static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *parti
   PetscCheck(!perr, PETSC_COMM_SELF, PETSC_ERR_LIB, "Party failed");
 
   PetscCall(PetscMalloc1(mat->rmap->N, &parttab));
-  for (i = 0; i < mat->rmap->N; i++) parttab[i] = part_party[i];
+  for (PetscInt i = 0; i < mat->rmap->N; i++) parttab[i] = part_party[i];
 
   /* creation of the index set */
   nb_locals = mat->rmap->n;

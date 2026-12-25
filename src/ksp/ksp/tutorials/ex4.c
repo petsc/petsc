@@ -16,7 +16,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, m = 8, n = 7, its, bs = 1, II, JJ, jj;
+  PetscInt    i, j, J, Istart, Iend, m = 8, n = 7, its, bs = 1, II, JJ;
   PetscBool   flg, test = PETSC_FALSE, reuse = PETSC_FALSE, viewexpl = PETSC_FALSE;
   PetscScalar v;
   PC          pc;
@@ -42,13 +42,13 @@ int main(int argc, char **args)
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
 
-  for (Ii = Istart / bs; Ii < Iend / bs; Ii++) {
+  for (PetscInt Ii = Istart / bs; Ii < Iend / bs; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
     if (i > 0) {
       J = Ii - n;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -56,7 +56,7 @@ int main(int argc, char **args)
     }
     if (i < m - 1) {
       J = Ii + n;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -64,7 +64,7 @@ int main(int argc, char **args)
     }
     if (j > 0) {
       J = Ii - 1;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
@@ -72,14 +72,14 @@ int main(int argc, char **args)
     }
     if (j < n - 1) {
       J = Ii + 1;
-      for (jj = 0; jj < bs; jj++) {
+      for (PetscInt jj = 0; jj < bs; jj++) {
         II = Ii * bs + jj;
         JJ = J * bs + jj;
         PetscCall(MatSetValues(A, 1, &II, 1, &JJ, &v, ADD_VALUES));
       }
     }
     v = 4.0;
-    for (jj = 0; jj < bs; jj++) {
+    for (PetscInt jj = 0; jj < bs; jj++) {
       II = Ii * bs + jj;
       PetscCall(MatSetValues(A, 1, &II, 1, &II, &v, ADD_VALUES));
     }

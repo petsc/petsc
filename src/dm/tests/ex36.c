@@ -54,8 +54,7 @@ PetscScalar CCmplxIm(CCmplx a)
 
 PetscErrorCode DAApplyConformalMapping(DM da, PetscInt idx)
 {
-  PetscInt     i, n;
-  PetscInt     sx, nx, sy, ny, sz, nz, dim;
+  PetscInt     n, sx, nx, sy, ny, sz, nz, dim;
   Vec          Gcoords;
   PetscScalar *XX;
   PetscScalar  xx, yy, zz;
@@ -77,15 +76,11 @@ PetscErrorCode DAApplyConformalMapping(DM da, PetscInt idx)
   PetscCall(VecGetLocalSize(Gcoords, &n));
   n = n / dim;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (dim == 3 && idx != 2) {
       PetscScalar Ni[8];
-      PetscScalar xi   = XX[dim * i];
-      PetscScalar eta  = XX[dim * i + 1];
-      PetscScalar zeta = XX[dim * i + 2];
-      PetscScalar xn[] = {-1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0};
-      PetscScalar yn[] = {-1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0};
-      PetscScalar zn[] = {-0.1, -4.0, -0.2, -1.0, 0.1, 4.0, 0.2, 1.0};
+      PetscScalar xi = XX[dim * i], eta = XX[dim * i + 1], zeta = XX[dim * i + 2];
+      PetscScalar xn[] = {-1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0}, yn[] = {-1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0}, zn[] = {-0.1, -4.0, -0.2, -1.0, 0.1, 4.0, 0.2, 1.0};
 
       Ni[0] = 0.125 * (1.0 - xi) * (1.0 - eta) * (1.0 - zeta);
       Ni[1] = 0.125 * (1.0 + xi) * (1.0 - eta) * (1.0 - zeta);
@@ -163,10 +158,8 @@ PetscErrorCode DAApplyConformalMapping(DM da, PetscInt idx)
       XX[dim * i + 1] = CCmplxIm(t1);
     } else if (idx == 4) {
       PetscScalar Ni[4];
-      PetscScalar xi   = XX[dim * i];
-      PetscScalar eta  = XX[dim * i + 1];
-      PetscScalar xn[] = {0.0, 2.0, 0.2, 3.5};
-      PetscScalar yn[] = {-1.3, 0.0, 2.0, 4.0};
+      PetscScalar xi = XX[dim * i], eta = XX[dim * i + 1];
+      PetscScalar xn[] = {0.0, 2.0, 0.2, 3.5}, yn[] = {-1.3, 0.0, 2.0, 4.0};
 
       Ni[0] = 0.25 * (1.0 - xi) * (1.0 - eta);
       Ni[1] = 0.25 * (1.0 + xi) * (1.0 - eta);
@@ -188,7 +181,6 @@ PetscErrorCode DAApplyConformalMapping(DM da, PetscInt idx)
 
 PetscErrorCode DAApplyTrilinearMapping(DM da)
 {
-  PetscInt      i, j, k;
   PetscInt      sx, nx, sy, ny, sz, nz;
   Vec           Gcoords;
   DMDACoor3d ***XX;
@@ -203,16 +195,12 @@ PetscErrorCode DAApplyTrilinearMapping(DM da)
   PetscCall(DMDAVecGetArrayRead(cda, Gcoords, &XX));
   PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, &nx, &ny, &nz));
 
-  for (i = sx; i < sx + nx; i++) {
-    for (j = sy; j < sy + ny; j++) {
-      for (k = sz; k < sz + nz; k++) {
+  for (PetscInt i = sx; i < sx + nx; i++) {
+    for (PetscInt j = sy; j < sy + ny; j++) {
+      for (PetscInt k = sz; k < sz + nz; k++) {
         PetscScalar Ni[8];
-        PetscScalar xi   = XX[k][j][i].x;
-        PetscScalar eta  = XX[k][j][i].y;
-        PetscScalar zeta = XX[k][j][i].z;
-        PetscScalar xn[] = {0.0, 2.0, 0.2, 3.5, 0.0, 2.1, 0.23, 3.125};
-        PetscScalar yn[] = {-1.3, 0.0, 2.0, 4.0, -1.45, -0.1, 2.24, 3.79};
-        PetscScalar zn[] = {0.0, 0.3, -0.1, 0.123, 0.956, 1.32, 1.12, 0.798};
+        PetscScalar xi = XX[k][j][i].x, eta = XX[k][j][i].y, zeta = XX[k][j][i].z;
+        PetscScalar xn[] = {0.0, 2.0, 0.2, 3.5, 0.0, 2.1, 0.23, 3.125}, yn[] = {-1.3, 0.0, 2.0, 4.0, -1.45, -0.1, 2.24, 3.79}, zn[] = {0.0, 0.3, -0.1, 0.123, 0.956, 1.32, 1.12, 0.798};
 
         Ni[0] = 0.125 * (1.0 - xi) * (1.0 - eta) * (1.0 - zeta);
         Ni[1] = 0.125 * (1.0 + xi) * (1.0 - eta) * (1.0 - zeta);
@@ -242,7 +230,6 @@ PetscErrorCode DAApplyTrilinearMapping(DM da)
 
 PetscErrorCode DADefineXLinearField2D(DM da, Vec field)
 {
-  PetscInt      i, j;
   PetscInt      sx, nx, sy, ny;
   Vec           Gcoords;
   DMDACoor2d  **XX;
@@ -258,8 +245,8 @@ PetscErrorCode DADefineXLinearField2D(DM da, Vec field)
 
   PetscCall(DMDAGetCorners(da, &sx, &sy, NULL, &nx, &ny, NULL));
 
-  for (i = sx; i < sx + nx; i++) {
-    for (j = sy; j < sy + ny; j++) FF[j][i] = 10.0 + 3.0 * XX[j][i].x + 5.5 * XX[j][i].y + 8.003 * XX[j][i].x * XX[j][i].y;
+  for (PetscInt i = sx; i < sx + nx; i++) {
+    for (PetscInt j = sy; j < sy + ny; j++) FF[j][i] = 10.0 + 3.0 * XX[j][i].x + 5.5 * XX[j][i].y + 8.003 * XX[j][i].x * XX[j][i].y;
   }
 
   PetscCall(DMDAVecRestoreArray(da, field, &FF));
@@ -269,7 +256,6 @@ PetscErrorCode DADefineXLinearField2D(DM da, Vec field)
 
 PetscErrorCode DADefineXLinearField3D(DM da, Vec field)
 {
-  PetscInt       i, j, k;
   PetscInt       sx, nx, sy, ny, sz, nz;
   Vec            Gcoords;
   DMDACoor3d  ***XX;
@@ -285,9 +271,9 @@ PetscErrorCode DADefineXLinearField3D(DM da, Vec field)
 
   PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, &nx, &ny, &nz));
 
-  for (k = sz; k < sz + nz; k++) {
-    for (j = sy; j < sy + ny; j++) {
-      for (i = sx; i < sx + nx; i++) {
+  for (PetscInt k = sz; k < sz + nz; k++) {
+    for (PetscInt j = sy; j < sy + ny; j++) {
+      for (PetscInt i = sx; i < sx + nx; i++) {
         FF[k][j][i] = 10.0 + 4.05 * XX[k][j][i].x + 5.50 * XX[k][j][i].y + 1.33 * XX[k][j][i].z + 2.03 * XX[k][j][i].x * XX[k][j][i].y + 0.03 * XX[k][j][i].x * XX[k][j][i].z + 0.83 * XX[k][j][i].y * XX[k][j][i].z +
                       3.79 * XX[k][j][i].x * XX[k][j][i].y * XX[k][j][i].z;
       }
@@ -303,10 +289,9 @@ PetscErrorCode da_test_RefineCoords1D(PetscInt mx)
 {
   DM          dac, daf;
   PetscViewer vv;
-  Vec         ac, af;
+  Vec         ac, af, scale;
   PetscInt    Mx;
   Mat         II, INTERP;
-  Vec         scale;
   PetscBool   output = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -383,10 +368,9 @@ PetscErrorCode da_test_RefineCoords2D(PetscInt mx, PetscInt my)
 {
   DM          dac, daf;
   PetscViewer vv;
-  Vec         ac, af;
+  Vec         ac, af, scale;
   PetscInt    map_id, Mx, My;
   Mat         II, INTERP;
-  Vec         scale;
   PetscBool   output = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -468,10 +452,9 @@ PetscErrorCode da_test_RefineCoords3D(PetscInt mx, PetscInt my, PetscInt mz)
 {
   DM          dac, daf;
   PetscViewer vv;
-  Vec         ac, af;
+  Vec         ac, af, scale;
   PetscInt    map_id, Mx, My, Mz;
   Mat         II, INTERP;
-  Vec         scale;
   PetscBool   output = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -556,7 +539,7 @@ PetscErrorCode da_test_RefineCoords3D(PetscInt mx, PetscInt my, PetscInt mz)
 
 int main(int argc, char **argv)
 {
-  PetscInt mx = 2, my = 2, mz = 2, l, nl, dim;
+  PetscInt mx = 2, my = 2, mz = 2, nl, dim;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -568,7 +551,7 @@ int main(int argc, char **argv)
   dim = 2;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &dim, NULL));
 
-  for (l = 0; l < nl; l++) {
+  for (PetscInt l = 0; l < nl; l++) {
     if (dim == 1) PetscCall(da_test_RefineCoords1D(mx));
     else if (dim == 2) PetscCall(da_test_RefineCoords2D(mx, my));
     else if (dim == 3) PetscCall(da_test_RefineCoords3D(mx, my, mz));

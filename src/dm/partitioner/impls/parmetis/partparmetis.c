@@ -94,7 +94,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   real_t                    *tpwgts;                  /* The fraction of vertex weights assigned to each partition */
   real_t                    *ubvec;                   /* The balance intolerance for vertex weights */
   PetscInt                   options[64];             /* Options */
-  PetscInt                   v, i, *assignment, *points;
+  PetscInt                   i, *assignment, *points;
   PetscMPIInt                p, size, rank;
   PetscBool                  hasempty = PETSC_FALSE;
 
@@ -145,7 +145,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   /* Weight cells */
   if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
-    for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
+    for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
     wgtflag |= 2; /* have weights on graph vertices */
   }
   // Weight edges
@@ -194,10 +194,10 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   }
 
   /* Convert to PetscSection+IS */
-  for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
+  for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
   PetscCall(PetscMalloc1(nvtxs, &points));
   for (p = 0, i = 0; p < nparts; ++p) {
-    for (v = 0; v < nvtxs; ++v) {
+    for (PetscInt v = 0; v < nvtxs; ++v) {
       if (assignment[v] == p) points[i++] = v;
     }
   }

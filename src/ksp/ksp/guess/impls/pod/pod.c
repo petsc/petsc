@@ -140,7 +140,6 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
   KSPGuessPOD *pod = (KSPGuessPOD *)guess->data;
   PetscScalar  one = 1, zero = 0;
   PetscBLASInt bN, ione      = 1, bNen;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
@@ -158,7 +157,7 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
   PetscCallBLAS("BLASgemv", BLASgemv_("T", &bN, &bNen, &one, pod->eigv + pod->st * pod->n, &bN, pod->swork + pod->n, &ione, &zero, pod->swork, &ione));
   if (pod->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "  KSPGuessPOD alphas = "));
-    for (i = 0; i < pod->nen; i++) {
+    for (PetscInt i = 0; i < pod->nen; i++) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g + %g i", (double)PetscRealPart(pod->swork[i]), (double)PetscImaginaryPart(pod->swork[i])));
       else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g ", (double)PetscRealPart(pod->swork[i])));
     }
@@ -190,7 +189,7 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
   PetscCallBLAS("BLASgemv", BLASgemv_("N", &bN, &bNen, &one, pod->eigv + pod->st * pod->n, &bN, pod->swork, &ione, &zero, pod->swork + pod->n, &ione));
   if (pod->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "  KSPGuessPOD sol = "));
-    for (i = 0; i < pod->nen; i++) {
+    for (PetscInt i = 0; i < pod->nen; i++) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g + %g i", (double)PetscRealPart(pod->swork[i + pod->n]), (double)PetscImaginaryPart(pod->swork[i + pod->n])));
       else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g ", (double)PetscRealPart(pod->swork[i + pod->n])));
     }

@@ -56,7 +56,7 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
   Vec                Xl = snes->xl, Xu = snes->xu, F = snes->vec_func;
   PetscScalar       *phi_arr, *f_arr, *l, *u;
   const PetscScalar *x_arr;
-  PetscInt           i, nlocal;
+  PetscInt           nlocal;
 
   PetscFunctionBegin;
   PetscCall((*vi->computeuserfunction)(snes, X, F, functx));
@@ -67,7 +67,7 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
   PetscCall(VecGetArray(Xu, &u));
   PetscCall(VecGetArray(phi, &phi_arr));
 
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if ((PetscRealPart(l[i]) <= PETSC_NINFINITY) && (PetscRealPart(u[i]) >= PETSC_INFINITY)) { /* no constraints on variable */
       phi_arr[i] = f_arr[i];
     } else if (PetscRealPart(l[i]) <= PETSC_NINFINITY) { /* upper bound on variable only */
@@ -93,7 +93,7 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
 static PetscErrorCode SNESVIComputeBsubdifferentialVectors(SNES snes, Vec X, Vec F, Mat jac, Vec Da, Vec Db)
 {
   PetscScalar *l, *u, *x, *f, *da, *db, da1, da2, db1, db2;
-  PetscInt     i, nlocal;
+  PetscInt     nlocal;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(X, &x));
@@ -104,7 +104,7 @@ static PetscErrorCode SNESVIComputeBsubdifferentialVectors(SNES snes, Vec X, Vec
   PetscCall(VecGetArray(Db, &db));
   PetscCall(VecGetLocalSize(X, &nlocal));
 
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if ((PetscRealPart(l[i]) <= PETSC_NINFINITY) && (PetscRealPart(u[i]) >= PETSC_INFINITY)) { /* no constraints on variable */
       da[i] = 0;
       db[i] = 1;
@@ -192,7 +192,7 @@ static PetscErrorCode SNESVIComputeMeritFunctionGradient(Mat H, Vec phi, Vec dps
 static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
 {
   SNES_VINEWTONSSLS   *vi = (SNES_VINEWTONSSLS *)snes->data;
-  PetscInt             maxits, i, lits;
+  PetscInt             maxits, lits;
   SNESLineSearchReason lssucceed;
   PetscReal            gnorm, xnorm = 0, ynorm;
   Vec                  Y, X, F;
@@ -249,7 +249,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 

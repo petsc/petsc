@@ -79,7 +79,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 PetscErrorCode FormInitialSolution(DM da, Vec U)
 {
   PetscScalar *u;
-  PetscInt     cell, cStart, cEnd;
+  PetscInt     cStart, cEnd;
   PetscReal    cellvol, centroid[3], normal[3];
 
   PetscFunctionBeginUser;
@@ -89,7 +89,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
   PetscCall(DMPlexGetHeightStratum(da, 0, &cStart, &cEnd));
   /* Assigning the values at the cell centers based on x and y directions */
   PetscCall(DMGetCoordinatesLocalSetUp(da));
-  for (cell = cStart; cell < cEnd; cell++) {
+  for (PetscInt cell = cStart; cell < cEnd; cell++) {
     PetscCall(DMPlexComputeCellGeometryFVM(da, cell, &cellvol, centroid, normal));
     if (centroid[0] > 0.9 && centroid[0] < 0.95) {
       if (centroid[1] > 0.9 && centroid[1] < 0.95) u[cell] = 2.0;
@@ -145,19 +145,16 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx ctx)
   DM                 da;
   PetscScalar       *x, *f;
   Vec                localX;
-  PetscInt           fStart, fEnd, nF;
-  PetscInt           cell, cStart, cEnd, nC;
+  PetscInt           fStart, fEnd, nF, cStart, cEnd, nC;
   DM                 dmFace;             /* DMPLEX for face geometry */
   PetscFV            fvm;                /* specify type of FVM discretization */
   Vec                cellGeom, faceGeom; /* vector of structs related to cell/face geometry*/
   const PetscScalar *fgeom;              /* values stored in the vector facegeom */
   PetscFVFaceGeom   *fgA;                /* struct with face geometry information */
   const PetscInt    *cellcone, *cellsupport;
-  PetscScalar        flux_east, flux_west, flux_north, flux_south, flux_centre;
-  PetscScalar        centroid_x[2], centroid_y[2], boundary = 0.0;
-  PetscScalar        boundary_left = 0.0;
+  PetscScalar        centroid_x[2], centroid_y[2];
+  PetscScalar        flux_east, flux_west, flux_north, flux_south, flux_centre, boundary = 0.0, boundary_left = 0.0, delta_x, delta_y;
   PetscReal          u_plus, u_minus, v_plus, v_minus, zero = 0.0;
-  PetscScalar        delta_x, delta_y;
 
   /* Get the local vector from the DM object. */
   PetscFunctionBeginUser;
@@ -194,7 +191,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx ctx)
   v_plus  = PetscMax(user->v, zero);
   v_minus = PetscMin(user->v, zero);
 
-  for (cell = cStart; cell < cEnd; cell++) {
+  for (PetscInt cell = cStart; cell < cEnd; cell++) {
     /* Obtaining the faces of the cell */
     PetscCall(DMPlexGetConeSize(da, cell, &nF));
     PetscCall(DMPlexGetCone(da, cell, &cellcone));
@@ -266,7 +263,7 @@ int main(int argc, char **argv)
   PetscMPIInt           rank;
   PetscViewerAndFormat *vf;
   AppCtx                user; /* mesh context */
-  PetscInt              dim, numFields = 1, numBC, i;
+  PetscInt              dim, numFields = 1, numBC;
   PetscInt              numComp[1];
   PetscInt              numDof[12];
   PetscInt              bcField[1];
@@ -288,7 +285,7 @@ int main(int argc, char **argv)
     using DMAddField(...).*/
   numComp[0] = 1;
 
-  for (i = 0; i < numFields * (dim + 1); ++i) numDof[i] = 0;
+  for (PetscInt i = 0; i < numFields * (dim + 1); ++i) numDof[i] = 0;
 
   numDof[0 * (dim + 1)]           = 1;
   numDof[0 * (dim + 1) + dim - 1] = 1;

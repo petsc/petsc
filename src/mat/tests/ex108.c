@@ -6,8 +6,8 @@ int main(int argc, char **argv)
 {
   Mat             A, B, As;
   const PetscInt *ai, *aj;
-  PetscInt        i, j, k, nz, n, asi[] = {0, 2, 3, 4, 6, 7};
-  PetscInt        asj[] = {0, 4, 1, 2, 3, 4, 4};
+  PetscInt        k, nz, n;
+  PetscInt        asi[] = {0, 2, 3, 4, 6, 7}, asj[] = {0, 4, 1, 2, 3, 4, 4};
   PetscScalar     asa[7], *aa;
   PetscRandom     rctx;
   PetscMPIInt     size;
@@ -25,9 +25,9 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rctx));
 
   k = 0;
-  for (i = 0; i < 5; i++) {
+  for (PetscInt i = 0; i < 5; i++) {
     nz = asi[i + 1] - asi[i]; /* length of i_th row of A */
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       PetscCall(PetscRandomGetValue(rctx, &asa[k]));
       PetscCall(MatSetValues(A, 1, &i, 1, &asj[k], &asa[k], INSERT_VALUES));
       if (i != asj[k]) { /* insert symmetric entry */

@@ -29,7 +29,7 @@ static const char citation[] = "@inproceedings{MaySananRuppKnepleySmith2016,\n"
 
 static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, PetscInt j, PetscInt k, PetscInt Mp, PetscInt Np, PetscInt Pp, PetscInt start_i[], PetscInt start_j[], PetscInt start_k[], PetscInt span_i[], PetscInt span_j[], PetscInt span_k[], PetscMPIInt *_pi, PetscMPIInt *_pj, PetscMPIInt *_pk, PetscMPIInt *rank_re)
 {
-  PetscInt pi, pj, pk, n;
+  PetscInt pi, pj, pk;
 
   PetscFunctionBegin;
   *rank_re = -1;
@@ -38,7 +38,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
   if (_pk != NULL) *_pk = -1;
   pi = pj = pk = -1;
   if (_pi != NULL) {
-    for (n = 0; n < Mp; n++) {
+    for (PetscInt n = 0; n < Mp; n++) {
       if (i >= start_i[n] && i < start_i[n] + span_i[n]) {
         pi = n;
         break;
@@ -49,7 +49,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
   }
 
   if (_pj != NULL) {
-    for (n = 0; n < Np; n++) {
+    for (PetscInt n = 0; n < Np; n++) {
       if (j >= start_j[n] && j < start_j[n] + span_j[n]) {
         pj = n;
         break;
@@ -60,7 +60,7 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
   }
 
   if (_pk != NULL) {
-    for (n = 0; n < Pp; n++) {
+    for (PetscInt n = 0; n < Pp; n++) {
       if (k >= start_k[n] && k < start_k[n] + span_k[n]) {
         pk = n;
         break;
@@ -86,29 +86,28 @@ static PetscErrorCode _DMDADetermineRankFromGlobalIJK(PetscInt dim, PetscInt i, 
 
 static PetscErrorCode _DMDADetermineGlobalS0(PetscInt dim, PetscMPIInt rank_re, PetscInt Mp_re, PetscInt Np_re, PetscInt Pp_re, PetscInt range_i_re[], PetscInt range_j_re[], PetscInt range_k_re[], PetscInt *s0)
 {
-  PetscInt i, j, k, start_IJK = 0;
-  PetscInt rank_ijk;
+  PetscInt start_IJK = 0, rank_ijk;
 
   PetscFunctionBegin;
   switch (dim) {
   case 1:
-    for (i = 0; i < Mp_re; i++) {
+    for (PetscInt i = 0; i < Mp_re; i++) {
       rank_ijk = i;
       if (rank_ijk < rank_re) start_IJK += range_i_re[i];
     }
     break;
   case 2:
-    for (j = 0; j < Np_re; j++) {
-      for (i = 0; i < Mp_re; i++) {
+    for (PetscInt j = 0; j < Np_re; j++) {
+      for (PetscInt i = 0; i < Mp_re; i++) {
         rank_ijk = i + j * Mp_re;
         if (rank_ijk < rank_re) start_IJK += range_i_re[i] * range_j_re[j];
       }
     }
     break;
   case 3:
-    for (k = 0; k < Pp_re; k++) {
-      for (j = 0; j < Np_re; j++) {
-        for (i = 0; i < Mp_re; i++) {
+    for (PetscInt k = 0; k < Pp_re; k++) {
+      for (PetscInt j = 0; j < Np_re; j++) {
+        for (PetscInt i = 0; i < Mp_re; i++) {
           rank_ijk = i + j * Mp_re + k * Mp_re * Np_re;
           if (rank_ijk < rank_re) start_IJK += range_i_re[i] * range_j_re[j] * range_k_re[k];
         }
@@ -124,7 +123,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
 {
   DM         cdm;
   Vec        coor, coor_natural, perm_coors;
-  PetscInt   i, j, si, sj, ni, nj, M, N, Ml, Nl, c, nidx;
+  PetscInt   si, sj, ni, nj, M, N, Ml, Nl, c, nidx;
   PetscInt  *fine_indices;
   IS         is_fine, is_local;
   VecScatter sctx;
@@ -155,8 +154,8 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
   PetscCall(PetscMalloc1(Ml * Nl * 2, &fine_indices));
   c = 0;
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
-    for (j = sj; j < sj + nj; j++) {
-      for (i = si; i < si + ni; i++) {
+    for (PetscInt j = sj; j < sj + nj; j++) {
+      for (PetscInt i = si; i < si + ni; i++) {
         nidx                = i + j * M;
         fine_indices[c]     = 2 * nidx;
         fine_indices[c + 1] = 2 * nidx + 1;
@@ -187,7 +186,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
     PetscCall(DMGetCoordinates(subdm, &_coors));
     PetscCall(VecGetArrayRead(perm_coors, &LA_perm));
     PetscCall(VecGetArray(_coors, &LA_coors));
-    for (i = 0; i < Ml * Nl * 2; i++) LA_coors[i] = LA_perm[i];
+    for (PetscInt i = 0; i < Ml * Nl * 2; i++) LA_coors[i] = LA_perm[i];
     PetscCall(VecRestoreArray(_coors, &LA_coors));
     PetscCall(VecRestoreArrayRead(perm_coors, &LA_perm));
   }
@@ -215,7 +214,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
 {
   DM         cdm;
   Vec        coor, coor_natural, perm_coors;
-  PetscInt   i, j, k, si, sj, sk, ni, nj, nk, M, N, P, Ml, Nl, Pl, c, nidx;
+  PetscInt   si, sj, sk, ni, nj, nk, M, N, P, Ml, Nl, Pl, c, nidx;
   PetscInt  *fine_indices;
   IS         is_fine, is_local;
   VecScatter sctx;
@@ -250,9 +249,9 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
 
   c = 0;
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
-    for (k = sk; k < sk + nk; k++) {
-      for (j = sj; j < sj + nj; j++) {
-        for (i = si; i < si + ni; i++) {
+    for (PetscInt k = sk; k < sk + nk; k++) {
+      for (PetscInt j = sj; j < sj + nj; j++) {
+        for (PetscInt i = si; i < si + ni; i++) {
           nidx                = i + j * M + k * M * N;
           fine_indices[c]     = 3 * nidx;
           fine_indices[c + 1] = 3 * nidx + 1;
@@ -284,7 +283,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
     PetscCall(DMGetCoordinates(subdm, &_coors));
     PetscCall(VecGetArrayRead(perm_coors, &LA_perm));
     PetscCall(VecGetArray(_coors, &LA_coors));
-    for (i = 0; i < Ml * Nl * Pl * 3; i++) LA_coors[i] = LA_perm[i];
+    for (PetscInt i = 0; i < Ml * Nl * Pl * 3; i++) LA_coors[i] = LA_perm[i];
     PetscCall(VecRestoreArray(_coors, &LA_coors));
     PetscCall(VecRestoreArrayRead(perm_coors, &LA_perm));
   }
@@ -345,14 +344,11 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors(PC pc, PC_Telescope sre
 static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_Telescope_DMDACtx *ctx)
 {
   DM                    dm;
-  PetscInt              dim, nx, ny, nz, ndof, nsw, sum, k;
+  PetscInt              dim, nx, ny, nz, ndof, nsw, sum, refine_x, refine_y, refine_z;
   DMBoundaryType        bx, by, bz;
   DMDAStencilType       stencil;
-  const PetscInt       *_range_i_re;
-  const PetscInt       *_range_j_re;
-  const PetscInt       *_range_k_re;
+  const PetscInt       *_range_i_re, *_range_j_re, *_range_k_re;
   DMDAInterpolationType itype;
-  PetscInt              refine_x, refine_y, refine_z;
   MPI_Comm              comm, subcomm;
   const char           *prefix;
   PetscMPIInt           ni;
@@ -446,19 +442,19 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
   PetscCall(PetscMalloc3(ctx->Mp_re, &ctx->start_i_re, ctx->Np_re, &ctx->start_j_re, ctx->Pp_re, &ctx->start_k_re));
 
   sum = 0;
-  for (k = 0; k < ctx->Mp_re; k++) {
+  for (PetscInt k = 0; k < ctx->Mp_re; k++) {
     ctx->start_i_re[k] = sum;
     sum += ctx->range_i_re[k];
   }
 
   sum = 0;
-  for (k = 0; k < ctx->Np_re; k++) {
+  for (PetscInt k = 0; k < ctx->Np_re; k++) {
     ctx->start_j_re[k] = sum;
     sum += ctx->range_j_re[k];
   }
 
   sum = 0;
-  for (k = 0; k < ctx->Pp_re; k++) {
+  for (PetscInt k = 0; k < ctx->Pp_re; k++) {
     ctx->start_k_re[k] = sum;
     sum += ctx->range_k_re[k];
   }
@@ -490,9 +486,8 @@ static PetscErrorCode PCTelescopeSetUp_dmda_permutation_3d(PC pc, PC_Telescope s
   DM       dm;
   MPI_Comm comm;
   Mat      Pscalar, P;
-  PetscInt ndof;
-  PetscInt i, j, k, location, startI[3], endI[3], lenI[3], nx, ny, nz;
-  PetscInt sr, er, Mr;
+  PetscInt ndof, location, nx, ny, nz, sr, er, Mr;
+  PetscInt startI[3], endI[3], lenI[3];
   Vec      V;
 
   PetscFunctionBegin;
@@ -522,12 +517,11 @@ static PetscErrorCode PCTelescopeSetUp_dmda_permutation_3d(PC pc, PC_Telescope s
   endI[1] += startI[1];
   endI[2] += startI[2];
 
-  for (k = startI[2]; k < endI[2]; k++) {
-    for (j = startI[1]; j < endI[1]; j++) {
-      for (i = startI[0]; i < endI[0]; i++) {
+  for (PetscInt k = startI[2]; k < endI[2]; k++) {
+    for (PetscInt j = startI[1]; j < endI[1]; j++) {
+      for (PetscInt i = startI[0]; i < endI[0]; i++) {
         PetscMPIInt rank_ijk_re, rank_reI[3];
-        PetscInt    s0_re;
-        PetscInt    ii, jj, kk, local_ijk_re, mapped_ijk;
+        PetscInt    s0_re, ii, jj, kk, local_ijk_re, mapped_ijk;
         PetscInt    lenI_re[3];
 
         location = (i - startI[0]) + (j - startI[1]) * lenI[0] + (k - startI[2]) * lenI[0] * lenI[1];
@@ -561,9 +555,8 @@ static PetscErrorCode PCTelescopeSetUp_dmda_permutation_2d(PC pc, PC_Telescope s
   DM       dm;
   MPI_Comm comm;
   Mat      Pscalar, P;
-  PetscInt ndof;
-  PetscInt i, j, location, startI[2], endI[2], lenI[2], nx, ny, nz;
-  PetscInt sr, er, Mr;
+  PetscInt ndof, location, nx, ny, nz, sr, er, Mr;
+  PetscInt startI[2], endI[2], lenI[2];
   Vec      V;
 
   PetscFunctionBegin;
@@ -590,11 +583,10 @@ static PetscErrorCode PCTelescopeSetUp_dmda_permutation_2d(PC pc, PC_Telescope s
   endI[0] += startI[0];
   endI[1] += startI[1];
 
-  for (j = startI[1]; j < endI[1]; j++) {
-    for (i = startI[0]; i < endI[0]; i++) {
+  for (PetscInt j = startI[1]; j < endI[1]; j++) {
+    for (PetscInt i = startI[0]; i < endI[0]; i++) {
       PetscMPIInt rank_ijk_re, rank_reI[3];
-      PetscInt    s0_re;
-      PetscInt    ii, jj, local_ijk_re, mapped_ijk;
+      PetscInt    s0_re, ii, jj, local_ijk_re, mapped_ijk;
       PetscInt    lenI_re[3];
 
       location = (i - startI[0]) + (j - startI[1]) * lenI[0];
@@ -703,10 +695,10 @@ static PetscErrorCode PCTelescopeMatCreate_dmda_dmactivefalse(PC pc, PC_Telescop
 {
   PC_Telescope_DMDACtx *ctx;
   MPI_Comm              comm, subcomm;
-  Mat                   Bperm, Bred, B, P;
+  Mat                   Bperm, Bred, B, P, Blocal;
   PetscInt              nr, nc;
   IS                    isrow, iscol;
-  Mat                   Blocal, *_Blocal;
+  Mat                  *_Blocal;
 
   PetscFunctionBegin;
   PetscCall(PetscInfo(pc, "PCTelescope: updating the redundant preconditioned operator (DMDA)\n"));
@@ -776,7 +768,7 @@ PetscErrorCode PCTelescopeMatCreate_dmda(PC pc, PC_Telescope sred, MatReuse reus
 static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Telescope sred, MatNullSpace nullspace, MatNullSpace *sub_nullspace)
 {
   PetscBool             has_const;
-  PetscInt              i, k, n = 0;
+  PetscInt              n = 0;
   const Vec            *vecs;
   Vec                  *sub_vecs = NULL;
   MPI_Comm              subcomm;
@@ -793,7 +785,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
   }
 
   /* copy entries */
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     const PetscScalar *x_array;
     PetscScalar       *LA_sub_vec;
     PetscInt           st, ed;
@@ -811,7 +803,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
       if (sub_vecs[k] != NULL) {
         PetscCall(VecGetOwnershipRange(sub_vecs[k], &st, &ed));
         PetscCall(VecGetArray(sub_vecs[k], &LA_sub_vec));
-        for (i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
+        for (PetscInt i = 0; i < ed - st; i++) LA_sub_vec[i] = x_array[i];
         PetscCall(VecRestoreArray(sub_vecs[k], &LA_sub_vec));
       }
     }
@@ -866,7 +858,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
   PC_Telescope          sred = (PC_Telescope)pc->data;
   Mat                   perm;
   Vec                   xtmp, xp, xred, yred;
-  PetscInt              i, st, ed;
+  PetscInt              st, ed;
   VecScatter            scatter;
   PetscScalar          *array;
   const PetscScalar    *x_array;
@@ -897,7 +889,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
 
     PetscCall(VecGetArray(xred, &LA_xred));
-    for (i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
+    for (PetscInt i = 0; i < ed - st; i++) LA_xred[i] = x_array[i];
     PetscCall(VecRestoreArray(xred, &LA_xred));
   }
   PetscCall(VecRestoreArrayRead(xtmp, &x_array));
@@ -914,7 +906,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
     const PetscScalar *LA_yred;
     PetscCall(VecGetOwnershipRange(yred, &st, &ed));
     PetscCall(VecGetArrayRead(yred, &LA_yred));
-    for (i = 0; i < ed - st; i++) array[i] = LA_yred[i];
+    for (PetscInt i = 0; i < ed - st; i++) array[i] = LA_yred[i];
     PetscCall(VecRestoreArrayRead(yred, &LA_yred));
   }
   PetscCall(VecRestoreArray(xtmp, &array));
@@ -929,7 +921,7 @@ PetscErrorCode PCApplyRichardson_Telescope_dmda(PC pc, Vec x, Vec y, Vec w, Pets
   PC_Telescope          sred = (PC_Telescope)pc->data;
   Mat                   perm;
   Vec                   xtmp, xp, yred;
-  PetscInt              i, st, ed;
+  PetscInt              st, ed;
   VecScatter            scatter;
   const PetscScalar    *x_array;
   PetscBool             default_init_guess_value = PETSC_FALSE;
@@ -961,7 +953,7 @@ PetscErrorCode PCApplyRichardson_Telescope_dmda(PC pc, Vec x, Vec y, Vec w, Pets
       PetscScalar *LA_yred;
       PetscCall(VecGetOwnershipRange(yred, &st, &ed));
       PetscCall(VecGetArray(yred, &LA_yred));
-      for (i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
+      for (PetscInt i = 0; i < ed - st; i++) LA_yred[i] = x_array[i];
       PetscCall(VecRestoreArray(yred, &LA_yred));
     }
     PetscCall(VecRestoreArrayRead(xtmp, &x_array));

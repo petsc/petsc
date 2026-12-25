@@ -1637,12 +1637,10 @@ PetscErrorCode MatSetValues(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt
   else PetscCheck(mat->insertmode == addv, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cannot mix add values and insert values");
 
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt i, j;
-
     PetscCheck(!mat->factortype, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
     if (v != NULL) {
-      for (i = 0; i < m; i++) {
-        for (j = 0; j < n; j++) {
+      for (PetscInt i = 0; i < m; i++) {
+        for (PetscInt j = 0; j < n; j++) {
 #if PetscDefined(USE_COMPLEX)
           PetscCheck(mat->erroriffailure == PETSC_FALSE || PetscIsInfOrNanScalar(v[i * n + j]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Inserting %g+i%g at matrix entry (%" PetscInt_FMT ",%" PetscInt_FMT ")", (double)PetscRealPart(v[i * n + j]), (double)PetscImaginaryPart(v[i * n + j]), idxm[i], idxn[j]);
 #else
@@ -1651,8 +1649,8 @@ PetscErrorCode MatSetValues(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt
         }
       }
     }
-    for (i = 0; i < m; i++) PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot insert in row %" PetscInt_FMT ", maximum is %" PetscInt_FMT, idxm[i], mat->rmap->N - 1);
-    for (i = 0; i < n; i++) PetscCheck(idxn[i] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot insert in column %" PetscInt_FMT ", maximum is %" PetscInt_FMT, idxn[i], mat->cmap->N - 1);
+    for (PetscInt i = 0; i < m; i++) PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot insert in row %" PetscInt_FMT ", maximum is %" PetscInt_FMT, idxm[i], mat->rmap->N - 1);
+    for (PetscInt i = 0; i < n; i++) PetscCheck(idxn[i] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot insert in column %" PetscInt_FMT ", maximum is %" PetscInt_FMT, idxn[i], mat->cmap->N - 1);
   }
 
   if (mat->assembled == PETSC_TRUE) {
@@ -1882,8 +1880,9 @@ PetscErrorCode MatSetValuesRow(Mat mat, PetscInt row, const PetscScalar v[])
 PetscErrorCode MatSetValuesStencil(Mat mat, PetscInt m, const MatStencil idxm[], PetscInt n, const MatStencil idxn[], const PetscScalar v[], InsertMode addv)
 {
   PetscInt  buf[8192], *bufm = NULL, *bufn = NULL, *jdxm, *jdxn;
-  PetscInt  j, i, dim = mat->stencil.dim, *dims = mat->stencil.dims + 1, tmp;
-  PetscInt *starts = mat->stencil.starts, *dxm = (PetscInt *)idxm, *dxn = (PetscInt *)idxn, sdim = dim - (1 - (PetscInt)mat->stencil.noc);
+  PetscInt  dim  = mat->stencil.dim, tmp;
+  PetscInt *dims = mat->stencil.dims + 1, *starts = mat->stencil.starts, *dxm = (PetscInt *)idxm, *dxn = (PetscInt *)idxn;
+  PetscInt  sdim = dim - (1 - (PetscInt)mat->stencil.noc);
 
   PetscFunctionBegin;
   if (!m || !n) PetscFunctionReturn(PETSC_SUCCESS); /* no values to insert */
@@ -1900,20 +1899,20 @@ PetscErrorCode MatSetValuesStencil(Mat mat, PetscInt m, const MatStencil idxm[],
     jdxm = bufm;
     jdxn = bufn;
   }
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < 3 - sdim; j++) dxm++;
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < 3 - sdim; j++) dxm++;
     tmp = *dxm++ - starts[0];
-    for (j = 0; j < dim - 1; j++) {
+    for (PetscInt j = 0; j < dim - 1; j++) {
       if ((*dxm++ - starts[j + 1]) < 0 || tmp < 0) tmp = -1;
       else tmp = tmp * dims[j] + *(dxm - 1) - starts[j + 1];
     }
     if (mat->stencil.noc == PETSC_TRUE) dxm++;
     jdxm[i] = tmp;
   }
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < 3 - sdim; j++) dxn++;
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = 0; j < 3 - sdim; j++) dxn++;
     tmp = *dxn++ - starts[0];
-    for (j = 0; j < dim - 1; j++) {
+    for (PetscInt j = 0; j < dim - 1; j++) {
       if ((*dxn++ - starts[j + 1]) < 0 || tmp < 0) tmp = -1;
       else tmp = tmp * dims[j] + *(dxn - 1) - starts[j + 1];
     }
@@ -1991,8 +1990,9 @@ PetscErrorCode MatSetValuesStencil(Mat mat, PetscInt m, const MatStencil idxm[],
 PetscErrorCode MatSetValuesBlockedStencil(Mat mat, PetscInt m, const MatStencil idxm[], PetscInt n, const MatStencil idxn[], const PetscScalar v[], InsertMode addv)
 {
   PetscInt  buf[8192], *bufm = NULL, *bufn = NULL, *jdxm, *jdxn;
-  PetscInt  j, i, dim = mat->stencil.dim, *dims = mat->stencil.dims + 1, tmp;
-  PetscInt *starts = mat->stencil.starts, *dxm = (PetscInt *)idxm, *dxn = (PetscInt *)idxn, sdim = dim - (1 - (PetscInt)mat->stencil.noc);
+  PetscInt  dim  = mat->stencil.dim, tmp;
+  PetscInt *dims = mat->stencil.dims + 1, *starts = mat->stencil.starts, *dxm = (PetscInt *)idxm, *dxn = (PetscInt *)idxn;
+  PetscInt  sdim = dim - (1 - (PetscInt)mat->stencil.noc);
 
   PetscFunctionBegin;
   if (!m || !n) PetscFunctionReturn(PETSC_SUCCESS); /* no values to insert */
@@ -2010,20 +2010,20 @@ PetscErrorCode MatSetValuesBlockedStencil(Mat mat, PetscInt m, const MatStencil 
     jdxm = bufm;
     jdxn = bufn;
   }
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < 3 - sdim; j++) dxm++;
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < 3 - sdim; j++) dxm++;
     tmp = *dxm++ - starts[0];
-    for (j = 0; j < sdim - 1; j++) {
+    for (PetscInt j = 0; j < sdim - 1; j++) {
       if ((*dxm++ - starts[j + 1]) < 0 || tmp < 0) tmp = -1;
       else tmp = tmp * dims[j] + *(dxm - 1) - starts[j + 1];
     }
     dxm++;
     jdxm[i] = tmp;
   }
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < 3 - sdim; j++) dxn++;
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = 0; j < 3 - sdim; j++) dxn++;
     tmp = *dxn++ - starts[0];
-    for (j = 0; j < sdim - 1; j++) {
+    for (PetscInt j = 0; j < sdim - 1; j++) {
       if ((*dxn++ - starts[j + 1]) < 0 || tmp < 0) tmp = -1;
       else tmp = tmp * dims[j] + *(dxn - 1) - starts[j + 1];
     }
@@ -2172,11 +2172,12 @@ PetscErrorCode MatSetValuesBlocked(Mat mat, PetscInt m, const PetscInt idxm[], P
     PetscCheck(mat->ops->setvaluesblocked != NULL || mat->ops->setvalues != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mat type %s", ((PetscObject)mat)->type_name);
   }
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt rbs, cbs, M, N, i;
+    PetscInt rbs, cbs, M, N;
     PetscCall(MatGetBlockSizes(mat, &rbs, &cbs));
     PetscCall(MatGetSize(mat, &M, &N));
-    for (i = 0; i < m; i++) PetscCheck(idxm[i] * rbs < M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row block %" PetscInt_FMT " contains an index %" PetscInt_FMT "*%" PetscInt_FMT " greater than row length %" PetscInt_FMT, i, idxm[i], rbs, M);
-    for (i = 0; i < n; i++)
+    for (PetscInt i = 0; i < m; i++)
+      PetscCheck(idxm[i] * rbs < M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row block %" PetscInt_FMT " contains an index %" PetscInt_FMT "*%" PetscInt_FMT " greater than row length %" PetscInt_FMT, i, idxm[i], rbs, M);
+    for (PetscInt i = 0; i < n; i++)
       PetscCheck(idxn[i] * cbs < N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column block %" PetscInt_FMT " contains an index %" PetscInt_FMT "*%" PetscInt_FMT " greater than column length %" PetscInt_FMT, i, idxn[i], cbs, N);
   }
   if (mat->assembled == PETSC_TRUE) {
@@ -2187,7 +2188,7 @@ PetscErrorCode MatSetValuesBlocked(Mat mat, PetscInt m, const PetscInt idxm[], P
   if (mat->ops->setvaluesblocked != NULL) PetscUseTypeMethod(mat, setvaluesblocked, m, idxm, n, idxn, v, addv);
   else {
     PetscInt buf[8192], *bufr = NULL, *bufc = NULL, *iidxm, *iidxn;
-    PetscInt i, j, bs, cbs;
+    PetscInt bs, cbs;
 
     PetscCall(MatGetBlockSizes(mat, &bs, &cbs));
     if ((m * bs + n * cbs) <= (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) {
@@ -2198,12 +2199,12 @@ PetscErrorCode MatSetValuesBlocked(Mat mat, PetscInt m, const PetscInt idxm[], P
       iidxm = bufr;
       iidxn = bufc;
     }
-    for (i = 0; i < m; i++) {
-      for (j = 0; j < bs; j++) iidxm[i * bs + j] = bs * idxm[i] + j;
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt j = 0; j < bs; j++) iidxm[i * bs + j] = bs * idxm[i] + j;
     }
     if (m != n || bs != cbs || idxm != idxn) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < cbs; j++) iidxn[i * cbs + j] = cbs * idxn[i] + j;
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < cbs; j++) iidxn[i * cbs + j] = cbs * idxn[i] + j;
       }
     } else iidxn = iidxm;
     PetscCall(MatSetValues(mat, m * bs, iidxm, n * cbs, iidxn, v, addv));
@@ -4474,7 +4475,7 @@ PetscErrorCode MatSOR(Mat mat, Vec b, PetscReal omega, MatSORType flag, PetscRea
 */
 PetscErrorCode MatCopy_Basic(Mat A, Mat B, MatStructure str)
 {
-  PetscInt           i, rstart = 0, rend = 0, nz;
+  PetscInt           rstart = 0, rend = 0, nz;
   const PetscInt    *cwork;
   const PetscScalar *vwork;
 
@@ -4482,7 +4483,7 @@ PetscErrorCode MatCopy_Basic(Mat A, Mat B, MatStructure str)
   if (B->assembled == PETSC_TRUE) PetscCall(MatZeroEntries(B));
   if (str == SAME_NONZERO_PATTERN) {
     PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-    for (i = rstart; i < rend; i++) {
+    for (PetscInt i = rstart; i < rend; i++) {
       PetscCall(MatGetRow(A, i, &nz, &cwork, &vwork));
       PetscCall(MatSetValues(B, 1, &i, nz, cwork, vwork, INSERT_VALUES));
       PetscCall(MatRestoreRow(A, i, &nz, &cwork, &vwork));
@@ -4518,8 +4519,6 @@ PetscErrorCode MatCopy_Basic(Mat A, Mat B, MatStructure str)
 @*/
 PetscErrorCode MatCopy(Mat A, Mat B, MatStructure str)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
@@ -4540,7 +4539,7 @@ PetscErrorCode MatCopy(Mat A, Mat B, MatStructure str)
 
   B->stencil.dim = A->stencil.dim;
   B->stencil.noc = A->stencil.noc;
-  for (i = 0; i <= A->stencil.dim + (A->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
+  for (PetscInt i = 0; i <= A->stencil.dim + (A->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
     B->stencil.dims[i]   = A->stencil.dims[i];
     B->stencil.starts[i] = A->stencil.starts[i];
   }
@@ -4623,7 +4622,6 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
   } else {
     PetscErrorCode (*conv)(Mat, MatType, MatReuse, Mat *) = NULL;
     const char *prefix[3]                                 = {"seq", "mpi", ""};
-    PetscInt    i;
     /*
        Order of precedence:
        0) See if newtype is a superclass of the current matrix.
@@ -4637,7 +4635,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
 
     /* 0) See if newtype is a superclass of the current matrix.
           i.e mat is mpiaij and newtype is aij */
-    for (i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
+    for (PetscInt i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
       PetscCall(PetscStrncpy(convname, prefix[i], sizeof(convname)));
       PetscCall(PetscStrlcat(convname, newtype, sizeof(convname)));
       PetscCall(PetscStrcmp(convname, ((PetscObject)mat)->type_name, &flg));
@@ -4659,7 +4657,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
       }
     }
     /* 1) See if a specialized converter is known to the current matrix and the desired class */
-    for (i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
+    for (PetscInt i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
       PetscCall(PetscStrncpy(convname, "MatConvert_", sizeof(convname)));
       PetscCall(PetscStrlcat(convname, ((PetscObject)mat)->type_name, sizeof(convname)));
       PetscCall(PetscStrlcat(convname, "_", sizeof(convname)));
@@ -4675,7 +4673,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
     PetscCall(MatCreate(PetscObjectComm((PetscObject)mat), &B));
     PetscCall(MatSetSizes(B, mat->rmap->n, mat->cmap->n, mat->rmap->N, mat->cmap->N));
     PetscCall(MatSetType(B, newtype));
-    for (i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
+    for (PetscInt i = 0; i < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(prefix); i++) {
       PetscCall(PetscStrncpy(convname, "MatConvert_", sizeof(convname)));
       PetscCall(PetscStrlcat(convname, ((PetscObject)mat)->type_name, sizeof(convname)));
       PetscCall(PetscStrlcat(convname, "_", sizeof(convname)));
@@ -4719,7 +4717,7 @@ PetscErrorCode MatConvert(Mat mat, MatType newtype, MatReuse reuse, Mat *M)
     }
     (*M)->stencil.dim = mat->stencil.dim;
     (*M)->stencil.noc = mat->stencil.noc;
-    for (i = 0; i <= mat->stencil.dim + (mat->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
+    for (PetscInt i = 0; i <= mat->stencil.dim + (mat->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
       (*M)->stencil.dims[i]   = mat->stencil.dims[i];
       (*M)->stencil.starts[i] = mat->stencil.starts[i];
     }
@@ -5250,7 +5248,6 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
 {
   Mat               B;
   VecType           vtype;
-  PetscInt          i;
   PetscObject       dm, container_h, container_d;
   PetscErrorCodeFn *viewf;
 
@@ -5274,7 +5271,7 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
 
   B->stencil.dim = mat->stencil.dim;
   B->stencil.noc = mat->stencil.noc;
-  for (i = 0; i <= mat->stencil.dim + (mat->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
+  for (PetscInt i = 0; i <= mat->stencil.dim + (mat->stencil.noc == PETSC_TRUE ? 0 : -1); i++) {
     B->stencil.dims[i]   = mat->stencil.dims[i];
     B->stencil.starts[i] = mat->stencil.starts[i];
   }
@@ -5376,8 +5373,8 @@ PetscErrorCode MatGetRowMin(Mat mat, Vec v, PetscInt idx[])
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, PETSC_MAX_REAL));
     if (idx != NULL) {
-      PetscInt i, m = mat->rmap->n;
-      for (i = 0; i < m; i++) idx[i] = -1;
+      PetscInt m = mat->rmap->n;
+      for (PetscInt i = 0; i < m; i++) idx[i] = -1;
     }
   } else MatCheckPreallocated(mat, 1);
   PetscUseTypeMethod(mat, getrowmin, v, idx);
@@ -5420,8 +5417,8 @@ PetscErrorCode MatGetRowMinAbs(Mat mat, Vec v, PetscInt idx[])
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, 0.0));
     if (idx != NULL) {
-      PetscInt i, m = mat->rmap->n;
-      for (i = 0; i < m; i++) idx[i] = -1;
+      PetscInt m = mat->rmap->n;
+      for (PetscInt i = 0; i < m; i++) idx[i] = -1;
     }
   } else {
     MatCheckPreallocated(mat, 1);
@@ -5466,8 +5463,8 @@ PetscErrorCode MatGetRowMax(Mat mat, Vec v, PetscInt idx[])
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, PETSC_MIN_REAL));
     if (idx != NULL) {
-      PetscInt i, m = mat->rmap->n;
-      for (i = 0; i < m; i++) idx[i] = -1;
+      PetscInt m = mat->rmap->n;
+      for (PetscInt i = 0; i < m; i++) idx[i] = -1;
     }
   } else {
     MatCheckPreallocated(mat, 1);
@@ -5511,8 +5508,8 @@ PetscErrorCode MatGetRowMaxAbs(Mat mat, Vec v, PetscInt idx[])
   if (!mat->cmap->N) {
     PetscCall(VecSet(v, 0.0));
     if (idx != NULL) {
-      PetscInt i, m = mat->rmap->n;
-      for (i = 0; i < m; i++) idx[i] = -1;
+      PetscInt m = mat->rmap->n;
+      for (PetscInt i = 0; i < m; i++) idx[i] = -1;
     }
   } else {
     MatCheckPreallocated(mat, 1);
@@ -6145,7 +6142,7 @@ static PetscErrorCode MatNormApproximateForwardOnly_Private(Mat A, NormType norm
 {
   Vec         x, y;
   PetscReal   normx, normy;
-  PetscInt    i, N;
+  PetscInt    N;
   PetscRandom rnd;
 
   PetscFunctionBegin;
@@ -6157,7 +6154,7 @@ static PetscErrorCode MatNormApproximateForwardOnly_Private(Mat A, NormType norm
   PetscCall(VecBindToCPU(y, boundtocpu));
   PetscCall(VecGetSize(x, &N));
   *n = 0.0;
-  for (i = 0; i < maxit; i++) {
+  for (PetscInt i = 0; i < maxit; i++) {
     PetscCall(VecSetRandom(x, rnd));
     switch (normtype) {
     case NORM_1:
@@ -7067,12 +7064,9 @@ PetscErrorCode MatZeroRowsIS(Mat mat, IS is, PetscScalar diag, Vec x, Vec b)
 @*/
 PetscErrorCode MatZeroRowsStencil(Mat mat, PetscInt numRows, const MatStencil rows[], PetscScalar diag, Vec x, Vec b)
 {
-  PetscInt  dim    = mat->stencil.dim;
-  PetscInt  sdim   = dim - (1 - (PetscInt)mat->stencil.noc);
-  PetscInt *dims   = mat->stencil.dims + 1;
-  PetscInt *starts = mat->stencil.starts;
-  PetscInt *dxm    = (PetscInt *)rows;
-  PetscInt *jdxm, i, j, tmp, numNewRows = 0;
+  PetscInt  dim = mat->stencil.dim, sdim = dim - (1 - (PetscInt)mat->stencil.noc);
+  PetscInt *dims = mat->stencil.dims + 1, *starts = mat->stencil.starts, *dxm = (PetscInt *)rows, *jdxm;
+  PetscInt  tmp, numNewRows = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -7080,13 +7074,13 @@ PetscErrorCode MatZeroRowsStencil(Mat mat, PetscInt numRows, const MatStencil ro
   if (numRows) PetscAssertPointer(rows, 3);
 
   PetscCall(PetscMalloc1(numRows, &jdxm));
-  for (i = 0; i < numRows; ++i) {
+  for (PetscInt i = 0; i < numRows; ++i) {
     /* Skip unused dimensions (they are ordered k, j, i, c) */
-    for (j = 0; j < 3 - sdim; ++j) dxm++;
+    for (PetscInt j = 0; j < 3 - sdim; ++j) dxm++;
     /* Local index in X dir */
     tmp = *dxm++ - starts[0];
     /* Loop over remaining dimensions */
-    for (j = 0; j < dim - 1; ++j) {
+    for (PetscInt j = 0; j < dim - 1; ++j) {
       /* If nonlocal, set index to be negative */
       if ((*dxm++ - starts[j + 1]) < 0 || tmp < 0) tmp = PETSC_INT_MIN;
       /* Update local index */
@@ -7150,12 +7144,9 @@ PetscErrorCode MatZeroRowsStencil(Mat mat, PetscInt numRows, const MatStencil ro
 @*/
 PetscErrorCode MatZeroRowsColumnsStencil(Mat mat, PetscInt numRows, const MatStencil rows[], PetscScalar diag, Vec x, Vec b)
 {
-  PetscInt  dim    = mat->stencil.dim;
-  PetscInt  sdim   = dim - (1 - (PetscInt)mat->stencil.noc);
-  PetscInt *dims   = mat->stencil.dims + 1;
-  PetscInt *starts = mat->stencil.starts;
-  PetscInt *dxm    = (PetscInt *)rows;
-  PetscInt *jdxm, i, j, tmp, numNewRows = 0;
+  PetscInt  dim = mat->stencil.dim, sdim = dim - (1 - (PetscInt)mat->stencil.noc);
+  PetscInt *dims = mat->stencil.dims + 1, *starts = mat->stencil.starts, *dxm = (PetscInt *)rows, *jdxm;
+  PetscInt  tmp, numNewRows = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -7163,13 +7154,13 @@ PetscErrorCode MatZeroRowsColumnsStencil(Mat mat, PetscInt numRows, const MatSte
   if (numRows) PetscAssertPointer(rows, 3);
 
   PetscCall(PetscMalloc1(numRows, &jdxm));
-  for (i = 0; i < numRows; ++i) {
+  for (PetscInt i = 0; i < numRows; ++i) {
     /* Skip unused dimensions (they are ordered k, j, i, c) */
-    for (j = 0; j < 3 - sdim; ++j) dxm++;
+    for (PetscInt j = 0; j < 3 - sdim; ++j) dxm++;
     /* Local index in X dir */
     tmp = *dxm++ - starts[0];
     /* Loop over remaining dimensions */
-    for (j = 0; j < dim - 1; ++j) {
+    for (PetscInt j = 0; j < dim - 1; ++j) {
       /* If nonlocal, set index to be negative */
       if ((*dxm++ - starts[j + 1]) < 0 || tmp < 0) tmp = PETSC_INT_MIN;
       /* Update local index */
@@ -7823,7 +7814,6 @@ PetscErrorCode MatICCFactorSymbolic(Mat fact, Mat mat, IS perm, const MatFactorI
 @*/
 PetscErrorCode MatCreateSubMatrices(Mat mat, PetscInt n, const IS irow[], const IS icol[], MatReuse scall, Mat *submat[])
 {
-  PetscInt  i;
   PetscBool eq;
 
   PetscFunctionBegin;
@@ -7831,14 +7821,14 @@ PetscErrorCode MatCreateSubMatrices(Mat mat, PetscInt n, const IS irow[], const 
   PetscValidType(mat, 1);
   if (n) {
     PetscAssertPointer(irow, 3);
-    for (i = 0; i < n; i++) PetscValidHeaderSpecific(irow[i], IS_CLASSID, 3);
+    for (PetscInt i = 0; i < n; i++) PetscValidHeaderSpecific(irow[i], IS_CLASSID, 3);
     PetscAssertPointer(icol, 4);
-    for (i = 0; i < n; i++) PetscValidHeaderSpecific(icol[i], IS_CLASSID, 4);
+    for (PetscInt i = 0; i < n; i++) PetscValidHeaderSpecific(icol[i], IS_CLASSID, 4);
   }
   PetscAssertPointer(submat, 6);
   if (n && scall == MAT_REUSE_MATRIX) {
     PetscAssertPointer(*submat, 6);
-    for (i = 0; i < n; i++) PetscValidHeaderSpecific((*submat)[i], MAT_CLASSID, 6);
+    for (PetscInt i = 0; i < n; i++) PetscValidHeaderSpecific((*submat)[i], MAT_CLASSID, 6);
   }
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
@@ -7846,7 +7836,7 @@ PetscErrorCode MatCreateSubMatrices(Mat mat, PetscInt n, const IS irow[], const 
   PetscCall(PetscLogEventBegin(MAT_CreateSubMats, mat, 0, 0, 0));
   PetscUseTypeMethod(mat, createsubmatrices, n, irow, icol, scall, submat);
   PetscCall(PetscLogEventEnd(MAT_CreateSubMats, mat, 0, 0, 0));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     (*submat)[i]->factortype = MAT_FACTOR_NONE; /* in case in place factorization was previously done on submatrix */
     PetscCall(ISEqualUnsorted(irow[i], icol[i], &eq));
     if (eq == PETSC_TRUE) PetscCall(MatPropagateSymmetryOptions(mat, (*submat)[i]));
@@ -7888,7 +7878,6 @@ PetscErrorCode MatCreateSubMatrices(Mat mat, PetscInt n, const IS irow[], const 
 @*/
 PetscErrorCode MatCreateSubMatricesMPI(Mat mat, PetscInt n, const IS irow[], const IS icol[], MatReuse scall, Mat *submat[])
 {
-  PetscInt  i;
   PetscBool eq;
 
   PetscFunctionBegin;
@@ -7913,7 +7902,7 @@ PetscErrorCode MatCreateSubMatricesMPI(Mat mat, PetscInt n, const IS irow[], con
   PetscUseTypeMethod(mat, createsubmatricesmpi, n, irow, icol, scall, submat);
   PetscCall(PetscLogEventEnd(MAT_CreateSubMats, mat, 0, 0, 0));
   if (mat->rmap->N == mat->cmap->N) {
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCall(ISEqualUnsorted(irow[i], icol[i], &eq));
       if (eq == PETSC_TRUE) PetscCall(MatPropagateSymmetryOptions(mat, (*submat)[i]));
     }
@@ -7941,14 +7930,12 @@ PetscErrorCode MatCreateSubMatricesMPI(Mat mat, PetscInt n, const IS irow[], con
 @*/
 PetscErrorCode MatDestroyMatrices(PetscInt n, Mat *mat[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (*mat == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Trying to destroy negative number of matrices %" PetscInt_FMT, n);
   PetscAssertPointer(mat, 2);
 
-  for (i = 0; i < n; i++) PetscCall(MatDestroy(&(*mat)[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatDestroy(&(*mat)[i]));
 
   /* memory is allocated even if n = 0 */
   PetscCall(PetscFree(*mat));
@@ -8068,7 +8055,7 @@ PetscErrorCode MatDestroySeqNonzeroStructure(Mat *mat)
 @*/
 PetscErrorCode MatIncreaseOverlap(Mat mat, PetscInt n, IS is[], PetscInt ov)
 {
-  PetscInt i, bs, cbs;
+  PetscInt bs, cbs;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
@@ -8077,7 +8064,7 @@ PetscErrorCode MatIncreaseOverlap(Mat mat, PetscInt n, IS is[], PetscInt ov)
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must have one or more domains, you have %" PetscInt_FMT, n);
   if (n) {
     PetscAssertPointer(is, 3);
-    for (i = 0; i < n; i++) PetscValidHeaderSpecific(is[i], IS_CLASSID, 3);
+    for (PetscInt i = 0; i < n; i++) PetscValidHeaderSpecific(is[i], IS_CLASSID, 3);
   }
   PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
@@ -8089,7 +8076,7 @@ PetscErrorCode MatIncreaseOverlap(Mat mat, PetscInt n, IS is[], PetscInt ov)
   PetscCall(PetscLogEventEnd(MAT_IncreaseOverlap, mat, 0, 0, 0));
   PetscCall(MatGetBlockSizes(mat, &bs, &cbs));
   if (bs == cbs)
-    for (i = 0; i < n; i++) PetscCall(ISSetBlockSize(is[i], bs));
+    for (PetscInt i = 0; i < n; i++) PetscCall(ISSetBlockSize(is[i], bs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -8117,8 +8104,6 @@ PetscErrorCode MatIncreaseOverlapSplit_Single(Mat, IS *, PetscInt);
 @*/
 PetscErrorCode MatIncreaseOverlapSplit(Mat mat, PetscInt n, IS is[], PetscInt ov)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
@@ -8132,7 +8117,7 @@ PetscErrorCode MatIncreaseOverlapSplit(Mat mat, PetscInt n, IS is[], PetscInt ov
   MatCheckPreallocated(mat, 1);
   if (!ov) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(MAT_IncreaseOverlap, mat, 0, 0, 0));
-  for (i = 0; i < n; i++) PetscCall(MatIncreaseOverlapSplit_Single(mat, &is[i], ov));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatIncreaseOverlapSplit_Single(mat, &is[i], ov));
   PetscCall(PetscLogEventEnd(MAT_IncreaseOverlap, mat, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -8267,9 +8252,8 @@ static PetscErrorCode EnvelopeDataDestroy(PetscCtxRt ptr)
 @*/
 PetscErrorCode MatComputeVariableBlockEnvelope(Mat mat)
 {
-  PetscInt        n, *sizes, *starts, i = 0, env = 0, tbs = 0, lblocks = 0, rstart, II, ln = 0, cnt = 0, cstart, cend;
-  PetscInt       *diag, *odiag, sc;
-  PetscInt       *seqv, *parv, *gidx;
+  PetscInt        n, env = 0, tbs = 0, lblocks = 0, rstart, II, ln = 0, cnt = 0, cstart, cend, sc;
+  PetscInt       *sizes, *starts, *diag, *odiag, *seqv, *parv, *gidx;
   const PetscInt *ia, *ja;
   PetscBool       set, flag, done;
   Mat             AA = mat, A;
@@ -8306,7 +8290,7 @@ PetscErrorCode MatComputeVariableBlockEnvelope(Mat mat)
     PetscCallMPI(MPI_Recv(&tbs, 1, MPIU_INT, rank - 1, tag, comm, &status));
   }
   PetscCall(MatGetOwnershipRange(mat, &rstart, NULL));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     env = PetscMax(env, ja[ia[i + 1] - 1]);
     II  = rstart + i;
     if (env == II) {
@@ -11080,12 +11064,11 @@ PetscErrorCode MatMatMatMult(Mat A, Mat B, Mat C, MatReuse scall, PetscReal fill
 @*/
 PetscErrorCode MatCreateRedundantMatrix(Mat mat, PetscInt nsubcomm, MPI_Comm subcomm, MatReuse reuse, Mat *matredundant)
 {
-  MPI_Comm       comm;
   PetscMPIInt    size;
   PetscInt       mloc_sub, nloc_sub, rstart, rend, M = mat->rmap->N, N = mat->cmap->N, bs = mat->rmap->bs;
-  Mat_Redundant *redund     = NULL;
-  PetscSubcomm   psubcomm   = NULL;
-  MPI_Comm       subcomm_in = subcomm;
+  Mat_Redundant *redund   = NULL;
+  PetscSubcomm   psubcomm = NULL;
+  MPI_Comm       comm, subcomm_in = subcomm;
   Mat           *matseq;
   IS             isrow, iscol;
   PetscBool      newsubcomm = PETSC_FALSE;
@@ -11328,17 +11311,17 @@ PetscErrorCode MatFindZeroDiagonals(Mat mat, IS *is)
     Vec                diag;
     const PetscScalar *a;
     PetscInt          *rows;
-    PetscInt           rStart, rEnd, r, nrow = 0;
+    PetscInt           rStart, rEnd, nrow = 0;
 
     PetscCall(MatCreateVecs(mat, &diag, NULL));
     PetscCall(MatGetDiagonal(mat, diag));
     PetscCall(MatGetOwnershipRange(mat, &rStart, &rEnd));
     PetscCall(VecGetArrayRead(diag, &a));
-    for (r = 0; r < rEnd - rStart; ++r)
+    for (PetscInt r = 0; r < rEnd - rStart; ++r)
       if (a[r] == 0.0) ++nrow;
     PetscCall(PetscMalloc1(nrow, &rows));
     nrow = 0;
-    for (r = 0; r < rEnd - rStart; ++r)
+    for (PetscInt r = 0; r < rEnd - rStart; ++r)
       if (a[r] == 0.0) rows[nrow++] = r + rStart;
     PetscCall(VecRestoreArrayRead(diag, &a));
     PetscCall(VecDestroy(&diag));
@@ -11458,7 +11441,7 @@ PetscErrorCode MatInvertBlockDiagonalMat(Mat A, Mat C)
 {
   const PetscScalar *vals;
   PetscInt          *dnnz;
-  PetscInt           m, rstart, rend, bs, i, j;
+  PetscInt           m, rstart, rend, bs;
   const PetscBool    nooffprocentries = C->nooffprocentries;
 
   PetscFunctionBegin;
@@ -11468,12 +11451,12 @@ PetscErrorCode MatInvertBlockDiagonalMat(Mat A, Mat C)
   PetscCall(MatSetLayouts(C, A->rmap, A->cmap));
   PetscCall(MatSetBlockSizes(C, A->rmap->bs, A->cmap->bs));
   PetscCall(PetscMalloc1(m / bs, &dnnz));
-  for (j = 0; j < m / bs; j++) dnnz[j] = 1;
+  for (PetscInt j = 0; j < m / bs; j++) dnnz[j] = 1;
   PetscCall(MatXAIJSetPreallocation(C, bs, dnnz, NULL, NULL, NULL));
   PetscCall(PetscFree(dnnz));
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
   PetscCall(MatSetOption(C, MAT_ROW_ORIENTED, PETSC_FALSE));
-  for (i = rstart / bs; i < rend / bs; i++) PetscCall(MatSetValuesBlocked(C, 1, &i, 1, &i, &vals[(i - rstart / bs) * bs * bs], INSERT_VALUES));
+  for (PetscInt i = rstart / bs; i < rend / bs; i++) PetscCall(MatSetValuesBlocked(C, 1, &i, 1, &i, &vals[(i - rstart / bs) * bs * bs], INSERT_VALUES));
   C->nooffprocentries = PETSC_TRUE;
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));

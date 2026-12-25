@@ -160,11 +160,9 @@ int main(int argc, char **argv)
   TS           ts; /* ODE integrator */
   Vec          U;  /* solution will be stored here */
   PetscMPIInt  rank;
-  PetscInt     n = 2;
+  PetscInt     n = 2, direction = -1;
   PetscScalar *u;
-  PetscInt     direction = -1;
-  PetscBool    terminate = PETSC_FALSE;
-  PetscBool    rhs_form = PETSC_FALSE, hist = PETSC_TRUE;
+  PetscBool    terminate = PETSC_FALSE, rhs_form = PETSC_FALSE, hist = PETSC_TRUE;
   TSAdapt      adapt;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

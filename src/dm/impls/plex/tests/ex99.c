@@ -15,10 +15,9 @@ static void one(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
 
 static PetscErrorCode CreateFE(DM dm)
 {
-  DM             cdm;
+  DM             cdm, K;
   PetscSpace     P;
   PetscDualSpace Q;
-  DM             K;
   PetscFE        fe;
   DMPolytopeType ptype;
 
@@ -77,19 +76,13 @@ static PetscErrorCode CheckIntegral(DM dm, PetscReal integral, PetscReal tol)
 int main(int argc, char **argv)
 {
   DM                dm;
-  const char *const mshlist[] = {"seg", "tri", "qua", "tet", "wed", "hex", "vtx", "B2tri", "B2qua", "B3tet", "B3hex"};
-  const char *const fmtlist[] = {"msh22", "msh40", "msh41"};
-  PetscInt          msh       = 5;
-  PetscInt          fmt       = 2;
-  PetscBool         bin       = PETSC_TRUE;
-  PetscInt          dim       = 3;
-  PetscInt          order     = 2;
+  const char *const mshlist[] = {"seg", "tri", "qua", "tet", "wed", "hex", "vtx", "B2tri", "B2qua", "B3tet", "B3hex"}, *const fmtlist[] = {"msh22", "msh40", "msh41"};
+  PetscInt  msh = 5, fmt = 2;
+  PetscBool bin = PETSC_TRUE;
+  PetscInt  dim = 3, order = 2;
 
   const char cmdtemplate[]            = "%s -format %s %s -%d -order %d %s -o %s";
-  char       gmsh[PETSC_MAX_PATH_LEN] = PETSC_GMSH_EXE;
-  char       tag[PETSC_MAX_PATH_LEN], path[PETSC_MAX_PATH_LEN];
-  char       geo[PETSC_MAX_PATH_LEN], geodir[PETSC_MAX_PATH_LEN] = ".";
-  char       out[PETSC_MAX_PATH_LEN], outdir[PETSC_MAX_PATH_LEN] = ".";
+  char       gmsh[PETSC_MAX_PATH_LEN] = PETSC_GMSH_EXE, tag[PETSC_MAX_PATH_LEN], path[PETSC_MAX_PATH_LEN], geo[PETSC_MAX_PATH_LEN], geodir[PETSC_MAX_PATH_LEN] = ".", out[PETSC_MAX_PATH_LEN], outdir[PETSC_MAX_PATH_LEN] = ".";
   char       cmd[PETSC_MAX_PATH_LEN * 4];
   PetscBool  set, flg;
   FILE      *fp;

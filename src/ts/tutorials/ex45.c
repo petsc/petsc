@@ -45,10 +45,8 @@ Exact 3D solution:
 */
 static PetscErrorCode mms_quad_lin(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   *u = dim * time;
-  for (d = 0; d < dim; ++d) *u += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) *u += x[d] * x[d];
   return PETSC_SUCCESS;
 }
 
@@ -80,10 +78,8 @@ Exact 3D solution:
 */
 static PetscErrorCode mms_quad_trig(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   *u = dim * PetscCosReal(time);
-  for (d = 0; d < dim; ++d) *u += x[d] * x[d];
+  for (PetscInt d = 0; d < dim; ++d) *u += x[d] * x[d];
   return PETSC_SUCCESS;
 }
 

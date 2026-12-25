@@ -46,7 +46,7 @@ static PetscErrorCode TSStage_EIMEX(TS ts, PetscInt istage)
   Vec       Y = ext->Y, Z = ext->Z;
   SNES      snes;
   TSAdapt   adapt;
-  PetscInt  i, its, lits;
+  PetscInt  its, lits;
   PetscBool accept;
 
   PetscFunctionBegin;
@@ -56,7 +56,7 @@ static PetscErrorCode TSStage_EIMEX(TS ts, PetscInt istage)
   PetscCall(SNESSetLagJacobian(snes, -2)); /* Recompute the Jacobian on this solve, but not again */
   PetscCall(VecCopy(ext->VecSolPrev, Y));  /* Take the previous solution as initial step */
 
-  for (i = 0; i < ext->N[istage]; i++) {
+  for (PetscInt i = 0; i < ext->N[istage]; i++) {
     ext->ctime = ts->ptime + h * i;
     PetscCall(VecCopy(Y, Z)); /* Save the solution of the previous substep */
     PetscCall(SNESSolve(snes, NULL, Y));
@@ -76,7 +76,6 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
   const PetscInt ns  = ext->nstages;
   Vec           *T = ext->T, Y = ext->Y;
   SNES           snes;
-  PetscInt       j;
   PetscBool      accept = PETSC_FALSE;
   PetscReal      alpha, local_error, local_error_a, local_error_r;
 
@@ -88,13 +87,13 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
   PetscCall(VecCopy(ts->vec_sol, ext->VecSolPrev));
 
   /* Apply n_j steps of the base method to obtain solutions of T(j,1),1<=j<=s */
-  for (j = 0; j < ns; j++) {
+  for (PetscInt j = 0; j < ns; j++) {
     PetscCall(TSStage_EIMEX(ts, j));
     PetscCall(VecCopy(Y, T[j]));
   }
 
   for (PetscInt i = 1; i < ns; i++) {
-    for (j = i; j < ns; j++) {
+    for (PetscInt j = i; j < ns; j++) {
       alpha = -(PetscReal)ext->N[j] / ext->N[j - i];
       PetscCall(VecAXPBYPCZ(T[Map(j, i, ns)], alpha, 1.0, 0, T[Map(j, i - 1, ns)], T[Map(j - 1, i - 1, ns)])); /* T[j][i]=alpha*T[j][i-1]+T[j-1][i-1] */
       alpha = 1.0 / (1.0 + alpha);
@@ -118,7 +117,7 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
         /*T table need to be recycled*/
         PetscCall(VecDuplicateVecs(ts->vec_sol, (1 + ext->nstages) * ext->nstages / 2, &ext->T));
         for (PetscInt i = 0; i < ext->nstages - 1; i++) {
-          for (j = 0; j <= i; j++) PetscCall(VecCopy(T[Map(i, j, ext->nstages - 1)], ext->T[Map(i, j, ext->nstages)]));
+          for (PetscInt j = 0; j <= i; j++) PetscCall(VecCopy(T[Map(i, j, ext->nstages - 1)], ext->T[Map(i, j, ext->nstages)]));
         }
         PetscCall(VecDestroyVecs(ext->nstages * (ext->nstages - 1) / 2, &T));
         T = ext->T; /*reset the pointer*/

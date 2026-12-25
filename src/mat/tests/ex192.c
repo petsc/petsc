@@ -6,15 +6,13 @@ Example: mpiexec -n 1 ./ex192 -f <matrix binary file> -nrhs 4 -symmetric_solve -
 int main(int argc, char **args)
 {
   Mat         A, RHS, C, F, X, S;
-  Vec         u, x, b;
-  Vec         xschur, bschur, uschur;
+  Vec         u, x, b, xschur, bschur, uschur;
   IS          is_schur;
   PetscMPIInt size;
-  PetscInt    isolver = 0, size_schur, m, n, nfact, nsolve, nrhs;
+  PetscInt    isolver = 0, size_schur, m, n, nrhs;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscRandom rand;
-  PetscBool   data_provided, herm, symm, use_lu, cuda = PETSC_FALSE;
-  PetscBool   isdata_provided;
+  PetscBool   data_provided, herm, symm, use_lu, cuda = PETSC_FALSE, isdata_provided;
   PetscReal   sratio = 5.1 / 12.;
   PetscViewer fd; /* viewer */
   char        solver[256];
@@ -117,9 +115,8 @@ int main(int argc, char **args)
   }
 
   if (PetscDefined(USE_COMPLEX) && isolver == 0 && symm == PETSC_TRUE && data_provided == PETSC_FALSE) { /* MUMPS (5.0.0) does not have support for Hermitian matrices, so make them symmetric */
-    PetscScalar im  = PetscSqrtScalar((PetscScalar)-1.);
-    PetscScalar val = -1.0;
-    val             = val + im;
+    PetscScalar im = PetscSqrtScalar((PetscScalar)-1.), val = -1.0;
+    val = val + im;
     PetscCall(MatSetValue(A, 1, 0, val, INSERT_VALUES));
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -155,7 +152,7 @@ int main(int argc, char **args)
   if (use_lu == PETSC_TRUE) PetscCall(MatLUFactorSymbolic(F, A, NULL, NULL, NULL));
   else PetscCall(MatCholeskyFactorSymbolic(F, A, NULL, NULL));
 
-  for (nfact = 0; nfact < 3; nfact++) {
+  for (PetscInt nfact = 0; nfact < 3; nfact++) {
     Mat AD;
 
     if (nfact == 1) {
@@ -176,7 +173,7 @@ int main(int argc, char **args)
     if (cuda == PETSC_FALSE) PetscCall(MatCreateVecs(S, &xschur, &bschur));
     PetscCall(VecDuplicate(xschur, &uschur));
     if (nfact == 1 && (cuda == PETSC_FALSE || (herm == PETSC_TRUE && symm == PETSC_TRUE))) PetscCall(MatFactorInvertSchurComplement(F));
-    for (nsolve = 0; nsolve < 2; nsolve++) {
+    for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
       PetscCall(VecSetRandom(x, rand));
       PetscCall(VecCopy(x, u));
 
@@ -225,7 +222,7 @@ int main(int argc, char **args)
     if (!nfact) PetscCall(MatMatMult(AD, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
     else PetscCall(MatMatMult(AD, C, MAT_REUSE_MATRIX, 2.0, &RHS));
     PetscCall(MatDestroy(&AD));
-    for (nsolve = 0; nsolve < 2; nsolve++) {
+    for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
       PetscCall(MatMatSolve(F, RHS, X));
 
       /* Check the error */
@@ -251,7 +248,7 @@ int main(int argc, char **args)
       PetscCall(MatTranspose(RHS, MAT_INITIAL_MATRIX, &RHST));
       PetscCall(MatConvert(RHST, MATSEQAIJ, MAT_INITIAL_MATRIX, &spRHST));
       PetscCall(MatCreateTranspose(spRHST, &spRHS));
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(MatMatSolve(F, spRHS, X));
 
         /* Check the error */

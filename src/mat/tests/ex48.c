@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat           A, B, C, D, Fact;
   Vec           xx, s1, s2, yy;
-  PetscInt      m = 45, rows[2], cols[2], bs = 1, i, row, col, *idx, M;
+  PetscInt      m = 45, rows[2], cols[2], bs = 1, col, *idx, M;
   PetscScalar   rval, vals1[4], vals2[4];
   PetscRandom   rdm;
   IS            is1, is2;
@@ -32,8 +32,8 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(xx, &yy));
 
   /* For each row add at least 15 elements */
-  for (row = 0; row < M; row++) {
-    for (i = 0; i < 25 * bs; i++) {
+  for (PetscInt row = 0; row < M; row++) {
+    for (PetscInt i = 0; i < 25 * bs; i++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       col = PetscMin(M - 1, (PetscInt)(PetscRealPart(rval) * M));
       PetscCall(MatSetValues(A, 1, &row, 1, &col, &rval, INSERT_VALUES));
@@ -42,7 +42,7 @@ int main(int argc, char **args)
   }
 
   /* Now set blocks of values */
-  for (i = 0; i < 20 * bs; i++) {
+  for (PetscInt i = 0; i < 20 * bs; i++) {
     PetscCall(PetscRandomGetValue(rdm, &rval));
     cols[0]  = PetscMin(M - 1, (PetscInt)(PetscRealPart(rval) * M));
     vals1[0] = rval;
@@ -88,7 +88,7 @@ int main(int argc, char **args)
   PetscCall(MatTranspose(B, MAT_INPLACE_MATRIX, &B));
 
   /* Now do MatGetValues()  */
-  for (i = 0; i < 30; i++) {
+  for (PetscInt i = 0; i < 30; i++) {
     PetscCall(PetscRandomGetValue(rdm, &rval));
     cols[0] = PetscMin(M - 1, (PetscInt)(PetscRealPart(rval) * M));
     PetscCall(PetscRandomGetValue(rdm, &rval));
@@ -104,7 +104,7 @@ int main(int argc, char **args)
   }
 
   /* Test MatMult(), MatMultAdd() */
-  for (i = 0; i < 40; i++) {
+  for (PetscInt i = 0; i < 40; i++) {
     PetscCall(VecSetRandom(xx, rdm));
     PetscCall(VecSet(s2, 0.0));
     PetscCall(MatMult(A, xx, s1));
@@ -145,7 +145,7 @@ int main(int argc, char **args)
 
   /* Do LUFactor() on both the matrices */
   PetscCall(PetscMalloc1(M, &idx));
-  for (i = 0; i < M; i++) idx[i] = i;
+  for (PetscInt i = 0; i < M; i++) idx[i] = i;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, M, idx, PETSC_COPY_VALUES, &is1));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, M, idx, PETSC_COPY_VALUES, &is2));
   PetscCall(PetscFree(idx));
@@ -177,7 +177,7 @@ int main(int argc, char **args)
   PetscCall(MatLUFactor(A, is1, is2, &info));
 
   /* Test MatSolveAdd() */
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(VecSetRandom(xx, rdm));
     PetscCall(VecSetRandom(yy, rdm));
     PetscCall(MatSolveAdd(B, xx, yy, s2));
@@ -189,7 +189,7 @@ int main(int argc, char **args)
   }
 
   /* Test MatSolveAdd() when x = A'b +x */
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(VecSetRandom(xx, rdm));
     PetscCall(VecSetRandom(s1, rdm));
     PetscCall(VecCopy(s2, s1));
@@ -202,7 +202,7 @@ int main(int argc, char **args)
   }
 
   /* Test MatSolve() */
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(VecSetRandom(xx, rdm));
     PetscCall(MatSolve(B, xx, s2));
     PetscCall(MatSolve(A, xx, s1));
@@ -214,7 +214,7 @@ int main(int argc, char **args)
 
   /* Test MatSolveTranspose() */
   if (bs < 8) {
-    for (i = 0; i < 10; i++) {
+    for (PetscInt i = 0; i < 10; i++) {
       PetscCall(VecSetRandom(xx, rdm));
       PetscCall(MatSolveTranspose(B, xx, s2));
       PetscCall(MatSolveTranspose(A, xx, s1));

@@ -2,12 +2,11 @@
 
 static PetscErrorCode PetscViewerDestroy_Draw(PetscViewer v)
 {
-  PetscInt          i;
   PetscViewer_Draw *vdraw = (PetscViewer_Draw *)v->data;
 
   PetscFunctionBegin;
   PetscCheck(vdraw->singleton_made == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Destroying PetscViewer without first restoring singleton");
-  for (i = 0; i < vdraw->draw_max; i++) {
+  for (PetscInt i = 0; i < vdraw->draw_max; i++) {
     PetscCall(PetscDrawAxisDestroy(&vdraw->drawaxis[i]));
     PetscCall(PetscDrawLGDestroy(&vdraw->drawlg[i]));
     PetscCall(PetscDrawDestroy(&vdraw->draw[i]));
@@ -291,7 +290,6 @@ PetscErrorCode PetscViewerDrawOpen(MPI_Comm comm, const char display[], const ch
 static PetscErrorCode PetscViewerGetSubViewer_Draw(PetscViewer viewer, MPI_Comm comm, PetscViewer *sviewer)
 {
   PetscMPIInt       rank;
-  PetscInt          i;
   PetscViewer_Draw *vdraw = (PetscViewer_Draw *)viewer->data, *svdraw;
 
   PetscFunctionBegin;
@@ -308,7 +306,7 @@ static PetscErrorCode PetscViewerGetSubViewer_Draw(PetscViewer viewer, MPI_Comm 
     PetscCall(PetscViewerSetType(*sviewer, PETSCVIEWERDRAW));
     svdraw             = (PetscViewer_Draw *)(*sviewer)->data;
     (*sviewer)->format = viewer->format;
-    for (i = 0; i < vdraw->draw_max; i++) { /* XXX this is wrong if svdraw->draw_max (initially 5) < vdraw->draw_max */
+    for (PetscInt i = 0; i < vdraw->draw_max; i++) { /* XXX this is wrong if svdraw->draw_max (initially 5) < vdraw->draw_max */
       if (vdraw->draw[i] != NULL) PetscCall(PetscDrawGetSingleton(vdraw->draw[i], &svdraw->draw[i]));
     }
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
@@ -333,7 +331,6 @@ static PetscErrorCode PetscViewerGetSubViewer_Draw(PetscViewer viewer, MPI_Comm 
 static PetscErrorCode PetscViewerRestoreSubViewer_Draw(PetscViewer viewer, MPI_Comm comm, PetscViewer *sviewer)
 {
   PetscMPIInt       rank;
-  PetscInt          i;
   PetscViewer_Draw *vdraw = (PetscViewer_Draw *)viewer->data, *svdraw;
 
   PetscFunctionBegin;
@@ -349,7 +346,7 @@ static PetscErrorCode PetscViewerRestoreSubViewer_Draw(PetscViewer viewer, MPI_C
       PetscCallMPI(MPI_Bcast(&draw->savefilecount, 1, MPIU_INT, 0, PetscObjectComm((PetscObject)draw)));
     }
     svdraw = (PetscViewer_Draw *)(*sviewer)->data;
-    for (i = 0; i < vdraw->draw_max; i++) {
+    for (PetscInt i = 0; i < vdraw->draw_max; i++) {
       if (vdraw->draw[i] != NULL && svdraw->draw[i] != NULL) PetscCall(PetscDrawRestoreSingleton(vdraw->draw[i], &svdraw->draw[i]));
     }
     PetscCall(PetscFree3(svdraw->draw, svdraw->drawlg, svdraw->drawaxis));
@@ -383,7 +380,6 @@ static PetscErrorCode PetscViewerSetFromOptions_Draw(PetscViewer v, PetscOptionI
 static PetscErrorCode PetscViewerView_Draw(PetscViewer viewer, PetscViewer v)
 {
   PetscDraw         draw;
-  PetscInt          i;
   PetscViewer_Draw *vdraw = (PetscViewer_Draw *)viewer->data;
   PetscBool         isascii;
 
@@ -392,7 +388,7 @@ static PetscErrorCode PetscViewerView_Draw(PetscViewer viewer, PetscViewer v)
   if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(v, "Draw viewer is of type %s\n", vdraw->drawtype));
   /*  If the PetscViewer has just been created then no vdraw->draw yet
       exists so this will not actually call the viewer on any draws. */
-  for (i = 0; i < vdraw->draw_base; i++) {
+  for (PetscInt i = 0; i < vdraw->draw_base; i++) {
     if (vdraw->draw[i] != NULL) {
       PetscCall(PetscViewerDrawGetDraw(viewer, i, &draw));
       PetscCall(PetscDrawView(draw, v));

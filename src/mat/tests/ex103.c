@@ -12,7 +12,7 @@ Modified from the code contributed by Yaning Liu @lbl.gov \n\n";
 int main(int argc, char **argv)
 {
   Mat             A, A_elemental;
-  PetscInt        i, j, M = 10, N = 5, nrows, ncols;
+  PetscInt        M = 10, N = 5, nrows, ncols;
   PetscMPIInt     rank, size;
   IS              isrows, iscols;
   const PetscInt *rows, *cols;
@@ -42,8 +42,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
 
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       if (size == 1) v[i * ncols + j] = (PetscScalar)(i + j);
       else v[i * ncols + j] = (PetscScalar)rank + j * 0.1;
     }

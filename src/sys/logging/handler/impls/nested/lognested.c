@@ -28,8 +28,7 @@ static PetscErrorCode PetscLogEventGetNestedEvent(PetscLogHandler h, PetscLogEve
   if (missing == PETSC_TRUE) {
     // register a new nested event
     char              name[BUFSIZ];
-    PetscLogEventInfo event_info;
-    PetscLogEventInfo nested_event_info;
+    PetscLogEventInfo event_info, nested_event_info;
 
     PetscCall(PetscLogStateEventGetInfo(state, e, &event_info));
     PetscCall(PetscLogStateEventGetInfo(nested->state, key.root, &nested_event_info));
@@ -142,8 +141,7 @@ static PetscErrorCode PetscLogHandlerNestedEventEnd(PetscLogHandler h, NestedId 
   PetscFunctionBegin;
   PetscCall(PetscLogNestedFindNestedId(h, id, &pop_count));
   for (PetscInt c = 0; c < pop_count; c++) {
-    PetscLogEvent nested_event;
-    PetscLogEvent nested_id;
+    PetscLogEvent nested_event, nested_id;
 
     PetscCall(PetscIntStackPop(nested->nested_stack, &nested_event));
     PetscCall(PetscIntStackPop(nested->orig_stack, &nested_id));
@@ -305,13 +303,10 @@ static PetscErrorCode PetscLogNestedEventNodesOrderDepthFirst(PetscInt num_nodes
 static PetscErrorCode PetscLogNestedCreatePerfNodes(MPI_Comm comm, PetscLogHandler_Nested nested, PetscLogGlobalNames global_events, PetscNestedEventNode **tree_p, PetscEventPerfInfo **perf_p)
 {
   PetscMPIInt           size;
-  PetscInt              num_nodes;
-  PetscInt              num_map_entries;
+  PetscInt              num_nodes, num_map_entries, offset, num_descendants;
   PetscEventPerfInfo   *perf;
   NestedIdPair         *keys;
   NestedId             *vals;
-  PetscInt              offset;
-  PetscInt              num_descendants;
   PetscNestedEventNode *tree;
 
   PetscFunctionBegin;
@@ -327,10 +322,8 @@ static PetscErrorCode PetscLogNestedCreatePerfNodes(MPI_Comm comm, PetscLogHandl
   offset = 0;
   PetscCall(PetscNestedHashGetPairs(nested->pair_map, &offset, keys, vals));
   for (PetscInt k = 0; k < num_map_entries; k++) {
-    NestedId root_local = keys[k].root;
-    NestedId leaf_local = vals[k];
-    PetscInt root_global;
-    PetscInt leaf_global;
+    NestedId root_local = keys[k].root, leaf_local = vals[k];
+    PetscInt root_global, leaf_global;
 
     PetscCall(PetscLogGlobalNamesLocalGetGlobal(global_events, leaf_local, &leaf_global));
     if (root_local >= 0) {
@@ -356,8 +349,7 @@ static PetscErrorCode PetscLogNestedCreatePerfNodes(MPI_Comm comm, PetscLogHandl
 
   PetscCall(PetscCalloc1(num_nodes, &perf));
   for (PetscInt tree_node = 0; tree_node < num_nodes; tree_node++) {
-    PetscInt global_id = tree[tree_node].id;
-    PetscInt event_id;
+    PetscInt global_id = tree[tree_node].id, event_id;
 
     PetscCall(PetscLogGlobalNamesGlobalGetLocal(global_events, global_id, &event_id));
     if (event_id >= 0) {

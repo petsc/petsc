@@ -63,7 +63,7 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
   DMPolytopeType ct;
   PetscBool      simplex;
   PetscReal     *centroid, *coords, *velocity, *xi0, *v0, *J, *invJ, detJ, *vals;
-  PetscInt       dim, d, cStart, cEnd, c, Np, p;
+  PetscInt       dim, cStart, cEnd, Np;
 
   PetscFunctionBeginUser;
   /* Randomization for coordinates */
@@ -82,36 +82,36 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
   simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscMalloc5(dim, &centroid, dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (d = 0; d < dim; ++d) xi0[d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
   PetscCall(DMSwarmGetField(sw, DMSwarmPICField_coor, NULL, NULL, (void **)&coords));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&velocity));
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&vals));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     if (Np == 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(dm, c, NULL, centroid, NULL));
-      for (d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
+      for (PetscInt d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
       vals[c] = 1.0;
     } else {
       PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, v0, J, invJ, &detJ)); /* affine */
-      for (p = 0; p < Np; ++p) {
+      for (PetscInt p = 0; p < Np; ++p) {
         const PetscInt n   = c * Np + p;
         PetscReal      sum = 0.0, refcoords[3];
 
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
         if (simplex == PETSC_TRUE && sum > 0.0)
-          for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
+          for (PetscInt d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         vals[n] = 1.0;
         PetscCall(DMPlexReferenceToCoordinates(dm, c, 1, refcoords, &coords[n * dim]));
       }
     }
   }
   /* Random velocity IC */
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
-      for (d = 0; d < dim; ++d) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
+      for (PetscInt d = 0; d < dim; ++d) {
         PetscReal v_val;
 
         PetscCall(PetscRandomGetValueReal(rndv, &v_val));
@@ -135,7 +135,7 @@ static PetscErrorCode SetInitialConditions(DM dmSw, Vec u)
   AppCtx      *user;
   PetscReal   *velocity;
   PetscScalar *initialConditions;
-  PetscInt     dim, d, cStart, cEnd, c, Np, p, n;
+  PetscInt     dim, cStart, cEnd, Np, n;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetLocalSize(u, &n));
@@ -146,10 +146,10 @@ static PetscErrorCode SetInitialConditions(DM dmSw, Vec u)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMSwarmGetField(dmSw, "velocity", NULL, NULL, (void **)&velocity));
   PetscCall(VecGetArray(u, &initialConditions));
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
-      for (d = 0; d < dim; d++) initialConditions[n * dim + d] = velocity[n * dim + d];
+      for (PetscInt d = 0; d < dim; d++) initialConditions[n * dim + d] = velocity[n * dim + d];
     }
   }
   PetscCall(VecRestoreArray(u, &initialConditions));
@@ -161,7 +161,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
 {
   DMSwarmCellDM celldm;
   PetscInt     *swarm_cellid;
-  PetscInt      dim, cStart, cEnd, c, Np = user->N, p;
+  PetscInt      dim, cStart, cEnd, Np = user->N;
   PetscBool     view = PETSC_FALSE;
   const char   *cellid;
 
@@ -187,8 +187,8 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   PetscCall(DMSwarmSetLocalSizes(*sw, (cEnd - cStart) * Np, 0));
   PetscCall(DMSetFromOptions(*sw));
   PetscCall(DMSwarmGetField(*sw, cellid, NULL, NULL, (void **)&swarm_cellid));
-  for (c = cStart; c < cEnd; ++c) {
-    for (p = 0; p < Np; ++p) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
+    for (PetscInt p = 0; p < Np; ++p) {
       const PetscInt n = c * Np + p;
       swarm_cellid[n]  = c;
     }
@@ -202,18 +202,15 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
 /* Internal dmplex function, same as found in dmpleximpl.h */
 static void DMPlex_WaxpyD_Internal(PetscInt dim, PetscReal a, const PetscReal *x, const PetscReal *y, PetscReal *w)
 {
-  PetscInt d;
-
-  for (d = 0; d < dim; ++d) w[d] = a * x[d] + y[d];
+  for (PetscInt d = 0; d < dim; ++d) w[d] = a * x[d] + y[d];
 }
 
 /* Internal dmplex function, same as found in dmpleximpl.h */
 static PetscReal DMPlex_DotD_Internal(PetscInt dim, const PetscScalar *x, const PetscReal *y)
 {
   PetscReal sum = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) sum += PetscRealPart(x[d]) * y[d];
+  for (PetscInt d = 0; d < dim; ++d) sum += PetscRealPart(x[d]) * y[d];
   return sum;
 }
 
@@ -256,9 +253,8 @@ static void DMPlex_MultAdd3DReal_Internal(const PetscReal A[], PetscInt ldx, con
 static PetscReal Gaussian(PetscInt dim, const PetscReal mu[], PetscReal sigma, const PetscReal x[])
 {
   PetscReal arg = 0.0;
-  PetscInt  d;
 
-  for (d = 0; d < dim; ++d) arg += PetscSqr(x[d] - mu[d]);
+  for (PetscInt d = 0; d < dim; ++d) arg += PetscSqr(x[d] - mu[d]);
   return PetscPowReal(2.0 * PETSC_PI * sigma, -dim / 2.0) * PetscExpReal(-arg / (2.0 * sigma));
 }
 
@@ -285,13 +281,10 @@ $   \sum_l h^d \nabla\psi_\epsilon(v_p - v^c_l) \log\left( \sum_q w_q \psi_\epsi
 static PetscErrorCode ComputeGradS(PetscInt dim, PetscInt Np, const PetscReal vp[], const PetscReal velocity[], PetscReal integral[], AppCtx *ctx)
 {
   PetscReal vc_l[3], L = ctx->L, h = ctx->h, epsilon = ctx->epsilon, init = 0.5 * h - L;
-  PetscInt  nx = roundf(2. * L / h);
-  PetscInt  ny = dim > 1 ? nx : 1;
-  PetscInt  nz = dim > 2 ? nx : 1;
-  PetscInt  i, j, k, d, q, dbg = 0;
+  PetscInt  nx = roundf(2. * L / h), ny = dim > 1 ? nx : 1, nz = dim > 2 ? nx : 1, i, j, k, dbg = 0;
 
   PetscFunctionBeginHot;
-  for (d = 0; d < dim; ++d) integral[d] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) integral[d] = 0.0;
   for (k = 0, vc_l[2] = init; k < nz; ++k, vc_l[2] += h) {
     for (j = 0, vc_l[1] = init; j < ny; ++j, vc_l[1] += h) {
       for (i = 0, vc_l[0] = init; i < nx; ++i, vc_l[0] += h) {
@@ -299,9 +292,9 @@ static PetscErrorCode ComputeGradS(PetscInt dim, PetscInt Np, const PetscReal vp
 
         if (dbg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "(%" PetscInt_FMT " %" PetscInt_FMT ") vc_l: %g %g\n", i, j, (double)vc_l[0], (double)vc_l[1]));
         /* \log \sum_k \psi(v - v_k)  */
-        for (q = 0; q < Np; ++q) sum += Gaussian(dim, &velocity[q * dim], epsilon, vc_l);
+        for (PetscInt q = 0; q < Np; ++q) sum += Gaussian(dim, &velocity[q * dim], epsilon, vc_l);
         sum = PetscLogReal(sum);
-        for (d = 0; d < dim; ++d) integral[d] += (-1. / epsilon) * PetscAbsReal(vp[d] - vc_l[d]) * Gaussian(dim, vp, epsilon, vc_l) * sum;
+        for (PetscInt d = 0; d < dim; ++d) integral[d] += (-1. / epsilon) * PetscAbsReal(vp[d] - vc_l[d]) * Gaussian(dim, vp, epsilon, vc_l) * sum;
       }
     }
   }
@@ -334,7 +327,7 @@ static PetscErrorCode RHSFunctionParticles(TS ts, PetscReal t, Vec U, Vec R, Pet
   const PetscScalar *u;   /* input solution vector */
   PetscScalar       *r;
   PetscReal         *velocity;
-  PetscInt           dim, Np, p, q;
+  PetscInt           dim, Np;
 
   PetscFunctionBeginUser;
   PetscCall(VecZeroEntries(R));
@@ -347,11 +340,11 @@ static PetscErrorCode RHSFunctionParticles(TS ts, PetscReal t, Vec U, Vec R, Pet
   PetscCall(VecGetArrayRead(U, &u));
   Np /= dim;
   if (dbg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Part  ppr     x        y\n"));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     PetscReal gradS_p[3] = {0., 0., 0.};
 
     PetscCall(ComputeGradS(dim, Np, &velocity[p * dim], velocity, gradS_p, user));
-    for (q = 0; q < Np; ++q) {
+    for (PetscInt q = 0; q < Np; ++q) {
       PetscReal gradS_q[3] = {0., 0., 0.}, GammaS[3] = {0., 0., 0.}, Q[9];
 
       if (q == p) continue;

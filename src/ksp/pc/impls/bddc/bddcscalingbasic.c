@@ -65,21 +65,19 @@ static PetscErrorCode PCBDDCScalingExtension_Deluxe(PC pc, Vec x, Vec y)
   PetscCall(VecSet(pcbddc->work_scaling, 0.0));
   PetscCall(VecSet(y, 0.0));
   if (deluxe_ctx->n_simple) { /* scale deluxe vertices using diagonal scaling */
-    PetscInt           i;
     const PetscScalar *array_x, *array_D;
     PetscScalar       *array;
     PetscCall(VecGetArrayRead(x, &array_x));
     PetscCall(VecGetArrayRead(pcis->D, &array_D));
     PetscCall(VecGetArray(pcbddc->work_scaling, &array));
-    for (i = 0; i < deluxe_ctx->n_simple; i++) array[deluxe_ctx->idx_simple_B[i]] = array_x[deluxe_ctx->idx_simple_B[i]] * array_D[deluxe_ctx->idx_simple_B[i]];
+    for (PetscInt i = 0; i < deluxe_ctx->n_simple; i++) array[deluxe_ctx->idx_simple_B[i]] = array_x[deluxe_ctx->idx_simple_B[i]] * array_D[deluxe_ctx->idx_simple_B[i]];
     PetscCall(VecRestoreArray(pcbddc->work_scaling, &array));
     PetscCall(VecRestoreArrayRead(pcis->D, &array_D));
     PetscCall(VecRestoreArrayRead(x, &array_x));
   }
   /* sequential part : all problems and Schur applications collapsed into a single matrix-vector multiplication or a matvec and a solve */
   if (deluxe_ctx->seq_mat != NULL) {
-    PetscInt i;
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
       if (deluxe_ctx->change != NULL) {
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work2[i], INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work2[i], INSERT_VALUES, SCATTER_FORWARD));
@@ -158,19 +156,17 @@ static PetscErrorCode PCBDDCScalingRestriction_Deluxe(PC pc, Vec x, Vec y)
   PetscCall(VecScatterBegin(pcis->global_to_B, x, y, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(pcis->global_to_B, x, y, INSERT_VALUES, SCATTER_FORWARD));
   if (deluxe_ctx->n_simple) { /* scale deluxe vertices using diagonal scaling */
-    PetscInt           i;
     PetscScalar       *array_y;
     const PetscScalar *array_D;
     PetscCall(VecGetArray(y, &array_y));
     PetscCall(VecGetArrayRead(pcis->D, &array_D));
-    for (i = 0; i < deluxe_ctx->n_simple; i++) array_y[deluxe_ctx->idx_simple_B[i]] *= array_D[deluxe_ctx->idx_simple_B[i]];
+    for (PetscInt i = 0; i < deluxe_ctx->n_simple; i++) array_y[deluxe_ctx->idx_simple_B[i]] *= array_D[deluxe_ctx->idx_simple_B[i]];
     PetscCall(VecRestoreArrayRead(pcis->D, &array_D));
     PetscCall(VecRestoreArray(y, &array_y));
   }
   /* sequential part : all problems and Schur applications collapsed into a single matrix-vector multiplication or a matvec and a solve */
   if (deluxe_ctx->seq_mat != NULL) {
-    PetscInt i;
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
       if (deluxe_ctx->change != NULL) {
         Mat change;
 
@@ -237,7 +233,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
   /* always rebuild pcis->D */
   if (pcis->use_stiffness_scaling == PETSC_TRUE) {
     PetscScalar *a;
-    PetscInt     i, n;
+    PetscInt     n;
 
     PetscCall(MatGetDiagonal(pcbddc->local_mat, pcis->vec1_N));
     PetscCall(VecScatterBegin(pcis->N_to_B, pcis->vec1_N, pcis->D, INSERT_VALUES, SCATTER_FORWARD));
@@ -245,7 +241,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
     PetscCall(VecAbs(pcis->D));
     PetscCall(VecGetLocalSize(pcis->D, &n));
     PetscCall(VecGetArray(pcis->D, &a));
-    for (i = 0; i < n; i++)
+    for (PetscInt i = 0; i < n; i++)
       if (PetscAbsScalar(a[i]) < PETSC_SMALL) a[i] = 1.0;
     PetscCall(VecRestoreArray(pcis->D, &a));
   }
@@ -270,8 +266,7 @@ PetscErrorCode PCBDDCScalingSetUp(PC pc)
   /* test */
   if (pcbddc->dbg_flag) {
     Mat         B0_B  = NULL;
-    Vec         B0_Bv = NULL, B0_Bv2 = NULL;
-    Vec         vec2_global;
+    Vec         B0_Bv = NULL, B0_Bv2 = NULL, vec2_global;
     PetscViewer viewer = pcbddc->dbg_viewer;
     PetscReal   error;
 
@@ -365,12 +360,10 @@ static PetscErrorCode PCBDDCScalingDestroy_Deluxe(PC pc)
 
 static PetscErrorCode PCBDDCScalingReset_Deluxe_Solvers(PCBDDCDeluxeScaling deluxe_ctx)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(PetscFree(deluxe_ctx->idx_simple_B));
   deluxe_ctx->n_simple = 0;
-  for (i = 0; i < deluxe_ctx->seq_n; i++) {
+  for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
     PetscCall(VecScatterDestroy(&deluxe_ctx->seq_scctx[i]));
     PetscCall(VecDestroy(&deluxe_ctx->seq_work1[i]));
     PetscCall(VecDestroy(&deluxe_ctx->seq_work2[i]));
@@ -440,7 +433,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
   PCBDDCDeluxeScaling deluxe_ctx = pcbddc->deluxe_ctx;
   PCBDDCSubSchurs     sub_schurs = pcbddc->sub_schurs;
   PetscScalar        *matdata, *matdata2;
-  PetscInt            i, max_subset_size, cum, cum2;
+  PetscInt            max_subset_size, cum, cum2;
   const PetscInt     *idxs;
   PetscBool           newsetup = PETSC_FALSE;
 
@@ -461,7 +454,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
 
   /* Create objects for deluxe */
   max_subset_size = 0;
-  for (i = 0; i < sub_schurs->n_subs; i++) {
+  for (PetscInt i = 0; i < sub_schurs->n_subs; i++) {
     PetscInt subset_size;
     PetscCall(ISGetLocalSize(sub_schurs->is_subs[i], &subset_size));
     max_subset_size = PetscMax(subset_size, max_subset_size);
@@ -471,7 +464,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
   PetscCall(ISGetIndices(sub_schurs->is_Ej_all, &idxs));
   PetscCall(MatSeqAIJGetArray(sub_schurs->S_Ej_all, &matdata));
   PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_all, &matdata2));
-  for (i = 0; i < deluxe_ctx->seq_n; i++) {
+  for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
     PetscInt subset_size;
 
     PetscCall(ISGetLocalSize(sub_schurs->is_subs[i], &subset_size));
@@ -543,7 +536,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
   }
 
   if (deluxe_ctx->change != NULL && deluxe_ctx->change_with_qr == PETSC_FALSE) {
-    for (i = 0; i < deluxe_ctx->seq_n; i++) {
+    for (PetscInt i = 0; i < deluxe_ctx->seq_n; i++) {
       if (newsetup == PETSC_TRUE) {
         PC pc;
 

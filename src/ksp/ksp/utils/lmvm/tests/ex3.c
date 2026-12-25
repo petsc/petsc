@@ -77,8 +77,7 @@ int main(int argc, char **argv)
 {
   MPI_Comm    comm;
   PetscRandom rand;
-  PetscInt    N = 9;
-  PetscInt    n = PETSC_DETERMINE;
+  PetscInt    N = 9, n = PETSC_DETERMINE;
   Vec         pattern;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

@@ -13,16 +13,14 @@ typedef struct {
 /* (x + y)*dim + d */
 static PetscErrorCode linear(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = (x[0] + x[1]) * Nc + c;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = (x[0] + x[1]) * Nc + c;
   return PETSC_SUCCESS;
 }
 
 /* {x, y, z} */
 static PetscErrorCode linear2(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = x[c];
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = x[c];
   return PETSC_SUCCESS;
 }
 
@@ -111,13 +109,13 @@ static PetscErrorCode CreateSubdomainMesh(DM dm, DMLabel *domLabel, DM *subdm, A
 {
   DMLabel   label;
   PetscBool simplex;
-  PetscInt  dim, cStart, cEnd, c;
+  PetscInt  dim, cStart, cEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "subdomain", &label));
-  for (c = cStart + (cEnd - cStart) / 2; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, 1));
+  for (PetscInt c = cStart + (cEnd - cStart) / 2; c < cEnd; ++c) PetscCall(DMLabelSetValue(label, c, 1));
   PetscCall(DMPlexFilter(dm, label, 1, PETSC_FALSE, PETSC_FALSE, PetscObjectComm((PetscObject)dm), NULL, subdm));
   PetscCall(DMGetDimension(*subdm, &dim));
   PetscCall(SetupDiscretization(*subdm, dim, simplex, user));
@@ -153,14 +151,14 @@ static PetscErrorCode CreateAuxiliaryVec(DM dm, DM *auxdm, Vec *la, AppCtx *user
 {
   PetscErrorCode (**afuncs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *);
   PetscBool simplex;
-  PetscInt  dim, Nf, f;
+  PetscInt  dim, Nf;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMGetNumFields(dm, &Nf));
   PetscCall(PetscMalloc1(Nf, &afuncs));
-  for (f = 0; f < Nf; ++f) afuncs[f] = linear;
+  for (PetscInt f = 0; f < Nf; ++f) afuncs[f] = linear;
   PetscCall(DMClone(dm, auxdm));
   PetscCall(SetupDiscretization(*auxdm, dim, simplex, user));
   PetscCall(DMCreateLocalVector(*auxdm, la));

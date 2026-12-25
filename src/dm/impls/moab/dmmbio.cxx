@@ -4,9 +4,7 @@
 static PetscErrorCode DMMoab_GetWriteOptions_Private(PetscInt fsetid, PetscInt numproc, PetscInt dim, MoabWriteMode mode, PetscInt dbglevel, const char *dm_opts, const char *extra_opts, const char **write_opts)
 {
   char *wopts;
-  char  wopts_par[PETSC_MAX_PATH_LEN];
-  char  wopts_parid[PETSC_MAX_PATH_LEN];
-  char  wopts_dbg[PETSC_MAX_PATH_LEN];
+  char  wopts_par[PETSC_MAX_PATH_LEN], wopts_parid[PETSC_MAX_PATH_LEN], wopts_dbg[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(PETSC_MAX_PATH_LEN, &wopts));

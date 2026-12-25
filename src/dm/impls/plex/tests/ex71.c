@@ -97,8 +97,7 @@ int main(int argc, char **argv)
     PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_FALSE, faces, NULL, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &dm));
     {
       PetscPartitioner part;
-      PetscInt        *sizes  = NULL;
-      PetscInt        *points = NULL;
+      PetscInt        *sizes = NULL, *points = NULL;
 
       if (rank == 0) {
         PetscInt sizes1[3]  = {1, 2, 1};

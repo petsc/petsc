@@ -7,7 +7,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   Mat       F, RHS, X, C1;
   Vec       b, x, y, f;
   IS        perm, iperm;
-  PetscInt  n, i;
+  PetscInt  n;
   PetscReal norm, tol = 1000 * PETSC_MACHINE_EPSILON;
   PetscBool ht;
 #if PetscDefined(USE_COMPLEX)
@@ -82,7 +82,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   PetscCall(MatSetSizes(RHS, PETSC_DECIDE, PETSC_DECIDE, n, nrhs));
   PetscCall(MatSetType(RHS, MATSEQDENSE));
   PetscCall(MatSetUp(RHS));
-  for (i = 0; i < nrhs; i++) PetscCall(MatSetValue(RHS, i, i, 1.0, INSERT_VALUES));
+  for (PetscInt i = 0; i < nrhs; i++) PetscCall(MatSetValue(RHS, i, i, 1.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(RHS, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(RHS, MAT_FINAL_ASSEMBLY));
   PetscCall(MatDuplicate(RHS, MAT_DO_NOT_COPY_VALUES, &X));
@@ -118,7 +118,7 @@ int main(int argc, char **args)
 {
   PetscMPIInt size;
   Mat         A, At, Aht;
-  PetscInt    i, n = 8, nrhs = 2;
+  PetscInt    n = 8, nrhs  = 2;
   PetscBool   aij, inplace = PETSC_FALSE;
 #if PetscDefined(USE_COMPLEX)
   PetscScalar a = PetscCMPLX(-1.0, 0.5);
@@ -139,7 +139,7 @@ int main(int argc, char **args)
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, n, n));
   PetscCall(MatSetFromOptions(A));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (i > 0) PetscCall(MatSetValue(A, i, i - 1, a, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(A, i, i + 1, PetscConj(a), INSERT_VALUES));
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));

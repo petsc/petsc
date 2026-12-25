@@ -75,11 +75,10 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
   PetscMPIInt              size, tag, n;
   PETSC_UNUSED PetscMPIInt imdex;
   PetscInt                *source = NULL;
-  PetscMPIInt             *sizes  = NULL, nrecvs, nsends;
-  PetscInt                 j;
-  PetscInt                *owner = NULL, *starts = NULL, count, slen;
-  PetscInt                *rvalues, *svalues, recvtotal;
-  PetscMPIInt             *onodes1, *olengths1;
+  PetscMPIInt             *sizes  = NULL, *onodes1, *olengths1;
+  PetscMPIInt              nrecvs, nsends;
+  PetscInt                 j, count, slen, recvtotal;
+  PetscInt                *owner = NULL, *starts = NULL, *rvalues, *svalues;
   MPI_Request             *send_waits = NULL, *recv_waits = NULL;
   MPI_Status               recv_status, *send_status;
   Vec                      tvec, diag;
@@ -331,7 +330,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
 static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
 {
   PC_Redistribute   *red   = (PC_Redistribute *)pc->data;
-  PetscInt           dcnt  = red->dcnt, i;
+  PetscInt           dcnt  = red->dcnt;
   const PetscInt    *drows = red->drows;
   PetscScalar       *xwork;
   const PetscScalar *bwork, *diag = red->diag;
@@ -350,7 +349,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
   if (red->zerodiag == PETSC_TRUE) {
-    for (i = 0; i < dcnt; i++) {
+    for (PetscInt i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
         PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
@@ -359,7 +358,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
     }
     PetscCall(VecFlag(x, pc->failedreasonrank == PC_INCONSISTENT_RHS));
   }
-  for (i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
+  for (PetscInt i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
   PetscCall(PetscLogFlops(dcnt));
   PetscCall(VecRestoreArray(red->work, &xwork));
   PetscCall(VecRestoreArrayRead(b, &bwork));
@@ -379,7 +378,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
 static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
 {
   PC_Redistribute   *red   = (PC_Redistribute *)pc->data;
-  PetscInt           dcnt  = red->dcnt, i;
+  PetscInt           dcnt  = red->dcnt;
   const PetscInt    *drows = red->drows;
   PetscScalar       *xwork;
   const PetscScalar *bwork, *diag = red->diag;
@@ -400,7 +399,7 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
   if (red->zerodiag == PETSC_TRUE) {
-    for (i = 0; i < dcnt; i++) {
+    for (PetscInt i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
         PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
@@ -409,7 +408,7 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
     }
     PetscCall(VecFlag(x, pc->failedreasonrank == PC_INCONSISTENT_RHS));
   }
-  for (i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
+  for (PetscInt i = 0; i < dcnt; i++) xwork[drows[i]] = diag[i] * bwork[drows[i]];
   PetscCall(PetscLogFlops(dcnt));
   PetscCall(VecRestoreArray(red->work, &xwork));
   PetscCall(VecRestoreArrayRead(b, &bwork));

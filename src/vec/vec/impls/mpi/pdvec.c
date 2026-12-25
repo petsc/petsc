@@ -53,8 +53,8 @@ PetscErrorCode VecDestroy_MPI(Vec v)
 
 static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
 {
-  PetscInt           i, work = xin->map->n, cnt, nLen;
-  PetscMPIInt        j, n = 0, size, rank, tag = ((PetscObject)viewer)->tag, len;
+  PetscInt           work = xin->map->n, cnt, nLen;
+  PetscMPIInt        n = 0, size, rank, tag = ((PetscObject)viewer)->tag, len;
   MPI_Status         status;
   PetscScalar       *values;
   const PetscScalar *xarray;
@@ -90,16 +90,16 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
     if (format == PETSC_VIEWER_ASCII_MATLAB) {
       PetscCall(PetscObjectGetName((PetscObject)xin, &name));
       PetscCall(PetscViewerASCIIPrintf(viewer, "%s = [\n", name));
-      for (i = 0; i < xin->map->n; i++) {
+      for (PetscInt i = 0; i < xin->map->n; i++) {
         if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xarray[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(xarray[i]), (double)PetscImaginaryPart(xarray[i])));
         else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xarray[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(xarray[i]), -(double)PetscImaginaryPart(xarray[i])));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xarray[i])));
       }
       /* receive and print messages */
-      for (j = 1; j < size; j++) {
+      for (PetscMPIInt j = 1; j < size; j++) {
         PetscCallMPI(MPI_Recv(values, len, MPIU_SCALAR, j, tag, PetscObjectComm((PetscObject)xin), &status));
         PetscCallMPI(MPI_Get_count(&status, MPIU_SCALAR, &n));
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
           if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(values[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(values[i]), (double)PetscImaginaryPart(values[i])));
           else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(values[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(values[i]), -(double)PetscImaginaryPart(values[i])));
           else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(values[i])));
@@ -108,7 +108,7 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "];\n"));
 
     } else if (format == PETSC_VIEWER_ASCII_SYMMODU) {
-      for (i = 0; i < xin->map->n; i++) {
+      for (PetscInt i = 0; i < xin->map->n; i++) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e %18.16e\n", (double)PetscRealPart(xarray[i]), (double)PetscImaginaryPart(xarray[i])));
 #else
@@ -116,10 +116,10 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
 #endif
       }
       /* receive and print messages */
-      for (j = 1; j < size; j++) {
+      for (PetscMPIInt j = 1; j < size; j++) {
         PetscCallMPI(MPI_Recv(values, len, MPIU_SCALAR, j, tag, PetscObjectComm((PetscObject)xin), &status));
         PetscCallMPI(MPI_Get_count(&status, MPIU_SCALAR, &n));
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
 #if PetscDefined(USE_COMPLEX)
           PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e %18.16e\n", (double)PetscRealPart(values[i]), (double)PetscImaginaryPart(values[i])));
 #else
@@ -128,7 +128,7 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
         }
       }
     } else if (format == PETSC_VIEWER_ASCII_PCICE) {
-      PetscInt bs, b, vertexCount = 1;
+      PetscInt bs, vertexCount = 1;
 
       PetscCall(VecGetLocalSize(xin, &nLen));
       PetscCall(PetscMPIIntCast(nLen, &n));
@@ -136,9 +136,9 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
       PetscCheck(bs >= 1 && bs <= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "PCICE can only handle up to 3D objects, but vector dimension is %" PetscInt_FMT, bs);
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", xin->map->N / bs));
-      for (i = 0; i < n / bs; i++) {
+      for (PetscInt i = 0; i < n / bs; i++) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "%7" PetscInt_FMT "   ", vertexCount++));
-        for (b = 0; b < bs; b++) {
+        for (PetscInt b = 0; b < bs; b++) {
           if (b > 0) PetscCall(PetscViewerASCIIPrintf(viewer, " "));
 #if !PetscDefined(USE_COMPLEX)
           PetscCall(PetscViewerASCIIPrintf(viewer, "% 12.5E", (double)xarray[i * bs + b]));
@@ -146,12 +146,12 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       }
-      for (j = 1; j < size; j++) {
+      for (PetscMPIInt j = 1; j < size; j++) {
         PetscCallMPI(MPI_Recv(values, len, MPIU_SCALAR, j, tag, PetscObjectComm((PetscObject)xin), &status));
         PetscCallMPI(MPI_Get_count(&status, MPIU_SCALAR, &n));
-        for (i = 0; i < n / bs; i++) {
+        for (PetscInt i = 0; i < n / bs; i++) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "%7" PetscInt_FMT "   ", vertexCount++));
-          for (b = 0; b < bs; b++) {
+          for (PetscInt b = 0; b < bs; b++) {
             if (b > 0) PetscCall(PetscViewerASCIIPrintf(viewer, " "));
 #if !PetscDefined(USE_COMPLEX)
             PetscCall(PetscViewerASCIIPrintf(viewer, "% 12.5E", (double)values[i * bs + b]));
@@ -163,7 +163,7 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) {
       /* GLVis ASCII visualization/dump: this function mimics mfem::GridFunction::Save() */
       const PetscScalar      *array;
-      PetscInt                i, n, vdim, ordering = 1; /* mfem::FiniteElementSpace::Ordering::byVDIM */
+      PetscInt                n, vdim, ordering = 1; /* mfem::FiniteElementSpace::Ordering::byVDIM */
       PetscContainer          glvis_container;
       PetscViewerGLVisVecInfo glvis_vec_info;
       PetscViewerGLVisInfo    glvis_info;
@@ -185,7 +185,7 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
       if (glvis_info->enabled == PETSC_TRUE) {
         PetscCall(VecGetLocalSize(xin, &n));
         PetscCall(VecGetArrayRead(xin, &array));
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
           PetscCall(PetscViewerASCIIPrintf(viewer, glvis_info->fmt, (double)PetscRealPart(array[i])));
           PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
         }
@@ -196,18 +196,18 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
     } else {
       if (format != PETSC_VIEWER_ASCII_COMMON) PetscCall(PetscViewerASCIIPrintf(viewer, "Process [%d]\n", rank));
       cnt = 0;
-      for (i = 0; i < xin->map->n; i++) {
+      for (PetscInt i = 0; i < xin->map->n; i++) {
         if (format == PETSC_VIEWER_ASCII_INDEX) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ": ", cnt++));
         if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xarray[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(xarray[i]), (double)PetscImaginaryPart(xarray[i])));
         else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xarray[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(xarray[i]), -(double)PetscImaginaryPart(xarray[i])));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(xarray[i])));
       }
       /* receive and print messages */
-      for (j = 1; j < size; j++) {
+      for (PetscMPIInt j = 1; j < size; j++) {
         PetscCallMPI(MPI_Recv(values, len, MPIU_SCALAR, j, tag, PetscObjectComm((PetscObject)xin), &status));
         PetscCallMPI(MPI_Get_count(&status, MPIU_SCALAR, &n));
         if (format != PETSC_VIEWER_ASCII_COMMON) PetscCall(PetscViewerASCIIPrintf(viewer, "Process [%d]\n", j));
-        for (i = 0; i < n; i++) {
+        for (PetscInt i = 0; i < n; i++) {
           if (format == PETSC_VIEWER_ASCII_INDEX) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ": ", cnt++));
           if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(values[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(values[i]), (double)PetscImaginaryPart(values[i])));
           else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(values[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(values[i]), -(double)PetscImaginaryPart(values[i])));
@@ -243,7 +243,7 @@ PetscErrorCode VecView_MPI_Draw_LG(Vec xin, PetscViewer viewer)
   PetscDraw          draw;
   PetscBool          isnull;
   PetscDrawLG        lg;
-  PetscMPIInt        i, size, rank, n, N, *lens = NULL, *disp = NULL;
+  PetscMPIInt        size, rank, n, N, *lens = NULL, *disp = NULL;
   PetscReal         *values, *xx = NULL, *yy = NULL;
   const PetscScalar *xarray;
   int                colors[] = {PETSC_DRAW_RED};
@@ -260,16 +260,16 @@ PetscErrorCode VecView_MPI_Draw_LG(Vec xin, PetscViewer viewer)
   PetscCall(VecGetArrayRead(xin, &xarray));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscMalloc1(n + 1, &values));
-  for (i = 0; i < n; i++) values[i] = PetscRealPart(xarray[i]);
+  for (PetscMPIInt i = 0; i < n; i++) values[i] = PetscRealPart(xarray[i]);
 #else
   values = (PetscReal *)xarray;
 #endif
   if (rank == 0) {
     PetscCall(PetscMalloc2(N, &xx, N, &yy));
-    for (i = 0; i < N; i++) xx[i] = (PetscReal)i;
+    for (PetscMPIInt i = 0; i < N; i++) xx[i] = (PetscReal)i;
     PetscCall(PetscMalloc2(size, &lens, size, &disp));
-    for (i = 0; i < size; i++) PetscCall(PetscMPIIntCast(xin->map->range[i + 1] - xin->map->range[i], &lens[i]));
-    for (i = 0; i < size; i++) PetscCall(PetscMPIIntCast(xin->map->range[i], &disp[i]));
+    for (PetscMPIInt i = 0; i < size; i++) PetscCall(PetscMPIIntCast(xin->map->range[i + 1] - xin->map->range[i], &lens[i]));
+    for (PetscMPIInt i = 0; i < size; i++) PetscCall(PetscMPIIntCast(xin->map->range[i], &disp[i]));
   }
   PetscCallMPI(MPI_Gatherv(values, n, MPIU_REAL, yy, lens, disp, MPIU_REAL, 0, PetscObjectComm((PetscObject)xin)));
   PetscCall(PetscFree2(lens, disp));
@@ -294,7 +294,7 @@ PetscErrorCode VecView_MPI_Draw_LG(Vec xin, PetscViewer viewer)
 PETSC_INTERN PetscErrorCode VecView_MPI_Draw(Vec xin, PetscViewer viewer)
 {
   PetscMPIInt        rank, size, tag = ((PetscObject)viewer)->tag;
-  PetscInt           i, start, end;
+  PetscInt           start, end;
   MPI_Status         status;
   PetscReal          min, max, tmp = 0.0;
   PetscDraw          draw;
@@ -335,7 +335,7 @@ PETSC_INTERN PetscErrorCode VecView_MPI_Draw(Vec xin, PetscViewer viewer)
   }
   PetscDrawCollectiveBegin(draw);
   if (rank) PetscCall(PetscDrawLine(draw, (PetscReal)start - 1, tmp, (PetscReal)start, PetscRealPart(xarray[0]), PETSC_DRAW_RED));
-  for (i = 1; i < xin->map->n; i++) PetscCall(PetscDrawLine(draw, (PetscReal)(i - 1 + start), PetscRealPart(xarray[i - 1]), (PetscReal)(i + start), PetscRealPart(xarray[i]), PETSC_DRAW_RED));
+  for (PetscInt i = 1; i < xin->map->n; i++) PetscCall(PetscDrawLine(draw, (PetscReal)(i - 1 + start), PetscRealPart(xarray[i - 1]), (PetscReal)(i + start), PetscRealPart(xarray[i]), PETSC_DRAW_RED));
   PetscDrawCollectiveEnd(draw);
   PetscCall(VecRestoreArrayRead(xin, &xarray));
 
@@ -349,7 +349,7 @@ PETSC_INTERN PetscErrorCode VecView_MPI_Draw(Vec xin, PetscViewer viewer)
 PetscErrorCode VecView_MPI_Matlab(Vec xin, PetscViewer viewer)
 {
   PetscMPIInt        rank, size, *lens;
-  PetscInt           i, N = xin->map->N;
+  PetscInt           N = xin->map->N;
   const PetscScalar *xarray;
   PetscScalar       *xx;
 
@@ -360,7 +360,7 @@ PetscErrorCode VecView_MPI_Matlab(Vec xin, PetscViewer viewer)
   if (rank == 0) {
     PetscCall(PetscMalloc1(N, &xx));
     PetscCall(PetscMalloc1(size, &lens));
-    for (i = 0; i < size; i++) lens[i] = xin->map->range[i + 1] - xin->map->range[i];
+    for (PetscInt i = 0; i < size; i++) lens[i] = xin->map->range[i + 1] - xin->map->range[i];
 
     PetscCallMPI(MPI_Gatherv((void *)xarray, xin->map->n, MPIU_SCALAR, xx, lens, xin->map->range, MPIU_SCALAR, 0, PetscObjectComm((PetscObject)xin)));
     PetscCall(PetscFree(lens));
@@ -417,8 +417,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   hid_t              chunkspace; /* chunk dataset property identifier */
   hid_t              dset_id;    /* dataset identifier */
   hid_t              memspace;   /* memory dataspace identifier */
-  hid_t              file_id;
-  hid_t              group;
+  hid_t              file_id, group;
   hid_t              memscalartype;  /* scalar type for mem (H5T_NATIVE_FLOAT or H5T_NATIVE_DOUBLE) */
   hid_t              filescalartype; /* scalar type for file (H5T_NATIVE_FLOAT or H5T_NATIVE_DOUBLE) */
   PetscInt           bs = xin->map->bs;
@@ -662,10 +661,9 @@ PetscErrorCode VecGetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], Petsc
 
 PetscErrorCode VecSetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], const PetscScalar y[], InsertMode addv)
 {
-  const PetscBool   ignorenegidx = xin->stash.ignorenegidx;
-  const PetscBool   donotstash   = xin->stash.donotstash;
-  const PetscMPIInt rank         = xin->stash.rank;
-  const PetscInt   *owners       = xin->map->range;
+  const PetscBool   ignorenegidx = xin->stash.ignorenegidx, donotstash = xin->stash.donotstash;
+  const PetscMPIInt rank   = xin->stash.rank;
+  const PetscInt   *owners = xin->map->range;
   const PetscInt    start = owners[rank], end = owners[rank + 1];
   PetscScalar      *xx;
 
@@ -697,8 +695,8 @@ PetscErrorCode VecSetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], const
 PetscErrorCode VecSetValuesBlocked_MPI(Vec xin, PetscInt ni, const PetscInt ix[], const PetscScalar yin[], InsertMode addv)
 {
   PetscMPIInt  rank   = xin->stash.rank;
-  PetscInt    *owners = xin->map->range, start = owners[rank];
-  PetscInt     end = owners[rank + 1], i, row, bs = xin->map->bs, j;
+  PetscInt    *owners = xin->map->range;
+  PetscInt     start = owners[rank], end = owners[rank + 1], row, bs = xin->map->bs;
   PetscScalar *xx, *y = (PetscScalar *)yin;
 
   PetscFunctionBegin;
@@ -710,9 +708,9 @@ PetscErrorCode VecSetValuesBlocked_MPI(Vec xin, PetscInt ni, const PetscInt ix[]
   xin->stash.insertmode = addv;
 
   if (addv == INSERT_VALUES) {
-    for (i = 0; i < ni; i++) {
+    for (PetscInt i = 0; i < ni; i++) {
       if ((row = bs * ix[i]) >= start && row < end)
-        for (j = 0; j < bs; j++) xx[row - start + j] = y != NULL ? y[j] : 0.0;
+        for (PetscInt j = 0; j < bs; j++) xx[row - start + j] = y != NULL ? y[j] : 0.0;
       else if (xin->stash.donotstash == PETSC_FALSE) {
         if (ix[i] < 0) {
           if (y != NULL) y += bs;
@@ -724,9 +722,9 @@ PetscErrorCode VecSetValuesBlocked_MPI(Vec xin, PetscInt ni, const PetscInt ix[]
       if (y != NULL) y += bs;
     }
   } else {
-    for (i = 0; i < ni; i++) {
+    for (PetscInt i = 0; i < ni; i++) {
       if ((row = bs * ix[i]) >= start && row < end)
-        for (j = 0; j < bs; j++) xx[row - start + j] += y != NULL ? y[j] : 0.0;
+        for (PetscInt j = 0; j < bs; j++) xx[row - start + j] += y != NULL ? y[j] : 0.0;
       else if (xin->stash.donotstash == PETSC_FALSE) {
         if (ix[i] < 0) {
           if (y != NULL) y += bs;
@@ -748,7 +746,7 @@ to make sure we never malloc an empty one.
 */
 PetscErrorCode VecAssemblyBegin_MPI(Vec xin)
 {
-  PetscInt   *owners = xin->map->range, *bowners, i, bs, nstash, reallocs;
+  PetscInt   *owners = xin->map->range, *bowners, bs, nstash, reallocs;
   PetscMPIInt size;
   InsertMode  addv;
   MPI_Comm    comm;
@@ -766,7 +764,7 @@ PetscErrorCode VecAssemblyBegin_MPI(Vec xin)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)xin), &size));
   if (xin->bstash.bowners == NULL && xin->map->bs != -1) {
     PetscCall(PetscMalloc1(size + 1, &bowners));
-    for (i = 0; i < size + 1; i++) bowners[i] = owners[i] / bs;
+    for (PetscInt i = 0; i < size + 1; i++) bowners[i] = owners[i] / bs;
     xin->bstash.bowners = bowners;
   } else bowners = xin->bstash.bowners;
 
@@ -781,7 +779,7 @@ PetscErrorCode VecAssemblyBegin_MPI(Vec xin)
 
 PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
 {
-  PetscInt     base, i, j, *row, flg, bs;
+  PetscInt     base, *row, flg, bs;
   PetscMPIInt  n;
   PetscScalar *val, *vv, *array, *xarray;
 
@@ -796,10 +794,10 @@ PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
       PetscCall(VecStashScatterGetMesg_Private(&vec->stash, &n, &row, &val, &flg));
       if (!flg) break;
       if (vec->stash.insertmode == ADD_VALUES)
-        for (i = 0; i < n; i++) xarray[row[i] - base] += val[i];
+        for (PetscInt i = 0; i < n; i++) xarray[row[i] - base] += val[i];
       else {
         PetscCheck(vec->stash.insertmode == INSERT_VALUES, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
-        for (i = 0; i < n; i++) xarray[row[i] - base] = val[i];
+        for (PetscInt i = 0; i < n; i++) xarray[row[i] - base] = val[i];
       }
     }
     PetscCall(VecStashScatterEnd_Private(&vec->stash));
@@ -808,14 +806,14 @@ PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
     while (1) {
       PetscCall(VecStashScatterGetMesg_Private(&vec->bstash, &n, &row, &val, &flg));
       if (!flg) break;
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         array = xarray + row[i] * bs - base;
         vv    = val + i * bs;
         if (vec->stash.insertmode == ADD_VALUES)
-          for (j = 0; j < bs; j++) array[j] += vv[j];
+          for (PetscInt j = 0; j < bs; j++) array[j] += vv[j];
         else {
           PetscCheck(vec->stash.insertmode == INSERT_VALUES, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
-          for (j = 0; j < bs; j++) array[j] = vv[j];
+          for (PetscInt j = 0; j < bs; j++) array[j] = vv[j];
         }
       }
     }
@@ -830,7 +828,7 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
 {
   PetscInt    m, M, rstart, rend;
   Vec_MPI    *vmpi = (Vec_MPI *)x->data;
-  PetscCount  k, p, q, rem; /* Loop variables over coo arrays */
+  PetscCount  k, p, rem; /* Loop variables over coo arrays */
   PetscMPIInt size;
   MPI_Comm    comm;
 
@@ -937,8 +935,7 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
 
   /* Build 1st SF to know offsets on remote to send data */
   PetscSF      sf1;
-  PetscInt     nroots = 1, nroots2 = 0;
-  PetscInt     nleaves = nsend, nleaves2 = 0;
+  PetscInt     nroots = 1, nroots2 = 0, nleaves = nsend, nleaves2 = 0;
   PetscInt    *offsets;
   PetscSFNode *iremote;
 
@@ -967,7 +964,7 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
   p = 0;
   for (k = 0; k < nsend; k++) {
     PetscCheck(offsets[k] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of SF roots is too large for PetscInt");
-    for (q = 0; q < nentries[k]; q++, p++) {
+    for (PetscCount q = 0; q < nentries[k]; q++, p++) {
       iremote[p].rank = sendto[k];
       PetscCall(PetscIntCast(offsets[k] + q, &iremote[p].index));
     }
@@ -987,11 +984,10 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
   PetscCall(PetscFree2(sendto, nentries));
 
   /* Sort received COOs along with a permutation array            */
-  PetscCount  *imap2;
-  PetscCount  *jmap2, nnz2;
+  PetscCount  *imap2, *jmap2;
+  PetscCount   nnz2, sendlen = n1 - rem, recvlen = n2;
   PetscScalar *sendbuf, *recvbuf;
   PetscInt     old;
-  PetscCount   sendlen = n1 - rem, recvlen = n2;
 
   for (k = 0; k < n2; k++) perm2[k] = k;
   PetscCall(PetscSortIntWithCountArray(n2, i2, perm2));
@@ -1044,13 +1040,8 @@ PetscErrorCode VecSetValuesCOO_MPI(Vec x, const PetscScalar v[], InsertMode imod
   Vec_MPI          *vmpi = (Vec_MPI *)x->data;
   PetscInt          m;
   PetscScalar      *a, *sendbuf = vmpi->sendbuf, *recvbuf = vmpi->recvbuf;
-  const PetscCount *jmap1 = vmpi->jmap1;
-  const PetscCount *perm1 = vmpi->perm1;
-  const PetscCount *imap2 = vmpi->imap2;
-  const PetscCount *jmap2 = vmpi->jmap2;
-  const PetscCount *perm2 = vmpi->perm2;
-  const PetscCount *Cperm = vmpi->Cperm;
-  const PetscCount  nnz2  = vmpi->nnz2;
+  const PetscCount *jmap1 = vmpi->jmap1, *perm1 = vmpi->perm1, *imap2 = vmpi->imap2, *jmap2 = vmpi->jmap2, *perm2 = vmpi->perm2, *Cperm = vmpi->Cperm;
+  const PetscCount  nnz2 = vmpi->nnz2;
 
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(x, &m));

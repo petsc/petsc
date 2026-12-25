@@ -36,7 +36,7 @@ static PetscErrorCode PCSetCoordinates_GEO(PC pc, PetscInt ndm, PetscInt a_nloc,
 {
   PC_MG   *mg      = (PC_MG *)pc->data;
   PC_GAMG *pc_gamg = (PC_GAMG *)mg->innerctx;
-  PetscInt arrsz, bs, my0, kk, ii, nloc, Iend, aloc;
+  PetscInt arrsz, bs, my0, nloc, Iend, aloc;
   Mat      Amat = pc->pmat;
 
   PetscFunctionBegin;
@@ -59,16 +59,16 @@ static PetscErrorCode PCSetCoordinates_GEO(PC pc, PetscInt ndm, PetscInt a_nloc,
     PetscCall(PetscFree(pc_gamg->data));
     PetscCall(PetscMalloc1(arrsz + 1, &pc_gamg->data));
   }
-  for (kk = 0; kk < arrsz; kk++) pc_gamg->data[kk] = -999.;
+  for (PetscInt kk = 0; kk < arrsz; kk++) pc_gamg->data[kk] = -999.;
   pc_gamg->data[arrsz] = -99.;
   /* copy data in - column-oriented */
   if (nloc == a_nloc) {
-    for (kk = 0; kk < nloc; kk++) {
-      for (ii = 0; ii < ndm; ii++) pc_gamg->data[ii * nloc + kk] = coords[kk * ndm + ii];
+    for (PetscInt kk = 0; kk < nloc; kk++) {
+      for (PetscInt ii = 0; ii < ndm; ii++) pc_gamg->data[ii * nloc + kk] = coords[kk * ndm + ii];
     }
   } else { /* assumes the coordinates are blocked */
-    for (kk = 0; kk < nloc; kk++) {
-      for (ii = 0; ii < ndm; ii++) pc_gamg->data[ii * nloc + kk] = coords[bs * kk * ndm + ii];
+    for (PetscInt kk = 0; kk < nloc; kk++) {
+      for (PetscInt ii = 0; ii < ndm; ii++) pc_gamg->data[ii * nloc + kk] = coords[bs * kk * ndm + ii];
     }
   }
   PetscCheck(pc_gamg->data[arrsz] == -99., PETSC_COMM_SELF, PETSC_ERR_PLIB, "pc_gamg->data[arrsz %" PetscInt_FMT "] %g != -99.", arrsz, (double)pc_gamg->data[arrsz]);
@@ -127,11 +127,10 @@ static PetscErrorCode PCSetFromOptions_GEO(PC pc, PetscOptionItems PetscOptionsO
 static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride, PetscReal coords[], PetscInt nselected_1, const PetscInt clid_lid_1[], const PetscCoarsenData *agg_lists_1, const PetscInt crsGID[], PetscInt bs, Mat a_Prol, PetscReal *a_worst_best)
 {
 #if PetscDefined(HAVE_TRIANGLE)
-  PetscInt             jj, tid, tt, idx, nselected_2;
+  PetscInt             jj, tid, tt, idx, nselected_2, Istart, Iend, nFineLoc, myFine0;
   struct triangulateio in, mid;
   const PetscInt      *selected_idx_2;
   PetscMPIInt          rank;
-  PetscInt             Istart, Iend, nFineLoc, myFine0;
   int                  kk, nPlotPts, sid;
   MPI_Comm             comm;
 
@@ -263,7 +262,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
     }
   }
   { /* form P - setup some maps */
-    PetscInt clid, mm, *nTri, *node_tri;
+    PetscInt clid, *nTri, *node_tri;
 
     PetscCall(PetscMalloc2(nselected_2, &node_tri, nselected_2, &nTri));
 
@@ -278,7 +277,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
     }
   #define EPS 1.e-12
     /* find points and set prolongation */
-    for (mm = clid = 0; mm < nFineLoc; mm++) {
+    for (PetscInt mm = clid = 0; mm < nFineLoc; mm++) {
       PetscBool ise;
       PetscCall(PetscCDIsEmptyAt(agg_lists_1, mm, &ise));
       if (ise == PETSC_FALSE) {
@@ -306,12 +305,11 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
             /* look for it */
             for (tid = node_tri[clid], jj = 0; jj < 5 && haveit == PETSC_FALSE && tid != -1; jj++) {
               for (tt = 0; tt < 3; tt++) {
-                PetscInt cid2 = mid.trianglelist[3 * tid + tt];
-                PetscInt lid2 = selected_idx_2[cid2];
-                AA[tt][0]     = coords[lid2];
-                AA[tt][1]     = coords[data_stride + lid2];
-                AA[tt][2]     = 1.0;
-                clids[tt]     = cid2; /* store for interp */
+                PetscInt cid2 = mid.trianglelist[3 * tid + tt], lid2 = selected_idx_2[cid2];
+                AA[tt][0] = coords[lid2];
+                AA[tt][1] = coords[data_stride + lid2];
+                AA[tt][2] = 1.0;
+                clids[tt] = cid2; /* store for interp */
               }
 
               for (tt = 0; tt < 3; tt++) alpha[tt] = (PetscScalar)fcoord[tt];
@@ -336,12 +334,11 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
               /* brute force */
               for (tid = 0; tid < mid.numberoftriangles && haveit == PETSC_FALSE; tid++) {
                 for (tt = 0; tt < 3; tt++) {
-                  PetscInt cid2 = mid.trianglelist[3 * tid + tt];
-                  PetscInt lid2 = selected_idx_2[cid2];
-                  AA[tt][0]     = coords[lid2];
-                  AA[tt][1]     = coords[data_stride + lid2];
-                  AA[tt][2]     = 1.0;
-                  clids[tt]     = cid2; /* store for interp */
+                  PetscInt cid2 = mid.trianglelist[3 * tid + tt], lid2 = selected_idx_2[cid2];
+                  AA[tt][0] = coords[lid2];
+                  AA[tt][1] = coords[data_stride + lid2];
+                  AA[tt][2] = 1.0;
+                  clids[tt] = cid2; /* store for interp */
                 }
                 for (tt = 0; tt < 3; tt++) alpha[tt] = fcoord[tt];
                 PetscCallLAPACKInfo("LAPACKgesv", LAPACKgesv_(&N, &NRHS, (PetscScalar *)AA, &LDA, IPIV, alpha, &LDB, &info));
@@ -364,12 +361,11 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
               if (best_alpha > *a_worst_best) *a_worst_best = best_alpha;
               /* use best one */
               for (tt = 0; tt < 3; tt++) {
-                PetscInt cid2 = mid.trianglelist[3 * bestTID + tt];
-                PetscInt lid2 = selected_idx_2[cid2];
-                AA[tt][0]     = coords[lid2];
-                AA[tt][1]     = coords[data_stride + lid2];
-                AA[tt][2]     = 1.0;
-                clids[tt]     = cid2; /* store for interp */
+                PetscInt cid2 = mid.trianglelist[3 * bestTID + tt], lid2 = selected_idx_2[cid2];
+                AA[tt][0] = coords[lid2];
+                AA[tt][1] = coords[data_stride + lid2];
+                AA[tt][2] = 1.0;
+                clids[tt] = cid2; /* store for interp */
               }
               for (tt = 0; tt < 3; tt++) alpha[tt] = fcoord[tt];
               PetscCallLAPACKInfo("LAPACKgesv", LAPACKgesv_(&N, &NRHS, (PetscScalar *)AA, &LDA, IPIV, alpha, &LDB, &info));
@@ -514,7 +510,7 @@ static PetscErrorCode PCGAMGCreateGraph_GEO(PC pc, Mat Amat, Mat *a_Gmat)
 
 static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData **a_llist_parent)
 {
-  PetscInt   Istart, Iend, nloc, kk, Ii, ncols;
+  PetscInt   Istart, Iend, nloc, ncols;
   IS         perm;
   GAMGNode  *gnodes;
   PetscInt  *permute;
@@ -532,7 +528,7 @@ static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData *
   PetscCall(PetscMalloc1(nloc, &gnodes));
   PetscCall(PetscMalloc1(nloc, &permute));
 
-  for (Ii = Istart; Ii < Iend; Ii++) { /* locals only? */
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) { /* locals only? */
     PetscCall(MatGetRow(Gmat, Ii, &ncols, NULL, NULL));
     {
       PetscInt lid       = Ii - Istart;
@@ -549,7 +545,7 @@ static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData *
 
     PetscCall(PetscRandomCreate(comm, &rand));
     PetscCall(PetscCalloc1(nloc, &bIndexSet));
-    for (Ii = 0; Ii < nloc; Ii++) {
+    for (PetscInt Ii = 0; Ii < nloc; Ii++) {
       PetscCall(PetscRandomGetValueReal(rand, &rr));
       iSwapIndex = (PetscInt)(rr * nloc);
       if (bIndexSet[iSwapIndex] == PETSC_FALSE && iSwapIndex != Ii) {
@@ -566,7 +562,7 @@ static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData *
   /* only sort locals */
   if (gnodes != NULL) qsort(gnodes, nloc, sizeof(GAMGNode), petsc_geo_mg_compare);
   /* create IS of permutation */
-  for (kk = 0; kk < nloc; kk++) permute[kk] = gnodes[kk].lid; /* locals only */
+  for (PetscInt kk = 0; kk < nloc; kk++) permute[kk] = gnodes[kk].lid; /* locals only */
   PetscCall(PetscFree(gnodes));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nloc, permute, PETSC_OWN_POINTER, &perm));
 

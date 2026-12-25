@@ -43,7 +43,7 @@ static PetscErrorCode StarGraphSetCoordinates(DM dm, PetscReal *vcolor)
   DM           cdm;
   Vec          Coord;
   PetscScalar *coord;
-  PetscInt     vStart, vEnd, v, vglobal, compkey = 0, off, NVert;
+  PetscInt     vStart, vEnd, vglobal, compkey = 0, off, NVert;
   PetscReal    theta;
 
   PetscFunctionBegin;
@@ -52,7 +52,7 @@ static PetscErrorCode StarGraphSetCoordinates(DM dm, PetscReal *vcolor)
 
   PetscCall(DMNetworkGetVertexRange(cdm, &vStart, &vEnd));
   PetscCall(DMNetworkRegisterComponent(cdm, "coordinate", sizeof(PetscReal), &compkey));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkGetGlobalVertexIndex(cdm, v, &vglobal));
     vcolor[v - vStart] = vglobal;
     PetscCall(DMNetworkAddComponent(cdm, v, compkey, &vcolor[v - vStart], 2));
@@ -63,7 +63,7 @@ static PetscErrorCode StarGraphSetCoordinates(DM dm, PetscReal *vcolor)
   PetscCall(VecGetArray(Coord, &coord));
   PetscCall(DMNetworkGetNumVertices(cdm, NULL, &NVert));
   theta = 2 * PETSC_PI / (NVert - 1);
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkGetGlobalVertexIndex(cdm, v, &vglobal));
     PetscCall(DMNetworkGetLocalVecOffset(cdm, v, 0, &off));
     if (vglobal == 0) {
@@ -99,7 +99,7 @@ static PetscErrorCode StarGraphCreate(MPI_Comm comm, PetscInt numdofvert, PetscI
 {
   DM          dm;
   PetscMPIInt rank;
-  PetscInt    ne       = 0, compkey, eStart, eEnd, vStart, vEnd, e, v;
+  PetscInt    ne       = 0, compkey, eStart, eEnd, vStart, vEnd;
   PetscInt   *edgelist = NULL, *compedge, *compvert;
   PetscReal  *vcolor;
 
@@ -115,11 +115,11 @@ static PetscErrorCode StarGraphCreate(MPI_Comm comm, PetscInt numdofvert, PetscI
   PetscCall(DMNetworkGetEdgeRange(dm, &eStart, &eEnd));
   PetscCall(DMNetworkGetVertexRange(dm, &vStart, &vEnd));
   PetscCall(PetscCalloc3(eEnd - eStart, &compedge, vEnd - vStart, &compvert, vEnd - vStart, &vcolor));
-  for (e = eStart; e < eEnd; e++) {
+  for (PetscInt e = eStart; e < eEnd; e++) {
     compedge[e - eStart] = e;
     PetscCall(DMNetworkAddComponent(dm, e, compkey, &compedge[e - eStart], numdofedge));
   }
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     compvert[v - vStart] = v;
     PetscCall(DMNetworkAddComponent(dm, v, compkey, &compvert[v - vStart], numdofvert));
   }
@@ -138,7 +138,7 @@ static PetscErrorCode StarGraphCreate(MPI_Comm comm, PetscInt numdofvert, PetscI
 static PetscErrorCode CoordinatePrint(DM dm)
 {
   DM                 dmclone;
-  PetscInt           cdim, v, off, vglobal, vStart, vEnd;
+  PetscInt           cdim, off, vglobal, vStart, vEnd;
   const PetscScalar *carray;
   Vec                coords;
   MPI_Comm           comm;
@@ -157,7 +157,7 @@ static PetscErrorCode CoordinatePrint(DM dm)
 
   PetscCall(PetscPrintf(MPI_COMM_WORLD, "\nCoordinatePrint, cdim %" PetscInt_FMT ":\n", cdim));
   PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "[%d]\n", rank));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkGetLocalVecOffset(dmclone, v, 0, &off));
     PetscCall(DMNetworkGetGlobalVertexIndex(dmclone, v, &vglobal));
     switch (cdim) {

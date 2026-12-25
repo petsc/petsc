@@ -267,7 +267,7 @@ PetscErrorCode KSPMonitorRange_Private(KSP ksp, PetscInt it, PetscReal *per)
   Vec                resid;
   const PetscScalar *r;
   PetscReal          rmax;
-  PetscInt           i, n, N;
+  PetscInt           n, N;
 
   PetscFunctionBegin;
   PetscCall(KSPBuildResidual(ksp, NULL, NULL, &resid));
@@ -276,7 +276,7 @@ PetscErrorCode KSPMonitorRange_Private(KSP ksp, PetscInt it, PetscReal *per)
   PetscCall(VecGetSize(resid, &N));
   PetscCall(VecGetArrayRead(resid, &r));
   *per = 0.0;
-  for (i = 0; i < n; ++i) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
+  for (PetscInt i = 0; i < n; ++i) *per += (PetscAbsScalar(r[i]) > .20 * rmax);
   PetscCall(VecRestoreArrayRead(resid, &r));
   PetscCall(VecDestroy(&resid));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, per, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
@@ -597,8 +597,7 @@ PetscErrorCode KSPMonitorError(KSP ksp, PetscInt n, PetscReal rnorm, PetscViewer
   DM                dm;
   Vec               sol;
   PetscReal        *errors;
-  PetscInt          Nf, f;
-  PetscInt          tablevel;
+  PetscInt          Nf, tablevel;
   const char       *prefix;
 
   PetscFunctionBegin;
@@ -619,7 +618,7 @@ PetscErrorCode KSPMonitorError(KSP ksp, PetscInt n, PetscReal rnorm, PetscViewer
   if (n == 0 && prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Error norms for %s solve.\n", prefix));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " KSP Error norm %s", n, Nf > 1 ? "[" : ""));
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     if (f > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ", "));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%14.12e", (double)errors[f]));
   }
@@ -1137,7 +1136,7 @@ PetscErrorCode KSPMonitorDynamicTolerance(KSP ksp, PetscInt its, PetscReal fnorm
 {
   PC            pc;
   PetscReal     outer_rtol, outer_abstol, outer_dtol, inner_rtol;
-  PetscInt      outer_maxits, nksp, first, i;
+  PetscInt      outer_maxits, nksp, first;
   KSPDynTolCtx *scale  = (KSPDynTolCtx *)ctx;
   KSP          *subksp = NULL;
   KSP           kspinner;
@@ -1168,7 +1167,7 @@ PetscErrorCode KSPMonitorDynamicTolerance(KSP ksp, PetscInt its, PetscReal fnorm
   if (flg == PETSC_TRUE) {
     PetscCall(PCBJacobiGetSubKSP(pc, &nksp, &first, &subksp));
     if (subksp != NULL) {
-      for (i = 0; i < nksp; i++) PetscCall(KSPSetTolerances(subksp[i], inner_rtol, outer_abstol, outer_dtol, outer_maxits));
+      for (PetscInt i = 0; i < nksp; i++) PetscCall(KSPSetTolerances(subksp[i], inner_rtol, outer_abstol, outer_dtol, outer_maxits));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }

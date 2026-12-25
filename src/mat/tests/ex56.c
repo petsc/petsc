@@ -5,7 +5,7 @@ static char help[] = "Test the use of MatSetValuesBlocked(), MatZeroRows() for r
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt    bs = 3, m = 4, n = 6, i, j, val = 10, row[2], col[3], eval, rstart;
+  PetscInt    bs = 3, m = 4, n = 6, val = 10, row[2], col[3], eval, rstart;
   PetscMPIInt size, rank;
   PetscScalar x[6][9], y[3][3], one = 1.0;
   PetscBool   flg, testsbaij = PETSC_FALSE;
@@ -31,8 +31,8 @@ int main(int argc, char **args)
   col[0] = rstart + 0;
   col[1] = rstart + 1;
   col[2] = rstart + 3;
-  for (i = 0; i < 6; i++) {
-    for (j = 0; j < 9; j++) x[i][j] = (PetscScalar)val++;
+  for (PetscInt i = 0; i < 6; i++) {
+    for (PetscInt j = 0; j < 9; j++) x[i][j] = (PetscScalar)val++;
   }
 
   PetscCall(MatSetValuesBlocked(A, 2, row, 3, col, &x[0][0], INSERT_VALUES));
@@ -48,8 +48,8 @@ int main(int argc, char **args)
   PetscCall(MatSetValuesBlocked(A, 2, row, 3, col, &x[0][0], INSERT_VALUES));
 
   /* Do another MatSetValues to test the case when only one local block is specified */
-  for (i = 0; i < 3; i++) {
-    for (j = 0; j < 3; j++) y[i][j] = (PetscScalar)(10 + i * eval + j);
+  for (PetscInt i = 0; i < 3; i++) {
+    for (PetscInt j = 0; j < 3; j++) y[i][j] = (PetscScalar)(10 + i * eval + j);
   }
   PetscCall(MatSetValuesBlocked(A, 1, row, 1, col, &y[0][0], INSERT_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));

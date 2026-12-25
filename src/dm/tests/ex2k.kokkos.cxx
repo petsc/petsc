@@ -31,18 +31,17 @@ using ConstPetscScalarKokkosOffsetView3D = Kokkos::Experimental::OffsetView<cons
 /* PETSc multi-dimensional array access */
 static PetscErrorCode Update1(DM da, const PetscScalar ***__restrict__ x1, PetscScalar ***__restrict__ y1, PetscInt nwarm, PetscInt nloop, PetscLogDouble *avgTime)
 {
-  PetscInt       it, i, j, k;
   PetscLogDouble tstart = 0.0, tend;
   PetscInt       xm, ym, zm, xs, ys, zs, gxm, gym, gzm, gxs, gys, gzs;
 
   PetscFunctionBegin;
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xm, &ym, &zm));
   PetscCall(DMDAGetGhostCorners(da, &gxs, &gys, &gzs, &gxm, &gym, &gzm));
-  for (it = 0; it < nwarm + nloop; it++) {
+  for (PetscInt it = 0; it < nwarm + nloop; it++) {
     if (it == nwarm) PetscCall(PetscTime(&tstart));
-    for (k = zs; k < zs + zm; k++) {
-      for (j = ys; j < ys + ym; j++) {
-        for (i = xs; i < xs + xm; i++) y1[k][j][i] = 6 * x1[k][j][i] - x1[k - 1][j][i] - x1[k][j - 1][i] - x1[k][j][i - 1] - x1[k + 1][j][i] - x1[k][j + 1][i] - x1[k][j][i + 1];
+    for (PetscInt k = zs; k < zs + zm; k++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
+        for (PetscInt i = xs; i < xs + xm; i++) y1[k][j][i] = 6 * x1[k][j][i] - x1[k - 1][j][i] - x1[k][j - 1][i] - x1[k][j][i - 1] - x1[k + 1][j][i] - x1[k][j + 1][i] - x1[k][j][i + 1];
       }
     }
   }
@@ -54,7 +53,6 @@ static PetscErrorCode Update1(DM da, const PetscScalar ***__restrict__ x1, Petsc
 /* C multi-dimensional array access */
 static PetscErrorCode Update2(DM da, const PetscScalar *__restrict__ x2, PetscScalar *__restrict__ y2, PetscInt nwarm, PetscInt nloop, PetscLogDouble *avgTime)
 {
-  PetscInt       it, i, j, k;
   PetscLogDouble tstart = 0.0, tend;
   PetscInt       xm, ym, zm, xs, ys, zs, gxm, gym, gzm, gxs, gys, gzs;
 
@@ -63,11 +61,11 @@ static PetscErrorCode Update2(DM da, const PetscScalar *__restrict__ x2, PetscSc
   PetscCall(DMDAGetGhostCorners(da, &gxs, &gys, &gzs, &gxm, &gym, &gzm));
 #define X2(k, j, i) x2[((k) - gzs) * gym * gxm + ((j) - gys) * gxm + ((i) - gxs)]
 #define Y2(k, j, i) y2[((k) - zs) * ym * xm + ((j) - ys) * xm + ((i) - xs)]
-  for (it = 0; it < nwarm + nloop; it++) {
+  for (PetscInt it = 0; it < nwarm + nloop; it++) {
     if (it == nwarm) PetscCall(PetscTime(&tstart));
-    for (k = zs; k < zs + zm; k++) {
-      for (j = ys; j < ys + ym; j++) {
-        for (i = xs; i < xs + xm; i++) Y2(k, j, i) = 6 * X2(k, j, i) - X2(k - 1, j, i) - X2(k, j - 1, i) - X2(k, j, i - 1) - X2(k + 1, j, i) - X2(k, j + 1, i) - X2(k, j, i + 1);
+    for (PetscInt k = zs; k < zs + zm; k++) {
+      for (PetscInt j = ys; j < ys + ym; j++) {
+        for (PetscInt i = xs; i < xs + xm; i++) Y2(k, j, i) = 6 * X2(k, j, i) - X2(k - 1, j, i) - X2(k, j - 1, i) - X2(k, j, i - 1) - X2(k + 1, j, i) - X2(k, j + 1, i) - X2(k, j, i + 1);
       }
     }
   }
@@ -81,8 +79,7 @@ static PetscErrorCode Update2(DM da, const PetscScalar *__restrict__ x2, PetscSc
 int main(int argc, char **argv)
 {
   DM                                 da;
-  PetscInt                           xm, ym, zm, xs, ys, zs, gxm, gym, gzm, gxs, gys, gzs;
-  PetscInt                           dof = 1, sw = 1;
+  PetscInt                           xm, ym, zm, xs, ys, zs, gxm, gym, gzm, gxs, gys, gzs, dof = 1, sw = 1;
   DMBoundaryType                     bx = DM_BOUNDARY_PERIODIC, by = DM_BOUNDARY_PERIODIC, bz = DM_BOUNDARY_PERIODIC;
   DMDAStencilType                    st = DMDA_STENCIL_STAR;
   Vec                                x, y; /* local/global vectors of the da */

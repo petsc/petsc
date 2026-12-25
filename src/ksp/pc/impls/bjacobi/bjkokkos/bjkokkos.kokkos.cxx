@@ -43,10 +43,9 @@ static PetscErrorCode PCBJKOKKOSCreateKSP_BJKOKKOS(PC pc)
 KOKKOS_INLINE_FUNCTION PetscErrorCode MatMult(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, const PetscInt start, const PetscInt end, const PetscScalar *x_loc, PetscScalar *y_loc)
 {
   Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
-    int                rowa = ic[rowb];
-    int                n    = glb_Aai[rowa + 1] - glb_Aai[rowa];
-    const PetscInt    *aj   = glb_Aaj + glb_Aai[rowa]; // global
-    const PetscScalar *aa   = glb_Aaa + glb_Aai[rowa];
+    int                rowa = ic[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
+    const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global
+    const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];
     PetscScalar        sum;
     Kokkos::parallel_reduce(Kokkos::ThreadVectorRange(team, n), [=](const int i, PetscScalar &lsum) { lsum += aa[i] * x_loc[r[aj[i]] - start]; }, sum);
     Kokkos::single(Kokkos::PerThread(team), [=]() { y_loc[rowb - start] = sum; });
@@ -61,11 +60,10 @@ KOKKOS_INLINE_FUNCTION PetscErrorCode MatMultTranspose(const team_member team, c
   Kokkos::parallel_for(Kokkos::TeamVectorRange(team, end - start), [=](int i) { y_loc[i] = 0; });
   team.team_barrier();
   Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
-    int                rowa = ic[rowb];
-    int                n    = glb_Aai[rowa + 1] - glb_Aai[rowa];
-    const PetscInt    *aj   = glb_Aaj + glb_Aai[rowa]; // global
-    const PetscScalar *aa   = glb_Aaa + glb_Aai[rowa];
-    const PetscScalar  xx   = x_loc[rowb - start]; // rowb = ic[rowa] = ic[r[rowb]]
+    int                rowa = ic[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
+    const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global
+    const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];
+    const PetscScalar  xx = x_loc[rowb - start]; // rowb = ic[rowa] = ic[r[rowb]]
     Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, n), [=](const int &i) {
       PetscScalar val = aa[i] * xx;
       Kokkos::atomic_fetch_add(&y_loc[r[aj[i]] - start], val);
@@ -86,7 +84,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
 {
   using Kokkos::parallel_for;
   using Kokkos::parallel_reduce;
-  int                Nblk = end - start, it, m, stride = stride_shared, idx = 0;
+  int                Nblk = end - start, it, stride = stride_shared, idx = 0;
   PetscReal          dp, dpold, w, dpest, tau, psi, cm, r0;
   const PetscScalar *Diag = &glb_idiag[start];
   PetscScalar       *ptr = work_space_shared, rho = 0.0, rhoold = 0.0, a = 0.0, s = 0.0, b, eta, etaold, psiold, cf, dpi = 0.0;
@@ -224,7 +222,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
     parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += R[idx] * PetscConj(R[idx]); }, dpi);
     team.team_barrier();
     dp = PetscSqrtReal(PetscRealPart(dpi));
-    for (m = 0; m < 2; m++) {
+    for (int m = 0; m < 2; m++) {
       if (!m) w = PetscSqrtReal(dp * dpold);
       else w = dp;
       psi = w / tau;
@@ -528,14 +526,11 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
   PetscCall(MatSeqAIJKokkosSyncDevice(Aseq));
   {
     PetscInt           maxit = jac->ksp->max_it;
-    const PetscInt     conc = Kokkos::DefaultExecutionSpace().concurrency(), openmp = !!(conc < 1000), team_size = (openmp == 0 && PCBJKOKKOS_VEC_SIZE != 1) ? PCBJKOKKOS_TEAM_SIZE : 1;
-    const PetscInt     nwork = jac->nwork, nBlk = jac->nBlocks;
+    const PetscInt     conc = Kokkos::DefaultExecutionSpace().concurrency(), openmp = !!(conc < 1000), team_size = (openmp == 0 && PCBJKOKKOS_VEC_SIZE != 1) ? PCBJKOKKOS_TEAM_SIZE : 1, nwork = jac->nwork, nBlk = jac->nBlocks;
     PetscScalar       *glb_xdata = NULL, *dummy;
     PetscReal          rtol = jac->ksp->rtol, atol = jac->ksp->abstol, dtol = jac->ksp->divtol;
-    const PetscScalar *glb_idiag = jac->d_idiag_k->data(), *glb_bdata = NULL;
-    const PetscInt    *glb_Aai, *glb_Aaj, *d_bid_eqOffset = jac->d_bid_eqOffset_k->data();
-    const PetscScalar *glb_Aaa;
-    const PetscInt    *d_isicol = jac->d_isicol_k->data(), *d_isrow = jac->d_isrow_k->data();
+    const PetscScalar *glb_idiag = jac->d_idiag_k->data(), *glb_bdata = NULL, *glb_Aaa;
+    const PetscInt    *glb_Aai, *glb_Aaj, *d_bid_eqOffset = jac->d_bid_eqOffset_k->data(), *d_isicol = jac->d_isicol_k->data(), *d_isrow = jac->d_isrow_k->data();
     PCFailedReason     pcreason;
     KSPIndex           ksp_type_idx = jac->ksp_type_idx;
     PetscMemType       mtype;
@@ -814,8 +809,8 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       }
       if (jac->vec_diag == nullptr) { // get 'nDMs' and sizes 'block_sizes' w/o DMComposite. TODO: User could provide ISs
         PetscInt        bsrt, bend, ncols, ntot = 0;
-        const PetscInt *colsA, nloc = Iend - Istart;
-        const PetscInt *rowindices, *icolindices;
+        const PetscInt *colsA, *rowindices, *icolindices;
+        const PetscInt  nloc = Iend - Istart;
         PetscCall(PetscMalloc1(nloc, &block_sizes)); // very inefficient, to big
         PetscCall(ISGetIndices(isrow, &rowindices));
         PetscCall(ISGetIndices(isicol, &icolindices));
@@ -958,10 +953,9 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       if (pack == nullptr) PetscCall(PetscFree(block_sizes));
     }
     { // get jac->d_idiag_k (PC setup),
-      const PetscInt    *d_ai, *d_aj;
       const PetscScalar *d_aa;
       const PetscInt     conc = Kokkos::DefaultExecutionSpace().concurrency(), openmp = !!(conc < 1000), team_size = (openmp == 0 && PCBJKOKKOS_VEC_SIZE != 1) ? PCBJKOKKOS_TEAM_SIZE : 1;
-      const PetscInt    *d_bid_eqOffset = jac->d_bid_eqOffset_k->data(), *r = jac->d_isrow_k->data(), *ic = jac->d_isicol_k->data();
+      const PetscInt    *d_ai, *d_aj, *d_bid_eqOffset = jac->d_bid_eqOffset_k->data(), *r = jac->d_isrow_k->data(), *ic = jac->d_isicol_k->data();
       PetscScalar       *d_idiag = jac->d_idiag_k->data(), *dummy;
       PetscMemType       mtype;
       PetscCall(MatSeqAIJGetCSRAndMemType(Aseq, &d_ai, &d_aj, &dummy, &mtype));

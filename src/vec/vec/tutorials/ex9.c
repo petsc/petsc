@@ -18,7 +18,7 @@ static char help[] = "Demonstrates use of VecCreateGhost().\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt            rank, size;
-  PetscInt               nlocal = 6, nghost = 2, ifrom[2], i, rstart, rend;
+  PetscInt               nlocal = 6, nghost = 2, ifrom[2], rstart, rend;
   PetscBool              flg, flg2, flg3, flg4, flg5, setbefore = PETSC_FALSE;
   PetscScalar            value, *array, *tarray = 0;
   Vec                    lx, gx, gxs;
@@ -112,7 +112,7 @@ int main(int argc, char **argv)
      Set the values from 0 to 12 into the "global" vector
   */
   PetscCall(VecGetOwnershipRange(gx, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(gx, 1, &i, &value, INSERT_VALUES));
   }
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
      Print out each vector, including the ghost padding region.
   */
   PetscCall(VecGetArray(lx, &array));
-  for (i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
+  for (PetscInt i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
   PetscCall(VecRestoreArray(lx, &array));
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
   PetscCall(VecGhostRestoreLocalForm(gx, &lx));
@@ -136,7 +136,7 @@ int main(int argc, char **argv)
     if (rank == 0) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\nTesting VecGhostUpdate with MIN_VALUES\n"));
     PetscCall(VecGhostGetLocalForm(gx, &lx));
     PetscCall(VecGetArray(lx, &array));
-    for (i = 0; i < nghost; i++) array[nlocal + i] = rank ? (PetscScalar)4 : (PetscScalar)8;
+    for (PetscInt i = 0; i < nghost; i++) array[nlocal + i] = rank ? (PetscScalar)4 : (PetscScalar)8;
     PetscCall(VecRestoreArray(lx, &array));
     PetscCall(VecGhostRestoreLocalForm(gx, &lx));
 
@@ -146,7 +146,7 @@ int main(int argc, char **argv)
     PetscCall(VecGhostGetLocalForm(gx, &lx));
     PetscCall(VecGetArray(lx, &array));
 
-    for (i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
+    for (PetscInt i = 0; i < nlocal + nghost; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %g\n", i, (double)PetscRealPart(array[i])));
     PetscCall(VecRestoreArray(lx, &array));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
     PetscCall(VecGhostRestoreLocalForm(gx, &lx));

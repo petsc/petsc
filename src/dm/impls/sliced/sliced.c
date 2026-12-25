@@ -15,7 +15,7 @@ typedef struct {
 
 static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
 {
-  PetscInt              *globals, *sd_nnz, *so_nnz, rstart, bs, i;
+  PetscInt              *globals, *sd_nnz, *so_nnz, rstart, bs;
   ISLocalToGlobalMapping lmap;
   PetscBool              aij   = PETSC_FALSE;
   DM_Sliced             *slice = (DM_Sliced *)dm->data;
@@ -42,7 +42,7 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
     } else {
       /* The user has provided preallocation per block-row, convert it to per scalar-row respecting DMSlicedSetBlockFills() if applicable */
       PetscCall(PetscMalloc2(slice->n * bs, &sd_nnz, (slice->o_nnz != NULL) * slice->n * bs, &so_nnz));
-      for (i = 0; i < slice->n * bs; i++) {
+      for (PetscInt i = 0; i < slice->n * bs; i++) {
         sd_nnz[i] = (slice->d_nnz[i / bs] - 1) * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs) + (slice->dfill != NULL ? slice->dfill->i[i % bs + 1] - slice->dfill->i[i % bs] : bs);
         if (so_nnz != NULL) so_nnz[i] = slice->o_nnz[i / bs] * (slice->ofill != NULL ? slice->ofill->i[i % bs + 1] - slice->ofill->i[i % bs] : bs);
       }
@@ -55,9 +55,9 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
   /* Set up the local to global map.  For the scalar map, we have to translate to entry-wise indexing instead of block-wise. */
   PetscCall(PetscMalloc1(slice->n + slice->Nghosts, &globals));
   PetscCall(MatGetOwnershipRange(*J, &rstart, NULL));
-  for (i = 0; i < slice->n; i++) globals[i] = rstart / bs + i;
+  for (PetscInt i = 0; i < slice->n; i++) globals[i] = rstart / bs + i;
 
-  for (i = 0; i < slice->Nghosts; i++) globals[slice->n + i] = slice->ghosts[i];
+  for (PetscInt i = 0; i < slice->Nghosts; i++) globals[slice->n + i] = slice->ghosts[i];
   PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_SELF, bs, slice->n + slice->Nghosts, globals, PETSC_OWN_POINTER, &lmap));
   PetscCall(MatSetLocalToGlobalMapping(*J, lmap, lmap));
   PetscCall(ISLocalToGlobalMappingDestroy(&lmap));
@@ -139,7 +139,7 @@ PetscErrorCode DMSlicedSetPreallocation(DM dm, PetscInt d_nz, const PetscInt d_n
 
 static PetscErrorCode DMSlicedSetBlockFills_Private(PetscInt bs, const PetscInt *fill, DMSlicedBlockFills **inf)
 {
-  PetscInt            i, j, nz, *fi, *fj;
+  PetscInt            i, nz, *fi, *fj;
   DMSlicedBlockFills *f;
 
   PetscFunctionBegin;
@@ -155,7 +155,7 @@ static PetscErrorCode DMSlicedSetBlockFills_Private(PetscInt bs, const PetscInt 
   f->j  = fj;
   for (i = 0, nz = 0; i < bs; i++) {
     fi[i] = nz;
-    for (j = 0; j < bs; j++)
+    for (PetscInt j = 0; j < bs; j++)
       if (fill[i * bs + j]) fj[nz++] = j;
   }
   fi[i] = nz;

@@ -11,7 +11,7 @@ static char help[] = "Solves the one dimensional heat equation.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt  rank, size;
-  PetscInt     M = 14, time_steps = 20, w = 1, s = 1, localsize, j, i, mybase, myend, globalsize;
+  PetscInt     M = 14, time_steps = 20, w = 1, s = 1, localsize, j, mybase, myend, globalsize;
   DM           da;
   Vec          global, local;
   PetscScalar *globalptr, *localptr;
@@ -40,7 +40,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(global, &globalsize));
   PetscCall(VecGetArray(global, &globalptr));
 
-  for (i = 0; i < globalsize; i++) {
+  for (PetscInt i = 0; i < globalsize; i++) {
     j = i + mybase;
 
     globalptr[i] = PetscSinReal((PETSC_PI * j * 6) / ((PetscReal)M) + 1.2 * PetscSinReal((PETSC_PI * j * 2) / ((PetscReal)M))) * 4 + 4;
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 
     /* Update Locally - Make array of new values */
     /* Note: I don't do anything for the first and last entry */
-    for (i = 1; i < localsize - 1; i++) globalptr[i - 1] = localptr[i] + (k / (h * h)) * (localptr[i + 1] - 2.0 * localptr[i] + localptr[i - 1]);
+    for (PetscInt i = 1; i < localsize - 1; i++) globalptr[i - 1] = localptr[i] + (k / (h * h)) * (localptr[i + 1] - 2.0 * localptr[i] + localptr[i - 1]);
 
     PetscCall(VecRestoreArray(global, &globalptr));
     PetscCall(VecRestoreArray(local, &localptr));

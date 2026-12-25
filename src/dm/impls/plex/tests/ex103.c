@@ -250,8 +250,7 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
   PetscCall(PetscFree(values_serial));
 
   PetscSF  serial2loadPointSF_;
-  PetscInt pStart, pEnd, pStartSerial = -1, pEndSerial = -2;
-  PetscInt num_points_load, num_points_serial = 0;
+  PetscInt pStart, pEnd, pStartSerial = -1, pEndSerial = -2, num_points_load, num_points_serial = 0;
   { // Create SF mapping serialDM points to loadDM points
     PetscReal *points_centroid_load, *points_centroid_serial = NULL;
 

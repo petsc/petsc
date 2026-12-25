@@ -5,7 +5,7 @@ static char help[] = "Tests MatIncreaseOverlap(), MatCreateSubMatrices() for par
 int main(int argc, char **args)
 {
   Mat          E, A, B, Bt, *submatA, *submatB;
-  PetscInt     bs = 1, m = 11, ov = 1, i, j, k, *rows, *cols, nd = 5, *idx, rstart, rend, sz, mm, nn, M, N, Mbs;
+  PetscInt     bs = 1, m = 11, ov = 1, *rows, *cols, nd = 5, *idx, rstart, rend, sz, mm, nn, M, N, Mbs;
   PetscMPIInt  size, rank;
   PetscScalar *vals, rval;
   IS          *is1, *is2;
@@ -57,22 +57,22 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(M, &idx));
 
   /* Now set blocks of values */
-  for (i = 0; i < 40 * bs; i++) {
+  for (PetscInt i = 0; i < 40 * bs; i++) {
     PetscInt nr = 1, nc = 1;
     PetscCall(PetscRandomGetValue(rdm, &rval));
     cols[0] = bs * (int)(PetscRealPart(rval) * Mbs);
     PetscCall(PetscRandomGetValue(rdm, &rval));
     rows[0] = rstart + bs * (int)(PetscRealPart(rval) * m);
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       if (PetscRealPart(rval) > .5) rows[nr++] = rows[0] + j - 1;
     }
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       if (PetscRealPart(rval) > .5) cols[nc++] = cols[0] + j - 1;
     }
 
-    for (j = 0; j < nr * nc; j++) {
+    for (PetscInt j = 0; j < nr * nc; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       vals[j] = rval;
     }
@@ -101,13 +101,13 @@ int main(int argc, char **args)
   emptynd = PETSC_FALSE;
   if (rank == 0 && test_nd0 == PETSC_TRUE) emptynd = PETSC_TRUE; /* test case */
 
-  for (i = 0; i < nd; i++) {
+  for (PetscInt i = 0; i < nd; i++) {
     PetscCall(PetscRandomGetValue(rdm, &rval));
     sz = (int)(PetscRealPart(rval) * m);
-    for (j = 0; j < sz; j++) {
+    for (PetscInt j = 0; j < sz; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       idx[j * bs] = bs * (int)(PetscRealPart(rval) * Mbs);
-      for (k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
+      for (PetscInt k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd == PETSC_TRUE ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is1 + i));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd == PETSC_TRUE ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is2 + i));
@@ -115,13 +115,13 @@ int main(int argc, char **args)
   PetscCall(MatIncreaseOverlap(A, nd, is1, ov));
   PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
 
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISEqual(is1[i], is2[i], &flg));
 
     if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "i=%" PetscInt_FMT ", flg=%d :bs=%" PetscInt_FMT " m=%" PetscInt_FMT " ov=%" PetscInt_FMT " nd=%" PetscInt_FMT " np=%d\n", i, flg, bs, m, ov, nd, size));
   }
 
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISSort(is1[i]));
     PetscCall(ISSort(is2[i]));
   }
@@ -130,12 +130,12 @@ int main(int argc, char **args)
   PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_INITIAL_MATRIX, &submatA));
 
   /* Test MatMult() */
-  for (i = 0; i < nd; i++) {
+  for (PetscInt i = 0; i < nd; i++) {
     PetscCall(MatGetSize(submatA[i], &mm, &nn));
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, mm, &xx));
     PetscCall(VecDuplicate(xx, &s1));
     PetscCall(VecDuplicate(xx, &s2));
-    for (j = 0; j < 3; j++) {
+    for (PetscInt j = 0; j < 3; j++) {
       PetscCall(VecSetRandom(xx, rdm));
       PetscCall(MatMult(submatA[i], xx, s1));
       PetscCall(MatMult(submatB[i], xx, s2));
@@ -154,12 +154,12 @@ int main(int argc, char **args)
   PetscCall(MatCreateSubMatrices(B, nd, is2, is2, MAT_REUSE_MATRIX, &submatB));
 
   /* Test MatMult() */
-  for (i = 0; i < nd; i++) {
+  for (PetscInt i = 0; i < nd; i++) {
     PetscCall(MatGetSize(submatA[i], &mm, &nn));
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, mm, &xx));
     PetscCall(VecDuplicate(xx, &s1));
     PetscCall(VecDuplicate(xx, &s2));
-    for (j = 0; j < 3; j++) {
+    for (PetscInt j = 0; j < 3; j++) {
       PetscCall(VecSetRandom(xx, rdm));
       PetscCall(MatMult(submatA[i], xx, s1));
       PetscCall(MatMult(submatB[i], xx, s2));
@@ -174,7 +174,7 @@ int main(int argc, char **args)
   }
 
   /* Free allocated memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

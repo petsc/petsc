@@ -35,11 +35,10 @@ static PetscErrorCode CreateHybridMesh(MPI_Comm comm, PetscBool interpolate, DM 
   PetscCall(DMSetDimension(*dm, dim));
   {
     /* Simple mesh with 2 tets and 1 wedge */
-    PetscInt    numPoints[2]         = {8, 3};
-    PetscInt    coneSize[11]         = {4, 4, 6, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscInt    cones[14]            = {4, 5, 6, 3, 7, 9, 8, 10, 4, 5, 6, 7, 8, 9};
-    PetscInt    coneOrientations[14] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    PetscScalar vertexCoords[48]     = {-1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 0.0};
+    PetscInt    numPoints[2] = {8, 3};
+    PetscInt    coneSize[11] = {4, 4, 6, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscInt    cones[14] = {4, 5, 6, 3, 7, 9, 8, 10, 4, 5, 6, 7, 8, 9}, coneOrientations[14] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    PetscScalar vertexCoords[48] = {-1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 0.0};
 
     PetscCall(DMPlexCreateFromDAG(*dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
     if (interpolate == PETSC_TRUE) {
@@ -109,16 +108,16 @@ static PetscErrorCode OrderHybridMesh(DM *dm)
   DM        pdm;
   IS        perm;
   PetscInt *ind;
-  PetscInt  dim, pStart, pEnd, p, cStart, cEnd, c, Nhyb = 0, off[2];
+  PetscInt  dim, pStart, pEnd, cStart, cEnd, Nhyb = 0, off[2];
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(*dm, &dim));
   PetscCheck(dim == 3, PetscObjectComm((PetscObject)*dm), PETSC_ERR_SUP, "No support for dimension %" PetscInt_FMT, dim);
   PetscCall(DMPlexGetChart(*dm, &pStart, &pEnd));
   PetscCall(PetscMalloc1(pEnd - pStart, &ind));
-  for (p = 0; p < pEnd - pStart; ++p) ind[p] = p;
+  for (PetscInt p = 0; p < pEnd - pStart; ++p) ind[p] = p;
   PetscCall(DMPlexGetHeightStratum(*dm, 0, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscInt coneSize;
 
     PetscCall(DMPlexGetConeSize(*dm, c, &coneSize));
@@ -126,7 +125,7 @@ static PetscErrorCode OrderHybridMesh(DM *dm)
   }
   off[0] = 0;
   off[1] = cEnd - Nhyb;
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscInt coneSize;
 
     PetscCall(DMPlexGetConeSize(*dm, c, &coneSize));

@@ -183,14 +183,12 @@ int main(int argc, char **argv)
   Mat          Jacp;       /* Jacobian matrix */
   Mat          DRDU, DRDP;
   PetscMPIInt  size;
-  PetscInt     n = 2;
+  PetscInt     n = 2, steps;
   AppCtx       ctx;
-  PetscScalar *u;
+  PetscScalar *u, *x_ptr, *y_ptr;
   PetscReal    du[2]    = {0.0, 0.0};
   PetscBool    ensemble = PETSC_FALSE, flg1, flg2;
   PetscReal    ftime;
-  PetscInt     steps;
-  PetscScalar *x_ptr, *y_ptr;
   Vec          lambda[1], q, mu[1];
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

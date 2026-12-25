@@ -30,7 +30,7 @@ static PetscErrorCode SplitPath_Private(char path[], char name[])
 */
 static PetscErrorCode DMPlexInvertCells_XDMF_Private(DM dm)
 {
-  PetscInt     dim, *cones, cHeight, cStart, cEnd, p;
+  PetscInt     dim, *cones, cHeight, cStart, cEnd;
   PetscSection cs;
 
   PetscFunctionBegin;
@@ -40,7 +40,7 @@ static PetscErrorCode DMPlexInvertCells_XDMF_Private(DM dm)
   PetscCall(DMPlexGetConeSection(dm, &cs));
   PetscCall(DMPlexGetVTKCellHeight(dm, &cHeight));
   PetscCall(DMPlexGetHeightStratum(dm, cHeight, &cStart, &cEnd));
-  for (p = cStart; p < cEnd; p++) {
+  for (PetscInt p = cStart; p < cEnd; p++) {
     PetscInt numCorners, o;
 
     PetscCall(PetscSectionGetDof(cs, p, &numCorners));
@@ -67,9 +67,8 @@ PetscErrorCode DMPlexLoad_HDF5_Xdmf_Internal(DM dm, PetscViewer viewer)
   PetscInt    spatialDim, topoDim = -1, numCells, numVertices, NVertices, numCorners;
   PetscMPIInt rank;
   MPI_Comm    comm;
-  char        topo_path[PETSC_MAX_PATH_LEN] = "/viz/topology/cells", topo_name[PETSC_MAX_PATH_LEN];
-  char        geom_path[PETSC_MAX_PATH_LEN] = "/geometry/vertices", geom_name[PETSC_MAX_PATH_LEN];
-  PetscBool   seq                           = PETSC_FALSE;
+  char        topo_path[PETSC_MAX_PATH_LEN] = "/viz/topology/cells", topo_name[PETSC_MAX_PATH_LEN], geom_path[PETSC_MAX_PATH_LEN] = "/geometry/vertices", geom_name[PETSC_MAX_PATH_LEN];
+  PetscBool   seq = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));

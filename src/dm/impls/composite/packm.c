@@ -41,7 +41,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
 {
   DM_Composite           *com = (DM_Composite *)dm->data;
   struct DMCompositeLink *next;
-  PetscInt                m, *dnz, *onz, i, j, mA;
+  PetscInt                m, *dnz, *onz, mA;
   Mat                     Atmp;
   PetscMPIInt             rank;
   PetscBool               dense = PETSC_FALSE;
@@ -69,8 +69,8 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
     PetscCall(MatGetOwnershipRange(*J, &rstart, &rend));
     PetscCall(PetscMalloc2(mA, &values, mA, &indices));
     PetscCall(PetscArrayzero(values, mA));
-    for (i = 0; i < mA; i++) indices[i] = i;
-    for (i = rstart; i < rend; i++) PetscCall(MatSetValues(*J, 1, &i, mA, indices, values, INSERT_VALUES));
+    for (PetscInt i = 0; i < mA; i++) indices[i] = i;
+    for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(*J, 1, &i, mA, indices, values, INSERT_VALUES));
     PetscCall(PetscFree2(values, indices));
     PetscCall(MatAssemblyBegin(*J, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*J, MAT_FINAL_ASSEMBLY));
@@ -98,16 +98,16 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
     PetscCall(MatGetLocalSize(Atmp, &mA, NULL));
 
     maxnc = 0;
-    for (i = 0; i < mA; i++) {
+    for (PetscInt i = 0; i < mA; i++) {
       PetscCall(MatGetRow(Atmp, rstart + i, &nc, NULL, NULL));
       maxnc = PetscMax(nc, maxnc);
       PetscCall(MatRestoreRow(Atmp, rstart + i, &nc, NULL, NULL));
     }
     PetscCall(PetscMalloc1(maxnc, &ccols));
-    for (i = 0; i < mA; i++) {
+    for (PetscInt i = 0; i < mA; i++) {
       PetscCall(MatGetRow(Atmp, rstart + i, &nc, &cols, NULL));
       /* remap the columns taking into how much they are shifted on each process */
-      for (j = 0; j < nc; j++) {
+      for (PetscInt j = 0; j < nc; j++) {
         proc = 0;
         while (cols[j] >= rstarts[proc + 1]) proc++;
         ccols[j] = cols[j] + next->grstarts[proc] - rstarts[proc];
@@ -145,15 +145,15 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
     PetscCall(MatGetOwnershipRanges(Atmp, &rstarts));
     PetscCall(MatGetLocalSize(Atmp, &mA, NULL));
     maxnc = 0;
-    for (i = 0; i < mA; i++) {
+    for (PetscInt i = 0; i < mA; i++) {
       PetscCall(MatGetRow(Atmp, rstart + i, &nc, NULL, NULL));
       maxnc = PetscMax(nc, maxnc);
       PetscCall(MatRestoreRow(Atmp, rstart + i, &nc, NULL, NULL));
     }
     PetscCall(PetscMalloc1(maxnc, &ccols));
-    for (i = 0; i < mA; i++) {
+    for (PetscInt i = 0; i < mA; i++) {
       PetscCall(MatGetRow(Atmp, rstart + i, &nc, &cols, &values));
-      for (j = 0; j < nc; j++) {
+      for (PetscInt j = 0; j < nc; j++) {
         proc = 0;
         while (cols[j] >= rstarts[proc + 1]) proc++;
         ccols[j] = cols[j] + next->grstarts[proc] - rstarts[proc];

@@ -436,9 +436,7 @@ PetscErrorCode DMFieldCreateDefaultFaceQuadrature(DMField field, IS pointIS, Pet
 PetscErrorCode DMFieldCreateFEGeom(DMField field, IS pointIS, PetscQuadrature quad, PetscFEGeomMode mode, PetscFEGeom **geom)
 {
   PetscBool    faceData = mode == PETSC_FEGEOM_BOUNDARY || mode == PETSC_FEGEOM_COHESIVE ? PETSC_TRUE : PETSC_FALSE;
-  PetscInt     dim, dE;
-  PetscInt     nPoints;
-  PetscInt     maxDegree;
+  PetscInt     dim, dE, nPoints, maxDegree;
   PetscFEGeom *g;
 
   PetscFunctionBegin;
@@ -452,18 +450,18 @@ PetscErrorCode DMFieldCreateFEGeom(DMField field, IS pointIS, PetscQuadrature qu
   dim = g->dim;
   if (dE > dim) {
     /* space out J and make square Jacobians */
-    PetscInt i, j, k, N = g->numPoints * g->numCells;
+    PetscInt N = g->numPoints * g->numCells;
 
-    for (i = N - 1; i >= 0; i--) {
+    for (PetscInt i = N - 1; i >= 0; i--) {
       PetscReal J[16] = {0};
 
-      for (j = 0; j < dE; j++) {
-        for (k = 0; k < dim; k++) J[j * dE + k] = g->J[i * dE * dim + j * dim + k];
+      for (PetscInt j = 0; j < dE; j++) {
+        for (PetscInt k = 0; k < dim; k++) J[j * dE + k] = g->J[i * dE * dim + j * dim + k];
       }
       switch (dim) {
       case 0:
-        for (j = 0; j < dE; j++) {
-          for (k = 0; k < dE; k++) J[j * dE + k] = (j == k) ? 1. : 0.;
+        for (PetscInt j = 0; j < dE; j++) {
+          for (PetscInt k = 0; k < dE; k++) J[j * dE + k] = (j == k) ? 1. : 0.;
         }
         break;
       case 1:
@@ -473,10 +471,7 @@ PetscErrorCode DMFieldCreateFEGeom(DMField field, IS pointIS, PetscQuadrature qu
           J[1] = -J[2] / norm;
           J[3] = J[0] / norm;
         } else {
-          PetscReal inorm = 1. / PetscSqrtReal(J[0] * J[0] + J[3] * J[3] + J[6] * J[6]);
-          PetscReal x     = J[0] * inorm;
-          PetscReal y     = J[3] * inorm;
-          PetscReal z     = J[6] * inorm;
+          PetscReal inorm = 1. / PetscSqrtReal(J[0] * J[0] + J[3] * J[3] + J[6] * J[6]), x = J[0] * inorm, y = J[3] * inorm, z = J[6] * inorm;
 
           if (x > 0.) {
             PetscReal inv1pX = 1. / (1. + x);
@@ -513,7 +508,7 @@ PetscErrorCode DMFieldCreateFEGeom(DMField field, IS pointIS, PetscQuadrature qu
         J[8] *= inorm;
       } break;
       }
-      for (j = 0; j < dE * dE; j++) g->J[i * dE * dE + j] = J[j];
+      for (PetscInt j = 0; j < dE * dE; j++) g->J[i * dE * dE + j] = J[j];
     }
   }
   PetscCall(PetscFEGeomComplete(g));

@@ -3,10 +3,13 @@
 PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ     *a    = (Mat_SeqBAIJ *)A->data;
-  const PetscInt  *diag = a->diag, n = a->mbs, *vi, *ai = a->i, *aj = a->j;
-  PetscInt         i, nz, idx, idt, oidx;
+  const PetscInt  *diag = a->diag;
+  const PetscInt   n    = a->mbs;
+  const PetscInt  *vi, *ai = a->i, *aj = a->j;
+  PetscInt         nz, idx, idt, oidx;
   const MatScalar *aa = a->a, *v;
-  PetscScalar      s1, s2, s3, s4, s5, x1, x2, x3, x4, x5, *x;
+  PetscScalar      s1, s2, s3, s4, s5, x1, x2, x3, x4, x5;
+  PetscScalar     *x;
 
   PetscFunctionBegin;
   PetscCall(VecCopy(bb, xx));
@@ -14,7 +17,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering_inplace(Mat A, Vec bb
 
   /* forward solve the U^T */
   idx = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = aa + 25 * diag[i];
     /* multiply by the inverse of the block diagonal */
     x1 = x[idx];
@@ -48,7 +51,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering_inplace(Mat A, Vec bb
     idx += 5;
   }
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + 25 * diag[i] - 25;
     vi  = aj + diag[i] - 1;
     nz  = diag[i] - ai[i];
@@ -76,11 +79,13 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering_inplace(Mat A, Vec bb
 PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
   Mat_SeqBAIJ     *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt   n = a->mbs, *vi, *ai = a->i, *aj = a->j, *diag = a->diag;
-  PetscInt         nz, idx, idt, j, i, oidx;
+  const PetscInt   n = a->mbs;
+  const PetscInt  *vi, *ai = a->i, *aj = a->j, *diag = a->diag;
+  PetscInt         nz, idx, idt, oidx;
   const PetscInt   bs = A->rmap->bs, bs2 = a->bs2;
   const MatScalar *aa = a->a, *v;
-  PetscScalar      s1, s2, s3, s4, s5, x1, x2, x3, x4, x5, *x;
+  PetscScalar      s1, s2, s3, s4, s5, x1, x2, x3, x4, x5;
+  PetscScalar     *x;
 
   PetscFunctionBegin;
   PetscCall(VecCopy(bb, xx));
@@ -88,7 +93,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering(Mat A, Vec bb, Vec xx
 
   /* forward solve the U^T */
   idx = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = aa + bs2 * diag[i];
     /* multiply by the inverse of the block diagonal */
     x1 = x[idx];
@@ -105,7 +110,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering(Mat A, Vec bb, Vec xx
 
     vi = aj + diag[i] - 1;
     nz = diag[i] - diag[i + 1] - 1;
-    for (j = 0; j > -nz; j--) {
+    for (PetscInt j = 0; j > -nz; j--) {
       oidx = bs * vi[j];
       x[oidx] -= v[0] * s1 + v[1] * s2 + v[2] * s3 + v[3] * s4 + v[4] * s5;
       x[oidx + 1] -= v[5] * s1 + v[6] * s2 + v[7] * s3 + v[8] * s4 + v[9] * s5;
@@ -122,7 +127,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering(Mat A, Vec bb, Vec xx
     idx += bs;
   }
   /* backward solve the L^T */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + bs2 * ai[i];
     vi  = aj + ai[i];
     nz  = ai[i + 1] - ai[i];
@@ -132,7 +137,7 @@ PetscErrorCode MatSolveTranspose_SeqBAIJ_5_NaturalOrdering(Mat A, Vec bb, Vec xx
     s3  = x[2 + idt];
     s4  = x[3 + idt];
     s5  = x[4 + idt];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       idx = bs * vi[j];
       x[idx] -= v[0] * s1 + v[1] * s2 + v[2] * s3 + v[3] * s4 + v[4] * s5;
       x[idx + 1] -= v[5] * s1 + v[6] * s2 + v[7] * s3 + v[8] * s4 + v[9] * s5;

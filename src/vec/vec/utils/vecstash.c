@@ -216,8 +216,8 @@ PetscErrorCode VecStashExpand_Private(VecStash *stash, PetscInt incr)
 PetscErrorCode VecStashScatterBegin_Private(VecStash *stash, const PetscInt *owners)
 {
   PetscMPIInt  size = stash->size, tag1 = stash->tag1, tag2 = stash->tag2, j, *owner, nsends, nreceives;
-  PetscInt    *start, *nprocs, inreceives;
-  PetscInt     nmax, *sindices, *rindices, idx, bs = stash->bs, lastidx;
+  PetscInt    *start, *nprocs, *sindices, *rindices;
+  PetscInt     inreceives, nmax, idx, bs = stash->bs, lastidx;
   PetscScalar *rvalues, *svalues;
   MPI_Comm     comm = stash->comm;
   MPI_Request *send_waits, *recv_waits;

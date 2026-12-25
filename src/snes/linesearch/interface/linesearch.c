@@ -26,11 +26,9 @@ PetscLogEvent SNESLINESEARCH_Apply;
 @*/
 PetscErrorCode SNESLineSearchMonitorCancel(SNESLineSearch ls)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ls, SNESLINESEARCH_CLASSID, 1);
-  for (i = 0; i < ls->numbermonitors; i++) {
+  for (PetscInt i = 0; i < ls->numbermonitors; i++) {
     if (ls->monitordestroy[i] != NULL) PetscCall((*ls->monitordestroy[i])(&ls->monitorcontext[i]));
   }
   ls->numbermonitors = 0;
@@ -55,10 +53,10 @@ PetscErrorCode SNESLineSearchMonitorCancel(SNESLineSearch ls)
 @*/
 PetscErrorCode SNESLineSearchMonitor(SNESLineSearch ls)
 {
-  PetscInt i, n = ls->numbermonitors;
+  PetscInt n = ls->numbermonitors;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) PetscCall((*ls->monitorftns[i])(ls, ls->monitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*ls->monitorftns[i])(ls, ls->monitorcontext[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -526,11 +524,10 @@ PetscErrorCode SNESLineSearchPostCheck(SNESLineSearch linesearch, Vec X, Vec Y, 
 @*/
 PetscErrorCode SNESLineSearchPreCheckPicard(SNESLineSearch linesearch, Vec X, Vec Y, PetscBool *changed, PetscCtx ctx)
 {
-  PetscReal   angle = *(PetscReal *)linesearch->precheckctx;
+  PetscReal   angle = *(PetscReal *)linesearch->precheckctx, ynorm, ylastnorm, theta, angle_radians;
   Vec         Ylast;
   PetscScalar dot;
   PetscInt    iter;
-  PetscReal   ynorm, ylastnorm, theta, angle_radians;
   SNES        snes;
 
   PetscFunctionBegin;

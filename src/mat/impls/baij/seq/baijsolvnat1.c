@@ -13,7 +13,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
   PetscScalar       *x;
   const PetscScalar *b;
   PetscScalar        s1, x1;
-  PetscInt           jdx, idt, idx, nz, i;
+  PetscInt           jdx, idt, idx, nz;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(bb, &b));
@@ -22,7 +22,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
   /* forward solve the lower triangular */
   idx  = 0;
   x[0] = b[0];
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     v  = aa + ai[i];
     vi = aj + ai[i];
     nz = diag[i] - ai[i];
@@ -37,7 +37,7 @@ PetscErrorCode MatSolve_SeqBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
     x[idx] = s1;
   }
   /* backward solve the upper triangular */
-  for (i = n - 1; i >= 0; i--) {
+  for (PetscInt i = n - 1; i >= 0; i--) {
     v   = aa + diag[i] + 1;
     vi  = aj + diag[i] + 1;
     nz  = ai[i + 1] - diag[i] - 1;
@@ -60,12 +60,14 @@ PetscErrorCode MatSolve_SeqBAIJ_1_NaturalOrdering_inplace(Mat A, Vec bb, Vec xx)
 
 PetscErrorCode MatForwardSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
-  Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *ai = a->i, *aj = a->j, *vi;
-  PetscScalar       *x, sum;
+  Mat_SeqBAIJ       *a  = (Mat_SeqBAIJ *)A->data;
+  const PetscInt     n  = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *vi;
+  PetscScalar        sum;
+  PetscScalar       *x;
   const PetscScalar *b;
   const MatScalar   *aa = a->a, *v;
-  PetscInt           i, nz;
+  PetscInt           nz;
 
   PetscFunctionBegin;
   if (!n) PetscFunctionReturn(PETSC_SUCCESS);
@@ -77,7 +79,7 @@ PetscErrorCode MatForwardSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
   x[0] = b[0];
   v    = aa;
   vi   = aj;
-  for (i = 1; i < n; i++) {
+  for (PetscInt i = 1; i < n; i++) {
     nz  = ai[i + 1] - ai[i];
     sum = b[i];
     PetscSparseDenseMinusDot(sum, x, v, vi, nz);
@@ -93,9 +95,11 @@ PetscErrorCode MatForwardSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
 
 PetscErrorCode MatBackwardSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
-  Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *aj = a->j, *adiag = a->diag, *vi;
-  PetscScalar       *x, sum;
+  Mat_SeqBAIJ       *a  = (Mat_SeqBAIJ *)A->data;
+  const PetscInt     n  = a->mbs;
+  const PetscInt    *aj = a->j, *adiag = a->diag, *vi;
+  PetscScalar        sum;
+  PetscScalar       *x;
   const PetscScalar *b;
   const MatScalar   *aa = a->a, *v;
   PetscInt           nz;
@@ -124,9 +128,11 @@ PetscErrorCode MatBackwardSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
 
 PetscErrorCode MatSolve_SeqBAIJ_1_NaturalOrdering(Mat A, Vec bb, Vec xx)
 {
-  Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data;
-  const PetscInt     n = a->mbs, *ai = a->i, *aj = a->j, *adiag = a->diag, *vi;
-  PetscScalar       *x, sum;
+  Mat_SeqBAIJ       *a  = (Mat_SeqBAIJ *)A->data;
+  const PetscInt     n  = a->mbs;
+  const PetscInt    *ai = a->i, *aj = a->j, *adiag = a->diag, *vi;
+  PetscScalar        sum;
+  PetscScalar       *x;
   const PetscScalar *b;
   const MatScalar   *aa = a->a, *v;
   PetscInt           nz;

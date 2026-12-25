@@ -38,13 +38,9 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
 {
   TAO_BNK  *bnk = (TAO_BNK *)tao->data;
   PC        pc;
-  PetscReal f_min, ftrial, prered, actred, kappa, sigma, resnorm;
-  PetscReal tau, tau_1, tau_2, tau_max, tau_min, max_radius;
-  PetscBool is_bfgs, is_jacobi, is_symmetric, sym_set;
-  PetscInt  n, N, nDiff;
-  PetscInt  i_max = 5;
-  PetscInt  j_max = 1;
-  PetscBool kspTR;
+  PetscReal f_min, ftrial, prered, actred, kappa, sigma, resnorm, tau, tau_1, tau_2, tau_max, tau_min, max_radius;
+  PetscBool is_bfgs, is_jacobi, is_symmetric, sym_set, kspTR;
+  PetscInt  n, N, nDiff, i_max = 5, j_max = 1;
 
   PetscFunctionBegin;
   /* Project the current point onto the feasible set */
@@ -371,10 +367,8 @@ PetscErrorCode TaoBNKTakeCGSteps(Tao tao, PetscBool *terminate)
 PetscErrorCode TaoBNKComputeStep(Tao tao, PetscBool shift, KSPConvergedReason *ksp_reason, PetscInt *step_type)
 {
   TAO_BNK  *bnk         = (TAO_BNK *)tao->data;
-  PetscInt  bfgsUpdates = 0;
-  PetscInt  kspits;
-  PetscBool is_lmvm;
-  PetscBool kspTR;
+  PetscInt  bfgsUpdates = 0, kspits;
+  PetscBool is_lmvm, kspTR;
 
   PetscFunctionBegin;
   /* If there are no inactive variables left, save some computation and return an adjusted zero step
@@ -750,8 +744,7 @@ PetscErrorCode TaoBNKUpdateTrustRadius(Tao tao, PetscReal prered, PetscReal actr
 {
   TAO_BNK *bnk = (TAO_BNK *)tao->data;
 
-  PetscReal step, kappa;
-  PetscReal gdx, tau_1, tau_2, tau_min, tau_max;
+  PetscReal step, kappa, gdx, tau_1, tau_2, tau_min, tau_max;
 
   PetscFunctionBegin;
   /* Update trust region radius */

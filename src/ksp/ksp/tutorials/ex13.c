@@ -29,8 +29,9 @@ extern PetscErrorCode UserDoLinearSolver(PetscScalar *, UserCtx *userctx, PetscS
 int main(int argc, char **args)
 {
   UserCtx      userctx;
-  PetscInt     m = 6, n = 7, t, tmax = 2, i, Ii, j, N;
-  PetscScalar *userx, *rho, *solution, *userb, hx, hy, x, y;
+  PetscInt     m = 6, n = 7, tmax = 2, Ii, N;
+  PetscScalar  hx, hy, x, y;
+  PetscScalar *userx, *rho, *solution, *userb;
   PetscReal    enorm;
 
   /*
@@ -76,9 +77,9 @@ int main(int argc, char **args)
   hy = 1.0 / (n + 1);
   y  = hy;
   Ii = 0;
-  for (j = 0; j < n; j++) {
+  for (PetscInt j = 0; j < n; j++) {
     x = hx;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       rho[Ii]      = x;
       solution[Ii] = PetscSinScalar(2. * PETSC_PI * x) * PetscSinScalar(2. * PETSC_PI * y);
       userb[Ii]    = -2 * PETSC_PI * PetscCosScalar(2 * PETSC_PI * x) * PetscSinScalar(2 * PETSC_PI * y) + 8 * PETSC_PI * PETSC_PI * x * PetscSinScalar(2 * PETSC_PI * x) * PetscSinScalar(2 * PETSC_PI * y);
@@ -95,7 +96,7 @@ int main(int argc, char **args)
      Note this is somewhat artificial. It is intended to demonstrate how
      one may reuse the linear solver stuff in each time-step.
   */
-  for (t = 0; t < tmax; t++) {
+  for (PetscInt t = 0; t < tmax; t++) {
     PetscCall(UserDoLinearSolver(rho, &userctx, userb, userx));
 
     /*
@@ -105,7 +106,7 @@ int main(int argc, char **args)
         PETSc.
     */
     enorm = 0.0;
-    for (i = 0; i < N; i++) enorm += PetscRealPart(PetscConj(solution[i] - userx[i]) * (solution[i] - userx[i]));
+    for (PetscInt i = 0; i < N; i++) enorm += PetscRealPart(PetscConj(solution[i] - userx[i]) * (solution[i] - userx[i]));
     enorm *= PetscRealPart(hx * hy);
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "m %" PetscInt_FMT " n %" PetscInt_FMT " error norm %g\n", m, n, (double)enorm));
   }
@@ -170,7 +171,7 @@ PetscErrorCode UserInitializeLinearSolver(PetscInt m, PetscInt n, UserCtx *userc
 /* ------------------------------------------------------------------------*/
 PetscErrorCode UserDoLinearSolver(PetscScalar *rho, UserCtx *userctx, PetscScalar *userb, PetscScalar *userx)
 {
-  PetscInt    i, j, Ii, J, m = userctx->m, n = userctx->n;
+  PetscInt    Ii, J, m = userctx->m, n = userctx->n;
   Mat         A = userctx->A;
   PC          pc;
   PetscScalar v, hx2 = userctx->hx2, hy2 = userctx->hy2;
@@ -190,8 +191,8 @@ PetscErrorCode UserDoLinearSolver(PetscScalar *rho, UserCtx *userctx, PetscScala
      things slightly.
   */
   Ii = 0;
-  for (j = 0; j < n; j++) {
-    for (i = 0; i < m; i++) {
+  for (PetscInt j = 0; j < n; j++) {
+    for (PetscInt i = 0; i < m; i++) {
       if (j > 0) {
         J = Ii - m;
         v = -.5 * (rho[Ii] + rho[J]) * hy2;

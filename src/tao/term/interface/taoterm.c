@@ -130,8 +130,7 @@ PetscErrorCode TaoTermView(TaoTerm term, PetscViewer viewer)
           PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian MatType (tao_term_hessian_mat_type): %s\n", term->H_mattype != NULL ? term->H_mattype : "(undefined)"));
           if (term->Hpre_is_H == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "default Hessian preconditioning MatType (tao_term_hessian_pre_mat_type): %s\n", term->Hpre_mattype != NULL ? term->Hpre_mattype : "(undefined)"));
         } else {
-          PetscBool is_h_mffd    = PETSC_FALSE;
-          PetscBool is_hpre_mffd = PETSC_FALSE;
+          PetscBool is_h_mffd = PETSC_FALSE, is_hpre_mffd = PETSC_FALSE;
 
           if (term->H_mattype != NULL) PetscCall(PetscStrcmp(term->H_mattype, MATMFFD, &is_h_mffd));
           if (term->Hpre_mattype != NULL) PetscCall(PetscStrcmp(term->Hpre_mattype, MATMFFD, &is_hpre_mffd));
@@ -251,12 +250,9 @@ PetscErrorCode TaoTermSetUp(TaoTerm term)
 PetscErrorCode TaoTermSetFromOptions(TaoTerm term)
 {
   const char *deft = TAOTERMSHELL;
-  PetscBool   flg;
+  PetscBool   flg, opt, grad_use_fd, hess_use_fd;
   char        typeName[256];
   VecType     sol_type, params_type;
-  PetscBool   opt;
-  PetscBool   grad_use_fd;
-  PetscBool   hess_use_fd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
@@ -1655,8 +1651,7 @@ PetscErrorCode TaoTermCreateHessianMatrices(TaoTerm term, Mat *H, Mat *Hpre)
 PetscErrorCode TaoTermCreateHessianMatricesDefault(TaoTerm term, Mat *H, Mat *Hpre)
 {
   PetscBool Hpre_is_H;
-  MatType   H_mattype;
-  MatType   Hpre_mattype;
+  MatType   H_mattype, Hpre_mattype;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);

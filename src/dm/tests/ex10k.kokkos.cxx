@@ -27,8 +27,7 @@ using ConstNodeKokkosOffsetView2D = Kokkos::Experimental::OffsetView<const Node 
 int main(int argc, char **argv)
 {
   DM              da;
-  PetscInt        M = 5, N = 7, xm, ym, xs, ys;
-  PetscInt        dof = 1, sw = 1;
+  PetscInt        M = 5, N = 7, xm, ym, xs, ys, dof = 1, sw = 1;
   DMBoundaryType  bx = DM_BOUNDARY_PERIODIC, by = DM_BOUNDARY_PERIODIC;
   DMDAStencilType st = DMDA_STENCIL_STAR;
   PetscReal       nrm;

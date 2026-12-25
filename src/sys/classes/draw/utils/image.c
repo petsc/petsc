@@ -21,10 +21,10 @@ PETSC_EXTERN PetscErrorCode PetscDrawImageSavePPM(const char filename[], unsigne
   PetscAssertPointer(pixels, 5);
   /* map pixels to RGB colors */
   if (palette != NULL) {
-    int                  k, p, n = (int)(w * h);
+    int                  p, n = (int)(w * h);
     const unsigned char *colordef;
     PetscCall(PetscMalloc1(3 * w * h, &rgb));
-    for (k = p = 0; k < n; k++) {
+    for (int k = p = 0; k < n; k++) {
       colordef = palette[pixels[k]];
       rgb[p++] = colordef[0];
       rgb[p++] = colordef[1];
@@ -68,7 +68,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawImageSavePNG(const char filename[], unsigne
   FILE        *fp;
   png_struct  *png_ptr;
   png_info    *info_ptr;
-  unsigned int row, stride = palette != NULL ? w : 3 * w;
+  unsigned int stride = palette != NULL ? w : 3 * w;
 
   PetscFunctionBegin;
   PetscAssertPointer(filename, 1);
@@ -98,7 +98,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawImageSavePNG(const char filename[], unsigne
 
   /* write PNG image header and data */
   png_write_info(png_ptr, info_ptr);
-  for (row = 0; row < h; row++) png_write_row(png_ptr, pixels + row * stride);
+  for (unsigned int row = 0; row < h; row++) png_write_row(png_ptr, pixels + row * stride);
   png_write_end(png_ptr, NULL);
 
   /* destroy libpng structures and close file */
@@ -134,13 +134,9 @@ static PetscErrorCode PetscDrawImageSave_PNG(const char filename[], unsigned cha
 
 PETSC_EXTERN PetscErrorCode PetscDrawImageSaveGIF(const char filename[], unsigned char palette[][3], unsigned int w, unsigned int h, const unsigned char pixels[])
 {
-  int             Row;
-  int             Width      = (int)w;
-  int             Height     = (int)h;
-  int             ColorRes   = 8;
-  int             ColorCount = 256;
-  ColorMapObject *GifCMap    = NULL;
-  GifFileType    *GifFile    = NULL;
+  int             Width = (int)w, Height = (int)h, ColorRes = 8, ColorCount = 256;
+  ColorMapObject *GifCMap = NULL;
+  GifFileType    *GifFile = NULL;
   #define SETERRGIF(msg) SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, msg ", GIF file: %s", filename)
   #define PetscCallGIF(msg, ...) \
     do { \
@@ -159,7 +155,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawImageSaveGIF(const char filename[], unsigne
   if (GifFile == NULL) SETERRGIF("Opening");
   PetscCallGIF("Writing screen descriptor", EGifPutScreenDesc(GifFile, Width, Height, ColorRes, 0, GifCMap));
   PetscCallGIF("Writing image descriptor", EGifPutImageDesc(GifFile, 0, 0, Width, Height, 0, NULL));
-  for (Row = 0; Row < Height; Row++) PetscCallGIF("Writing image pixels", EGifPutLine(GifFile, (GifPixelType *)pixels + Row * Width, Width));
+  for (int Row = 0; Row < Height; Row++) PetscCallGIF("Writing image pixels", EGifPutLine(GifFile, (GifPixelType *)pixels + Row * Width, Width));
   PetscCallGIF("Closing", EGifCloseFile(GifFile, NULL));
   GifFreeMapObject(GifCMap);
   GifCMap = NULL;
@@ -176,10 +172,8 @@ static PetscErrorCode PetscDrawImageSave_GIF(const char filename[], unsigned cha
 
 PETSC_EXTERN PetscErrorCode PetscDrawMovieSaveGIF(const char pattern[], PetscInt count, const char movie[])
 {
-  int          i, j, Row;
   char         image[PETSC_MAX_PATH_LEN];
-  GifFileType *GifMovie = NULL;
-  GifFileType *GifImage = NULL;
+  GifFileType *GifMovie = NULL, *GifImage = NULL;
   #define SETERRGIF(msg, fn) SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, msg " GIF file %s", fn)
 
   PetscFunctionBegin;
@@ -187,7 +181,7 @@ PETSC_EXTERN PetscErrorCode PetscDrawMovieSaveGIF(const char pattern[], PetscInt
   PetscAssertPointer(movie, 3);
   if (count < 1) PetscFunctionReturn(PETSC_SUCCESS);
 
-  for (i = 0; i < count; i++) {
+  for (int i = 0; i < count; i++) {
     PetscCall(PetscSNPrintf(image, sizeof(image), pattern, (int)i));
     /* open and read image file */
     if ((GifImage = DGifOpenFileName(image, NULL)) == NULL) SETERRGIF("Opening input", image);
@@ -198,14 +192,14 @@ PETSC_EXTERN PetscErrorCode PetscDrawMovieSaveGIF(const char pattern[], PetscInt
       if (EGifPutScreenDesc(GifMovie, GifImage->SWidth, GifImage->SHeight, GifImage->SColorResolution, GifImage->SBackGroundColor, GifImage->SColorMap) != GIF_OK) SETERRGIF("Writing screen descriptor,", movie);
     }
     /* loop over all frames in image */
-    for (j = 0; j < GifImage->ImageCount; j++) {
+    for (int j = 0; j < GifImage->ImageCount; j++) {
       SavedImage     *sp            = &GifImage->SavedImages[j];
       GifImageDesc   *GifFrame      = &sp->ImageDesc;
       ColorMapObject *FrameColorMap = GifFrame->ColorMap != NULL ? GifFrame->ColorMap : GifImage->SColorMap;
       if (GifMovie->SColorMap != NULL && GifMovie->SColorMap->ColorCount == FrameColorMap->ColorCount && !memcmp(GifMovie->SColorMap->Colors, FrameColorMap->Colors, (size_t)FrameColorMap->ColorCount * sizeof(GifColorType))) FrameColorMap = NULL;
       /* add frame to movie */
       if (EGifPutImageDesc(GifMovie, GifFrame->Left, GifFrame->Top, GifFrame->Width, GifFrame->Height, GifFrame->Interlace, FrameColorMap) != GIF_OK) SETERRGIF("Writing image descriptor,", movie);
-      for (Row = 0; Row < GifFrame->Height; Row++) {
+      for (int Row = 0; Row < GifFrame->Height; Row++) {
         if (EGifPutLine(GifMovie, sp->RasterBits + Row * GifFrame->Width, GifFrame->Width) != GIF_OK) SETERRGIF("Writing image pixels,", movie);
       }
     }
@@ -249,10 +243,10 @@ PETSC_EXTERN PetscErrorCode PetscDrawImageSaveJPG(const char filename[], unsigne
   PetscAssertPointer(pixels, 5);
   /* map pixels to RGB colors */
   if (palette != NULL) {
-    int                  k, p, n = (int)(w * h);
+    int                  p, n = (int)(w * h);
     const unsigned char *colordef;
     PetscCall(PetscMalloc1(3 * w * h, &rgbpixels));
-    for (k = p = 0; k < n; k++) {
+    for (int k = p = 0; k < n; k++) {
       colordef       = palette[pixels[k]];
       rgbpixels[p++] = colordef[0];
       rgbpixels[p++] = colordef[1];
@@ -319,7 +313,6 @@ static struct {
 
 PetscErrorCode PetscDrawImageCheckFormat(const char *ext[])
 {
-  size_t    k;
   PetscBool match = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -331,7 +324,7 @@ PetscErrorCode PetscDrawImageCheckFormat(const char *ext[])
   }
   /* check the extension matches a supported format */
   PetscAssertPointer(*ext, 1);
-  for (k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
+  for (size_t k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
     PetscCall(PetscStrcasecmp(*ext, PetscDrawImageSaveTable[k].extension, &match));
     if (match == PETSC_TRUE && PetscDrawImageSaveTable[k].SaveImage != NULL) PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -340,7 +333,6 @@ PetscErrorCode PetscDrawImageCheckFormat(const char *ext[])
 
 PetscErrorCode PetscDrawImageSave(const char basename[], const char ext[], unsigned char palette[][3], unsigned int w, unsigned int h, const unsigned char pixels[])
 {
-  size_t    k;
   PetscBool match = PETSC_FALSE;
   char      filename[PETSC_MAX_PATH_LEN];
 
@@ -352,7 +344,7 @@ PetscErrorCode PetscDrawImageSave(const char basename[], const char ext[], unsig
 
   PetscCall(PetscDrawImageCheckFormat(&ext));
   PetscCall(PetscSNPrintf(filename, sizeof(filename), "%s%s", basename, ext));
-  for (k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
+  for (size_t k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
     PetscCall(PetscStrcasecmp(ext, PetscDrawImageSaveTable[k].extension, &match));
     if (match == PETSC_TRUE && PetscDrawImageSaveTable[k].SaveImage != NULL) {
       PetscCall(PetscDrawImageSaveTable[k].SaveImage(filename, palette, w, h, pixels));
@@ -372,8 +364,7 @@ PetscErrorCode PetscDrawMovieCheckFormat(const char *ext[])
 
 PetscErrorCode PetscDrawMovieSave(const char basename[], PetscInt count, const char imext[], PetscInt fps, const char mvext[])
 {
-  char      input[PETSC_MAX_PATH_LEN];
-  char      output[PETSC_MAX_PATH_LEN];
+  char      input[PETSC_MAX_PATH_LEN], output[PETSC_MAX_PATH_LEN];
   PetscBool gifinput;
 
   PetscFunctionBegin;

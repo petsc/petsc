@@ -62,11 +62,8 @@ static PetscErrorCode PetscSpaceSetUp_Ptrimmed(PetscSpace sp)
   PetscCheck(sp->Nc % Nf == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_INCOMP, "Number of components %" PetscInt_FMT " is not a multiple of form dimension %" PetscInt_FMT, sp->Nc, Nf);
   if (sp->Nc != Nf) {
     PetscSpace  subsp;
-    PetscInt    nCopies = sp->Nc / Nf;
-    PetscInt    Nv, deg, maxDeg;
-    PetscInt    formDegree = pt->formDegree;
-    const char *prefix;
-    const char *name;
+    PetscInt    nCopies = sp->Nc / Nf, Nv, deg, maxDeg, formDegree = pt->formDegree;
+    const char *prefix, *name;
     char        subname[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscSpaceSetType(sp, PETSCSPACESUM));
@@ -110,8 +107,7 @@ static PetscErrorCode PetscSpaceSetUp_Ptrimmed(PetscSpace sp)
 static PetscErrorCode PetscSpaceGetDimension_Ptrimmed(PetscSpace sp, PetscInt *dim)
 {
   PetscSpace_Ptrimmed *pt = (PetscSpace_Ptrimmed *)sp->data;
-  PetscInt             f;
-  PetscInt             Nf;
+  PetscInt             f, Nf;
 
   PetscFunctionBegin;
   f = pt->formDegree;
@@ -132,12 +128,8 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
 {
   PetscSpace_Ptrimmed *pt = (PetscSpace_Ptrimmed *)sp->data;
   DM                   dm = sp->dm;
-  PetscInt             jet, degree, Nf, Ncopies, Njet;
-  PetscInt             Nc = sp->Nc;
-  PetscInt             f;
-  PetscInt             dim = sp->Nv;
+  PetscInt             jet, degree, Nf, Ncopies, Njet, Nc = sp->Nc, f, dim = sp->Nv, Nb;
   PetscReal           *eval;
-  PetscInt             Nb;
 
   PetscFunctionBegin;
   if (pt->setupcalled == PETSC_FALSE) {
@@ -158,13 +150,9 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
   PetscCall(DMGetWorkArray(dm, Nb * Nf * Njet * npoints, MPIU_REAL, &eval));
   PetscCall(PetscDTPTrimmedEvalJet(dim, npoints, points, degree, f, jet, eval));
   if (B != NULL) {
-    PetscInt p_strl = Nf * Nb;
-    PetscInt b_strl = Nf;
-    PetscInt v_strl = 1;
+    PetscInt p_strl = Nf * Nb, b_strl = Nf, v_strl = 1;
 
-    PetscInt b_strr = Nf * Njet * npoints;
-    PetscInt v_strr = Njet * npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Nf * Njet * npoints, v_strr = Njet * npoints, p_strr = 1;
 
     for (PetscInt v = 0; v < Nf; v++) {
       for (PetscInt b = 0; b < Nb; b++) {
@@ -173,15 +161,9 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
     }
   }
   if (D != NULL) {
-    PetscInt p_strl = dim * Nf * Nb;
-    PetscInt b_strl = dim * Nf;
-    PetscInt v_strl = dim;
-    PetscInt d_strl = 1;
+    PetscInt p_strl = dim * Nf * Nb, b_strl = dim * Nf, v_strl = dim, d_strl = 1;
 
-    PetscInt b_strr = Nf * Njet * npoints;
-    PetscInt v_strr = Njet * npoints;
-    PetscInt d_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Nf * Njet * npoints, v_strr = Njet * npoints, d_strr = npoints, p_strr = 1;
 
     for (PetscInt v = 0; v < Nf; v++) {
       for (PetscInt d = 0; d < dim; d++) {
@@ -192,16 +174,9 @@ static PetscErrorCode PetscSpaceEvaluate_Ptrimmed(PetscSpace sp, PetscInt npoint
     }
   }
   if (H != NULL) {
-    PetscInt p_strl  = dim * dim * Nf * Nb;
-    PetscInt b_strl  = dim * dim * Nf;
-    PetscInt v_strl  = dim * dim;
-    PetscInt d1_strl = dim;
-    PetscInt d2_strl = 1;
+    PetscInt p_strl = dim * dim * Nf * Nb, b_strl = dim * dim * Nf, v_strl = dim * dim, d1_strl = dim, d2_strl = 1;
 
-    PetscInt b_strr = Nf * Njet * npoints;
-    PetscInt v_strr = Njet * npoints;
-    PetscInt j_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Nf * Njet * npoints, v_strr = Njet * npoints, j_strr = npoints, p_strr = 1;
 
     PetscInt *derivs;
     PetscCall(PetscCalloc1(dim, &derivs));

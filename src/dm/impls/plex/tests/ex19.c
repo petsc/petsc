@@ -21,9 +21,7 @@ Classic hyperbolic sensor function for testing multi-scale anisotropic mesh adap
 */
 static PetscErrorCode sensor(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar u[], PetscCtx ctx)
 {
-  const PetscReal xref = 2. * x[0] - 1.;
-  const PetscReal yref = 2. * x[1] - 1.;
-  const PetscReal xy   = xref * yref;
+  const PetscReal xref = 2. * x[0] - 1., yref = 2. * x[1] - 1., xy = xref * yref;
 
   PetscFunctionBeginUser;
   u[0] = PetscSinReal(50. * xy);
@@ -129,7 +127,7 @@ static PetscErrorCode ComputeMetric(DM dm, AppCtx *user, Vec *metric)
     const PetscScalar *coords;
     PetscScalar       *met;
     PetscReal          h;
-    PetscInt           dim, i, j, vStart, vEnd, v;
+    PetscInt           dim, vStart, vEnd;
 
     PetscCall(DMPlexMetricCreate(dm, 0, metric));
     PetscCall(DMGetDimension(dm, &dim));
@@ -138,9 +136,8 @@ static PetscErrorCode ComputeMetric(DM dm, AppCtx *user, Vec *metric)
     PetscCall(VecGetArrayRead(coordinates, &coords));
     PetscCall(VecGetArray(*metric, &met));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
-    for (v = vStart; v < vEnd; ++v) {
-      PetscScalar *vcoords;
-      PetscScalar *pmet;
+    for (PetscInt v = vStart; v < vEnd; ++v) {
+      PetscScalar *vcoords, *pmet;
 
       PetscCall(DMPlexPointLocalRead(cdm, v, coords, &vcoords));
       switch (user->metOpt) {
@@ -154,8 +151,8 @@ static PetscErrorCode ComputeMetric(DM dm, AppCtx *user, Vec *metric)
         SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "metOpt = 0, 1, 2 or 3, cannot be %d", user->metOpt);
       }
       PetscCall(DMPlexPointLocalRef(dm, v, met, &pmet));
-      for (i = 0; i < dim; ++i) {
-        for (j = 0; j < dim; ++j) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt j = 0; j < dim; ++j) {
           if (i == j) {
             if (i == 0) pmet[i * dim + j] = 1 / (h * h);
             else pmet[i * dim + j] = lambda;

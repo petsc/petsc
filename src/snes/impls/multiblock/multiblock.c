@@ -103,7 +103,6 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
 {
   SNES_Multiblock *mb     = (SNES_Multiblock *)snes->data;
   BlockDesc        blocks = mb->blocks;
-  PetscInt         i;
 
   PetscFunctionBegin;
   if (blocks == NULL) {
@@ -118,7 +117,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
         PetscCall(PetscInfo(snes, "Setting up physics based multiblock solver using the embedded DM\n"));
         PetscCall(DMCompositeGetNumberDM(snes->dm, &nDM));
         PetscCall(DMCompositeGetGlobalISs(snes->dm, &fields));
-        for (i = 0; i < nDM; ++i) {
+        for (PetscInt i = 0; i < nDM; ++i) {
           char name[8];
 
           PetscCall(PetscSNPrintf(name, sizeof(name), "%" PetscInt_FMT, i));
@@ -128,8 +127,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
         PetscCall(PetscFree(fields));
       }
     } else {
-      PetscBool flg    = PETSC_FALSE;
-      PetscBool stokes = PETSC_FALSE;
+      PetscBool flg = PETSC_FALSE, stokes = PETSC_FALSE;
 
       if (mb->bs <= 0) {
         if (snes->jacobian_pre != NULL) PetscCall(MatGetBlockSize(snes->jacobian_pre, &mb->bs));
@@ -158,7 +156,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
         }
         if (flg == PETSC_TRUE || mb->defined == PETSC_FALSE) {
           PetscCall(PetscInfo(snes, "Using default splitting of fields\n"));
-          for (i = 0; i < mb->bs; ++i) {
+          for (PetscInt i = 0; i < mb->bs; ++i) {
             char name[8];
 
             PetscCall(PetscSNPrintf(name, sizeof(name), "%" PetscInt_FMT, i));
@@ -207,11 +205,11 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
       if (mb->defaultblocks == PETSC_TRUE) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + i, numBlocks, &blocks->is));
       else if (blocks->is == NULL) {
         if (blocks->nfields > 1) {
-          PetscInt *ii, j, k, nfields = blocks->nfields, *fields = blocks->fields;
+          PetscInt *ii, nfields = blocks->nfields, *fields = blocks->fields;
 
           PetscCall(PetscMalloc1(nfields * nslots, &ii));
-          for (j = 0; j < nslots; ++j) {
-            for (k = 0; k < nfields; ++k) ii[nfields * j + k] = rstart + bs * j + fields[k];
+          for (PetscInt j = 0; j < nslots; ++j) {
+            for (PetscInt k = 0; k < nfields; ++k) ii[nfields * j + k] = rstart + bs * j + fields[k];
           }
           PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)snes), nslots * nfields, ii, PETSC_OWN_POINTER, &blocks->is));
         } else PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + blocks->fields[0], bs, &blocks->is));

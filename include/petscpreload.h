@@ -39,13 +39,13 @@ M*/
 #define PetscPreLoadBegin(flag, name) \
   do { \
     PetscBool     PetscPreLoading = flag; \
-    int           PetscPreLoadMax, PetscPreLoadIt; \
+    int           PetscPreLoadMax; \
     PetscLogStage _stageNum; \
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-preload", &PetscPreLoading, NULL)); \
     PetscPreLoadMax     = (int)(PetscPreLoading); \
     PetscPreLoadingUsed = PetscPreLoading == PETSC_TRUE ? PETSC_TRUE : PetscPreLoadingUsed; \
     PetscCall(PetscLogStageGetId(name, &_stageNum)); \
-    for (PetscPreLoadIt = (_stageNum == -1) ? 0 : PetscPreLoadMax; PetscPreLoadIt <= PetscPreLoadMax; PetscPreLoadIt++) { \
+    for (int PetscPreLoadIt = (_stageNum == -1) ? 0 : PetscPreLoadMax; PetscPreLoadIt <= PetscPreLoadMax; PetscPreLoadIt++) { \
       PetscPreLoadingOn = (PetscBool)(PetscPreLoadIt < PetscPreLoadMax); \
       PetscCall(PetscBarrier(NULL)); \
       if (_stageNum == -1) PetscCall(PetscLogStageRegister(name, &_stageNum)); \

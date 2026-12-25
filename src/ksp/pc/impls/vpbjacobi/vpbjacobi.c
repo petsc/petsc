@@ -3,10 +3,9 @@
 
 static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
 {
-  PC_VPBJacobi      *jac = (PC_VPBJacobi *)pc->data;
-  PetscInt           i, ncnt = 0;
+  PC_VPBJacobi      *jac  = (PC_VPBJacobi *)pc->data;
+  PetscInt           ncnt = 0, bs;
   const MatScalar   *diag = jac->diag;
-  PetscInt           ib, jb, bs;
   const PetscScalar *xx;
   PetscScalar       *yy, x0, x1, x2, x3, x4, x5, x6;
   PetscInt           nblocks;
@@ -16,7 +15,7 @@ static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
   PetscCall(VecGetArrayRead(x, &xx));
   PetscCall(VecGetArray(y, &yy));
-  for (i = 0; i < nblocks; i++) {
+  for (PetscInt i = 0; i < nblocks; i++) {
     bs = bsizes[i];
     switch (bs) {
     case 1:
@@ -89,9 +88,9 @@ static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
       yy[ncnt + 6] = diag[6] * x0 + diag[13] * x1 + diag[20] * x2 + diag[27] * x3 + diag[34] * x4 + diag[41] * x5 + diag[48] * x6;
       break;
     default:
-      for (ib = 0; ib < bs; ib++) {
+      for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib + jb * bs] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
@@ -105,10 +104,9 @@ static PetscErrorCode PCApply_VPBJacobi(PC pc, Vec x, Vec y)
 
 static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
 {
-  PC_VPBJacobi      *jac = (PC_VPBJacobi *)pc->data;
-  PetscInt           i, ncnt = 0;
+  PC_VPBJacobi      *jac  = (PC_VPBJacobi *)pc->data;
+  PetscInt           ncnt = 0, bs;
   const MatScalar   *diag = jac->diag;
-  PetscInt           ib, jb, bs;
   const PetscScalar *xx;
   PetscScalar       *yy, x0, x1, x2, x3, x4, x5, x6;
   PetscInt           nblocks;
@@ -118,7 +116,7 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
   PetscCall(VecGetArrayRead(x, &xx));
   PetscCall(VecGetArray(y, &yy));
-  for (i = 0; i < nblocks; i++) {
+  for (PetscInt i = 0; i < nblocks; i++) {
     bs = bsizes[i];
     switch (bs) {
     case 1:
@@ -191,9 +189,9 @@ static PetscErrorCode PCApplyTranspose_VPBJacobi(PC pc, Vec x, Vec y)
       yy[ncnt + 6] = diag[42] * x0 + diag[43] * x1 + diag[44] * x2 + diag[45] * x3 + diag[46] * x4 + diag[47] * x5 + diag[48] * x6;
       break;
     default:
-      for (ib = 0; ib < bs; ib++) {
+      for (PetscInt ib = 0; ib < bs; ib++) {
         PetscScalar rowsum = 0;
-        for (jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[ncnt + jb];
+        for (PetscInt jb = 0; jb < bs; jb++) rowsum += diag[ib * bs + jb] * xx[ncnt + jb];
         yy[ncnt + ib] = rowsum;
       }
     }
@@ -210,8 +208,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PC_VPBJacobi   *jac = (PC_VPBJacobi *)pc->data;
   Mat             A   = diagVPB != NULL ? diagVPB : pc->pmat;
   MatFactorError  err;
-  PetscInt        i, nsize = 0, nlocal;
-  PetscInt        nblocks;
+  PetscInt        nsize = 0, nlocal, nblocks;
   const PetscInt *bsizes;
 
   PetscFunctionBegin;
@@ -220,7 +217,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Host(PC pc, Mat diagVPB)
   PetscCheck(!nlocal || nblocks, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatSetVariableBlockSizes() before using PCVPBJACOBI");
   if (jac->diag == NULL) {
     PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
-    for (i = 0; i < nblocks; i++) {
+    for (PetscInt i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
       max_bs = PetscMax(max_bs, bsizes[i]);
       nsize += bsizes[i] * bsizes[i];

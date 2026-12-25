@@ -11,14 +11,14 @@ int main(int argc, char **argv)
   MatScalar   *a;
   PetscScalar *b, *x, *y, *z;
   PetscReal    nrm;
-  PetscInt     size = 8, lda = 10, i, j;
+  PetscInt     size = 8, lda = 10;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   /* Create matrix and three vectors: these are all normal */
   PetscCall(PetscMalloc1(lda * size, &b));
-  for (i = 0; i < size; i++) {
-    for (j = 0; j < size; j++) b[i + j * lda] = rand();
+  for (PetscInt i = 0; i < size; i++) {
+    for (PetscInt j = 0; j < size; j++) b[i + j * lda] = rand();
   }
   PetscCall(MatCreate(MPI_COMM_SELF, &A));
   PetscCall(MatSetSizes(A, size, size, size, size));
@@ -26,8 +26,8 @@ int main(int argc, char **argv)
   PetscCall(MatSeqDenseSetPreallocation(A, NULL));
 
   PetscCall(MatDenseGetArray(A, &a));
-  for (i = 0; i < size; i++) {
-    for (j = 0; j < size; j++) a[i + j * size] = b[i + j * lda];
+  for (PetscInt i = 0; i < size; i++) {
+    for (PetscInt j = 0; j < size; j++) a[i + j * size] = b[i + j * lda];
   }
   PetscCall(MatDenseRestoreArray(A, &a));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -42,7 +42,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 
   PetscCall(PetscMalloc1(size, &x));
-  for (i = 0; i < size; i++) x[i] = 1.0;
+  for (PetscInt i = 0; i < size; i++) x[i] = 1.0;
   PetscCall(VecCreateSeqWithArray(MPI_COMM_SELF, 1, size, x, &X));
   PetscCall(VecAssemblyBegin(X));
   PetscCall(VecAssemblyEnd(X));

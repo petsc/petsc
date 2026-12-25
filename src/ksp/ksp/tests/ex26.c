@@ -66,7 +66,7 @@ static PetscErrorCode DuplicateWithLDA(Mat A, PetscInt shift, Mat *B)
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, its, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, nrhs = 1, lda_shift = 0;
+  PetscInt    its, Nx = PETSC_DECIDE, Ny = PETSC_DECIDE, nlocal, nrhs = 1, lda_shift = 0;
   PetscScalar one = 1.0;
   Mat         A, P = NULL, B, X;
   GridCtx     fine_ctx;
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
     PetscScalar *b;
 
     PetscCall(MatDenseGetArrayWrite(B, &b));
-    for (i = 0; i < nlocal * nrhs; i++) b[i] = 1.0;
+    for (PetscInt i = 0; i < nlocal * nrhs; i++) b[i] = 1.0;
     PetscCall(MatDenseRestoreArrayWrite(B, &b));
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
@@ -178,7 +178,7 @@ int main(int argc, char **argv)
     PetscCall(VecGetArrayRead(fine_ctx.x, &xx));
     PetscCall(MatDenseGetArrayRead(X, &XX));
     for (PetscInt n = 0; n < nrhs; n++) {
-      for (i = 0; i < nlocal; i++) {
+      for (PetscInt i = 0; i < nlocal; i++) {
         if (PetscAbsScalar(xx[i] - XX[nlocal * n + i]) > PETSC_SMALL) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Error local solve %" PetscInt_FMT ", entry %" PetscInt_FMT " -> %g + i %g != %g + i %g\n", PetscGlobalRank, n, i, (double)PetscRealPart(xx[i]), (double)PetscImaginaryPart(xx[i]), (double)PetscRealPart(XX[i]), (double)PetscImaginaryPart(XX[i])));
         }
@@ -289,8 +289,8 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat jac)
 {
-  PetscInt               i, j, row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, col[5];
-  PetscInt               grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, Xs, Ys, Xm, Ym, grow;
+  PetscInt               col[5];
   const PetscInt        *ltog;
   PetscScalar            two = 2.0, one = 1.0, v[5], hx, hy, hxdhy, hydhx, value;
   ISLocalToGlobalMapping ltogm;
@@ -310,9 +310,9 @@ PetscErrorCode FormJacobian_Grid(GridCtx *grid, Mat jac)
   PetscCall(ISLocalToGlobalMappingGetIndices(ltogm, &ltog));
 
   /* Evaluate Jacobian of function */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - Ys) * Xm + xs - Xs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       if (i > 0 && i < mx - 1 && j > 0 && j < my - 1) {

@@ -398,7 +398,6 @@ PetscErrorCode PetscMallocA(int n, PetscBool clear, int lineno, const char *func
   va_list Argp;
   size_t  bytes[8], sumbytes;
   void  **ptr[8];
-  int     i;
 
   PetscFunctionBegin;
   PetscCheck(n <= 8, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Attempt to allocate %d objects but only 8 supported", n);
@@ -406,7 +405,7 @@ PetscErrorCode PetscMallocA(int n, PetscBool clear, int lineno, const char *func
   ptr[0]   = (void **)ptr0;
   sumbytes = (bytes0 + PETSC_MEMALIGN - 1) & ~(PETSC_MEMALIGN - 1);
   va_start(Argp, ptr0);
-  for (i = 1; i < n; i++) {
+  for (int i = 1; i < n; i++) {
     bytes[i] = va_arg(Argp, size_t);
     ptr[i]   = va_arg(Argp, void **);
     sumbytes += (bytes[i] + PETSC_MEMALIGN - 1) & ~(PETSC_MEMALIGN - 1);
@@ -416,15 +415,15 @@ PetscErrorCode PetscMallocA(int n, PetscBool clear, int lineno, const char *func
     char *p;
     PetscCall((*PetscTrMalloc)(sumbytes, clear, lineno, function, filename, (void **)&p));
     if (p == NULL)
-      for (i = 0; i < n; i++) *ptr[i] = NULL;
+      for (int i = 0; i < n; i++) *ptr[i] = NULL;
     else {
-      for (i = 0; i < n; i++) {
+      for (int i = 0; i < n; i++) {
         *ptr[i] = bytes[i] ? p : NULL;
         p       = (char *)PetscAddrAlign(p + bytes[i]);
       }
     }
   } else
-    for (i = 0; i < n; i++) PetscCall((*PetscTrMalloc)(bytes[i], clear, lineno, function, filename, ptr[i]));
+    for (int i = 0; i < n; i++) PetscCall((*PetscTrMalloc)(bytes[i], clear, lineno, function, filename, ptr[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

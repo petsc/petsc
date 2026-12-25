@@ -1409,12 +1409,10 @@ static PetscErrorCode PCBDDCSetDofsSplittingLocal_BDDC(PC pc, PetscInt n_is, IS 
 @*/
 PetscErrorCode PCBDDCSetDofsSplittingLocal(PC pc, PetscInt n_is, IS ISForDofs[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidLogicalCollectiveInt(pc, n_is, 2);
-  for (i = 0; i < n_is; i++) {
+  for (PetscInt i = 0; i < n_is; i++) {
     PetscCheckSameComm(pc, 1, ISForDofs[i], 3);
     PetscValidHeaderSpecific(ISForDofs[i], IS_CLASSID, 3);
   }
@@ -1473,12 +1471,10 @@ static PetscErrorCode PCBDDCSetDofsSplitting_BDDC(PC pc, PetscInt n_is, IS ISFor
 @*/
 PetscErrorCode PCBDDCSetDofsSplitting(PC pc, PetscInt n_is, IS ISForDofs[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscValidLogicalCollectiveInt(pc, n_is, 2);
-  for (i = 0; i < n_is; i++) {
+  for (PetscInt i = 0; i < n_is; i++) {
     PetscValidHeaderSpecific(ISForDofs[i], IS_CLASSID, 3);
     PetscCheckSameComm(pc, 1, ISForDofs[i], 3);
   }
@@ -1535,7 +1531,7 @@ static PetscErrorCode PCPreSolve_BDDC(PC pc, KSP ksp, Vec rhs, Vec x)
     PetscCall(PCBDDCGraphGetDirichletDofs(pcbddc->mat_graph, &dirIS));
     if (dirIS != NULL) {
       Mat_IS            *matis = (Mat_IS *)pc->pmat->data;
-      PetscInt           dirsize, i, *is_indices;
+      PetscInt           dirsize, *is_indices;
       PetscScalar       *array_x;
       const PetscScalar *array_diagonal;
 
@@ -1549,7 +1545,7 @@ static PetscErrorCode PCPreSolve_BDDC(PC pc, KSP ksp, Vec rhs, Vec x)
       PetscCall(VecGetArray(pcis->vec1_N, &array_x));
       PetscCall(VecGetArrayRead(pcis->vec2_N, &array_diagonal));
       PetscCall(ISGetIndices(dirIS, (const PetscInt **)&is_indices));
-      for (i = 0; i < dirsize; i++) array_x[is_indices[i]] = array_diagonal[is_indices[i]];
+      for (PetscInt i = 0; i < dirsize; i++) array_x[is_indices[i]] = array_diagonal[is_indices[i]];
       PetscCall(ISRestoreIndices(dirIS, (const PetscInt **)&is_indices));
       PetscCall(VecRestoreArrayRead(pcis->vec2_N, &array_diagonal));
       PetscCall(VecRestoreArray(pcis->vec1_N, &array_x));
@@ -1684,10 +1680,7 @@ static PetscErrorCode PCSetUp_BDDC(PC pc)
   IS              lP, zerodiag = NULL;
   PetscInt        nrows, ncols;
   PetscMPIInt     size;
-  PetscBool       computesubschurs;
-  PetscBool       computeconstraintsmatrix;
-  PetscBool       new_nearnullspace_provided, ismatis;
-  PetscBool       isset, issym, isspd;
+  PetscBool       computesubschurs, computeconstraintsmatrix, new_nearnullspace_provided, ismatis, isset, issym, isspd;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATIS, &ismatis));
@@ -1964,9 +1957,7 @@ static PetscErrorCode PCApply_BDDC(PC pc, Vec r, Vec z)
   PC_BDDC          *pcbddc = (PC_BDDC *)pc->data;
   Mat               lA     = NULL;
   PetscInt          n_B = pcis->n_B, n_D = pcis->n - n_B;
-  const PetscScalar one   = 1.0;
-  const PetscScalar m_one = -1.0;
-  const PetscScalar zero  = 0.0;
+  const PetscScalar one = 1.0, m_one = -1.0, zero = 0.0;
   /* This code is similar to that provided in nn.c for PCNN
    NN interface preconditioner changed to BDDC
    Added support for M_3 preconditioner in the reference article (code is active if pcbddc->switch_static == PETSC_TRUE) */
@@ -2108,9 +2099,7 @@ static PetscErrorCode PCApplyTranspose_BDDC(PC pc, Vec r, Vec z)
   PC_BDDC          *pcbddc = (PC_BDDC *)pc->data;
   Mat               lA     = NULL;
   PetscInt          n_B = pcis->n_B, n_D = pcis->n - n_B;
-  const PetscScalar one   = 1.0;
-  const PetscScalar m_one = -1.0;
-  const PetscScalar zero  = 0.0;
+  const PetscScalar one = 1.0, m_one = -1.0, zero = 0.0;
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
@@ -3148,8 +3137,6 @@ PETSC_EXTERN PetscErrorCode PCCreate_BDDC(PC pc)
 @*/
 PetscErrorCode PCBDDCInitializePackage(void)
 {
-  int i;
-
   PetscFunctionBegin;
   if (PCBDDCPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PCBDDCPackageInitialized = PETSC_TRUE;
@@ -3170,7 +3157,7 @@ PetscErrorCode PCBDDCInitializePackage(void)
   PetscCall(PetscLogEventRegister("PCBDDCDirS", PC_CLASSID, &PC_BDDC_Solves[0][0]));
   PetscCall(PetscLogEventRegister("PCBDDCNeuS", PC_CLASSID, &PC_BDDC_Solves[0][1]));
   PetscCall(PetscLogEventRegister("PCBDDCCoaS", PC_CLASSID, &PC_BDDC_Solves[0][2]));
-  for (i = 1; i < PETSC_PCBDDC_MAXLEVELS; i++) {
+  for (int i = 1; i < PETSC_PCBDDC_MAXLEVELS; i++) {
     char ename[32];
 
     PetscCall(PetscSNPrintf(ename, sizeof(ename), "PCBDDCTopo l%02d", i));

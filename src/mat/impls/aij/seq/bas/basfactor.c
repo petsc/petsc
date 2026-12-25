@@ -7,10 +7,10 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
   Mat_SeqSBAIJ   *b;
   PetscBool       perm_identity, diagDense;
-  PetscInt        reallocs = 0, i, *ai = a->i, *aj = a->j, am = A->rmap->n, *ui;
+  PetscInt        reallocs = 0;
+  PetscInt       *ai = a->i, *aj = a->j, *ui, *cols, *uj;
+  PetscInt        am = A->rmap->n, ncols;
   const PetscInt *rip, *riip, *adiag;
-  PetscInt        j;
-  PetscInt        ncols, *cols, *uj;
   PetscReal       fill = info->fill, levels = info->levels;
   IS              iperm;
   spbas_matrix    Pattern_0, Pattern_P;
@@ -27,13 +27,13 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
     PetscCall(PetscMalloc1(am + 1, &ui));
     ui[0] = 0;
 
-    for (i = 0; i < am; i++) ui[i + 1] = ui[i] + ai[i + 1] - adiag[i];
+    for (PetscInt i = 0; i < am; i++) ui[i + 1] = ui[i] + ai[i + 1] - adiag[i];
     PetscCall(PetscMalloc1(ui[am] + 1, &uj));
     cols = uj;
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       aj    = a->j + adiag[i];
       ncols = ui[i + 1] - ui[i];
-      for (j = 0; j < ncols; j++) *cols++ = *aj++;
+      for (PetscInt j = 0; j < ncols; j++) *cols++ = *aj++;
     }
   } else { /* case: levels>0 || (levels=0 && !perm_identity) */
     PetscCall(ISGetIndices(iperm, &riip));
@@ -96,11 +96,9 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
   const PetscInt *rip, *riip;
   PetscInt        mbs = A->rmap->n, *bi = b->i, *bj = b->j;
   MatScalar      *ba      = b->a;
-  PetscReal       shiftnz = info->shiftamount;
-  PetscReal       droptol = -1;
+  PetscReal       shiftnz = info->shiftamount, droptol = -1, mem_reduction;
   PetscBool       perm_identity;
   spbas_matrix    Pattern, matrix_L, matrix_LT;
-  PetscReal       mem_reduction;
 
   PetscFunctionBegin;
   /* Reduce memory requirements:   erase values of B-matrix */

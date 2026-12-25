@@ -406,8 +406,7 @@ private:
   {
     PetscFunctionBegin;
     if (PetscDefined(USE_DEBUG)) {
-      std::int64_t map_begin = map_begin_offset;
-      std::int64_t map_end   = map_end_offset;
+      std::int64_t map_begin = map_begin_offset, map_end = map_end_offset;
 
       PetscCheck(map_ != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Iterator has a NULL map pointer");
       map_end += map_->bucket_count();

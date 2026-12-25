@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PetscRandom rctx;
   PetscReal   r1, r2, rnorm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscScalar one = 1.0, neg_one = -1.0, value[3], four = 4.0, alpha = 0.1;
-  PetscInt    n, col[3], n1, block, row, i, j, i2, j2, Ii, J, rstart, rend, bs = 1, mbs = 16, d_nz = 3, o_nz = 3, prob = 1;
+  PetscInt    n, col[3], n1, row, i, j, i2, j2, Ii, J, rstart, rend, bs = 1, mbs = 16, d_nz = 3, o_nz = 3, prob = 1;
   PetscMPIInt size, rank;
   PetscBool   flg;
 
@@ -88,7 +88,7 @@ int main(int argc, char **args)
     }
     /* end of if (bs == 1) */
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;

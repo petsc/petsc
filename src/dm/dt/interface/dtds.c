@@ -110,7 +110,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
 {
   PetscViewerFormat  format;
   const PetscScalar *constants;
-  PetscInt           Nf, numConstants, f;
+  PetscInt           Nf, numConstants;
 
   PetscFunctionBegin;
   PetscCall(PetscDSGetNumFields(ds, &Nf));
@@ -119,7 +119,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  cell total dim %" PetscInt_FMT " total comp %" PetscInt_FMT "\n", ds->totDim, ds->totComp));
   if (ds->isCohesive == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  cohesive cell\n"));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     DSBoundary      b;
     PetscObject     obj;
     PetscClassId    id;
@@ -209,7 +209,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
   if (numConstants) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " constants\n", numConstants));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    for (f = 0; f < numConstants; ++f) PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(constants[f])));
+    for (PetscInt f = 0; f < numConstants; ++f) PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(constants[f])));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscCall(PetscWeakFormView(ds->wf, viewer));
@@ -363,7 +363,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
   const PetscInt Nf          = prob->Nf;
   PetscBool      hasH        = PETSC_FALSE;
   PetscInt       maxOrder[4] = {-2, -2, -2, -2};
-  PetscInt       dim, dimEmbed, NbMax = 0, NcMax = 0, NqMax = 0, NsMax = 1, f;
+  PetscInt       dim, dimEmbed, NbMax = 0, NcMax = 0, NqMax = 0, NsMax = 1;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
@@ -381,7 +381,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
     //       We can fix this by having quadrature hold the celltype
     PetscQuadrature maxQuad[4] = {NULL, NULL, NULL, NULL};
 
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscObject     obj;
       PetscClassId    id;
       PetscQuadrature q = NULL, fq = NULL;
@@ -417,7 +417,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
         }
       }
     }
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscObject     obj;
       PetscClassId    id;
       PetscQuadrature q;
@@ -442,7 +442,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
       }
     }
   }
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscObject     obj;
     PetscClassId    id;
     PetscQuadrature q  = NULL;
@@ -539,27 +539,25 @@ static PetscErrorCode PetscDSDestroyStructs_Static(PetscDS prob)
 static PetscErrorCode PetscDSEnlarge_Static(PetscDS prob, PetscInt NfNew)
 {
   PetscObject         *tmpd;
-  PetscBool           *tmpi;
+  PetscBool           *tmpi, *tmpc;
   PetscInt            *tmpk;
-  PetscBool           *tmpc;
   PetscPointFn       **tmpup;
   PetscSimplePointFn **tmpexactSol, **tmpexactSol_t, **tmplowerBound, **tmpupperBound;
-  void               **tmpexactCtx, **tmpexactCtx_t, **tmplowerCtx, **tmpupperCtx;
-  void               **tmpctx;
-  PetscInt             Nf = prob->Nf, f;
+  void               **tmpexactCtx, **tmpexactCtx_t, **tmplowerCtx, **tmpupperCtx, **tmpctx;
+  PetscInt             Nf = prob->Nf;
 
   PetscFunctionBegin;
   if (Nf >= NfNew) PetscFunctionReturn(PETSC_SUCCESS);
   prob->setup = PETSC_FALSE;
   PetscCall(PetscDSDestroyStructs_Static(prob));
   PetscCall(PetscMalloc4(NfNew, &tmpd, NfNew, &tmpi, NfNew, &tmpc, NfNew, &tmpk));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     tmpd[f] = prob->disc[f];
     tmpi[f] = prob->implicit[f];
     tmpc[f] = prob->cohesive[f];
     tmpk[f] = prob->jetDegree[f];
   }
-  for (f = Nf; f < NfNew; ++f) {
+  for (PetscInt f = Nf; f < NfNew; ++f) {
     tmpd[f] = NULL;
     tmpi[f] = PETSC_TRUE, tmpc[f] = PETSC_FALSE;
     tmpk[f] = 1;
@@ -572,31 +570,31 @@ static PetscErrorCode PetscDSEnlarge_Static(PetscDS prob, PetscInt NfNew)
   prob->cohesive  = tmpc;
   prob->jetDegree = tmpk;
   PetscCall(PetscCalloc2(NfNew, &tmpup, NfNew, &tmpctx));
-  for (f = 0; f < Nf; ++f) tmpup[f] = prob->update[f];
-  for (f = 0; f < Nf; ++f) tmpctx[f] = prob->ctx[f];
-  for (f = Nf; f < NfNew; ++f) tmpup[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpctx[f] = NULL;
+  for (PetscInt f = 0; f < Nf; ++f) tmpup[f] = prob->update[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpctx[f] = prob->ctx[f];
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpup[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpctx[f] = NULL;
   PetscCall(PetscFree2(prob->update, prob->ctx));
   prob->update = tmpup;
   prob->ctx    = tmpctx;
   PetscCall(PetscCalloc4(NfNew, &tmpexactSol, NfNew, &tmpexactCtx, NfNew, &tmpexactSol_t, NfNew, &tmpexactCtx_t));
   PetscCall(PetscCalloc4(NfNew, &tmplowerBound, NfNew, &tmplowerCtx, NfNew, &tmpupperBound, NfNew, &tmpupperCtx));
-  for (f = 0; f < Nf; ++f) tmpexactSol[f] = prob->exactSol[f];
-  for (f = 0; f < Nf; ++f) tmpexactCtx[f] = prob->exactCtx[f];
-  for (f = 0; f < Nf; ++f) tmpexactSol_t[f] = prob->exactSol_t[f];
-  for (f = 0; f < Nf; ++f) tmpexactCtx_t[f] = prob->exactCtx_t[f];
-  for (f = 0; f < Nf; ++f) tmplowerBound[f] = prob->lowerBound[f];
-  for (f = 0; f < Nf; ++f) tmplowerCtx[f] = prob->lowerCtx[f];
-  for (f = 0; f < Nf; ++f) tmpupperBound[f] = prob->upperBound[f];
-  for (f = 0; f < Nf; ++f) tmpupperCtx[f] = prob->upperCtx[f];
-  for (f = Nf; f < NfNew; ++f) tmpexactSol[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactCtx[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactSol_t[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpexactCtx_t[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmplowerBound[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmplowerCtx[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpupperBound[f] = NULL;
-  for (f = Nf; f < NfNew; ++f) tmpupperCtx[f] = NULL;
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactSol[f] = prob->exactSol[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactCtx[f] = prob->exactCtx[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactSol_t[f] = prob->exactSol_t[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpexactCtx_t[f] = prob->exactCtx_t[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmplowerBound[f] = prob->lowerBound[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmplowerCtx[f] = prob->lowerCtx[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpupperBound[f] = prob->upperBound[f];
+  for (PetscInt f = 0; f < Nf; ++f) tmpupperCtx[f] = prob->upperCtx[f];
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactSol[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactCtx[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactSol_t[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpexactCtx_t[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmplowerBound[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmplowerCtx[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpupperBound[f] = NULL;
+  for (PetscInt f = Nf; f < NfNew; ++f) tmpupperCtx[f] = NULL;
   PetscCall(PetscFree4(prob->exactSol, prob->exactCtx, prob->exactSol_t, prob->exactCtx_t));
   PetscCall(PetscFree4(prob->lowerBound, prob->lowerCtx, prob->upperBound, prob->upperCtx));
   prob->exactSol   = tmpexactSol;
@@ -3728,7 +3726,7 @@ PetscErrorCode PetscDSDestroyBoundary(PetscDS ds)
 @*/
 PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, const PetscInt fields[], PetscInt minDegree, PetscInt maxDegree, PetscDS newprob)
 {
-  PetscInt Nf, Nfn, fn;
+  PetscInt Nf, Nfn;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
@@ -3737,7 +3735,7 @@ PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, co
   PetscCall(PetscDSGetNumFields(prob, &Nf));
   PetscCall(PetscDSGetNumFields(newprob, &Nfn));
   numFields = numFields < 0 ? Nf : numFields;
-  for (fn = 0; fn < numFields; ++fn) {
+  for (PetscInt fn = 0; fn < numFields; ++fn) {
     const PetscInt f = fields != NULL ? fields[fn] : fn;
     PetscObject    disc;
     PetscClassId   id;
@@ -3775,7 +3773,7 @@ PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, co
 @*/
 PetscErrorCode PetscDSSelectEquations(PetscDS prob, PetscInt numFields, const PetscInt fields[], PetscDS newprob)
 {
-  PetscInt Nf, Nfn, fn, gn;
+  PetscInt Nf, Nfn;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
@@ -3784,10 +3782,9 @@ PetscErrorCode PetscDSSelectEquations(PetscDS prob, PetscInt numFields, const Pe
   PetscCall(PetscDSGetNumFields(prob, &Nf));
   PetscCall(PetscDSGetNumFields(newprob, &Nfn));
   PetscCheck(numFields <= Nfn, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_SIZ, "Number of fields %" PetscInt_FMT " to transfer must not be greater than the total number of fields %" PetscInt_FMT, numFields, Nfn);
-  for (fn = 0; fn < numFields; ++fn) {
+  for (PetscInt fn = 0; fn < numFields; ++fn) {
     const PetscInt  f = fields != NULL ? fields[fn] : fn;
-    PetscPointFn   *obj;
-    PetscPointFn   *f0, *f1;
+    PetscPointFn   *obj, *f0, *f1;
     PetscBdPointFn *f0Bd, *f1Bd;
     PetscRiemannFn *r;
 
@@ -3800,10 +3797,9 @@ PetscErrorCode PetscDSSelectEquations(PetscDS prob, PetscInt numFields, const Pe
     PetscCall(PetscDSSetResidual(newprob, fn, f0, f1));
     PetscCall(PetscDSSetBdResidual(newprob, fn, f0Bd, f1Bd));
     PetscCall(PetscDSSetRiemannSolver(newprob, fn, r));
-    for (gn = 0; gn < numFields; ++gn) {
+    for (PetscInt gn = 0; gn < numFields; ++gn) {
       const PetscInt     g = fields != NULL ? fields[gn] : gn;
-      PetscPointJacFn   *g0, *g1, *g2, *g3;
-      PetscPointJacFn   *g0p, *g1p, *g2p, *g3p;
+      PetscPointJacFn   *g0, *g1, *g2, *g3, *g0p, *g1p, *g2p, *g3p;
       PetscBdPointJacFn *g0Bd, *g1Bd, *g2Bd, *g3Bd;
 
       if (g >= Nf) continue;
@@ -3897,13 +3893,13 @@ PetscErrorCode PetscDSCopyExactSolutions(PetscDS ds, PetscDS newds)
 {
   PetscSimplePointFn *sol;
   void               *ctx;
-  PetscInt            Nf, f;
+  PetscInt            Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(newds, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetExactSolution(ds, f, &sol, &ctx));
     PetscCall(PetscDSSetExactSolution(newds, f, sol, ctx));
     PetscCall(PetscDSGetExactSolutionTimeDerivative(ds, f, &sol, &ctx));
@@ -3931,13 +3927,13 @@ PetscErrorCode PetscDSCopyBounds(PetscDS ds, PetscDS newds)
 {
   PetscSimplePointFn *bound;
   void               *ctx;
-  PetscInt            Nf, f;
+  PetscInt            Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(newds, PETSCDS_CLASSID, 2);
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetLowerBound(ds, f, &bound, &ctx));
     PetscCall(PetscDSSetLowerBound(newds, f, bound, ctx));
     PetscCall(PetscDSGetUpperBound(ds, f, &bound, &ctx));
@@ -3972,7 +3968,7 @@ PetscErrorCode PetscDSCopyBounds(PetscDS ds, PetscDS newds)
 @*/
 PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, DM dmNew, PetscDS dsNew)
 {
-  PetscInt  cdim, Nf, f, d;
+  PetscInt  cdim, Nf, d;
   PetscBool isCohesive;
   void     *ctx;
 
@@ -3983,7 +3979,7 @@ PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, D
   PetscCall(PetscDSSelectDiscretizations(ds, PETSC_DETERMINE, NULL, minDegree, maxDegree, dsNew));
   PetscCall(PetscDSCopyEquations(ds, dsNew));
   PetscCall(PetscDSGetNumFields(ds, &Nf));
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCall(PetscDSGetContext(ds, f, &ctx));
     PetscCall(PetscDSSetContext(dsNew, f, ctx));
     PetscCall(PetscDSGetCohesive(ds, f, &isCohesive));
@@ -4022,7 +4018,7 @@ PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, D
 @*/
 PetscErrorCode PetscDSGetHeightSubspace(PetscDS prob, PetscInt height, PetscDS *subprob)
 {
-  PetscInt dim, Nf, f;
+  PetscInt dim, Nf;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
@@ -4041,7 +4037,7 @@ PetscErrorCode PetscDSGetHeightSubspace(PetscDS prob, PetscInt height, PetscDS *
     PetscCall(PetscDSCreate(PetscObjectComm((PetscObject)prob), &prob->subprobs[height - 1]));
     PetscCall(PetscDSGetCoordinateDimension(prob, &cdim));
     PetscCall(PetscDSSetCoordinateDimension(prob->subprobs[height - 1], cdim));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscFE      subfe;
       PetscObject  obj;
       PetscClassId id;

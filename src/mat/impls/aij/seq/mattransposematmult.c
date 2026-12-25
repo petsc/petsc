@@ -49,8 +49,7 @@ PETSC_INTERN PetscErrorCode MatTMatTMultSymbolic_SeqAIJ_SeqDense(Mat A, Mat B, P
 
 static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
 {
-  PetscInt                       i, j, m = A->rmap->n, n = A->cmap->n, blda, clda;
-  PetscInt                       mdof = C->cmap->N;
+  PetscInt                       m = A->rmap->n, n = A->cmap->n, blda, clda, mdof = C->cmap->N;
   const PetscScalar             *Barray;
   PetscScalar                   *Carray;
   MatProductCtx_MatTransMatMult *atb;
@@ -81,8 +80,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscScalar       *btarray;
 
     PetscCall(VecGetArrayWrite(bt, &btarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < m; i++) btarray[i * mdof + j] = Barray[j * blda + i];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < m; i++) btarray[i * mdof + j] = Barray[j * blda + i];
     }
     PetscCall(VecRestoreArrayWrite(bt, &btarray));
 
@@ -91,8 +90,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
 
     /* transpose local array of ct to matrix C */
     PetscCall(VecGetArrayRead(ct, &ctarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < n; i++) Carray[j * clda + i] = ctarray[i * mdof + j];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < n; i++) Carray[j * clda + i] = ctarray[i * mdof + j];
     }
     PetscCall(VecRestoreArrayRead(ct, &ctarray));
   } else {
@@ -101,12 +100,11 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
 
     if (blda == B->rmap->n) PetscCall(VecPlaceArray(ct, Barray));
     else {
-      PetscInt bn = B->cmap->n;
-      PetscInt bm = B->rmap->n;
+      PetscInt bn = B->cmap->n, bm = B->rmap->n;
 
       PetscCall(VecGetArrayWrite(ct, &ctarray));
-      for (j = 0; j < bn; j++) {
-        for (i = 0; i < bm; i++) ctarray[j * bm + i] = Barray[j * blda + i];
+      for (PetscInt j = 0; j < bn; j++) {
+        for (PetscInt i = 0; i < bm; i++) ctarray[j * bm + i] = Barray[j * blda + i];
       }
       PetscCall(VecRestoreArrayWrite(ct, &ctarray));
     }
@@ -114,8 +112,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
     PetscCall(MatMult(atb->mA, ct, bt));
     if (blda == B->rmap->n) PetscCall(VecResetArray(ct));
     PetscCall(VecGetArrayRead(bt, &btarray));
-    for (j = 0; j < mdof; j++) {
-      for (i = 0; i < m; i++) Carray[j * clda + i] = btarray[i * mdof + j];
+    for (PetscInt j = 0; j < mdof; j++) {
+      for (PetscInt i = 0; i < m; i++) Carray[j * clda + i] = btarray[i * mdof + j];
     }
     PetscCall(VecRestoreArrayRead(bt, &btarray));
   }

@@ -41,13 +41,13 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 static PetscErrorCode SetupDiscretization(DM dm, AppCtx *ctx)
 {
   PetscSection s;
-  PetscInt     vStart, vEnd, v;
+  PetscInt     vStart, vEnd;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s));
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(PetscSectionSetChart(s, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionSetDof(s, v, 12));
     /* TODO Divide the values into fields/components */
   }
@@ -62,7 +62,7 @@ static PetscErrorCode SetupAuxDiscretization(DM dm, AppCtx *user)
   DM           dmAux, coordDM;
   PetscSection s;
   Vec          gauge;
-  PetscInt     eStart, eEnd, e;
+  PetscInt     eStart, eEnd;
 
   PetscFunctionBegin;
   /* MUST call DMGetCoordinateDM() in order to get p4est setup if present */
@@ -72,7 +72,7 @@ static PetscErrorCode SetupAuxDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s));
   PetscCall(DMPlexGetDepthStratum(dm, 1, &eStart, &eEnd));
   PetscCall(PetscSectionSetChart(s, eStart, eEnd));
-  for (e = eStart; e < eEnd; ++e) {
+  for (PetscInt e = eStart; e < eEnd; ++e) {
     /* TODO Should we store the whole SU(3) matrix, or the symmetric part? */
     PetscCall(PetscSectionSetDof(s, e, 9));
   }
@@ -397,8 +397,7 @@ static PetscErrorCode TestFreeField(DM dm)
 {
   PetscSection       s;
   Mat                FT;
-  Vec                psi, psiHat;
-  Vec                eta, etaHat;
+  Vec                psi, psiHat, eta, etaHat;
   Vec                DHat; // The product \hat D_w \hat psi
   PetscRandom        r;
   const PetscScalar *psih;

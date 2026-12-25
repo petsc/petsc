@@ -7,7 +7,7 @@ parallel vector.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt size, rank;
-  PetscInt    n = 5, i;
+  PetscInt    n = 5;
   PetscScalar value;
   Vec         x, y;
   IS          is1, is2;
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 
   /* each processor inserts the entire vector */
   /* this is redundant but tests assembly */
-  for (i = 0; i < n * size; i++) {
+  for (PetscInt i = 0; i < n * size; i++) {
     value = (PetscScalar)i;
     PetscCall(VecSetValues(x, 1, &i, &value, INSERT_VALUES));
   }

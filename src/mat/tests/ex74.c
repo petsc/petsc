@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Vec           x, y, b, s1, s2;
   Mat           A;                     /* linear system matrix */
   Mat           sA, sB, sFactor, B, C; /* symmetric matrices */
-  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, k1, k2, col[3], lf, block, row, Ii, J, n1, inc;
+  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, k1, k2, col[3], row, Ii, J, n1, inc;
   PetscReal     norm1, norm2, rnorm, tol = 10 * PETSC_SMALL;
   PetscScalar   neg_one = -1.0, four = 4.0, value[3];
   IS            perm, iscol;
@@ -116,7 +116,7 @@ int main(int argc, char **args)
     }
 
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -295,7 +295,7 @@ int main(int argc, char **args)
   /* initialize factinfo */
   PetscCall(PetscMemzero(&factinfo, sizeof(MatFactorInfo)));
 
-  for (lf = -1; lf < 10; lf += inc) {
+  for (PetscInt lf = -1; lf < 10; lf += inc) {
     if (lf == -1) { /* Cholesky factor of sB (duplicate sA) */
       factinfo.fill = 5.0;
 

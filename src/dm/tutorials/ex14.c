@@ -15,7 +15,6 @@ PetscErrorCode FillLocalSubdomain(DM da, Vec gvec)
 {
   DMDALocalInfo info;
   PetscMPIInt   rank;
-  PetscInt      i, j, k, l;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
@@ -25,9 +24,9 @@ PetscErrorCode FillLocalSubdomain(DM da, Vec gvec)
     PetscScalar ***g;
     PetscCall(DMDAVecGetArray(da, gvec, &g));
     /* loop over ghosts */
-    for (k = info.zs; k < info.zs + info.zm; k++) {
-      for (j = info.ys; j < info.ys + info.ym; j++) {
-        for (i = info.xs; i < info.xs + info.xm; i++) {
+    for (PetscInt k = info.zs; k < info.zs + info.zm; k++) {
+      for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+        for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
           g[k][j][info.dof * i + 0] = i;
           g[k][j][info.dof * i + 1] = j;
           g[k][j][info.dof * i + 2] = k;
@@ -40,9 +39,9 @@ PetscErrorCode FillLocalSubdomain(DM da, Vec gvec)
     PetscScalar **g;
     PetscCall(DMDAVecGetArray(da, gvec, &g));
     /* loop over ghosts */
-    for (j = info.ys; j < info.ys + info.ym; j++) {
-      for (i = info.xs; i < info.xs + info.xm; i++) {
-        for (l = 0; l < info.dof; l++) {
+    for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+      for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
+        for (PetscInt l = 0; l < info.dof; l++) {
           g[j][info.dof * i + 0] = i;
           g[j][info.dof * i + 1] = j;
           g[j][info.dof * i + 2] = rank;
@@ -57,11 +56,9 @@ PetscErrorCode FillLocalSubdomain(DM da, Vec gvec)
 int main(int argc, char **argv)
 {
   DM            da, *subda;
-  PetscInt      i, dim = 3, dof = 3;
-  PetscInt      M = 25, N = 25, P = 25;
+  PetscInt      dim = 3, dof = 3, M = 25, N = 25, P = 25;
   PetscMPIInt   size, rank;
-  Vec           v;
-  Vec           slvec, sgvec;
+  Vec           v, slvec, sgvec;
   IS           *ois, *iis;
   VecScatter    oscata;
   VecScatter   *iscat, *oscat, *gscat;
@@ -90,8 +87,7 @@ int main(int argc, char **argv)
     DMDALocalInfo subinfo;
     MatStencil    lower, upper;
     IS            patchis;
-    Vec           smallvec;
-    Vec           largevec;
+    Vec           smallvec, largevec;
     VecScatter    patchscat;
 
     PetscCall(DMDAGetLocalInfo(subda[0], &subinfo));
@@ -120,7 +116,7 @@ int main(int argc, char **argv)
     PetscCall(ISView(patchis, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecScatterView(patchscat, PETSC_VIEWER_STDOUT_WORLD));
 
-    for (i = 0; i < size; i++) {
+    for (PetscInt i = 0; i < size; i++) {
       if (i == rank) PetscCall(VecView(smallvec, PETSC_VIEWER_STDOUT_SELF));
       PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
     }
@@ -136,7 +132,7 @@ int main(int argc, char **argv)
 
   /* view the various parts */
   {
-    for (i = 0; i < size; i++) {
+    for (PetscInt i = 0; i < size; i++) {
       if (i == rank) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "Processor %d: \n", i));
         PetscCall(DMView(subda[0], PETSC_VIEWER_STDOUT_SELF));
@@ -197,7 +193,7 @@ int main(int argc, char **argv)
     PetscCall(VecView(v, PETSC_VIEWER_STDOUT_WORLD));
 
     /* test matrix allocation */
-    for (i = 0; i < size; i++) {
+    for (PetscInt i = 0; i < size; i++) {
       if (i == rank) {
         Mat m;
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "Processor %d: \n", i));

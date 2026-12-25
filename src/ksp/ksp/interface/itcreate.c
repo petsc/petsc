@@ -399,12 +399,12 @@ static PetscErrorCode KSPNormSupportTableReset_Private(KSP ksp)
 
 PetscErrorCode KSPSetUpNorms_Private(KSP ksp, PetscBool errorifnotsupported, KSPNormType *normtype, PCSide *pcside)
 {
-  PetscInt i, j, best, ibest = 0, jbest = 0;
+  PetscInt best, ibest = 0, jbest = 0;
 
   PetscFunctionBegin;
   best = 0;
-  for (i = 0; i < KSP_NORM_MAX; i++) {
-    for (j = 0; j < PC_SIDE_MAX; j++) {
+  for (PetscInt i = 0; i < KSP_NORM_MAX; i++) {
+    for (PetscInt j = 0; j < PC_SIDE_MAX; j++) {
       if ((ksp->normtype == KSP_NORM_DEFAULT || ksp->normtype == i) && (ksp->pc_side == PC_SIDE_DEFAULT || ksp->pc_side == j) && ksp->normsupporttable[i][j] > best) {
         best  = ksp->normsupporttable[i][j];
         ibest = i;

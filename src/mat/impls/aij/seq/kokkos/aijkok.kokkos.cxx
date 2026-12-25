@@ -256,9 +256,7 @@ static PetscErrorCode MatSeqAIJKokkosGenerateTransposeStructure(Mat A, MatRowMap
   MatRowMapType          *Ti = Ti_h.data();
   MatColIdxKokkosViewHost Tj_h(NoInit("Tj"), nz);
   MatRowMapKokkosViewHost perm_h(NoInit("permutation"), nz);
-  PetscInt               *Tj   = Tj_h.data();
-  PetscInt               *perm = perm_h.data();
-  PetscInt               *offset;
+  PetscInt               *Tj = Tj_h.data(), *perm = perm_h.data(), *offset;
 
   PetscFunctionBegin;
   // Populate Ti
@@ -1631,8 +1629,8 @@ static PetscErrorCode MatAXPY_SeqAIJKokkos(Mat Y, PetscScalar alpha, Mat X, MatS
         PetscInt i = t.league_rank(); // row i
         Kokkos::single(Kokkos::PerTeam(t), [=]() {
           // Only one thread works in a team
-          PetscInt p, q = Yi(i);
-          for (p = Xi(i); p < Xi(i + 1); p++) {          // For each nonzero on row i of X,
+          PetscInt q = Yi(i);
+          for (PetscInt p = Xi(i); p < Xi(i + 1); p++) { // For each nonzero on row i of X,
             while (Xj(p) != Yj(q) && q < Yi(i + 1)) q++; // find the matching nonzero on row i of Y.
             if (Xj(p) == Yj(q)) {                        // Found it
               Ya(q) += alpha * Xa(p);
@@ -1877,8 +1875,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ
             }
           }
         } else { // rare case that the diagonal does not exist
-          const PetscInt begin = Ai(i);
-          const PetscInt end   = Ai(i + 1);
+          const PetscInt begin = Ai(i), end = Ai(i + 1);
           for (PetscInt c = 0; c < m; c++) B(r, c) = 0.0;
           for (PetscInt j = begin; j < end; j++) { // scan the whole row; could use binary search but this is a rare case so we did not.
             if (rstart <= Aj(j) && Aj(j) < rstart + m) B(r, Aj(j) - rstart) = Aa(j);
@@ -1898,7 +1895,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ
 PETSC_INTERN PetscErrorCode MatSetSeqAIJKokkosWithCSRMatrix(Mat A, Mat_SeqAIJKokkos *akok)
 {
   Mat_SeqAIJ *aseq;
-  PetscInt    i, m, n;
+  PetscInt    m, n;
   auto        exec = PetscGetKokkosExecutionSpace();
 
   PetscFunctionBegin;
@@ -1927,7 +1924,7 @@ PETSC_INTERN PetscErrorCode MatSetSeqAIJKokkosWithCSRMatrix(Mat A, Mat_SeqAIJKok
 
   PetscCall(PetscMalloc1(m, &aseq->imax));
   PetscCall(PetscMalloc1(m, &aseq->ilen));
-  for (i = 0; i < m; i++) aseq->ilen[i] = aseq->imax[i] = aseq->i[i + 1] - aseq->i[i];
+  for (PetscInt i = 0; i < m; i++) aseq->ilen[i] = aseq->imax[i] = aseq->i[i + 1] - aseq->i[i];
 
   /* It is critical to set the nonzerostate, as we use it to check if sparsity pattern (hence data) has changed on host in MatAssemblyEnd */
   akok->nonzerostate = A->nonzerostate;
@@ -2177,10 +2174,8 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscScalarKokkosView       X, Y, B; // alias
   ConstPetscScalarKokkosView  b;
   PetscScalarKokkosView       x;
-  PetscIntKokkosView         &rowperm      = factors->rowperm;
-  PetscIntKokkosView         &colperm      = factors->colperm;
-  PetscBool                   row_identity = rowperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
-  PetscBool                   col_identity = colperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
+  PetscIntKokkosView         &rowperm = factors->rowperm, &colperm = factors->colperm;
+  PetscBool                   row_identity = rowperm.extent(0) ? PETSC_FALSE : PETSC_TRUE, col_identity = colperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscCall(PetscLogGpuTimeBegin());
@@ -2225,10 +2220,8 @@ static PetscErrorCode MatSolveTranspose_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscScalarKokkosView       X, Y, B; // alias
   ConstPetscScalarKokkosView  b;
   PetscScalarKokkosView       x;
-  PetscIntKokkosView         &rowperm      = factors->rowperm;
-  PetscIntKokkosView         &colperm      = factors->colperm;
-  PetscBool                   row_identity = rowperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
-  PetscBool                   col_identity = colperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
+  PetscIntKokkosView         &rowperm = factors->rowperm, &colperm = factors->colperm;
+  PetscBool                   row_identity = rowperm.extent(0) ? PETSC_FALSE : PETSC_TRUE, col_identity = colperm.extent(0) ? PETSC_FALSE : PETSC_TRUE;
 
   PetscFunctionBegin;
   PetscCall(PetscLogGpuTimeBegin());
@@ -2283,10 +2276,7 @@ static PetscErrorCode MatLUFactorNumeric_SeqAIJKokkos(Mat B, Mat A, const MatFac
       factors->jU_h = MatColIdxKokkosViewHost(NoInit("jU_h"), Bdiag[0] - Bdiag[m]);
       factors->aU_h = MatScalarKokkosViewHost(NoInit("aU_h"), Bdiag[0] - Bdiag[m]);
 
-      PetscInt *Li = factors->iL_h.data();
-      PetscInt *Lj = factors->jL_h.data();
-      PetscInt *Ui = factors->iU_h.data();
-      PetscInt *Uj = factors->jU_h.data();
+      PetscInt *Li = factors->iL_h.data(), *Lj = factors->jL_h.data(), *Ui = factors->iU_h.data(), *Uj = factors->jU_h.data();
 
       Li[0] = Ui[0] = 0;
       for (PetscInt i = 0; i < m; i++) {
@@ -2351,13 +2341,10 @@ static PetscErrorCode MatLUFactorNumeric_SeqAIJKokkos(Mat B, Mat A, const MatFac
 
     // Copy the value
     for (PetscInt i = 0; i < m; i++) {
-      PetscInt        llen = Bi[i + 1] - Bi[i];
-      PetscInt        ulen = Bdiag[i] - Bdiag[i + 1];
-      const PetscInt *Li   = factors->iL_h.data();
-      const PetscInt *Ui   = factors->iU_h.data();
+      PetscInt        llen = Bi[i + 1] - Bi[i], ulen = Bdiag[i] - Bdiag[i + 1];
+      const PetscInt *Li = factors->iL_h.data(), *Ui = factors->iU_h.data();
 
-      PetscScalar *La = factors->aL_h.data();
-      PetscScalar *Ua = factors->aU_h.data();
+      PetscScalar *La = factors->aL_h.data(), *Ua = factors->aU_h.data();
 
       PetscCall(PetscArraycpy(La + Li[i], Ba + Bi[i], llen)); // entries of L
       La[Li[i] + llen] = 1.0;                                 // diagonal entry
@@ -2419,9 +2406,7 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJKokkos_ILU0(Mat B, Mat A, IS, I
   Mat_SeqAIJKokkos           *aijkok;
   Mat_SeqAIJ                 *b;
   Mat_SeqAIJKokkosTriFactors *factors  = (Mat_SeqAIJKokkosTriFactors *)B->spptr;
-  PetscInt                    fill_lev = info->levels;
-  PetscInt                    nnzA     = ((Mat_SeqAIJ *)A->data)->nz, nnzL, nnzU;
-  PetscInt                    n        = A->rmap->n;
+  PetscInt                    fill_lev = info->levels, nnzA = ((Mat_SeqAIJ *)A->data)->nz, nnzL, nnzU, n = A->rmap->n;
 
   PetscFunctionBegin;
   PetscCheck(info->factoronhost == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatFactorInfo's factoronhost should be false as we are doing it on device right now");
@@ -2567,8 +2552,7 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJKokkos(Mat B, Mat A, const 
     B->ops->solvetranspose = MatSolve_SeqAIJKokkos_Cholesky;
 
     // Copy the value
-    PetscScalar *Ua = factors->aU_h.data();
-    PetscScalar *D  = factors->D_h.data();
+    PetscScalar *Ua = factors->aU_h.data(), *D = factors->D_h.data();
     for (PetscInt i = 0; i < m; i++) {
       D[i]      = Ba[Bdiag[i]];     // actually Aa[Adiag[i]] is the inverse of the diagonal
       Ua[Bi[i]] = (PetscScalar)1.0; // set the unit diagonal for U
@@ -2693,9 +2677,8 @@ PETSC_INTERN PetscErrorCode PrintCsrMatrix(const KokkosCsrMatrix &csrmat)
   const auto        &iv = Kokkos::create_mirror_view_and_copy(HostMirrorMemorySpace(), csrmat.graph.row_map);
   const auto        &jv = Kokkos::create_mirror_view_and_copy(HostMirrorMemorySpace(), csrmat.graph.entries);
   const auto        &av = Kokkos::create_mirror_view_and_copy(HostMirrorMemorySpace(), csrmat.values);
-  const PetscInt    *i  = iv.data();
-  const PetscInt    *j  = jv.data();
-  const PetscScalar *a  = av.data();
+  const PetscInt    *i = iv.data(), *j = jv.data();
+  const PetscScalar *a = av.data();
   PetscInt           m = csrmat.numRows(), n = csrmat.numCols(), nnz = csrmat.nnz();
 
   PetscFunctionBegin;

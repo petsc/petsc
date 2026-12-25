@@ -4,8 +4,7 @@ static char help[] = "Nest vector set subvector functionality.\n\n";
 
 PetscErrorCode test_vec_ops(void)
 {
-  Vec         X, Y, a, b;
-  Vec         c, d, e, f, g, h;
+  Vec         X, Y, a, b, c, d, e, f, g, h;
   PetscScalar val;
   PetscInt    tmp_ind[2];
   Vec         tmp_buf[2];

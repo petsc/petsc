@@ -964,7 +964,7 @@ PetscErrorCode SNESEWSetFromOptions_Private(SNESKSPEW *kctx, PetscBool print_api
 PetscErrorCode SNESSetFromOptions(SNES snes)
 {
   PetscBool   flg, pcset, persist, set;
-  PetscInt    i, indx, lag, grids, max_its, max_funcs;
+  PetscInt    indx, lag, grids, max_its, max_funcs;
   const char *deft        = SNESNEWTONLS;
   const char *convtests[] = {"default", "skip", "correct_pressure"};
   SNESKSPEW  *kctx        = NULL;
@@ -1155,7 +1155,7 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   }
 #endif
 
-  for (i = 0; i < numberofsetfromoptions; i++) PetscCall((*othersetfromoptions[i])(snes));
+  for (PetscInt i = 0; i < numberofsetfromoptions; i++) PetscCall((*othersetfromoptions[i])(snes));
 
   PetscTryTypeMethod(snes, setfromoptions, PetscOptionsObject);
 
@@ -2693,10 +2693,9 @@ static PetscErrorCode SNESComputeFunction_FD(SNES snes, Vec Xin, Vec G)
 {
   Vec          X;
   PetscScalar *g;
-  PetscReal    f, f2;
-  PetscInt     low, high, N, i;
+  PetscReal    f, f2, h = .5 * PETSC_SQRT_MACHINE_EPSILON;
+  PetscInt     low, high, N;
   PetscBool    flg;
-  PetscReal    h = .5 * PETSC_SQRT_MACHINE_EPSILON;
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetReal(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_fd_delta", &h, &flg));
@@ -2706,7 +2705,7 @@ static PetscErrorCode SNESComputeFunction_FD(SNES snes, Vec Xin, Vec G)
   PetscCall(VecGetOwnershipRange(X, &low, &high));
   PetscCall(VecSetOption(X, VEC_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
   PetscCall(VecGetArray(G, &g));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     PetscCall(VecSetValue(X, i, -h, ADD_VALUES));
     PetscCall(VecAssemblyBegin(X));
     PetscCall(VecAssemblyEnd(X));
@@ -2847,11 +2846,9 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
 {
   Mat               A, B, C, D, jacobian;
   Vec               x = snes->vec_sol, f;
-  PetscReal         nrm, gnorm;
-  PetscReal         threshold = 1.e-5;
+  PetscReal         nrm, gnorm, threshold = 1.e-5;
   void             *functx;
-  PetscBool         complete_print = PETSC_FALSE, threshold_print = PETSC_FALSE, flg, istranspose;
-  PetscBool         silent = diffNorm != PETSC_NULLPTR ? PETSC_TRUE : PETSC_FALSE;
+  PetscBool         complete_print = PETSC_FALSE, threshold_print = PETSC_FALSE, flg, istranspose, silent = diffNorm != PETSC_NULLPTR ? PETSC_TRUE : PETSC_FALSE;
   PetscViewer       viewer, mviewer;
   MPI_Comm          comm;
   PetscInt          tabs;
@@ -2930,7 +2927,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
     }
 
     if (threshold_print == PETSC_TRUE || complete_print == PETSC_TRUE) {
-      PetscInt           Istart, Iend, *ccols, bncols, cncols, j, row;
+      PetscInt           Istart, Iend, *ccols, bncols, cncols, j;
       PetscScalar       *cvals;
       const PetscInt    *bcols;
       const PetscScalar *bvals;
@@ -2941,7 +2938,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
       PetscCall(MatAYPX(B, -1.0, A, DIFFERENT_NONZERO_PATTERN));
       PetscCall(MatGetOwnershipRange(B, &Istart, &Iend));
 
-      for (row = Istart; row < Iend; row++) {
+      for (PetscInt row = Istart; row < Iend; row++) {
         PetscCall(MatGetRow(B, row, &bncols, &bcols, &bvals));
         PetscCall(PetscMalloc2(bncols, &ccols, bncols, &cvals));
         for (j = 0, cncols = 0; j < bncols; j++) {
@@ -3099,9 +3096,8 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
   /* monkey business to allow testing Jacobians in multilevel solvers.
      This is needed because the SNESTestXXX interface does not accept vectors and matrices */
   {
-    Vec xsave            = snes->vec_sol;
-    Mat jacobiansave     = snes->jacobian;
-    Mat jacobian_presave = snes->jacobian_pre;
+    Vec xsave        = snes->vec_sol;
+    Mat jacobiansave = snes->jacobian, jacobian_presave = snes->jacobian_pre;
 
     snes->vec_sol      = X;
     snes->jacobian     = A;
@@ -3231,18 +3227,18 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
       if (flag_contour == PETSC_TRUE) PetscCall(PetscViewerPopFormat(vdraw));
 
       if (flag_threshold == PETSC_TRUE) {
-        PetscInt bs, rstart, rend, i;
+        PetscInt bs, rstart, rend;
         PetscCall(MatGetBlockSize(B, &bs));
         PetscCall(MatGetOwnershipRange(B, &rstart, &rend));
-        for (i = rstart; i < rend; i++) {
+        for (PetscInt i = rstart; i < rend; i++) {
           const PetscScalar *ba, *ca;
           const PetscInt    *bj, *cj;
-          PetscInt           bn, cn, j, maxentrycol = -1, maxdiffcol = -1, maxrdiffcol = -1;
+          PetscInt           bn, cn, maxentrycol = -1, maxdiffcol = -1, maxrdiffcol = -1;
           PetscReal          maxentry = 0, maxdiff = 0, maxrdiff = 0;
           PetscCall(MatGetRow(B, i, &bn, &bj, &ba));
           PetscCall(MatGetRow(Bfd, i, &cn, &cj, &ca));
           PetscCheck(bn == cn, ((PetscObject)A)->comm, PETSC_ERR_PLIB, "Unexpected different nonzero pattern in -snes_compare_coloring_threshold");
-          for (j = 0; j < bn; j++) {
+          for (PetscInt j = 0; j < bn; j++) {
             PetscReal rdiff = PetscAbsScalar(ca[j]) / (threshold_atol + threshold_rtol * PetscAbsScalar(ba[j]));
             if (PetscAbsScalar(ba[j]) > PetscAbs(maxentry)) {
               maxentrycol = bj[j];
@@ -3259,7 +3255,7 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
           }
           if (maxrdiff > 1) {
             PetscCall(PetscViewerASCIIPrintf(vstdout, "row %" PetscInt_FMT " (maxentry=%g at %" PetscInt_FMT ", maxdiff=%g at %" PetscInt_FMT ", maxrdiff=%g at %" PetscInt_FMT "):", i, (double)maxentry, maxentrycol, (double)maxdiff, maxdiffcol, (double)maxrdiff, maxrdiffcol));
-            for (j = 0; j < bn; j++) {
+            for (PetscInt j = 0; j < bn; j++) {
               PetscReal rdiff;
               rdiff = PetscAbsScalar(ca[j]) / (threshold_atol + threshold_rtol * PetscAbsScalar(ba[j]));
               if (rdiff > 1) PetscCall(PetscViewerASCIIPrintf(vstdout, " (%" PetscInt_FMT ",%g:%g)", bj[j], (double)PetscRealPart(ba[j]), (double)PetscRealPart(ca[j])));
@@ -3418,11 +3414,9 @@ PetscErrorCode SNESSetUp(SNES snes)
   DM             dm;
   DMSNES         sdm;
   SNESLineSearch linesearch, pclinesearch;
-  void          *lsprectx, *lspostctx;
+  void          *lsprectx, *lspostctx, *funcctx, *jacctx, *appctx;
   PetscBool      mf_operator, mf;
   Vec            f, fpc;
-  void          *funcctx;
-  void          *jacctx, *appctx;
   Mat            j, jpre;
   PetscErrorCode (*precheck)(SNESLineSearch, Vec, Vec, PetscBool *, PetscCtx);
   PetscErrorCode (*postcheck)(SNESLineSearch, Vec, Vec, Vec, PetscBool *, PetscBool *, PetscCtx);
@@ -4289,11 +4283,11 @@ PetscErrorCode SNESConverged(SNES snes, PetscInt it, PetscReal xnorm, PetscReal 
 @*/
 PetscErrorCode SNESMonitor(SNES snes, PetscInt iter, PetscReal rnorm)
 {
-  PetscInt i, n = snes->numbermonitors;
+  PetscInt n = snes->numbermonitors;
 
   PetscFunctionBegin;
   PetscCall(VecLockReadPush(snes->vec_sol));
-  for (i = 0; i < n; i++) PetscCall((*snes->monitor[i])(snes, iter, rnorm, snes->monitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*snes->monitor[i])(snes, iter, rnorm, snes->monitorcontext[i]));
   PetscCall(VecLockReadPop(snes->vec_sol));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5419,7 +5413,7 @@ PetscErrorCode SNESRegister(const char sname[], PetscErrorCode (*function)(SNES)
 @*/
 PetscErrorCode SNESTestLocalMin(SNES snes)
 {
-  PetscInt    N, i, j;
+  PetscInt    N;
   Vec         u, uh, fh;
   PetscScalar value;
   PetscReal   norm;
@@ -5432,10 +5426,10 @@ PetscErrorCode SNESTestLocalMin(SNES snes)
   /* currently only works for sequential */
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "Testing FormFunction() for local min\n"));
   PetscCall(VecGetSize(u, &N));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     PetscCall(VecCopy(u, uh));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)snes), "i = %" PetscInt_FMT "\n", i));
-    for (j = -10; j < 11; j++) {
+    for (PetscInt j = -10; j < 11; j++) {
       value = PetscSign(j) * PetscExpReal(PetscAbs(j) - 10.0);
       PetscCall(VecSetValue(uh, i, value, ADD_VALUES));
       PetscCall(SNESComputeFunction(snes, uh, fh));
@@ -5689,9 +5683,7 @@ PetscErrorCode KSPPreSolve_SNESEW(KSP ksp, Vec b, Vec x, PetscCtx ctx)
       rtol = PetscMin(kctx->rtol_0, stol);
     } else /* if (kctx->version == 4) */ {
       /* H.-B. An et al. Journal of Computational and Applied Mathematics 200 (2007) 47-60 */
-      PetscReal ared = PetscAbsReal(kctx->norm_last - snes->norm);
-      PetscReal pred = PetscAbsReal(kctx->norm_last - kctx->lresid_last);
-      PetscReal rk   = ared / pred;
+      PetscReal ared = PetscAbsReal(kctx->norm_last - snes->norm), pred = PetscAbsReal(kctx->norm_last - kctx->lresid_last), rk = ared / pred;
       if (rk < kctx->v4_p1) rtol = 1. - 2. * kctx->v4_p1;
       else if (rk < kctx->v4_p2) rtol = kctx->rtol_last;
       else if (rk < kctx->v4_p3) rtol = kctx->v4_m1 * kctx->rtol_last;

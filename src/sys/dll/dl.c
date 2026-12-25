@@ -140,8 +140,9 @@ PetscErrorCode PetscDLLibraryOpen(MPI_Comm comm, const char path[], PetscDLLibra
 {
   PetscBool     foundlibrary, match;
   const char    suffix[] = "." PETSC_SLSUFFIX;
-  char          libname[PETSC_MAX_PATH_LEN], par2[PETSC_MAX_PATH_LEN], *s;
-  char         *basename, registername[128];
+  char          libname[PETSC_MAX_PATH_LEN], par2[PETSC_MAX_PATH_LEN];
+  char         *s, *basename;
+  char          registername[128];
   PetscDLHandle handle;
   PetscErrorCode (*func)(void) = NULL;
 

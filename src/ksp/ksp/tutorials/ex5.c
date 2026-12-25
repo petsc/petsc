@@ -22,11 +22,9 @@ int main(int argc, char **args)
   Vec           x, u, b;     /* approx solution, RHS, exact solution */
   PetscReal     norm, bnorm; /* norm of solution error */
   PetscScalar   v, none = -1.0;
-  PetscInt      Ii, J, ldim, low, high, iglobal, Istart, Iend;
-  PetscInt      i, j, m = 3, n = 2, its;
+  PetscInt      Ii, J, ldim, low, high, iglobal, Istart, Iend, i, j, m = 3, n = 2, its;
   PetscMPIInt   size, rank;
-  PetscBool     mat_nonsymmetric = PETSC_FALSE;
-  PetscBool     testnewC = PETSC_FALSE, testscaledMat = PETSC_FALSE, single = PETSC_FALSE;
+  PetscBool     mat_nonsymmetric = PETSC_FALSE, testnewC = PETSC_FALSE, testscaledMat = PETSC_FALSE, single = PETSC_FALSE;
   PetscLogStage stages[2];
 
   PetscFunctionBeginUser;

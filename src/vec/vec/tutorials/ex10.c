@@ -10,7 +10,7 @@ static char help[] = "Tests I/O of vectors for different data formats (binary,HD
 int main(int argc, char **args)
 {
   PetscMPIInt rank, size;
-  PetscInt    i, m = 20, low, high, ldim, iglobal, lsize;
+  PetscInt    m = 20, low, high, ldim, iglobal, lsize;
   PetscScalar v;
   Vec         u;
   PetscViewer viewer;
@@ -51,7 +51,7 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(u));
   PetscCall(VecGetOwnershipRange(u, &low, &high));
   PetscCall(VecGetLocalSize(u, &ldim));
-  for (i = 0; i < ldim; i++) {
+  for (PetscInt i = 0; i < ldim; i++) {
     iglobal = i + low;
     v       = (PetscScalar)(i + low);
     PetscCall(VecSetValues(u, 1, &iglobal, &v, INSERT_VALUES));
@@ -138,7 +138,7 @@ int main(int argc, char **args)
   PetscCall(VecGetArrayRead(u, &values));
   PetscCall(VecGetLocalSize(u, &ldim));
   PetscCall(VecGetOwnershipRange(u, &low, NULL));
-  for (i = 0; i < ldim; i++) PetscCheck(values[i] == (PetscScalar)(i + low), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Data check failed!");
+  for (PetscInt i = 0; i < ldim; i++) PetscCheck(values[i] == (PetscScalar)(i + low), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Data check failed!");
   PetscCall(VecRestoreArrayRead(u, &values));
 
   /* Free data structures */

@@ -271,8 +271,7 @@ static PetscErrorCode TSAdjointStepBEuler_Private(TS ts)
 {
   TS_Theta      *th           = (TS_Theta *)ts->data;
   TS             quadts       = ts->quadraturets;
-  Vec           *VecsDeltaLam = th->VecsDeltaLam, *VecsDeltaMu = th->VecsDeltaMu, *VecsSensiTemp = th->VecsSensiTemp;
-  Vec           *VecsDeltaLam2 = th->VecsDeltaLam2, *VecsDeltaMu2 = th->VecsDeltaMu2, *VecsSensi2Temp = th->VecsSensi2Temp;
+  Vec           *VecsDeltaLam = th->VecsDeltaLam, *VecsDeltaMu = th->VecsDeltaMu, *VecsSensiTemp = th->VecsSensiTemp, *VecsDeltaLam2 = th->VecsDeltaLam2, *VecsDeltaMu2 = th->VecsDeltaMu2, *VecsSensi2Temp = th->VecsSensi2Temp;
   Mat            J, Jpre, quadJ = NULL, quadJp = NULL;
   KSP            ksp;
   PetscScalar   *xarr;
@@ -415,8 +414,7 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
 {
   TS_Theta    *th           = (TS_Theta *)ts->data;
   TS           quadts       = ts->quadraturets;
-  Vec         *VecsDeltaLam = th->VecsDeltaLam, *VecsDeltaMu = th->VecsDeltaMu, *VecsSensiTemp = th->VecsSensiTemp;
-  Vec         *VecsDeltaLam2 = th->VecsDeltaLam2, *VecsDeltaMu2 = th->VecsDeltaMu2, *VecsSensi2Temp = th->VecsSensi2Temp;
+  Vec         *VecsDeltaLam = th->VecsDeltaLam, *VecsDeltaMu = th->VecsDeltaMu, *VecsSensiTemp = th->VecsSensiTemp, *VecsDeltaLam2 = th->VecsDeltaLam2, *VecsDeltaMu2 = th->VecsDeltaMu2, *VecsSensi2Temp = th->VecsSensi2Temp;
   Mat          J, Jpre, quadJ = NULL, quadJp = NULL;
   KSP          ksp;
   PetscScalar *xarr;
@@ -694,8 +692,7 @@ static PetscErrorCode TSEvaluateWLTE_Theta(TS ts, NormType wnormtype, PetscInt *
   }
   /* Compute LTE using backward differences with non-constant time step */
   {
-    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev;
-    PetscReal   a = 1 + h_prev / h;
+    PetscReal   h = ts->time_step, h_prev = ts->ptime - ts->ptime_prev, a = 1 + h_prev / h;
     PetscScalar scal[3];
     Vec         vecs[3];
 

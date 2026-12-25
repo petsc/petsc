@@ -81,8 +81,7 @@ CEED_QFUNCTION(SetupMassGeoCube)(PetscCtx ctx, const CeedInt Q, const CeedScalar
       {J[i + Q * 2], J[i + Q * 5]}
     };
     // Modulus of dxxdX column vectors
-    const CeedScalar modg1 = PetscSqrtReal(dxxdX[0][0] * dxxdX[0][0] + dxxdX[1][0] * dxxdX[1][0] + dxxdX[2][0] * dxxdX[2][0]);
-    const CeedScalar modg2 = PetscSqrtReal(dxxdX[0][1] * dxxdX[0][1] + dxxdX[1][1] * dxxdX[1][1] + dxxdX[2][1] * dxxdX[2][1]);
+    const CeedScalar modg1 = PetscSqrtReal(dxxdX[0][0] * dxxdX[0][0] + dxxdX[1][0] * dxxdX[1][0] + dxxdX[2][0] * dxxdX[2][0]), modg2 = PetscSqrtReal(dxxdX[0][1] * dxxdX[0][1] + dxxdX[1][1] * dxxdX[1][1] + dxxdX[2][1] * dxxdX[2][1]);
     // Use normalized column vectors of dxxdX as rows of dxdxx
     const CeedScalar dxdxx[2][3] = {
       {dxxdX[0][0] / modg1, dxxdX[1][0] / modg1, dxxdX[2][0] / modg1},
@@ -258,8 +257,7 @@ static PetscErrorCode LibCeedSetupByDegree(DM dm, AppCtx *ctx, CeedData *data)
   CeedOperator        op_setupgeo;
   CeedVector          xcoord;
   CeedBasis           basisu, basisx;
-  CeedInt             Nqdata = 1;
-  CeedInt             nqpts, nqptsx;
+  CeedInt             Nqdata = 1, nqpts, nqptsx;
   DM                  cdm;
   Vec                 coords;
   const PetscScalar  *coordArray;
@@ -369,8 +367,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecSum(V, &area));
   if (ctx.areaExact > 0.) {
-    PetscReal error = PetscAbsReal(area - ctx.areaExact);
-    PetscReal tol   = PETSC_SMALL;
+    PetscReal error = PetscAbsReal(area - ctx.areaExact), tol = PETSC_SMALL;
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Exact mesh surface area    : % .*f\n", PetscAbsReal(ctx.areaExact - round(ctx.areaExact)) > 1E-15 ? 14 : 1, (double)ctx.areaExact));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computed mesh surface area : % .*f\n", PetscAbsScalar(area - round(area)) > 1E-15 ? 14 : 1, (double)PetscRealPart(area)));

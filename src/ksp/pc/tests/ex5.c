@@ -28,8 +28,8 @@ PetscErrorCode apply_pc(PC, Vec, Vec);
 
 int main(int Argc, char **Args)
 {
-  PetscInt    x_mesh = 15, levels = 3, cycles = 1, use_jacobi = 0;
-  PetscInt    i, smooths = 1, *N, its;
+  PetscInt    x_mesh = 15, levels = 3, cycles = 1, use_jacobi = 0, smooths = 1, its;
+  PetscInt   *N;
   PCMGType    am = PC_MG_MULTIPLICATIVE;
   Mat         cmat, mat[20], fmat;
   KSP         cksp, ksp[20], kspmg;
@@ -54,7 +54,7 @@ int main(int Argc, char **Args)
 
   PetscCall(PetscMalloc1(levels, &N));
   N[0] = x_mesh;
-  for (i = 1; i < levels; i++) {
+  for (PetscInt i = 1; i < levels; i++) {
     N[i] = N[i - 1] / 2;
     PetscCheck(N[i] >= 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "Too many levels or N is not large enough");
   }
@@ -75,7 +75,7 @@ int main(int Argc, char **Args)
   PetscCall(KSPSetType(cksp, KSPPREONLY));
 
   /* zero is finest level */
-  for (i = 0; i < levels - 1; i++) {
+  for (PetscInt i = 0; i < levels - 1; i++) {
     Mat dummy;
 
     PetscCall(PCMGSetResidual(pcmg, levels - 1 - i, residual, NULL));
@@ -158,12 +158,12 @@ int main(int Argc, char **Args)
 
   /* note we have to keep a list of all vectors allocated, this is
      not ideal, but putting it in MGDestroy is not so good either*/
-  for (i = 0; i < levels; i++) {
+  for (PetscInt i = 0; i < levels; i++) {
     PetscCall(VecDestroy(&X[i]));
     PetscCall(VecDestroy(&B[i]));
     if (i) PetscCall(VecDestroy(&R[i]));
   }
-  for (i = 0; i < levels - 1; i++) PetscCall(MatDestroy(&mat[i]));
+  for (PetscInt i = 0; i < levels - 1; i++) PetscCall(MatDestroy(&mat[i]));
   PetscCall(MatDestroy(&cmat));
   PetscCall(MatDestroy(&fmat));
   PetscCall(KSPDestroy(&kspmg));
@@ -173,7 +173,7 @@ int main(int Argc, char **Args)
 
 PetscErrorCode residual(Mat mat, Vec bb, Vec xx, Vec rr)
 {
-  PetscInt           i, n1;
+  PetscInt           n1;
   PetscScalar       *x, *r;
   const PetscScalar *b;
 
@@ -185,7 +185,7 @@ PetscErrorCode residual(Mat mat, Vec bb, Vec xx, Vec rr)
   n1--;
   r[0]  = b[0] + x[1] - 2.0 * x[0];
   r[n1] = b[n1] + x[n1 - 1] - 2.0 * x[n1];
-  for (i = 1; i < n1; i++) r[i] = b[i] + x[i + 1] + x[i - 1] - 2.0 * x[i];
+  for (PetscInt i = 1; i < n1; i++) r[i] = b[i] + x[i + 1] + x[i - 1] - 2.0 * x[i];
   PetscCall(VecRestoreArrayRead(bb, &b));
   PetscCall(VecRestoreArray(xx, &x));
   PetscCall(VecRestoreArray(rr, &r));
@@ -194,7 +194,7 @@ PetscErrorCode residual(Mat mat, Vec bb, Vec xx, Vec rr)
 
 PetscErrorCode amult(Mat mat, Vec xx, Vec yy)
 {
-  PetscInt           i, n1;
+  PetscInt           n1;
   PetscScalar       *y;
   const PetscScalar *x;
 
@@ -205,7 +205,7 @@ PetscErrorCode amult(Mat mat, Vec xx, Vec yy)
   n1--;
   y[0]  = -x[1] + 2.0 * x[0];
   y[n1] = -x[n1 - 1] + 2.0 * x[n1];
-  for (i = 1; i < n1; i++) y[i] = -x[i + 1] - x[i - 1] + 2.0 * x[i];
+  for (PetscInt i = 1; i < n1; i++) y[i] = -x[i + 1] - x[i - 1] + 2.0 * x[i];
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArray(yy, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -219,7 +219,7 @@ PetscErrorCode apply_pc(PC pc, Vec bb, Vec xx)
 
 PetscErrorCode gauss_seidel(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt m, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  PetscInt           i, n1;
+  PetscInt           n1;
   PetscScalar       *x;
   const PetscScalar *b;
 
@@ -232,9 +232,9 @@ PetscErrorCode gauss_seidel(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, PetscR
   PetscCall(VecGetArray(xx, &x));
   while (m--) {
     x[0] = .5 * (x[1] + b[0]);
-    for (i = 1; i < n1; i++) x[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
+    for (PetscInt i = 1; i < n1; i++) x[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
     x[n1] = .5 * (x[n1 - 1] + b[n1]);
-    for (i = n1 - 1; i > 0; i--) x[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
+    for (PetscInt i = n1 - 1; i > 0; i--) x[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
     x[0] = .5 * (x[1] + b[0]);
   }
   PetscCall(VecRestoreArrayRead(bb, &b));
@@ -244,7 +244,7 @@ PetscErrorCode gauss_seidel(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, PetscR
 
 PetscErrorCode jacobi_smoother(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt m, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  PetscInt           i, n, n1;
+  PetscInt           n, n1;
   PetscScalar       *r, *x;
   const PetscScalar *b;
 
@@ -259,9 +259,9 @@ PetscErrorCode jacobi_smoother(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, Pet
 
   while (m--) {
     r[0] = .5 * (x[1] + b[0]);
-    for (i = 1; i < n1; i++) r[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
+    for (PetscInt i = 1; i < n1; i++) r[i] = .5 * (x[i + 1] + x[i - 1] + b[i]);
     r[n1] = .5 * (x[n1 - 1] + b[n1]);
-    for (i = 0; i < n; i++) x[i] = (2.0 * r[i] + x[i]) / 3.0;
+    for (PetscInt i = 0; i < n; i++) x[i] = (2.0 * r[i] + x[i]) / 3.0;
   }
   PetscCall(VecRestoreArrayRead(bb, &b));
   PetscCall(VecRestoreArray(xx, &x));
@@ -274,7 +274,7 @@ PetscErrorCode jacobi_smoother(PC pc, Vec bb, Vec xx, Vec w, PetscReal rtol, Pet
 
 PetscErrorCode interpolate(Mat mat, Vec xx, Vec yy, Vec zz)
 {
-  PetscInt           i, n, N, i2;
+  PetscInt           n, N, i2;
   PetscScalar       *y;
   const PetscScalar *x;
 
@@ -283,7 +283,7 @@ PetscErrorCode interpolate(Mat mat, Vec xx, Vec yy, Vec zz)
   PetscCall(VecGetArrayRead(xx, &x));
   PetscCall(VecGetArray(yy, &y));
   n = N / 2;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     i2 = 2 * i;
     y[i2] += .5 * x[i];
     y[i2 + 1] += x[i];
@@ -296,7 +296,7 @@ PetscErrorCode interpolate(Mat mat, Vec xx, Vec yy, Vec zz)
 
 PetscErrorCode restrct(Mat mat, Vec rr, Vec bb)
 {
-  PetscInt           i, n, N, i2;
+  PetscInt           n, N, i2;
   PetscScalar       *b;
   const PetscScalar *r;
 
@@ -306,7 +306,7 @@ PetscErrorCode restrct(Mat mat, Vec rr, Vec bb)
   PetscCall(VecGetArray(bb, &b));
   n = N / 2;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     i2   = 2 * i;
     b[i] = (r[i2] + 2.0 * r[i2 + 1] + r[i2 + 2]);
   }

@@ -19,8 +19,8 @@ int main(int argc, char *argv[])
 {
   PetscBool   flg;
   PetscMPIInt rank, size;
-  idx_t       ni, isize, *vtxdist, *xadj, *adjncy, *vwgt, *part;
-  idx_t       wgtflag = 0, numflag = 0, ncon = 1, ndims = 3, edgecut = 0;
+  idx_t       ni, isize, wgtflag = 0, numflag = 0, ncon = 1, ndims = 3, edgecut = 0;
+  idx_t      *vtxdist, *xadj, *adjncy, *vwgt, *part;
   idx_t       options[5];
   PetscReal  *xyz;
   real_t     *sxyz, *tpwgts, ubvec[1];

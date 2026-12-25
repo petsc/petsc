@@ -218,9 +218,7 @@ static PetscErrorCode MatSeqAIJMKL_setup_structure_from_mkl_handle(MPI_Comm comm
 #if PetscDefined(HAVE_MKL_SPARSE_SP2M_FEATURE)
 static PetscErrorCode MatSeqAIJMKL_update_from_mkl_handle(Mat A)
 {
-  PetscInt            i;
-  PetscInt            nrows, ncols;
-  PetscInt            nz;
+  PetscInt            nrows, ncols, nz;
   PetscInt           *ai, *aj, *unused;
   PetscScalar        *aa;
   Mat_SeqAIJMKL      *aijmkl = (Mat_SeqAIJMKL *)A->spptr;
@@ -235,7 +233,7 @@ static PetscErrorCode MatSeqAIJMKL_update_from_mkl_handle(Mat A)
 
   /* We can't just do a copy from the arrays exported by MKL to those used for the PETSc AIJ storage, because the MKL and PETSc
    * representations differ in small ways (e.g., more explicit nonzeros per row due to preallocation). */
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     nz = ai[i + 1] - ai[i];
     PetscCall(MatSetValues_SeqAIJ(A, 1, &i, nz, aj + ai[i], aa + ai[i], INSERT_VALUES));
   }
@@ -255,9 +253,7 @@ static PetscErrorCode MatSeqAIJMKL_update_from_mkl_handle(Mat A)
 #if PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
 PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer viewer)
 {
-  PetscInt            i, j, k;
-  PetscInt            nrows, ncols;
-  PetscInt            nz;
+  PetscInt            k, nrows, ncols, nz;
   PetscInt           *ai, *aj, *unused;
   PetscScalar        *aa;
   Mat_SeqAIJMKL      *aijmkl = (Mat_SeqAIJMKL *)A->spptr;
@@ -276,10 +272,10 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer view
   PetscCallExternal(mkl_sparse_x_export_csr, aijmkl->csrA, &indexing, (MKL_INT *)&nrows, (MKL_INT *)&ncols, (MKL_INT **)&ai, (MKL_INT **)&unused, (MKL_INT **)&aj, &aa);
 
   k = 0;
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ": ", i));
     nz = ai[i + 1] - ai[i];
-    for (j = 0; j < nz; j++) {
+    for (PetscInt j = 0; j < nz; j++) {
       if (aa != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %g)  ", aj[k], PetscRealPart(aa[k])));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", NULL)", aj[k]));
       k++;
@@ -292,8 +288,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer view
 
 static PetscErrorCode MatDuplicate_SeqAIJMKL(Mat A, MatDuplicateOption op, Mat *M)
 {
-  Mat_SeqAIJMKL *aijmkl = (Mat_SeqAIJMKL *)A->spptr;
-  Mat_SeqAIJMKL *aijmkl_dest;
+  Mat_SeqAIJMKL *aijmkl = (Mat_SeqAIJMKL *)A->spptr, *aijmkl_dest;
 
   PetscFunctionBegin;
   PetscCall(MatDuplicate_SeqAIJ(A, op, M));
@@ -334,10 +329,8 @@ static PetscErrorCode MatMult_SeqAIJMKL(Mat A, Vec xx, Vec yy)
   const PetscScalar *x;
   PetscScalar       *y;
   const MatScalar   *aa;
-  PetscInt           m     = A->rmap->n;
-  PetscInt           n     = A->cmap->n;
-  PetscScalar        alpha = 1.0;
-  PetscScalar        beta  = 0.0;
+  PetscInt           m = A->rmap->n, n = A->cmap->n;
+  PetscScalar        alpha = 1.0, beta = 0.0;
   const PetscInt    *aj, *ai;
   char               matdescra[6];
 
@@ -407,10 +400,8 @@ static PetscErrorCode MatMultTranspose_SeqAIJMKL(Mat A, Vec xx, Vec yy)
   const PetscScalar *x;
   PetscScalar       *y;
   const MatScalar   *aa;
-  PetscInt           m     = A->rmap->n;
-  PetscInt           n     = A->cmap->n;
-  PetscScalar        alpha = 1.0;
-  PetscScalar        beta  = 0.0;
+  PetscInt           m = A->rmap->n, n = A->cmap->n;
+  PetscScalar        alpha = 1.0, beta = 0.0;
   const PetscInt    *aj, *ai;
   char               matdescra[6];
 
@@ -480,15 +471,12 @@ static PetscErrorCode MatMultAdd_SeqAIJMKL(Mat A, Vec xx, Vec yy, Vec zz)
   const PetscScalar *x;
   PetscScalar       *y, *z;
   const MatScalar   *aa;
-  PetscInt           m = A->rmap->n;
-  PetscInt           n = A->cmap->n;
+  PetscInt           m = A->rmap->n, n = A->cmap->n;
   const PetscInt    *aj, *ai;
-  PetscInt           i;
 
   /* Variables not in MatMultAdd_SeqAIJ. */
   char        transa = 'n'; /* Used to indicate to MKL that we are not computing the transpose product. */
-  PetscScalar alpha  = 1.0;
-  PetscScalar beta;
+  PetscScalar alpha  = 1.0, beta;
   char        matdescra[6];
 
   PetscFunctionBegin;
@@ -511,7 +499,7 @@ static PetscErrorCode MatMultAdd_SeqAIJMKL(Mat A, Vec xx, Vec yy, Vec zz)
      * MKL sparse BLAS does not have a MatMultAdd equivalent. */
     beta = 0.0;
     mkl_xcsrmv(&transa, &m, &n, &alpha, matdescra, aa, aj, ai, ai + 1, x, &beta, z);
-    for (i = 0; i < m; i++) z[i] += y[i];
+    for (PetscInt i = 0; i < m; i++) z[i] += y[i];
   }
 
   PetscCall(PetscLogFlops(2.0 * a->nz));
@@ -529,7 +517,6 @@ PetscErrorCode MatMultAdd_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy, Vec zz)
   const PetscScalar *x;
   PetscScalar       *y, *z;
   PetscInt           m = A->rmap->n;
-  PetscInt           i;
 
   /* Variables not in MatMultAdd_SeqAIJ. */
   PetscObjectState state;
@@ -561,7 +548,7 @@ PetscErrorCode MatMultAdd_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy, Vec zz)
     /* zz and yy are different vectors, so we call mkl_sparse_x_mv with alpha=1.0 and beta=0.0, and then
      * we add the contents of vector yy to the result; MKL sparse BLAS does not have a MatMultAdd equivalent. */
     PetscCallExternal(mkl_sparse_x_mv, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, aijmkl->csrA, aijmkl->descr, x, 0.0, z);
-    for (i = 0; i < m; i++) z[i] += y[i];
+    for (PetscInt i = 0; i < m; i++) z[i] += y[i];
   }
 
   PetscCall(PetscLogFlops(2.0 * a->nz));
@@ -578,15 +565,12 @@ static PetscErrorCode MatMultTransposeAdd_SeqAIJMKL(Mat A, Vec xx, Vec yy, Vec z
   const PetscScalar *x;
   PetscScalar       *y, *z;
   const MatScalar   *aa;
-  PetscInt           m = A->rmap->n;
-  PetscInt           n = A->cmap->n;
+  PetscInt           m = A->rmap->n, n = A->cmap->n;
   const PetscInt    *aj, *ai;
-  PetscInt           i;
 
   /* Variables not in MatMultTransposeAdd_SeqAIJ. */
   char        transa = 't'; /* Used to indicate to MKL that we are computing the transpose product. */
-  PetscScalar alpha  = 1.0;
-  PetscScalar beta;
+  PetscScalar alpha  = 1.0, beta;
   char        matdescra[6];
 
   PetscFunctionBegin;
@@ -609,7 +593,7 @@ static PetscErrorCode MatMultTransposeAdd_SeqAIJMKL(Mat A, Vec xx, Vec yy, Vec z
      * MKL sparse BLAS does not have a MatMultAdd equivalent. */
     beta = 0.0;
     mkl_xcsrmv(&transa, &m, &n, &alpha, matdescra, aa, aj, ai, ai + 1, x, &beta, z);
-    for (i = 0; i < n; i++) z[i] += y[i];
+    for (PetscInt i = 0; i < n; i++) z[i] += y[i];
   }
 
   PetscCall(PetscLogFlops(2.0 * a->nz));
@@ -964,8 +948,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJMKL(Mat A, MatType type, Mat
 {
   Mat            B = *newmat;
   Mat_SeqAIJMKL *aijmkl;
-  PetscBool      set;
-  PetscBool      sametype;
+  PetscBool      set, sametype;
 
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));

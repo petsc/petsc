@@ -90,7 +90,7 @@ PetscErrorCode MatNullSpaceCreateRigidBody(Vec coords, MatNullSpace *sp)
   const PetscScalar *x;
   PetscScalar       *v[6], dots[5];
   Vec                vec[6];
-  PetscInt           n, N, dim, nmodes, i, j;
+  PetscInt           n, N, dim, nmodes;
   PetscReal          sN;
 
   PetscFunctionBegin;
@@ -111,10 +111,10 @@ PetscErrorCode MatNullSpaceCreateRigidBody(Vec coords, MatNullSpace *sp)
     PetscCall(VecSetSizes(vec[0], dim * n, dim * N));
     PetscCall(VecSetBlockSize(vec[0], dim));
     PetscCall(VecSetUp(vec[0]));
-    for (i = 1; i < nmodes; i++) PetscCall(VecDuplicate(vec[0], &vec[i]));
-    for (i = 0; i < nmodes; i++) PetscCall(VecGetArray(vec[i], &v[i]));
+    for (PetscInt i = 1; i < nmodes; i++) PetscCall(VecDuplicate(vec[0], &vec[i]));
+    for (PetscInt i = 0; i < nmodes; i++) PetscCall(VecGetArray(vec[i], &v[i]));
     PetscCall(VecGetArrayRead(coords, &x));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (dim == 2) {
         v[0][i * 2 + 0] = sN;
         v[0][i * 2 + 1] = 0.;
@@ -145,17 +145,17 @@ PetscErrorCode MatNullSpaceCreateRigidBody(Vec coords, MatNullSpace *sp)
         v[5][i * 3 + 2] = -x[i * 3 + 0];
       }
     }
-    for (i = 0; i < nmodes; i++) PetscCall(VecRestoreArray(vec[i], &v[i]));
+    for (PetscInt i = 0; i < nmodes; i++) PetscCall(VecRestoreArray(vec[i], &v[i]));
     PetscCall(VecRestoreArrayRead(coords, &x));
-    for (i = dim; i < nmodes; i++) {
+    for (PetscInt i = dim; i < nmodes; i++) {
       /* Orthonormalize vec[i] against vec[0:i-1] */
       PetscCall(VecMDot(vec[i], i, vec, dots));
-      for (j = 0; j < i; j++) dots[j] *= -1.;
+      for (PetscInt j = 0; j < i; j++) dots[j] *= -1.;
       PetscCall(VecMAXPY(vec[i], i, dots, vec));
       PetscCall(VecNormalize(vec[i], NULL));
     }
     PetscCall(MatNullSpaceCreate(PetscObjectComm((PetscObject)coords), PETSC_FALSE, nmodes, vec, sp));
-    for (i = 0; i < nmodes; i++) PetscCall(VecDestroy(&vec[i]));
+    for (PetscInt i = 0; i < nmodes; i++) PetscCall(VecDestroy(&vec[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -296,38 +296,36 @@ PetscErrorCode MatNullSpaceLoad(PetscViewer viewer, MatNullSpace *sp)
 PetscErrorCode MatNullSpaceCreate(MPI_Comm comm, PetscBool has_cnst, PetscInt n, const Vec vecs[], MatNullSpace *SP)
 {
   MatNullSpace sp;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vectors (given %" PetscInt_FMT ") cannot be negative", n);
   if (n) PetscAssertPointer(vecs, 4);
-  for (i = 0; i < n; i++) PetscValidHeaderSpecific(vecs[i], VEC_CLASSID, 4);
+  for (PetscInt i = 0; i < n; i++) PetscValidHeaderSpecific(vecs[i], VEC_CLASSID, 4);
   PetscAssertPointer(SP, 5);
   if (n) {
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       /* prevent the user from changes values in the vector */
       PetscCall(VecLockReadPush(vecs[i]));
     }
   }
   if (PetscUnlikelyDebug(n)) {
     PetscScalar *dots;
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscReal norm;
       PetscCall(VecNorm(vecs[i], NORM_2, &norm));
       PetscCheck(PetscAbsReal(norm - 1) <= PETSC_SQRT_MACHINE_EPSILON, PetscObjectComm((PetscObject)vecs[i]), PETSC_ERR_ARG_WRONG, "Vector %" PetscInt_FMT " must have 2-norm of 1.0, it is %g", i, (double)norm);
     }
     if (has_cnst == PETSC_TRUE) {
-      for (i = 0; i < n; i++) {
+      for (PetscInt i = 0; i < n; i++) {
         PetscScalar sum;
         PetscCall(VecSum(vecs[i], &sum));
         PetscCheck(PetscAbsScalar(sum) <= PETSC_SQRT_MACHINE_EPSILON, PetscObjectComm((PetscObject)vecs[i]), PETSC_ERR_ARG_WRONG, "Vector %" PetscInt_FMT " must be orthogonal to constant vector, inner product is %g", i, (double)PetscAbsScalar(sum));
       }
     }
     PetscCall(PetscMalloc1(n - 1, &dots));
-    for (i = 0; i < n - 1; i++) {
-      PetscInt j;
+    for (PetscInt i = 0; i < n - 1; i++) {
       PetscCall(VecMDot(vecs[i], n - i - 1, vecs + i + 1, dots));
-      for (j = 0; j < n - i - 1; j++) {
+      for (PetscInt j = 0; j < n - i - 1; j++) {
         PetscCheck(PetscAbsScalar(dots[j]) <= PETSC_SQRT_MACHINE_EPSILON, PetscObjectComm((PetscObject)vecs[i]), PETSC_ERR_ARG_WRONG, "Vector %" PetscInt_FMT " must be orthogonal to vector %" PetscInt_FMT ", inner product is %g", i, i + j + 1, (double)PetscAbsScalar(dots[j]));
       }
     }
@@ -349,7 +347,7 @@ PetscErrorCode MatNullSpaceCreate(MPI_Comm comm, PetscBool has_cnst, PetscInt n,
   if (n) {
     PetscCall(PetscMalloc1(n, &sp->vecs));
     PetscCall(PetscMalloc1(n, &sp->alpha));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscObjectReference((PetscObject)vecs[i]));
       sp->vecs[i] = vecs[i];
     }
@@ -451,7 +449,7 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
 {
   PetscScalar sum;
   PetscReal   nrm, tol = 10. * PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    j, n, N;
+  PetscInt    n, N;
   Vec         l, r;
   PetscBool   flg1 = PETSC_FALSE, flg2 = PETSC_FALSE, consistent = PETSC_TRUE;
   PetscViewer viewer;
@@ -483,7 +481,7 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
     PetscCall(VecDestroy(&r));
   }
 
-  for (j = 0; j < n; j++) {
+  for (PetscInt j = 0; j < n; j++) {
     PetscUseTypeMethod(mat, mult, sp->vecs[j], l);
     PetscCall(VecNorm(l, NORM_2, &nrm));
     if (nrm >= tol) consistent = PETSC_FALSE;

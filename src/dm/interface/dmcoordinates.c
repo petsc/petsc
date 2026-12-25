@@ -294,14 +294,13 @@ PetscErrorCode DMSetCoordinateSection(DM dm, PetscInt dim, PetscSection section)
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMSetLocalSection(cdm, section));
   if (dim == PETSC_DETERMINE) {
-    PetscInt d = PETSC_DEFAULT;
-    PetscInt pStart, pEnd, vStart, vEnd, v, dd;
+    PetscInt d = PETSC_DEFAULT, pStart, pEnd, vStart, vEnd, dd;
 
     PetscCall(PetscSectionGetChart(section, &pStart, &pEnd));
     PetscCall(DMGetDimPoints(dm, 0, &vStart, &vEnd));
     pStart = PetscMax(vStart, pStart);
     pEnd   = PetscMin(vEnd, pEnd);
-    for (v = pStart; v < pEnd; ++v) {
+    for (PetscInt v = pStart; v < pEnd; ++v) {
       PetscCall(PetscSectionGetDof(section, v, &dd));
       if (dd) {
         d = dd;
@@ -373,14 +372,13 @@ PetscErrorCode DMSetCellCoordinateSection(DM dm, PetscInt dim, PetscSection sect
   PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No DM defined for cellwise coordinates");
   PetscCall(DMSetLocalSection(cdm, section));
   if (dim == PETSC_DETERMINE) {
-    PetscInt d = PETSC_DEFAULT;
-    PetscInt pStart, pEnd, vStart, vEnd, v, dd;
+    PetscInt d = PETSC_DEFAULT, pStart, pEnd, vStart, vEnd, dd;
 
     PetscCall(PetscSectionGetChart(section, &pStart, &pEnd));
     PetscCall(DMGetDimPoints(dm, 0, &vStart, &vEnd));
     pStart = PetscMax(vStart, pStart);
     pEnd   = PetscMin(vEnd, pEnd);
-    for (v = pStart; v < pEnd; ++v) {
+    for (PetscInt v = pStart; v < pEnd; ++v) {
       PetscCall(PetscSectionGetDof(section, v, &dd));
       if (dd) {
         d = dd;
@@ -920,9 +918,8 @@ PetscErrorCode DMSetCellCoordinateField(DM dm, DMField field)
 PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscReal lmax[], PetscInt cs[], PetscInt ce[])
 {
   Vec         coords = NULL;
-  PetscReal   min[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL};
-  PetscReal   max[3] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
-  PetscInt    cdim, i, j;
+  PetscReal   min[3] = {PETSC_MAX_REAL, PETSC_MAX_REAL, PETSC_MAX_REAL}, max[3] = {PETSC_MIN_REAL, PETSC_MIN_REAL, PETSC_MIN_REAL};
+  PetscInt    cdim;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -945,15 +942,15 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
     const PetscScalar *local_coords;
     PetscInt           N, Ni;
 
-    for (j = cdim; j < 3; ++j) {
+    for (PetscInt j = cdim; j < 3; ++j) {
       min[j] = 0;
       max[j] = 0;
     }
     PetscCall(VecGetArrayRead(coords, &local_coords));
     PetscCall(VecGetLocalSize(coords, &N));
     Ni = N / cdim;
-    for (i = 0; i < Ni; ++i) {
-      for (j = 0; j < cdim; ++j) {
+    for (PetscInt i = 0; i < Ni; ++i) {
+      for (PetscInt j = 0; j < cdim; ++j) {
         min[j] = PetscMin(min[j], PetscRealPart(local_coords[i * cdim + j]));
         max[j] = PetscMax(max[j], PetscRealPart(local_coords[i * cdim + j]));
       }
@@ -964,8 +961,8 @@ PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM dm, PetscReal lmin[], PetscR
       PetscCall(VecGetArrayRead(coords, &local_coords));
       PetscCall(VecGetLocalSize(coords, &N));
       Ni = N / cdim;
-      for (i = 0; i < Ni; ++i) {
-        for (j = 0; j < cdim; ++j) {
+      for (PetscInt i = 0; i < Ni; ++i) {
+        for (PetscInt j = 0; j < cdim; ++j) {
           min[j] = PetscMin(min[j], PetscRealPart(local_coords[i * cdim + j]));
           max[j] = PetscMax(max[j], PetscRealPart(local_coords[i * cdim + j]));
         }

@@ -5,12 +5,11 @@ static PetscErrorCode NelderMeadSort(TAO_NelderMead *nm)
 {
   PetscReal *values  = nm->f_values;
   PetscInt  *indices = nm->indices;
-  PetscInt   dim     = nm->N + 1;
-  PetscInt   i, j, index;
+  PetscInt   dim     = nm->N + 1, j, index;
   PetscReal  val;
 
   PetscFunctionBegin;
-  for (i = 1; i < dim; i++) {
+  for (PetscInt i = 1; i < dim; i++) {
     index = indices[i];
     val   = values[index];
     for (j = i - 1; j >= 0 && values[indices[j]] > val; j--) indices[j + 1] = indices[j];
@@ -125,8 +124,7 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
   PetscReal      *x;
   Vec             Xmur = nm->Xmur, Xmue = nm->Xmue, Xmuc = nm->Xmuc, Xbar = nm->Xbar;
   PetscReal       fr, fe, fc;
-  PetscInt        shrink;
-  PetscInt        low, high;
+  PetscInt        shrink, low, high;
 
   PetscFunctionBegin;
   nm->nshrink      = 0;

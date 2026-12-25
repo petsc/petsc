@@ -9,7 +9,7 @@ int main(int argc, char **args)
   PetscScalar *S, *T;
   PetscViewer  fd;
   char         file[PETSC_MAX_PATH_LEN];
-  PetscInt     m, n, M, N, p = 1, q = 1, i, j;
+  PetscInt     m, n, M, N, p = 1, q = 1;
   PetscMPIInt  rank, size;
   PetscBool    flg;
 
@@ -30,10 +30,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-p", &p, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-q", &q, NULL));
   PetscCall(PetscMalloc2(p * q, &S, p * q, &T));
-  for (i = 0; i < p * q; i++) S[i] = 0;
+  for (PetscInt i = 0; i < p * q; i++) S[i] = 0;
 
-  for (i = 0; i < p; i++) {
-    for (j = 0; j < q; j++) {
+  for (PetscInt i = 0; i < p; i++) {
+    for (PetscInt j = 0; j < q; j++) {
       /* Set some random non-zero values */
       S[i + p * j] = ((PetscReal)((i + 1) * (j + 1))) / ((PetscReal)(p + q));
       T[i + p * j] = ((PetscReal)((p - i) + j)) / ((PetscReal)(p * q));
@@ -109,8 +109,8 @@ int main(int argc, char **args)
   /* Test KAIJ when T is an identity matrix */
 
   if (p == q) {
-    for (i = 0; i < p; i++) {
-      for (j = 0; j < q; j++) {
+    for (PetscInt i = 0; i < p; i++) {
+      for (PetscInt j = 0; j < q; j++) {
         if (i == j) T[i + j * p] = 1.0;
         else T[i + j * p] = 0.0;
       }
@@ -142,8 +142,8 @@ int main(int argc, char **args)
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 5: MatKAIJGetScaledIdentity()");
     PetscCall(MatDestroy(&TA));
 
-    for (i = 0; i < p; i++) {
-      for (j = 0; j < q; j++) {
+    for (PetscInt i = 0; i < p; i++) {
+      for (PetscInt j = 0; j < q; j++) {
         if (i == j) S[i + j * p] = T[i + j * p] = 2.0;
         else S[i + j * p] = T[i + j * p] = 0.0;
       }

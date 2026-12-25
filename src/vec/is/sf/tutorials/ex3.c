@@ -7,8 +7,7 @@ int main(int argc, char **argv)
 {
   PetscSF      sf;
   Vec          A, Aout;
-  PetscScalar *bufA;
-  PetscScalar *bufAout;
+  PetscScalar *bufA, *bufAout;
   PetscMPIInt  rank, size;
   PetscInt     nroots, nleaves;
   PetscInt    *ilocal;

@@ -700,8 +700,7 @@ static PetscErrorCode PetscProbComputeKSStatistic_Internal(MPI_Comm comm, PetscI
   } else PetscCall(PetscSortReal(n, val));
   // Compute empirical cumulative distribution F_n and discrepancy D_n
   for (PetscInt p = 0; p < n; ++p) {
-    const PetscReal x = val[p];
-    const PetscReal w = wgt != NULL ? wgt[p] : 1. / n;
+    const PetscReal x = val[p], w = wgt != NULL ? wgt[p] : 1. / n;
     PetscReal       F, vals[2];
 
     Fn += w;

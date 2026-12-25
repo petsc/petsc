@@ -31,7 +31,7 @@ int main(int argc, char **args)
   PC          pc;
   PetscRandom rctx; /* random number generator context */
   PetscReal   norm; /* norm of solution error */
-  PetscInt    i, j, Ii, J, Istart, Iend, m = 8, n = 7, its;
+  PetscInt    i, j, J, Istart, Iend, m = 8, n = 7, its;
   PetscBool   flg = PETSC_FALSE, flg_ilu = PETSC_FALSE, flg_ch = PETSC_FALSE;
 #if PetscDefined(HAVE_MUMPS)
   char      tmpdir[PETSC_MAX_PATH_LEN];
@@ -89,7 +89,7 @@ int main(int argc, char **args)
    */
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

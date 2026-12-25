@@ -6,8 +6,7 @@ typedef struct {
 
 static PetscErrorCode MatAXPY_ConstantDiagonal(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data;
-  Mat_ConstantDiagonal *xctx = (Mat_ConstantDiagonal *)X->data;
+  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data, *xctx = (Mat_ConstantDiagonal *)X->data;
 
   PetscFunctionBegin;
   yctx->diag += a * xctx->diag;
@@ -16,8 +15,7 @@ static PetscErrorCode MatAXPY_ConstantDiagonal(Mat Y, PetscScalar a, Mat X, MatS
 
 static PetscErrorCode MatEqual_ConstantDiagonal(Mat Y, Mat X, PetscBool *equal)
 {
-  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data;
-  Mat_ConstantDiagonal *xctx = (Mat_ConstantDiagonal *)X->data;
+  Mat_ConstantDiagonal *yctx = (Mat_ConstantDiagonal *)Y->data, *xctx = (Mat_ConstantDiagonal *)X->data;
 
   PetscFunctionBegin;
   *equal = (yctx->diag == xctx->diag) ? PETSC_TRUE : PETSC_FALSE;
@@ -508,9 +506,8 @@ static PetscErrorCode MatProductNumeric_PtAP_Anytype_ConstDiag(Mat C)
 
 static PetscErrorCode MatProductSymbolic_PtAP_Anytype_ConstDiag(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
@@ -570,9 +567,8 @@ static PetscErrorCode MatProductNumeric_PtAP_ConstDiag_Anytype(Mat C)
 static PetscErrorCode MatProductSymbolic_PtAP_ConstDiag_Anytype(Mat C)
 {
   Mat_Product                          *product = C->product;
-  Mat                                   P       = product->B;
+  Mat                                   P       = product->B, Cwork;
   MatProductCtx_PtAP_ConstDiag_Anytype *ctx;
-  Mat                                   Cwork;
   const PetscBool                       nooffprocentries = C->nooffprocentries;
 
   PetscFunctionBegin;
@@ -620,9 +616,8 @@ static PetscErrorCode MatProductNumeric_AB_ConstDiag_Anytype(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_ConstDiag_Anytype(Mat C)
 {
-  Mat          B       = C->product->B;
+  Mat          B       = C->product->B, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
@@ -650,9 +645,8 @@ static PetscErrorCode MatProductNumeric_AB_Anytype_ConstDiag(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_Anytype_ConstDiag(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);

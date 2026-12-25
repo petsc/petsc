@@ -108,12 +108,11 @@ PetscErrorCode KSPComputeOperator(KSP ksp, MatType mattype, Mat *mat)
 @*/
 PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal r[], PetscReal c[])
 {
-  Mat                BA;
+  Mat                BA, A;
   PetscMPIInt        size, rank;
   MPI_Comm           comm;
   PetscScalar       *array;
-  Mat                A;
-  PetscInt           m, row, nz, i, n, dummy;
+  PetscInt           m, row, nz, n, dummy;
   const PetscInt    *cols;
   const PetscScalar *vals;
 
@@ -133,7 +132,7 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
 
     PetscCall(MatGetOwnershipRange(BA, &row, &dummy));
     PetscCall(MatGetLocalSize(BA, &m, &dummy));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow(BA, row, &nz, &cols, &vals));
       PetscCall(MatSetValues(A, 1, &row, nz, cols, vals, INSERT_VALUES));
       PetscCall(MatRestoreRow(BA, row, &nz, &cols, &vals));
@@ -168,9 +167,9 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
     PetscCall(PetscFree(work));
     PetscCall(PetscMalloc1(n, &perm));
 
-    for (i = 0; i < n; i++) perm[i] = i;
+    for (PetscInt i = 0; i < n; i++) perm[i] = i;
     PetscCall(PetscSortRealWithPermutation(n, realpart, perm));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       r[i] = realpart[perm[i]];
       c[i] = imagpart[perm[i]];
     }
@@ -200,10 +199,10 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
     PetscCall(PetscFree(work));
     PetscCall(PetscFree(rwork));
     PetscCall(PetscMalloc1(n, &perm));
-    for (i = 0; i < n; i++) perm[i] = i;
-    for (i = 0; i < n; i++) r[i] = PetscRealPart(eigs[i]);
+    for (PetscInt i = 0; i < n; i++) perm[i] = i;
+    for (PetscInt i = 0; i < n; i++) r[i] = PetscRealPart(eigs[i]);
     PetscCall(PetscSortRealWithPermutation(n, r, perm));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       r[i] = PetscRealPart(eigs[perm[i]]);
       c[i] = PetscImaginaryPart(eigs[perm[i]]);
     }
@@ -221,15 +220,13 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
 
 static PetscErrorCode PolyEval(PetscInt nroots, const PetscReal *r, const PetscReal *c, PetscReal x, PetscReal y, PetscReal *px, PetscReal *py)
 {
-  PetscInt  i;
   PetscReal rprod = 1, iprod = 0;
 
   PetscFunctionBegin;
-  for (i = 0; i < nroots; i++) {
-    PetscReal rnew = rprod * (x - r[i]) - iprod * (y - c[i]);
-    PetscReal inew = rprod * (y - c[i]) + iprod * (x - r[i]);
-    rprod          = rnew;
-    iprod          = inew;
+  for (PetscInt i = 0; i < nroots; i++) {
+    PetscReal rnew = rprod * (x - r[i]) - iprod * (y - c[i]), inew = rprod * (y - c[i]) + iprod * (x - r[i]);
+    rprod = rnew;
+    iprod = inew;
   }
   *px = rprod;
   *py = iprod;
@@ -241,7 +238,7 @@ static PetscErrorCode PolyEval(PetscInt nroots, const PetscReal *r, const PetscR
 PetscErrorCode KSPPlotEigenContours_Private(KSP ksp, PetscInt neig, const PetscReal *r, const PetscReal *c)
 {
   PetscReal     xmin, xmax, ymin, ymax, *xloc, *yloc, *value, px0, py0, rscale, iscale;
-  int           M, N, i, j;
+  int           M, N;
   PetscMPIInt   rank;
   PetscViewer   viewer;
   PetscDraw     draw;
@@ -256,20 +253,20 @@ PetscErrorCode KSPPlotEigenContours_Private(KSP ksp, PetscInt neig, const PetscR
   xmax = r[0];
   ymin = c[0];
   ymax = c[0];
-  for (i = 1; i < neig; i++) {
+  for (int i = 1; i < neig; i++) {
     xmin = PetscMin(xmin, r[i]);
     xmax = PetscMax(xmax, r[i]);
     ymin = PetscMin(ymin, c[i]);
     ymax = PetscMax(ymax, c[i]);
   }
   PetscCall(PetscMalloc3(M, &xloc, N, &yloc, M * N, &value));
-  for (i = 0; i < M; i++) xloc[i] = xmin - 0.1 * (xmax - xmin) + 1.2 * (xmax - xmin) * i / (M - 1);
-  for (i = 0; i < N; i++) yloc[i] = ymin - 0.1 * (ymax - ymin) + 1.2 * (ymax - ymin) * i / (N - 1);
+  for (int i = 0; i < M; i++) xloc[i] = xmin - 0.1 * (xmax - xmin) + 1.2 * (xmax - xmin) * i / (M - 1);
+  for (int i = 0; i < N; i++) yloc[i] = ymin - 0.1 * (ymax - ymin) + 1.2 * (ymax - ymin) * i / (N - 1);
   PetscCall(PolyEval(neig, r, c, 0, 0, &px0, &py0));
   rscale = px0 / (PetscSqr(px0) + PetscSqr(py0));
   iscale = -py0 / (PetscSqr(px0) + PetscSqr(py0));
-  for (j = 0; j < N; j++) {
-    for (i = 0; i < M; i++) {
+  for (int j = 0; j < N; j++) {
+    for (int i = 0; i < M; i++) {
       PetscReal px, py, tx, ty, tmod;
       PetscCall(PolyEval(neig, r, c, xloc[i], yloc[j], &px, &py));
       tx   = px * rscale - py * iscale;

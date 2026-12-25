@@ -45,12 +45,8 @@ static PetscErrorCode AOView_Mapping(AO ao, PetscViewer viewer)
 static PetscErrorCode AOPetscToApplication_Mapping(AO ao, PetscInt n, PetscInt *ia)
 {
   AO_Mapping *aomap = (AO_Mapping *)ao->data;
-  PetscInt   *app   = aomap->app;
-  PetscInt   *petsc = aomap->petsc;
-  PetscInt   *perm  = aomap->petscPerm;
-  PetscInt    N     = aomap->N;
-  PetscInt    low, high, mid = 0;
-  PetscInt    idex;
+  PetscInt   *app = aomap->app, *petsc = aomap->petsc, *perm = aomap->petscPerm;
+  PetscInt    N = aomap->N, low, high, mid = 0, idex;
 
   /* It would be possible to use a single bisection search, which
      recursively divided the indices to be converted, and searched
@@ -79,12 +75,8 @@ static PetscErrorCode AOPetscToApplication_Mapping(AO ao, PetscInt n, PetscInt *
 static PetscErrorCode AOApplicationToPetsc_Mapping(AO ao, PetscInt n, PetscInt *ia)
 {
   AO_Mapping *aomap = (AO_Mapping *)ao->data;
-  PetscInt   *app   = aomap->app;
-  PetscInt   *petsc = aomap->petsc;
-  PetscInt   *perm  = aomap->appPerm;
-  PetscInt    N     = aomap->N;
-  PetscInt    low, high, mid = 0;
-  PetscInt    idex;
+  PetscInt   *app = aomap->app, *petsc = aomap->petsc, *perm = aomap->appPerm;
+  PetscInt    N = aomap->N, low, high, mid = 0, idex;
 
   /* It would be possible to use a single bisection search, which
      recursively divided the indices to be converted, and searched
@@ -236,9 +228,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
 {
   AO          ao;
   AO_Mapping *aomap;
-  PetscInt   *allpetsc, *allapp;
-  PetscInt   *petscPerm, *appPerm;
-  PetscInt   *petsc;
+  PetscInt   *allpetsc, *allapp, *petscPerm, *appPerm, *petsc;
   PetscMPIInt size, rank, *lens, *disp, nnapp;
   PetscCount  N;
   PetscInt    start;

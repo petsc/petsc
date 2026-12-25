@@ -282,8 +282,7 @@ PetscErrorCode Device<T>::select_device_petsc_decide_(MPI_Comm comm, PetscInt nd
   PetscFunctionBegin;
   if (ndev) {
     // TORCHELASTIC_RUN_ID is used as a proxy to determine if the current process was launched with torchrun
-    char *pytorch_exists = (char *)getenv("TORCHELASTIC_RUN_ID");
-    char *pytorch_rank   = (char *)getenv("LOCAL_RANK");
+    char *pytorch_exists = (char *)getenv("TORCHELASTIC_RUN_ID"), *pytorch_rank = (char *)getenv("LOCAL_RANK");
 
     if (pytorch_exists != nullptr && pytorch_rank != nullptr) {
       char *endptr;
@@ -334,10 +333,7 @@ PetscErrorCode Device<T>::select_device_topology_aware_(PetscInt ndev, int *init
   if (ndev == 0) *initId = PETSC_DECIDE;
   else if (ndev == 1) *initId = 0;
   else {
-    PetscInt                 selected_device = -1;
-    PetscInt                 max_depth       = -1;
-    PetscInt                 max_count       = 1;
-    PetscInt                 this_max_depth;
+    PetscInt                 selected_device = -1, max_depth = -1, max_count = 1, this_max_depth;
     PetscBool                same_devices;
     std::vector<hwloc_obj_t> hwloc_devs(ndev);
     std::vector<hwloc_obj_t> common_ancestors(ndev);
@@ -443,9 +439,8 @@ PetscErrorCode Device<T>::select_device_topology_aware_(PetscInt ndev, int *init
       /* Fallback method to handle the case where multiple devices are reported at the same depth level.
          Evenly distribute processes among closest devices sequentially. */
       std::vector<PetscInt> devices_at_max_depth(max_count);
-      PetscInt              ctr                 = 0;
-      PetscInt              relative_device_idx = 0;
-      auto                  global_cpuset       = hwloc_topology_get_allowed_cpuset(topology.get());
+      PetscInt              ctr = 0, relative_device_idx = 0;
+      auto                  global_cpuset = hwloc_topology_get_allowed_cpuset(topology.get());
 
       for (PetscInt idev = 0; idev < ndev; idev++) {
         if (common_ancestors[idev]->depth == max_depth) {

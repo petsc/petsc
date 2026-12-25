@@ -382,7 +382,6 @@ PetscErrorCode PetscQuadratureEqual(PetscQuadrature A, PetscQuadrature B, PetscB
 static PetscErrorCode PetscDTJacobianInverse_Internal(PetscInt m, PetscInt n, const PetscReal J[], PetscReal Jinv[])
 {
   PetscScalar *Js, *Jinvs;
-  PetscInt     i, j, k;
   PetscBLASInt bm, bn;
 
   PetscFunctionBegin;
@@ -391,7 +390,7 @@ static PetscErrorCode PetscDTJacobianInverse_Internal(PetscInt m, PetscInt n, co
   PetscCall(PetscBLASIntCast(n, &bn));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscMalloc2(m * n, &Js, m * n, &Jinvs));
-  for (i = 0; i < m * n; i++) Js[i] = J[i];
+  for (PetscInt i = 0; i < m * n; i++) Js[i] = J[i];
 #else
   Js    = (PetscReal *)J;
   Jinvs = Jinv;
@@ -407,56 +406,54 @@ static PetscErrorCode PetscDTJacobianInverse_Internal(PetscInt m, PetscInt n, co
     PetscCallLAPACKInfo("LAPACKgetri", LAPACKgetri_(&bm, Jinvs, &bm, pivots, W, &bm, &info));
     PetscCall(PetscFree2(pivots, W));
   } else if (m < n) {
-    PetscScalar  *JJT;
+    PetscScalar  *JJT, *W;
     PetscBLASInt *pivots;
-    PetscScalar  *W;
 
     PetscCall(PetscMalloc1(m * m, &JJT));
     PetscCall(PetscMalloc2(m, &pivots, m, &W));
-    for (i = 0; i < m; i++) {
-      for (j = 0; j < m; j++) {
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt j = 0; j < m; j++) {
         PetscScalar val = 0.;
 
-        for (k = 0; k < n; k++) val += Js[i * n + k] * Js[j * n + k];
+        for (PetscInt k = 0; k < n; k++) val += Js[i * n + k] * Js[j * n + k];
         JJT[i * m + j] = val;
       }
     }
 
     PetscCallLAPACKInfo("LAPACKgetrf", LAPACKgetrf_(&bm, &bm, JJT, &bm, pivots, &info));
     PetscCallLAPACKInfo("LAPACKgetri", LAPACKgetri_(&bm, JJT, &bm, pivots, W, &bm, &info));
-    for (i = 0; i < n; i++) {
-      for (j = 0; j < m; j++) {
+    for (PetscInt i = 0; i < n; i++) {
+      for (PetscInt j = 0; j < m; j++) {
         PetscScalar val = 0.;
 
-        for (k = 0; k < m; k++) val += Js[k * n + i] * JJT[k * m + j];
+        for (PetscInt k = 0; k < m; k++) val += Js[k * n + i] * JJT[k * m + j];
         Jinvs[i * m + j] = val;
       }
     }
     PetscCall(PetscFree2(pivots, W));
     PetscCall(PetscFree(JJT));
   } else {
-    PetscScalar  *JTJ;
+    PetscScalar  *JTJ, *W;
     PetscBLASInt *pivots;
-    PetscScalar  *W;
 
     PetscCall(PetscMalloc1(n * n, &JTJ));
     PetscCall(PetscMalloc2(n, &pivots, n, &W));
-    for (i = 0; i < n; i++) {
-      for (j = 0; j < n; j++) {
+    for (PetscInt i = 0; i < n; i++) {
+      for (PetscInt j = 0; j < n; j++) {
         PetscScalar val = 0.;
 
-        for (k = 0; k < m; k++) val += Js[k * n + i] * Js[k * n + j];
+        for (PetscInt k = 0; k < m; k++) val += Js[k * n + i] * Js[k * n + j];
         JTJ[i * n + j] = val;
       }
     }
 
     PetscCallLAPACKInfo("LAPACKgetrf", LAPACKgetrf_(&bn, &bn, JTJ, &bn, pivots, &info));
     PetscCallLAPACKInfo("LAPACKgetri", LAPACKgetri_(&bn, JTJ, &bn, pivots, W, &bn, &info));
-    for (i = 0; i < n; i++) {
-      for (j = 0; j < m; j++) {
+    for (PetscInt i = 0; i < n; i++) {
+      for (PetscInt j = 0; j < m; j++) {
         PetscScalar val = 0.;
 
-        for (k = 0; k < n; k++) val += JTJ[i * n + k] * Js[j * n + k];
+        for (PetscInt k = 0; k < n; k++) val += JTJ[i * n + k] * Js[j * n + k];
         Jinvs[i * m + j] = val;
       }
     }
@@ -464,7 +461,7 @@ static PetscErrorCode PetscDTJacobianInverse_Internal(PetscInt m, PetscInt n, co
     PetscCall(PetscFree(JTJ));
   }
 #if PetscDefined(USE_COMPLEX)
-  for (i = 0; i < m * n; i++) Jinv[i] = PetscRealPart(Jinvs[i]);
+  for (PetscInt i = 0; i < m * n; i++) Jinv[i] = PetscRealPart(Jinvs[i]);
   PetscCall(PetscFree2(Js, Jinvs));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -498,12 +495,9 @@ static PetscErrorCode PetscDTJacobianInverse_Internal(PetscInt m, PetscInt n, co
 @*/
 PetscErrorCode PetscQuadraturePushForward(PetscQuadrature q, PetscInt imageDim, const PetscReal origin[], const PetscReal originImage[], const PetscReal J[], PetscInt formDegree, PetscQuadrature *Jinvstarq)
 {
-  PetscInt         dim, Nc, imageNc, formSize, Ncopies, imageFormSize, Npoints, pt, i, j, c;
-  const PetscReal *points;
-  const PetscReal *weights;
-  PetscReal       *imagePoints, *imageWeights;
-  PetscReal       *Jinv;
-  PetscReal       *Jinvstar;
+  PetscInt         dim, Nc, imageNc, formSize, Ncopies, imageFormSize, Npoints;
+  const PetscReal *points, *weights;
+  PetscReal       *imagePoints, *imageWeights, *Jinv, *Jinvstar;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(q, PETSCQUADRATURE_CLASSID, 1);
@@ -519,24 +513,24 @@ PetscErrorCode PetscQuadraturePushForward(PetscQuadrature q, PetscInt imageDim, 
   PetscCall(PetscMalloc2(imageDim * dim, &Jinv, formSize * imageFormSize, &Jinvstar));
   PetscCall(PetscDTJacobianInverse_Internal(imageDim, dim, J, Jinv));
   PetscCall(PetscDTAltVPullbackMatrix(imageDim, dim, Jinv, formDegree, Jinvstar));
-  for (pt = 0; pt < Npoints; pt++) {
+  for (PetscInt pt = 0; pt < Npoints; pt++) {
     const PetscReal *point      = PetscSafePointerPlusOffset(points, pt * dim);
     PetscReal       *imagePoint = &imagePoints[pt * imageDim];
 
-    for (i = 0; i < imageDim; i++) {
+    for (PetscInt i = 0; i < imageDim; i++) {
       PetscReal val = originImage[i];
 
-      for (j = 0; j < dim; j++) val += J[i * dim + j] * (point[j] - origin[j]);
+      for (PetscInt j = 0; j < dim; j++) val += J[i * dim + j] * (point[j] - origin[j]);
       imagePoint[i] = val;
     }
-    for (c = 0; c < Ncopies; c++) {
+    for (PetscInt c = 0; c < Ncopies; c++) {
       const PetscReal *form      = &weights[pt * Nc + c * formSize];
       PetscReal       *imageForm = &imageWeights[pt * imageNc + c * imageFormSize];
 
-      for (i = 0; i < imageFormSize; i++) {
+      for (PetscInt i = 0; i < imageFormSize; i++) {
         PetscReal val = 0.;
 
-        for (j = 0; j < formSize; j++) val += Jinvstar[i * formSize + j] * form[j];
+        for (PetscInt j = 0; j < formSize; j++) val += Jinvstar[i * formSize + j] * form[j];
         imageForm[i] = val;
       }
     }
@@ -589,7 +583,6 @@ PetscErrorCode PetscQuadratureSetData(PetscQuadrature q, PetscInt dim, PetscInt 
 
 static PetscErrorCode PetscQuadratureView_Ascii(PetscQuadrature quad, PetscViewer v)
 {
-  PetscInt          q, d, c;
   PetscViewerFormat format;
 
   PetscFunctionBegin;
@@ -598,16 +591,16 @@ static PetscErrorCode PetscQuadratureView_Ascii(PetscQuadrature quad, PetscViewe
   else PetscCall(PetscViewerASCIIPrintf(v, "Quadrature on a %s of order %" PetscInt_FMT " on %" PetscInt_FMT " points (dim %" PetscInt_FMT ")\n", DMPolytopeTypes[quad->ct], quad->order, quad->numPoints, quad->dim));
   PetscCall(PetscViewerGetFormat(v, &format));
   if (format != PETSC_VIEWER_ASCII_INFO_DETAIL) PetscFunctionReturn(PETSC_SUCCESS);
-  for (q = 0; q < quad->numPoints; ++q) {
+  for (PetscInt q = 0; q < quad->numPoints; ++q) {
     PetscCall(PetscViewerASCIIPrintf(v, "p%" PetscInt_FMT " (", q));
     PetscCall(PetscViewerASCIIUseTabs(v, PETSC_FALSE));
-    for (d = 0; d < quad->dim; ++d) {
+    for (PetscInt d = 0; d < quad->dim; ++d) {
       if (d) PetscCall(PetscViewerASCIIPrintf(v, ", "));
       PetscCall(PetscViewerASCIIPrintf(v, "%+g", (double)quad->points[q * quad->dim + d]));
     }
     PetscCall(PetscViewerASCIIPrintf(v, ") "));
     if (quad->Nc > 1) PetscCall(PetscViewerASCIIPrintf(v, "w%" PetscInt_FMT " (", q));
-    for (c = 0; c < quad->Nc; ++c) {
+    for (PetscInt c = 0; c < quad->Nc; ++c) {
       if (c) PetscCall(PetscViewerASCIIPrintf(v, ", "));
       PetscCall(PetscViewerASCIIPrintf(v, "%+g", (double)quad->weights[q * quad->Nc + c]));
     }
@@ -672,7 +665,7 @@ PetscErrorCode PetscQuadratureExpandComposite(PetscQuadrature q, PetscInt numSub
   DMPolytopeType   ct;
   const PetscReal *points, *weights;
   PetscReal       *pointsRef, *weightsRef;
-  PetscInt         dim, Nc, order, npoints, npointsRef, c, p, cp, d, e;
+  PetscInt         dim, Nc, order, npoints, npointsRef;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(q, PETSCQUADRATURE_CLASSID, 1);
@@ -686,14 +679,14 @@ PetscErrorCode PetscQuadratureExpandComposite(PetscQuadrature q, PetscInt numSub
   npointsRef = npoints * numSubelements;
   PetscCall(PetscMalloc1(npointsRef * dim, &pointsRef));
   PetscCall(PetscMalloc1(npointsRef * Nc, &weightsRef));
-  for (c = 0; c < numSubelements; ++c) {
-    for (p = 0; p < npoints; ++p) {
-      for (d = 0; d < dim; ++d) {
+  for (PetscInt c = 0; c < numSubelements; ++c) {
+    for (PetscInt p = 0; p < npoints; ++p) {
+      for (PetscInt d = 0; d < dim; ++d) {
         pointsRef[(c * npoints + p) * dim + d] = v0[c * dim + d];
-        for (e = 0; e < dim; ++e) pointsRef[(c * npoints + p) * dim + d] += jac[(c * dim + d) * dim + e] * (points[p * dim + e] + 1.0);
+        for (PetscInt e = 0; e < dim; ++e) pointsRef[(c * npoints + p) * dim + d] += jac[(c * dim + d) * dim + e] * (points[p * dim + e] + 1.0);
       }
       /* Could also use detJ here */
-      for (cp = 0; cp < Nc; ++cp) weightsRef[(c * npoints + p) * Nc + cp] = weights[p * Nc + cp] / numSubelements;
+      for (PetscInt cp = 0; cp < Nc; ++cp) weightsRef[(c * npoints + p) * Nc + cp] = weights[p * Nc + cp] / numSubelements;
     }
   }
   PetscCall(PetscQuadratureSetCellType(*qref, ct));
@@ -708,22 +701,17 @@ PetscErrorCode PetscQuadratureExpandComposite(PetscQuadrature q, PetscInt numSub
  */
 #define PetscDTJacobiRecurrence_Internal(n, a, b, cnm1, cnm1x, cnm2) \
   do { \
-    PetscReal _a = (a); \
-    PetscReal _b = (b); \
-    PetscReal _n = (n); \
+    PetscReal _a = (a), _b = (b), _n = (n); \
     if (n == 1) { \
       (cnm1)  = (_a - _b) * 0.5; \
       (cnm1x) = (_a + _b + 2.) * 0.5; \
       (cnm2)  = 0.; \
     } else { \
-      PetscReal _2n  = _n + _n; \
-      PetscReal _d   = (_2n * (_n + _a + _b) * (_2n + _a + _b - 2)); \
-      PetscReal _n1  = (_2n + _a + _b - 1.) * (_a * _a - _b * _b); \
-      PetscReal _n1x = (_2n + _a + _b - 1.) * (_2n + _a + _b) * (_2n + _a + _b - 2); \
-      PetscReal _n2  = 2. * ((_n + _a - 1.) * (_n + _b - 1.) * (_2n + _a + _b)); \
-      (cnm1)         = _n1 / _d; \
-      (cnm1x)        = _n1x / _d; \
-      (cnm2)         = _n2 / _d; \
+      PetscReal _2n = _n + _n, _d = (_2n * (_n + _a + _b) * (_2n + _a + _b - 2)), _n1 = (_2n + _a + _b - 1.) * (_a * _a - _b * _b), _n1x = (_2n + _a + _b - 1.) * (_2n + _a + _b) * (_2n + _a + _b - 2); \
+      PetscReal _n2 = 2. * ((_n + _a - 1.) * (_n + _b - 1.) * (_2n + _a + _b)); \
+      (cnm1)        = _n1 / _d; \
+      (cnm1x)       = _n1x / _d; \
+      (cnm2)        = _n2 / _d; \
     } \
   } while (0)
 
@@ -746,8 +734,7 @@ PetscErrorCode PetscQuadratureExpandComposite(PetscQuadrature q, PetscInt numSub
 @*/
 PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, PetscReal *norm)
 {
-  PetscReal twoab1;
-  PetscReal gr;
+  PetscReal twoab1, gr;
 
   PetscFunctionBegin;
   PetscCheck(alpha > -1., PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Exponent alpha %g <= -1. invalid", (double)alpha);
@@ -759,24 +746,22 @@ PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, Pe
   else gr = PetscExpReal(PetscLGamma(n + alpha + 1.) + PetscLGamma(n + beta + 1.) - (PetscLGamma(n + 1.) + PetscLGamma(n + alpha + beta + 1.))) / (n + n + alpha + beta + 1.);
 #else
   {
-    PetscInt alphai = (PetscInt)alpha;
-    PetscInt betai  = (PetscInt)beta;
-    PetscInt i;
+    PetscInt alphai = (PetscInt)alpha, betai = (PetscInt)beta;
 
     gr = n ? (1. / (n + n + alpha + beta + 1.)) : 1.;
     if ((PetscReal)alphai == alpha) {
       if (!n) {
-        for (i = 0; i < alphai; i++) gr *= (i + 1.) / (beta + i + 1.);
+        for (PetscInt i = 0; i < alphai; i++) gr *= (i + 1.) / (beta + i + 1.);
         gr /= (alpha + beta + 1.);
       } else
-        for (i = 0; i < alphai; i++) gr *= (n + i + 1.) / (n + beta + i + 1.);
+        for (PetscInt i = 0; i < alphai; i++) gr *= (n + i + 1.) / (n + beta + i + 1.);
     } else {
       PetscCheck((PetscReal)betai == beta, PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
       if (!n) {
-        for (i = 0; i < betai; i++) gr *= (i + 1.) / (alpha + i + 2.);
+        for (PetscInt i = 0; i < betai; i++) gr *= (i + 1.) / (alpha + i + 2.);
         gr /= (alpha + beta + 1.);
       } else
-        for (i = 0; i < betai; i++) gr *= (n + i + 1.) / (n + alpha + i + 1.);
+        for (PetscInt i = 0; i < betai; i++) gr *= (n + i + 1.) / (n + alpha + i + 1.);
     }
   }
 #endif
@@ -786,9 +771,8 @@ PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, Pe
 
 static PetscErrorCode PetscDTJacobiEval_Internal(PetscInt npoints, PetscReal a, PetscReal b, PetscInt k, const PetscReal *points, PetscInt ndegree, const PetscInt *degrees, PetscReal *p)
 {
-  PetscReal ak, bk;
-  PetscReal abk1;
-  PetscInt  i, l, maxdegree;
+  PetscReal ak, bk, abk1;
+  PetscInt  l, maxdegree;
 
   PetscFunctionBegin;
   maxdegree = degrees[ndegree - 1] - k;
@@ -796,14 +780,12 @@ static PetscErrorCode PetscDTJacobiEval_Internal(PetscInt npoints, PetscReal a, 
   bk        = b + k;
   abk1      = a + b + k + 1.;
   if (maxdegree < 0) {
-    for (i = 0; i < npoints; i++)
+    for (PetscInt i = 0; i < npoints; i++)
       for (l = 0; l < ndegree; l++) p[i * ndegree + l] = 0.;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (i = 0; i < npoints; i++) {
-    PetscReal pm1, pm2, x;
-    PetscReal cnm1, cnm1x, cnm2;
-    PetscInt  j;
+  for (PetscInt i = 0; i < npoints; i++) {
+    PetscReal pm1, pm2, x, cnm1, cnm1x, cnm2;
 
     x   = points[i];
     pm2 = 1.;
@@ -821,7 +803,7 @@ static PetscErrorCode PetscDTJacobiEval_Internal(PetscInt npoints, PetscReal a, 
       for (PetscInt m = 0; m < k; m++) p[l] *= (abk1 + 1 + m) * 0.5;
       l++;
     }
-    for (j = 2; j <= maxdegree; j++) {
+    for (PetscInt j = 2; j <= maxdegree; j++) {
       PetscReal pp;
 
       PetscDTJacobiRecurrence_Internal(j, ak, bk, cnm1, cnm1x, cnm2);
@@ -867,7 +849,6 @@ static PetscErrorCode PetscDTJacobiEval_Internal(PetscInt npoints, PetscReal a, 
 @*/
 PetscErrorCode PetscDTJacobiEvalJet(PetscReal alpha, PetscReal beta, PetscInt npoints, const PetscReal points[], PetscInt degree, PetscInt k, PetscReal p[])
 {
-  PetscInt   i, j, l;
   PetscInt  *degrees;
   PetscReal *psingle;
 
@@ -875,16 +856,16 @@ PetscErrorCode PetscDTJacobiEvalJet(PetscReal alpha, PetscReal beta, PetscInt np
   if (degree == 0) {
     PetscInt zero = 0;
 
-    for (i = 0; i <= k; i++) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, i, points, 1, &zero, &p[i * npoints]));
+    for (PetscInt i = 0; i <= k; i++) PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, i, points, 1, &zero, &p[i * npoints]));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscMalloc1(degree + 1, &degrees));
   PetscCall(PetscMalloc1((degree + 1) * npoints, &psingle));
-  for (i = 0; i <= degree; i++) degrees[i] = i;
-  for (i = 0; i <= k; i++) {
+  for (PetscInt i = 0; i <= degree; i++) degrees[i] = i;
+  for (PetscInt i = 0; i <= k; i++) {
     PetscCall(PetscDTJacobiEval_Internal(npoints, alpha, beta, i, points, degree + 1, degrees, psingle));
-    for (j = 0; j <= degree; j++) {
-      for (l = 0; l < npoints; l++) p[(j * (k + 1) + i) * npoints + l] = psingle[l * (degree + 1) + j];
+    for (PetscInt j = 0; j <= degree; j++) {
+      for (PetscInt l = 0; l < npoints; l++) p[(j * (k + 1) + i) * npoints + l] = psingle[l * (degree + 1) + j];
     }
   }
   PetscCall(PetscFree(psingle));
@@ -976,8 +957,7 @@ PetscErrorCode PetscDTLegendreEval(PetscInt npoints, const PetscReal *points, Pe
 @*/
 PetscErrorCode PetscDTIndexToGradedOrder(PetscInt len, PetscInt index, PetscInt degtup[])
 {
-  PetscInt i, total;
-  PetscInt sum;
+  PetscInt total, sum;
 
   PetscFunctionBeginHot;
   PetscCheck(len >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "length must be non-negative");
@@ -989,7 +969,7 @@ PetscErrorCode PetscDTIndexToGradedOrder(PetscInt len, PetscInt index, PetscInt 
     total = (total * (len + sum)) / (sum + 1);
     sum++;
   }
-  for (i = 0; i < len; i++) {
+  for (PetscInt i = 0; i < len; i++) {
     PetscInt c;
 
     degtup[i] = sum;
@@ -1096,8 +1076,7 @@ const char       PKDCitation[] = "@article{Kirby2010,\n"
 @*/
 PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal points[], PetscInt degree, PetscInt k, PetscReal p[])
 {
-  PetscInt   degidx, kidx, d, pt;
-  PetscInt   Nk, Ndeg;
+  PetscInt   d, Nk, Ndeg;
   PetscInt  *ktup, *degtup;
   PetscReal *scales, initscale, scaleexp;
 
@@ -1112,14 +1091,9 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
     PetscCall(PetscDTBinomial(dim, 2, &scaleexp));
     initscale = PetscPowReal(2., scaleexp * 0.5);
   }
-  for (degidx = 0; degidx < Ndeg; degidx++) {
-    PetscInt  e;
-    PetscInt  m1idx = -1, m2idx = -1;
-    PetscInt  n;
-    PetscInt  degsum;
-    PetscReal alpha;
-    PetscReal cnm1, cnm1x, cnm2;
-    PetscReal norm;
+  for (PetscInt degidx = 0; degidx < Ndeg; degidx++) {
+    PetscInt  e, m1idx = -1, m2idx = -1, n, degsum;
+    PetscReal alpha, cnm1, cnm1x, cnm2, norm;
 
     PetscCall(PetscDTIndexToGradedOrder(dim, degidx, degtup));
     for (d = dim - 1; d >= 0; d--)
@@ -1149,8 +1123,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
 
     scales[degidx] = initscale;
     for (e = 0, degsum = 0; e < dim; e++) {
-      PetscReal ealpha;
-      PetscReal enorm;
+      PetscReal ealpha, enorm;
 
       ealpha = 2 * degsum + e;
       for (PetscInt f = 0; f < degsum; f++) scales[degidx] *= 2.;
@@ -1159,7 +1132,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
       degsum += degtup[e];
     }
 
-    for (pt = 0; pt < npoints; pt++) {
+    for (PetscInt pt = 0; pt < npoints; pt++) {
       /* compute the multipliers */
       PetscReal thetanm1, thetanm1x, thetanm2;
 
@@ -1171,7 +1144,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
       thetanm1 *= 0.5;
       thetanm2 = thetanm1 * thetanm1;
 
-      for (kidx = 0; kidx < Nk; kidx++) {
+      for (PetscInt kidx = 0; kidx < Nk; kidx++) {
         PetscCall(PetscDTIndexToGradedOrder(dim, kidx, ktup));
         /* first sum in the same derivative terms */
         p[(degidx * Nk + kidx) * npoints + pt] = (cnm1 * thetanm1 + cnm1x * thetanm1x) * p[(m1idx * Nk + kidx) * npoints + pt];
@@ -1193,8 +1166,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
               p[(degidx * Nk + kidx) * npoints + pt] += mplty * cnm2 * thetanm1 * p[(m2idx * Nk + km1idx) * npoints + pt];
               /* second derivatives of -cnm2  * thetanm2   wrt x variable f,f2 is like - 0.5 * cnm2 */
               for (PetscInt f2 = f; f2 < dim; f2++) {
-                PetscInt km2idx, mplty2 = ktup[f2];
-                PetscInt factor;
+                PetscInt km2idx, mplty2 = ktup[f2], factor;
 
                 if (!mplty2) continue;
                 ktup[f2]--;
@@ -1212,7 +1184,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
       }
     }
   }
-  for (degidx = 0; degidx < Ndeg; degidx++) {
+  for (PetscInt degidx = 0; degidx < Ndeg; degidx++) {
     PetscReal scale = scales[degidx];
 
     for (PetscInt i = 0; i < Nk * npoints; i++) p[degidx * Nk * npoints + i] *= scale;
@@ -1417,11 +1389,9 @@ static PetscErrorCode PetscDTSymmetricTridiagonalEigensolve(PetscInt n, PetscRea
   PetscBLASInt  IU     = 0;   /* ignored because range is 'A' */
   PetscReal     abstol = 0.;  /* unused */
   PetscBLASInt  bn, bm, ldz;  /* bm will equal bn on exit */
-  PetscBLASInt *isuppz;
-  PetscBLASInt  lwork, liwork;
+  PetscBLASInt *isuppz, *iwork;
+  PetscBLASInt  lwork, liwork, iworkquery;
   PetscReal     workquery;
-  PetscBLASInt  iworkquery;
-  PetscBLASInt *iwork;
   PetscReal    *work = NULL;
 
   PetscFunctionBegin;
@@ -1460,11 +1430,8 @@ static PetscErrorCode PetscDTSymmetricTridiagonalEigensolve(PetscInt n, PetscRea
  * quadrature rules on the interval [-1, 1] */
 static PetscErrorCode PetscDTGaussLobattoJacobiEndweights_Internal(PetscInt n, PetscReal alpha, PetscReal beta, PetscReal *leftw, PetscReal *rightw)
 {
-  PetscReal twoab1;
   PetscInt  m = n - 2;
-  PetscReal a = alpha + 1.;
-  PetscReal b = beta + 1.;
-  PetscReal gra, grb;
+  PetscReal twoab1, a = alpha + 1., b = beta + 1., gra, grb;
 
   PetscFunctionBegin;
   twoab1 = PetscPowReal(2., a + b - 1.);
@@ -1474,8 +1441,7 @@ static PetscErrorCode PetscDTGaussLobattoJacobiEndweights_Internal(PetscInt n, P
 #else
   {
     PetscReal binom1, binom2;
-    PetscInt  alphai = (PetscInt)alpha;
-    PetscInt  betai  = (PetscInt)beta;
+    PetscInt  alphai = (PetscInt)alpha, betai = (PetscInt)beta;
 
     PetscCheck((PetscReal)alphai == alpha && (PetscReal)betai == beta, PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
     PetscCall(PetscDTBinomial(m + b, b, &binom1));
@@ -1495,8 +1461,7 @@ static PetscErrorCode PetscDTGaussLobattoJacobiEndweights_Internal(PetscInt n, P
    Recurrence relations implemented from the pseudocode given in Karniadakis and Sherwin, Appendix B */
 static inline PetscErrorCode PetscDTComputeJacobi(PetscReal a, PetscReal b, PetscInt n, PetscReal x, PetscReal *P)
 {
-  PetscReal pn1, pn2;
-  PetscReal cnm1, cnm1x, cnm2;
+  PetscReal pn1, pn2, cnm1, cnm1x, cnm2;
 
   PetscFunctionBegin;
   if (!n) {
@@ -1525,13 +1490,12 @@ static inline PetscErrorCode PetscDTComputeJacobi(PetscReal a, PetscReal b, Pets
 static inline PetscErrorCode PetscDTComputeJacobiDerivative(PetscReal a, PetscReal b, PetscInt n, PetscReal x, PetscInt k, PetscReal *P)
 {
   PetscReal nP;
-  PetscInt  i;
 
   PetscFunctionBegin;
   *P = 0.0;
   if (k > n) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDTComputeJacobi(a + k, b + k, n - k, x, &nP));
-  for (i = 0; i < k; i++) nP *= (a + b + n + 1. + i) * 0.5;
+  for (PetscInt i = 0; i < k; i++) nP *= (a + b + n + 1. + i) * 0.5;
   *P = nP;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1539,8 +1503,7 @@ static inline PetscErrorCode PetscDTComputeJacobiDerivative(PetscReal a, PetscRe
 static PetscErrorCode PetscDTGaussJacobiQuadrature_Newton_Internal(PetscInt npoints, PetscReal a, PetscReal b, PetscReal x[], PetscReal w[])
 {
   PetscInt  maxIter = 100;
-  PetscReal eps     = PetscExpReal(0.75 * PetscLogReal(PETSC_MACHINE_EPSILON));
-  PetscReal a1, a6, gf;
+  PetscReal eps     = PetscExpReal(0.75 * PetscLogReal(PETSC_MACHINE_EPSILON)), a1, a6, gf;
 
   PetscFunctionBegin;
   a1 = PetscPowReal(2.0, a + b + 1);
@@ -1579,9 +1542,8 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Newton_Internal(PetscInt npoi
     if (k > 0) r = 0.5 * (r + x[k - 1]);
     for (PetscInt j = 0; j < maxIter; ++j) {
       PetscReal s = 0.0, delta, f, fp;
-      PetscInt  i;
 
-      for (i = 0; i < k; ++i) s = s + 1.0 / (r - x[i]);
+      for (PetscInt i = 0; i < k; ++i) s = s + 1.0 / (r - x[i]);
       PetscCall(PetscDTComputeJacobi(a, b, npoints, r, &f));
       PetscCall(PetscDTComputeJacobiDerivative(a, b, npoints, r, 1, &fp));
       delta = f / (fp - f * s);
@@ -1599,10 +1561,8 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Newton_Internal(PetscInt npoi
  * quadrature weight calculations on [-1,1] for exponents (1. + x)^a (1.-x)^b */
 static PetscErrorCode PetscDTJacobiMatrix_Internal(PetscInt nPoints, PetscReal a, PetscReal b, PetscReal *d, PetscReal *s)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
-  for (i = 0; i < nPoints; i++) {
+  for (PetscInt i = 0; i < nPoints; i++) {
     PetscReal A, B, C;
 
     PetscDTJacobiRecurrence_Internal(i + 1, a, b, A, B, C);
@@ -1615,9 +1575,7 @@ static PetscErrorCode PetscDTJacobiMatrix_Internal(PetscInt nPoints, PetscReal a
 
 static PetscErrorCode PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(PetscInt npoints, PetscReal a, PetscReal b, PetscReal *x, PetscReal *w)
 {
-  PetscReal mu0;
-  PetscReal ga, gb, gab;
-  PetscInt  i;
+  PetscReal mu0, ga, gb, gab;
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(GolubWelschCitation, &GolubWelschCite));
@@ -1647,9 +1605,9 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(PetscInt
     PetscCall(PetscMalloc2(npoints, &diag, npoints, &subdiag));
     PetscCall(PetscMalloc1(npoints * npoints, &V));
     PetscCall(PetscDTJacobiMatrix_Internal(npoints, a, b, diag, subdiag));
-    for (i = 0; i < npoints - 1; i++) subdiag[i] = PetscSqrtReal(subdiag[i]);
+    for (PetscInt i = 0; i < npoints - 1; i++) subdiag[i] = PetscSqrtReal(subdiag[i]);
     PetscCall(PetscDTSymmetricTridiagonalEigensolve(npoints, diag, subdiag, x, V));
-    for (i = 0; i < npoints; i++) w[i] = PetscSqr(PetscRealPart(V[i * npoints])) * mu0;
+    for (PetscInt i = 0; i < npoints; i++) w[i] = PetscSqr(PetscRealPart(V[i * npoints])) * mu0;
     PetscCall(PetscFree(V));
     PetscCall(PetscFree2(diag, subdiag));
   }
@@ -1663,16 +1621,16 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(PetscInt
 
     PetscCall(PetscSortedReal(npoints, x, &sorted));
     if (sorted == PETSC_FALSE) {
-      PetscInt  *order, i;
+      PetscInt  *order;
       PetscReal *tmp;
 
       PetscCall(PetscMalloc2(npoints, &order, npoints, &tmp));
-      for (i = 0; i < npoints; i++) order[i] = i;
+      for (PetscInt i = 0; i < npoints; i++) order[i] = i;
       PetscCall(PetscSortRealWithPermutation(npoints, x, order));
       PetscCall(PetscArraycpy(tmp, x, npoints));
-      for (i = 0; i < npoints; i++) x[i] = tmp[order[i]];
+      for (PetscInt i = 0; i < npoints; i++) x[i] = tmp[order[i]];
       PetscCall(PetscArraycpy(tmp, w, npoints));
-      for (i = 0; i < npoints; i++) w[i] = tmp[order[i]];
+      for (PetscInt i = 0; i < npoints; i++) w[i] = tmp[order[i]];
       PetscCall(PetscFree2(order, tmp));
     }
   }
@@ -1690,13 +1648,9 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Internal(PetscInt npoints, Pe
   if (newton == PETSC_TRUE) PetscCall(PetscDTGaussJacobiQuadrature_Newton_Internal(npoints, alpha, beta, x, w));
   else PetscCall(PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(npoints, alpha, beta, x, w));
   if (alpha == beta) { /* symmetrize */
-    PetscInt i;
-    for (i = 0; i < (npoints + 1) / 2; i++) {
+    for (PetscInt i = 0; i < (npoints + 1) / 2; i++) {
       PetscInt  j  = npoints - 1 - i;
-      PetscReal xi = x[i];
-      PetscReal xj = x[j];
-      PetscReal wi = w[i];
-      PetscReal wj = w[j];
+      PetscReal xi = x[i], xj = x[j], wi = w[i], wj = w[j];
 
       x[i] = (xi - xj) / 2.;
       x[j] = (xj - xi) / 2.;
@@ -1732,12 +1686,10 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Internal(PetscInt npoints, Pe
 @*/
 PetscErrorCode PetscDTGaussJacobiQuadrature(PetscInt npoints, PetscReal a, PetscReal b, PetscReal alpha, PetscReal beta, PetscReal x[], PetscReal w[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(PetscDTGaussJacobiQuadrature_Internal(npoints, alpha, beta, x, w, PetscDTGaussQuadratureNewton_Internal));
   if (a != -1. || b != 1.) { /* shift */
-    for (i = 0; i < npoints; i++) {
+    for (PetscInt i = 0; i < npoints; i++) {
       x[i] = (x[i] + 1.) * ((b - a) / 2.) + a;
       w[i] *= (b - a) / 2.;
     }
@@ -1983,8 +1935,7 @@ PetscErrorCode PetscDTStroudConicalQuadrature(PetscInt dim, PetscInt Nc, PetscIn
 {
   DMPolytopeType ct;
   PetscInt       totpoints;
-  PetscReal     *p1, *w1;
-  PetscReal     *x, *w;
+  PetscReal     *p1, *w1, *x, *w;
 
   PetscFunctionBegin;
   PetscCheck(!(a != -1.0) && !(b != 1.0), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must use default internal right now");
@@ -2130,17 +2081,12 @@ PetscErrorCode PetscDTSimplexQuadrature(PetscInt dim, PetscInt degree, PetscDTSi
     PetscCall(PetscDTStroudConicalQuadrature(dim, 1, points_per_dim, -1, 1, quad));
   } else {
     DMPolytopeType    ct;
-    PetscInt          n    = dim + 1;
-    PetscInt          fact = 1;
+    PetscInt          n = dim + 1, fact = 1, p = 0, max_degree;
     PetscInt         *part, *perm;
-    PetscInt          p = 0;
-    PetscInt          max_degree;
-    const PetscInt   *nodes_per_type     = NULL;
-    const PetscInt   *all_num_full_nodes = NULL;
-    const PetscReal **weights_list       = NULL;
-    const PetscReal **compact_nodes_list = NULL;
-    const char       *citation           = NULL;
-    PetscBool        *cited              = NULL;
+    const PetscInt   *nodes_per_type = NULL, *all_num_full_nodes = NULL;
+    const PetscReal **weights_list = NULL, **compact_nodes_list = NULL;
+    const char       *citation = NULL;
+    PetscBool        *cited    = NULL;
 
     switch (dim) {
     case 0:
@@ -2211,14 +2157,11 @@ PetscErrorCode PetscDTSimplexQuadrature(PetscInt dim, PetscInt degree, PetscDTSi
     PetscCall(PetscDTPartitionNumber(n, &p));
     for (PetscInt d = 2; d <= n; d++) fact *= d;
 
-    PetscInt         num_full_nodes      = all_num_full_nodes[degree];
-    const PetscReal *all_compact_nodes   = compact_nodes_list[degree];
-    const PetscReal *all_compact_weights = weights_list[degree];
-    nodes_per_type                       = &nodes_per_type[p * degree];
+    PetscInt         num_full_nodes    = all_num_full_nodes[degree];
+    const PetscReal *all_compact_nodes = compact_nodes_list[degree], *all_compact_weights = weights_list[degree];
+    nodes_per_type = &nodes_per_type[p * degree];
 
-    PetscReal      *points;
-    PetscReal      *counts;
-    PetscReal      *weights;
+    PetscReal      *points, *counts, *weights;
     PetscReal      *bary_to_biunit; // row-major transformation of barycentric coordinate to biunit
     PetscQuadrature q;
 
@@ -2241,8 +2184,7 @@ PetscErrorCode PetscDTSimplexQuadrature(PetscInt dim, PetscInt degree, PetscDTSi
     for (PetscInt s = 0, node_offset = 0; s < p; s++) {
       PetscInt num_compact_coords = part[n - 1] + 1;
 
-      const PetscReal *compact_nodes   = all_compact_nodes;
-      const PetscReal *compact_weights = all_compact_weights;
+      const PetscReal *compact_nodes = all_compact_nodes, *compact_weights = all_compact_weights;
       all_compact_nodes += num_compact_coords * nodes_per_type[s];
       all_compact_weights += nodes_per_type[s];
 
@@ -2259,8 +2201,7 @@ PetscErrorCode PetscDTSimplexQuadrature(PetscInt dim, PetscInt degree, PetscDTSi
         if (digit < n) continue;
 
         // create full nodes from this permutation of the compact nodes
-        PetscReal *full_nodes   = &points[node_offset * dim];
-        PetscReal *full_weights = &weights[node_offset];
+        PetscReal *full_nodes = &points[node_offset * dim], *full_weights = &weights[node_offset];
 
         PetscCall(PetscArraycpy(full_weights, compact_weights, nodes_per_type[s]));
         for (PetscInt b = 0; b < n; b++) {
@@ -2285,11 +2226,9 @@ PetscErrorCode PetscDTSimplexQuadrature(PetscInt dim, PetscInt degree, PetscDTSi
          * capacity of the partition to smaller indices (ensures lexical ordering),
          * while respecting the nonincreasing invariant of the counts
          */
-        PetscInt last_digit            = part[n - 1];
-        PetscInt last_digit_with_extra = last_digit;
+        PetscInt last_digit = part[n - 1], last_digit_with_extra = last_digit;
         while (counts[last_digit_with_extra] == 1) last_digit_with_extra--;
-        PetscInt limit               = --counts[last_digit_with_extra];
-        PetscInt total_to_distribute = last_digit - last_digit_with_extra + 1;
+        PetscInt limit = --counts[last_digit_with_extra], total_to_distribute = last_digit - last_digit_with_extra + 1;
         for (PetscInt digit = last_digit_with_extra + 1; digit < n; digit++) {
           counts[digit] = PetscMin(limit, total_to_distribute);
           total_to_distribute -= PetscMin(limit, total_to_distribute);
@@ -2340,7 +2279,7 @@ PetscErrorCode PetscDTTanhSinhTensorQuadrature(PetscInt dim, PetscInt level, Pet
   PetscReal       xk;                                /* Quadrature point x_k on reference domain [-1, 1] */
   PetscReal       wk = 0.5 * PETSC_PI;               /* Quadrature weight at x_k */
   PetscReal      *x, *w;
-  PetscInt        K, k, npoints;
+  PetscInt        K, npoints;
 
   PetscFunctionBegin;
   PetscCheck(dim <= 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Dimension %" PetscInt_FMT " not yet implemented", dim);
@@ -2372,7 +2311,7 @@ PetscErrorCode PetscDTTanhSinhTensorQuadrature(PetscInt dim, PetscInt level, Pet
   /* Center term */
   x[0] = beta;
   w[0] = 0.5 * alpha * h * PETSC_PI;
-  for (k = 1; k < K; ++k) {
+  for (PetscInt k = 1; k < K; ++k) {
     wk           = 0.5 * alpha * h * PETSC_PI * PetscCoshReal(k * h) / PetscSqr(PetscCoshReal(0.5 * PETSC_PI * PetscSinhReal(k * h)));
     xk           = PetscTanhReal(0.5 * PETSC_PI * PetscSinhReal(k * h));
     x[2 * k - 1] = -alpha * xk + beta;
@@ -2642,9 +2581,7 @@ PetscErrorCode PetscDTTensorQuadratureCreate(PetscQuadrature q1, PetscQuadrature
   DMPolytopeType   ct1, ct2, ct;
   const PetscReal *x1, *w1, *x2, *w2;
   PetscReal       *x, *w;
-  PetscInt         dim1, Nc1, Np1, order1, qa, d1;
-  PetscInt         dim2, Nc2, Np2, order2, qb, d2;
-  PetscInt         dim, Nc, Np, order, qc, d;
+  PetscInt         dim1, Nc1, Np1, order1, d1, dim2, Nc2, Np2, order2, dim, Nc, Np, order, d;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(q1, PETSCQUADRATURE_CLASSID, 1);
@@ -2796,10 +2733,10 @@ PetscErrorCode PetscDTTensorQuadratureCreate(PetscQuadrature q1, PetscQuadrature
   PetscCall(PetscQuadratureSetOrder(*q, order));
   PetscCall(PetscMalloc1(Np * dim, &x));
   PetscCall(PetscMalloc1(Np, &w));
-  for (qa = 0, qc = 0; qa < Np1; ++qa) {
-    for (qb = 0; qb < Np2; ++qb, ++qc) {
+  for (PetscInt qa = 0, qc = 0; qa < Np1; ++qa) {
+    for (PetscInt qb = 0; qb < Np2; ++qb, ++qc) {
       for (d1 = 0, d = 0; d1 < dim1; ++d1, ++d) x[qc * dim + d] = x1[qa * dim1 + d1];
-      for (d2 = 0; d2 < dim2; ++d2, ++d) x[qc * dim + d] = x2[qb * dim2 + d2];
+      for (PetscInt d2 = 0; d2 < dim2; ++d2, ++d) x[qc * dim + d] = x2[qb * dim2 + d2];
       w[qc] = w1[qa] * w2[qb];
     }
   }
@@ -2821,10 +2758,9 @@ static PetscErrorCode PetscDTPseudoInverseQR(PetscInt m, PetscInt mstride, Petsc
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
   {
-    PetscInt i, j;
     PetscCall(PetscMalloc2(m * n, &A, m * n, &Ainv));
-    for (j = 0; j < n; j++) {
-      for (i = 0; i < m; i++) A[i + m * j] = A_in[i + mstride * j];
+    for (PetscInt j = 0; j < n; j++) {
+      for (PetscInt i = 0; i < m; i++) A[i + m * j] = A_in[i + mstride * j];
     }
     mstride = m;
   }
@@ -2856,8 +2792,7 @@ static PetscErrorCode PetscDTPseudoInverseQR(PetscInt m, PetscInt mstride, Petsc
 
 #if PetscDefined(USE_COMPLEX)
   {
-    PetscInt i;
-    for (i = 0; i < m * n; i++) Ainv_out[i] = PetscRealPart(Ainv[i]);
+    for (PetscInt i = 0; i < m * n; i++) Ainv_out[i] = PetscRealPart(Ainv[i]);
     PetscCall(PetscFree2(A, Ainv));
   }
 #endif
@@ -2868,15 +2803,14 @@ static PetscErrorCode PetscDTPseudoInverseQR(PetscInt m, PetscInt mstride, Petsc
 static PetscErrorCode PetscDTLegendreIntegrate(PetscInt ninterval, const PetscReal *x, PetscInt ndegree, const PetscInt *degrees, PetscBool Transpose, PetscReal *B)
 {
   PetscReal *Bv;
-  PetscInt   i, j;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1((ninterval + 1) * ndegree, &Bv));
   /* Point evaluation of L_p on all the source vertices */
   PetscCall(PetscDTLegendreEval(ninterval + 1, x, ndegree, degrees, Bv, NULL, NULL));
   /* Integral over each interval: \int_a^b L_p' = L_p(b)-L_p(a) */
-  for (i = 0; i < ninterval; i++) {
-    for (j = 0; j < ndegree; j++) {
+  for (PetscInt i = 0; i < ninterval; i++) {
+    for (PetscInt j = 0; j < ndegree; j++) {
       if (Transpose == PETSC_TRUE) B[i + ninterval * j] = Bv[(i + 1) * ndegree + j] - Bv[i * ndegree + j];
       else B[i * ndegree + j] = Bv[(i + 1) * ndegree + j] - Bv[i * ndegree + j];
     }
@@ -2906,7 +2840,7 @@ static PetscErrorCode PetscDTLegendreIntegrate(PetscInt ninterval, const PetscRe
 @*/
 PetscErrorCode PetscDTReconstructPoly(PetscInt degree, PetscInt nsource, const PetscReal sourcex[], PetscInt ntarget, const PetscReal targetx[], PetscReal R[])
 {
-  PetscInt     i, j, k, *bdegrees, worksize;
+  PetscInt    *bdegrees, worksize;
   PetscReal    xmin, xmax, center, hscale, *sourcey, *targety, *Bsource, *Bsinv, *Btarget;
   PetscScalar *tau, *work;
 
@@ -2916,8 +2850,8 @@ PetscErrorCode PetscDTReconstructPoly(PetscInt degree, PetscInt nsource, const P
   PetscAssertPointer(R, 6);
   PetscCheck(degree < nsource, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Reconstruction degree %" PetscInt_FMT " must be less than number of source intervals %" PetscInt_FMT, degree, nsource);
   if (PetscDefined(USE_DEBUG)) {
-    for (i = 0; i < nsource; i++) PetscCheck(sourcex[i] < sourcex[i + 1], PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Source interval %" PetscInt_FMT " has negative orientation (%g,%g)", i, (double)sourcex[i], (double)sourcex[i + 1]);
-    for (i = 0; i < ntarget; i++) PetscCheck(targetx[i] < targetx[i + 1], PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Target interval %" PetscInt_FMT " has negative orientation (%g,%g)", i, (double)targetx[i], (double)targetx[i + 1]);
+    for (PetscInt i = 0; i < nsource; i++) PetscCheck(sourcex[i] < sourcex[i + 1], PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Source interval %" PetscInt_FMT " has negative orientation (%g,%g)", i, (double)sourcex[i], (double)sourcex[i + 1]);
+    for (PetscInt i = 0; i < ntarget; i++) PetscCheck(targetx[i] < targetx[i + 1], PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Target interval %" PetscInt_FMT " has negative orientation (%g,%g)", i, (double)targetx[i], (double)targetx[i + 1]);
   }
   xmin     = PetscMin(sourcex[0], targetx[0]);
   xmax     = PetscMax(sourcex[nsource], targetx[ntarget]);
@@ -2926,21 +2860,21 @@ PetscErrorCode PetscDTReconstructPoly(PetscInt degree, PetscInt nsource, const P
   worksize = nsource;
   PetscCall(PetscMalloc4(degree + 1, &bdegrees, nsource + 1, &sourcey, nsource * (degree + 1), &Bsource, worksize, &work));
   PetscCall(PetscMalloc4(nsource, &tau, nsource * (degree + 1), &Bsinv, ntarget + 1, &targety, ntarget * (degree + 1), &Btarget));
-  for (i = 0; i <= nsource; i++) sourcey[i] = (sourcex[i] - center) / hscale;
-  for (i = 0; i <= degree; i++) bdegrees[i] = i + 1;
+  for (PetscInt i = 0; i <= nsource; i++) sourcey[i] = (sourcex[i] - center) / hscale;
+  for (PetscInt i = 0; i <= degree; i++) bdegrees[i] = i + 1;
   PetscCall(PetscDTLegendreIntegrate(nsource, sourcey, degree + 1, bdegrees, PETSC_TRUE, Bsource));
   PetscCall(PetscDTPseudoInverseQR(nsource, nsource, degree + 1, Bsource, Bsinv, tau, nsource, work));
-  for (i = 0; i <= ntarget; i++) targety[i] = (targetx[i] - center) / hscale;
+  for (PetscInt i = 0; i <= ntarget; i++) targety[i] = (targetx[i] - center) / hscale;
   PetscCall(PetscDTLegendreIntegrate(ntarget, targety, degree + 1, bdegrees, PETSC_FALSE, Btarget));
-  for (i = 0; i < ntarget; i++) {
+  for (PetscInt i = 0; i < ntarget; i++) {
     PetscReal rowsum = 0;
-    for (j = 0; j < nsource; j++) {
+    for (PetscInt j = 0; j < nsource; j++) {
       PetscReal sum = 0;
-      for (k = 0; k < degree + 1; k++) sum += Btarget[i * (degree + 1) + k] * Bsinv[k * nsource + j];
+      for (PetscInt k = 0; k < degree + 1; k++) sum += Btarget[i * (degree + 1) + k] * Bsinv[k * nsource + j];
       R[i * nsource + j] = sum;
       rowsum += sum;
     }
-    for (j = 0; j < nsource; j++) R[i * nsource + j] /= rowsum; /* normalize each row */
+    for (PetscInt j = 0; j < nsource; j++) R[i * nsource + j] /= rowsum; /* normalize each row */
   }
   PetscCall(PetscFree4(bdegrees, sourcey, Bsource, work));
   PetscCall(PetscFree4(tau, Bsinv, targety, Btarget));
@@ -2967,11 +2901,9 @@ PetscErrorCode PetscDTReconstructPoly(PetscInt degree, PetscInt nsource, const P
 @*/
 PetscErrorCode PetscGaussLobattoLegendreIntegrate(PetscInt n, PetscReal nodes[], PetscReal weights[], const PetscReal f[], PetscReal *in)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   *in = 0.;
-  for (i = 0; i < n; i++) *in += f[i] * f[i] * weights[i];
+  for (PetscInt i = 0; i < n; i++) *in += f[i] * f[i] * weights[i];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3003,30 +2935,29 @@ PetscErrorCode PetscGaussLobattoLegendreElementLaplacianCreate(PetscInt n, Petsc
   const PetscReal *gllnodes = nodes;
   const PetscInt   p        = n - 1;
   PetscReal        z0, z1, z2 = -1, x, Lpj, Lpr;
-  PetscInt         i, j, nn, r;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(n, &A));
   PetscCall(PetscMalloc1(n * n, &A[0]));
-  for (i = 1; i < n; i++) A[i] = A[i - 1] + n;
+  for (PetscInt i = 1; i < n; i++) A[i] = A[i - 1] + n;
 
-  for (j = 1; j < p; j++) {
+  for (PetscInt j = 1; j < p; j++) {
     x  = gllnodes[j];
     z0 = 1.;
     z1 = x;
-    for (nn = 1; nn < p; nn++) {
+    for (PetscInt nn = 1; nn < p; nn++) {
       z2 = x * z1 * (2. * ((PetscReal)nn) + 1.) / (((PetscReal)nn) + 1.) - z0 * (((PetscReal)nn) / (((PetscReal)nn) + 1.));
       z0 = z1;
       z1 = z2;
     }
     Lpj = z2;
-    for (r = 1; r < p; r++) {
+    for (PetscInt r = 1; r < p; r++) {
       if (r == j) A[j][j] = 2. / (3. * (1. - gllnodes[j] * gllnodes[j]) * Lpj * Lpj);
       else {
         x  = gllnodes[r];
         z0 = 1.;
         z1 = x;
-        for (nn = 1; nn < p; nn++) {
+        for (PetscInt nn = 1; nn < p; nn++) {
           z2 = x * z1 * (2. * ((PetscReal)nn) + 1.) / (((PetscReal)nn) + 1.) - z0 * (((PetscReal)nn) / (((PetscReal)nn) + 1.));
           z0 = z1;
           z1 = z2;
@@ -3036,11 +2967,11 @@ PetscErrorCode PetscGaussLobattoLegendreElementLaplacianCreate(PetscInt n, Petsc
       }
     }
   }
-  for (j = 1; j < p + 1; j++) {
+  for (PetscInt j = 1; j < p + 1; j++) {
     x  = gllnodes[j];
     z0 = 1.;
     z1 = x;
-    for (nn = 1; nn < p; nn++) {
+    for (PetscInt nn = 1; nn < p; nn++) {
       z2 = x * z1 * (2. * ((PetscReal)nn) + 1.) / (((PetscReal)nn) + 1.) - z0 * (((PetscReal)nn) / (((PetscReal)nn) + 1.));
       z0 = z1;
       z1 = z2;
@@ -3049,11 +2980,11 @@ PetscErrorCode PetscGaussLobattoLegendreElementLaplacianCreate(PetscInt n, Petsc
     A[j][0] = 4. * PetscPowRealInt(-1., p) / (((PetscReal)p) * (((PetscReal)p) + 1.) * Lpj * (1. + gllnodes[j]) * (1. + gllnodes[j]));
     A[0][j] = A[j][0];
   }
-  for (j = 0; j < p; j++) {
+  for (PetscInt j = 0; j < p; j++) {
     x  = gllnodes[j];
     z0 = 1.;
     z1 = x;
-    for (nn = 1; nn < p; nn++) {
+    for (PetscInt nn = 1; nn < p; nn++) {
       z2 = x * z1 * (2. * ((PetscReal)nn) + 1.) / (((PetscReal)nn) + 1.) - z0 * (((PetscReal)nn) / (((PetscReal)nn) + 1.));
       z0 = z1;
       z1 = z2;
@@ -3121,23 +3052,22 @@ PetscErrorCode PetscGaussLobattoLegendreElementGradientCreate(PetscInt n, PetscR
   const PetscReal *gllnodes = nodes;
   const PetscInt   p        = n - 1;
   PetscReal        Li, Lj, d0;
-  PetscInt         i, j;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(n, &A));
   PetscCall(PetscMalloc1(n * n, &A[0]));
-  for (i = 1; i < n; i++) A[i] = A[i - 1] + n;
+  for (PetscInt i = 1; i < n; i++) A[i] = A[i - 1] + n;
 
   if (AAT != NULL) {
     PetscCall(PetscMalloc1(n, &AT));
     PetscCall(PetscMalloc1(n * n, &AT[0]));
-    for (i = 1; i < n; i++) AT[i] = AT[i - 1] + n;
+    for (PetscInt i = 1; i < n; i++) AT[i] = AT[i - 1] + n;
   }
 
   if (n == 1) A[0][0] = 0.;
   d0 = (PetscReal)p * ((PetscReal)p + 1.) / 4.;
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       A[i][j] = 0.;
       PetscCall(PetscDTComputeJacobi(0., 0., p, gllnodes[i], &Li));
       PetscCall(PetscDTComputeJacobi(0., 0., p, gllnodes[j], &Lj));
@@ -3209,12 +3139,11 @@ PetscErrorCode PetscGaussLobattoLegendreElementAdvectionCreate(PetscInt n, Petsc
   PetscReal      **D;
   const PetscReal *gllweights = weights;
   const PetscInt   glln       = n;
-  PetscInt         j;
 
   PetscFunctionBegin;
   PetscCall(PetscGaussLobattoLegendreElementGradientCreate(n, nodes, weights, &D, NULL));
   for (PetscInt i = 0; i < glln; i++) {
-    for (j = 0; j < glln; j++) D[i][j] = gllweights[i] * D[i][j];
+    for (PetscInt j = 0; j < glln; j++) D[i][j] = gllweights[i] * D[i][j];
   }
   *AA = D;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3328,7 +3257,7 @@ PetscErrorCode PetscGaussLobattoLegendreElementMassDestroy(PetscInt n, PetscReal
 @*/
 PetscErrorCode PetscDTIndexToBary(PetscInt len, PetscInt sum, PetscInt index, PetscInt coord[])
 {
-  PetscInt c, d, s, total, subtotal, nexttotal;
+  PetscInt c, total;
 
   PetscFunctionBeginHot;
   PetscCheck(len >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "length must be non-negative");
@@ -3343,8 +3272,8 @@ PetscErrorCode PetscDTIndexToBary(PetscInt len, PetscInt sum, PetscInt index, Pe
     total = (total * (sum + c)) / c;
   }
   PetscCheck(c <= len, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "index out of range");
-  for (d = c; d < len; d++) coord[d] = 0;
-  for (s = 0, subtotal = 1, nexttotal = 1; c > 0;) {
+  for (PetscInt d = c; d < len; d++) coord[d] = 0;
+  for (PetscInt s = 0, subtotal = 1, nexttotal = 1; c > 0;) {
     /* subtotal is the number of ways to have a tuple of length c with sum s */
     /* nexttotal is the number of ways to have a tuple of length c-1 with sum s */
     if (index + subtotal >= total) {
@@ -3385,9 +3314,7 @@ PetscErrorCode PetscDTIndexToBary(PetscInt len, PetscInt sum, PetscInt index, Pe
 @*/
 PetscErrorCode PetscDTBaryToIndex(PetscInt len, PetscInt sum, const PetscInt coord[], PetscInt *index)
 {
-  PetscInt c;
-  PetscInt i;
-  PetscInt total;
+  PetscInt c, i, total;
 
   PetscFunctionBeginHot;
   PetscCheck(len >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "length must be non-negative");
@@ -3401,8 +3328,7 @@ PetscErrorCode PetscDTBaryToIndex(PetscInt len, PetscInt sum, const PetscInt coo
   c = len - 1;
   sum -= coord[c];
   while (sum > 0) {
-    PetscInt subtotal;
-    PetscInt s;
+    PetscInt subtotal, s;
 
     for (s = 1, subtotal = 1; s < sum; s++) subtotal = (subtotal * (c + s)) / s;
     i -= subtotal;
@@ -3435,7 +3361,7 @@ PetscErrorCode PetscQuadratureComputePermutations(PetscQuadrature quad, PeOp Pet
 {
   DMPolytopeType   ct;
   const PetscReal *xq, *wq;
-  PetscInt         dim, qdim, d, Na, o, Nq, q, qp;
+  PetscInt         dim, qdim, Na, Nq, qp;
 
   PetscFunctionBegin;
   PetscCall(PetscQuadratureGetData(quad, &qdim, NULL, &Nq, &xq, &wq));
@@ -3446,7 +3372,7 @@ PetscErrorCode PetscQuadratureComputePermutations(PetscQuadrature quad, PeOp Pet
   PetscCall(PetscMalloc1(Na, perm));
   if (Np != NULL) *Np = Na;
   Na /= 2;
-  for (o = -Na; o < Na; ++o) {
+  for (PetscInt o = -Na; o < Na; ++o) {
     DM        refdm;
     PetscInt *idx;
     PetscReal xi0[3] = {-1., -1., -1.}, v0[3], J[9], detJ, txq[3];
@@ -3456,12 +3382,12 @@ PetscErrorCode PetscQuadratureComputePermutations(PetscQuadrature quad, PeOp Pet
     PetscCall(DMPlexOrientPoint(refdm, 0, o));
     PetscCall(DMPlexComputeCellGeometryFEM(refdm, 0, NULL, v0, J, NULL, &detJ));
     PetscCall(PetscMalloc1(Nq, &idx));
-    for (q = 0; q < Nq; ++q) {
+    for (PetscInt q = 0; q < Nq; ++q) {
       CoordinatesRefToReal(dim, dim, xi0, v0, J, &xq[q * dim], txq);
       for (qp = 0; qp < Nq; ++qp) {
         PetscReal diff = 0.;
 
-        for (d = 0; d < dim; ++d) diff += PetscAbsReal(txq[d] - xq[qp * dim + d]);
+        for (PetscInt d = 0; d < dim; ++d) diff += PetscAbsReal(txq[d] - xq[qp * dim + d]);
         if (diff < PETSC_SMALL) break;
       }
       PetscCheck(qp < Nq, PETSC_COMM_SELF, PETSC_ERR_SUP, "Quadrature rule is not symmetric. Transformed quad point %" PetscInt_FMT " does not match another quad point", q);
@@ -3528,8 +3454,7 @@ PetscErrorCode PetscQuadratureGetPermutations(PetscQuadrature quad, PeOp PetscIn
 @*/
 PetscErrorCode PetscDTCreateQuadratureByCell(DMPolytopeType ct, PetscInt qorder, PetscDTSimplexQuadratureType qtype, PetscQuadrature *q, PetscQuadrature *fq)
 {
-  const PetscInt quadPointsPerEdge = PetscMax(qorder + 1, 1);
-  const PetscInt dim               = DMPolytopeTypeGetDim(ct);
+  const PetscInt quadPointsPerEdge = PetscMax(qorder + 1, 1), dim = DMPolytopeTypeGetDim(ct);
 
   PetscFunctionBegin;
   switch (ct) {

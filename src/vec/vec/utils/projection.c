@@ -22,9 +22,8 @@
 @*/
 PetscErrorCode VecWhichEqual(Vec Vec1, Vec Vec2, IS *S)
 {
-  PetscInt           i, n_same = 0;
-  PetscInt           n, low, high;
-  PetscInt          *same = NULL;
+  PetscInt           n_same = 0, n, low, high;
+  PetscInt          *same   = NULL;
   const PetscScalar *v1, *v2;
 
   PetscFunctionBegin;
@@ -46,7 +45,7 @@ PetscErrorCode VecWhichEqual(Vec Vec1, Vec Vec2, IS *S)
 
     PetscCall(PetscMalloc1(n, &same));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (v1[i] == v2[i]) {
         same[n_same] = low + i;
         ++n_same;
@@ -87,9 +86,8 @@ PetscErrorCode VecWhichEqual(Vec Vec1, Vec Vec2, IS *S)
 @*/
 PetscErrorCode VecWhichLessThan(Vec Vec1, Vec Vec2, IS *S)
 {
-  PetscInt           i, n_lt = 0;
-  PetscInt           n, low, high;
-  PetscInt          *lt = NULL;
+  PetscInt           n_lt = 0, n, low, high;
+  PetscInt          *lt   = NULL;
   const PetscScalar *v1, *v2;
 
   PetscFunctionBegin;
@@ -111,7 +109,7 @@ PetscErrorCode VecWhichLessThan(Vec Vec1, Vec Vec2, IS *S)
 
     PetscCall(PetscMalloc1(n, &lt));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (PetscRealPart(v1[i]) < PetscRealPart(v2[i])) {
         lt[n_lt] = low + i;
         ++n_lt;
@@ -152,9 +150,8 @@ PetscErrorCode VecWhichLessThan(Vec Vec1, Vec Vec2, IS *S)
 @*/
 PetscErrorCode VecWhichGreaterThan(Vec Vec1, Vec Vec2, IS *S)
 {
-  PetscInt           i, n_gt = 0;
-  PetscInt           n, low, high;
-  PetscInt          *gt = NULL;
+  PetscInt           n_gt = 0, n, low, high;
+  PetscInt          *gt   = NULL;
   const PetscScalar *v1, *v2;
 
   PetscFunctionBegin;
@@ -176,7 +173,7 @@ PetscErrorCode VecWhichGreaterThan(Vec Vec1, Vec Vec2, IS *S)
 
     PetscCall(PetscMalloc1(n, &gt));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (PetscRealPart(v1[i]) > PetscRealPart(v2[i])) {
         gt[n_gt] = low + i;
         ++n_gt;
@@ -218,9 +215,8 @@ PetscErrorCode VecWhichGreaterThan(Vec Vec1, Vec Vec2, IS *S)
 @*/
 PetscErrorCode VecWhichBetween(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 {
-  PetscInt           i, n_vm = 0;
-  PetscInt           n, low, high;
-  PetscInt          *vm = NULL;
+  PetscInt           n_vm = 0, n, low, high;
+  PetscInt          *vm   = NULL;
   const PetscScalar *v1, *v2, *vmiddle;
 
   PetscFunctionBegin;
@@ -244,7 +240,7 @@ PetscErrorCode VecWhichBetween(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 
     PetscCall(PetscMalloc1(n, &vm));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (PetscRealPart(v1[i]) < PetscRealPart(vmiddle[i]) && PetscRealPart(vmiddle[i]) < PetscRealPart(v2[i])) {
         vm[n_vm] = low + i;
         ++n_vm;
@@ -279,9 +275,8 @@ PetscErrorCode VecWhichBetween(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 @*/
 PetscErrorCode VecWhichBetweenOrEqual(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 {
-  PetscInt           i, n_vm = 0;
-  PetscInt           n, low, high;
-  PetscInt          *vm = NULL;
+  PetscInt           n_vm = 0, n, low, high;
+  PetscInt          *vm   = NULL;
   const PetscScalar *v1, *v2, *vmiddle;
 
   PetscFunctionBegin;
@@ -305,7 +300,7 @@ PetscErrorCode VecWhichBetweenOrEqual(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 
     PetscCall(PetscMalloc1(n, &vm));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (PetscRealPart(v1[i]) <= PetscRealPart(vmiddle[i]) && PetscRealPart(vmiddle[i]) <= PetscRealPart(v2[i])) {
         vm[n_vm] = low + i;
         ++n_vm;
@@ -349,9 +344,8 @@ PetscErrorCode VecWhichBetweenOrEqual(Vec VecLow, Vec V, Vec VecHigh, IS *S)
 @*/
 PetscErrorCode VecWhichInactive(Vec VecLow, Vec V, Vec D, Vec VecHigh, PetscBool Strong, IS *S)
 {
-  PetscInt           i, n_vm = 0;
-  PetscInt           n, low, high;
-  PetscInt          *vm = NULL;
+  PetscInt           n_vm = 0, n, low, high;
+  PetscInt          *vm   = NULL;
   const PetscScalar *v1, *v2, *v, *d;
 
   PetscFunctionBegin;
@@ -388,7 +382,7 @@ PetscErrorCode VecWhichInactive(Vec VecLow, Vec V, Vec D, Vec VecHigh, PetscBool
     PetscCall(PetscMalloc1(n, &vm));
 
     if (Strong == PETSC_TRUE) {
-      for (i = 0; i < n; ++i) {
+      for (PetscInt i = 0; i < n; ++i) {
         if (PetscRealPart(v1[i]) < PetscRealPart(v[i]) && PetscRealPart(v[i]) < PetscRealPart(v2[i])) {
           vm[n_vm] = low + i;
           ++n_vm;
@@ -401,7 +395,7 @@ PetscErrorCode VecWhichInactive(Vec VecLow, Vec V, Vec D, Vec VecHigh, PetscBool
         }
       }
     } else {
-      for (i = 0; i < n; ++i) {
+      for (PetscInt i = 0; i < n; ++i) {
         if (PetscRealPart(v1[i]) < PetscRealPart(v[i]) && PetscRealPart(v[i]) < PetscRealPart(v2[i])) {
           vm[n_vm] = low + i;
           ++n_vm;
@@ -467,7 +461,7 @@ PetscErrorCode VecISAXPY(Vec vfull, IS is, PetscScalar alpha, Vec vreduced)
   else {
     PetscScalar       *y;
     const PetscScalar *x;
-    PetscInt           i, n, m, rstart, rend;
+    PetscInt           n, m, rstart, rend;
     const PetscInt    *id;
 
     PetscCall(VecGetArray(vfull, &y));
@@ -478,7 +472,7 @@ PetscErrorCode VecISAXPY(Vec vfull, IS is, PetscScalar alpha, Vec vreduced)
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_SUP, "IS local length %" PetscInt_FMT " not equal to Vec local length %" PetscInt_FMT, n, m);
     PetscCall(VecGetOwnershipRange(vfull, &rstart, &rend));
     y = PetscSafePointerPlusOffset(y, -rstart);
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (id[i] < 0) continue;
       PetscCheck(id[i] >= rstart && id[i] < rend, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only owned values supported");
       y[id[i]] += alpha * x[i];
@@ -538,7 +532,7 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
     else PetscCall(VecCopy(vfull, vreduced));
   } else {
     const PetscInt *id;
-    PetscInt        i, n, m, rstart, rend;
+    PetscInt        n, m, rstart, rend;
 
     PetscCall(ISGetIndices(is, &id));
     PetscCall(ISGetLocalSize(is, &n));
@@ -552,7 +546,7 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
       PetscCall(VecGetArray(vfull, &y));
       PetscCall(VecGetArrayRead(vreduced, &x));
       y = PetscSafePointerPlusOffset(y, -rstart);
-      for (i = 0; i < n; ++i) {
+      for (PetscInt i = 0; i < n; ++i) {
         if (id[i] < 0) continue;
         PetscCheck(id[i] >= rstart && id[i] < rend, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only owned values supported");
         y[id[i]] = x[i];
@@ -567,7 +561,7 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
       PetscCheck(mode == SCATTER_REVERSE, PetscObjectComm((PetscObject)vfull), PETSC_ERR_ARG_WRONG, "Only forward or reverse modes are legal");
       PetscCall(VecGetArrayRead(vfull, &y));
       PetscCall(VecGetArray(vreduced, &x));
-      for (i = 0; i < n; ++i) {
+      for (PetscInt i = 0; i < n; ++i) {
         if (id[i] < 0) continue;
         PetscCheck(id[i] >= rstart && id[i] < rend, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only owned values supported");
         x[i] = y[id[i] - rstart];
@@ -626,7 +620,7 @@ PetscErrorCode ISComplementVec(IS S, Vec V, IS *T)
 @*/
 PetscErrorCode VecISSet(Vec V, IS S, PetscScalar c)
 {
-  PetscInt        nloc, low, high, i;
+  PetscInt        nloc, low, high;
   const PetscInt *s;
   PetscScalar    *v;
 
@@ -640,7 +634,7 @@ PetscErrorCode VecISSet(Vec V, IS S, PetscScalar c)
     PetscCall(ISGetLocalSize(S, &nloc));
     PetscCall(ISGetIndices(S, &s));
     PetscCall(VecGetArray(V, &v));
-    for (i = 0; i < nloc; ++i) {
+    for (PetscInt i = 0; i < nloc; ++i) {
       if (s[i] < 0) continue;
       PetscCheck(s[i] >= low && s[i] < high, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only owned values supported");
       v[s[i] - low] = c;
@@ -671,7 +665,7 @@ PetscErrorCode VecISSet(Vec V, IS S, PetscScalar c)
 @*/
 PetscErrorCode VecISShift(Vec V, IS S, PetscScalar c)
 {
-  PetscInt        nloc, low, high, i;
+  PetscInt        nloc, low, high;
   const PetscInt *s;
   PetscScalar    *v;
 
@@ -685,7 +679,7 @@ PetscErrorCode VecISShift(Vec V, IS S, PetscScalar c)
     PetscCall(ISGetLocalSize(S, &nloc));
     PetscCall(ISGetIndices(S, &s));
     PetscCall(VecGetArray(V, &v));
-    for (i = 0; i < nloc; ++i) {
+    for (PetscInt i = 0; i < nloc; ++i) {
       if (s[i] < 0) continue;
       PetscCheck(s[i] >= low && s[i] < high, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only owned values supported");
       v[s[i] - low] += c;
@@ -722,7 +716,7 @@ PetscErrorCode VecISShift(Vec V, IS S, PetscScalar c)
 @*/
 PetscErrorCode VecBoundGradientProjection(Vec G, Vec X, Vec XL, Vec XU, Vec GP)
 {
-  PetscInt           n, i;
+  PetscInt           n;
   const PetscScalar *xptr, *xlptr, *xuptr;
   PetscScalar       *gptr, *gpptr;
   PetscScalar        xval, gpval;
@@ -746,7 +740,7 @@ PetscErrorCode VecBoundGradientProjection(Vec G, Vec X, Vec XL, Vec XU, Vec GP)
   PetscCall(VecGetArrayRead(XU, &xuptr));
   PetscCall(VecGetArrayPair(G, GP, &gptr, &gpptr));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     gpval = gptr[i];
     xval  = xptr[i];
     if (PetscRealPart(gpval) > 0.0 && PetscRealPart(xval) <= PetscRealPart(xlptr[i])) gpval = 0.0;
@@ -781,7 +775,7 @@ PetscErrorCode VecBoundGradientProjection(Vec G, Vec X, Vec XL, Vec XU, Vec GP)
 @*/
 PetscErrorCode VecStepMaxBounded(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *stepmax)
 {
-  PetscInt           i, nn;
+  PetscInt           nn;
   const PetscScalar *xx, *dx, *xl, *xu;
 
   PetscFunctionBegin;
@@ -796,7 +790,7 @@ PetscErrorCode VecStepMaxBounded(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *stepm
   PetscCall(VecGetArrayRead(XU, &xu));
   PetscCall(VecGetArrayRead(DX, &dx));
   PetscCall(VecGetLocalSize(X, &nn));
-  for (i = 0; i < nn; i++) {
+  for (PetscInt i = 0; i < nn; i++) {
     if (PetscRealPart(dx[i]) > 0) *stepmax = PetscMax(*stepmax, PetscRealPart((xu[i] - xx[i]) / dx[i]));
     else if (PetscRealPart(dx[i]) < 0) *stepmax = PetscMax(*stepmax, PetscRealPart((xl[i] - xx[i]) / dx[i]));
   }
@@ -833,12 +827,10 @@ PetscErrorCode VecStepMaxBounded(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *stepm
 @*/
 PetscErrorCode VecStepBoundInfo(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *boundmin, PetscReal *wolfemin, PetscReal *boundmax)
 {
-  PetscInt           n, i;
+  PetscInt           n;
   const PetscScalar *x, *xl, *xu, *dx;
   PetscReal          t, localmin, localwolfemin, localmax;
-  PetscReal         *min  = boundmin != NULL ? boundmin : &localmin;
-  PetscReal         *wmin = wolfemin != NULL ? wolfemin : &localwolfemin;
-  PetscReal         *max  = boundmax != NULL ? boundmax : &localmax;
+  PetscReal         *min = boundmin != NULL ? boundmin : &localmin, *wmin = wolfemin != NULL ? wolfemin : &localwolfemin, *max = boundmax != NULL ? boundmax : &localmax;
   MPI_Comm           comm;
 
   PetscFunctionBegin;
@@ -855,7 +847,7 @@ PetscErrorCode VecStepBoundInfo(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *boundm
   PetscCall(VecGetArrayRead(XU, &xu));
   PetscCall(VecGetArrayRead(DX, &dx));
   PetscCall(VecGetLocalSize(X, &n));
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     if (PetscRealPart(dx[i]) > 0 && PetscRealPart(xu[i]) < PETSC_INFINITY) {
       t    = PetscRealPart((xu[i] - x[i]) / dx[i]);
       *min = PetscMin(t, *min);
@@ -912,7 +904,7 @@ PetscErrorCode VecStepBoundInfo(Vec X, Vec DX, Vec XL, Vec XU, PetscReal *boundm
 @*/
 PetscErrorCode VecStepMax(Vec X, Vec DX, PetscReal *step)
 {
-  PetscInt           i, nn;
+  PetscInt           nn;
   const PetscScalar *xx, *dx;
 
   PetscFunctionBegin;
@@ -923,7 +915,7 @@ PetscErrorCode VecStepMax(Vec X, Vec DX, PetscReal *step)
   PetscCall(VecGetLocalSize(X, &nn));
   PetscCall(VecGetArrayRead(X, &xx));
   PetscCall(VecGetArrayRead(DX, &dx));
-  for (i = 0; i < nn; ++i) {
+  for (PetscInt i = 0; i < nn; ++i) {
     PetscCheck(PetscRealPart(xx[i]) >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Vector must be positive");
     if (PetscRealPart(dx[i]) < 0) *step = PetscMin(*step, PetscRealPart(-xx[i] / dx[i]));
   }
@@ -952,7 +944,7 @@ PetscErrorCode VecStepMax(Vec X, Vec DX, PetscReal *step)
 @*/
 PetscErrorCode VecPow(Vec v, PetscScalar p)
 {
-  PetscInt     n, i;
+  PetscInt     n;
   PetscScalar *v1;
 
   PetscFunctionBegin;
@@ -963,23 +955,23 @@ PetscErrorCode VecPow(Vec v, PetscScalar p)
 
   if (1.0 == p) {
   } else if (-1.0 == p)
-    for (i = 0; i < n; ++i) v1[i] = 1.0 / v1[i];
+    for (PetscInt i = 0; i < n; ++i) v1[i] = 1.0 / v1[i];
   else if (0.0 == p) {
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       /*  Not-a-number left alone
           Infinity set to one  */
       if (PetscIsNanScalar(v1[i]) == PETSC_FALSE) v1[i] = 1.0;
     }
   } else if (0.5 == p)
-    for (i = 0; i < n; ++i) v1[i] = PetscSqrtScalar(v1[i]);
+    for (PetscInt i = 0; i < n; ++i) v1[i] = PetscSqrtScalar(v1[i]);
   else if (-0.5 == p)
-    for (i = 0; i < n; ++i) v1[i] = 1.0 / PetscSqrtScalar(v1[i]);
+    for (PetscInt i = 0; i < n; ++i) v1[i] = 1.0 / PetscSqrtScalar(v1[i]);
   else if (2.0 == p)
-    for (i = 0; i < n; ++i) v1[i] *= v1[i];
+    for (PetscInt i = 0; i < n; ++i) v1[i] *= v1[i];
   else if (-2.0 == p)
-    for (i = 0; i < n; ++i) v1[i] = 1.0 / (v1[i] * v1[i]);
+    for (PetscInt i = 0; i < n; ++i) v1[i] = 1.0 / (v1[i] * v1[i]);
   else
-    for (i = 0; i < n; ++i) v1[i] = PetscPowScalar(v1[i], p);
+    for (PetscInt i = 0; i < n; ++i) v1[i] = PetscPowScalar(v1[i], p);
   PetscCall(VecRestoreArray(v, &v1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1005,7 +997,7 @@ PetscErrorCode VecPow(Vec v, PetscScalar p)
 @*/
 PetscErrorCode VecMedian(Vec Vec1, Vec Vec2, Vec Vec3, Vec VMedian)
 {
-  PetscInt           i, n, low1, high1;
+  PetscInt           n, low1, high1;
   const PetscScalar *v1, *v2, *v3;
   PetscScalar       *vmed;
 
@@ -1051,7 +1043,7 @@ PetscErrorCode VecMedian(Vec Vec1, Vec Vec2, Vec Vec3, Vec VMedian)
     if (Vec3 != VMedian) PetscCall(VecGetArrayRead(Vec3, &v3));
     else v3 = vmed;
 
-    for (i = 0; i < n; ++i) vmed[i] = PetscMax(PetscMax(PetscMin(PetscRealPart(v1[i]), PetscRealPart(v2[i])), PetscMin(PetscRealPart(v1[i]), PetscRealPart(v3[i]))), PetscMin(PetscRealPart(v2[i]), PetscRealPart(v3[i])));
+    for (PetscInt i = 0; i < n; ++i) vmed[i] = PetscMax(PetscMax(PetscMin(PetscRealPart(v1[i]), PetscRealPart(v2[i])), PetscMin(PetscRealPart(v1[i]), PetscRealPart(v3[i]))), PetscMin(PetscRealPart(v2[i]), PetscRealPart(v3[i])));
 
     PetscCall(VecRestoreArray(VMedian, &vmed));
     if (VMedian != Vec1) PetscCall(VecRestoreArrayRead(Vec1, &v1));

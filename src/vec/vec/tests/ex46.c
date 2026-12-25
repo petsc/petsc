@@ -61,11 +61,11 @@ PetscErrorCode MyVecLoad(const char fname[], PetscBool skippheader, PetscBool us
 
 PetscErrorCode VecFill(Vec x)
 {
-  PetscInt i, s, e;
+  PetscInt s, e;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetOwnershipRange(x, &s, &e));
-  for (i = s; i < e; i++) PetscCall(VecSetValue(x, i, (PetscScalar)test_values[i], INSERT_VALUES));
+  for (PetscInt i = s; i < e; i++) PetscCall(VecSetValue(x, i, (PetscScalar)test_values[i], INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -136,8 +136,7 @@ PetscErrorCode HeaderlessBinaryRead(const char name[])
 PetscErrorCode TestBinary(void)
 {
   Vec       x, y;
-  PetscBool skipheader = PETSC_TRUE;
-  PetscBool usempiio   = PETSC_FALSE;
+  PetscBool skipheader = PETSC_TRUE, usempiio = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
@@ -164,8 +163,7 @@ PetscErrorCode TestBinary(void)
 PetscErrorCode TestBinaryMPIIO(void)
 {
   Vec       x, y;
-  PetscBool skipheader = PETSC_TRUE;
-  PetscBool usempiio   = PETSC_TRUE;
+  PetscBool skipheader = PETSC_TRUE, usempiio = PETSC_TRUE;
 
   PetscFunctionBeginUser;
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));

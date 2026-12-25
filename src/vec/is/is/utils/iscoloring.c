@@ -86,8 +86,6 @@ PetscErrorCode ISColoringGetType(ISColoring coloring, ISColoringType *type)
 @*/
 PetscErrorCode ISColoringDestroy(ISColoring *iscoloring)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (*iscoloring == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(*iscoloring, 1);
@@ -97,7 +95,7 @@ PetscErrorCode ISColoringDestroy(ISColoring *iscoloring)
   }
 
   if ((*iscoloring)->is != NULL) {
-    for (i = 0; i < (*iscoloring)->n; i++) PetscCall(ISDestroy(&(*iscoloring)->is[i]));
+    for (PetscInt i = 0; i < (*iscoloring)->n; i++) PetscCall(ISDestroy(&(*iscoloring)->is[i]));
     PetscCall(PetscFree((*iscoloring)->is));
   }
   if ((*iscoloring)->allocated == PETSC_TRUE) PetscCall(PetscFree((*iscoloring)->colors));
@@ -164,7 +162,6 @@ PetscErrorCode ISColoringViewFromOptions(ISColoring obj, PetscObject bobj, const
 @*/
 PetscErrorCode ISColoringView(ISColoring iscoloring, PetscViewer viewer)
 {
-  PetscInt  i;
   PetscBool isascii;
   IS       *is;
 
@@ -190,7 +187,7 @@ PetscErrorCode ISColoringView(ISColoring iscoloring, PetscViewer viewer)
   }
 
   PetscCall(ISColoringGetIS(iscoloring, PETSC_USE_POINTER, PETSC_IGNORE, &is));
-  for (i = 0; i < iscoloring->n; i++) PetscCall(ISView(iscoloring->is[i], viewer));
+  for (PetscInt i = 0; i < iscoloring->n; i++) PetscCall(ISView(iscoloring->is[i], viewer));
   PetscCall(ISColoringRestoreIS(iscoloring, PETSC_USE_POINTER, &is));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -256,33 +253,33 @@ PetscErrorCode ISColoringGetIS(ISColoring iscoloring, PetscCopyMode mode, PetscI
   if (nn != NULL) *nn = iscoloring->n;
   if (isis != NULL) {
     if (iscoloring->is == NULL) {
-      PetscInt        *mcolors, **ii, nc = iscoloring->n, i, base, n = iscoloring->N;
+      PetscInt        *mcolors, **ii, nc = iscoloring->n, base, n = iscoloring->N;
       ISColoringValue *colors = iscoloring->colors;
       IS              *is;
 
       if (PetscDefined(USE_DEBUG))
-        for (i = 0; i < n; i++) PetscCheck(((PetscInt)colors[i]) < nc, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coloring is our of range index %" PetscInt_FMT "value %d number colors %" PetscInt_FMT, i, (int)colors[i], nc);
+        for (PetscInt i = 0; i < n; i++) PetscCheck(((PetscInt)colors[i]) < nc, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coloring is our of range index %" PetscInt_FMT "value %d number colors %" PetscInt_FMT, i, (int)colors[i], nc);
 
       /* generate the lists of nodes for each color */
       PetscCall(PetscCalloc1(nc, &mcolors));
-      for (i = 0; i < n; i++) mcolors[colors[i]]++;
+      for (PetscInt i = 0; i < n; i++) mcolors[colors[i]]++;
 
       PetscCall(PetscMalloc1(nc, &ii));
       PetscCall(PetscMalloc1(n, &ii[0]));
-      for (i = 1; i < nc; i++) ii[i] = PetscSafePointerPlusOffset(ii[i - 1], mcolors[i - 1]);
+      for (PetscInt i = 1; i < nc; i++) ii[i] = PetscSafePointerPlusOffset(ii[i - 1], mcolors[i - 1]);
       PetscCall(PetscArrayzero(mcolors, nc));
 
       if (iscoloring->ctype == IS_COLORING_GLOBAL) {
         PetscCallMPI(MPI_Scan(&iscoloring->N, &base, 1, MPIU_INT, MPI_SUM, iscoloring->comm));
         base -= iscoloring->N;
-        for (i = 0; i < n; i++) ii[colors[i]][mcolors[colors[i]]++] = i + base; /* global idx */
+        for (PetscInt i = 0; i < n; i++) ii[colors[i]][mcolors[colors[i]]++] = i + base; /* global idx */
       } else {
         PetscCheck(iscoloring->ctype == IS_COLORING_LOCAL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not provided for this ISColoringType type");
-        for (i = 0; i < n; i++) ii[colors[i]][mcolors[colors[i]]++] = i; /* local idx */
+        for (PetscInt i = 0; i < n; i++) ii[colors[i]][mcolors[colors[i]]++] = i; /* local idx */
       }
 
       PetscCall(PetscMalloc1(nc, &is));
-      for (i = 0; i < nc; i++) PetscCall(ISCreateGeneral(iscoloring->comm, mcolors[i], ii[i], PETSC_COPY_VALUES, is + i));
+      for (PetscInt i = 0; i < nc; i++) PetscCall(ISCreateGeneral(iscoloring->comm, mcolors[i], ii[i], PETSC_COPY_VALUES, is + i));
 
       if (mode != PETSC_OWN_POINTER) iscoloring->is = is;
       *isis = is;
@@ -348,8 +345,7 @@ PetscErrorCode ISColoringRestoreIS(ISColoring iscoloring, PetscCopyMode mode, IS
 PetscErrorCode ISColoringCreate(MPI_Comm comm, PetscInt ncolors, PetscInt n, const ISColoringValue colors[], PetscCopyMode mode, ISColoring *iscoloring)
 {
   PetscMPIInt size, rank, tag;
-  PetscInt    base, top, i;
-  PetscInt    nc;
+  PetscInt    base, top, nc;
   MPI_Status  status;
 
   PetscFunctionBegin;
@@ -377,7 +373,7 @@ PetscErrorCode ISColoringCreate(MPI_Comm comm, PetscInt ncolors, PetscInt n, con
 
   /* compute the total number of colors */
   nc = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (nc < colors[i]) nc = colors[i];
   }
   nc++;
@@ -427,8 +423,8 @@ PetscErrorCode ISColoringCreate(MPI_Comm comm, PetscInt ncolors, PetscInt n, con
 PetscErrorCode ISBuildTwoSided(IS ito, IS toindx, IS *rows)
 {
   const PetscInt *ito_indices, *toindx_indices;
-  PetscInt       *send_indices, rstart, *recv_indices, nrecvs, nsends;
-  PetscInt       *tosizes, *fromsizes, j, *tosizes_tmp, *tooffsets_tmp, ito_ln;
+  PetscInt       *send_indices, *recv_indices, *tosizes, *fromsizes, *tosizes_tmp, *tooffsets_tmp;
+  PetscInt        rstart, nrecvs, nsends, ito_ln;
   PetscMPIInt    *toranks, *fromranks, size, target_rank, *fromperm_newtoold, nto, nfrom;
   PetscLayout     isrmap;
   MPI_Comm        comm;
@@ -486,7 +482,7 @@ PetscErrorCode ISBuildTwoSided(IS ito, IS toindx, IS *rows)
   PetscCall(PetscMalloc1(nrecvs, &iremote));
   nrecvs = 0;
   for (PetscMPIInt i = 0; i < nfrom; i++) {
-    for (j = 0; j < fromsizes[2 * fromperm_newtoold[i]]; j++) {
+    for (PetscInt j = 0; j < fromsizes[2 * fromperm_newtoold[i]]; j++) {
       iremote[nrecvs].rank    = fromranks[i];
       iremote[nrecvs++].index = fromsizes[2 * fromperm_newtoold[i] + 1] + j;
     }
@@ -620,7 +616,7 @@ PetscErrorCode ISPartitioningToNumbering(IS part, IS *is)
 PetscErrorCode ISPartitioningCount(IS part, PetscInt len, PetscInt count[])
 {
   MPI_Comm        comm;
-  PetscInt        i, n;
+  PetscInt        n;
   const PetscInt *indices;
 
   PetscFunctionBegin;
@@ -637,7 +633,7 @@ PetscErrorCode ISPartitioningCount(IS part, PetscInt len, PetscInt count[])
   PetscCall(ISGetIndices(part, &indices));
   if (PetscDefined(USE_DEBUG)) {
     PetscInt np = 0;
-    for (i = 0; i < n; i++) np = PetscMax(np, indices[i]);
+    for (PetscInt i = 0; i < n; i++) np = PetscMax(np, indices[i]);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &np, 1, MPIU_INT, MPI_MAX, comm));
     np++; /* so that it looks like a MPI_Comm_size output */
     PetscCheck(np <= len, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Length of count array %" PetscInt_FMT " is less than number of partitions %" PetscInt_FMT, len, np);
@@ -649,7 +645,7 @@ PetscErrorCode ISPartitioningCount(IS part, PetscInt len, PetscInt count[])
         starts - global number of first element in each partition on this processor
   */
   PetscCall(PetscArrayzero(count, len));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (indices[i] > -1) count[indices[i]]++;
   }
   PetscCall(ISRestoreIndices(part, &indices));
@@ -687,7 +683,7 @@ PetscErrorCode ISPartitioningCount(IS part, PetscInt len, PetscInt count[])
 @*/
 PetscErrorCode ISAllGather(IS is, IS *isout)
 {
-  PetscInt       *indices, n, i, N, step, first;
+  PetscInt       *indices, n, N, step, first;
   const PetscInt *lindices;
   MPI_Comm        comm;
   PetscMPIInt     size, *sizes = NULL, *offsets = NULL, nn;
@@ -710,7 +706,7 @@ PetscErrorCode ISAllGather(IS is, IS *isout)
     PetscCall(PetscMPIIntCast(n, &nn));
     PetscCallMPI(MPI_Allgather(&nn, 1, MPI_INT, sizes, 1, MPI_INT, comm));
     offsets[0] = 0;
-    for (i = 1; i < size; i++) {
+    for (PetscInt i = 1; i < size; i++) {
       PetscInt s = offsets[i - 1] + sizes[i - 1];
       PetscCall(PetscMPIIntCast(s, &offsets[i]));
     }
@@ -803,7 +799,7 @@ PetscErrorCode ISAllGatherColors(MPI_Comm comm, PetscInt n, ISColoringValue lind
 PetscErrorCode ISComplement(IS is, PetscInt nmin, PetscInt nmax, IS *isout)
 {
   const PetscInt *indices;
-  PetscInt        n, i, j, unique, cnt, *nindices;
+  PetscInt        n, unique, cnt, *nindices;
   PetscBool       sorted;
 
   PetscFunctionBegin;
@@ -817,19 +813,19 @@ PetscErrorCode ISComplement(IS is, PetscInt nmin, PetscInt nmax, IS *isout)
   PetscCall(ISGetLocalSize(is, &n));
   PetscCall(ISGetIndices(is, &indices));
   if (PetscDefined(USE_DEBUG)) {
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCheck(indices[i] >= nmin, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT "'s value %" PetscInt_FMT " is smaller than minimum given %" PetscInt_FMT, i, indices[i], nmin);
       PetscCheck(indices[i] < nmax, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT "'s value %" PetscInt_FMT " is larger than maximum given %" PetscInt_FMT, i, indices[i], nmax);
     }
   }
   /* Count number of unique entries */
   unique = (n > 0);
-  for (i = 0; i < n - 1; i++) {
+  for (PetscInt i = 0; i < n - 1; i++) {
     if (indices[i + 1] != indices[i]) unique++;
   }
   PetscCall(PetscMalloc1(nmax - nmin - unique, &nindices));
   cnt = 0;
-  for (i = nmin, j = 0; i < nmax; i++) {
+  for (PetscInt i = nmin, j = 0; i < nmax; i++) {
     if (j < n && i == indices[j]) do {
         j++;
       } while (j < n && i == indices[j]);

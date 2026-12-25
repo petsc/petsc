@@ -68,8 +68,7 @@ static PetscErrorCode DMDAGetNumElementsGhosted(DM da, PetscInt *nex, PetscInt *
 /* inherits number of vertices from DMDAGetNumElementsGhosted */
 static PetscErrorCode DMDAGetNumVerticesGhosted(DM da, PetscInt *nvx, PetscInt *nvy, PetscInt *nvz)
 {
-  PetscInt ien = 0, jen = 0, ken = 0, dim;
-  PetscInt tote;
+  PetscInt ien = 0, jen = 0, ken = 0, dim, tote;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(da, &dim));
@@ -93,8 +92,8 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
   DMDAGhostedGLVisViewerCtx *dactx;
   const PetscScalar         *array;
   PetscScalar              **arrayf;
-  PetscInt                   i, f, ii, ien, jen, ken, ie, je, ke, bs, *bss, *nfs;
-  PetscInt                   sx, sy, sz, gsx, gsy, gsz, ist, jst, kst, gm, gn, gp;
+  PetscInt                   i, ien, jen, ken, bs, sx, sy, sz, gsx, gsy, gsz, ist, jst, kst, gm, gn, gp;
+  PetscInt                  *bss, *nfs;
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(ctx->xlocal, &da));
@@ -114,17 +113,16 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
   }
   PetscCall(PetscMalloc3(nf, &arrayf, nf, &bss, nf, &nfs));
   PetscCall(VecGetArrayRead(ctx->xlocal, &array));
-  for (f = 0; f < nf; f++) {
+  for (PetscInt f = 0; f < nf; f++) {
     PetscCall(VecGetBlockSize((Vec)oXf[f], &bss[f]));
     PetscCall(VecGetArray((Vec)oXf[f], &arrayf[f]));
     PetscCall(VecGetLocalSize((Vec)oXf[f], &nfs[f]));
   }
-  for (ke = kst, ii = 0; ke < kst + ken; ke++) {
-    for (je = jst; je < jst + jen; je++) {
-      for (ie = ist; ie < ist + ien; ie++) {
-        PetscInt cf;
+  for (PetscInt ke = kst, ii = 0; ke < kst + ken; ke++) {
+    for (PetscInt je = jst; je < jst + jen; je++) {
+      for (PetscInt ie = ist; ie < ist + ien; ie++) {
         i = ke * gm * gn + je * gm + ie;
-        for (f = 0, cf = 0; f < nf; f++) {
+        for (PetscInt f = 0, cf = 0; f < nf; f++) {
           if (!nfs[f]) continue;
           for (PetscInt b = 0; b < bss[f]; b++) arrayf[f][bss[f] * ii + b] = array[i * bs + cf++];
         }
@@ -132,7 +130,7 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
       }
     }
   }
-  for (f = 0; f < nf; f++) PetscCall(VecRestoreArray((Vec)oXf[f], &arrayf[f]));
+  for (PetscInt f = 0; f < nf; f++) PetscCall(VecRestoreArray((Vec)oXf[f], &arrayf[f]));
   PetscCall(VecRestoreArrayRead(ctx->xlocal, &array));
   PetscCall(PetscFree3(arrayf, bss, nfs));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -150,7 +148,7 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
     Vec                        xcoor, xcoorl;
     PetscBool                  hashocoord = PETSC_FALSE;
     const PetscInt            *lx, *ly, *lz;
-    PetscInt                   dim, M, N, P, m, n, p, dof, s, i;
+    PetscInt                   dim, M, N, P, m, n, p, dof, s;
 
     PetscCall(PetscNew(&dactx));
     dactx->ll = PETSC_TRUE; /* default to match elements layout obtained by DMDAGetElements */
@@ -216,7 +214,7 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
           deg  = 1;
           while (1) {
             PetscInt degd = 1;
-            for (i = 0; i < dim; i++) degd *= (deg + 1);
+            for (PetscInt i = 0; i < dim; i++) degd *= (deg + 1);
             PetscCheck(degd <= cdof, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cell dofs %" PetscInt_FMT, cdof);
             if (degd == cdof) break;
             deg++;
@@ -334,9 +332,8 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscMPIInt        size;
   const PetscScalar *array;
   PetscContainer     glvis_container;
-  PetscInt           dim, sdim, i, vid[8], mid, cid, cdof;
-  PetscInt           sx, sy, sz, ie, je, ke, ien, jen, ken, nel;
-  PetscInt           gsx, gsy, gsz, gm, gn, gp, kst, jst, ist;
+  PetscInt           dim, sdim, i, mid, cid, cdof, sx, sy, sz, ien, jen, ken, nel, gsx, gsy, gsz, gm, gn, gp, kst, jst, ist;
+  PetscInt           vid[8];
   PetscBool          enabled = PETSC_TRUE, isascii;
   const char        *fmt;
 
@@ -388,7 +385,7 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT "\n", nel));
   switch (dim) {
   case 1:
-    for (ie = 0; ie < ien; ie++) {
+    for (PetscInt ie = 0; ie < ien; ie++) {
       vid[0] = ie;
       vid[1] = ie + 1;
       mid    = 1; /* material id */
@@ -397,8 +394,8 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
     break;
   case 2:
-    for (je = 0; je < jen; je++) {
-      for (ie = 0; ie < ien; ie++) {
+    for (PetscInt je = 0; je < jen; je++) {
+      for (PetscInt ie = 0; ie < ien; ie++) {
         vid[0] = je * (ien + 1) + ie;
         vid[1] = je * (ien + 1) + ie + 1;
         vid[2] = (je + 1) * (ien + 1) + ie + 1;
@@ -410,9 +407,9 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
     }
     break;
   case 3:
-    for (ke = 0; ke < ken; ke++) {
-      for (je = 0; je < jen; je++) {
-        for (ie = 0; ie < ien; ie++) {
+    for (PetscInt ke = 0; ke < ken; ke++) {
+      for (PetscInt je = 0; je < jen; je++) {
+        for (PetscInt ie = 0; ie < ien; ie++) {
           vid[0] = ke * (jen + 1) * (ien + 1) + je * (ien + 1) + ie;
           vid[1] = ke * (jen + 1) * (ien + 1) + je * (ien + 1) + ie + 1;
           vid[2] = ke * (jen + 1) * (ien + 1) + (je + 1) * (ien + 1) + ie + 1;
@@ -480,9 +477,9 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
         ist = gsx != sx ? 1 : 0;
       }
     }
-    for (ke = kst; ke < kst + ken; ke++) {
-      for (je = jst; je < jst + jen; je++) {
-        for (ie = ist; ie < ist + ien; ie++) {
+    for (PetscInt ke = kst; ke < kst + ken; ke++) {
+      for (PetscInt je = jst; je < jst + jen; je++) {
+        for (PetscInt ie = ist; ie < ist + ien; ie++) {
           i = ke * gm * gn + je * gm + ie;
           for (PetscInt c = 0; c < cdof / sdim; c++) {
             for (PetscInt d = 0; d < sdim; d++) PetscCall(PetscViewerASCIIPrintf(viewer, fmt, PetscRealPart(array[cdof * i + c * sdim + d])));

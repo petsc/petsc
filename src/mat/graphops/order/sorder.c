@@ -10,7 +10,7 @@ PetscBool         MatOrderingRegisterAllCalled = PETSC_FALSE;
 
 PETSC_INTERN PetscErrorCode MatGetOrdering_Natural(Mat mat, MatOrderingType type, IS *irow, IS *icol)
 {
-  PetscInt  n, i, *ii;
+  PetscInt  n, *ii;
   PetscBool done;
   MPI_Comm  comm;
 
@@ -26,7 +26,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_Natural(Mat mat, MatOrderingType type
       PetscCall(ISCreateStride(PETSC_COMM_SELF,n,0,1,icol));
     */
     PetscCall(PetscMalloc1(n, &ii));
-    for (i = 0; i < n; i++) ii[i] = i;
+    for (PetscInt i = 0; i < n; i++) ii[i] = i;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_COPY_VALUES, irow));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_OWN_POINTER, icol));
   } else {
@@ -48,7 +48,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_Natural(Mat mat, MatOrderingType type
 */
 PETSC_INTERN PetscErrorCode MatGetOrdering_RowLength(Mat mat, MatOrderingType type, IS *irow, IS *icol)
 {
-  PetscInt        n, *permr, *lens, i;
+  PetscInt        n, *permr, *lens;
   const PetscInt *ia, *ja;
   PetscBool       done;
 
@@ -57,7 +57,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_RowLength(Mat mat, MatOrderingType ty
   PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
 
   PetscCall(PetscMalloc2(n, &lens, n, &permr));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     lens[i]  = ia[i + 1] - ia[i];
     permr[i] = i;
   }

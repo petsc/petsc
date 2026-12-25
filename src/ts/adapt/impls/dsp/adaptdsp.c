@@ -69,11 +69,7 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
 {
   TSAdapt_DSP *dsp   = (TSAdapt_DSP *)adapt->data;
   PetscInt     order = PETSC_DECIDE;
-  PetscReal    enorm = -1;
-  PetscReal    enorma, enormr;
-  PetscReal    safety = adapt->safety * (PetscReal)0.9;
-  PetscReal    hnew, hfac = PETSC_INFINITY;
-  PetscReal    hmin = adapt->dt_min * (1 + PETSC_SQRT_MACHINE_EPSILON);
+  PetscReal    enorm = -1, enorma, enormr, safety = adapt->safety * (PetscReal)0.9, hnew, hfac = PETSC_INFINITY, hmin = adapt->dt_min * (1 + PETSC_SQRT_MACHINE_EPSILON);
 
   PetscFunctionBegin;
   *next_sc = 0;  /* Reuse the same order scheme */
@@ -117,19 +113,9 @@ static PetscErrorCode TSAdaptChoose_DSP(TSAdapt adapt, TS ts, PetscReal h, Petsc
   if (ts->steprestart == PETSC_TRUE) PetscCall(TSAdaptRestart_DSP(adapt));
 
   {
-    PetscReal k  = (PetscReal)order;
-    PetscReal b1 = dsp->kBeta[0];
-    PetscReal b2 = dsp->kBeta[1];
-    PetscReal b3 = dsp->kBeta[2];
-    PetscReal a2 = dsp->Alpha[0];
-    PetscReal a3 = dsp->Alpha[1];
+    PetscReal k = (PetscReal)order, b1 = dsp->kBeta[0], b2 = dsp->kBeta[1], b3 = dsp->kBeta[2], a2 = dsp->Alpha[0], a3 = dsp->Alpha[1];
 
-    PetscReal ctr0;
-    PetscReal ctr1 = dsp->cerror[0];
-    PetscReal ctr2 = dsp->cerror[1];
-    PetscReal rho0;
-    PetscReal rho1 = dsp->hratio[0];
-    PetscReal rho2 = dsp->hratio[1];
+    PetscReal ctr0, ctr1 = dsp->cerror[0], ctr2 = dsp->cerror[1], rho0, rho1 = dsp->hratio[0], rho2 = dsp->hratio[1];
 
     /* Compute the step size ratio */
     enorm = PetscMax(enorm, PETSC_SMALL);
@@ -184,8 +170,7 @@ static PetscErrorCode TSAdaptView_DSP(TSAdapt adapt, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    double a2 = (double)dsp->Alpha[0], a3 = (double)dsp->Alpha[1];
-    double b1 = (double)dsp->kBeta[0], b2 = (double)dsp->kBeta[1], b3 = (double)dsp->kBeta[2];
+    double a2 = (double)dsp->Alpha[0], a3 = (double)dsp->Alpha[1], b1 = (double)dsp->kBeta[0], b2 = (double)dsp->kBeta[1], b3 = (double)dsp->kBeta[2];
     PetscCall(PetscViewerASCIIPrintf(viewer, "filter parameters kBeta=[%g,%g,%g] Alpha=[%g,%g]\n", b1, b2, b3, a2, a3));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -224,13 +209,13 @@ static struct FilterTab filterlist[] = {
 
 static PetscErrorCode TSAdaptDSPSetFilter_DSP(TSAdapt adapt, const char *name)
 {
-  TSAdapt_DSP      *dsp = (TSAdapt_DSP *)adapt->data;
-  PetscInt          i, count = PETSC_STATIC_ARRAY_LENGTH(filterlist);
-  struct FilterTab *tab = NULL;
+  TSAdapt_DSP      *dsp   = (TSAdapt_DSP *)adapt->data;
+  PetscInt          count = PETSC_STATIC_ARRAY_LENGTH(filterlist);
+  struct FilterTab *tab   = NULL;
   PetscBool         match;
 
   PetscFunctionBegin;
-  for (i = 0; i < count; i++) {
+  for (PetscInt i = 0; i < count; i++) {
     PetscCall(PetscStrcasecmp(name, filterlist[i].name, &match));
     if (match == PETSC_TRUE) {
       tab = &filterlist[i];

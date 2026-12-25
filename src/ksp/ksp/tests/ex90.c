@@ -27,14 +27,13 @@ static PetscErrorCode Apply_User(PC pc, Vec b, Vec x)
 */
 static PetscErrorCode ApplyRichardson_User(PC pc, Vec b, Vec x, Vec r, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt maxits, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  Mat      A;
-  Vec      dinv;
-  PetscInt i;
+  Mat A;
+  Vec dinv;
 
   PetscFunctionBeginUser;
   PetscCall(PCShellGetContext(pc, &dinv));
   PetscCall(PCGetOperators(pc, &A, NULL));
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     if (i == 0 && guesszero == PETSC_TRUE) PetscCall(VecCopy(b, r));
     else {
       PetscCall(MatMult(A, x, r));
@@ -54,9 +53,8 @@ static PetscErrorCode ApplyRichardson_User(PC pc, Vec b, Vec x, Vec r, PetscReal
 */
 static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscReal rtol, PetscReal abstol, PetscReal dtol, PetscInt maxits, PetscBool guesszero, PetscInt *its, PCRichardsonConvergedReason *reason)
 {
-  Mat      A, R;
-  Vec      dinv;
-  PetscInt i;
+  Mat A, R;
+  Vec dinv;
 
   PetscFunctionBeginUser;
   PetscCall(PCShellGetContext(pc, &dinv));
@@ -67,7 +65,7 @@ static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscR
   PetscCall(MatProductSetType(R, MATPRODUCT_AB));
   PetscCall(MatProductSetFromOptions(R));
   PetscCall(MatProductSymbolic(R));
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     if (i == 0 && guesszero == PETSC_TRUE) PetscCall(MatCopy(B, R, SAME_NONZERO_PATTERN));
     else {
       PetscCall(MatProductNumeric(R));
@@ -89,7 +87,7 @@ static PetscErrorCode MatApplyRichardson_User(PC pc, Mat B, Mat X, Mat W, PetscR
 */
 static PetscErrorCode CreateOperator(PetscInt n, PetscBool nullspace, PetscBool nonsymmetric, Mat *A, MatNullSpace *nsp)
 {
-  PetscInt i, Istart, Iend;
+  PetscInt Istart, Iend;
 
   PetscFunctionBeginUser;
   *nsp = NULL;
@@ -98,7 +96,7 @@ static PetscErrorCode CreateOperator(PetscInt n, PetscBool nullspace, PetscBool 
   PetscCall(MatSetFromOptions(*A));
   PetscCall(MatSetUp(*A));
   PetscCall(MatGetOwnershipRange(*A, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (nullspace == PETSC_TRUE) PetscCall(MatSetValue(*A, i, i, i == 0 || i == n - 1 ? 1.0 : 2.0, INSERT_VALUES));
     else PetscCall(MatSetValue(*A, i, i, 4.0, INSERT_VALUES));
     if (i > 0) PetscCall(MatSetValue(*A, i, i - 1, nonsymmetric == PETSC_TRUE ? -2.0 : -1.0, INSERT_VALUES));
@@ -120,7 +118,7 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
 {
   Mat       B, X, Y;
   Vec       cb, cx;
-  PetscInt  i, n, m;
+  PetscInt  n, m;
   PetscReal nrm;
   PetscBool guess_nonzero = PETSC_FALSE;
 
@@ -131,7 +129,7 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, n, nrhs, NULL, &B));
   PetscCall(MatSetRandom(B, NULL));
   if (nsp != NULL) { /* project the null space out of each right-hand side so that the singular systems are consistent */
-    for (i = 0; i < nrhs; i++) {
+    for (PetscInt i = 0; i < nrhs; i++) {
       PetscCall(MatDenseGetColumnVec(B, i, &cb));
       PetscCall(MatNullSpaceRemove(nsp, cb));
       PetscCall(MatDenseRestoreColumnVec(B, i, &cb));
@@ -150,7 +148,7 @@ static PetscErrorCode SolveAndCompare(KSP ksp, Mat A, MatNullSpace nsp, PetscInt
 
   if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(ksp, B, X));
   else PetscCall(KSPMatSolve(ksp, B, X));
-  for (i = 0; i < nrhs; i++) {
+  for (PetscInt i = 0; i < nrhs; i++) {
     PetscCall(MatDenseGetColumnVecRead(B, i, &cb));
     /* KSPSolve() reads the column when it is used as the initial guess */
     if (guess_nonzero == PETSC_TRUE) PetscCall(MatDenseGetColumnVec(Y, i, &cx));

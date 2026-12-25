@@ -244,10 +244,9 @@ static PetscErrorCode PCHYPREGetCFMarkers_BoomerAMG(PC pc, PetscInt *n_per_level
 static PetscErrorCode PCHYPREResetNearNullSpace_Private(PC pc)
 {
   PC_HYPRE *jac = (PC_HYPRE *)pc->data;
-  PetscInt  i;
 
   PetscFunctionBegin;
-  for (i = 0; i < jac->n_hmnull; i++) PetscCall(VecHYPRE_IJVectorDestroy(&jac->hmnull[i]));
+  for (PetscInt i = 0; i < jac->n_hmnull; i++) PetscCall(VecHYPRE_IJVectorDestroy(&jac->hmnull[i]));
   PetscCall(PetscFree(jac->hmnull));
   PetscCall(PetscFree(jac->phmnull));
   PetscCall(VecDestroy(&jac->hmnull_constant));
@@ -307,7 +306,7 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
   if (jac->setup == HYPRE_BoomerAMGSetup) {
     MatNullSpace mnull;
     PetscBool    has_const;
-    PetscInt     bs, nvec, i;
+    PetscInt     bs, nvec;
     PetscMemType memtype;
     const Vec   *vecs;
 
@@ -406,7 +405,7 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
       PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));
       PetscCall(PetscMalloc1(nvec + 1, &jac->hmnull));
       PetscCall(PetscMalloc1(nvec + 1, &jac->phmnull));
-      for (i = 0; i < nvec; i++) {
+      for (PetscInt i = 0; i < nvec; i++) {
         PetscCall(VecHYPRE_IJVectorCreate(vecs[i]->map, &jac->hmnull[i]));
         PetscCall(VecHYPRE_IJVectorCopy(vecs[i], jac->hmnull[i]));
         PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->hmnull[i]->ij, (void **)&jac->phmnull[i]));
@@ -734,10 +733,9 @@ static const char *HYPREILUIterSetup[] = {"default", "async-in-place", "async-ex
 static PetscErrorCode PCSetFromOptions_HYPRE_ILU(PC pc, PetscOptionItems PetscOptionsObject)
 {
   PC_HYPRE *jac = (PC_HYPRE *)pc->data;
-  PetscBool flg;
+  PetscBool flg, tmp_truth;
   PetscInt  indx;
   PetscReal tmpdbl;
-  PetscBool tmp_truth;
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "HYPRE ILU Options");
@@ -1212,8 +1210,7 @@ static PetscErrorCode PCSetFromOptions_HYPRE_BoomerAMG(PC pc, PetscOptionItems P
   PetscCallHYPRE(HYPRE_BoomerAMGSetRestriction(jac->hsolver, (HYPRE_Int)jac->Rtype));
   if (jac->Rtype) {
     HYPRE_Int **grid_relax_points = hypre_TAlloc(HYPRE_Int *, 4, HYPRE_MEMORY_HOST);
-    char       *prerelax[256];
-    char       *postrelax[256];
+    char       *prerelax[256], *postrelax[256];
     char        stringF[2] = "F", stringC[2] = "C", stringA[2] = "A";
     PetscInt    ns_down = 256, ns_up = 256;
     PetscBool   matchF, matchC, matchA;
@@ -2597,10 +2594,8 @@ static PetscErrorCode PCApply_SysPFMG(PC pc, Vec x, Vec y)
   PetscInt           ilower[3], iupper[3];
   HYPRE_Int          hlower[3], hupper[3];
   Mat_HYPRESStruct  *mx       = (Mat_HYPRESStruct *)pc->pmat->data;
-  PetscInt           ordering = mx->dofs_order;
-  PetscInt           nvars    = mx->nvars;
-  HYPRE_Int          part     = 0;
-  PetscInt           size;
+  PetscInt           ordering = mx->dofs_order, nvars = mx->nvars, size;
+  HYPRE_Int          part = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(hypreCitation, &cite));

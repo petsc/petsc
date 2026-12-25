@@ -70,7 +70,7 @@ static PetscErrorCode KSPSetUp_FCG(KSP ksp)
 
 static PetscErrorCode KSPSolve_FCG(KSP ksp)
 {
-  PetscInt    i, k, idx, mi;
+  PetscInt    i, idx, mi;
   KSP_FCG    *fcg   = (KSP_FCG *)ksp->data;
   PetscScalar alpha = 0.0, beta = 0.0, dpi = 0.0, dpiold, s;
   PetscReal   dp = 0.0;
@@ -168,18 +168,17 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
       l     = PetscMax(0, i - mi);
       ndots = i - l;
       if (ndots) {
-        PetscInt     j;
         Vec         *Pold, *Cold;
         PetscScalar *dots;
 
         PetscCall(PetscMalloc3(ndots, &dots, ndots, &Cold, ndots, &Pold));
-        for (k = l, j = 0; j < ndots; ++k, ++j) {
+        for (PetscInt k = l, j = 0; j < ndots; ++k, ++j) {
           idx     = k % (fcg->mmax + 1);
           Cold[j] = fcg->Cvecs[idx];
           Pold[j] = fcg->Pvecs[idx];
         }
         PetscCall(VecXMDot(Z, ndots, Cold, dots));
-        for (k = 0; k < ndots; ++k) dots[k] = -dots[k];
+        for (PetscInt k = 0; k < ndots; ++k) dots[k] = -dots[k];
         PetscCall(VecMAXPY(Pcurr, ndots, dots, Pold));
         PetscCall(PetscFree3(dots, Cold, Pold));
       }

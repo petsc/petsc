@@ -4,7 +4,7 @@ static char help[] = "Tests 1D cell-based discretization tools.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt  i, j, degrees[1000], ndegrees, nsrc_points, ntarget_points;
+  PetscInt  degrees[1000], ndegrees, nsrc_points, ntarget_points;
   PetscReal src_points[1000], target_points[1000], *R;
   PetscBool flg;
 
@@ -36,12 +36,12 @@ int main(int argc, char **argv)
   PetscOptionsEnd();
 
   PetscCall(PetscMalloc1((nsrc_points - 1) * (ntarget_points - 1), &R));
-  for (i = 0; i < ndegrees; i++) {
+  for (PetscInt i = 0; i < ndegrees; i++) {
     PetscCall(PetscDTReconstructPoly(degrees[i], nsrc_points - 1, src_points, ntarget_points - 1, target_points, R));
-    for (j = 0; j < (ntarget_points - 1) * (nsrc_points - 1); j++) { /* Truncate to zero for nicer output */
+    for (PetscInt j = 0; j < (ntarget_points - 1) * (nsrc_points - 1); j++) { /* Truncate to zero for nicer output */
       if (PetscAbs(R[j]) < 10 * PETSC_MACHINE_EPSILON) R[j] = 0;
     }
-    for (j = 0; j < ntarget_points - 1; j++) {
+    for (PetscInt j = 0; j < ntarget_points - 1; j++) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Degree %" PetscInt_FMT " target interval (%g,%g)\n", degrees[i], (double)target_points[j], (double)target_points[j + 1]));
       PetscCall(PetscRealView(nsrc_points - 1, R + j * (nsrc_points - 1), PETSC_VIEWER_STDOUT_WORLD));
     }

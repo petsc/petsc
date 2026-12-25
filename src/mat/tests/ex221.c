@@ -65,16 +65,10 @@ int main(int argc, char **args)
   Mat          A, S;
   PetscScalar *data, diag = 1.3;
   PetscReal    tol = PETSC_SMALL;
-  PetscInt     i, j, m = PETSC_DECIDE, n = PETSC_DECIDE, M = 17, N = 15, s1, s2;
-  PetscInt     test, ntest = 2;
+  PetscInt     m = PETSC_DECIDE, n = PETSC_DECIDE, M = 17, N = 15, s1, s2, ntest = 2;
   PetscMPIInt  rank, size;
-  PetscBool    nc        = PETSC_FALSE, cong, flg;
-  PetscBool    ronl      = PETSC_TRUE;
-  PetscBool    randomize = PETSC_FALSE, submat = PETSC_FALSE;
-  PetscBool    keep         = PETSC_FALSE;
-  PetscBool    testzerorows = PETSC_TRUE, testdiagscale = PETSC_TRUE, testgetdiag = PETSC_TRUE, testsubmat = PETSC_TRUE;
-  PetscBool    testshift = PETSC_TRUE, testscale = PETSC_TRUE, testdup = PETSC_TRUE, testreset = PETSC_TRUE;
-  PetscBool    testaxpy = PETSC_TRUE, testaxpyd = PETSC_TRUE, testaxpyerr = PETSC_FALSE;
+  PetscBool    nc = PETSC_FALSE, cong, flg, ronl = PETSC_TRUE, randomize = PETSC_FALSE, submat = PETSC_FALSE, keep = PETSC_FALSE, testzerorows = PETSC_TRUE, testdiagscale = PETSC_TRUE, testgetdiag = PETSC_TRUE, testsubmat = PETSC_TRUE;
+  PetscBool    testshift = PETSC_TRUE, testscale = PETSC_TRUE, testdup = PETSC_TRUE, testreset = PETSC_TRUE, testaxpy = PETSC_TRUE, testaxpyd = PETSC_TRUE, testaxpyerr = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -123,11 +117,11 @@ int main(int argc, char **args)
   s2 = 1;
   while (s2 < M) s2 *= 10;
   PetscCall(MatDenseGetArray(A, &data));
-  for (j = 0; j < N; j++) {
+  for (PetscInt j = 0; j < N; j++) {
 #if PetscDefined(USE_COMPLEX)
-    for (i = 0; i < m; i++) data[j * m + i] = s2 * j + i + s1 + 1 + PETSC_i * (s1 - 1);
+    for (PetscInt i = 0; i < m; i++) data[j * m + i] = s2 * j + i + s1 + 1 + PETSC_i * (s1 - 1);
 #else
-    for (i = 0; i < m; i++) data[j * m + i] = s2 * j + i + s1 + 1;
+    for (PetscInt i = 0; i < m; i++) data[j * m + i] = s2 * j + i + s1 + 1;
 #endif
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -170,7 +164,7 @@ int main(int argc, char **args)
   /* Square and rows only scaling */
   ronl = cong == PETSC_TRUE ? ronl : PETSC_TRUE;
 
-  for (test = 0; test < ntest; test++) {
+  for (PetscInt test = 0; test < ntest; test++) {
     PetscReal err;
 
     PetscCall(MatMultAddEqual(A, S, 10, &flg));

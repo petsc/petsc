@@ -118,8 +118,8 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
   PetscInt P = dim - height ? (PetscInt)PetscPowReal(*cell_size, 1.0 / (dim - height)) : 0;
   for (PetscInt p = 0; p < *num_cells; p++) {
     PetscBool flip = PETSC_FALSE;
-    PetscInt  c    = iter_indices[p];
-    PetscInt  num_indices, *indices;
+    PetscInt  c    = iter_indices[p], num_indices;
+    PetscInt *indices;
     PetscInt  field_offsets[17]; // max number of fields plus 1
     PetscCall(DMPlexGetClosureIndices(dm, section, section, c, PETSC_TRUE, &num_indices, &indices, field_offsets, NULL));
     if (height > 0) {

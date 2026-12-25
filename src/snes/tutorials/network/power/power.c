@@ -67,14 +67,12 @@ int main(int argc, char **argv)
 {
   char          pfdata_file[PETSC_MAX_PATH_LEN] = "case9.m";
   PFDATA       *pfdata;
-  PetscInt      numEdges = 0;
+  PetscInt      numEdges = 0, eStart, eEnd, vStart, vEnd, genj, loadj;
   PetscInt     *edges    = NULL;
   DM            networkdm;
   UserCtx_Power User;
   PetscLogStage stage1, stage2;
   PetscMPIInt   rank;
-  PetscInt      eStart, eEnd, vStart, vEnd, j;
-  PetscInt      genj, loadj;
   Vec           X, F;
   Mat           J;
   SNES          snes;
@@ -137,9 +135,9 @@ int main(int argc, char **argv)
       for (PetscInt i = vStart; i < vEnd; i++) {
         PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_bus, &pfdata->bus[i - vStart], 2));
         if (pfdata->bus[i - vStart].ngen)
-          for (j = 0; j < pfdata->bus[i - vStart].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_gen, &pfdata->gen[genj++], 0));
+          for (PetscInt j = 0; j < pfdata->bus[i - vStart].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_gen, &pfdata->gen[genj++], 0));
         if (pfdata->bus[i - vStart].nload)
-          for (j = 0; j < pfdata->bus[i - vStart].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_load, &pfdata->load[loadj++], 0));
+          for (PetscInt j = 0; j < pfdata->bus[i - vStart].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_load, &pfdata->load[loadj++], 0));
       }
     }
 

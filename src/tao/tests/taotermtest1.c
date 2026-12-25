@@ -42,14 +42,9 @@ int main(int argc, char **argv)
 {
   TestCtx  ctx;
   Tao      tao_term, tao_callback;
-  Vec      x_term, x_callback;
-  Mat      H_term, H_callback;
+  Mat      H_term, H_callback, term1_A, term2_A;
   TaoTerm  term1, term2;
-  Vec      term1_params          = NULL;
-  Vec      term2_params          = NULL;
-  Vec      term1_params_callback = NULL;
-  Vec      term2_params_callback = NULL;
-  Mat      term1_A, term2_A;
+  Vec      x_term, x_callback, term1_params = NULL, term2_params = NULL, term1_params_callback = NULL, term2_params_callback = NULL;
   MPI_Comm comm;
 
   PetscFunctionBeginUser;
@@ -451,8 +446,7 @@ static PetscErrorCode FormHessian_Callbacks(Tao tao, Vec X, Mat H, Mat Hpre, voi
 static PetscErrorCode CompareSolutions(Tao tao_term, Tao tao_callback, TestCtx *ctx)
 {
   Vec                x_term, x_callback, diff;
-  PetscReal          norm_term, norm_callback, norm_diff, rel_diff;
-  PetscReal          f_term, f_callback;
+  PetscReal          norm_term, norm_callback, norm_diff, rel_diff, f_term, f_callback;
   TaoConvergedReason reason_term, reason_callback;
 
   PetscFunctionBeginUser;

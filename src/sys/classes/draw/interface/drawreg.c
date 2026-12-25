@@ -212,8 +212,7 @@ PetscErrorCode PetscDrawCreate(MPI_Comm comm, const char display[], const char t
 @*/
 PetscErrorCode PetscDrawSetType(PetscDraw draw, PetscDrawType type)
 {
-  PetscBool match;
-  PetscBool flg = PETSC_FALSE;
+  PetscBool match, flg = PETSC_FALSE;
   PetscErrorCode (*r)(PetscDraw);
 
   PetscFunctionBegin;

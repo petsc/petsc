@@ -5,7 +5,7 @@ static char help[] = "Tests DMDAGetElements() and VecView() contour plotting for
 
 int main(int argc, char **argv)
 {
-  PetscInt        M = 10, N = 8, ne, nc, i;
+  PetscInt        M = 10, N = 8, ne, nc;
   const PetscInt *e;
   PetscBool       flg = PETSC_FALSE;
   DM              da;
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
   PetscCall(DMDASetElementType(da, DMDA_ELEMENT_P1));
   PetscCall(DMDAGetElements(da, &ne, &nc, &e));
   PetscCall(VecGetArray(local, &lv));
-  for (i = 0; i < ne; i++) {
+  for (PetscInt i = 0; i < ne; i++) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "i %" PetscInt_FMT " e[3*i] %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", i, e[3 * i], e[3 * i + 1], e[3 * i + 2]));
     lv[e[3 * i]] = i;
   }

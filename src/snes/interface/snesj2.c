@@ -64,8 +64,7 @@ PetscErrorCode SNESComputeJacobianDefaultColor(SNES snes, Vec x1, Mat J, Mat B, 
   DM            dm;
   MatColoring   mc;
   ISColoring    iscoloring;
-  PetscBool     hascolor;
-  PetscBool     solvec, matcolor = PETSC_FALSE;
+  PetscBool     hascolor, solvec, matcolor = PETSC_FALSE;
   DMSNES        dms;
 
   PetscFunctionBegin;

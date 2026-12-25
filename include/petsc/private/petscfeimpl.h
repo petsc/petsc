@@ -278,21 +278,17 @@ typedef struct {
 /* Utility functions */
 static inline void CoordinatesRefToReal(PetscInt dimReal, PetscInt dimRef, const PetscReal xi0[], const PetscReal v0[], const PetscReal J[], const PetscReal xi[], PetscReal x[])
 {
-  PetscInt d, e;
-
-  for (d = 0; d < dimReal; ++d) {
+  for (PetscInt d = 0; d < dimReal; ++d) {
     x[d] = v0[d];
-    for (e = 0; e < dimRef; ++e) x[d] += J[d * dimReal + e] * (xi[e] - xi0[e]);
+    for (PetscInt e = 0; e < dimRef; ++e) x[d] += J[d * dimReal + e] * (xi[e] - xi0[e]);
   }
 }
 
 static inline void CoordinatesRealToRef(PetscInt dimReal, PetscInt dimRef, const PetscReal xi0[], const PetscReal v0[], const PetscReal invJ[], const PetscReal x[], PetscReal xi[])
 {
-  PetscInt d, e;
-
-  for (d = 0; d < dimRef; ++d) {
+  for (PetscInt d = 0; d < dimRef; ++d) {
     xi[d] = xi0[d];
-    for (e = 0; e < dimReal; ++e) xi[d] += invJ[d * dimReal + e] * (x[e] - v0[e]);
+    for (PetscInt e = 0; e < dimReal; ++e) xi[d] += invJ[d * dimReal + e] * (x[e] - v0[e]);
   }
 }
 
@@ -304,8 +300,7 @@ static inline PetscErrorCode PetscFEInterpolate_Static(PetscFE fe, const PetscSc
   PetscCall(PetscFEGetCellTabulation(fe, 0, &T));
   {
     const PetscReal *basis = T->T[0];
-    const PetscInt   Nb    = T->Nb;
-    const PetscInt   Nc    = T->Nc;
+    const PetscInt   Nb = T->Nb, Nc = T->Nc;
     for (PetscInt fc = 0; fc < Nc; ++fc) {
       interpolant[fc] = 0.0;
       for (PetscInt f = 0; f < Nb; ++f) interpolant[fc] += x[f] * basis[(q * Nb + f) * Nc + fc];
@@ -317,16 +312,13 @@ static inline PetscErrorCode PetscFEInterpolate_Static(PetscFE fe, const PetscSc
 
 static inline PetscErrorCode PetscFEInterpolateAtPoints_Static(PetscFE fe, PetscTabulation T, const PetscScalar x[], PetscFEGeom *fegeom, PetscInt q, PetscScalar interpolant[])
 {
-  PetscInt fc, f;
-
   PetscFunctionBeginHot;
   {
     const PetscReal *basis = T->T[0];
-    const PetscInt   Nb    = T->Nb;
-    const PetscInt   Nc    = T->Nc;
-    for (fc = 0; fc < Nc; ++fc) {
+    const PetscInt   Nb = T->Nb, Nc = T->Nc;
+    for (PetscInt fc = 0; fc < Nc; ++fc) {
       interpolant[fc] = 0.0;
-      for (f = 0; f < Nb; ++f) interpolant[fc] += x[f] * basis[(q * Nb + f) * Nc + fc];
+      for (PetscInt f = 0; f < Nb; ++f) interpolant[fc] += x[f] * basis[(q * Nb + f) * Nc + fc];
     }
   }
   PetscCall(PetscFEPushforward(fe, fegeom, 1, interpolant));
@@ -336,31 +328,27 @@ static inline PetscErrorCode PetscFEInterpolateAtPoints_Static(PetscFE fe, Petsc
 static inline PetscErrorCode PetscFEInterpolateGradient_Static(PetscFE fe, PetscInt k, const PetscScalar x[], PetscFEGeom *fegeom, PetscInt q, PetscScalar interpolant[])
 {
   PetscTabulation T;
-  PetscInt        fc, f, d;
 
   PetscFunctionBeginHot;
   PetscCall(PetscFEGetCellTabulation(fe, k, &T));
   {
-    const PetscReal *basisDer = T->T[1];
-    const PetscReal *basisHes = k > 1 ? T->T[2] : NULL;
-    const PetscInt   Nb       = T->Nb;
-    const PetscInt   Nc       = T->Nc;
-    const PetscInt   cdim     = T->cdim;
+    const PetscReal *basisDer = T->T[1], *basisHes = k > 1 ? T->T[2] : NULL;
+    const PetscInt   Nb = T->Nb, Nc = T->Nc, cdim = T->cdim;
 
     PetscCheck(cdim == fegeom->dimEmbed, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Geometry dim %" PetscInt_FMT " must match tabulation dim %" PetscInt_FMT, fegeom->dimEmbed, cdim);
-    for (fc = 0; fc < Nc; ++fc) {
-      for (d = 0; d < cdim; ++d) interpolant[fc * cdim + d] = 0.0;
-      for (f = 0; f < Nb; ++f) {
-        for (d = 0; d < cdim; ++d) interpolant[fc * cdim + d] += x[f] * basisDer[((q * Nb + f) * Nc + fc) * cdim + d];
+    for (PetscInt fc = 0; fc < Nc; ++fc) {
+      for (PetscInt d = 0; d < cdim; ++d) interpolant[fc * cdim + d] = 0.0;
+      for (PetscInt f = 0; f < Nb; ++f) {
+        for (PetscInt d = 0; d < cdim; ++d) interpolant[fc * cdim + d] += x[f] * basisDer[((q * Nb + f) * Nc + fc) * cdim + d];
       }
     }
     if (k > 1) {
       const PetscInt off = Nc * cdim;
 
-      for (fc = 0; fc < Nc; ++fc) {
-        for (d = 0; d < cdim * cdim; ++d) interpolant[off + fc * cdim * cdim + d] = 0.0;
-        for (f = 0; f < Nb; ++f) {
-          for (d = 0; d < cdim * cdim; ++d) interpolant[off + fc * cdim + d] += x[f] * basisHes[((q * Nb + f) * Nc + fc) * cdim * cdim + d];
+      for (PetscInt fc = 0; fc < Nc; ++fc) {
+        for (PetscInt d = 0; d < cdim * cdim; ++d) interpolant[off + fc * cdim * cdim + d] = 0.0;
+        for (PetscInt f = 0; f < Nb; ++f) {
+          for (PetscInt d = 0; d < cdim * cdim; ++d) interpolant[off + fc * cdim + d] += x[f] * basisHes[((q * Nb + f) * Nc + fc) * cdim * cdim + d];
         }
       }
     }
@@ -373,26 +361,26 @@ static inline PetscErrorCode PetscFEFreeInterpolateGradient_Static(PetscFE fe, c
 {
   PetscReal   realSpaceDer[3];
   PetscScalar compGradient[3];
-  PetscInt    Nb, Nc, fc, f, d, g;
+  PetscInt    Nb, Nc;
 
   PetscFunctionBeginHot;
   PetscCall(PetscFEGetDimension(fe, &Nb));
   PetscCall(PetscFEGetNumComponents(fe, &Nc));
 
-  for (fc = 0; fc < Nc; ++fc) {
+  for (PetscInt fc = 0; fc < Nc; ++fc) {
     interpolant[fc] = 0.0;
-    for (d = 0; d < dim; ++d) compGradient[d] = 0.0;
-    for (f = 0; f < Nb; ++f) {
-      for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) compGradient[d] = 0.0;
+    for (PetscInt f = 0; f < Nb; ++f) {
+      for (PetscInt d = 0; d < dim; ++d) {
         realSpaceDer[d] = 0.0;
-        for (g = 0; g < dim; ++g) realSpaceDer[d] += invJ[g * dim + d] * basisDer[((q * Nb + f) * Nc + fc) * dim + g];
+        for (PetscInt g = 0; g < dim; ++g) realSpaceDer[d] += invJ[g * dim + d] * basisDer[((q * Nb + f) * Nc + fc) * dim + g];
         compGradient[d] += x[f] * realSpaceDer[d];
       }
     }
     if (n != NULL)
-      for (d = 0; d < dim; ++d) interpolant[fc] += compGradient[d] * n[d];
+      for (PetscInt d = 0; d < dim; ++d) interpolant[fc] += compGradient[d] * n[d];
     else
-      for (d = 0; d < dim; ++d) interpolant[d] = compGradient[d];
+      for (PetscInt d = 0; d < dim; ++d) interpolant[d] = compGradient[d];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -400,34 +388,29 @@ static inline PetscErrorCode PetscFEFreeInterpolateGradient_Static(PetscFE fe, c
 static inline PetscErrorCode PetscFEInterpolateFieldAndGradient_Static(PetscFE fe, PetscInt k, const PetscScalar x[], PetscFEGeom *fegeom, PetscInt q, PetscScalar interpolant[], PetscScalar interpolantGrad[])
 {
   PetscTabulation T;
-  PetscInt        fc, f, d;
 
   PetscFunctionBeginHot;
   PetscCall(PetscFEGetCellTabulation(fe, k, &T));
   {
-    const PetscReal *basis    = T->T[0];
-    const PetscReal *basisDer = T->T[1];
-    const PetscReal *basisHes = k > 1 ? T->T[2] : NULL;
-    const PetscInt   Nb       = T->Nb;
-    const PetscInt   Nc       = T->Nc;
-    const PetscInt   cdim     = T->cdim;
+    const PetscReal *basis = T->T[0], *basisDer = T->T[1], *basisHes = k > 1 ? T->T[2] : NULL;
+    const PetscInt   Nb = T->Nb, Nc = T->Nc, cdim = T->cdim;
 
     PetscCheck(cdim == fegeom->dimEmbed, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Geometry dim %" PetscInt_FMT " must match tabulation dim %" PetscInt_FMT, fegeom->dimEmbed, cdim);
-    for (fc = 0; fc < Nc; ++fc) {
+    for (PetscInt fc = 0; fc < Nc; ++fc) {
       interpolant[fc] = 0.0;
-      for (d = 0; d < cdim; ++d) interpolantGrad[fc * cdim + d] = 0.0;
-      for (f = 0; f < Nb; ++f) {
+      for (PetscInt d = 0; d < cdim; ++d) interpolantGrad[fc * cdim + d] = 0.0;
+      for (PetscInt f = 0; f < Nb; ++f) {
         interpolant[fc] += x[f] * basis[(q * Nb + f) * Nc + fc];
-        for (d = 0; d < cdim; ++d) interpolantGrad[fc * cdim + d] += x[f] * basisDer[((q * Nb + f) * Nc + fc) * cdim + d];
+        for (PetscInt d = 0; d < cdim; ++d) interpolantGrad[fc * cdim + d] += x[f] * basisDer[((q * Nb + f) * Nc + fc) * cdim + d];
       }
     }
     if (k > 1) {
       const PetscInt off = Nc * cdim;
 
-      for (fc = 0; fc < Nc; ++fc) {
-        for (d = 0; d < cdim * cdim; ++d) interpolantGrad[off + fc * cdim * cdim + d] = 0.0;
-        for (f = 0; f < Nb; ++f) {
-          for (d = 0; d < cdim * cdim; ++d) interpolantGrad[off + fc * cdim + d] += x[f] * basisHes[((q * Nb + f) * Nc + fc) * cdim * cdim + d];
+      for (PetscInt fc = 0; fc < Nc; ++fc) {
+        for (PetscInt d = 0; d < cdim * cdim; ++d) interpolantGrad[off + fc * cdim * cdim + d] = 0.0;
+        for (PetscInt f = 0; f < Nb; ++f) {
+          for (PetscInt d = 0; d < cdim * cdim; ++d) interpolantGrad[off + fc * cdim + d] += x[f] * basisHes[((q * Nb + f) * Nc + fc) * cdim * cdim + d];
         }
       }
       PetscCall(PetscFEPushforwardHessian(fe, fegeom, 1, &interpolantGrad[off]));

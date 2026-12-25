@@ -50,8 +50,7 @@ static PetscErrorCode CheckProductBlockSizes(VecType vtype)
     PetscCall(MatSetBlockSizes(A, pass > 0 ? 2 : 1, pass > 0 ? 3 : 1));
     PetscCall(MatSetBlockSizes(B, pass > 0 ? 4 : 1, pass > 0 ? 6 : 1));
     for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(products); ++i) {
-      PetscInt rows = pass > 0 ? (products[i] == MATPRODUCT_AtB ? 3 : 2) : 1;
-      PetscInt cols = pass > 0 ? (products[i] == MATPRODUCT_ABt ? 4 : 6) : 1;
+      PetscInt rows = pass > 0 ? (products[i] == MATPRODUCT_AtB ? 3 : 2) : 1, cols = pass > 0 ? (products[i] == MATPRODUCT_ABt ? 4 : 6) : 1;
 
       PetscCall(MatSetBlockSizes(C, 6, 3));
       PetscCall(MatProductCreateWithMat(A, B, NULL, C));
@@ -76,7 +75,7 @@ int main(int argc, char **argv)
   char               vtype[64] = VECSTANDARD;
   VecType            avtype, pvtype;
   PetscBool          same;
-  PetscInt           M = 9, N = 3, lda, rstart, rend, i, j;
+  PetscInt           M = 9, N = 3, lda, rstart, rend;
   PetscReal          norm;
   PetscScalar        sum;
   const PetscScalar *array;
@@ -113,19 +112,19 @@ int main(int argc, char **argv)
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
 
   /* Write column j through its column vector, then scale it through a read/write column vector: A(:, j) = 2 (j + 1) */
-  for (j = 0; j < N; j++) {
+  for (PetscInt j = 0; j < N; j++) {
     PetscCall(MatDenseGetColumnVecWrite(A, j, &v));
     PetscCall(VecSet(v, (PetscScalar)(j + 1)));
     PetscCall(MatDenseRestoreColumnVecWrite(A, j, &v));
   }
-  for (j = 0; j < N; j++) {
+  for (PetscInt j = 0; j < N; j++) {
     PetscCall(MatDenseGetColumnVec(A, j, &v));
     PetscCall(VecScale(v, 2.0));
     PetscCall(MatDenseRestoreColumnVec(A, j, &v));
   }
 
   /* Check through read-only column vectors, and independently through the matrix itself */
-  for (j = 0; j < N; j++) {
+  for (PetscInt j = 0; j < N; j++) {
     PetscCall(MatDenseGetColumnVecRead(A, j, &v));
     PetscCall(VecSum(v, &sum));
     PetscCheck(PetscAbsScalar(sum - 2.0 * (j + 1) * M) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Column %" PetscInt_FMT " read back through MatDenseGetColumnVecRead() sums to %g, expected %g", j, (double)PetscRealPart(sum), 2.0 * (j + 1) * M);
@@ -135,8 +134,8 @@ int main(int argc, char **argv)
   PetscCheck(PetscAbsReal(norm - N * (N + 1)) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatNorm() gives %g, expected %g", (double)norm, (double)(N * (N + 1)));
   PetscCall(MatDenseGetLDA(A, &lda));
   PetscCall(MatDenseGetArrayRead(A, &array));
-  for (j = 0; j < N; j++) {
-    for (i = 0; i < rend - rstart; i++)
+  for (PetscInt j = 0; j < N; j++) {
+    for (PetscInt i = 0; i < rend - rstart; i++)
       PetscCheck(array[i + j * lda] == 2.0 * (j + 1), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Entry (%" PetscInt_FMT ", %" PetscInt_FMT ") is %g, expected %g", rstart + i, j, (double)PetscRealPart(array[i + j * lda]), 2.0 * (j + 1));
   }
   PetscCall(MatDenseRestoreArrayRead(A, &array));
@@ -148,7 +147,7 @@ int main(int argc, char **argv)
   PetscCall(CheckProductVecType(C, A, "The Mat the product created"));
 
   /* C is 3 A, so the columns cancel, which needs both column Vecs to be of the same type */
-  for (j = 0; j < N; j++) {
+  for (PetscInt j = 0; j < N; j++) {
     PetscCall(MatDenseGetColumnVec(C, j, &v));
     PetscCall(MatDenseGetColumnVecRead(A, j, &w));
     PetscCall(VecAXPY(v, -3.0, w));
@@ -165,7 +164,7 @@ int main(int argc, char **argv)
   PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The submatrix has VecType %s, expected %s", pvtype, avtype);
 
   /* The columns of C are zero after the loop above, so adding back a column of A recovers it */
-  for (j = 0; j < N - 1; j++) {
+  for (PetscInt j = 0; j < N - 1; j++) {
     PetscCall(MatDenseGetColumnVec(P, j, &v));
     PetscCall(MatDenseGetColumnVecRead(A, j + 1, &w));
     PetscCall(VecAXPY(v, 1.0, w));
@@ -182,7 +181,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetSizes(S2, rend - rstart, rend - rstart, M, M));
   PetscCall(MatSetType(S2, MATAIJ));
   PetscCall(MatSetUp(S2));
-  for (i = rstart; i < rend; i++) PetscCall(MatSetValue(S2, i, i, 3.0, INSERT_VALUES));
+  for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValue(S2, i, i, 3.0, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(S2, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(S2, MAT_FINAL_ASSEMBLY));
   PetscCall(MatMatMult(S2, A, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C2));

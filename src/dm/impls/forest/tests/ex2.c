@@ -6,12 +6,12 @@ static char help[] = "Create a mesh, refine and coarsen simultaneously, and tran
 
 static PetscErrorCode AddIdentityLabel(DM dm)
 {
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   PetscCall(DMCreateLabel(dm, "identity"));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; p++) PetscCall(DMSetLabelValue(dm, "identity", p, p));
+  for (PetscInt p = pStart; p < pEnd; p++) PetscCall(DMSetLabelValue(dm, "identity", p, p));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -63,14 +63,14 @@ static PetscErrorCode CheckMultiStrataLabels(DM forest)
 static PetscErrorCode CreateAdaptivityLabel(DM forest, DMLabel *adaptLabel)
 {
   DMLabel  identLabel;
-  PetscInt cStart, cEnd, c;
+  PetscInt cStart, cEnd;
 
   PetscFunctionBegin;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "adapt", adaptLabel));
   PetscCall(DMLabelSetDefaultValue(*adaptLabel, DM_ADAPT_COARSEN));
   PetscCall(DMGetLabel(forest, "identity", &identLabel));
   PetscCall(DMForestGetCellChart(forest, &cStart, &cEnd));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscInt basePoint;
 
     PetscCall(DMLabelGetValue(identLabel, c, &basePoint));
@@ -120,7 +120,7 @@ static PetscErrorCode bc_func_fv(PetscReal time, const PetscReal *c, const Petsc
 static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
 {
   DM           dmplex;
-  PetscInt     p, pStart, pEnd, maxDof;
+  PetscInt     pStart, pEnd, maxDof;
   Vec          vecLocal;
   DMLabel      depthLabel;
   PetscSection section;
@@ -134,15 +134,15 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
   PetscCall(DMPlexGetDepthLabel(dmplex, &depthLabel));
   PetscCall(DMGetLocalSection(dmplex, &section));
   PetscCall(PetscSectionGetMaxDof(section, &maxDof));
-  for (p = pStart; p < pEnd; p++) {
-    PetscInt     s, c, cSize, parent, childID, numChildren;
-    PetscInt     cl, closureSize, *closure = NULL;
-    PetscScalar *values = NULL;
-    PetscBool    bad    = PETSC_FALSE;
+  for (PetscInt p = pStart; p < pEnd; p++) {
+    PetscInt     s, cSize, parent, childID, numChildren, closureSize;
+    PetscInt    *closure = NULL;
+    PetscScalar *values  = NULL;
+    PetscBool    bad     = PETSC_FALSE;
 
     PetscCall(VecGetValuesSection(vecLocal, section, p, &values));
     PetscCall(PetscSectionGetDof(section, p, &cSize));
-    for (c = 0; c < cSize; c++) {
+    for (PetscInt c = 0; c < cSize; c++) {
       PetscReal absDiff = PetscAbsScalar(values[c]);
       if (absDiff > tol) {
         bad = PETSC_TRUE;
@@ -154,7 +154,7 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
     PetscCall(DMLabelGetValue(depthLabel, p, &s));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Depth %" PetscInt_FMT "\n", s));
     PetscCall(DMPlexGetTransitiveClosure(dmplex, p, PETSC_TRUE, &closureSize, &closure));
-    for (cl = 0; cl < closureSize; cl++) {
+    for (PetscInt cl = 0; cl < closureSize; cl++) {
       PetscInt cp = closure[2 * cl];
       PetscCall(DMPlexGetTreeParent(dmplex, cp, &parent, &childID));
       if (parent != cp) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Closure point %" PetscInt_FMT " (%" PetscInt_FMT ") child of %" PetscInt_FMT " (ID %" PetscInt_FMT ")\n", cl, cp, parent, childID));
@@ -162,7 +162,7 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
       if (numChildren) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Closure point %" PetscInt_FMT " (%" PetscInt_FMT ") is parent\n", cl, cp));
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dmplex, p, PETSC_TRUE, &closureSize, &closure));
-    for (c = 0; c < cSize; c++) {
+    for (PetscInt c = 0; c < cSize; c++) {
       PetscReal absDiff = PetscAbsScalar(values[c]);
       if (absDiff > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Bad dof %" PetscInt_FMT "\n", c));
     }
@@ -176,20 +176,14 @@ int main(int argc, char **argv)
 {
   MPI_Comm comm;
   DM       base, preForest, postForest;
-  PetscInt dim, Nf          = 1;
-  PetscInt step, adaptSteps = 1;
-  PetscInt preCount, postCount;
+  PetscInt dim, Nf = 1, adaptSteps = 1, preCount, postCount;
   Vec      preVec, postVecTransfer, postVecExact;
   PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *) = {MultiaffineFunction};
   void       *ctxs[1]                                                                                 = {NULL};
   PetscReal   diff, tol = PETSC_SMALL;
-  PetscBool   linear                = PETSC_FALSE;
-  PetscBool   coords                = PETSC_FALSE;
-  PetscBool   useFV                 = PETSC_FALSE;
-  PetscBool   conv                  = PETSC_FALSE;
+  PetscBool   linear = PETSC_FALSE, coords = PETSC_FALSE, useFV = PETSC_FALSE, conv = PETSC_FALSE;
   PetscBool   transfer_from_base[2] = {PETSC_TRUE, PETSC_FALSE};
-  PetscBool   use_bcs               = PETSC_TRUE;
-  PetscBool   test_labels           = PETSC_FALSE;
+  PetscBool   use_bcs = PETSC_TRUE, test_labels = PETSC_FALSE;
   bc_func_ctx bcCtx;
   DMLabel     adaptLabel;
 
@@ -311,7 +305,7 @@ int main(int argc, char **argv)
     PetscCall(DMRestoreGlobalVector(preForest, &baseVecMapped));
   }
 
-  for (step = 0; step < adaptSteps; ++step) {
+  for (PetscInt step = 0; step < adaptSteps; ++step) {
     if (transfer_from_base[1] == PETSC_FALSE) PetscCall(PetscObjectGetReference((PetscObject)preForest, &preCount));
 
     /* adapt */

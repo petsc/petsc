@@ -20,7 +20,7 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
   DMPolytopeType  ct;
   const PetscInt *arr, *cone, *ornt, *support;
   PetscInt       *newcone, *newornt;
-  PetscInt        coneSize_p, c, supportSize, s;
+  PetscInt        coneSize_p, supportSize;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
@@ -32,7 +32,7 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
   PetscCall(DMPlexGetConeOrientation(dm, p, &ornt));
   PetscCall(DMGetWorkArray(dm, coneSize_p, MPIU_INT, &newcone));
   PetscCall(DMGetWorkArray(dm, coneSize_p, MPIU_INT, &newornt));
-  for (c = 0; c < coneSize_p; ++c) {
+  for (PetscInt c = 0; c < coneSize_p; ++c) {
     DMPolytopeType ft;
     PetscInt       nO, coneSize_ft = -1;
 
@@ -50,13 +50,13 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
   /* Update orientation of this point in the support points */
   PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
   PetscCall(DMPlexGetSupport(dm, p, &support));
-  for (s = 0; s < supportSize; ++s) {
+  for (PetscInt s = 0; s < supportSize; ++s) {
     PetscInt coneSize;
 
     PetscCall(DMPlexGetConeSize(dm, support[s], &coneSize));
     PetscCall(DMPlexGetCone(dm, support[s], &cone));
     PetscCall(DMPlexGetConeOrientation(dm, support[s], &ornt));
-    for (c = 0; c < coneSize; ++c) {
+    for (PetscInt c = 0; c < coneSize; ++c) {
       PetscInt po;
 
       if (cone[c] != p) continue;
@@ -86,11 +86,9 @@ static PetscInt GetPointIndex(PetscInt point, PetscInt pStart, PetscInt pEnd, co
 */
 static PetscErrorCode DMPlexCheckFace_Internal(DM dm, PetscInt *faceFIFO, PetscInt *fTop, PetscInt *fBottom, IS cellIS, IS faceIS, PetscBT seenCells, PetscBT flippedCells, PetscBT seenFaces)
 {
-  const PetscInt *supp, *coneA, *coneB, *coneOA, *coneOB;
-  PetscInt        suppSize, Ns = 0, coneSizeA, coneSizeB, posA = -1, posB = -1;
-  PetscInt        face, dim, indC[3], indS[3], seenA, flippedA, seenB, flippedB, mismatch;
-  const PetscInt *cells, *faces;
-  PetscInt        cStart, cEnd, fStart, fEnd;
+  const PetscInt *supp, *coneA, *coneB, *coneOA, *coneOB, *cells, *faces;
+  PetscInt        suppSize, Ns = 0, coneSizeA, coneSizeB, posA = -1, posB = -1, face, dim, seenA, flippedA, seenB, flippedB, mismatch, cStart, cEnd, fStart, fEnd;
+  PetscInt        indC[3], indS[3];
 
   PetscFunctionBegin;
   face = faceFIFO[(*fTop)++];
@@ -307,9 +305,8 @@ static PetscErrorCode DMPlexGetFaceSamples_Private(DM dm, IS cellIS, IS faceIS, 
     PetscCall(DMPlexGetSupportSize(dm, face, &sS));
     PetscCall(DMPlexGetSupport(dm, face, &supp));
     for (PetscInt s = 0; s < sS; ++s) {
-      const PetscInt  cind = GetPointIndex(supp[s], cStart, cEnd, cells);
-      const PetscInt  l    = GetPointIndex(supp[s], 0, Nl, lpoints);
-      FaceSample     *fs   = &local[2 * face + n];
+      const PetscInt  cind = GetPointIndex(supp[s], cStart, cEnd, cells), l = GetPointIndex(supp[s], 0, Nl, lpoints);
+      FaceSample     *fs = &local[2 * face + n];
       const PetscInt *cone, *ornt;
       PetscInt        cS, c;
 

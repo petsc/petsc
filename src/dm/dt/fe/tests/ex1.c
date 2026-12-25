@@ -30,9 +30,8 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
 static PetscErrorCode trig_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   *u = 0.0;
-  for (d = 0; d < dim; ++d) *u += PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) *u += PetscSinReal(2.0 * PETSC_PI * x[d]);
   return PETSC_SUCCESS;
 }
 
@@ -125,7 +124,7 @@ PetscErrorCode CellRangeRestoreFEGeom(IS cellIS, DMField coordField, PetscQuadra
 static PetscErrorCode CreateFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadrature *affineQuad, PetscFEGeom **affineGeom, PetscQuadrature **quads, PetscFEGeom ***geoms)
 {
   DMField  coordField;
-  PetscInt Nf, f, maxDegree;
+  PetscInt Nf, maxDegree;
 
   PetscFunctionBeginUser;
   *affineQuad = NULL;
@@ -140,7 +139,7 @@ static PetscErrorCode CreateFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadra
     if (*affineQuad != NULL) PetscCall(CellRangeGetFEGeom(cellIS, coordField, *affineQuad, PETSC_FEGEOM_BASIC, affineGeom));
   } else {
     PetscCall(PetscCalloc2(Nf, quads, Nf, geoms));
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscFE fe;
 
       PetscCall(PetscDSGetDiscretization(ds, f, (PetscObject *)&fe));
@@ -155,7 +154,7 @@ static PetscErrorCode CreateFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadra
 static PetscErrorCode DestroyFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadrature *affineQuad, PetscFEGeom **affineGeom, PetscQuadrature **quads, PetscFEGeom ***geoms)
 {
   DMField  coordField;
-  PetscInt Nf, f;
+  PetscInt Nf;
 
   PetscFunctionBeginUser;
   PetscCall(PetscDSGetNumFields(ds, &Nf));
@@ -164,7 +163,7 @@ static PetscErrorCode DestroyFEGeometry(DM dm, PetscDS ds, IS cellIS, PetscQuadr
     PetscCall(CellRangeRestoreFEGeom(cellIS, coordField, *affineQuad, PETSC_FALSE, affineGeom));
     PetscCall(PetscQuadratureDestroy(affineQuad));
   } else {
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscCall(CellRangeRestoreFEGeom(cellIS, coordField, (*quads)[f], PETSC_FALSE, &(*geoms)[f]));
       PetscCall(PetscQuadratureDestroy(&(*quads)[f]));
     }
@@ -181,7 +180,7 @@ static PetscErrorCode TestIntegration(DM dm, PetscInt cbs, PetscInt its)
   PetscFEGeom    *affineGeom, **geoms = NULL;
   PetscScalar    *u, *elemVec;
   IS              cellIS;
-  PetscInt        depth, cStart, cEnd, cell, chunkSize = cbs, Nch = 0, Nf, f, totDim, i, k;
+  PetscInt        depth, cStart, cEnd, chunkSize = cbs, Nch = 0, Nf, totDim;
   PetscLogStage   stage;
   PetscLogEvent   event;
 
@@ -203,14 +202,14 @@ static PetscErrorCode TestIntegration(DM dm, PetscInt cbs, PetscInt its)
     - No auxiliary data
     - No time-dependence
   */
-  for (i = 0; i < its; ++i) {
-    for (cell = cStart; cell < cEnd; cell += chunkSize, ++Nch) {
+  for (PetscInt i = 0; i < its; ++i) {
+    for (PetscInt cell = cStart; cell < cEnd; cell += chunkSize, ++Nch) {
       const PetscInt cS = cell, cE = PetscMin(cS + chunkSize, cEnd), Ne = cE - cS;
 
       PetscCall(PetscArrayzero(elemVec, chunkSize * totDim));
       /* TODO Replace with DMPlexGetCellFields() */
-      for (k = 0; k < chunkSize * totDim; ++k) u[k] = 1.0;
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt k = 0; k < chunkSize * totDim; ++k) u[k] = 1.0;
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscFormKey key;
         PetscFEGeom *geom = affineGeom != NULL ? affineGeom : geoms[f];
         /* PetscQuadrature quad = affineQuad ? affineQuad : quads[f]; */

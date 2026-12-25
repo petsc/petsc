@@ -19,12 +19,12 @@ int main(int argc, char **args)
   const char *funcNames[NUM_FUNCS] = {"random", "constant", "tanh"};
   Mat         A;
   PetscMPIInt size;
-  PetscInt    n = 10, N, ndim = 4, dim[4], DIM, i;
+  PetscInt    n = 10, N, ndim = 4, i, func;
+  PetscInt    dim[4];
   Vec         x, y, z;
   PetscScalar s;
   PetscRandom rdm;
   PetscReal   enorm, tol = PETSC_SMALL;
-  PetscInt    func;
   FuncType    function = RANDOM;
   PetscBool   view     = PETSC_FALSE;
 
@@ -38,11 +38,11 @@ int main(int argc, char **args)
   function = (FuncType)func;
   PetscOptionsEnd();
 
-  for (DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
+  for (PetscInt DIM = 0; DIM < ndim; DIM++) dim[DIM] = n; /* size of transformation in DIM-dimension */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  for (DIM = 1; DIM < 5; DIM++) {
+  for (PetscInt DIM = 1; DIM < 5; DIM++) {
     for (i = 0, N = 1; i < DIM; i++) N *= dim[i];
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n %d-D: FFTW on vector of size %d \n", DIM, N));
 

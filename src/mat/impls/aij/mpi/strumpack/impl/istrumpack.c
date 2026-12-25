@@ -340,8 +340,7 @@ static PetscErrorCode MatView_STRUMPACK(Mat A, PetscViewer viewer)
   STRUMPACK_SparseSolver     *S = (STRUMPACK_SparseSolver *)A->data;
   MatSTRUMPACKCompressionType compressionType;
   MatSTRUMPACKReordering      reorderingType;
-  PetscBool                   cperm, gpu;
-  PetscBool                   isascii;
+  PetscBool                   cperm, gpu, isascii;
   PetscViewerFormat           format;
 
   PetscFunctionBegin;

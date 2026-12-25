@@ -48,15 +48,15 @@ static PetscErrorCode TestBlock(void)
 
 static PetscErrorCode TestStride(void)
 {
-  PetscInt stride = 7, first = -3, n = 18, key = 39, keylocation = 6;
-  PetscInt nonkey[] = {-2, 123}, i, location;
+  PetscInt stride = 7, first = -3, n = 18, key = 39, keylocation = 6, location;
+  PetscInt nonkey[] = {-2, 123};
   IS       is;
 
   PetscFunctionBeginUser;
   PetscCall(ISCreateStride(PETSC_COMM_SELF, n, first, stride, &is));
   PetscCall(ISLocate(is, key, &location));
   PetscCheck(location == keylocation, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Key %" PetscInt_FMT " not at %" PetscInt_FMT ": %" PetscInt_FMT, key, keylocation, location);
-  for (i = 0; i < 2; i++) {
+  for (PetscInt i = 0; i < 2; i++) {
     PetscCall(ISLocate(is, nonkey[i], &location));
     PetscCheck(location < 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Nonkey %" PetscInt_FMT " found at %" PetscInt_FMT, nonkey[i], location);
   }

@@ -217,7 +217,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar *u_localptr, h = appctx->h, x;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -242,7 +242,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mybase; i < myend; i++) {
+  for (PetscInt i = mybase; i < myend; i++) {
     x                      = h * (PetscReal)i; /* current location in global grid */
     u_localptr[i - mybase] = 1.0 + x * x;
   }
@@ -268,7 +268,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
 {
   PetscScalar *s_localptr, h = appctx->h, x;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -286,7 +286,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
      Simply write the solution directly into the array locations.
      Alternatively, we could use VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mybase; i < myend; i++) {
+  for (PetscInt i = mybase; i < myend; i++) {
     x                      = h * (PetscReal)i;
     s_localptr[i - mybase] = (t + 1.0) * (1.0 + x * x);
   }
@@ -320,9 +320,10 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
   DM                 da        = appctx->da;        /* distributed array */
   Vec                local_in  = appctx->u_local;   /* local ghosted input vector */
   Vec                localwork = appctx->localwork; /* local ghosted work vector */
-  PetscInt           i, localsize;
+  PetscInt           localsize;
   PetscMPIInt        rank, size;
-  PetscScalar       *copyptr, sc;
+  PetscScalar        sc;
+  PetscScalar       *copyptr;
   const PetscScalar *localptr;
 
   PetscFunctionBeginUser;
@@ -377,7 +378,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec global_in, Vec global_out, Pe
      Handle the interior nodes where the PDE is replace by finite
      difference operators.
   */
-  for (i = 1; i < localsize - 1; i++) copyptr[i] = localptr[i] * sc * (localptr[i + 1] + localptr[i - 1] - 2.0 * localptr[i]);
+  for (PetscInt i = 1; i < localsize - 1; i++) copyptr[i] = localptr[i] * sc * (localptr[i + 1] + localptr[i - 1] - 2.0 * localptr[i]);
 
   /*
      Restore vectors
@@ -428,7 +429,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat BB, Pe
   DM                 da       = appctx->da;      /* distributed array */
   PetscScalar        v[3], sc;
   const PetscScalar *localptr;
-  PetscInt           i, mstart, mend, mstarts, mends, idx[3], is;
+  PetscInt           mstart, mend, mstarts, mends, idx[3], is;
 
   PetscFunctionBeginUser;
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -486,7 +487,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec global_in, Mat AA, Mat BB, Pe
      matrix one row at a time.
   */
   sc = 1.0 / (appctx->h * appctx->h * 2.0 * (1.0 + t) * (1.0 + t));
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;

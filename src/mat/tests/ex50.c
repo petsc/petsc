@@ -11,7 +11,7 @@ static PetscReal MakeValue(PetscInt i, PetscInt j, PetscInt M)
 
 static PetscErrorCode CheckValuesAIJ(Mat A)
 {
-  PetscInt    M, N, rstart, rend, i, j;
+  PetscInt    M, N, rstart, rend;
   PetscReal   v, w;
   PetscScalar val;
   PetscBool   seqsbaij, mpisbaij, sbaij;
@@ -22,8 +22,8 @@ static PetscErrorCode CheckValuesAIJ(Mat A)
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &seqsbaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPISBAIJ, &mpisbaij));
   sbaij = (seqsbaij == PETSC_TRUE || mpisbaij == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
-  for (i = rstart; i < rend; i++) {
-    for (j = (sbaij == PETSC_TRUE ? i : 0); j < N; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = (sbaij == PETSC_TRUE ? i : 0); j < N; j++) {
       PetscCall(MatGetValue(A, i, j, &val));
       v = MakeValue(i, j, M);
       w = PetscRealPart(val);
@@ -36,8 +36,7 @@ static PetscErrorCode CheckValuesAIJ(Mat A)
 int main(int argc, char **args)
 {
   Mat         A;
-  PetscInt    M = 24, N = 24, bs = 3;
-  PetscInt    rstart, rend, i, j;
+  PetscInt    M = 24, N = 24, bs = 3, rstart, rend;
   PetscViewer view;
 
   PetscFunctionBeginUser;
@@ -52,8 +51,8 @@ int main(int argc, char **args)
   */
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < N; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < N; j++) {
       PetscReal v = MakeValue(i, j, M);
       if (PetscAbsReal(v) > 0) PetscCall(MatSetValue(A, i, j, v, INSERT_VALUES));
     }
@@ -66,7 +65,7 @@ int main(int argc, char **args)
       Store the binary matrix to a file
   */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "matrix.dat", FILE_MODE_WRITE, &view));
-  for (i = 0; i < 3; i++) PetscCall(MatView(A, view));
+  for (PetscInt i = 0; i < 3; i++) PetscCall(MatView(A, view));
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(MatDestroy(&A));
 
@@ -76,7 +75,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "matrix.dat", FILE_MODE_READ, &view));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetType(A, MATSBAIJ));
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     if (i > 0) PetscCall(MatZeroEntries(A));
     PetscCall(MatLoad(A, view));
     PetscCall(CheckValuesAIJ(A));
@@ -91,7 +90,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, "matrix.dat", FILE_MODE_READ, &view));
   PetscCall(MatCreate(PETSC_COMM_SELF, &A));
   PetscCall(MatSetType(A, MATSEQSBAIJ));
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     if (i > 0) PetscCall(MatZeroEntries(A));
     PetscCall(MatLoad(A, view));
     PetscCall(CheckValuesAIJ(A));
@@ -105,7 +104,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "matrix.dat", FILE_MODE_READ, &view));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetType(A, MATMPISBAIJ));
-  for (i = 0; i < 3; i++) {
+  for (PetscInt i = 0; i < 3; i++) {
     if (i > 0) PetscCall(MatZeroEntries(A));
     PetscCall(MatLoad(A, view));
     PetscCall(CheckValuesAIJ(A));

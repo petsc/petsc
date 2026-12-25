@@ -112,7 +112,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
 {
   PetscScalar *u;
-  PetscInt     i, mstart, mend, um, M;
+  PetscInt     mstart, mend, um, M;
   DM           da;
   PetscReal    h;
 
@@ -138,7 +138,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mstart; i < mend; i++) u[i] = PetscSinReal(PETSC_PI * i * 6. * h) + 3. * PetscSinReal(PETSC_PI * i * 2. * h);
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinReal(PETSC_PI * i * 6. * h) + 3. * PetscSinReal(PETSC_PI * i * 2. * h);
 
   /* Restore vector */
   PetscCall(DMDAVecRestoreArray(da, U, &u));
@@ -161,7 +161,7 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
 {
   PetscScalar *u;
   PetscReal    a = appctx->a, h, PI6, PI2;
-  PetscInt     i, mstart, mend, um, M;
+  PetscInt     mstart, mend, um, M;
   DM           da;
 
   PetscFunctionBeginUser;
@@ -177,7 +177,7 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   /* u[i] = sin(6*PI*(x[i] - a*t)) + 3 * sin(2*PI*(x[i] - a*t)) */
   PI6 = PETSC_PI * 6.;
   PI2 = PETSC_PI * 2.;
-  for (i = mstart; i < mend; i++) u[i] = PetscSinReal(PI6 * (i * h - a * t)) + 3. * PetscSinReal(PI2 * (i * h - a * t));
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinReal(PI6 * (i * h - a * t)) + 3. * PetscSinReal(PI2 * (i * h - a * t));
 
   /* Restore vector */
   PetscCall(DMDAVecRestoreArray(da, U, &u));
@@ -193,7 +193,7 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
 PetscErrorCode IFunction_LaxFriedrichs(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
   AppCtx      *appctx = (AppCtx *)ctx;
-  PetscInt     mstart, mend, M, i, um;
+  PetscInt     mstart, mend, M, um;
   DM           da;
   Vec          Uold, localUold;
   PetscScalar *uarray, *f, *uoldarray, h, uave, c;
@@ -222,7 +222,7 @@ PetscErrorCode IFunction_LaxFriedrichs(TS ts, PetscReal t, Vec U, Vec Udot, Vec 
   /* advection */
   c = appctx->a * dt / h; /* Courant-Friedrichs-Lewy number (CFL number) */
 
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     uave = 0.5 * (uoldarray[i - 1] + uoldarray[i + 1]);
     f[i] = uarray[i] - uave + c * 0.5 * (uoldarray[i + 1] - uoldarray[i - 1]);
   }
@@ -241,7 +241,7 @@ PetscErrorCode IFunction_LaxFriedrichs(TS ts, PetscReal t, Vec U, Vec Udot, Vec 
 PetscErrorCode IFunction_LaxWendroff(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
   AppCtx      *appctx = (AppCtx *)ctx;
-  PetscInt     mstart, mend, M, i, um;
+  PetscInt     mstart, mend, M, um;
   DM           da;
   Vec          Uold, localUold;
   PetscScalar *uarray, *f, *uoldarray, h, RFlux, LFlux, lambda;
@@ -271,7 +271,7 @@ PetscErrorCode IFunction_LaxWendroff(TS ts, PetscReal t, Vec U, Vec Udot, Vec F,
   lambda = dt / h;
   a      = appctx->a;
 
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     RFlux = 0.5 * a * (uoldarray[i + 1] + uoldarray[i]) - a * a * 0.5 * lambda * (uoldarray[i + 1] - uoldarray[i]);
     LFlux = 0.5 * a * (uoldarray[i - 1] + uoldarray[i]) - a * a * 0.5 * lambda * (uoldarray[i] - uoldarray[i - 1]);
     f[i]  = uarray[i] - uoldarray[i] + lambda * (RFlux - LFlux);

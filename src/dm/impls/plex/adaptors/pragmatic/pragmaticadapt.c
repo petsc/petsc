@@ -9,26 +9,18 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   DM                 odm = dm;
 #endif
   DM                 udm, cdm;
-  DMLabel            bdLabelFull;
+  DMLabel            bdLabelFull, bdLabelNew;
   const char        *bdLabelName;
   IS                 bdIS, globalVertexNum;
   PetscSection       coordSection;
   Vec                coordinates;
   const PetscScalar *coords, *met;
   const PetscInt    *bdFacesFull, *gV;
-  PetscInt          *bdFaces, *bdFaceIds, *l2gv;
-  PetscReal         *x, *y, *z, *metric;
-  PetscInt          *cells;
-  PetscInt           dim, cStart, cEnd, numCells, c, coff, vStart, vEnd, numVertices, numLocVertices, v;
-  PetscInt           off, maxConeSize, numBdFaces, f, bdSize, i, j, Nd;
+  PetscInt          *bdFaces, *bdFaceIds, *l2gv, *cells, *bdTags, *cellsNew;
+  PetscReal         *x, *y, *z, *metric, *coordsNew;
+  PetscInt           dim, cStart, cEnd, numCells, c, coff, vStart, vEnd, numVertices, numLocVertices, v, off, maxConeSize, numBdFaces, f, bdSize, Nd, numCellsNew, numVerticesNew, numCornersNew, fStart, fEnd;
   PetscBool          flg, isotropic, uniform;
-  DMLabel            bdLabelNew;
-  PetscReal         *coordsNew;
-  PetscInt          *bdTags;
   PetscReal         *xNew[3] = {NULL, NULL, NULL};
-  PetscInt          *cellsNew;
-  PetscInt           d, numCellsNew, numVerticesNew;
-  PetscInt           numCornersNew, fStart, fEnd;
   PetscMPIInt        numProcs;
 
   PetscFunctionBegin;
@@ -68,11 +60,11 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   /* Get cell offsets */
   for (c = 0, coff = 0; c < numCells; ++c) {
     const PetscInt *cone;
-    PetscInt        coneSize, cl;
+    PetscInt        coneSize;
 
     PetscCall(DMPlexGetConeSize(udm, c, &coneSize));
     PetscCall(DMPlexGetCone(udm, c, &cone));
-    for (cl = 0; cl < coneSize; ++cl) cells[coff++] = cone[cl] - vStart;
+    for (PetscInt cl = 0; cl < coneSize; ++cl) cells[coff++] = cone[cl] - vStart;
   }
 
   /* Get local-to-global vertex map */
@@ -138,8 +130,8 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   Nd = PetscSqr(dim);
   for (v = 0; v < vEnd - vStart; ++v) {
-    for (i = 0; i < dim; ++i) {
-      for (j = 0; j < dim; ++j) {
+    for (PetscInt i = 0; i < dim; ++i) {
+      for (PetscInt j = 0; j < dim; ++j) {
         if (isotropic == PETSC_TRUE) {
           if (i == j) {
             if (uniform == PETSC_TRUE) metric[Nd * v + dim * i + j] = PetscRealPart(met[0]);
@@ -191,7 +183,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
     SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "No Pragmatic adaptation defined for dimension %" PetscInt_FMT, dim);
   }
   for (v = 0; v < numVerticesNew; ++v) {
-    for (d = 0; d < dim; ++d) coordsNew[v * dim + d] = xNew[d][v];
+    for (PetscInt d = 0; d < dim; ++d) coordsNew[v * dim + d] = xNew[d][v];
   }
   PetscCall(PetscMalloc1(numCellsNew * (dim + 1), &cellsNew));
   PetscCallExternalVoid("pragmatic_get_elements", pragmatic_get_elements(cellsNew));
@@ -209,7 +201,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
     coff = (c - cStart) * (dim + 1);
 
     /* d is the local cell number of the vertex opposite to the face we are marking */
-    for (d = 0; d < dim + 1; ++d) {
+    for (PetscInt d = 0; d < dim + 1; ++d) {
       if (bdTags[coff + d]) {
         const PetscInt perm[4][4] = {
           {-1, -1, -1, -1},

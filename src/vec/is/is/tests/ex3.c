@@ -8,7 +8,8 @@ static char help[] = "Tests ISAllGather().\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, n, *indices;
+  PetscInt    n;
+  PetscInt   *indices;
   PetscMPIInt rank;
   IS          is, newis;
 
@@ -21,7 +22,7 @@ int main(int argc, char **argv)
   */
   n = 4 + rank;
   PetscCall(PetscMalloc1(n, &indices));
-  for (i = 0; i < n; i++) indices[i] = rank + i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = rank + i;
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, indices, PETSC_COPY_VALUES, &is));
   PetscCall(PetscFree(indices));
 

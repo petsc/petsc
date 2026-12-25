@@ -76,10 +76,10 @@ const char *const optstr[] = {"mult",
 PetscErrorCode RunHasOperationTest(void)
 {
   Mat      A;
-  PetscInt matop, nop = PETSC_STATIC_ARRAY_LENGTH(optenum);
+  PetscInt nop = PETSC_STATIC_ARRAY_LENGTH(optenum);
 
   PetscFunctionBegin;
-  for (matop = 0; matop < nop; matop++) {
+  for (PetscInt matop = 0; matop < nop; matop++) {
     char      opts[256];
     PetscBool hasop;
 

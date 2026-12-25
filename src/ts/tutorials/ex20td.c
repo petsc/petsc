@@ -102,9 +102,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
   AppCtx            *user = (AppCtx *)ctx;
   PetscScalar       *f;
   PetscInt           curr_step;
-  const PetscScalar *u;
-  const PetscScalar *mu1;
-  const PetscScalar *mu2;
+  const PetscScalar *u, *mu1, *mu2;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &curr_step));
@@ -127,9 +125,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscCtx ctx
   PetscInt           rowcol[] = {0, 1};
   PetscScalar        J[2][2];
   PetscInt           curr_step;
-  const PetscScalar *u;
-  const PetscScalar *mu1;
-  const PetscScalar *mu2;
+  const PetscScalar *u, *mu1, *mu2;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &curr_step));
@@ -211,8 +207,7 @@ PetscErrorCode AdjointMonitor(TS ts, PetscInt steps, PetscReal time, Vec u, Pets
 {
   AppCtx            *user = (AppCtx *)ctx;
   PetscInt           curr_step;
-  PetscScalar       *sensmu1_glob;
-  PetscScalar       *sensmu2_glob;
+  PetscScalar       *sensmu1_glob, *sensmu2_glob;
   const PetscScalar *sensmu_loc;
 
   PetscFunctionBeginUser;

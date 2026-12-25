@@ -31,8 +31,7 @@ static PetscErrorCode MatDiagonalSetUpInverseDiagonal(Mat A)
 
 static PetscErrorCode MatAXPY_Diagonal(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  Mat_Diagonal *yctx = (Mat_Diagonal *)Y->data;
-  Mat_Diagonal *xctx = (Mat_Diagonal *)X->data;
+  Mat_Diagonal *yctx = (Mat_Diagonal *)Y->data, *xctx = (Mat_Diagonal *)X->data;
 
   PetscFunctionBegin;
   PetscCall(MatDiagonalSetUpDiagonal(Y));
@@ -842,9 +841,8 @@ static PetscErrorCode MatProductNumeric_PtAP_Anytype_Diagonal(Mat C)
 
 static PetscErrorCode MatProductSymbolic_PtAP_Anytype_Diagonal(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
@@ -912,9 +910,8 @@ static PetscErrorCode MatProductNumeric_PtAP_Diagonal_Anytype(Mat C)
 static PetscErrorCode MatProductSymbolic_PtAP_Diagonal_Anytype(Mat C)
 {
   Mat_Product                         *product = C->product;
-  Mat                                  P       = product->B;
+  Mat                                  P       = product->B, Cwork;
   MatProductCtx_PtAP_Diagonal_Anytype *ctx;
-  Mat                                  Cwork;
   const PetscBool                      nooffprocentries = C->nooffprocentries;
 
   PetscFunctionBegin;
@@ -966,9 +963,8 @@ static PetscErrorCode MatProductNumeric_AB_Diagonal_Anytype(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_Diagonal_Anytype(Mat C)
 {
-  Mat          B       = C->product->B;
+  Mat          B       = C->product->B, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);
@@ -997,9 +993,8 @@ static PetscErrorCode MatProductNumeric_AB_Anytype_Diagonal(Mat C)
 
 static PetscErrorCode MatProductSymbolic_AB_Anytype_Diagonal(Mat C)
 {
-  Mat          A       = C->product->A;
+  Mat          A       = C->product->A, Cwork;
   Mat_Product *product = C->product;
-  Mat          Cwork;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 1);

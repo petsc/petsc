@@ -6,11 +6,8 @@ int main(int argc, char **argv)
 {
   PetscInt  loc;
   PetscReal val;
-  PetscReal x[]      = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11};
-  PetscReal x2[]     = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11};
-  PetscReal x3[]     = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11};
-  PetscInt  index2[] = {1, -1, 4, 12, 13, 14, 0, 7, 9, 11};
-  PetscInt  index3[] = {1, -1, 4, 12, 13, 14, 0, 7, 9, 11};
+  PetscReal x[] = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11}, x2[] = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11}, x3[] = {39, 9, 19, -39, 29, 309, 209, 390, 12, 11};
+  PetscInt  index2[] = {1, -1, 4, 12, 13, 14, 0, 7, 9, 11}, index3[] = {1, -1, 4, 12, 13, 14, 0, 7, 9, 11};
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

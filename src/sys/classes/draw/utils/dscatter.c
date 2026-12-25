@@ -190,8 +190,6 @@ PetscErrorCode PetscDrawSPDestroy(PetscDrawSP *sp)
 @*/
 PetscErrorCode PetscDrawSPAddPoint(PetscDrawSP sp, PetscReal *x, PetscReal *y)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSC_DRAWSP_CLASSID, 1);
 
@@ -207,7 +205,7 @@ PetscErrorCode PetscDrawSPAddPoint(PetscDrawSP sp, PetscReal *x, PetscReal *y)
     sp->z = tmpz;
     sp->len += sp->dim * PETSC_DRAW_SP_CHUNK_SIZE;
   }
-  for (i = 0; i < sp->dim; ++i) {
+  for (PetscInt i = 0; i < sp->dim; ++i) {
     if (x[i] > sp->xmax) sp->xmax = x[i];
     if (x[i] < sp->xmin) sp->xmin = x[i];
     if (y[i] > sp->ymax) sp->ymax = y[i];
@@ -240,7 +238,7 @@ PetscErrorCode PetscDrawSPAddPoint(PetscDrawSP sp, PetscReal *x, PetscReal *y)
 @*/
 PetscErrorCode PetscDrawSPAddPoints(PetscDrawSP sp, int n, PetscReal *xx[], PetscReal *yy[])
 {
-  PetscInt   i, j, k;
+  PetscInt   k;
   PetscReal *x, *y;
 
   PetscFunctionBegin;
@@ -261,11 +259,11 @@ PetscErrorCode PetscDrawSPAddPoints(PetscDrawSP sp, int n, PetscReal *xx[], Pets
     sp->z = tmpz;
     sp->len += sp->dim * PETSC_DRAW_SP_CHUNK_SIZE;
   }
-  for (j = 0; j < sp->dim; ++j) {
+  for (PetscInt j = 0; j < sp->dim; ++j) {
     x = xx[j];
     y = yy[j];
     k = sp->loc + j;
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (x[i] > sp->xmax) sp->xmax = x[i];
       if (x[i] < sp->xmin) sp->xmin = x[i];
       if (y[i] > sp->ymax) sp->ymax = y[i];
@@ -366,8 +364,7 @@ PetscErrorCode PetscDrawSPDraw(PetscDrawSP sp, PetscBool clear)
     PetscCall(PetscDrawClear(draw));
   }
   {
-    PetscReal glower[2] = {sp->xmin, sp->ymin};
-    PetscReal gupper[2] = {sp->xmax, sp->ymax};
+    PetscReal glower[2] = {sp->xmin, sp->ymin}, gupper[2] = {sp->xmax, sp->ymax};
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, glower, 2, MPIU_REAL, MPIU_MIN, PetscObjectComm((PetscObject)sp)));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, gupper, 2, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)sp)));
     PetscCall(PetscDrawAxisSetLimits(sp->axis, glower[0], gupper[0], glower[1], gupper[1]));

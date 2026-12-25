@@ -31,7 +31,7 @@ int main(int argc, char **args)
 {
   Mat          C;
   PetscMPIInt  rank, size;
-  PetscInt     i, m = 5, N, start, end, M;
+  PetscInt     m = 5, N, start, end, M;
   PetscInt     idx[4];
   PetscScalar  Ke[16];
   PetscReal    h;
@@ -58,7 +58,7 @@ int main(int argc, char **args)
 
   /* Assemble matrix */
   PetscCall(FormElementStiffness(h * h, Ke)); /* element stiffness for Laplacian */
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* location of lower left corner of element */
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);

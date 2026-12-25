@@ -78,15 +78,15 @@ PetscErrorCode GenerateSeedMatrix(ISColoring iscoloring, PetscScalar **S)
 PetscErrorCode GenerateSeedMatrixPlusRecovery(ISColoring iscoloring, PetscScalar **S, PetscScalar *R)
 {
   IS             *is;
-  PetscInt        p, size, colour, j;
+  PetscInt        p, size;
   const PetscInt *indices;
 
   PetscFunctionBegin;
   PetscCall(ISColoringGetIS(iscoloring, PETSC_USE_POINTER, &p, &is));
-  for (colour = 0; colour < p; colour++) {
+  for (PetscInt colour = 0; colour < p; colour++) {
     PetscCall(ISGetLocalSize(is[colour], &size));
     PetscCall(ISGetIndices(is[colour], &indices));
-    for (j = 0; j < size; j++) {
+    for (PetscInt j = 0; j < size; j++) {
       S[indices[j]][colour] = 1.;
       R[indices[j]]         = colour;
     }
@@ -112,13 +112,13 @@ PetscErrorCode GenerateSeedMatrixPlusRecovery(ISColoring iscoloring, PetscScalar
 */
 PetscErrorCode GetRecoveryMatrix(PetscScalar **S, unsigned int **sparsity, PetscInt m, PetscInt p, PetscScalar **R)
 {
-  PetscInt i, j, k, colour;
+  PetscInt j;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
-    for (colour = 0; colour < p; colour++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt colour = 0; colour < p; colour++) {
       R[i][colour] = -1.;
-      for (k = 1; k <= (PetscInt)sparsity[i][0]; k++) {
+      for (PetscInt k = 1; k <= (PetscInt)sparsity[i][0]; k++) {
         j = (PetscInt)sparsity[i][k];
         if (S[j][colour] == 1.) {
           R[i][colour] = j;

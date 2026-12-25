@@ -68,20 +68,20 @@ typedef struct {
 
 static int PetscML_getrow(ML_Operator *ML_data, int N_requested_rows, int requested_rows[], int allocated_space, int columns[], double values[], int row_lengths[])
 {
-  PetscInt     m, i, j, k = 0, row, *aj;
+  PetscInt     m, k = 0, row, *aj;
   PetscScalar *aa;
   FineGridCtx *ml = (FineGridCtx *)ML_Get_MyGetrowData(ML_data);
   Mat_SeqAIJ  *a  = (Mat_SeqAIJ *)ml->Aloc->data;
 
   if (MatGetSize(ml->Aloc, &m, NULL)) return 0;
-  for (i = 0; i < N_requested_rows; i++) {
+  for (PetscInt i = 0; i < N_requested_rows; i++) {
     row            = requested_rows[i];
     row_lengths[i] = a->ilen[row];
     if (allocated_space < k + row_lengths[i]) return 0;
     if ((row >= 0) || (row <= (m - 1))) {
       aj = a->j + a->i[row];
       aa = a->a + a->i[row];
-      for (j = 0; j < row_lengths[i]; j++) {
+      for (PetscInt j = 0; j < row_lengths[i]; j++) {
         columns[k]  = aj[j];
         values[k++] = aa[j];
       }
@@ -96,7 +96,7 @@ static PetscErrorCode PetscML_comm(double p[], void *ML_data)
   Mat                A  = ml->A;
   Mat_MPIAIJ        *a  = (Mat_MPIAIJ *)A->data;
   PetscMPIInt        size;
-  PetscInt           i, in_length = A->rmap->n, out_length = ml->Aloc->cmap->n;
+  PetscInt           in_length = A->rmap->n, out_length = ml->Aloc->cmap->n;
   const PetscScalar *array;
 
   PetscFunctionBegin;
@@ -108,7 +108,7 @@ static PetscErrorCode PetscML_comm(double p[], void *ML_data)
   PetscCall(VecScatterEnd(a->Mvctx, ml->y, a->lvec, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecResetArray(ml->y));
   PetscCall(VecGetArrayRead(a->lvec, &array));
-  for (i = in_length; i < out_length; i++) p[i] = array[i - in_length];
+  for (PetscInt i = in_length; i < out_length; i++) p[i] = array[i - in_length];
   PetscCall(VecRestoreArrayRead(a->lvec, &array));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -128,13 +128,12 @@ static int PetscML_matvec(ML_Operator *ML_data, int in_length, double p[], int o
   Mat          A = ml->A, Aloc = ml->Aloc;
   PetscMPIInt  size;
   PetscScalar *pwork = ml->pwork;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size == 1) PetscCall(VecPlaceArray(ml->x, p));
   else {
-    for (i = 0; i < in_length; i++) pwork[i] = p[i];
+    for (PetscInt i = 0; i < in_length; i++) pwork[i] = p[i];
     PetscCall(PetscML_comm(pwork, ml));
     PetscCall(VecPlaceArray(ml->x, pwork));
   }
@@ -169,10 +168,9 @@ static PetscErrorCode MatConvert_MPIAIJ_ML(Mat A, MatType newtype, MatReuse scal
 {
   Mat_MPIAIJ  *mpimat = (Mat_MPIAIJ *)A->data;
   Mat_SeqAIJ  *mat, *a = (Mat_SeqAIJ *)mpimat->A->data, *b = (Mat_SeqAIJ *)mpimat->B->data;
-  PetscInt    *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
+  PetscInt    *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *ci, *cj;
   PetscScalar *aa, *ba, *ca;
-  PetscInt     am = A->rmap->n, an = A->cmap->n, i, j, k;
-  PetscInt    *ci, *cj, ncols;
+  PetscInt     am = A->rmap->n, an = A->cmap->n, k, ncols;
 
   PetscFunctionBegin;
   PetscCheck(am == an, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A must have a square diagonal portion, am: %d != an: %d", am, an);
@@ -181,21 +179,21 @@ static PetscErrorCode MatConvert_MPIAIJ_ML(Mat A, MatType newtype, MatReuse scal
   if (scall == MAT_INITIAL_MATRIX) {
     PetscCall(PetscMalloc1(1 + am, &ci));
     ci[0] = 0;
-    for (i = 0; i < am; i++) ci[i + 1] = ci[i] + (ai[i + 1] - ai[i]) + (bi[i + 1] - bi[i]);
+    for (PetscInt i = 0; i < am; i++) ci[i + 1] = ci[i] + (ai[i + 1] - ai[i]) + (bi[i + 1] - bi[i]);
     PetscCall(PetscMalloc1(ci[am], &cj));
     PetscCall(PetscMalloc1(ci[am], &ca));
 
     k = 0;
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       /* diagonal portion of A */
       ncols = ai[i + 1] - ai[i];
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         cj[k]   = *aj++;
         ca[k++] = *aa++;
       }
       /* off-diagonal portion of A */
       ncols = bi[i + 1] - bi[i];
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         cj[k] = an + (*bj);
         bj++;
         ca[k++] = *ba++;
@@ -220,13 +218,13 @@ static PetscErrorCode MatConvert_MPIAIJ_ML(Mat A, MatType newtype, MatReuse scal
     ci  = mat->i;
     cj  = mat->j;
     ca  = mat->a;
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       /* diagonal portion of A */
       ncols = ai[i + 1] - ai[i];
-      for (j = 0; j < ncols; j++) *ca++ = *aa++;
+      for (PetscInt j = 0; j < ncols; j++) *ca++ = *aa++;
       /* off-diagonal portion of A */
       ncols = bi[i + 1] - bi[i];
-      for (j = 0; j < ncols; j++) *ca++ = *ba++;
+      for (PetscInt j = 0; j < ncols; j++) *ca++ = *ba++;
     }
   }
   PetscCall(MatSeqAIJRestoreArrayRead(mpimat->A, (const PetscScalar **)&aa));
@@ -247,8 +245,8 @@ static PetscErrorCode MatDestroy_ML(Mat A)
 static PetscErrorCode MatWrapML_SeqAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *newmat)
 {
   struct ML_CSR_MSRdata *matdata = (struct ML_CSR_MSRdata *)mlmat->data;
-  PetscInt               m = mlmat->outvec_leng, n = mlmat->invec_leng, *nnz = NULL, nz_max;
-  PetscInt              *ml_cols = matdata->columns, *ml_rowptr = matdata->rowptr, *aj, i;
+  PetscInt               m = mlmat->outvec_leng, n = mlmat->invec_leng, nz_max;
+  PetscInt              *nnz = NULL, *ml_cols = matdata->columns, *ml_rowptr = matdata->rowptr, *aj;
   PetscScalar           *ml_vals = matdata->values, *aa;
 
   PetscFunctionBegin;
@@ -262,10 +260,10 @@ static PetscErrorCode MatWrapML_SeqAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
     } else {
       /* sort ml_cols and ml_vals */
       PetscCall(PetscMalloc1(m + 1, &nnz));
-      for (i = 0; i < m; i++) nnz[i] = ml_rowptr[i + 1] - ml_rowptr[i];
+      for (PetscInt i = 0; i < m; i++) nnz[i] = ml_rowptr[i + 1] - ml_rowptr[i];
       aj = ml_cols;
       aa = ml_vals;
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         PetscCall(PetscSortIntWithScalarArray(nnz[i], aj, aa));
         aj += nnz[i];
         aa += nnz[i];
@@ -288,10 +286,10 @@ static PetscErrorCode MatWrapML_SeqAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
     PetscCall(MatSetBlockSize(*newmat, mlmat->num_PDEs));
 
     PetscCall(PetscMalloc1(m, &nnz));
-    for (i = 0; i < m; i++) PetscCallExternalVoid("ML_Operator_Getrow", ML_Operator_Getrow(mlmat, 1, &i, nz_max, aj, aa, &nnz[i]));
+    for (PetscInt i = 0; i < m; i++) PetscCallExternalVoid("ML_Operator_Getrow", ML_Operator_Getrow(mlmat, 1, &i, nz_max, aj, aa, &nnz[i]));
     PetscCall(MatSeqAIJSetPreallocation(*newmat, 0, nnz));
   }
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscInt ncols;
 
     PetscCallExternalVoid("ML_Operator_Getrow", ML_Operator_Getrow(mlmat, 1, &i, nz_max, aj, aa, &ncols));
@@ -335,9 +333,8 @@ static PetscErrorCode MatWrapML_SHELL(ML_Operator *mlmat, MatReuse reuse, Mat *n
 
 static PetscErrorCode MatWrapML_MPIAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *newmat)
 {
-  PetscInt    *aj;
+  PetscInt    *aj, *gordering;
   PetscScalar *aa;
-  PetscInt     i, j, *gordering;
   PetscInt     m = mlmat->outvec_leng, n, nz_max, row;
   Mat          A;
 
@@ -364,11 +361,11 @@ static PetscErrorCode MatWrapML_MPIAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
     PetscCallMPI(MPI_Scan(&m, &rstart, 1, MPIU_INT, MPI_SUM, mlmat->comm->USR_comm));
     rstart -= m;
 
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       row = gordering[i] - rstart;
       PetscCallExternalVoid("ML_Operator_Getrow", ML_Operator_Getrow(mlmat, 1, &i, nz_max, aj, aa, &nnz[i]));
       nnzA[row] = 0;
-      for (j = 0; j < nnz[i]; j++) {
+      for (PetscInt j = 0; j < nnz[i]; j++) {
         if (aj[j] < m) nnzA[row]++;
       }
       nnzB[row] = nnz[i] - nnzA[row];
@@ -376,12 +373,12 @@ static PetscErrorCode MatWrapML_MPIAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
     PetscCall(MatMPIAIJSetPreallocation(A, 0, nnzA, 0, nnzB));
     PetscCall(PetscFree3(nnzA, nnzB, nnz));
   }
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscInt ncols;
     row = gordering[i];
 
     PetscCallExternalVoid("ML_Operator_Getrow", ML_Operator_Getrow(mlmat, 1, &i, nz_max, aj, aa, &ncols));
-    for (j = 0; j < ncols; j++) aj[j] = gordering[aj[j]];
+    for (PetscInt j = 0; j < ncols; j++) aj[j] = gordering[aj[j]];
     PetscCall(MatSetValues(A, 1, &row, ncols, aj, aa, INSERT_VALUES));
   }
   PetscCallExternalVoid("ML_free", ML_free(gordering));
@@ -403,7 +400,7 @@ static PetscErrorCode PCSetCoordinates_ML(PC pc, PetscInt ndm, PetscInt a_nloc, 
 {
   PC_MG   *mg    = (PC_MG *)pc->data;
   PC_ML   *pc_ml = (PC_ML *)mg->innerctx;
-  PetscInt arrsz, oldarrsz, bs, my0, kk, ii, nloc, Iend, aloc;
+  PetscInt arrsz, oldarrsz, bs, my0, nloc, Iend, aloc;
   Mat      Amat = pc->pmat;
 
   /* this function copied and modified from PCSetCoordinates_GEO -TGI */
@@ -427,15 +424,15 @@ static PetscErrorCode PCSetCoordinates_ML(PC pc, PetscInt ndm, PetscInt a_nloc, 
     PetscCall(PetscFree(pc_ml->coords));
     PetscCall(PetscMalloc1(arrsz, &pc_ml->coords));
   }
-  for (kk = 0; kk < arrsz; kk++) pc_ml->coords[kk] = -999.;
+  for (PetscInt kk = 0; kk < arrsz; kk++) pc_ml->coords[kk] = -999.;
   /* copy data in - column-oriented */
   if (nloc == a_nloc) {
-    for (kk = 0; kk < nloc; kk++) {
-      for (ii = 0; ii < ndm; ii++) pc_ml->coords[ii * nloc + kk] = coords[kk * ndm + ii];
+    for (PetscInt kk = 0; kk < nloc; kk++) {
+      for (PetscInt ii = 0; ii < ndm; ii++) pc_ml->coords[ii * nloc + kk] = coords[kk * ndm + ii];
     }
   } else { /* assumes the coordinates are blocked */
-    for (kk = 0; kk < nloc; kk++) {
-      for (ii = 0; ii < ndm; ii++) pc_ml->coords[ii * nloc + kk] = coords[bs * kk * ndm + ii];
+    for (PetscInt kk = 0; kk < nloc; kk++) {
+      for (PetscInt ii = 0; ii < ndm; ii++) pc_ml->coords[ii * nloc + kk] = coords[bs * kk * ndm + ii];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -443,13 +440,13 @@ static PetscErrorCode PCSetCoordinates_ML(PC pc, PetscInt ndm, PetscInt a_nloc, 
 
 static PetscErrorCode PCReset_ML(PC pc)
 {
-  PC_MG   *mg    = (PC_MG *)pc->data;
-  PC_ML   *pc_ml = (PC_ML *)mg->innerctx;
-  PetscInt level, fine_level = pc_ml->Nlevels - 1, dim = pc_ml->dim;
+  PC_MG   *mg         = (PC_MG *)pc->data;
+  PC_ML   *pc_ml      = (PC_ML *)mg->innerctx;
+  PetscInt fine_level = pc_ml->Nlevels - 1, dim = pc_ml->dim;
 
   PetscFunctionBegin;
   if (dim) {
-    for (level = 0; level <= fine_level; level++) PetscCall(VecDestroy(&pc_ml->gridctx[level].coords));
+    for (PetscInt level = 0; level <= fine_level; level++) PetscCall(VecDestroy(&pc_ml->gridctx[level].coords));
     if (pc_ml->ml_object != NULL && pc_ml->ml_object->Grid != NULL) {
       ML_Aggregate_Viz_Stats *grid_info = (ML_Aggregate_Viz_Stats *)pc_ml->ml_object->Grid[0].Grid;
       grid_info->x                      = 0; /* do this so ML doesn't try to free coordinates */
@@ -470,7 +467,7 @@ static PetscErrorCode PCReset_ML(PC pc)
   PetscCall(PetscFree(pc_ml->PetscMLdata));
 
   if (pc_ml->gridctx != NULL) {
-    for (level = 0; level < fine_level; level++) {
+    for (PetscInt level = 0; level < fine_level; level++) {
       PetscCall(MatDestroy(&pc_ml->gridctx[level].A));
       PetscCall(MatDestroy(&pc_ml->gridctx[level].P));
       PetscCall(MatDestroy(&pc_ml->gridctx[level].R));
@@ -508,7 +505,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   ML              *ml_object;
   ML_Aggregate    *agg_object;
   ML_Operator     *mlmat;
-  PetscInt         nlocal_allcols, Nlevels, mllevel, level, level1, m, fine_level, bs;
+  PetscInt         nlocal_allcols, Nlevels, level, level1, m, fine_level, bs, mesh_level, old_mesh_level;
   Mat              A, Aloc;
   GridCtx         *gridctx;
   PC_MG           *mg    = (PC_MG *)pc->data;
@@ -516,7 +513,6 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   PetscBool        isSeq, isMPI;
   KSP              smoother;
   PC               subpc;
-  PetscInt         mesh_level, old_mesh_level;
   MatInfo          info;
   static PetscBool cite = PETSC_FALSE;
 
@@ -570,13 +566,13 @@ static PetscErrorCode PCSetUp_ML(PC pc)
 
       level = fine_level - 1;
       if (size == 1) { /* convert ML P, R and A into seqaij format */
-        for (mllevel = 1; mllevel < Nlevels; mllevel++) {
+        for (PetscInt mllevel = 1; mllevel < Nlevels; mllevel++) {
           mlmat = &ml_object->Amat[mllevel];
           PetscCall(MatWrapML_SeqAIJ(mlmat, MAT_REUSE_MATRIX, &gridctx[level].A));
           level--;
         }
       } else { /* convert ML P and R into shell format, ML A into mpiaij format */
-        for (mllevel = 1; mllevel < Nlevels; mllevel++) {
+        for (PetscInt mllevel = 1; mllevel < Nlevels; mllevel++) {
           mlmat = &ml_object->Amat[mllevel];
           PetscCall(MatWrapML_MPIAIJ(mlmat, MAT_REUSE_MATRIX, &gridctx[level].A));
           level--;
@@ -620,20 +616,19 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   PetscMLdata->A    = A;
   PetscMLdata->Aloc = Aloc;
   if (pc_ml->dim) { /* create vecs around the coordinate data given */
-    PetscInt   i, j, dim = pc_ml->dim;
-    PetscInt   nloc = pc_ml->nloc, nlocghost;
+    PetscInt   dim = pc_ml->dim, nloc = pc_ml->nloc, nlocghost;
     PetscReal *ghostedcoords;
 
     PetscCall(MatGetBlockSize(A, &bs));
     nlocghost = Aloc->cmap->n / bs;
     PetscCall(PetscMalloc1(dim * nlocghost, &ghostedcoords));
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       /* copy coordinate values into first component of pwork */
-      for (j = 0; j < nloc; j++) PetscMLdata->pwork[bs * j] = pc_ml->coords[nloc * i + j];
+      for (PetscInt j = 0; j < nloc; j++) PetscMLdata->pwork[bs * j] = pc_ml->coords[nloc * i + j];
       /* get the ghost values */
       PetscCall(PetscML_comm(PetscMLdata->pwork, PetscMLdata));
       /* write into the vector */
-      for (j = 0; j < nlocghost; j++) ghostedcoords[i * nlocghost + j] = PetscMLdata->pwork[bs * j];
+      for (PetscInt j = 0; j < nlocghost; j++) ghostedcoords[i * nlocghost + j] = PetscMLdata->pwork[bs * j];
     }
     /* replace the original coords with the ghosted coords, because these are
      * what ML needs */
@@ -671,7 +666,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscScalar       *nullvec;
       const PetscScalar *v;
       PetscBool          has_const;
-      PetscInt           i, j, mlocal, nvec, M;
+      PetscInt           mlocal, nvec, M;
       const Vec         *vecs;
 
       PetscCheck(mnull != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Must provide explicit null space using MatSetNearNullSpace() to use user-specified null space");
@@ -680,10 +675,10 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));
       PetscCall(PetscMalloc1((nvec + (has_const == PETSC_TRUE)) * mlocal, &nullvec));
       if (has_const == PETSC_TRUE)
-        for (i = 0; i < mlocal; i++) nullvec[i] = 1.0 / M;
-      for (i = 0; i < nvec; i++) {
+        for (PetscInt i = 0; i < mlocal; i++) nullvec[i] = 1.0 / M;
+      for (PetscInt i = 0; i < nvec; i++) {
         PetscCall(VecGetArrayRead(vecs[i], &v));
-        for (j = 0; j < mlocal; j++) nullvec[(i + (has_const == PETSC_TRUE)) * mlocal + j] = v[j];
+        for (PetscInt j = 0; j < mlocal; j++) nullvec[(i + (has_const == PETSC_TRUE)) * mlocal + j] = v[j];
         PetscCall(VecRestoreArrayRead(vecs[i], &v));
       }
       PetscCallExternalVoid("ML_Aggregate_Set_NullSpace", ML_Aggregate_Set_NullSpace(agg_object, bs, nvec + (has_const == PETSC_TRUE), nullvec, mlocal));
@@ -733,16 +728,15 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   ml_object->Amat[0].N_nonzeros = (int)info.nz_used;
 
   if (pc_ml->dim) {
-    PetscInt                i, dim = pc_ml->dim;
+    PetscInt                dim = pc_ml->dim, nlocghost;
     ML_Aggregate_Viz_Stats *grid_info;
-    PetscInt                nlocghost;
 
     PetscCall(MatGetBlockSize(A, &bs));
     nlocghost = Aloc->cmap->n / bs;
 
     PetscCallExternalVoid("ML_Aggregate_VizAndStats_Setup(", ML_Aggregate_VizAndStats_Setup(ml_object)); /* create ml info for coords */
     grid_info = (ML_Aggregate_Viz_Stats *)ml_object->Grid[0].Grid;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       /* set the finest level coordinates to point to the column-order array
        * in pc_ml */
       /* NOTE: must point away before VizAndStats_Clean so ML doesn't free */
@@ -822,7 +816,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   level = fine_level - 1;
   /* TODO: support for GPUs */
   if (size == 1) { /* convert ML P, R and A into seqaij format */
-    for (mllevel = 1; mllevel < Nlevels; mllevel++) {
+    for (PetscInt mllevel = 1; mllevel < Nlevels; mllevel++) {
       mlmat = &ml_object->Pmat[mllevel];
       PetscCall(MatWrapML_SeqAIJ(mlmat, MAT_INITIAL_MATRIX, &gridctx[level].P));
       mlmat = &ml_object->Rmat[mllevel - 1];
@@ -833,7 +827,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       level--;
     }
   } else { /* convert ML P and R into shell format, ML A into mpiaij format */
-    for (mllevel = 1; mllevel < Nlevels; mllevel++) {
+    for (PetscInt mllevel = 1; mllevel < Nlevels; mllevel++) {
       mlmat = &ml_object->Pmat[mllevel];
       PetscCall(MatWrapML_SHELL(mlmat, MAT_INITIAL_MATRIX, &gridctx[level].P));
       mlmat = &ml_object->Rmat[mllevel - 1];
@@ -874,13 +868,12 @@ static PetscErrorCode PCSetUp_ML(PC pc)
 
   /* put coordinate info in levels */
   if (pc_ml->dim) {
-    PetscInt   i, j, dim = pc_ml->dim;
-    PetscInt   bs, nloc;
+    PetscInt   dim = pc_ml->dim, bs, nloc;
     PC         subpc;
     PetscReal *array;
 
     level = fine_level;
-    for (mllevel = 0; mllevel < Nlevels; mllevel++) {
+    for (PetscInt mllevel = 0; mllevel < Nlevels; mllevel++) {
       ML_Aggregate_Viz_Stats *grid_info = (ML_Aggregate_Viz_Stats *)ml_object->Amat[mllevel].to->Grid->Grid;
       MPI_Comm                comm      = ((PetscObject)gridctx[level].A)->comm;
 
@@ -892,8 +885,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscCall(VecSetSizes(gridctx[level].coords, dim * nloc, PETSC_DECIDE));
       PetscCall(VecSetType(gridctx[level].coords, VECMPI));
       PetscCall(VecGetArray(gridctx[level].coords, &array));
-      for (j = 0; j < nloc; j++) {
-        for (i = 0; i < dim; i++) {
+      for (PetscInt j = 0; j < nloc; j++) {
+        for (PetscInt i = 0; i < dim; i++) {
           switch (i) {
           case 0:
             array[dim * j + i] = grid_info->x[j];
@@ -949,8 +942,7 @@ static PetscErrorCode PCDestroy_ML(PC pc)
 static PetscErrorCode PCSetFromOptions_ML(PC pc, PetscOptionItems PetscOptionsObject)
 {
   PetscInt    indx, PrintLevel, partindx;
-  const char *scheme[] = {"Uncoupled", "Coupled", "MIS", "METIS"};
-  const char *part[]   = {"Zoltan", "ParMETIS"};
+  const char *scheme[] = {"Uncoupled", "Coupled", "MIS", "METIS"}, *part[] = {"Zoltan", "ParMETIS"};
 #if defined(HAVE_ML_ZOLTAN)
   const char *zscheme[] = {"RCB", "hypergraph", "fast_hypergraph"};
 #endif

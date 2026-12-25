@@ -12,8 +12,7 @@ int main(int argc, char **args)
   PC_BDDC               *bddc;
   Vec                    modes[3], x, b, exact;
   PetscScalar           *values;
-  PetscInt               indices[] = {0, 1, 2, 3, 4, 5, 6, 7};
-  PetscInt               counts[]  = {2, 2, 1, 1, 3, 3, 1, 2};
+  PetscInt               indices[] = {0, 1, 2, 3, 4, 5, 6, 7}, counts[] = {2, 2, 1, 1, 3, 3, 1, 2};
   PetscInt               nlocal, start, end, participating, previous = -1, empty_ranks = 0;
   PetscMPIInt            rank, size, active, comparison;
   PetscObjectId          id, previous_id = 0;

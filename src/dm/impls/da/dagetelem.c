@@ -3,8 +3,7 @@
 static PetscErrorCode DMDAGetElements_1D(DM dm, PetscInt *nel, PetscInt *nen, const PetscInt *e[])
 {
   DM_DA   *da = (DM_DA *)dm->data;
-  PetscInt i, xs, xe, Xs, Xe;
-  PetscInt cnt = 0;
+  PetscInt xs, xe, Xs, Xe, cnt = 0;
 
   PetscFunctionBegin;
   if (da->e == NULL) {
@@ -18,7 +17,7 @@ static PetscErrorCode DMDAGetElements_1D(DM dm, PetscInt *nel, PetscInt *nen, co
     if (xs != Xs) xs -= 1;
     da->ne = 1 * (xe - xs - 1);
     PetscCall(PetscMalloc1(1 + 2 * da->ne, &da->e));
-    for (i = xs; i < xe - 1; i++) {
+    for (PetscInt i = xs; i < xe - 1; i++) {
       da->e[cnt++] = (i - Xs);
       da->e[cnt++] = (i - Xs + 1);
     }
@@ -37,10 +36,10 @@ static PetscErrorCode DMDAGetElements_1D(DM dm, PetscInt *nel, PetscInt *nen, co
 static PetscErrorCode DMDAGetElements_2D(DM dm, PetscInt *nel, PetscInt *nen, const PetscInt *e[])
 {
   DM_DA   *da = (DM_DA *)dm->data;
-  PetscInt i, xs, xe, Xs, Xe;
-  PetscInt j, ys, ye, Ys, Ye;
-  PetscInt cnt = 0, cell[4], ns = 2;
-  PetscInt c, split[] = {0, 1, 3, 2, 3, 1};
+  PetscInt xs, xe, Xs, Xe, ys, ye, Ys, Ye, cnt = 0;
+  PetscInt cell[4];
+  PetscInt ns      = 2;
+  PetscInt split[] = {0, 1, 3, 2, 3, 1};
 
   PetscFunctionBegin;
   if (da->e == NULL) {
@@ -72,16 +71,16 @@ static PetscErrorCode DMDAGetElements_2D(DM dm, PetscInt *nel, PetscInt *nen, co
     if (ys != Ys) ys -= 1;
     da->ne = ns * (xe - xs - 1) * (ye - ys - 1);
     PetscCall(PetscMalloc1(1 + nn * da->ne, &da->e));
-    for (j = ys; j < ye - 1; j++) {
-      for (i = xs; i < xe - 1; i++) {
+    for (PetscInt j = ys; j < ye - 1; j++) {
+      for (PetscInt i = xs; i < xe - 1; i++) {
         cell[0] = (i - Xs) + (j - Ys) * (Xe - Xs);
         cell[1] = (i - Xs + 1) + (j - Ys) * (Xe - Xs);
         cell[2] = (i - Xs + 1) + (j - Ys + 1) * (Xe - Xs);
         cell[3] = (i - Xs) + (j - Ys + 1) * (Xe - Xs);
         if (da->elementtype == DMDA_ELEMENT_P1)
-          for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
+          for (PetscInt c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
         if (da->elementtype == DMDA_ELEMENT_Q1)
-          for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
+          for (PetscInt c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
       }
     }
 
@@ -100,11 +99,10 @@ static PetscErrorCode DMDAGetElements_2D(DM dm, PetscInt *nel, PetscInt *nen, co
 static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, const PetscInt *e[])
 {
   DM_DA   *da = (DM_DA *)dm->data;
-  PetscInt i, xs, xe, Xs, Xe;
-  PetscInt j, ys, ye, Ys, Ye;
-  PetscInt k, zs, ze, Zs, Ze;
-  PetscInt cnt = 0, cell[8], ns = 6;
-  PetscInt c, split[] = {0, 1, 3, 7, 0, 1, 7, 4, 1, 2, 3, 7, 1, 2, 7, 6, 1, 4, 5, 7, 1, 5, 6, 7};
+  PetscInt xs, xe, Xs, Xe, ys, ye, Ys, Ye, zs, ze, Zs, Ze, cnt = 0;
+  PetscInt cell[8];
+  PetscInt ns      = 6;
+  PetscInt split[] = {0, 1, 3, 7, 0, 1, 7, 4, 1, 2, 3, 7, 1, 2, 7, 6, 1, 4, 5, 7, 1, 5, 6, 7};
 
   PetscFunctionBegin;
   if (da->e == NULL) {
@@ -139,9 +137,9 @@ static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, co
     if (zs != Zs) zs -= 1;
     da->ne = ns * (xe - xs - 1) * (ye - ys - 1) * (ze - zs - 1);
     PetscCall(PetscMalloc1(1 + nn * da->ne, &da->e));
-    for (k = zs; k < ze - 1; k++) {
-      for (j = ys; j < ye - 1; j++) {
-        for (i = xs; i < xe - 1; i++) {
+    for (PetscInt k = zs; k < ze - 1; k++) {
+      for (PetscInt j = ys; j < ye - 1; j++) {
+        for (PetscInt i = xs; i < xe - 1; i++) {
           cell[0] = (i - Xs) + (j - Ys) * (Xe - Xs) + (k - Zs) * (Xe - Xs) * (Ye - Ys);
           cell[1] = (i + 1 - Xs) + (j - Ys) * (Xe - Xs) + (k - Zs) * (Xe - Xs) * (Ye - Ys);
           cell[2] = (i + 1 - Xs) + (j + 1 - Ys) * (Xe - Xs) + (k - Zs) * (Xe - Xs) * (Ye - Ys);
@@ -151,9 +149,9 @@ static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, co
           cell[6] = (i + 1 - Xs) + (j + 1 - Ys) * (Xe - Xs) + (k + 1 - Zs) * (Xe - Xs) * (Ye - Ys);
           cell[7] = (i - Xs) + (j + 1 - Ys) * (Xe - Xs) + (k + 1 - Zs) * (Xe - Xs) * (Ye - Ys);
           if (da->elementtype == DMDA_ELEMENT_P1)
-            for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
+            for (PetscInt c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
           if (da->elementtype == DMDA_ELEMENT_Q1)
-            for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
+            for (PetscInt c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
         }
       }
     }
@@ -195,9 +193,7 @@ static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, co
 @*/
 PetscErrorCode DMDAGetElementsCorners(DM da, PeOp PetscInt *gx, PeOp PetscInt *gy, PeOp PetscInt *gz)
 {
-  PetscInt  xs, Xs;
-  PetscInt  ys, Ys;
-  PetscInt  zs, Zs;
+  PetscInt  xs, Xs, ys, Ys, zs, Zs;
   PetscBool isda;
 
   PetscFunctionBegin;
@@ -240,10 +236,7 @@ PetscErrorCode DMDAGetElementsCorners(DM da, PeOp PetscInt *gx, PeOp PetscInt *g
 @*/
 PetscErrorCode DMDAGetElementsSizes(DM da, PeOp PetscInt *mx, PeOp PetscInt *my, PeOp PetscInt *mz)
 {
-  PetscInt  xs, xe, Xs;
-  PetscInt  ys, ye, Ys;
-  PetscInt  zs, ze, Zs;
-  PetscInt  dim;
+  PetscInt  xs, xe, Xs, ys, ye, Ys, zs, ze, Zs, dim;
   PetscBool isda;
 
   PetscFunctionBegin;

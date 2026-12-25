@@ -1042,7 +1042,7 @@ static PetscErrorCode PetscViewerBinaryWriteReadAll(PetscViewer viewer, PetscBoo
     char       *workbuf = NULL;
     PetscCount  tcount = rank == 0 ? 0 : count, maxcount = 0;
     PetscInt    message_count, flowcontrolcount;
-    PetscMPIInt tag, cnt, maxcnt, scnt = 0, rcnt = 0, j;
+    PetscMPIInt tag, cnt, maxcnt, scnt = 0, rcnt = 0;
     MPI_Status  status;
 
     PetscCall(PetscCommGetNewTag(comm, &tag));
@@ -1059,7 +1059,7 @@ static PetscErrorCode PetscViewerBinaryWriteReadAll(PetscViewer viewer, PetscBoo
       PetscCall(PetscViewerFlowControlStart(viewer, &message_count, &flowcontrolcount));
       if (rank == 0) {
         PetscCall(PetscMalloc(maxcnt * dsize, &workbuf));
-        for (j = 1; j < size; j++) {
+        for (PetscMPIInt j = 1; j < size; j++) {
           PetscCall(PetscViewerFlowControlStepMain(viewer, j, &message_count, flowcontrolcount));
           if (write == PETSC_TRUE) {
             PetscCallMPI(MPI_Recv(workbuf, maxcnt, mdtype, j, tag, comm, &status));
@@ -1158,7 +1158,7 @@ PetscErrorCode PetscViewerBinaryWriteAll(PetscViewer viewer, const void *data, P
 @*/
 PetscErrorCode PetscViewerBinaryWriteStringArray(PetscViewer viewer, const char *const data[])
 {
-  PetscInt i, n = 0, *sizes;
+  PetscInt n = 0, *sizes;
   size_t   len;
 
   PetscFunctionBegin;
@@ -1168,12 +1168,12 @@ PetscErrorCode PetscViewerBinaryWriteStringArray(PetscViewer viewer, const char 
   n--;
   PetscCall(PetscMalloc1(n + 1, &sizes));
   sizes[0] = n;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(PetscStrlen(data[i], &len));
     sizes[i + 1] = (PetscInt)len + 1; /* size includes space for the null terminator */
   }
   PetscCall(PetscViewerBinaryWrite(viewer, sizes, n + 1, PETSC_INT));
-  for (i = 0; i < n; i++) PetscCall(PetscViewerBinaryWrite(viewer, (void *)data[i], sizes[i + 1], PETSC_CHAR));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerBinaryWrite(viewer, (void *)data[i], sizes[i + 1], PETSC_CHAR));
   PetscCall(PetscFree(sizes));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1200,7 +1200,7 @@ PetscErrorCode PetscViewerBinaryWriteStringArray(PetscViewer viewer, const char 
 @*/
 PetscErrorCode PetscViewerBinaryReadStringArray(PetscViewer viewer, char ***data)
 {
-  PetscInt i, n, *sizes, N = 0;
+  PetscInt n, *sizes, N = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerSetUp(viewer));
@@ -1208,10 +1208,10 @@ PetscErrorCode PetscViewerBinaryReadStringArray(PetscViewer viewer, char ***data
   PetscCall(PetscViewerBinaryRead(viewer, &n, 1, NULL, PETSC_INT));
   PetscCall(PetscMalloc1(n, &sizes));
   PetscCall(PetscViewerBinaryRead(viewer, sizes, n, NULL, PETSC_INT));
-  for (i = 0; i < n; i++) N += sizes[i];
+  for (PetscInt i = 0; i < n; i++) N += sizes[i];
   PetscCall(PetscMalloc((n + 1) * sizeof(char *) + N * sizeof(char), data));
   (*data)[0] = (char *)((*data) + n + 1);
-  for (i = 1; i < n; i++) (*data)[i] = (*data)[i - 1] + sizes[i - 1];
+  for (PetscInt i = 1; i < n; i++) (*data)[i] = (*data)[i - 1] + sizes[i - 1];
   PetscCall(PetscViewerBinaryRead(viewer, (*data)[0], N, NULL, PETSC_CHAR));
   (*data)[n] = NULL;
   PetscCall(PetscFree(sizes));
@@ -1463,8 +1463,7 @@ static PetscErrorCode PetscViewerSetUp_Binary(PetscViewer viewer)
 static PetscErrorCode PetscViewerView_Binary(PetscViewer v, PetscViewer viewer)
 {
   PetscViewer_Binary *vbinary = (PetscViewer_Binary *)v->data;
-  const char         *fname   = vbinary->filename != NULL ? vbinary->filename : "not yet set";
-  const char         *fmode   = vbinary->filemode != (PetscFileMode)-1 ? PetscFileModes[vbinary->filemode] : "not yet set";
+  const char         *fname = vbinary->filename != NULL ? vbinary->filename : "not yet set", *fmode = vbinary->filemode != (PetscFileMode)-1 ? PetscFileModes[vbinary->filemode] : "not yet set";
   PetscBool           usempiio;
 
   PetscFunctionBegin;

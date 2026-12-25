@@ -82,11 +82,11 @@ int main(int argc, char **argv)
     PetscCall(KSPSolve(ksp, b, x));
     {
       PetscLogStage stage;
-      PetscInt      i, n = 20;
+      PetscInt      n = 20;
 
       PetscCall(PetscLogStageRegister("Solve only", &stage));
       PetscCall(PetscLogStagePush(stage));
-      for (i = 0; i < n; i++) PetscCall(KSPSolve(ksp, b, x));
+      for (PetscInt i = 0; i < n; i++) PetscCall(KSPSolve(ksp, b, x));
       PetscCall(PetscLogStagePop());
     }
   }
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
 PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
 {
   UserContext  *user = (UserContext *)ctx;
-  PetscInt      i, j, mx, my, xm, ym, xs, ys;
+  PetscInt      mx, my, xm, ym, xs, ys;
   PetscScalar   Hx, Hy, HydHx, HxdHy;
   PetscScalar **array;
   DM            da;
@@ -114,8 +114,8 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
   HydHx = Hy / Hx;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAVecGetArray(da, b, &array));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (user->bcType == DIRICHLET && (i == 0 || j == 0 || i == mx - 1 || j == my - 1)) {
         array[j][i] = PetscExpScalar(-((PetscReal)i * Hx) * ((PetscReal)i * Hx) / user->nu) * PetscExpScalar(-((PetscReal)j * Hy) * ((PetscReal)j * Hy) / user->nu) * 2.0 * (HxdHy + HydHx);
       } else array[j][i] = PetscExpScalar(-((PetscReal)i * Hx) * ((PetscReal)i * Hx) / user->nu) * PetscExpScalar(-((PetscReal)j * Hy) * ((PetscReal)j * Hy) / user->nu) * Hx * Hy;
@@ -148,10 +148,9 @@ PetscErrorCode ComputeRho(PetscInt i, PetscInt j, PetscInt mx, PetscInt my, Pets
 PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
 {
   UserContext *user = (UserContext *)ctx;
-  PetscReal    centerRho;
-  PetscInt     i, j, mx, my, xm, ym, xs, ys;
+  PetscReal    centerRho, Hx, Hy, HydHx, HxdHy, rho;
+  PetscInt     mx, my, xm, ym, xs, ys;
   PetscScalar  v[5];
-  PetscReal    Hx, Hy, HydHx, HxdHy, rho;
   MatStencil   row, col[5];
   DM           da;
   PetscBool    check_matis = PETSC_FALSE;
@@ -165,8 +164,8 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   HxdHy = Hx / Hy;
   HydHx = Hy / Hx;
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row.i = i;
       row.j = j;
       PetscCall(ComputeRho(i, j, mx, my, centerRho, &rho));

@@ -313,8 +313,7 @@ int main(int argc, char **argv)
   Vec               x, r; /* solution, residual vectors */
   Mat               A;    /* Jacobian matrix */
   Problem           problem;
-  PetscBool         use_monitor = PETSC_FALSE;
-  PetscBool         use_result  = PETSC_FALSE;
+  PetscBool         use_monitor = PETSC_FALSE, use_result = PETSC_FALSE;
   PetscInt          steps, nonlinits, linits, snesfails, rejects;
   PetscReal         ftime;
   MonitorCtx        mon;

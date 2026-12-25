@@ -18,15 +18,14 @@ typedef struct _n_DMField_DS {
 static PetscErrorCode DMFieldDestroy_DS(DMField field)
 {
   DMField_DS *dsfield = (DMField_DS *)field->data;
-  PetscInt    i;
 
   PetscFunctionBegin;
   PetscCall(VecDestroy(&dsfield->vec));
-  for (i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->disc[i]));
+  for (PetscInt i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->disc[i]));
   PetscCall(PetscFree(dsfield->disc));
   PetscCall(VecDestroy(&dsfield->vecDG));
   if (dsfield->discDG != NULL)
-    for (i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->discDG[i]));
+    for (PetscInt i = 0; i < dsfield->height; i++) PetscCall(PetscObjectDereference(dsfield->discDG[i]));
   PetscCall(PetscFree(dsfield->discDG));
   PetscCall(PetscFree(dsfield));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -71,11 +70,10 @@ static PetscErrorCode DMFieldDSGetHeightDisc(DMField field, PetscInt height, Pet
 /* y[m,c] = A[m,n,c] . b[n] */
 #define DMFieldDSdot(y, A, b, m, n, c, cast) \
   do { \
-    PetscInt _i, _j, _k; \
-    for (_i = 0; _i < (m); _i++) { \
-      for (_k = 0; _k < (c); _k++) (y)[_i * (c) + _k] = 0.; \
-      for (_j = 0; _j < (n); _j++) { \
-        for (_k = 0; _k < (c); _k++) (y)[_i * (c) + _k] += (A)[(_i * (n) + _j) * (c) + _k] * cast((b)[_j]); \
+    for (PetscInt _i = 0; _i < (m); _i++) { \
+      for (PetscInt _k = 0; _k < (c); _k++) (y)[_i * (c) + _k] = 0.; \
+      for (PetscInt _j = 0; _j < (n); _j++) { \
+        for (PetscInt _k = 0; _k < (c); _k++) (y)[_i * (c) + _k] += (A)[(_i * (n) + _j) * (c) + _k] * cast((b)[_j]); \
       } \
     } \
   } while (0)
@@ -147,7 +145,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
   DM               dm;
   PetscObject      disc;
   PetscClassId     classid;
-  PetscInt         nq, nc, dim, meshDim, numCells, feDim, i, K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1));
+  PetscInt         nq, nc, dim, meshDim, numCells, feDim, K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1));
   PetscSection     section;
   const PetscReal *qpoints;
   PetscBool        isStride;
@@ -174,9 +172,8 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
   fe = (PetscFE)disc;
   PetscCall(PetscFEGetDimension(fe, &feDim));
   PetscCall(PetscFECreateTabulation(fe, 1, nq, qpoints, K, &T));
-  for (i = 0; i < numCells; i++) {
-    PetscInt           c = isStride == PETSC_TRUE ? (sfirst + i * stride) : points[i];
-    PetscInt           closureSize;
+  for (PetscInt i = 0; i < numCells; i++) {
+    PetscInt           c = isStride == PETSC_TRUE ? (sfirst + i * stride) : points[i], closureSize;
     const PetscScalar *array;
     PetscScalar       *elem = NULL;
     PetscBool          isDG;
@@ -228,21 +225,16 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
   DMField_DS        *dsfield = (DMField_DS *)field->data;
   PetscSF            cellSF  = NULL;
   const PetscSFNode *cells;
-  PetscInt           c, nFound, numCells, feDim, nc;
+  PetscInt           c, nFound, numCells, feDim, nc, gatherSize, gatherMax, dim, dimR, offset;
   const PetscInt    *cellDegrees;
   const PetscScalar *pointsArray;
-  PetscScalar       *cellPoints;
-  PetscInt           gatherSize, gatherMax;
-  PetscInt           dim, dimR, offset;
+  PetscScalar       *cellPoints, *cellBs = NULL, *cellDs = NULL, *cellHs = NULL;
   MPI_Datatype       pointType;
   PetscObject        cellDisc;
   PetscFE            cellFE;
   PetscClassId       discID;
-  PetscReal         *coordsReal, *coordsRef;
+  PetscReal         *coordsReal, *coordsRef, *cellBr = NULL, *cellDr = NULL, *cellHr = NULL, *v, *J, *invJ, *detJ;
   PetscSection       section;
-  PetscScalar       *cellBs = NULL, *cellDs = NULL, *cellHs = NULL;
-  PetscReal         *cellBr = NULL, *cellDr = NULL, *cellHr = NULL;
-  PetscReal         *v, *J, *invJ, *detJ;
   PetscMPIInt        idim;
 
   PetscFunctionBegin;
@@ -277,24 +269,23 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
   PetscCall(PetscSFGatherEnd(cellSF, pointType, pointsArray, cellPoints));
   PetscCall(VecRestoreArrayRead(points, &pointsArray));
   for (c = 0, offset = 0; c < numCells; c++) {
-    PetscInt nq = cellDegrees[c], p;
+    PetscInt nq = cellDegrees[c];
 
     if (nq) {
-      PetscInt           K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1));
+      PetscInt           K = H != NULL ? 2 : (D != NULL ? 1 : (B != NULL ? 0 : -1)), closureSize;
       PetscTabulation    T;
       PetscQuadrature    quad;
       const PetscScalar *array;
       PetscScalar       *elem = NULL;
       PetscReal         *quadPoints;
       PetscBool          isDG;
-      PetscInt           closureSize, d, e, f, g;
 
-      for (p = 0; p < dim * nq; p++) coordsReal[p] = PetscRealPart(cellPoints[dim * offset + p]);
+      for (PetscInt p = 0; p < dim * nq; p++) coordsReal[p] = PetscRealPart(cellPoints[dim * offset + p]);
       PetscCall(DMPlexCoordinatesToReference(field->dm, c, nq, coordsReal, coordsRef));
       PetscCall(PetscFECreateTabulation(cellFE, 1, nq, coordsRef, K, &T));
       PetscCall(PetscQuadratureCreate(PETSC_COMM_SELF, &quad));
       PetscCall(PetscMalloc1(dimR * nq, &quadPoints));
-      for (p = 0; p < dimR * nq; p++) quadPoints[p] = coordsRef[p];
+      for (PetscInt p = 0; p < dimR * nq; p++) quadPoints[p] = coordsRef[p];
       PetscCall(PetscQuadratureSetData(quad, dimR, 0, nq, quadPoints, NULL));
       PetscCall(DMPlexComputeCellGeometryFEM(field->dm, c, quad, v, J, invJ, detJ));
       PetscCall(PetscQuadratureDestroy(&quad));
@@ -315,28 +306,28 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
           PetscScalar *cD = &cellDs[nc * dim * offset];
 
           DMFieldDSdot(cD, T->T[1], elem, nq, feDim, (nc * dim), (PetscScalar));
-          for (p = 0; p < nq; p++) {
-            for (g = 0; g < nc; g++) {
+          for (PetscInt p = 0; p < nq; p++) {
+            for (PetscInt g = 0; g < nc; g++) {
               PetscScalar vs[3];
 
-              for (d = 0; d < dimR; d++) {
+              for (PetscInt d = 0; d < dimR; d++) {
                 vs[d] = 0.;
-                for (e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cD[(nc * p + g) * dimR + e];
+                for (PetscInt e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cD[(nc * p + g) * dimR + e];
               }
-              for (d = 0; d < dimR; d++) cD[(nc * p + g) * dimR + d] = vs[d];
+              for (PetscInt d = 0; d < dimR; d++) cD[(nc * p + g) * dimR + d] = vs[d];
             }
           }
         } else {
           PetscReal *cD = &cellDr[nc * dim * offset];
 
           DMFieldDSdot(cD, T->T[1], elem, nq, feDim, (nc * dim), PetscRealPart);
-          for (p = 0; p < nq; p++) {
-            for (g = 0; g < nc; g++) {
-              for (d = 0; d < dimR; d++) {
+          for (PetscInt p = 0; p < nq; p++) {
+            for (PetscInt g = 0; g < nc; g++) {
+              for (PetscInt d = 0; d < dimR; d++) {
                 v[d] = 0.;
-                for (e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cD[(nc * p + g) * dimR + e];
+                for (PetscInt e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cD[(nc * p + g) * dimR + e];
               }
-              for (d = 0; d < dimR; d++) cD[(nc * p + g) * dimR + d] = v[d];
+              for (PetscInt d = 0; d < dimR; d++) cD[(nc * p + g) * dimR + d] = v[d];
             }
           }
         }
@@ -346,25 +337,25 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
           PetscScalar *cH = &cellHs[nc * dim * dim * offset];
 
           DMFieldDSdot(cH, T->T[2], elem, nq, feDim, (nc * dim * dim), (PetscScalar));
-          for (p = 0; p < nq; p++) {
-            for (g = 0; g < nc * dimR; g++) {
+          for (PetscInt p = 0; p < nq; p++) {
+            for (PetscInt g = 0; g < nc * dimR; g++) {
               PetscScalar vs[3];
 
-              for (d = 0; d < dimR; d++) {
+              for (PetscInt d = 0; d < dimR; d++) {
                 vs[d] = 0.;
-                for (e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[(nc * dimR * p + g) * dimR + e];
+                for (PetscInt e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[(nc * dimR * p + g) * dimR + e];
               }
-              for (d = 0; d < dimR; d++) cH[(nc * dimR * p + g) * dimR + d] = vs[d];
+              for (PetscInt d = 0; d < dimR; d++) cH[(nc * dimR * p + g) * dimR + d] = vs[d];
             }
-            for (g = 0; g < nc; g++) {
-              for (f = 0; f < dimR; f++) {
+            for (PetscInt g = 0; g < nc; g++) {
+              for (PetscInt f = 0; f < dimR; f++) {
                 PetscScalar vs[3];
 
-                for (d = 0; d < dimR; d++) {
+                for (PetscInt d = 0; d < dimR; d++) {
                   vs[d] = 0.;
-                  for (e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[((nc * p + g) * dimR + e) * dimR + f];
+                  for (PetscInt e = 0; e < dimR; e++) vs[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[((nc * p + g) * dimR + e) * dimR + f];
                 }
-                for (d = 0; d < dimR; d++) cH[((nc * p + g) * dimR + d) * dimR + f] = vs[d];
+                for (PetscInt d = 0; d < dimR; d++) cH[((nc * p + g) * dimR + d) * dimR + f] = vs[d];
               }
             }
           }
@@ -372,21 +363,21 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
           PetscReal *cH = &cellHr[nc * dim * dim * offset];
 
           DMFieldDSdot(cH, T->T[2], elem, nq, feDim, (nc * dim * dim), PetscRealPart);
-          for (p = 0; p < nq; p++) {
-            for (g = 0; g < nc * dimR; g++) {
-              for (d = 0; d < dimR; d++) {
+          for (PetscInt p = 0; p < nq; p++) {
+            for (PetscInt g = 0; g < nc * dimR; g++) {
+              for (PetscInt d = 0; d < dimR; d++) {
                 v[d] = 0.;
-                for (e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[(nc * dimR * p + g) * dimR + e];
+                for (PetscInt e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[(nc * dimR * p + g) * dimR + e];
               }
-              for (d = 0; d < dimR; d++) cH[(nc * dimR * p + g) * dimR + d] = v[d];
+              for (PetscInt d = 0; d < dimR; d++) cH[(nc * dimR * p + g) * dimR + d] = v[d];
             }
-            for (g = 0; g < nc; g++) {
-              for (f = 0; f < dimR; f++) {
-                for (d = 0; d < dimR; d++) {
+            for (PetscInt g = 0; g < nc; g++) {
+              for (PetscInt f = 0; f < dimR; f++) {
+                for (PetscInt d = 0; d < dimR; d++) {
                   v[d] = 0.;
-                  for (e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[((nc * p + g) * dimR + e) * dimR + f];
+                  for (PetscInt e = 0; e < dimR; e++) v[d] += invJ[dimR * dimR * p + e * dimR + d] * cH[((nc * p + g) * dimR + e) * dimR + f];
                 }
-                for (d = 0; d < dimR; d++) cH[((nc * p + g) * dimR + d) * dimR + f] = v[d];
+                for (PetscInt d = 0; d < dimR; d++) cH[((nc * p + g) * dimR + d) * dimR + f] = v[d];
               }
             }
           }
@@ -445,14 +436,10 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
 static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataType type, void *B, void *D, void *H)
 {
   DMField_DS      *dsfield = (DMField_DS *)field->data;
-  PetscInt         h, imin;
-  PetscInt         dim;
+  PetscInt         h, imin, dim, maxDegree, Nq, Nc, dimC, qNc, N, numPoints;
   PetscClassId     id;
   PetscQuadrature  quad = NULL;
-  PetscInt         maxDegree;
   PetscFEGeom     *geom;
-  PetscInt         Nq, Nc, dimC, qNc, N;
-  PetscInt         numPoints;
   void            *qB = NULL, *qD = NULL, *qH = NULL;
   const PetscReal *weights;
   MPI_Datatype     mpitype = type == PETSC_SCALAR ? MPIU_SCALAR : MPIU_REAL;
@@ -489,101 +476,90 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
   if (H != NULL) PetscCall(DMGetWorkArray(field->dm, N * dimC * dimC, mpitype, &qH));
   PetscCall(DMFieldEvaluateFE(field, pointIS, quad, type, qB, qD, qH));
   if (B != NULL) {
-    PetscInt i, j, k;
-
     if (type == PETSC_SCALAR) {
-      PetscScalar *sB  = (PetscScalar *)B;
-      PetscScalar *sqB = (PetscScalar *)qB;
+      PetscScalar *sB = (PetscScalar *)B, *sqB = (PetscScalar *)qB;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc; j++) sB[i * Nc + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc; j++) sB[i * Nc + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) sB[i * Nc + j] += geom->detJ[i * Nq + k] * weights[k] * sqB[(i * Nq + k) * Nc + j];
+          for (PetscInt j = 0; j < Nc; j++) sB[i * Nc + j] += geom->detJ[i * Nq + k] * weights[k] * sqB[(i * Nq + k) * Nc + j];
         }
-        for (k = 0; k < Nc; k++) sB[i * Nc + k] /= vol;
+        for (PetscInt k = 0; k < Nc; k++) sB[i * Nc + k] /= vol;
       }
     } else {
-      PetscReal *rB  = (PetscReal *)B;
-      PetscReal *rqB = (PetscReal *)qB;
+      PetscReal *rB = (PetscReal *)B, *rqB = (PetscReal *)qB;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc; j++) rB[i * Nc + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc; j++) rB[i * Nc + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) rB[i * Nc + j] += weights[k] * rqB[(i * Nq + k) * Nc + j];
+          for (PetscInt j = 0; j < Nc; j++) rB[i * Nc + j] += weights[k] * rqB[(i * Nq + k) * Nc + j];
         }
-        for (k = 0; k < Nc; k++) rB[i * Nc + k] /= vol;
+        for (PetscInt k = 0; k < Nc; k++) rB[i * Nc + k] /= vol;
       }
     }
   }
   if (D != NULL) {
-    PetscInt i, j, k, l, m;
-
     if (type == PETSC_SCALAR) {
-      PetscScalar *sD  = (PetscScalar *)D;
-      PetscScalar *sqD = (PetscScalar *)qD;
+      PetscScalar *sD = (PetscScalar *)D, *sqD = (PetscScalar *)qD;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc * dimC; j++) sD[i * Nc * dimC + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc * dimC; j++) sD[i * Nc * dimC + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) {
+          for (PetscInt j = 0; j < Nc; j++) {
             PetscScalar pD[3] = {0., 0., 0.};
 
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dim; m++) pD[l] += geom->invJ[((i * Nq + k) * dimC + m) * dimC + l] * sqD[((i * Nq + k) * Nc + j) * dim + m];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dim; m++) pD[l] += geom->invJ[((i * Nq + k) * dimC + m) * dimC + l] * sqD[((i * Nq + k) * Nc + j) * dim + m];
             }
-            for (l = 0; l < dimC; l++) sD[(i * Nc + j) * dimC + l] += geom->detJ[i * Nq + k] * weights[k] * pD[l];
+            for (PetscInt l = 0; l < dimC; l++) sD[(i * Nc + j) * dimC + l] += geom->detJ[i * Nq + k] * weights[k] * pD[l];
           }
         }
-        for (k = 0; k < Nc * dimC; k++) sD[i * Nc * dimC + k] /= vol;
+        for (PetscInt k = 0; k < Nc * dimC; k++) sD[i * Nc * dimC + k] /= vol;
       }
     } else {
-      PetscReal *rD  = (PetscReal *)D;
-      PetscReal *rqD = (PetscReal *)qD;
+      PetscReal *rD = (PetscReal *)D, *rqD = (PetscReal *)qD;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc * dimC; j++) rD[i * Nc * dimC + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc * dimC; j++) rD[i * Nc * dimC + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) {
+          for (PetscInt j = 0; j < Nc; j++) {
             PetscReal pD[3] = {0., 0., 0.};
 
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dim; m++) pD[l] += geom->invJ[((i * Nq + k) * dimC + m) * dimC + l] * rqD[((i * Nq + k) * Nc + j) * dim + m];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dim; m++) pD[l] += geom->invJ[((i * Nq + k) * dimC + m) * dimC + l] * rqD[((i * Nq + k) * Nc + j) * dim + m];
             }
-            for (l = 0; l < dimC; l++) rD[(i * Nc + j) * dimC + l] += geom->detJ[i * Nq + k] * weights[k] * pD[l];
+            for (PetscInt l = 0; l < dimC; l++) rD[(i * Nc + j) * dimC + l] += geom->detJ[i * Nq + k] * weights[k] * pD[l];
           }
         }
-        for (k = 0; k < Nc * dimC; k++) rD[i * Nc * dimC + k] /= vol;
+        for (PetscInt k = 0; k < Nc * dimC; k++) rD[i * Nc * dimC + k] /= vol;
       }
     }
   }
   if (H != NULL) {
-    PetscInt i, j, k, l, m, q, r;
-
     if (type == PETSC_SCALAR) {
-      PetscScalar *sH  = (PetscScalar *)H;
-      PetscScalar *sqH = (PetscScalar *)qH;
+      PetscScalar *sH = (PetscScalar *)H, *sqH = (PetscScalar *)qH;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc * dimC * dimC; j++) sH[i * Nc * dimC * dimC + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc * dimC * dimC; j++) sH[i * Nc * dimC * dimC + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           const PetscReal *invJ = &geom->invJ[(i * Nq + k) * dimC * dimC];
 
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) {
+          for (PetscInt j = 0; j < Nc; j++) {
             PetscScalar pH[3][3] = {
               {0., 0., 0.},
               {0., 0., 0.},
@@ -591,33 +567,32 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
             };
             const PetscScalar *spH = &sqH[((i * Nq + k) * Nc + j) * dimC * dimC];
 
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dimC; m++) {
-                for (q = 0; q < dim; q++) {
-                  for (r = 0; r < dim; r++) pH[l][m] += invJ[q * dimC + l] * invJ[r * dimC + m] * spH[q * dim + r];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dimC; m++) {
+                for (PetscInt q = 0; q < dim; q++) {
+                  for (PetscInt r = 0; r < dim; r++) pH[l][m] += invJ[q * dimC + l] * invJ[r * dimC + m] * spH[q * dim + r];
                 }
               }
             }
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dimC; m++) sH[(i * Nc + j) * dimC * dimC + l * dimC + m] += geom->detJ[i * Nq + k] * weights[k] * pH[l][m];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dimC; m++) sH[(i * Nc + j) * dimC * dimC + l * dimC + m] += geom->detJ[i * Nq + k] * weights[k] * pH[l][m];
             }
           }
         }
-        for (k = 0; k < Nc * dimC * dimC; k++) sH[i * Nc * dimC * dimC + k] /= vol;
+        for (PetscInt k = 0; k < Nc * dimC * dimC; k++) sH[i * Nc * dimC * dimC + k] /= vol;
       }
     } else {
-      PetscReal *rH  = (PetscReal *)H;
-      PetscReal *rqH = (PetscReal *)qH;
+      PetscReal *rH = (PetscReal *)H, *rqH = (PetscReal *)qH;
 
-      for (i = 0; i < numPoints; i++) {
+      for (PetscInt i = 0; i < numPoints; i++) {
         PetscReal vol = 0.;
 
-        for (j = 0; j < Nc * dimC * dimC; j++) rH[i * Nc * dimC * dimC + j] = 0.;
-        for (k = 0; k < Nq; k++) {
+        for (PetscInt j = 0; j < Nc * dimC * dimC; j++) rH[i * Nc * dimC * dimC + j] = 0.;
+        for (PetscInt k = 0; k < Nq; k++) {
           const PetscReal *invJ = &geom->invJ[(i * Nq + k) * dimC * dimC];
 
           vol += geom->detJ[i * Nq + k] * weights[k];
-          for (j = 0; j < Nc; j++) {
+          for (PetscInt j = 0; j < Nc; j++) {
             PetscReal pH[3][3] = {
               {0., 0., 0.},
               {0., 0., 0.},
@@ -625,19 +600,19 @@ static PetscErrorCode DMFieldEvaluateFV_DS(DMField field, IS pointIS, PetscDataT
             };
             const PetscReal *rpH = &rqH[((i * Nq + k) * Nc + j) * dimC * dimC];
 
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dimC; m++) {
-                for (q = 0; q < dim; q++) {
-                  for (r = 0; r < dim; r++) pH[l][m] += invJ[q * dimC + l] * invJ[r * dimC + m] * rpH[q * dim + r];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dimC; m++) {
+                for (PetscInt q = 0; q < dim; q++) {
+                  for (PetscInt r = 0; r < dim; r++) pH[l][m] += invJ[q * dimC + l] * invJ[r * dimC + m] * rpH[q * dim + r];
                 }
               }
             }
-            for (l = 0; l < dimC; l++) {
-              for (m = 0; m < dimC; m++) rH[(i * Nc + j) * dimC * dimC + l * dimC + m] += geom->detJ[i * Nq + k] * weights[k] * pH[l][m];
+            for (PetscInt l = 0; l < dimC; l++) {
+              for (PetscInt m = 0; m < dimC; m++) rH[(i * Nc + j) * dimC * dimC + l * dimC + m] += geom->detJ[i * Nq + k] * weights[k] * pH[l][m];
             }
           }
         }
-        for (k = 0; k < Nc * dimC * dimC; k++) rH[i * Nc * dimC * dimC + k] /= vol;
+        for (PetscInt k = 0; k < Nc * dimC * dimC; k++) rH[i * Nc * dimC * dimC + k] /= vol;
       }
     }
   }
@@ -781,8 +756,7 @@ static PetscErrorCode DMFieldCreateDefaultFaceQuadrature_DS(DMField field, IS po
 static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, PetscQuadrature quad, PetscFEGeom *geom)
 {
   const PetscInt *points;
-  PetscInt        p, dim, dE, numFaces, Nq;
-  PetscInt        maxDegree;
+  PetscInt        p, dim, dE, numFaces, Nq, maxDegree;
   DMLabel         depthLabel;
   IS              cellIS;
   DM              dm = field->dm;
@@ -798,8 +772,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
   Nq       = geom->numPoints;
   /* First, set local faces and flip normals so that they are outward for the first supporting cell */
   for (p = 0; p < numFaces; p++) {
-    PetscInt        point = points[p];
-    PetscInt        suppSize, s, coneSize, c, numChildren;
+    PetscInt        point = points[p], suppSize, coneSize, c, numChildren;
     const PetscInt *supp;
 
     PetscCall(DMPlexGetTreeChildren(dm, point, &numChildren, NULL));
@@ -808,7 +781,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     PetscCheck(suppSize <= 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " has %" PetscInt_FMT " support, expected at most 2", point, suppSize);
     if (!suppSize) continue;
     PetscCall(DMPlexGetSupport(dm, point, &supp));
-    for (s = 0; s < suppSize; ++s) {
+    for (PetscInt s = 0; s < suppSize; ++s) {
       const PetscInt *cone, *ornt;
 
       PetscCall(DMPlexGetConeSize(dm, supp[s], &coneSize));
@@ -821,10 +794,10 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
       PetscCheck(c != coneSize, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid connectivity: point %" PetscInt_FMT " not found in cone of support point %" PetscInt_FMT, point, supp[s]);
     }
     if (geom->face[p][1] < 0) {
-      PetscInt Np = geom->numPoints, q, dE = geom->dimEmbed, d;
+      PetscInt Np = geom->numPoints, dE = geom->dimEmbed;
 
-      for (q = 0; q < Np; ++q)
-        for (d = 0; d < dE; ++d) geom->n[(p * Np + q) * dE + d] = -geom->n[(p * Np + q) * dE + d];
+      for (PetscInt q = 0; q < Np; ++q)
+        for (PetscInt d = 0; d < dE; ++d) geom->n[(p * Np + q) * dE + d] = -geom->n[(p * Np + q) * dE + d];
     }
   }
   if (maxDegree <= 1) {
@@ -855,8 +828,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
       }
     }
     for (p = 0, numCells = 0; p < numFaces; p++) {
-      PetscInt point = points[p];
-      PetscInt numSupp, numChildren;
+      PetscInt point = points[p], numSupp, numChildren;
 
       PetscCall(DMPlexGetTreeChildren(dm, point, &numChildren, NULL));
       PetscCheck(!numChildren, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Face data not valid for facets with children");
@@ -866,29 +838,27 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     }
     PetscCall(PetscMalloc1(numCells, &cells));
     for (p = 0, offset = 0; p < numFaces; p++) {
-      PetscInt        point = points[p];
-      PetscInt        numSupp, s;
+      PetscInt        point = points[p], numSupp;
       const PetscInt *supp;
 
       PetscCall(DMPlexGetSupportSize(dm, point, &numSupp));
       PetscCall(DMPlexGetSupport(dm, point, &supp));
-      for (s = 0; s < numSupp; s++, offset++) cells[offset] = supp[s];
+      for (PetscInt s = 0; s < numSupp; s++, offset++) cells[offset] = supp[s];
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numCells, cells, PETSC_USE_POINTER, &suppIS));
     PetscCall(DMFieldCreateFEGeom(field, suppIS, cellQuad, PETSC_FEGEOM_BASIC, &cellGeom));
     for (p = 0, offset = 0; p < numFaces; p++) {
-      PetscInt        point = points[p];
-      PetscInt        numSupp, s, q;
+      PetscInt        point = points[p], numSupp;
       const PetscInt *supp;
 
       PetscCall(DMPlexGetSupportSize(dm, point, &numSupp));
       PetscCall(DMPlexGetSupport(dm, point, &supp));
-      for (s = 0; s < numSupp; s++, offset++) {
-        for (q = 0; q < Nq * dE * dE; q++) {
+      for (PetscInt s = 0; s < numSupp; s++, offset++) {
+        for (PetscInt q = 0; q < Nq * dE * dE; q++) {
           geom->suppJ[s][p * Nq * dE * dE + q]    = cellGeom->J[offset * Nq * dE * dE + q];
           geom->suppInvJ[s][p * Nq * dE * dE + q] = cellGeom->invJ[offset * Nq * dE * dE + q];
         }
-        for (q = 0; q < Nq; q++) geom->suppDetJ[s][p * Nq + q] = cellGeom->detJ[offset * Nq + q];
+        for (PetscInt q = 0; q < Nq; q++) geom->suppDetJ[s][p * Nq + q] = cellGeom->detJ[offset * Nq + q];
       }
     }
     PetscCall(PetscFEGeomDestroy(&cellGeom));
@@ -903,16 +873,13 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     DM             K;
     DMPolytopeType ct;
     PetscInt (*co)[2][3];
-    PetscInt        coneSize;
+    PetscInt        coneSize, f, s, eStart, minOrient, maxOrient, numOrient;
     PetscInt      **counts;
-    PetscInt        f, o, s;
     PetscBool       found = PETSC_FALSE;
     const PetscInt *coneK;
-    PetscInt        eStart, minOrient, maxOrient, numOrient;
     PetscInt       *orients;
     PetscReal     **orientPoints;
-    PetscReal      *cellPoints;
-    PetscReal      *unusedWeights;
+    PetscReal      *cellPoints, *unusedWeights;
     PetscQuadrature cellQuad = NULL;
 
     PetscCall(DMFieldDSGetHeightDisc(field, 1, dsfield->disc, &faceDisc));
@@ -934,8 +901,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     minOrient = PETSC_INT_MAX;
     maxOrient = PETSC_INT_MIN;
     for (p = 0; p < numFaces; p++) { /* record the orientation of the facet wrt the support cells */
-      PetscInt        point = points[p];
-      PetscInt        numSupp, numChildren;
+      PetscInt        point = points[p], numSupp, numChildren;
       const PetscInt *supp;
 
       PetscCall(DMPlexGetTreeChildren(dm, point, &numChildren, NULL));
@@ -944,8 +910,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
       PetscCheck(numSupp <= 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " has %" PetscInt_FMT " support, expected at most 2", point, numSupp);
       PetscCall(DMPlexGetSupport(dm, point, &supp));
       for (s = 0; s < numSupp; s++) {
-        PetscInt        cell = supp[s];
-        PetscInt        numCone;
+        PetscInt        cell = supp[s], numCone;
         const PetscInt *cone, *orient;
 
         PetscCall(DMPlexGetConeSize(dm, cell, &numCone));
@@ -988,7 +953,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
         }
       }
     }
-    for (o = 0; o < numOrient; o++) {
+    for (PetscInt o = 0; o < numOrient; o++) {
       if (orients[o]) {
         PetscInt orient = o + minOrient;
 
@@ -1015,7 +980,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
       IS        suppIS;
 
       PetscCall(DMPlexComputeCellGeometryFEM(K, face, NULL, v0, J, NULL, &detJ));
-      for (o = 0; o <= numOrient; o++) {
+      for (PetscInt o = 0; o <= numOrient; o++) {
         PetscFEGeom *cellGeom;
 
         if (!counts[f][o]) continue;
@@ -1056,7 +1021,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
         PetscCall(PetscFree(cells));
       }
     }
-    for (o = 0; o < numOrient; o++) {
+    for (PetscInt o = 0; o < numOrient; o++) {
       if (orients[o]) PetscCall(PetscFree(orientPoints[o]));
     }
     PetscCall(PetscFree2(orients, orientPoints));

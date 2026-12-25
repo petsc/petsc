@@ -12,10 +12,9 @@ static inline PetscReal Distance(PetscInt dim, const PetscReal *PETSC_RESTRICT x
 int main(int argc, char **argv)
 {
   MPI_Comm      comm;
-  PetscInt      num_coords, dim, num_rand_points = 0, bucket_size = PETSC_DECIDE;
+  PetscInt      num_coords, dim, num_rand_points = 0, bucket_size = PETSC_DECIDE, coords_size, num_points_queried = 0, num_trees_built = 0, loops = 1;
   PetscRandom   random;
   PetscReal    *coords;
-  PetscInt      coords_size, num_points_queried = 0, num_trees_built = 0, loops = 1;
   PetscBool     view_tree = PETSC_FALSE, view_performance = PETSC_TRUE, test_tree_points = PETSC_FALSE, test_rand_points = PETSC_FALSE, query_rand_points = PETSC_FALSE;
   PetscCopyMode copy_mode = PETSC_OWN_POINTER;
   PetscKDTree   tree;
@@ -65,8 +64,7 @@ int main(int argc, char **argv)
 
     if (num_rand_points > 0) {
       PetscCount *indices;
-      PetscReal  *distances;
-      PetscReal  *rand_points;
+      PetscReal  *distances, *rand_points;
       PetscInt    rand_queries_size = num_rand_points * dim;
 
       num_points_queried += num_rand_points;

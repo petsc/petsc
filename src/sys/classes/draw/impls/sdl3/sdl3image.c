@@ -8,10 +8,7 @@ static int PetscDrawSDL3MapColor(PetscDraw_SDL3 *sdl, unsigned char r, unsigned 
   int best = 0, bestdist = 3 * 255 * 255 + 1;
 
   for (int i = 0; i < PETSC_DRAW_MAXCOLOR; i++) {
-    int dr   = (int)r - sdl->cpalette[i][0];
-    int dg   = (int)g - sdl->cpalette[i][1];
-    int db   = (int)b - sdl->cpalette[i][2];
-    int dist = dr * dr + dg * dg + db * db;
+    int dr = (int)r - sdl->cpalette[i][0], dg = (int)g - sdl->cpalette[i][1], db = (int)b - sdl->cpalette[i][2], dist = dr * dr + dg * dg + db * db;
 
     if (dist < bestdist) {
       best     = i;

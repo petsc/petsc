@@ -10,7 +10,8 @@ general (SGToSG) vecscatter and sequential general to sequential stride 1 (SGToS
 
 int main(int argc, char **argv)
 {
-  PetscInt        i, n, *ix, *iy, *tomap, start;
+  PetscInt        n, start;
+  PetscInt       *ix, *iy, *tomap;
   Vec             x, y;
   PetscMPIInt     nproc, rank;
   IS              isx, isy;
@@ -37,7 +38,7 @@ int main(int argc, char **argv)
 
   /* Initialize x as {0~127} */
   PetscCall(VecGetOwnershipRanges(x, &ranges));
-  for (i = ranges[rank]; i < ranges[rank + 1]; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = ranges[rank]; i < ranges[rank + 1]; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
@@ -47,13 +48,13 @@ int main(int argc, char **argv)
    */
   PetscCall(PetscMalloc2(n, &ix, n, &iy));
   start = ranges[rank];
-  for (i = ranges[rank]; i < ranges[rank + 1]; i++) ix[i - start] = i;
+  for (PetscInt i = ranges[rank]; i < ranges[rank + 1]; i++) ix[i - start] = i;
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, ix, PETSC_COPY_VALUES, &isx));
 
   if (rank == 0)
-    for (i = 0; i < n; i++) iy[i] = i + 32;
+    for (PetscInt i = 0; i < n; i++) iy[i] = i + 32;
   else
-    for (i = 0; i < n / 2; i++) {
+    for (PetscInt i = 0; i < n / 2; i++) {
       iy[i]         = i + 96;
       iy[i + n / 2] = i;
     }
@@ -77,7 +78,7 @@ int main(int argc, char **argv)
      isy is unchanged. So, we will shift x to {Q2,Q1,Q0,Q3}, that is {64~95,32~63,0~31,96~127}
   */
   PetscCall(PetscMalloc1(n, &tomap));
-  for (i = 0; i < n / 2; i++) {
+  for (PetscInt i = 0; i < n / 2; i++) {
     tomap[i]         = i + n / 2;
     tomap[i + n / 2] = i;
   }
@@ -109,14 +110,14 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &y));
 
   /* Initialize x as {0~63} */
-  for (i = 0; i < n; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = 0; i < n; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
   /* create two general index sets isx = isy = {0~63}, which are sequential, but we use them as
      general and let PETSc detect the pattern and optimize it */
   PetscCall(PetscMalloc2(n, &ix, n, &iy));
-  for (i = 0; i < n; i++) ix[i] = i;
+  for (PetscInt i = 0; i < n; i++) ix[i] = i;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ix, PETSC_COPY_VALUES, &isx));
   PetscCall(ISDuplicate(isx, &isy));
 
@@ -135,7 +136,7 @@ int main(int argc, char **argv)
      does indices[i] = tomap[indices[i]]. Therefore, after the remap, we read from indices{32~63,0~31} of seq x.
    */
   PetscCall(PetscMalloc1(n, &tomap));
-  for (i = 0; i < n / 2; i++) {
+  for (PetscInt i = 0; i < n / 2; i++) {
     tomap[i]         = i + n / 2;
     tomap[i + n / 2] = i;
   }
@@ -167,14 +168,14 @@ int main(int argc, char **argv)
   PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, n / 2, n / 2, &y));
 
   /* Initialize x as {0~63} */
-  for (i = 0; i < n; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+  for (PetscInt i = 0; i < n; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));
 
   /* create a general index set isx = {0:63:2}, which actually is a stride IS with first=0, n=32, step=2,
      but we use it as general and let PETSc detect the pattern and optimize it. */
   PetscCall(PetscMalloc2(n / 2, &ix, n / 2, &iy));
-  for (i = 0; i < n / 2; i++) ix[i] = i * 2;
+  for (PetscInt i = 0; i < n / 2; i++) ix[i] = i * 2;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n / 2, ix, PETSC_COPY_VALUES, &isx));
 
   /* create a stride1 index set isy = {0~31}. We intentionally set the step to 1 to trigger optimizations */
@@ -195,7 +196,7 @@ int main(int argc, char **argv)
      does indices[i] = tomap[indices[i]]. Therefore, after the remap, we read from indices{32:63:2,0:31:2} of seq x.
    */
   PetscCall(PetscMalloc1(n, &tomap));
-  for (i = 0; i < n / 2; i++) {
+  for (PetscInt i = 0; i < n / 2; i++) {
     tomap[i]         = i + n / 2;
     tomap[i + n / 2] = i;
   }

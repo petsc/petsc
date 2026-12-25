@@ -133,7 +133,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormRightHandSide(Vec f, DM da)
 {
   PetscScalar *ff;
-  PetscInt     i, M, xs, xm;
+  PetscInt     M, xs, xm;
   PetscReal    h;
 
   PetscFunctionBeginUser;
@@ -151,7 +151,7 @@ PetscErrorCode FormRightHandSide(Vec f, DM da)
      Note the [i-1] and [i+1] will automatically access the ghost points from other processes or the periodic points.
   */
   h = 1.0 / M;
-  for (i = xs; i < xs + xm; i++) ff[i] = -PetscSinReal(2.0 * PETSC_PI * i * h) + 1.0;
+  for (PetscInt i = xs; i < xs + xm; i++) ff[i] = -PetscSinReal(2.0 * PETSC_PI * i * h) + 1.0;
 
   /*
      Restore vectors
@@ -163,7 +163,7 @@ PetscErrorCode FormRightHandSide(Vec f, DM da)
 PetscErrorCode FormMatrix(Mat jac, DM da, PetscBool symmetric)
 {
   PetscScalar A[3];
-  PetscInt    i, M, xs, xm;
+  PetscInt    M, xs, xm;
   MatStencil  row, cols[3];
   PetscReal   h;
 
@@ -179,7 +179,7 @@ PetscErrorCode FormMatrix(Mat jac, DM da, PetscBool symmetric)
   h = 1.0 / M;
   /* because of periodic boundary conditions we can simply loop over all local nodes and access to the left and right */
   if (symmetric == PETSC_TRUE) {
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row.i     = i;
       cols[0].i = i - 1;
       cols[1].i = i;
@@ -197,7 +197,7 @@ PetscErrorCode FormMatrix(Mat jac, DM da, PetscBool symmetric)
     row.i = 0;
     PetscCall(PetscMalloc1(M, &acols));
     PetscCall(PetscMalloc1(M, &avals));
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       acols[i].i = i;
       avals[i]   = (i % 2) ? 1 : -1;
     }
@@ -211,7 +211,7 @@ PetscErrorCode FormMatrix(Mat jac, DM da, PetscBool symmetric)
     A[0] = A[2] = 1.0 / (h * h);
     A[1]        = -2.0 / (h * h);
     PetscCall(MatSetValuesStencil(jac, 1, &row, 3, cols, A, ADD_VALUES));
-    for (i = 2; i < xs + xm - 1; i++) {
+    for (PetscInt i = 2; i < xs + xm - 1; i++) {
       row.i     = i;
       cols[0].i = i - 1;
       cols[1].i = i;

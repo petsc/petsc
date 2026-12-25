@@ -34,21 +34,14 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
   PC                           pc;
   TaoLineSearchConvergedReason ls_reason;
 
-  PetscReal fmin, ftrial, prered, actred, kappa, sigma;
-  PetscReal tau, tau_1, tau_2, tau_max, tau_min, max_radius;
-  PetscReal f, fold, gdx, gnorm;
-  PetscReal step = 1.0;
+  PetscReal fmin, ftrial, prered, actred, kappa, sigma, tau, tau_1, tau_2, tau_max, tau_min, max_radius, f, fold, gdx, gnorm, step = 1.0;
 
   PetscReal norm_d = 0.0;
-  PetscInt  stepType;
-  PetscInt  its;
+  PetscInt  stepType, its;
 
-  PetscInt bfgsUpdates = 0;
-  PetscInt needH;
+  PetscInt bfgsUpdates = 0, needH;
 
-  PetscInt i_max = 5;
-  PetscInt j_max = 1;
-  PetscInt i, j, n, N;
+  PetscInt i_max = 5, j_max = 1, n, N;
 
   PetscInt tr_reject;
 
@@ -103,7 +96,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
     /* Use the initial radius specified */
     max_radius = 0.0;
 
-    for (j = 0; j < j_max; ++j) {
+    for (PetscInt j = 0; j < j_max; ++j) {
       fmin  = f;
       sigma = 0.0;
 
@@ -112,7 +105,7 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
         needH = 0;
       }
 
-      for (i = 0; i < i_max; ++i) {
+      for (PetscInt i = 0; i < i_max; ++i) {
         PetscCall(VecCopy(tao->solution, tl->W));
         PetscCall(VecAXPY(tl->W, -tao->trust / gnorm, tao->gradient));
 

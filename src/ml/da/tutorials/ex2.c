@@ -46,7 +46,7 @@ static PetscErrorCode Lorenz96RHS(TS ts, PetscReal t, Vec X, Vec F_vec, PetscCtx
   Vec                X_local;
   const PetscScalar *x;
   PetscScalar       *f;
-  PetscInt           xs, xm, i;
+  PetscInt           xs, xm;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(l95->da, &xs, NULL, NULL, &xm, NULL, NULL));
@@ -56,7 +56,7 @@ static PetscErrorCode Lorenz96RHS(TS ts, PetscReal t, Vec X, Vec F_vec, PetscCtx
   PetscCall(DMDAVecGetArrayRead(l95->da, X_local, &x));
   PetscCall(DMDAVecGetArray(l95->da, F_vec, &f));
 
-  for (i = xs; i < xs + xm; i++) f[i] = (x[i + 1] - x[i - 2]) * x[i - 1] - x[i] + l95->F;
+  for (PetscInt i = xs; i < xs + xm; i++) f[i] = (x[i + 1] - x[i - 2]) * x[i - 1] - x[i] + l95->F;
 
   PetscCall(DMDAVecRestoreArrayRead(l95->da, X_local, &x));
   PetscCall(DMDAVecRestoreArray(l95->da, F_vec, &f));
@@ -150,15 +150,13 @@ static PetscErrorCode Lorenz96Step(Mat ensemble, PetscCtx ctx)
 */
 static PetscErrorCode CreateIdentityObservationMatrix(PetscInt n, Mat *H)
 {
-  PetscInt i;
-
   PetscFunctionBeginUser;
   /* Create identity observation matrix H (n x n) */
   PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, n, n, 1, NULL, 0, NULL, H));
   PetscCall(MatSetFromOptions(*H));
 
   /* Set diagonal entries to 1.0 for identity mapping */
-  for (i = 0; i < n; i++) PetscCall(MatSetValue(*H, i, i, 1.0, INSERT_VALUES));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatSetValue(*H, i, i, 1.0, INSERT_VALUES));
 
   PetscCall(MatAssemblyBegin(*H, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*H, MAT_FINAL_ASSEMBLY));
@@ -210,9 +208,7 @@ int main(int argc, char **argv)
   Lorenz96Ctx                 *l95_ctx = NULL, *truth_ctx = NULL;
   DM                           da_state;
   PetscDA                      da;
-  Vec                          x0, x_mean, x_forecast;
-  Vec                          truth_state, rmse_work;
-  Vec                          observation, obs_noise, obs_error_var;
+  Vec                          x0, x_mean, x_forecast, truth_state, rmse_work, observation, obs_noise, obs_error_var;
   Mat                          H = NULL; /* Observation operator matrix */
   PetscRandom                  rng;
   Vec                          xyz[3] = {NULL, NULL, NULL};
@@ -220,15 +216,12 @@ int main(int argc, char **argv)
   PetscDALETKFLocalizationType loc_type;
   PetscBool                    radius_set;
   const char                  *da_prefix;
-  PetscInt                     n = DEFAULT_N, steps = DEFAULT_STEPS, burn = DEFAULT_BURN, obs_freq = DEFAULT_OBS_FREQ;
-  PetscInt                     random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE;
-  PetscInt                     n_stat_steps = 0, n_obs_stat_steps = 0, obs_count = 0, step, progress_interval;
-  PetscReal                    F = DEFAULT_F, dt = DEFAULT_DT, obs_error_std = DEFAULT_OBS_ERROR_STD;
-  PetscReal                    ensemble_init_std = -1; /* Initial ensemble spread */
-  PetscReal                    localization_radius;    /* Default 2*domain: effectively no localization with Gaspari-Cohn (max periodic distance is L/2) */
-  PetscReal                    bd[3]         = {DEFAULT_N, 0, 0};
-  PetscReal                    rmse_forecast = 0.0, rmse_analysis = 0.0, spread = 0.0;
-  PetscReal                    sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
+  PetscInt  n = DEFAULT_N, steps = DEFAULT_STEPS, burn = DEFAULT_BURN, obs_freq = DEFAULT_OBS_FREQ, random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE, n_stat_steps = 0, n_obs_stat_steps = 0, obs_count = 0, progress_interval;
+  PetscReal F = DEFAULT_F, dt = DEFAULT_DT, obs_error_std = DEFAULT_OBS_ERROR_STD;
+  PetscReal ensemble_init_std = -1; /* Initial ensemble spread */
+  PetscReal localization_radius;    /* Default 2*domain: effectively no localization with Gaspari-Cohn (max periodic distance is L/2) */
+  PetscReal bd[3]         = {DEFAULT_N, 0, 0};
+  PetscReal rmse_forecast = 0.0, rmse_analysis = 0.0, spread = 0.0, sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -354,7 +347,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
 
   /* Main assimilation cycle: forecast and analysis steps */
-  for (step = 0; step <= steps; step++) {
+  for (PetscInt step = 0; step <= steps; step++) {
     PetscReal time = step * dt;
 
     /* Forecast step: compute ensemble mean and forecast RMSE */
@@ -411,8 +404,7 @@ int main(int argc, char **argv)
 
   /* Report final statistics */
   if (n_stat_steps > 0) {
-    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps;
-    PetscReal avg_rmse_analysis = (n_obs_stat_steps > 0) ? sum_rmse_analysis / n_obs_stat_steps : 0.0;
+    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps, avg_rmse_analysis = (n_obs_stat_steps > 0) ? sum_rmse_analysis / n_obs_stat_steps : 0.0;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nStatistics (%" PetscInt_FMT " forecast steps, %" PetscInt_FMT " analysis steps post-burn-in):\n", n_stat_steps, n_obs_stat_steps));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==================================================\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Mean RMSE (forecast) : %.5f\n", (double)avg_rmse_forecast));

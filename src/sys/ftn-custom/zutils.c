@@ -37,9 +37,7 @@ void *PETSC_NULL_MPI_COMM_Fortran = NULL;
 
 size_t PetscIntAddressToFortran(const PetscInt *base, const PetscInt *addr)
 {
-  size_t tmp1 = (size_t)base, tmp2 = 0;
-  size_t tmp3 = (size_t)addr;
-  size_t itmp2;
+  size_t tmp1 = (size_t)base, tmp2 = 0, tmp3 = (size_t)addr, itmp2;
 
 #if !PetscDefined(HAVE_CRAY90_POINTER)
   if (tmp3 > tmp1) {
@@ -85,9 +83,7 @@ PetscInt *PetscIntAddressFromFortran(const PetscInt *base, size_t addr)
 */
 PetscErrorCode PetscScalarAddressToFortran(PetscObject obj, PetscInt align, PetscScalar *base, PetscScalar *addr, PetscInt N, size_t *res)
 {
-  size_t   tmp1 = (size_t)base, tmp2;
-  size_t   tmp3 = (size_t)addr;
-  size_t   itmp2;
+  size_t   tmp1 = (size_t)base, tmp2, tmp3 = (size_t)addr, itmp2;
   PetscInt shift;
 
   PetscFunctionBegin;

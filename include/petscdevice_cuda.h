@@ -68,8 +68,7 @@ PETSC_EXTERN const char *PetscCUFFTGetErrorName(cufftResult);
     do { \
       const cusparseStatus_t _p_cusparse_stat__ = __VA_ARGS__; \
       if (PetscUnlikely(_p_cusparse_stat__)) { \
-        const char *name  = cusparseGetErrorName(_p_cusparse_stat__); \
-        const char *descr = cusparseGetErrorString(_p_cusparse_stat__); \
+        const char *name = cusparseGetErrorName(_p_cusparse_stat__), *descr = cusparseGetErrorString(_p_cusparse_stat__); \
         PetscCheck((_p_cusparse_stat__ != CUSPARSE_STATUS_NOT_INITIALIZED) && (_p_cusparse_stat__ != CUSPARSE_STATUS_ALLOC_FAILED), PETSC_COMM_SELF, PETSC_ERR_GPU_RESOURCE, \
                    "cuSPARSE errorcode %d (%s) : %s.; " \
                    "this indicates the GPU has run out resources", \

@@ -128,7 +128,7 @@ int main(int argc, char **args)
   PetscCall(ISDestroy(&is));
 
   {
-    PetscInt           rstart, i, *nzd, *nzo, nzl, nzmax = 0, *ncols, nrow, j;
+    PetscInt           rstart, *nzd, *nzo, nzl, nzmax = 0, *ncols, nrow;
     Mat                J;
     const PetscInt    *cols;
     const PetscScalar *vals;
@@ -136,9 +136,9 @@ int main(int argc, char **args)
 
     PetscCall(MatGetOwnershipRange(B, &rstart, NULL));
     PetscCall(PetscCalloc2(2 * m, &nzd, 2 * m, &nzo));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow(B, i + rstart, &nzl, &cols, NULL));
-      for (j = 0; j < nzl; j++) {
+      for (PetscInt j = 0; j < nzl; j++) {
         if (cols[j] >= rstart && cols[j] < rstart + n) {
           nzd[2 * i] += 2;
           nzd[2 * i + 1] += 2;
@@ -155,9 +155,9 @@ int main(int argc, char **args)
     PetscCall(PetscFree2(nzd, nzo));
     PetscCall(PetscMalloc2(nzmax, &ncols, nzmax, &nvals));
     PetscCall(PetscArrayzero(nvals, nzmax));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(MatGetRow(B, i + rstart, &nzl, &cols, &vals));
-      for (j = 0; j < nzl; j++) {
+      for (PetscInt j = 0; j < nzl; j++) {
         ncols[2 * j]     = 2 * cols[j];
         ncols[2 * j + 1] = 2 * cols[j] + 1;
       }

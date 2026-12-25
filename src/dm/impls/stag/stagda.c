@@ -7,7 +7,7 @@
 static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation loc, PetscInt c, DM *dmda)
 {
   DM_Stag *const  stag = (DM_Stag *)dm->data;
-  PetscInt        dim, i, j, stencilWidth, dof, N[DMSTAG_MAX_DIM];
+  PetscInt        dim, stencilWidth, dof, N[DMSTAG_MAX_DIM];
   DMDAStencilType stencilType;
   PetscInt       *l[DMSTAG_MAX_DIM];
 
@@ -16,9 +16,9 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   PetscCall(DMGetDimension(dm, &dim));
 
   /* Create grid decomposition (to be adjusted later) */
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     PetscCall(PetscMalloc1(stag->nRanks[i], &l[i]));
-    for (j = 0; j < stag->nRanks[i]; ++j) l[i][j] = stag->l[i][j];
+    for (PetscInt j = 0; j < stag->nRanks[i]; ++j) l[i][j] = stag->l[i][j];
     N[i] = stag->N[i];
   }
 
@@ -52,7 +52,7 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   case DMSTAG_UP_LEFT:
   case DMSTAG_UP_RIGHT:
     PetscCheck(dim >= 2, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Incompatible dim (%" PetscInt_FMT ") and loc(%s) combination", dim, DMStagStencilLocations[loc]);
-    for (i = 0; i < 2; ++i) { /* extra vertex in direction i on last rank in dimension i = 0,1 */
+    for (PetscInt i = 0; i < 2; ++i) { /* extra vertex in direction i on last rank in dimension i = 0,1 */
       l[i][stag->nRanks[i] - 1] += 1;
       N[i] += 1;
     }
@@ -62,7 +62,7 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   case DMSTAG_FRONT_LEFT:
   case DMSTAG_FRONT_RIGHT:
     PetscCheck(dim >= 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Incompatible dim (%" PetscInt_FMT ") and loc(%s) combination", dim, DMStagStencilLocations[loc]);
-    for (i = 0; i < 3; i += 2) { /* extra vertex in direction i on last rank in dimension i = 0,2 */
+    for (PetscInt i = 0; i < 3; i += 2) { /* extra vertex in direction i on last rank in dimension i = 0,2 */
       l[i][stag->nRanks[i] - 1] += 1;
       N[i] += 1;
     }
@@ -72,7 +72,7 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   case DMSTAG_FRONT_DOWN:
   case DMSTAG_FRONT_UP:
     PetscCheck(dim >= 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Incompatible dim (%" PetscInt_FMT ") and loc(%s) combination", dim, DMStagStencilLocations[loc]);
-    for (i = 1; i < 3; ++i) { /* extra vertex in direction i on last rank in dimension i = 1,2 */
+    for (PetscInt i = 1; i < 3; ++i) { /* extra vertex in direction i on last rank in dimension i = 1,2 */
       l[i][stag->nRanks[i] - 1] += 1;
       N[i] += 1;
     }
@@ -86,7 +86,7 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   case DMSTAG_FRONT_UP_LEFT:
   case DMSTAG_FRONT_UP_RIGHT:
     PetscCheck(dim >= 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Incompatible dim (%" PetscInt_FMT ") and loc(%s) combination", dim, DMStagStencilLocations[loc]);
-    for (i = 0; i < 3; ++i) { /* extra vertex in direction i on last rank in dimension i = 0,1,2 */
+    for (PetscInt i = 0; i < 3; ++i) { /* extra vertex in direction i on last rank in dimension i = 0,1,2 */
       l[i][stag->nRanks[i] - 1] += 1;
       N[i] += 1;
     }
@@ -123,7 +123,7 @@ static PetscErrorCode DMStagCreateCompatibleDMDA(DM dm, DMStagStencilLocation lo
   default:
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "not implemented for dim %" PetscInt_FMT, dim);
   }
-  for (i = 0; i < dim; ++i) PetscCall(PetscFree(l[i]));
+  for (PetscInt i = 0; i < dim; ++i) PetscCall(PetscFree(l[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -132,14 +132,14 @@ Helper function to get the number of extra points in a DMDA representation for a
 */
 static PetscErrorCode DMStagDMDAGetExtraPoints(DM dm, DMStagStencilLocation locCanonical, PetscInt *extraPoint)
 {
-  PetscInt dim, d, nExtra[DMSTAG_MAX_DIM];
+  PetscInt dim, nExtra[DMSTAG_MAX_DIM];
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMSTAG);
   PetscCall(DMGetDimension(dm, &dim));
   PetscCheck(dim <= DMSTAG_MAX_DIM, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimensions", dim);
   PetscCall(DMStagGetCorners(dm, NULL, NULL, NULL, NULL, NULL, NULL, &nExtra[0], &nExtra[1], &nExtra[2]));
-  for (d = 0; d < dim; ++d) extraPoint[d] = 0;
+  for (PetscInt d = 0; d < dim; ++d) extraPoint[d] = 0;
   switch (locCanonical) {
   case DMSTAG_ELEMENT:
     break; /* no extra points */
@@ -182,7 +182,7 @@ type of DMDA to migrate to.
 
 static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation loc, PetscInt c, DM dmTo, Vec vecTo)
 {
-  PetscInt i, j, k, d, dim, dof, dofToMax, start[DMSTAG_MAX_DIM], n[DMSTAG_MAX_DIM], extraPoint[DMSTAG_MAX_DIM];
+  PetscInt d, dim, dof, dofToMax, start[DMSTAG_MAX_DIM], n[DMSTAG_MAX_DIM], extraPoint[DMSTAG_MAX_DIM];
   Vec      vecLocal;
 
   PetscFunctionBegin;
@@ -204,7 +204,7 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
     PetscCall(DMDAVecGetArrayDOF(dmTo, vecTo, &arrTo));
     if (c < 0) {
       const PetscInt dofTo = -c;
-      for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
         for (d = 0; d < PetscMin(dof, dofTo); ++d) {
           DMStagStencil pos;
           pos.i   = i;
@@ -215,7 +215,7 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
         for (; d < dofTo; ++d) arrTo[i][d] = 0.0; /* Pad extra dof with zeros */
       }
     } else {
-      for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
         DMStagStencil pos;
         pos.i   = i;
         pos.loc = loc;
@@ -229,8 +229,8 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
     PetscCall(DMDAVecGetArrayDOF(dmTo, vecTo, &arrTo));
     if (c < 0) {
       const PetscInt dofTo = -c;
-      for (j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
-        for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
+        for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
           for (d = 0; d < PetscMin(dof, dofTo); ++d) {
             DMStagStencil pos;
             pos.i   = i;
@@ -243,8 +243,8 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
         }
       }
     } else {
-      for (j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
-        for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
+        for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
           DMStagStencil pos;
           pos.i   = i;
           pos.j   = j;
@@ -262,9 +262,9 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
     PetscCall(DMDAVecGetArrayDOF(dmTo, vecTo, &arrTo));
     if (c < 0) {
       const PetscInt dofTo = -c;
-      for (k = start[2]; k < start[2] + n[2] + extraPoint[2]; ++k) {
-        for (j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
-          for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt k = start[2]; k < start[2] + n[2] + extraPoint[2]; ++k) {
+        for (PetscInt j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
+          for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
             for (d = 0; d < PetscMin(dof, dofTo); ++d) {
               DMStagStencil pos;
               pos.i   = i;
@@ -279,9 +279,9 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
         }
       }
     } else {
-      for (k = start[2]; k < start[2] + n[2] + extraPoint[2]; ++k) {
-        for (j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
-          for (i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
+      for (PetscInt k = start[2]; k < start[2] + n[2] + extraPoint[2]; ++k) {
+        for (PetscInt j = start[1]; j < start[1] + n[1] + extraPoint[1]; ++j) {
+          for (PetscInt i = start[0]; i < start[0] + n[0] + extraPoint[0]; ++i) {
             DMStagStencil pos;
             pos.i   = i;
             pos.j   = j;
@@ -302,7 +302,7 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
 /* Transfer coordinates from a DMStag to a DMDA, specifying which location */
 static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLocation loc, DM dmda)
 {
-  PetscInt  dim, start[DMSTAG_MAX_DIM], n[DMSTAG_MAX_DIM], extraPoint[DMSTAG_MAX_DIM], d;
+  PetscInt  dim, start[DMSTAG_MAX_DIM], n[DMSTAG_MAX_DIM], extraPoint[DMSTAG_MAX_DIM];
   DM        dmstagCoord, dmdaCoord;
   DMType    dmstagCoordType;
   Vec       stagCoord, daCoord;
@@ -329,7 +329,6 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
   PetscCall(DMStagGetCorners(dmstag, &start[0], &start[1], &start[2], &n[0], &n[1], &n[2], NULL, NULL, NULL));
   PetscCall(DMStagDMDAGetExtraPoints(dmstag, loc, extraPoint));
   if (dim == 1) {
-    PetscInt      ex;
     PetscScalar **cArrDa;
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
     if (daCoordIsStag == PETSC_TRUE) {
@@ -337,19 +336,18 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
       PetscScalar **cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
       PetscCall(DMStagVecGetArrayRead(dmstagCoord, stagCoord, &cArrStag));
-      for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrStag[ex][slot];
+      for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrStag[ex][slot];
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
     } else {
       PetscScalar **cArrX;
 
       PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, NULL, NULL));
-      for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrX[ex][0];
+      for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrX[ex][0];
       PetscCall(DMStagRestoreProductCoordinateArraysRead(dmstag, &cArrX, NULL, NULL));
     }
     PetscCall(DMDAVecRestoreArrayDOF(dmdaCoord, daCoord, &cArrDa));
   } else if (dim == 2) {
-    PetscInt       ex, ey;
     PetscScalar ***cArrDa;
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
     if (daCoordIsStag == PETSC_TRUE) {
@@ -357,9 +355,9 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
       PetscScalar ***cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
       PetscCall(DMStagVecGetArrayRead(dmstagCoord, stagCoord, &cArrStag));
-      for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
-        for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
-          for (d = 0; d < 2; ++d) cArrDa[ey][ex][d] = cArrStag[ey][ex][slot + d];
+      for (PetscInt ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
+        for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
+          for (PetscInt d = 0; d < 2; ++d) cArrDa[ey][ex][d] = cArrStag[ey][ex][slot + d];
         }
       }
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
@@ -368,8 +366,8 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
 
       PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, NULL));
-      for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
-        for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
+      for (PetscInt ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
+        for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
           cArrDa[ey][ex][0] = cArrX[ex][0];
           cArrDa[ey][ex][1] = cArrY[ey][0];
         }
@@ -378,7 +376,6 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
     }
     PetscCall(DMDAVecRestoreArrayDOF(dmdaCoord, daCoord, &cArrDa));
   } else {
-    PetscInt        ex, ey, ez;
     PetscScalar ****cArrDa;
 
     PetscCheck(dim == 3, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
@@ -388,10 +385,10 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
       PetscScalar ****cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
       PetscCall(DMStagVecGetArrayRead(dmstagCoord, stagCoord, &cArrStag));
-      for (ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {
-        for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
-          for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
-            for (d = 0; d < 3; ++d) cArrDa[ez][ey][ex][d] = cArrStag[ez][ey][ex][slot + d];
+      for (PetscInt ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {
+        for (PetscInt ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
+          for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
+            for (PetscInt d = 0; d < 3; ++d) cArrDa[ez][ey][ex][d] = cArrStag[ez][ey][ex][slot + d];
           }
         }
       }
@@ -401,9 +398,9 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
 
       PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, &cArrZ));
-      for (ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {
-        for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
-          for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
+      for (PetscInt ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {
+        for (PetscInt ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
+          for (PetscInt ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
             cArrDa[ez][ey][ex][0] = cArrX[ex][0];
             cArrDa[ez][ey][ex][1] = cArrY[ey][0];
             cArrDa[ez][ey][ex][2] = cArrZ[ez][0];

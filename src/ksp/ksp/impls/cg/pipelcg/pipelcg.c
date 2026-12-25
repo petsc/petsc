@@ -135,8 +135,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
 {
   KSP_CG_PIPE_L *plcg = (KSP_CG_PIPE_L *)ksp->data;
   Mat            A = NULL, Pmat = NULL;
-  PetscInt       it = 0, max_it = ksp->max_it, l = plcg->l, i = 0, j = 0, k = 0;
-  PetscInt       start = 0, middle = 0, end = 0;
+  PetscInt       max_it = ksp->max_it, l = plcg->l, k = 0, start = 0, middle = 0, end = 0;
   Vec           *Z = plcg->Z, *U = plcg->U, *V = plcg->V, *Q = plcg->Q;
   Vec            x = NULL, p = NULL, temp = NULL;
   PetscScalar    sum_dummy = 0.0, eta = 0.0, zeta = 0.0, lambda = 0.0;
@@ -151,11 +150,11 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
   comm = PetscObjectComm((PetscObject)ksp);
   PetscCall(PCGetOperators(ksp->pc, &A, &Pmat));
 
-  for (it = 0; it < max_it + l; ++it) {
+  for (PetscInt it = 0; it < max_it + l; ++it) {
     /* Multiplication  z_{it+1} =  Az_{it} */
     /* Shift the U vector pointers */
     temp = U[2];
-    for (i = 2; i > 0; i--) U[i] = U[i - 1];
+    for (PetscInt i = 2; i > 0; i--) U[i] = U[i - 1];
     U[0] = temp;
     if (it < l) {
       /* SpMV and Sigma-shift and Prec */
@@ -166,7 +165,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
     } else {
       /* Shift the Z vector pointers */
       temp = Z[PetscMax(l, 2)];
-      for (i = PetscMax(l, 2); i > 0; --i) Z[i] = Z[i - 1];
+      for (PetscInt i = PetscMax(l, 2); i > 0; --i) Z[i] = Z[i - 1];
       Z[0] = temp;
       /* SpMV and Prec */
       PetscCall(MatMult(A, Z[1], U[0]));
@@ -181,24 +180,24 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
         beta    = PetscSqrtReal(PetscRealPart(G(0, 0)));
         G(0, 0) = 1.0;
         PetscCall(VecAXPY(V[0], 1.0 / beta, p)); /* this assumes V[0] to be zero initially */
-        for (j = 0; j <= PetscMax(l, 2); ++j) PetscCall(VecScale(Z[j], 1.0 / beta));
-        for (j = 0; j <= 2; ++j) PetscCall(VecScale(U[j], 1.0 / beta));
-        for (j = 0; j < l - 1; ++j) PetscCall(VecScale(Q[3 * j], 1.0 / beta));
+        for (PetscInt j = 0; j <= PetscMax(l, 2); ++j) PetscCall(VecScale(Z[j], 1.0 / beta));
+        for (PetscInt j = 0; j <= 2; ++j) PetscCall(VecScale(U[j], 1.0 / beta));
+        for (PetscInt j = 0; j < l - 1; ++j) PetscCall(VecScale(Q[3 * j], 1.0 / beta));
       }
 
       /* MPI_Wait until the dot products,started l iterations ago,are completed */
       PetscCallMPI(MPI_Wait(&req(it - l + 1), MPI_STATUS_IGNORE));
       if (it >= 2 * l) {
-        for (j = PetscMax(0, it - 3 * l + 1); j <= it - 2 * l; j++) G(j, it - l + 1) = G(it - 2 * l + 1, j + l); /* exploit symmetry in G matrix */
+        for (PetscInt j = PetscMax(0, it - 3 * l + 1); j <= it - 2 * l; j++) G(j, it - l + 1) = G(it - 2 * l + 1, j + l); /* exploit symmetry in G matrix */
       }
 
       if (it <= 2 * l - 1) {
         invbeta2 = 1.0 / (beta * beta);
         /* Scale columns 1 up to l of G with 1/beta^2 */
-        for (j = PetscMax(it - 3 * l + 1, 0); j <= it - l + 1; ++j) G(j, it - l + 1) *= invbeta2;
+        for (PetscInt j = PetscMax(it - 3 * l + 1, 0); j <= it - l + 1; ++j) G(j, it - l + 1) *= invbeta2;
       }
 
-      for (j = PetscMax(it - 2 * l + 2, 0); j <= it - l; ++j) {
+      for (PetscInt j = PetscMax(it - 2 * l + 2, 0); j <= it - l; ++j) {
         sum_dummy = 0.0;
         for (k = PetscMax(it - 3 * l + 1, 0); k <= j - 1; ++k) sum_dummy = sum_dummy + G(k, j) * G(k, it - l + 1);
         G(j, it - l + 1) = (G(j, it - l + 1) - sum_dummy) / G(j, j);
@@ -214,7 +213,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
         /* End hanging dot-products in the pipeline before exiting for-loop */
         start = it - l + 2;
         end   = PetscMin(it + 1, max_it + 1); /* !warning! 'it' can actually be greater than 'max_it' */
-        for (i = start; i < end; ++i) PetscCallMPI(MPI_Wait(&req(i), MPI_STATUS_IGNORE));
+        for (PetscInt i = start; i < end; ++i) PetscCallMPI(MPI_Wait(&req(i), MPI_STATUS_IGNORE));
         break;
       }
       G(it - l + 1, it - l + 1) = PetscSqrtReal(tmp);
@@ -231,7 +230,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
       /* Recursively compute the next V, Q, Z and U vectors */
       /* Shift the V vector pointers */
       temp = V[2];
-      for (i = 2; i > 0; i--) V[i] = V[i - 1];
+      for (PetscInt i = 2; i > 0; i--) V[i] = V[i - 1];
       V[0] = temp;
 
       /* Recurrence V vectors */
@@ -246,10 +245,10 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
       PetscCall(VecScale(V[0], 1.0 / delta(it - l)));
 
       /* Recurrence Q vectors */
-      for (j = 0; j < l - 1; ++j) {
+      for (PetscInt j = 0; j < l - 1; ++j) {
         /* Shift the Q vector pointers */
         temp = Q[3 * j + 2];
-        for (i = 2; i > 0; i--) Q[3 * j + i] = Q[3 * j + i - 1];
+        for (PetscInt i = 2; i > 0; i--) Q[3 * j + i] = Q[3 * j + i - 1];
         Q[3 * j] = temp;
 
         if (j < l - 2) PetscCall(VecCopy(Q[3 * (j + 1)], Q[3 * j]));
@@ -279,14 +278,14 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
 
     /* Compute and communicate the dot products */
     if (it < l) {
-      for (j = 0; j < it + 2; ++j) PetscCall((*U[0]->ops->dot_local)(U[0], Z[l - j], &G(j, it + 1))); /* dot-products (U[0],Z[j]) */
+      for (PetscInt j = 0; j < it + 2; ++j) PetscCall((*U[0]->ops->dot_local)(U[0], Z[l - j], &G(j, it + 1))); /* dot-products (U[0],Z[j]) */
       PetscCall(PetscMPIIntCast(it + 2, &mpin));
       PetscCallMPI(MPIU_Iallreduce(MPI_IN_PLACE, &G(0, it + 1), mpin, MPIU_SCALAR, MPIU_SUM, comm, &req(it + 1)));
     } else if (it >= l && it < max_it) {
       middle = it - l + 2;
       end    = it + 2;
-      PetscCall((*U[0]->ops->dot_local)(U[0], V[0], &G(it - l + 1, it + 1)));                                      /* dot-product (U[0],V[0]) */
-      for (j = middle; j < end; ++j) PetscCall((*U[0]->ops->dot_local)(U[0], plcg->Z[it + 1 - j], &G(j, it + 1))); /* dot-products (U[0],Z[j]) */
+      PetscCall((*U[0]->ops->dot_local)(U[0], V[0], &G(it - l + 1, it + 1)));                                               /* dot-product (U[0],V[0]) */
+      for (PetscInt j = middle; j < end; ++j) PetscCall((*U[0]->ops->dot_local)(U[0], plcg->Z[it + 1 - j], &G(j, it + 1))); /* dot-products (U[0],Z[j]) */
       PetscCall(PetscMPIIntCast(l + 1, &mpin));
       PetscCallMPI(MPIU_Iallreduce(MPI_IN_PLACE, &G(it - l + 1, it + 1), mpin, MPIU_SCALAR, MPIU_SUM, comm, &req(it + 1)));
     }
@@ -322,7 +321,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
         /* End hanging dot-products in the pipeline before exiting for-loop */
         start = it - l + 2;
         end   = PetscMin(it + 2, max_it + 1); /* !warning! 'it' can actually be greater than 'max_it' */
-        for (i = start; i < end; ++i) PetscCallMPI(MPI_Wait(&req(i), MPI_STATUS_IGNORE));
+        for (PetscInt i = start; i < end; ++i) PetscCallMPI(MPI_Wait(&req(i), MPI_STATUS_IGNORE));
         break;
       }
     }
@@ -333,17 +332,17 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
 static PetscErrorCode KSPSolve_ReInitData_PIPELCG(KSP ksp)
 {
   KSP_CG_PIPE_L *plcg = (KSP_CG_PIPE_L *)ksp->data;
-  PetscInt       i = 0, j = 0, l = plcg->l, max_it = ksp->max_it;
+  PetscInt       l = plcg->l, max_it = ksp->max_it;
 
   PetscFunctionBegin;
-  for (i = 0; i < PetscMax(3, l + 1); ++i) PetscCall(VecSet(plcg->Z[i], 0.0));
-  for (i = 1; i < 3; ++i) PetscCall(VecSet(plcg->U[i], 0.0));
-  for (i = 0; i < 3; ++i) PetscCall(VecSet(plcg->V[i], 0.0));
-  for (i = 0; i < 3 * (l - 1) + 1; ++i) PetscCall(VecSet(plcg->Q[i], 0.0));
-  for (j = 0; j < (max_it + 1); ++j) {
+  for (PetscInt i = 0; i < PetscMax(3, l + 1); ++i) PetscCall(VecSet(plcg->Z[i], 0.0));
+  for (PetscInt i = 1; i < 3; ++i) PetscCall(VecSet(plcg->U[i], 0.0));
+  for (PetscInt i = 0; i < 3; ++i) PetscCall(VecSet(plcg->V[i], 0.0));
+  for (PetscInt i = 0; i < 3 * (l - 1) + 1; ++i) PetscCall(VecSet(plcg->Q[i], 0.0));
+  for (PetscInt j = 0; j < (max_it + 1); ++j) {
     gamma(j) = 0.0;
     delta(j) = 0.0;
-    for (i = 0; i < (2 * l + 1); ++i) G_noshift(i, j) = 0.0;
+    for (PetscInt i = 0; i < (2 * l + 1); ++i) G_noshift(i, j) = 0.0;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -356,8 +355,7 @@ static PetscErrorCode KSPSolve_PIPELCG(KSP ksp)
   KSP_CG_PIPE_L *plcg = (KSP_CG_PIPE_L *)ksp->data;
   Mat            A = NULL, Pmat = NULL;
   Vec            b = NULL, x = NULL, p = NULL;
-  PetscInt       max_it = ksp->max_it, l = plcg->l;
-  PetscInt       i = 0, outer_it = 0, curr_guess_zero = 0;
+  PetscInt       max_it = ksp->max_it, l = plcg->l, outer_it = 0, curr_guess_zero = 0;
   PetscReal      lmin = plcg->lmin, lmax = plcg->lmax;
   MPI_Comm       comm;
 
@@ -375,7 +373,7 @@ static PetscErrorCode KSPSolve_PIPELCG(KSP ksp)
 
   PetscCall(PCGetOperators(ksp->pc, &A, &Pmat));
 
-  for (i = 0; i < l; ++i) sigma(i) = (0.5 * (lmin + lmax) + (0.5 * (lmax - lmin) * PetscCosReal(PETSC_PI * (2.0 * i + 1.0) / (2.0 * l))));
+  for (PetscInt i = 0; i < l; ++i) sigma(i) = (0.5 * (lmin + lmax) + (0.5 * (lmax - lmin) * PetscCosReal(PETSC_PI * (2.0 * i + 1.0) / (2.0 * l))));
 
   ksp->its        = 0;
   outer_it        = 0;

@@ -104,8 +104,7 @@ static PetscErrorCode SNESComputeFunction_DMLocal(SNES snes, Vec X, Vec F, Petsc
   PetscCall(DMRestoreLocalVector(dm, &Floc));
   PetscCall(DMRestoreLocalVector(dm, &Xloc));
   {
-    char        name[PETSC_MAX_PATH_LEN];
-    char        oldname[PETSC_MAX_PATH_LEN];
+    char        name[PETSC_MAX_PATH_LEN], oldname[PETSC_MAX_PATH_LEN];
     const char *tmp;
     PetscInt    it;
 

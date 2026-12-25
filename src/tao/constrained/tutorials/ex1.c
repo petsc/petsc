@@ -153,8 +153,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode InitializeProblem(AppCtx *user)
 {
-  PetscMPIInt size;
-  PetscMPIInt rank;
+  PetscMPIInt size, rank;
   PetscInt    nloc, neloc, niloc;
 
   PetscFunctionBegin;
@@ -291,12 +290,10 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, PetscCt
 PetscErrorCode FormPDIPMHessian(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx ctx)
 {
   AppCtx            *user = (AppCtx *)ctx;
-  Vec                DE, DI;
+  Vec                DE, DI, Deseq, Diseq;
   const PetscScalar *de, *di;
   PetscInt           zero = 0, one = 1;
-  PetscScalar        two = 2.0;
-  PetscScalar        val = 0.0;
-  Vec                Deseq, Diseq;
+  PetscScalar        two = 2.0, val = 0.0;
   VecScatter         Descat, Discat;
   PetscMPIInt        rank;
   MPI_Comm           comm;

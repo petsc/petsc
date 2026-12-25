@@ -58,16 +58,14 @@ typedef struct {
 
 static PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) u[d] = 0.0;
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode ge_shift(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
   u[0] = 0.1;
-  for (d = 1; d < dim; ++d) u[d] = 0.0;
+  for (PetscInt d = 1; d < dim; ++d) u[d] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -98,8 +96,7 @@ static PetscErrorCode quadratic_3d_u(PetscInt dim, PetscReal time, const PetscRe
 */
 static void f0_vlap_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f0[d] += 2.0;
+  for (PetscInt d = 0; d < dim; ++d) f0[d] += 2.0;
 }
 
 /*
@@ -125,8 +122,7 @@ static void f0_vlap_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const
 */
 static void f0_elas_quadratic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal mu     = PetscRealPart(constants[0]);
-  const PetscReal lambda = PetscRealPart(constants[1]);
+  const PetscReal mu = PetscRealPart(constants[0]), lambda = PetscRealPart(constants[1]);
 
   for (PetscInt d = 0; d < dim - 1; ++d) f0[d] += 2.0 * mu;
   f0[dim - 1] += 2.0 * lambda + 4.0 * mu;
@@ -171,8 +167,7 @@ static PetscErrorCode trig_3d_u(PetscInt dim, PetscReal time, const PetscReal x[
 */
 static void f0_vlap_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f0[d] += -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
+  for (PetscInt d = 0; d < dim; ++d) f0[d] += -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
 }
 
 /*
@@ -198,9 +193,7 @@ static void f0_vlap_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pets
 */
 static void f0_elas_trig_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal mu     = PetscRealPart(constants[0]);
-  const PetscReal lambda = PetscRealPart(constants[1]);
-  const PetscReal fact   = 4.0 * PetscSqr(PETSC_PI);
+  const PetscReal mu = PetscRealPart(constants[0]), lambda = PetscRealPart(constants[1]), fact = 4.0 * PetscSqr(PETSC_PI);
 
   for (PetscInt d = 0; d < dim; ++d) f0[d] += -(2.0 * mu + lambda) * fact * PetscSinReal(2.0 * PETSC_PI * x[d]) - (d < dim - 1 ? 2.0 * (mu + lambda) : 0.0);
 }
@@ -212,9 +205,7 @@ static PetscErrorCode axial_disp_u(PetscInt dim, PetscReal time, const PetscReal
 
   PetscCall(PetscBagGetData(user->bag, &param));
   {
-    const PetscReal mu     = PetscRealPart(param->mu);
-    const PetscReal lambda = PetscRealPart(param->lambda);
-    const PetscReal N      = PetscRealPart(param->N);
+    const PetscReal mu = PetscRealPart(param->mu), lambda = PetscRealPart(param->lambda), N = PetscRealPart(param->N);
 
     u[0] = (3. * lambda * lambda + 8. * lambda * mu + 4 * mu * mu) / (4 * mu * (3 * lambda * lambda + 5. * lambda * mu + 2 * mu * mu)) * N * x[0];
     u[1] = 0.25 * lambda / mu / (lambda + mu) * N * x[1];
@@ -261,39 +252,33 @@ static void f0_elas_axial_disp_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, c
 
 static PetscErrorCode uniform_strain_u(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal eps_xx = 0.1;
-  const PetscReal eps_xy = 0.3;
-  const PetscReal eps_yy = 0.25;
-  PetscInt        d;
+  const PetscReal eps_xx = 0.1, eps_xy = 0.3, eps_yy = 0.25;
 
   u[0] = eps_xx * x[0] + eps_xy * x[1];
   u[1] = eps_xy * x[0] + eps_yy * x[1];
-  for (d = 2; d < dim; ++d) u[d] = 0.0;
+  for (PetscInt d = 2; d < dim; ++d) u[d] = 0.0;
   return PETSC_SUCCESS;
 }
 
 static void f0_mass_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
   const PetscInt Nc = dim;
-  PetscInt       c;
 
-  for (c = 0; c < Nc; ++c) f0[c] = u[c];
+  for (PetscInt c = 0; c < Nc; ++c) f0[c] = u[c];
 }
 
 static void f1_vlap_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
   const PetscInt Nc = dim;
-  PetscInt       c, d;
 
-  for (c = 0; c < Nc; ++c)
-    for (d = 0; d < dim; ++d) f1[c * dim + d] += u_x[c * dim + d];
+  for (PetscInt c = 0; c < Nc; ++c)
+    for (PetscInt d = 0; d < dim; ++d) f1[c * dim + d] += u_x[c * dim + d];
 }
 
 static void f1_elas_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal mu     = PetscRealPart(constants[0]);
-  const PetscReal lambda = PetscRealPart(constants[1]);
-  const PetscInt  Nc     = dim;
+  const PetscReal mu = PetscRealPart(constants[0]), lambda = PetscRealPart(constants[1]);
+  const PetscInt  Nc = dim;
 
   for (PetscInt c = 0; c < Nc; ++c) {
     for (PetscInt d = 0; d < dim; ++d) {
@@ -327,9 +312,8 @@ static void g3_vlap_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt
 */
 static void g3_elas_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  const PetscReal mu     = PetscRealPart(constants[0]);
-  const PetscReal lambda = PetscRealPart(constants[1]);
-  const PetscInt  Nc     = dim;
+  const PetscReal mu = PetscRealPart(constants[0]), lambda = PetscRealPart(constants[1]);
+  const PetscInt  Nc = dim;
 
   for (PetscInt c = 0; c < Nc; ++c) {
     for (PetscInt d = 0; d < dim; ++d) {
@@ -399,7 +383,7 @@ static PetscErrorCode DMPlexDistortGeometry(DM dm)
   Vec          coordinates;
   PetscScalar *coords;
   PetscReal    mid = 0.5;
-  PetscInt     cdim, d, vStart, vEnd, v;
+  PetscInt     cdim, vStart, vEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -408,7 +392,7 @@ static PetscErrorCode DMPlexDistortGeometry(DM dm)
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(VecGetArrayWrite(coordinates, &coords));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscScalar *pcoords, shift;
     PetscInt     val;
 
@@ -417,7 +401,7 @@ static PetscErrorCode DMPlexDistortGeometry(DM dm)
     PetscCall(DMPlexPointLocalRef(cdm, v, coords, &pcoords));
     shift = 0.2 * PetscAbsScalar(pcoords[0] - mid);
     shift = PetscRealPart(pcoords[0]) > mid ? shift : -shift;
-    for (d = 1; d < cdim; ++d) pcoords[d] += shift;
+    for (PetscInt d = 1; d < cdim; ++d) pcoords[d] += shift;
   }
   PetscCall(VecRestoreArrayWrite(coordinates, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -453,8 +437,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscDS       ds;
   PetscWeakForm wf;
   DMLabel       label;
-  PetscInt      id, bd;
-  PetscInt      dim;
+  PetscInt      id, bd, dim;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &ds));

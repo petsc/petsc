@@ -17,8 +17,7 @@ int main(int argc, char **args)
   PetscBool             *expected;
   PetscBool              local_primal = PETSC_FALSE, closed_loop = PETSC_FALSE, periodic = PETSC_FALSE, branch = PETSC_FALSE, mixed_order = PETSC_FALSE;
   PetscBool              faces = PETSC_FALSE, permuted = PETSC_FALSE, empty_rank = PETSC_FALSE, distributed_primal = PETSC_FALSE, no_primal = PETSC_FALSE, other_only = PETSC_FALSE;
-  PetscBool              explicit_fields = PETSC_FALSE, gradient_global = PETSC_TRUE, conforming = PETSC_TRUE;
-  PetscBool              dirichlet = PETSC_FALSE, neumann = PETSC_FALSE, nullspace = PETSC_FALSE, nullspace_explicit = PETSC_FALSE;
+  PetscBool              explicit_fields = PETSC_FALSE, gradient_global = PETSC_TRUE, conforming = PETSC_TRUE, dirichlet = PETSC_FALSE, neumann = PETSC_FALSE, nullspace = PETSC_FALSE, nullspace_explicit = PETSC_FALSE;
   PetscBool              near_nullspace = PETSC_FALSE, near_nullspace_explicit = PETSC_FALSE, transpose = PETSC_TRUE, setprimal = PETSC_FALSE, check_multilevel = PETSC_FALSE, flg;
 
   PetscFunctionBeginUser;

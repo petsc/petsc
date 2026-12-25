@@ -949,7 +949,7 @@ PetscErrorCode PetscFEGetFaceCentroidTabulation(PetscFE fem, PetscTabulation *Tc
     DM              dm;
     const PetscInt *cone;
     PetscReal      *centroids;
-    PetscInt        dim, numFaces, f;
+    PetscInt        dim, numFaces;
 
     PetscCall(PetscFEGetDualSpace(fem, &sp));
     PetscCall(PetscDualSpaceGetDM(sp, &dm));
@@ -957,7 +957,7 @@ PetscErrorCode PetscFEGetFaceCentroidTabulation(PetscFE fem, PetscTabulation *Tc
     PetscCall(DMPlexGetConeSize(dm, 0, &numFaces));
     PetscCall(DMPlexGetCone(dm, 0, &cone));
     PetscCall(PetscMalloc1(numFaces * dim, &centroids));
-    for (f = 0; f < numFaces; ++f) PetscCall(DMPlexComputeCellGeometryFVM(dm, cone[f], NULL, &centroids[f * dim], NULL));
+    for (PetscInt f = 0; f < numFaces; ++f) PetscCall(DMPlexComputeCellGeometryFVM(dm, cone[f], NULL, &centroids[f * dim], NULL));
     PetscCall(PetscFECreateTabulation(fem, 1, numFaces, centroids, 0, &fem->Tc));
     PetscCall(PetscFree(centroids));
   }
@@ -1109,7 +1109,7 @@ static PetscErrorCode PetscFECreatePointTraceDefault_Internal(PetscFE fe, PetscI
 {
   PetscSpace      bsp, bsubsp;
   PetscDualSpace  dsp, dsubsp;
-  PetscInt        dim, depth, numComp, i, j, coneSize, order;
+  PetscInt        dim, depth, numComp, coneSize, order;
   DM              dm;
   DMLabel         label;
   PetscReal      *xi, *v, *J, detJ;
@@ -1126,13 +1126,13 @@ static PetscErrorCode PetscFECreatePointTraceDefault_Internal(PetscFE fe, PetscI
   PetscCall(PetscCalloc1(depth, &xi));
   PetscCall(PetscMalloc1(dim, &v));
   PetscCall(PetscMalloc1(dim * dim, &J));
-  for (i = 0; i < depth; i++) xi[i] = 0.;
+  for (PetscInt i = 0; i < depth; i++) xi[i] = 0.;
   PetscCall(PetscQuadratureCreate(PETSC_COMM_SELF, &origin));
   PetscCall(PetscQuadratureSetData(origin, depth, 0, 1, xi, NULL));
   PetscCall(DMPlexComputeCellGeometryFEM(dm, refPoint, origin, v, J, NULL, &detJ));
   /* CellGeometryFEM computes the expanded Jacobian, we want the true jacobian */
-  for (i = 1; i < dim; i++) {
-    for (j = 0; j < depth; j++) J[i * depth + j] = J[i * dim + j];
+  for (PetscInt i = 1; i < dim; i++) {
+    for (PetscInt j = 0; j < depth; j++) J[i * depth + j] = J[i * dim + j];
   }
   PetscCall(PetscQuadratureDestroy(&origin));
   PetscCall(PetscDualSpaceGetPointSubspace(dsp, refPoint, &dsubsp));
@@ -1829,8 +1829,7 @@ PetscErrorCode PetscFERefine(PetscFE fe, PetscFE *feRef)
   DM               K, Kref;
   PetscQuadrature  q, qref;
   const PetscReal *v0, *jac;
-  PetscInt         numComp, numSubelements;
-  PetscInt         cStart, cEnd, c;
+  PetscInt         numComp, numSubelements, cStart, cEnd;
   PetscDualSpace  *cellSpaces;
 
   PetscFunctionBegin;
@@ -1850,7 +1849,7 @@ PetscErrorCode PetscFERefine(PetscFE fe, PetscFE *feRef)
   PetscCall(DMPlexGetHeightStratum(Kref, 0, &cStart, &cEnd));
   PetscCall(PetscMalloc1(cEnd - cStart, &cellSpaces));
   /* TODO: fix for non-uniform refinement */
-  for (c = 0; c < cEnd - cStart; c++) cellSpaces[c] = Q;
+  for (PetscInt c = 0; c < cEnd - cStart; c++) cellSpaces[c] = Q;
   PetscCall(PetscDualSpaceRefinedSetCellSpaces(Qref, cellSpaces));
   PetscCall(PetscFree(cellSpaces));
   PetscCall(DMDestroy(&Kref));
@@ -1937,10 +1936,8 @@ static PetscErrorCode PetscFESetDefaultName_Private(PetscFE fe)
 @*/
 PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuadrature q, PetscQuadrature fq, PetscFE *fem)
 {
-  PetscInt    Nc;
-  PetscInt    p_Ns = -1, p_Nc = -1, q_Ns = -1, q_Nc = -1;
-  PetscBool   p_is_uniform_sum = PETSC_FALSE, p_interleave_basis = PETSC_FALSE, p_interleave_components = PETSC_FALSE;
-  PetscBool   q_is_uniform_sum = PETSC_FALSE, q_interleave_basis = PETSC_FALSE, q_interleave_components = PETSC_FALSE;
+  PetscInt    Nc, p_Ns = -1, p_Nc = -1, q_Ns = -1, q_Nc = -1;
+  PetscBool   p_is_uniform_sum = PETSC_FALSE, p_interleave_basis = PETSC_FALSE, p_interleave_components = PETSC_FALSE, q_is_uniform_sum = PETSC_FALSE, q_interleave_basis = PETSC_FALSE, q_interleave_components = PETSC_FALSE;
   const char *prefix;
 
   PetscFunctionBegin;
@@ -2386,42 +2383,35 @@ PetscErrorCode PetscFESetName(PetscFE fe, const char name[])
 
 PetscErrorCode PetscFEEvaluateFieldJets_Internal(PetscDS ds, PetscInt Nf, PetscInt r, PetscInt q, PetscTabulation T[], PetscFEGeom *fegeom, const PetscScalar coefficients[], const PetscScalar coefficients_t[], PetscScalar u[], PetscScalar u_x[], PetscScalar u_t[])
 {
-  PetscInt dOffset = 0, fOffset = 0, f, g;
+  PetscInt dOffset = 0, fOffset = 0;
 
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscCheck(r < T[f]->Nr, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Replica number %" PetscInt_FMT " should be in [0, %" PetscInt_FMT ")", r, T[f]->Nr);
     PetscCheck(q < T[f]->Np, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Point number %" PetscInt_FMT " should be in [0, %" PetscInt_FMT ")", q, T[f]->Np);
     PetscFE          fe;
-    const PetscInt   k       = ds->jetDegree[f];
-    const PetscInt   cdim    = T[f]->cdim;
-    const PetscInt   dE      = fegeom->dimEmbed;
-    const PetscInt   Nq      = T[f]->Np;
-    const PetscInt   Nbf     = T[f]->Nb;
-    const PetscInt   Ncf     = T[f]->Nc;
-    const PetscReal *Bq      = &T[f]->T[0][(r * Nq + q) * Nbf * Ncf];
-    const PetscReal *Dq      = &T[f]->T[1][(r * Nq + q) * Nbf * Ncf * cdim];
-    const PetscReal *Hq      = k > 1 ? &T[f]->T[2][(r * Nq + q) * Nbf * Ncf * cdim * cdim] : NULL;
-    PetscInt         hOffset = 0, b, c, d;
+    const PetscInt   k = ds->jetDegree[f], cdim = T[f]->cdim, dE = fegeom->dimEmbed, Nq = T[f]->Np, Nbf = T[f]->Nb, Ncf = T[f]->Nc;
+    const PetscReal *Bq = &T[f]->T[0][(r * Nq + q) * Nbf * Ncf], *Dq = &T[f]->T[1][(r * Nq + q) * Nbf * Ncf * cdim], *Hq = k > 1 ? &T[f]->T[2][(r * Nq + q) * Nbf * Ncf * cdim * cdim] : NULL;
+    PetscInt         hOffset = 0;
 
     PetscCall(PetscDSGetDiscretization(ds, f, (PetscObject *)&fe));
-    for (c = 0; c < Ncf; ++c) u[fOffset + c] = 0.0;
-    for (d = 0; d < dE * Ncf; ++d) u_x[fOffset * dE + d] = 0.0;
-    for (b = 0; b < Nbf; ++b) {
-      for (c = 0; c < Ncf; ++c) {
+    for (PetscInt c = 0; c < Ncf; ++c) u[fOffset + c] = 0.0;
+    for (PetscInt d = 0; d < dE * Ncf; ++d) u_x[fOffset * dE + d] = 0.0;
+    for (PetscInt b = 0; b < Nbf; ++b) {
+      for (PetscInt c = 0; c < Ncf; ++c) {
         const PetscInt cidx = b * Ncf + c;
 
         u[fOffset + c] += Bq[cidx] * coefficients[dOffset + b];
-        for (d = 0; d < cdim; ++d) u_x[(fOffset + c) * dE + d] += Dq[cidx * cdim + d] * coefficients[dOffset + b];
+        for (PetscInt d = 0; d < cdim; ++d) u_x[(fOffset + c) * dE + d] += Dq[cidx * cdim + d] * coefficients[dOffset + b];
       }
     }
     if (k > 1) {
-      for (g = 0; g < Nf; ++g) hOffset += T[g]->Nc * dE;
-      for (d = 0; d < dE * dE * Ncf; ++d) u_x[hOffset + fOffset * dE * dE + d] = 0.0;
-      for (b = 0; b < Nbf; ++b) {
-        for (c = 0; c < Ncf; ++c) {
+      for (PetscInt g = 0; g < Nf; ++g) hOffset += T[g]->Nc * dE;
+      for (PetscInt d = 0; d < dE * dE * Ncf; ++d) u_x[hOffset + fOffset * dE * dE + d] = 0.0;
+      for (PetscInt b = 0; b < Nbf; ++b) {
+        for (PetscInt c = 0; c < Ncf; ++c) {
           const PetscInt cidx = b * Ncf + c;
 
-          for (d = 0; d < cdim * cdim; ++d) u_x[hOffset + (fOffset + c) * dE * dE + d] += Hq[cidx * cdim * cdim + d] * coefficients[dOffset + b];
+          for (PetscInt d = 0; d < cdim * cdim; ++d) u_x[hOffset + (fOffset + c) * dE * dE + d] += Hq[cidx * cdim * cdim + d] * coefficients[dOffset + b];
         }
       }
       PetscCall(PetscFEPushforwardHessian(fe, fegeom, 1, &u_x[hOffset + fOffset * dE * dE]));
@@ -2429,9 +2419,9 @@ PetscErrorCode PetscFEEvaluateFieldJets_Internal(PetscDS ds, PetscInt Nf, PetscI
     PetscCall(PetscFEPushforward(fe, fegeom, 1, &u[fOffset]));
     PetscCall(PetscFEPushforwardGradient(fe, fegeom, 1, &u_x[fOffset * dE]));
     if (u_t != NULL) {
-      for (c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
-      for (b = 0; b < Nbf; ++b) {
-        for (c = 0; c < Ncf; ++c) {
+      for (PetscInt c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
+      for (PetscInt b = 0; b < Nbf; ++b) {
+        for (PetscInt c = 0; c < Ncf; ++c) {
           const PetscInt cidx = b * Ncf + c;
 
           u_t[fOffset + c] += Bq[cidx] * coefficients_t[dOffset + b];
@@ -2447,10 +2437,10 @@ PetscErrorCode PetscFEEvaluateFieldJets_Internal(PetscDS ds, PetscInt Nf, PetscI
 
 PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf, PetscInt rc, PetscInt qc, PetscTabulation Tab[], const PetscInt rf[], const PetscInt qf[], PetscTabulation Tabf[], PetscFEGeom *fegeom, PetscFEGeom *fegeomNbr, const PetscScalar coefficients[], const PetscScalar coefficients_t[], PetscScalar u[], PetscScalar u_x[], PetscScalar u_t[])
 {
-  PetscInt dOffset = 0, fOffset = 0, f;
+  PetscInt dOffset = 0, fOffset = 0;
 
   /* f is the field number in the DS */
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscBool isCohesive;
     PetscInt  Ns;
 
@@ -2460,37 +2450,30 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
     {
       PetscTabulation T   = isCohesive == PETSC_TRUE ? Tab[f] : Tabf[f];
       PetscFE         fe  = (PetscFE)ds->disc[f];
-      const PetscInt  dEt = T->cdim;
-      const PetscInt  dE  = fegeom->dimEmbed;
-      const PetscInt  Nq  = T->Np;
-      const PetscInt  Nbf = T->Nb;
-      const PetscInt  Ncf = T->Nc;
+      const PetscInt  dEt = T->cdim, dE = fegeom->dimEmbed, Nq = T->Np, Nbf = T->Nb, Ncf = T->Nc;
 
       for (PetscInt s = 0; s < Ns; ++s) {
-        const PetscInt   r  = isCohesive == PETSC_TRUE ? rc : rf[s];
-        const PetscInt   q  = isCohesive == PETSC_TRUE ? qc : qf[s];
-        const PetscReal *Bq = &T->T[0][(r * Nq + q) * Nbf * Ncf];
-        const PetscReal *Dq = &T->T[1][(r * Nq + q) * Nbf * Ncf * dEt];
-        PetscInt         b, c, d;
+        const PetscInt   r = isCohesive == PETSC_TRUE ? rc : rf[s], q = isCohesive == PETSC_TRUE ? qc : qf[s];
+        const PetscReal *Bq = &T->T[0][(r * Nq + q) * Nbf * Ncf], *Dq = &T->T[1][(r * Nq + q) * Nbf * Ncf * dEt];
 
         PetscCheck(r < T->Nr, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field %" PetscInt_FMT " Side %" PetscInt_FMT " Replica number %" PetscInt_FMT " should be in [0, %" PetscInt_FMT ")", f, s, r, T->Nr);
         PetscCheck(q < T->Np, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field %" PetscInt_FMT " Side %" PetscInt_FMT " Point number %" PetscInt_FMT " should be in [0, %" PetscInt_FMT ")", f, s, q, T->Np);
-        for (c = 0; c < Ncf; ++c) u[fOffset + c] = 0.0;
-        for (d = 0; d < dE * Ncf; ++d) u_x[fOffset * dE + d] = 0.0;
-        for (b = 0; b < Nbf; ++b) {
-          for (c = 0; c < Ncf; ++c) {
+        for (PetscInt c = 0; c < Ncf; ++c) u[fOffset + c] = 0.0;
+        for (PetscInt d = 0; d < dE * Ncf; ++d) u_x[fOffset * dE + d] = 0.0;
+        for (PetscInt b = 0; b < Nbf; ++b) {
+          for (PetscInt c = 0; c < Ncf; ++c) {
             const PetscInt cidx = b * Ncf + c;
 
             u[fOffset + c] += Bq[cidx] * coefficients[dOffset + b];
-            for (d = 0; d < dEt; ++d) u_x[(fOffset + c) * dE + d] += Dq[cidx * dEt + d] * coefficients[dOffset + b];
+            for (PetscInt d = 0; d < dEt; ++d) u_x[(fOffset + c) * dE + d] += Dq[cidx * dEt + d] * coefficients[dOffset + b];
           }
         }
         PetscCall(PetscFEPushforward(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u[fOffset]));
         PetscCall(PetscFEPushforwardGradient(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u_x[fOffset * dE]));
         if (u_t != NULL) {
-          for (c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
-          for (b = 0; b < Nbf; ++b) {
-            for (c = 0; c < Ncf; ++c) {
+          for (PetscInt c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
+          for (PetscInt b = 0; b < Nbf; ++b) {
+            for (PetscInt c = 0; c < Ncf; ++c) {
               const PetscInt cidx = b * Ncf + c;
 
               u_t[fOffset + c] += Bq[cidx] * coefficients_t[dOffset + b];
@@ -2510,19 +2493,17 @@ PetscErrorCode PetscFEEvaluateFaceFields_Internal(PetscDS prob, PetscInt field, 
 {
   PetscFE         fe;
   PetscTabulation Tc;
-  PetscInt        b, c;
 
   if (prob == NULL) return PETSC_SUCCESS;
   PetscCall(PetscDSGetDiscretization(prob, field, (PetscObject *)&fe));
   PetscCall(PetscFEGetFaceCentroidTabulation(fe, &Tc));
   {
     const PetscReal *faceBasis = Tc->T[0];
-    const PetscInt   Nb        = Tc->Nb;
-    const PetscInt   Nc        = Tc->Nc;
+    const PetscInt   Nb = Tc->Nb, Nc = Tc->Nc;
 
-    for (c = 0; c < Nc; ++c) u[c] = 0.0;
-    for (b = 0; b < Nb; ++b) {
-      for (c = 0; c < Nc; ++c) u[c] += coefficients[b] * faceBasis[(faceLoc * Nb + b) * Nc + c];
+    for (PetscInt c = 0; c < Nc; ++c) u[c] = 0.0;
+    for (PetscInt b = 0; b < Nb; ++b) {
+      for (PetscInt c = 0; c < Nc; ++c) u[c] += coefficients[b] * faceBasis[(faceLoc * Nb + b) * Nc + c];
     }
   }
   return PETSC_SUCCESS;
@@ -2531,37 +2512,30 @@ PetscErrorCode PetscFEEvaluateFaceFields_Internal(PetscDS prob, PetscInt field, 
 PetscErrorCode PetscFEUpdateElementVec_Internal(PetscFE fe, PetscTabulation T, PetscInt r, const PetscInt qperm[], PetscScalar tmpBasis[], PetscScalar tmpBasisDer[], PetscInt e, PetscFEGeom *fegeom, PetscScalar f0[], PetscScalar f1[], PetscScalar elemVec[])
 {
   PetscFEGeom      pgeom;
-  const PetscInt   dEt      = T->cdim;
-  const PetscInt   dE       = fegeom->dimEmbed;
-  const PetscInt   Nq       = T->Np;
-  const PetscInt   Nb       = T->Nb;
-  const PetscInt   Nc       = T->Nc;
-  const PetscReal *basis    = &T->T[0][r * Nq * Nb * Nc];
-  const PetscReal *basisDer = &T->T[1][r * Nq * Nb * Nc * dEt];
-  PetscInt         q, b, c, d;
+  const PetscInt   dEt = T->cdim, dE = fegeom->dimEmbed, Nq = T->Np, Nb = T->Nb, Nc = T->Nc;
+  const PetscReal *basis = &T->T[0][r * Nq * Nb * Nc], *basisDer = &T->T[1][r * Nq * Nb * Nc * dEt];
 
-  for (q = 0; q < Nq; ++q) {
+  for (PetscInt q = 0; q < Nq; ++q) {
     const PetscInt qt = qperm != NULL ? qperm[q] : q; // Tabulation point of physical point q
 
-    for (b = 0; b < Nb; ++b) {
-      for (c = 0; c < Nc; ++c) {
+    for (PetscInt b = 0; b < Nb; ++b) {
+      for (PetscInt c = 0; c < Nc; ++c) {
         const PetscInt bcidx = b * Nc + c;
 
         tmpBasis[bcidx] = basis[qt * Nb * Nc + bcidx];
-        for (d = 0; d < dEt; ++d) tmpBasisDer[bcidx * dE + d] = basisDer[qt * Nb * Nc * dEt + bcidx * dEt + d];
-        for (d = dEt; d < dE; ++d) tmpBasisDer[bcidx * dE + d] = 0.0;
+        for (PetscInt d = 0; d < dEt; ++d) tmpBasisDer[bcidx * dE + d] = basisDer[qt * Nb * Nc * dEt + bcidx * dEt + d];
+        for (PetscInt d = dEt; d < dE; ++d) tmpBasisDer[bcidx * dE + d] = 0.0;
       }
     }
     PetscCall(PetscFEGeomGetCellPoint(fegeom, e, q, &pgeom));
     PetscCall(PetscFEPushforward(fe, &pgeom, Nb, tmpBasis));
     PetscCall(PetscFEPushforwardGradient(fe, &pgeom, Nb, tmpBasisDer));
-    for (b = 0; b < Nb; ++b) {
-      for (c = 0; c < Nc; ++c) {
-        const PetscInt bcidx = b * Nc + c;
-        const PetscInt qcidx = q * Nc + c;
+    for (PetscInt b = 0; b < Nb; ++b) {
+      for (PetscInt c = 0; c < Nc; ++c) {
+        const PetscInt bcidx = b * Nc + c, qcidx = q * Nc + c;
 
         elemVec[b] += tmpBasis[bcidx] * f0[qcidx];
-        for (d = 0; d < dE; ++d) elemVec[b] += tmpBasisDer[bcidx * dE + d] * f1[qcidx * dE + d];
+        for (PetscInt d = 0; d < dE; ++d) elemVec[b] += tmpBasisDer[bcidx * dE + d] * f1[qcidx * dE + d];
       }
     }
   }
@@ -2570,12 +2544,8 @@ PetscErrorCode PetscFEUpdateElementVec_Internal(PetscFE fe, PetscTabulation T, P
 
 PetscErrorCode PetscFEUpdateElementVec_Hybrid_Internal(PetscFE fe, PetscTabulation T, PetscInt r, PetscInt side, PetscScalar tmpBasis[], PetscScalar tmpBasisDer[], PetscFEGeom *fegeom, PetscScalar f0[], PetscScalar f1[], PetscScalar elemVec[])
 {
-  const PetscInt   dE       = T->cdim;
-  const PetscInt   Nq       = T->Np;
-  const PetscInt   Nb       = T->Nb;
-  const PetscInt   Nc       = T->Nc;
-  const PetscReal *basis    = &T->T[0][r * Nq * Nb * Nc];
-  const PetscReal *basisDer = &T->T[1][r * Nq * Nb * Nc * dE];
+  const PetscInt   dE = T->cdim, Nq = T->Np, Nb = T->Nb, Nc = T->Nc;
+  const PetscReal *basis = &T->T[0][r * Nq * Nb * Nc], *basisDer = &T->T[1][r * Nq * Nb * Nc * dE];
 
   for (PetscInt q = 0; q < Nq; ++q) {
     for (PetscInt b = 0; b < Nb; ++b) {
@@ -2594,8 +2564,7 @@ PetscErrorCode PetscFEUpdateElementVec_Hybrid_Internal(PetscFE fe, PetscTabulati
       for (PetscInt s = 0; s < 2; ++s) {
         for (PetscInt b = 0; b < Nb; ++b) {
           for (PetscInt c = 0; c < Nc; ++c) {
-            const PetscInt bcidx = b * Nc + c;
-            const PetscInt qcidx = (q * 2 + s) * Nc + c;
+            const PetscInt bcidx = b * Nc + c, qcidx = (q * 2 + s) * Nc + c;
 
             elemVec[Nb * s + b] += tmpBasis[bcidx] * f0[qcidx];
             for (PetscInt d = 0; d < dE; ++d) elemVec[Nb * s + b] += tmpBasisDer[bcidx * dE + d] * f1[qcidx * dE + d];
@@ -2606,8 +2575,7 @@ PetscErrorCode PetscFEUpdateElementVec_Hybrid_Internal(PetscFE fe, PetscTabulati
       // Integrating over endcaps of cohesive cell, so insert for correct side
       for (PetscInt b = 0; b < Nb; ++b) {
         for (PetscInt c = 0; c < Nc; ++c) {
-          const PetscInt bcidx = b * Nc + c;
-          const PetscInt qcidx = q * Nc + c;
+          const PetscInt bcidx = b * Nc + c, qcidx = q * Nc + c;
 
           elemVec[Nb * side + b] += tmpBasis[bcidx] * f0[qcidx];
           for (PetscInt d = 0; d < dE; ++d) elemVec[Nb * side + b] += tmpBasisDer[bcidx * dE + d] * f1[qcidx * dE + d];
@@ -2697,8 +2665,7 @@ static void PetscFEUpdateElementMat_Blocked_Private(PetscInt NbI, PetscInt NcI, 
     const PetscScalar *tBDI = &tmpBasisDerI[(f * NcI + fc) * dE];
 
     for (PetscInt g = 0; g < NbJ; ++g) {
-      const PetscInt     gc   = g % NcJ;
-      const PetscInt     cc   = fc * NcJ + gc;
+      const PetscInt     gc = g % NcJ, cc = fc * NcJ + gc;
       const PetscScalar  bJ   = tmpBasisJ[g * NcJ + gc];
       PetscScalar        s    = 0.0;
       const PetscScalar *tBDJ = &tmpBasisDerJ[(g * NcJ + gc) * dE];
@@ -2718,18 +2685,10 @@ static void PetscFEUpdateElementMat_Blocked_Private(PetscInt NbI, PetscInt NcI, 
 
 PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscInt r, PetscInt q, PetscTabulation TI, PetscScalar tmpBasisI[], PetscScalar tmpBasisDerI[], PetscTabulation TJ, PetscScalar tmpBasisJ[], PetscScalar tmpBasisDerJ[], PetscFEGeom *fegeom, const PetscScalar g0[], const PetscScalar g1[], const PetscScalar g2[], const PetscScalar g3[], PetscInt totDim, PetscInt offsetI, PetscInt offsetJ, PetscScalar elemMat[])
 {
-  const PetscInt   cdim      = TI->cdim;
-  const PetscInt   dE        = fegeom->dimEmbed;
-  const PetscInt   NqI       = TI->Np;
-  const PetscInt   NbI       = TI->Nb;
-  const PetscInt   NcI       = TI->Nc;
-  const PetscReal *basisI    = &TI->T[0][(r * NqI + q) * NbI * NcI];
-  const PetscReal *basisDerI = &TI->T[1][(r * NqI + q) * NbI * NcI * cdim];
-  const PetscInt   NqJ       = TJ->Np;
-  const PetscInt   NbJ       = TJ->Nb;
-  const PetscInt   NcJ       = TJ->Nc;
-  const PetscReal *basisJ    = &TJ->T[0][(r * NqJ + q) * NbJ * NcJ];
-  const PetscReal *basisDerJ = &TJ->T[1][(r * NqJ + q) * NbJ * NcJ * cdim];
+  const PetscInt   cdim = TI->cdim, dE = fegeom->dimEmbed, NqI = TI->Np, NbI = TI->Nb, NcI = TI->Nc;
+  const PetscReal *basisI = &TI->T[0][(r * NqI + q) * NbI * NcI], *basisDerI = &TI->T[1][(r * NqI + q) * NbI * NcI * cdim];
+  const PetscInt   NqJ = TJ->Np, NbJ = TJ->Nb, NcJ = TJ->Nc;
+  const PetscReal *basisJ = &TJ->T[0][(r * NqJ + q) * NbJ * NcJ], *basisDerJ = &TJ->T[1][(r * NqJ + q) * NbJ * NcJ * cdim];
 
   for (PetscInt f = 0; f < NbI; ++f) {
     for (PetscInt fc = 0; fc < NcI; ++fc) {
@@ -2866,57 +2825,48 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
 
 PetscErrorCode PetscFEUpdateElementMat_Hybrid_Internal(PetscFE feI, PetscBool isHybridI, PetscFE feJ, PetscBool isHybridJ, PetscInt r, PetscInt s, PetscInt t, PetscInt q, PetscTabulation TI, PetscScalar tmpBasisI[], PetscScalar tmpBasisDerI[], PetscTabulation TJ, PetscScalar tmpBasisJ[], PetscScalar tmpBasisDerJ[], PetscFEGeom *fegeom, const PetscScalar g0[], const PetscScalar g1[], const PetscScalar g2[], const PetscScalar g3[], PetscInt eOffset, PetscInt totDim, PetscInt offsetI, PetscInt offsetJ, PetscScalar elemMat[])
 {
-  const PetscInt   dE        = TI->cdim;
-  const PetscInt   NqI       = TI->Np;
-  const PetscInt   NbI       = TI->Nb;
-  const PetscInt   NcI       = TI->Nc;
-  const PetscReal *basisI    = &TI->T[0][(r * NqI + q) * NbI * NcI];
-  const PetscReal *basisDerI = &TI->T[1][(r * NqI + q) * NbI * NcI * dE];
-  const PetscInt   NqJ       = TJ->Np;
-  const PetscInt   NbJ       = TJ->Nb;
-  const PetscInt   NcJ       = TJ->Nc;
-  const PetscReal *basisJ    = &TJ->T[0][(r * NqJ + q) * NbJ * NcJ];
-  const PetscReal *basisDerJ = &TJ->T[1][(r * NqJ + q) * NbJ * NcJ * dE];
-  const PetscInt   so        = isHybridI == PETSC_TRUE ? 0 : s;
-  const PetscInt   to        = isHybridJ == PETSC_TRUE ? 0 : t;
-  PetscInt         f, fc, g, gc, df, dg;
+  const PetscInt   dE = TI->cdim, NqI = TI->Np, NbI = TI->Nb, NcI = TI->Nc;
+  const PetscReal *basisI = &TI->T[0][(r * NqI + q) * NbI * NcI], *basisDerI = &TI->T[1][(r * NqI + q) * NbI * NcI * dE];
+  const PetscInt   NqJ = TJ->Np, NbJ = TJ->Nb, NcJ = TJ->Nc;
+  const PetscReal *basisJ = &TJ->T[0][(r * NqJ + q) * NbJ * NcJ], *basisDerJ = &TJ->T[1][(r * NqJ + q) * NbJ * NcJ * dE];
+  const PetscInt   so = isHybridI == PETSC_TRUE ? 0 : s, to = isHybridJ == PETSC_TRUE ? 0 : t;
 
-  for (f = 0; f < NbI; ++f) {
-    for (fc = 0; fc < NcI; ++fc) {
+  for (PetscInt f = 0; f < NbI; ++f) {
+    for (PetscInt fc = 0; fc < NcI; ++fc) {
       const PetscInt fidx = f * NcI + fc; /* Test function basis index */
 
       tmpBasisI[fidx] = basisI[fidx];
-      for (df = 0; df < dE; ++df) tmpBasisDerI[fidx * dE + df] = basisDerI[fidx * dE + df];
+      for (PetscInt df = 0; df < dE; ++df) tmpBasisDerI[fidx * dE + df] = basisDerI[fidx * dE + df];
     }
   }
   PetscCall(PetscFEPushforward(feI, fegeom, NbI, tmpBasisI));
   PetscCall(PetscFEPushforwardGradient(feI, fegeom, NbI, tmpBasisDerI));
-  for (g = 0; g < NbJ; ++g) {
-    for (gc = 0; gc < NcJ; ++gc) {
+  for (PetscInt g = 0; g < NbJ; ++g) {
+    for (PetscInt gc = 0; gc < NcJ; ++gc) {
       const PetscInt gidx = g * NcJ + gc; /* Trial function basis index */
 
       tmpBasisJ[gidx] = basisJ[gidx];
-      for (dg = 0; dg < dE; ++dg) tmpBasisDerJ[gidx * dE + dg] = basisDerJ[gidx * dE + dg];
+      for (PetscInt dg = 0; dg < dE; ++dg) tmpBasisDerJ[gidx * dE + dg] = basisDerJ[gidx * dE + dg];
     }
   }
   PetscCall(PetscFEPushforward(feJ, fegeom, NbJ, tmpBasisJ));
   // TODO This is currently broken since we do not pull the geometry down to the lower dimension
   // PetscCall(PetscFEPushforwardGradient(feJ, fegeom, NbJ, tmpBasisDerJ));
-  for (f = 0; f < NbI; ++f) {
-    for (fc = 0; fc < NcI; ++fc) {
+  for (PetscInt f = 0; f < NbI; ++f) {
+    for (PetscInt fc = 0; fc < NcI; ++fc) {
       const PetscInt fidx = f * NcI + fc;           /* Test function basis index */
       const PetscInt i    = offsetI + NbI * so + f; /* Element matrix row */
-      for (g = 0; g < NbJ; ++g) {
-        for (gc = 0; gc < NcJ; ++gc) {
+      for (PetscInt g = 0; g < NbJ; ++g) {
+        for (PetscInt gc = 0; gc < NcJ; ++gc) {
           const PetscInt gidx = g * NcJ + gc;           /* Trial function basis index */
           const PetscInt j    = offsetJ + NbJ * to + g; /* Element matrix column */
           const PetscInt fOff = eOffset + i * totDim + j;
 
           elemMat[fOff] += tmpBasisI[fidx] * g0[fc * NcJ + gc] * tmpBasisJ[gidx];
-          for (df = 0; df < dE; ++df) {
+          for (PetscInt df = 0; df < dE; ++df) {
             elemMat[fOff] += tmpBasisI[fidx] * g1[(fc * NcJ + gc) * dE + df] * tmpBasisDerJ[gidx * dE + df];
             elemMat[fOff] += tmpBasisDerI[fidx * dE + df] * g2[(fc * NcJ + gc) * dE + df] * tmpBasisJ[gidx];
-            for (dg = 0; dg < dE; ++dg) elemMat[fOff] += tmpBasisDerI[fidx * dE + df] * g3[((fc * NcJ + gc) * dE + df) * dE + dg] * tmpBasisDerJ[gidx * dE + dg];
+            for (PetscInt dg = 0; dg < dE; ++dg) elemMat[fOff] += tmpBasisDerI[fidx * dE + df] * g3[((fc * NcJ + gc) * dE + df) * dE + dg] * tmpBasisDerJ[gidx * dE + dg];
           }
         }
       }
@@ -2999,15 +2949,8 @@ PetscErrorCode PetscFEDestroyCellGeometry(PetscFE fe, PetscFEGeom *cgeom)
 #if 0
 PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI, PetscTabulation TJ, PetscInt dimEmbed, const PetscInt g0[], const PetscInt g1[], const PetscInt g2[], const PetscInt g3[], PetscInt totDim, PetscInt offsetI, PetscInt offsetJ, PetscInt *n_g0, PetscInt **g0_idxs_out, PetscInt *n_g1, PetscInt **g1_idxs_out, PetscInt *n_g2, PetscInt **g2_idxs_out, PetscInt *n_g3, PetscInt **g3_idxs_out)
 {
-  const PetscInt dE      = dimEmbed;
-  const PetscInt NbI     = TI->Nb;
-  const PetscInt NcI     = TI->Nc;
-  const PetscInt NbJ     = TJ->Nb;
-  const PetscInt NcJ     = TJ->Nc;
-  PetscBool      has_g0  = g0 != NULL ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g1  = g1 != NULL ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g2  = g2 != NULL ? PETSC_TRUE : PETSC_FALSE;
-  PetscBool      has_g3  = g3 != NULL ? PETSC_TRUE : PETSC_FALSE;
+  const PetscInt dE = dimEmbed, NbI = TI->Nb, NcI = TI->Nc, NbJ = TJ->Nb, NcJ = TJ->Nc;
+  PetscBool has_g0 = g0 != NULL ? PETSC_TRUE : PETSC_FALSE, has_g1 = g1 != NULL ? PETSC_TRUE : PETSC_FALSE, has_g2 = g2 != NULL ? PETSC_TRUE : PETSC_FALSE, has_g3 = g3 != NULL ? PETSC_TRUE : PETSC_FALSE;
   PetscInt      *g0_idxs = NULL, *g1_idxs = NULL, *g2_idxs = NULL, *g3_idxs = NULL;
   PetscInt       g0_i, g1_i, g2_i, g3_i;
 
@@ -3109,10 +3052,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
 
 //example HOW TO USE
       for (PetscInt i = 0; i < g0_sparse_n; i++) {
-        PetscInt bM = g0_sparse_idxs[4 * i + 0];
-        PetscInt bN = g0_sparse_idxs[4 * i + 1];
-        PetscInt bK = g0_sparse_idxs[4 * i + 2];
-        PetscInt bO = g0_sparse_idxs[4 * i + 3];
+        PetscInt bM = g0_sparse_idxs[4 * i + 0], bN = g0_sparse_idxs[4 * i + 1], bK = g0_sparse_idxs[4 * i + 2], bO = g0_sparse_idxs[4 * i + 3];
         elemMat[bO] += tmpBasisI[bM] * g0[bN] * tmpBasisJ[bK];
       }
 #endif

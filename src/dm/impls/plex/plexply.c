@@ -23,7 +23,7 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
   PetscScalar *coords;
   char         line[PETSC_MAX_PATH_LEN], ntype[16], itype[16], name[1024], vtype[16];
   PetscBool    match, byteSwap = PETSC_FALSE;
-  PetscInt     dim = 2, cdim = 3, Nvp = 0, coordSize, xi = -1, yi = -1, zi = -1, v, c, p;
+  PetscInt     dim = 2, cdim = 3, Nvp = 0, coordSize, xi = -1, yi = -1, zi = -1;
   PetscMPIInt  rank;
   int          snum, Nv, Nc;
 
@@ -133,7 +133,7 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
   PetscCall(PetscSectionSetNumFields(coordSection, 1));
   PetscCall(PetscSectionSetFieldComponents(coordSection, 0, cdim));
   PetscCall(PetscSectionSetChart(coordSection, Nc, Nc + Nv));
-  for (v = Nc; v < Nc + Nv; ++v) {
+  for (PetscInt v = Nc; v < Nc + Nv; ++v) {
     PetscCall(PetscSectionSetDof(coordSection, v, cdim));
     PetscCall(PetscSectionSetFieldDof(coordSection, v, 0, cdim));
   }
@@ -149,8 +149,8 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
     float rbuf[1];
     int   ibuf[1];
 
-    for (v = 0; v < Nv; ++v) {
-      for (p = 0; p < Nvp; ++p) {
+    for (PetscInt v = 0; v < Nv; ++v) {
+      for (PetscInt p = 0; p < Nvp; ++p) {
         if (vtype[p] == 'f') {
           PetscCall(PetscViewerRead(viewer, &rbuf, 1, NULL, PETSC_FLOAT));
           if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&rbuf, PETSC_FLOAT, 1));
@@ -178,14 +178,14 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
     /* Assume same cells */
     PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
     corners = ibuf[0];
-    for (c = 0; c < Nc; ++c) PetscCall(DMPlexSetConeSize(*dm, c, corners));
+    for (PetscInt c = 0; c < Nc; ++c) PetscCall(DMPlexSetConeSize(*dm, c, corners));
     PetscCall(DMSetUp(*dm));
-    for (c = 0; c < Nc; ++c) {
+    for (PetscInt c = 0; c < Nc; ++c) {
       if (c > 0) PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
       PetscCheck(ibuf[0] == corners, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "All cells must have the same number of vertices in PLY file: %" PetscInt_FMT " != %" PetscInt_FMT, (PetscInt)ibuf[0], corners);
       PetscCall(PetscViewerRead(viewer, &vbuf, ibuf[0], NULL, PETSC_INT));
       if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&vbuf, PETSC_INT, ibuf[0]));
-      for (v = 0; v < ibuf[0]; ++v) vbuf[v] += Nc;
+      for (PetscInt v = 0; v < ibuf[0]; ++v) vbuf[v] += Nc;
       PetscCall(DMPlexSetCone(*dm, c, vbuf));
     }
   }

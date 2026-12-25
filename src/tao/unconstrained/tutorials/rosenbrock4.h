@@ -38,8 +38,7 @@ struct _AppCtx {
 
 static PETSC_HOSTDEVICE_INLINE_DECL PetscReal RosenbrockObjective(PetscScalar alpha, PetscScalar x_1, PetscScalar x_2)
 {
-  PetscScalar d = x_2 - x_1 * x_1;
-  PetscScalar e = 1.0 - x_1;
+  PetscScalar d = x_2 - x_1 * x_1, e = 1.0 - x_1;
   return alpha * d * d + e * e;
 }
 
@@ -47,9 +46,7 @@ static const PetscLogDouble RosenbrockObjectiveFlops = 7.0;
 
 static PETSC_HOSTDEVICE_INLINE_DECL void RosenbrockGradient(PetscScalar alpha, PetscScalar x_1, PetscScalar x_2, PetscScalar g[2])
 {
-  PetscScalar d  = x_2 - x_1 * x_1;
-  PetscScalar e  = 1.0 - x_1;
-  PetscScalar g2 = alpha * d * 2.0;
+  PetscScalar d = x_2 - x_1 * x_1, e = 1.0 - x_1, g2 = alpha * d * 2.0;
 
   g[0] = -2.0 * x_1 * g2 - 2.0 * e;
   g[1] = g2;
@@ -59,10 +56,7 @@ static const PetscInt RosenbrockGradientFlops = 9.0;
 
 static PETSC_HOSTDEVICE_INLINE_DECL PetscReal RosenbrockObjectiveGradient(PetscScalar alpha, PetscScalar x_1, PetscScalar x_2, PetscScalar g[2])
 {
-  PetscScalar d  = x_2 - x_1 * x_1;
-  PetscScalar e  = 1.0 - x_1;
-  PetscScalar ad = alpha * d;
-  PetscScalar g2 = ad * 2.0;
+  PetscScalar d = x_2 - x_1 * x_1, e = 1.0 - x_1, ad = alpha * d, g2 = ad * 2.0;
 
   g[0] = -2.0 * x_1 * g2 - 2.0 * e;
   g[1] = g2;
@@ -73,9 +67,7 @@ static const PetscLogDouble RosenbrockObjectiveGradientFlops = 12.0;
 
 static PETSC_HOSTDEVICE_INLINE_DECL void RosenbrockHessian(PetscScalar alpha, PetscScalar x_1, PetscScalar x_2, PetscScalar h[4])
 {
-  PetscScalar d  = x_2 - x_1 * x_1;
-  PetscScalar g2 = alpha * d * 2.0;
-  PetscScalar h2 = -4.0 * alpha * x_1;
+  PetscScalar d = x_2 - x_1 * x_1, g2 = alpha * d * 2.0, h2 = -4.0 * alpha * x_1;
 
   h[0] = -2.0 * (g2 + x_1 * h2) + 2.0;
   h[1] = h[2] = h2;
@@ -137,11 +129,8 @@ PetscErrorCode CreateHessian(AppCtx user, Mat *Hessian)
 {
   Mat         H;
   PetscLayout layout;
-  PetscInt    i_start, i_end, n_local_comp, nnz_local;
-  PetscInt    c_start, c_end;
-  PetscInt   *coo_i;
-  PetscInt   *coo_j;
-  PetscInt    bs = user->problem.bs;
+  PetscInt    i_start, i_end, n_local_comp, nnz_local, c_start, c_end, bs = user->problem.bs;
+  PetscInt   *coo_i, *coo_j;
   VecType     vec_type;
 
   PetscFunctionBegin;
@@ -250,12 +239,11 @@ PetscErrorCode CreateHessian(AppCtx user, Mat *Hessian)
 PetscErrorCode CreateVectors(AppCtx user, Mat H, Vec *solution, Vec *gradient)
 {
   VecType     vec_type;
-  PetscInt    n_coo, *coo_i, i_start, i_end;
+  PetscInt   *coo_i;
   Vec         x;
-  PetscInt    n_recv;
   PetscSFNode recv;
   PetscLayout layout;
-  PetscInt    c_start = user->problem.c_start, c_end = user->problem.c_end, bs = user->problem.bs;
+  PetscInt    n_coo, i_start, i_end, n_recv, c_start = user->problem.c_start, c_end = user->problem.c_end, bs = user->problem.bs;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(H, solution, gradient));
@@ -328,8 +316,7 @@ PETSC_DEVICE_INLINE_DECL static void rosenbrock_for_loop(Rosenbrock r, const Pet
 
   for (PetscInt c = r.c_start + idx, k = idx; c < r.c_end; c += num_threads, k += num_threads) {
     PetscInt    i   = (c / (r.bs - 1)) * r.bs + (c % (r.bs - 1));
-    PetscScalar x_a = x[i - r.i_start];
-    PetscScalar x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
+    PetscScalar x_a = x[i - r.i_start], x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
 
     func(k, x_a, x_b);
   }
@@ -404,8 +391,7 @@ static PetscErrorCode RosenbrockObjective_Host(Rosenbrock r, const PetscScalar x
   PetscFunctionBegin;
   for (PetscInt c = r.c_start; c < r.c_end; c++) {
     PetscInt    i   = (c / (r.bs - 1)) * r.bs + (c % (r.bs - 1));
-    PetscScalar x_a = x[i - r.i_start];
-    PetscScalar x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
+    PetscScalar x_a = x[i - r.i_start], x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
 
     _f += RosenbrockObjective(r.alpha, x_a, x_b);
   }
@@ -419,8 +405,7 @@ static PetscErrorCode RosenbrockGradient_Host(Rosenbrock r, const PetscScalar x[
   PetscFunctionBegin;
   for (PetscInt c = r.c_start, k = 0; c < r.c_end; c++, k++) {
     PetscInt    i   = (c / (r.bs - 1)) * r.bs + (c % (r.bs - 1));
-    PetscScalar x_a = x[i - r.i_start];
-    PetscScalar x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
+    PetscScalar x_a = x[i - r.i_start], x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
 
     RosenbrockGradient(r.alpha, x_a, x_b, &g[2 * k]);
   }
@@ -435,8 +420,7 @@ static PetscErrorCode RosenbrockObjectiveGradient_Host(Rosenbrock r, const Petsc
   PetscFunctionBegin;
   for (PetscInt c = r.c_start, k = 0; c < r.c_end; c++, k++) {
     PetscInt    i   = (c / (r.bs - 1)) * r.bs + (c % (r.bs - 1));
-    PetscScalar x_a = x[i - r.i_start];
-    PetscScalar x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
+    PetscScalar x_a = x[i - r.i_start], x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
 
     _f += RosenbrockObjectiveGradient(r.alpha, x_a, x_b, &g[2 * k]);
   }
@@ -450,8 +434,7 @@ static PetscErrorCode RosenbrockHessian_Host(Rosenbrock r, const PetscScalar x[]
   PetscFunctionBegin;
   for (PetscInt c = r.c_start, k = 0; c < r.c_end; c++, k++) {
     PetscInt    i   = (c / (r.bs - 1)) * r.bs + (c % (r.bs - 1));
-    PetscScalar x_a = x[i - r.i_start];
-    PetscScalar x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
+    PetscScalar x_a = x[i - r.i_start], x_b = ((i + 1) < r.i_end) ? x[i + 1 - r.i_start] : o[0];
 
     RosenbrockHessian(r.alpha, x_a, x_b, &h[4 * k]);
   }
@@ -464,8 +447,7 @@ static PetscErrorCode RosenbrockHessian_Host(Rosenbrock r, const PetscScalar x[]
 PetscErrorCode FormObjective(Tao tao, Vec X, PetscReal *f, void *ptr)
 {
   AppCtx             user = (AppCtx)ptr;
-  const PetscScalar *x;
-  const PetscScalar *o = NULL;
+  const PetscScalar *x, *o = NULL;
   PetscMemType       memtype_x;
 
   PetscFunctionBeginUser;
@@ -506,8 +488,7 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
 {
   AppCtx             user = (AppCtx)ptr;
   PetscScalar       *g;
-  const PetscScalar *x;
-  const PetscScalar *o = NULL;
+  const PetscScalar *x, *o = NULL;
   PetscMemType       memtype_x, memtype_g;
 
   PetscFunctionBeginUser;
@@ -563,8 +544,7 @@ PetscErrorCode FormObjectiveGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *
 {
   AppCtx             user = (AppCtx)ptr;
   PetscScalar       *g;
-  const PetscScalar *x;
-  const PetscScalar *o = NULL;
+  const PetscScalar *x, *o = NULL;
   PetscMemType       memtype_x, memtype_g;
 
   PetscFunctionBeginUser;
@@ -612,8 +592,7 @@ static PetscErrorCode FormHessianSingle(Tao tao, Vec X, Mat H, void *ptr)
 {
   AppCtx             user = (AppCtx)ptr;
   PetscScalar       *h;
-  const PetscScalar *x;
-  const PetscScalar *o = NULL;
+  const PetscScalar *x, *o = NULL;
   PetscMemType       memtype_x, memtype_h;
 
   PetscFunctionBeginUser;
@@ -685,9 +664,8 @@ PetscErrorCode TestLMVM(Tao tao)
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &is_lmvm));
   if (is_lmvm == PETSC_TRUE) {
     Mat       M;
-    Vec       in, out, out2;
+    Vec       in, out, out2, x;
     PetscReal mult_solve_dist;
-    Vec       x;
 
     PetscCall(PCLMVMGetMatLMVM(pc, &M));
     PetscCall(TaoGetSolution(tao, &x));

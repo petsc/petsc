@@ -114,9 +114,9 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   PetscInt   *adjncy = adjacency;  /* Edge lists for all vertices */
   PetscInt   *vwgt   = NULL;       /* Vertex weights */
   PetscInt   *adjwgt = NULL;       /* Edge weights */
-  PetscInt    v, i, *assignment, *points;
+  PetscInt    i;
+  PetscInt   *assignment, *points, *tpwgts = NULL;
   PetscMPIInt size, p;
-  PetscInt   *tpwgts = NULL;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)part, &comm));
@@ -136,7 +136,7 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   /* Calculate vertex weights */
   if (vertSection != NULL) {
     PetscCall(PetscMalloc1(nvtxs, &vwgt));
-    for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
+    for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionGetDof(vertSection, v, &vwgt[v]));
   }
   // Weight edges
   if (edgeSection != NULL) {
@@ -176,10 +176,10 @@ static PetscErrorCode PetscPartitionerPartition_PTScotch(PetscPartitioner part, 
   PetscCall(PetscFree(tpwgts));
 
   /* Convert to PetscSection+IS */
-  for (v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
+  for (PetscInt v = 0; v < nvtxs; ++v) PetscCall(PetscSectionAddDof(partSection, assignment[v], 1));
   PetscCall(PetscMalloc1(nvtxs, &points));
   for (p = 0, i = 0; p < nparts; ++p) {
-    for (v = 0; v < nvtxs; ++v) {
+    for (PetscInt v = 0; v < nvtxs; ++v) {
       if (assignment[v] == p) points[i++] = v;
     }
   }

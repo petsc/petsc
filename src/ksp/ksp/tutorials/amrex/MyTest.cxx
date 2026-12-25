@@ -32,8 +32,7 @@ void MyTest::solve()
     amrex::Print() << "vfrc min = " << v.min(0) << std::endl;
   }
 
-  std::array<LinOpBCType, AMREX_SPACEDIM> mlmg_lobc;
-  std::array<LinOpBCType, AMREX_SPACEDIM> mlmg_hibc;
+  std::array<LinOpBCType, AMREX_SPACEDIM> mlmg_lobc, mlmg_hibc;
   for (int idim = 0; idim < AMREX_SPACEDIM; ++idim) {
     if (geom[0].isPeriodic(idim)) {
       mlmg_lobc[idim] = LinOpBCType::Periodic;
@@ -74,8 +73,7 @@ void MyTest::solve()
   mlmg.setBottomVerbose(bottom_verbose);
   if (use_hypre) mlmg.setBottomSolver(MLMG::BottomSolver::hypre);
   if (use_petsc) mlmg.setBottomSolver(MLMG::BottomSolver::petsc);
-  const Real tol_rel = reltol;
-  const Real tol_abs = 0.0;
+  const Real tol_rel = reltol, tol_abs = 0.0;
   mlmg.solve(amrex::GetVecOfPtrs(phi), amrex::GetVecOfConstPtrs(rhs), tol_rel, tol_abs);
 }
 

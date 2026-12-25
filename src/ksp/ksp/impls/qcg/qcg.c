@@ -146,9 +146,7 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
   Mat         Amat, Pmat;
   Vec         W, WA, WA2, R, P, ASP, BS, X, B;
   PetscScalar scal, beta, rntrn, step;
-  PetscReal   q1, q2, xnorm, step1, step2, rnrm = 0.0, btx, xtax;
-  PetscReal   ptasp, rtr, wtasp, bstp;
-  PetscReal   dzero = 0.0, bsnrm = 0.0;
+  PetscReal   q1, q2, xnorm, step1, step2, rnrm = 0.0, btx, xtax, ptasp, rtr, wtasp, bstp, dzero = 0.0, bsnrm = 0.0;
   PetscInt    maxit;
   PC          pc = ksp->pc;
 

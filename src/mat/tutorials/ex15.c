@@ -7,7 +7,7 @@ int main(int argc, char **args)
   Mat             A;
   MatPartitioning part;
   IS              is;
-  PetscInt        r, N = 10, start, end, *vweights;
+  PetscInt        N            = 10, start, end, *vweights;
   PetscBool       set_vweights = PETSC_FALSE, use_edge_weights = PETSC_FALSE;
   PetscMPIInt     rank;
   MPI_Comm        comm;
@@ -28,9 +28,9 @@ int main(int argc, char **args)
   PetscCall(MatGetOwnershipRange(A, &start, &end));
   if (set_vweights == PETSC_TRUE) {
     PetscCall(PetscMalloc1(end - start, &vweights));
-    for (r = start; r < end; ++r) vweights[r - start] = rank + 1;
+    for (PetscInt r = start; r < end; ++r) vweights[r - start] = rank + 1;
   }
-  for (r = start; r < end; ++r) {
+  for (PetscInt r = start; r < end; ++r) {
     if (r == 0) {
       PetscInt    cols[2];
       PetscScalar vals[2];

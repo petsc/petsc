@@ -18,14 +18,13 @@ int main(int argc, char **args)
   Vec          *evecs;
   PetscViewer   fd;                          /* viewer */
   char          file[1][PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscBool     flg, TestSYEVX = PETSC_TRUE;
-  PetscBool     isSymmetric;
+  PetscBool     flg, TestSYEVX = PETSC_TRUE, isSymmetric;
   PetscScalar  *arrayA, *evecs_array, *work, *evals;
   PetscMPIInt   size;
-  PetscInt      m, n, i, cklvl = 2;
-  PetscBLASInt  nevs, il, iu, in;
+  PetscInt      m, n, cklvl = 2;
+  PetscBLASInt  nevs, il, iu, in, lwork, bn;
   PetscReal     vl, vu, abstol = 1.e-8;
-  PetscBLASInt *iwork, *ifail, lwork, bn;
+  PetscBLASInt *iwork, *ifail;
   PetscReal     tols[2];
 
   PetscFunctionBeginUser;
@@ -97,12 +96,12 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-eig_view", &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscBLASInt_FMT " evals: \n", nevs));
-    for (i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", (PetscInt)(i + il), (double)evals[i]));
+    for (PetscInt i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", (PetscInt)(i + il), (double)evals[i]));
   }
 
   /* Check residuals and orthogonality */
   PetscCall(PetscMalloc1(nevs + 1, &evecs));
-  for (i = 0; i < nevs; i++) {
+  for (PetscInt i = 0; i < nevs; i++) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &evecs[i]));
     PetscCall(VecSetSizes(evecs[i], PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(evecs[i]));
@@ -113,7 +112,7 @@ int main(int argc, char **args)
   PetscCall(CkEigenSolutions(cklvl, A, il - 1, iu - 1, evals, evecs, tols));
 
   /* Free work space. */
-  for (i = 0; i < nevs; i++) PetscCall(VecDestroy(&evecs[i]));
+  for (PetscInt i = 0; i < nevs; i++) PetscCall(VecDestroy(&evecs[i]));
   PetscCall(PetscFree(evecs));
   PetscCall(MatDestroy(&A_dense));
   PetscCall(PetscFree(work));
@@ -153,13 +152,13 @@ int main(int argc, char **args)
     PetscCall(MatDenseRestoreArray(A_dense, &arrayA));
     if (!info) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, " 1st 10 of %" PetscBLASInt_FMT " singular values: \n", minMN));
-      for (i = 0; i < 10; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
+      for (PetscInt i = 0; i < 10; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
     } else PetscCall(PetscPrintf(PETSC_COMM_SELF, "LAPACKgesvd_ fails!"));
 
     /* Check Err = (U*Sigma*V^T - A) using BLASgemm() */
     /* U = U*Sigma */
     for (PetscInt j = 0; j < minMN; j++) { /* U[:,j] = sigma[j]*U[:,j] */
-      for (i = 0; i < m; i++) arrayU[j * m + i] *= evals[j];
+      for (PetscInt i = 0; i < m; i++) arrayU[j * m + i] *= evals[j];
     }
     /* Err = U*VT - A = alpha*U*VT + beta*Err */
     BLASgemm_("N", "N", &im, &minMN, &minMN, &alpha, arrayU, &im, arrayVT, &minMN, &beta, arrayErr, &im);
@@ -192,7 +191,7 @@ int main(int argc, char **args)
 */
 PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu, PetscReal *eval, Vec *evec, PetscReal *tols)
 {
-  PetscInt  i, j, nev;
+  PetscInt  nev;
   Vec       vt1, vt2; /* tmp vectors */
   PetscReal norm, tmp, dot, norm_max, dot_max;
 
@@ -207,9 +206,9 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
   switch (cklvl) {
   case 2:
     dot_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(VecCopy(evec[i], vt1));
-      for (j = il; j < iu; j++) {
+      for (PetscInt j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
         if (j == i) dot = PetscAbsScalar(dot - 1);
         else dot = PetscAbsScalar(dot);
@@ -224,7 +223,7 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
     /* fall through */
   case 1:
     norm_max = 0.0;
-    for (i = il; i < iu; i++) {
+    for (PetscInt i = il; i < iu; i++) {
       PetscCall(MatMult(A, evec[i], vt1));
       PetscCall(VecCopy(evec[i], vt2));
       tmp = -eval[i];

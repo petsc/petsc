@@ -960,9 +960,8 @@ PetscMPIInt Petsc_Viewer_HDF5_keyval = MPI_KEYVAL_INVALID;
 PetscViewer PETSC_VIEWER_HDF5_(MPI_Comm comm)
 {
   PetscErrorCode ierr;
-  PetscMPIInt    mpi_ierr;
+  PetscMPIInt    mpi_ierr, iflg;
   PetscBool      flg;
-  PetscMPIInt    iflg;
   PetscViewer    viewer;
   char           fname[PETSC_MAX_PATH_LEN];
   MPI_Comm       ncomm;

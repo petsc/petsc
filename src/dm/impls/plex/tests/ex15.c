@@ -10,15 +10,13 @@ int main(int argc, char **argv)
   Vec          v, nv, rv, coord;
   PetscBool    test_read = PETSC_FALSE, verbose = PETSC_FALSE, flg;
   PetscViewer  hdf5Viewer;
-  PetscInt     numFields   = 1;
-  PetscInt     numBC       = 0;
+  PetscInt     numFields = 1, numBC = 0, dim;
   PetscInt     numComp[1]  = {2};
   PetscInt     numDof[3]   = {2, 0, 0};
   PetscInt     bcFields[1] = {0};
   IS           bcPoints[1] = {NULL};
   PetscSection section;
   PetscReal    norm;
-  PetscInt     dim;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

@@ -32,7 +32,7 @@ static inline std::vector<PetscScalar> VecReal_to_VecScalar(const std::vector<Pe
 PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegrees)
 {
   DM_Moab                        *dmmoab;
-  PetscInt                       *pdegrees, ilevel;
+  PetscInt                       *pdegrees;
   std::vector<moab::EntityHandle> hsets;
 
   PetscFunctionBegin;
@@ -41,7 +41,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
 
   if (ldegrees == nullptr) {
     PetscCall(PetscMalloc1(nlevels, &pdegrees));
-    for (ilevel = 0; ilevel < nlevels; ilevel++) pdegrees[ilevel] = 2; /* default = Degree 2 refinement */
+    for (PetscInt ilevel = 0; ilevel < nlevels; ilevel++) pdegrees[ilevel] = 2; /* default = Degree 2 refinement */
   } else pdegrees = ldegrees;
 
   /* initialize set level refinement data for hierarchy */
@@ -65,7 +65,7 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
 
   /* copy the mesh sets for nested refinement hierarchy */
   dmmoab->hsets[0] = hsets[0];
-  for (ilevel = 1; ilevel <= nlevels; ilevel++) {
+  for (PetscInt ilevel = 1; ilevel <= nlevels; ilevel++) {
     dmmoab->hsets[ilevel] = hsets[ilevel];
 
 #if defined(MOAB_HAVE_MPI)
@@ -99,11 +99,9 @@ PetscErrorCode DMMoabGenerateHierarchy(DM dm, PetscInt nlevels, PetscInt *ldegre
 */
 PETSC_INTERN PetscErrorCode DMRefineHierarchy_Moab(DM dm, PetscInt nlevels, DM dmf[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(DMRefine(dm, PetscObjectComm((PetscObject)dm), &dmf[0]));
-  for (i = 1; i < nlevels; i++) PetscCall(DMRefine(dmf[i - 1], PetscObjectComm((PetscObject)dm), &dmf[i]));
+  for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMRefine(dmf[i - 1], PetscObjectComm((PetscObject)dm), &dmf[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -125,11 +123,9 @@ PETSC_INTERN PetscErrorCode DMRefineHierarchy_Moab(DM dm, PetscInt nlevels, DM d
 */
 PETSC_INTERN PetscErrorCode DMCoarsenHierarchy_Moab(DM dm, PetscInt nlevels, DM dmc[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscCall(DMCoarsen(dm, PetscObjectComm((PetscObject)dm), &dmc[0]));
-  for (i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dmc[i - 1], PetscObjectComm((PetscObject)dm), &dmc[i]));
+  for (PetscInt i = 1; i < nlevels; i++) PetscCall(DMCoarsen(dmc[i - 1], PetscObjectComm((PetscObject)dm), &dmc[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -156,10 +152,9 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM, PetscInt *,
 PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *interpl, Vec *vec)
 {
   DM_Moab        *dmbp, *dmbc;
-  PetscInt        dim;
+  PetscInt        dim, innz, ionz, nlsizp, nlsizc, nlghsizp, ngsizp, ngsizc;
   PetscReal       factor;
-  PetscInt        innz, *nnz, ionz, *onz;
-  PetscInt        nlsizp, nlsizc, nlghsizp, ngsizp, ngsizc;
+  PetscInt       *nnz, *onz;
   const PetscBool use_consistent_bases = PETSC_TRUE;
 
   PetscFunctionBegin;
@@ -252,8 +247,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
   PetscCall(MatSetUp(*interpl));
 
   /* Define variables for assembly */
-  std::vector<moab::EntityHandle> children;
-  std::vector<moab::EntityHandle> connp, connc;
+  std::vector<moab::EntityHandle> children, connp, connc;
   std::vector<PetscReal>          pcoords, ccoords, values_phi;
   std::vector<PetscScalar>        values_phi_scalar;
 
@@ -391,7 +385,7 @@ PETSC_INTERN PetscErrorCode DMCreateInjection_Moab(DM dm1, DM dm2, VecScatter *c
 
 static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine, DM *dmref)
 {
-  PetscInt i, dim;
+  PetscInt dim;
   DM       dm2;
   DM_Moab *dmb = (DM_Moab *)dm->data, *dd2;
 
@@ -426,7 +420,7 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   dd2->hierarchy = dmb->hierarchy;
   dd2->nhlevels  = dmb->nhlevels;
   PetscCall(PetscMalloc1(dd2->nhlevels + 1, &dd2->hsets));
-  for (i = 0; i <= dd2->nhlevels; i++) dd2->hsets[i] = dmb->hsets[i];
+  for (PetscInt i = 0; i <= dd2->nhlevels; i++) dd2->hsets[i] = dmb->hsets[i];
   dd2->fileset = dd2->hsets[dd2->hlevel];
 
   /* do the remaining initializations for DMMoab */

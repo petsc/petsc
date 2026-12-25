@@ -306,19 +306,18 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
   PetscCall(PetscMalloc2(4 * x->nrecvranks, &some_indices, (x->use_status == PETSC_TRUE ? (size_t)4 * x->nrecvranks : 0), &some_statuses));
   for (r = 0, npending = 0; r < x->nrecvranks; r++) npending += frame[r].pendings + frame[r].pendingb;
   while (npending > 0) {
-    PetscMPIInt ndone = 0, ii;
+    PetscMPIInt ndone = 0;
     /* Filling MPI_Status fields requires some resources from the MPI library.  We skip it on the first assembly, or
      * when VEC_SUBSET_OFF_PROC_ENTRIES has not been set, because we could exchange exact sizes in the initial
      * rendezvous.  When the rendezvous is elided, however, we use MPI_Status to get actual message lengths, so that
      * subsequent assembly can set a proper subset of the values. */
     PetscCallMPI(MPI_Waitsome(4 * x->nrecvranks, x->recvreqs, &ndone, some_indices, x->use_status == PETSC_TRUE ? some_statuses : MPI_STATUSES_IGNORE));
-    for (ii = 0; ii < ndone; ii++) {
-      PetscInt     i     = some_indices[ii] / 4, j, k;
+    for (PetscMPIInt ii = 0; ii < ndone; ii++) {
+      PetscInt     i     = some_indices[ii] / 4, j;
       InsertMode   imode = (InsertMode)x->recvhdr[i].insertmode;
       PetscInt    *recvint;
       PetscScalar *recvscalar;
-      PetscBool    intmsg   = (PetscBool)(some_indices[ii] % 2 == 0);
-      PetscBool    blockmsg = (PetscBool)((some_indices[ii] % 4) / 2 == 1);
+      PetscBool    intmsg = (PetscBool)(some_indices[ii] % 2 == 0), blockmsg = (PetscBool)((some_indices[ii] % 4) / 2 == 1);
 
       npending--;
       if (blockmsg == PETSC_FALSE) { /* Scalar stash */
@@ -353,10 +352,10 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
           PetscInt loc = (*recvint) * bs - X->map->rstart;
           switch (imode) {
           case ADD_VALUES:
-            for (k = loc; k < loc + bs; k++) xarray[k] += *recvscalar++;
+            for (PetscInt k = loc; k < loc + bs; k++) xarray[k] += *recvscalar++;
             break;
           case INSERT_VALUES:
-            for (k = loc; k < loc + bs; k++) xarray[k] = *recvscalar++;
+            for (PetscInt k = loc; k < loc + bs; k++) xarray[k] = *recvscalar++;
             break;
           default:
             SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Insert mode not supported 0x%x", imode);
@@ -421,7 +420,7 @@ static PetscErrorCode VecSetFromOptions_MPI(Vec X, PetscOptionItems PetscOptions
 
 static PetscErrorCode VecGetLocalToGlobalMapping_MPI_VecGhost(Vec X, ISLocalToGlobalMapping *ltg)
 {
-  PetscInt       *indices, n, nghost, rstart, i;
+  PetscInt       *indices, n, nghost, rstart;
   IS              ghostis;
   const PetscInt *ghostidx;
 
@@ -436,7 +435,7 @@ static PetscErrorCode VecGetLocalToGlobalMapping_MPI_VecGhost(Vec X, ISLocalToGl
   /* set local to global mapping for ghosted vector */
   PetscCall(PetscMalloc1(n + nghost, &indices));
   PetscCall(VecGetOwnershipRange(X, &rstart, NULL));
-  for (i = 0; i < n; i++) indices[i] = rstart + i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = rstart + i;
   PetscCall(PetscArraycpy(indices + n, ghostidx, nghost));
   PetscCall(ISRestoreIndices(ghostis, &ghostidx));
   PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_SELF, 1, n + nghost, indices, PETSC_OWN_POINTER, &X->map->mapping));
@@ -955,7 +954,7 @@ PetscErrorCode VecCreateGhostBlockWithArray(MPI_Comm comm, PetscInt bs, PetscInt
   PetscScalar           *larray;
   IS                     from, to;
   ISLocalToGlobalMapping ltog;
-  PetscInt               rstart, i, nb, *indices;
+  PetscInt               rstart, nb, *indices;
 
   PetscFunctionBegin;
   *vv = NULL;
@@ -991,8 +990,8 @@ PetscErrorCode VecCreateGhostBlockWithArray(MPI_Comm comm, PetscInt bs, PetscInt
   PetscCall(VecGetOwnershipRange(*vv, &rstart, NULL));
   rstart = rstart / bs;
 
-  for (i = 0; i < nb; i++) indices[i] = rstart + i;
-  for (i = 0; i < nghost; i++) indices[nb + i] = ghosts[i];
+  for (PetscInt i = 0; i < nb; i++) indices[i] = rstart + i;
+  for (PetscInt i = 0; i < nghost; i++) indices[nb + i] = ghosts[i];
 
   PetscCall(ISLocalToGlobalMappingCreate(comm, bs, nb + nghost, indices, PETSC_OWN_POINTER, &ltog));
   PetscCall(VecSetLocalToGlobalMapping(*vv, ltog));

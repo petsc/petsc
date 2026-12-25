@@ -4,13 +4,13 @@ static char help[] = "Tests resetting preallocation after filling the full spars
 
 PetscErrorCode Assemble(Mat mat)
 {
-  PetscInt    idx[4], i;
+  PetscInt    idx[4];
   PetscScalar vals[16];
   int         rank;
 
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  for (i = 0; i < 16; ++i) vals[i] = 1;
+  for (PetscInt i = 0; i < 16; ++i) vals[i] = 1;
   if (rank == 0) {
     // element 0
     idx[0] = 0;

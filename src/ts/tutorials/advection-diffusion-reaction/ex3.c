@@ -157,7 +157,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
 {
   PetscScalar *u, h;
-  PetscInt     i, mstart, mend, xm, M;
+  PetscInt     mstart, mend, xm, M;
   DM           da;
 
   PetscFunctionBeginUser;
@@ -182,7 +182,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mstart; i < mend; i++) u[i] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
 
   /*
      Restore vector
@@ -205,7 +205,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
 PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
 {
   PetscScalar *u, ex1, ex2, sc1, sc2, h;
-  PetscInt     i, mstart, mend, xm, M;
+  PetscInt     mstart, mend, xm, M;
   DM           da;
 
   PetscFunctionBeginUser;
@@ -227,7 +227,7 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   ex2 = PetscExpScalar(-4. * PETSC_PI * PETSC_PI * appctx->d * t);
   sc1 = PETSC_PI * 6. * h;
   sc2 = PETSC_PI * 2. * h;
-  for (i = mstart; i < mend; i++) u[i] = PetscSinScalar(sc1 * (PetscReal)i + appctx->a * PETSC_PI * 6. * t) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i + appctx->a * PETSC_PI * 2. * t) * ex2;
+  for (PetscInt i = mstart; i < mend; i++) u[i] = PetscSinScalar(sc1 * (PetscReal)i + appctx->a * PETSC_PI * 6. * t) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i + appctx->a * PETSC_PI * 2. * t) * ex2;
 
   /*
      Restore vector
@@ -259,8 +259,8 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
 {
   Mat         A      = AA;            /* Jacobian matrix */
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    mstart, mend;
-  PetscInt    i, idx[3], M, xm;
+  PetscInt    mstart, mend, M, xm;
+  PetscInt    idx[3];
   PetscScalar v[3], h;
   DM          da;
 
@@ -301,7 +301,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
      Set matrix rows corresponding to interior data.  We construct the
      matrix one row at a time.
   */
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;
@@ -330,7 +330,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
       PetscCall(MatSetValues(A, 1, &mend, 2, idx, v, ADD_VALUES));
     }
 
-    for (i = mstart; i < mend; i++) {
+    for (PetscInt i = mstart; i < mend; i++) {
       idx[0] = i - 1;
       idx[1] = i + 1;
       PetscCall(MatSetValues(A, 1, &i, 2, idx, v, ADD_VALUES));
@@ -353,7 +353,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
       PetscCall(MatSetValues(A, 1, &mend, 2, idx, v, ADD_VALUES));
     }
 
-    for (i = mstart; i < mend; i++) {
+    for (PetscInt i = mstart; i < mend; i++) {
       idx[0] = i;
       idx[1] = i + 1;
       PetscCall(MatSetValues(A, 1, &i, 2, idx, v, ADD_VALUES));

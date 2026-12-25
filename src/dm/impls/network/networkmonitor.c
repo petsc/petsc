@@ -176,7 +176,7 @@ PetscErrorCode DMNetworkMonitorAdd(DMNetworkMonitor monitor, const char *name, P
 @*/
 PetscErrorCode DMNetworkMonitorView(DMNetworkMonitor monitor, Vec x)
 {
-  PetscInt             varoffset, i, start;
+  PetscInt             varoffset, start;
   const PetscScalar   *xx;
   PetscScalar         *vv;
   DMNetworkMonitorList node;
@@ -187,7 +187,7 @@ PetscErrorCode DMNetworkMonitorView(DMNetworkMonitor monitor, Vec x)
     PetscCall(DMNetworkGetGlobalVecOffset(monitor->network, node->element, ALL_COMPONENTS, &varoffset));
     PetscCall(VecGetArray(node->v, &vv));
     start = varoffset + node->start;
-    for (i = 0; i < node->nodes; i++) vv[i] = xx[start + i * node->blocksize];
+    for (PetscInt i = 0; i < node->nodes; i++) vv[i] = xx[start + i * node->blocksize];
     PetscCall(VecRestoreArray(node->v, &vv));
     PetscCall(VecView(node->v, node->viewer));
   }

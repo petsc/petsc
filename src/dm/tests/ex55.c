@@ -8,7 +8,7 @@ int main(int argc, char **argv)
   DM                     da;
   PetscSection           section;
   ISLocalToGlobalMapping ltog, ltognew;
-  PetscInt               p, xs, xm;
+  PetscInt               xs, xm;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -21,7 +21,7 @@ int main(int argc, char **argv)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &section));
   PetscCall(PetscSectionSetChart(section, xs, xs + xm));
-  for (p = xs; p < xs + xm; ++p) PetscCall(PetscSectionSetDof(section, p, 1));
+  for (PetscInt p = xs; p < xs + xm; ++p) PetscCall(PetscSectionSetDof(section, p, 1));
   PetscCall(PetscSectionSetUp(section));
   PetscCall(DMSetLocalSection(da, section));
   PetscCall(PetscSectionDestroy(&section));

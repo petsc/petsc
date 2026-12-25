@@ -5,8 +5,7 @@ int main(int argc, char **argv)
 {
   PetscDA     da;
   Mat         H;
-  Vec         x_true, y_obs, obs_error_var;
-  Vec         x_mean_forecast, x_mean_analysis;
+  Vec         x_true, y_obs, obs_error_var, x_mean_forecast, x_mean_analysis;
   PetscInt    state_size = 10, obs_size = 10, ensemble_size = 20;
   PetscRandom rng;
   PetscReal   norm;

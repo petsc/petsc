@@ -96,8 +96,7 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
 {
   TAO_GPCG                    *gpcg = (TAO_GPCG *)tao->data;
   PetscInt                     its;
-  PetscReal                    actred, f, f_new, gnorm, gdx, stepsize, xtb;
-  PetscReal                    xtHx;
+  PetscReal                    actred, f, f_new, gnorm, gdx, stepsize, xtb, xtHx;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 
   PetscFunctionBegin;
@@ -204,10 +203,8 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
 static PetscErrorCode GPCGGradProjections(Tao tao)
 {
   TAO_GPCG                    *gpcg   = (TAO_GPCG *)tao->data;
-  PetscReal                    actred = -1.0, actred_max = 0.0, gAg, gtg = gpcg->gnorm, alpha;
-  PetscReal                    f_new, gdx, stepsize;
-  Vec                          DX = tao->stepdirection, XL = tao->XL, XU = tao->XU, Work = gpcg->Work;
-  Vec                          X = tao->solution, G = tao->gradient;
+  PetscReal                    actred = -1.0, actred_max = 0.0, gAg, gtg = gpcg->gnorm, alpha, f_new, gdx, stepsize;
+  Vec                          DX = tao->stepdirection, XL = tao->XL, XU = tao->XU, Work = gpcg->Work, X = tao->solution, G = tao->gradient;
   TaoLineSearchConvergedReason lsflag = TAOLINESEARCH_CONTINUE_ITERATING;
 
   /*

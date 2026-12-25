@@ -98,18 +98,16 @@ PetscScalar funcU(DMDACoor2d *coords)
 PetscScalar funcA(PetscScalar z, AppCtx *user)
 {
   PetscScalar v = 1.0;
-  PetscInt    i;
 
-  for (i = 0; i < user->m; ++i) v *= z;
+  for (PetscInt i = 0; i < user->m; ++i) v *= z;
   return v;
 }
 
 PetscScalar funcADer(PetscScalar z, AppCtx *user)
 {
   PetscScalar v = 1.0;
-  PetscInt    i;
 
-  for (i = 0; i < user->m - 1; ++i) v *= z;
+  for (PetscInt i = 0; i < user->m - 1; ++i) v *= z;
   return (PetscScalar)user->m * v;
 }
 
@@ -123,7 +121,6 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
   DMDACoor2d **coords;
   PetscScalar  u, ux, uy, uxx, uyy;
   PetscReal    D, K, hx, hy, hxdhy, hydhx;
-  PetscInt     i, j;
 
   PetscFunctionBeginUser;
   D     = user->D;
@@ -138,8 +135,8 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
   PetscCall(DMGetCoordinateDM(info->da, &coordDA));
   PetscCall(DMGetCoordinates(info->da, &coordinates));
   PetscCall(DMDAVecGetArray(coordDA, coordinates, &coords));
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) f[j][i] = x[j][i];
       else {
         u       = x[j][i];
@@ -165,7 +162,6 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, 
   MatStencil  col[5], row;
   PetscScalar D, K, A, v[5], hx, hy, hxdhy, hydhx, ux, uy;
   PetscReal   normGradZ;
-  PetscInt    i, j, k;
 
   PetscFunctionBeginUser;
   D     = user->D;
@@ -186,8 +182,8 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, 
       - We can set matrix entries either using either
         MatSetValuesLocal() or MatSetValues(), as discussed above.
   */
-  for (j = info->ys; j < info->ys + info->ym; j++) {
-    for (i = info->xs; i < info->xs + info->xm; i++) {
+  for (PetscInt j = info->ys; j < info->ys + info->ym; j++) {
+    for (PetscInt i = info->xs; i < info->xs + info->xm; i++) {
       row.j = j;
       row.i = i;
       if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
@@ -217,7 +213,7 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, 
         v[4]     = -D * hxdhy + K * A * hx * hy / (2.0 * normGradZ);
         col[4].j = j + 1;
         col[4].i = i;
-        for (k = 0; k < 5; ++k) PetscCheck(PetscIsInfOrNanScalar(v[k]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(v[k]));
+        for (PetscInt k = 0; k < 5; ++k) PetscCheck(PetscIsInfOrNanScalar(v[k]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(v[k]));
         PetscCall(MatSetValuesStencil(jac, 1, &row, 5, col, v, INSERT_VALUES));
       }
     }

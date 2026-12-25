@@ -88,7 +88,7 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
   PetscFunctionBegin;
   if (p->random == PETSC_TRUE) {
     PetscRandom r;
-    PetscInt   *sizes, *points, v, p;
+    PetscInt   *sizes, *points;
     PetscMPIInt rank;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
@@ -96,9 +96,9 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
     PetscCall(PetscRandomSetInterval(r, 0.0, (PetscScalar)nparts));
     PetscCall(PetscRandomSetFromOptions(r));
     PetscCall(PetscCalloc2(nparts, &sizes, numVertices, &points));
-    for (v = 0; v < numVertices; ++v) points[v] = v;
-    for (p = 0; p < nparts; ++p) sizes[p] = numVertices / nparts + (PetscInt)(p < numVertices % nparts);
-    for (v = numVertices - 1; v > 0; --v) {
+    for (PetscInt v = 0; v < numVertices; ++v) points[v] = v;
+    for (PetscInt p = 0; p < nparts; ++p) sizes[p] = numVertices / nparts + (PetscInt)(p < numVertices % nparts);
+    for (PetscInt v = numVertices - 1; v > 0; --v) {
       PetscReal val;
       PetscInt  w, tmp;
 

@@ -85,14 +85,12 @@ int main(int argc, char **args)
   Vec         x, b, u;                     /* approx solution, RHS, exact solution */
   PetscViewer viewer;                      /* viewer */
   char        file[4][PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscBool   table = PETSC_FALSE, flg, trans = PETSC_FALSE, initialguess = PETSC_FALSE;
-  PetscBool   outputSoln = PETSC_FALSE, constantnullspace = PETSC_FALSE;
+  PetscBool   table = PETSC_FALSE, flg, trans = PETSC_FALSE, initialguess = PETSC_FALSE, outputSoln = PETSC_FALSE, constantnullspace = PETSC_FALSE;
   PetscInt    its, num_numfac, m, n, M, p, nearnulldim = 0;
   PetscReal   norm;
   PetscBool   preload = PETSC_TRUE, isSymmetric, cknorm = PETSC_FALSE, initialguessfile = PETSC_FALSE;
   PetscMPIInt rank;
-  char        initialguessfilename[PETSC_MAX_PATH_LEN];
-  char        mtype[PETSC_MAX_PATH_LEN];
+  char        initialguessfilename[PETSC_MAX_PATH_LEN], mtype[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -231,7 +229,7 @@ int main(int argc, char **args)
   flg = (PetscBool)(M != m || p != n); /* Global or local dimension mismatch */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)A)));
   if (flg == PETSC_TRUE) { /* Create a new vector b by padding the old one */
-    PetscInt     j, mvec, start, end, indx;
+    PetscInt     mvec, start, end, indx;
     Vec          tmp;
     PetscScalar *bold;
 
@@ -241,7 +239,7 @@ int main(int argc, char **args)
     PetscCall(VecGetOwnershipRange(b, &start, &end));
     PetscCall(VecGetLocalSize(b, &mvec));
     PetscCall(VecGetArray(b, &bold));
-    for (j = 0; j < mvec; j++) {
+    for (PetscInt j = 0; j < mvec; j++) {
       indx = start + j;
       PetscCall(VecSetValues(tmp, 1, &indx, bold + j, INSERT_VALUES));
     }

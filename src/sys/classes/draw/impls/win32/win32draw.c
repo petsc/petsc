@@ -255,8 +255,7 @@ static PetscErrorCode PetscDrawPoint_Win32(PetscDraw draw, PetscReal x, PetscRea
   PetscDraw_Win32 *windraw = (PetscDraw_Win32 *)draw->data;
   HBRUSH           hbrush;
   HRGN             hrgn;
-  int              radius;
-  int              x1, yone;
+  int              radius, x1, yone;
   HDC              hdc;
 
   PetscFunctionBegin;
@@ -405,8 +404,7 @@ static PetscErrorCode PetscDrawStringSetSize_Win32(PetscDraw draw, PetscReal wid
 static PetscErrorCode PetscDrawStringGetSize_Win32(PetscDraw draw, PetscReal *width, PetscReal *height)
 {
   PetscDraw_Win32 *windraw = (PetscDraw_Win32 *)draw->data;
-  double           scaleX  = (draw->coor_xr - draw->coor_xl) / (draw->w) * (draw->port_xr - draw->port_xl);
-  double           scaleY  = (draw->coor_yr - draw->coor_yl) / (draw->h) * (draw->port_yr - draw->port_yl);
+  double           scaleX = (draw->coor_xr - draw->coor_xl) / (draw->w) * (draw->port_xr - draw->port_xl), scaleY = (draw->coor_yr - draw->coor_yl) / (draw->h) * (draw->port_yr - draw->port_yl);
 
   PetscFunctionBegin;
   if (height != NULL) *height = (double)windraw->stringheight * scaleY;

@@ -150,17 +150,15 @@ PetscErrorCode MatLUFactorSymbolic_SeqBAIJ(Mat B, Mat A, IS isrow, IS iscol, con
 {
   Mat_SeqBAIJ       *a = (Mat_SeqBAIJ *)A->data, *b;
   PetscInt           n = a->mbs, bs = A->rmap->bs, bs2 = a->bs2;
-  PetscBool          row_identity, col_identity, both_identity;
+  PetscBool          row_identity, col_identity, both_identity, diagDense;
   IS                 isicol;
   const PetscInt    *r, *ic;
-  PetscInt           i, *ai = a->i, *aj = a->j;
-  PetscInt          *bi, *bj, *ajtmp;
-  PetscInt          *bdiag, row, nnz, nzi, reallocs = 0, nzbd, *im;
+  PetscInt          *ai = a->i, *aj = a->j, *bi, *bj, *ajtmp, *bdiag, *im, *lnk;
+  PetscInt           row, nnz, nzi, reallocs = 0, nzbd, nlnk, k;
   PetscReal          f;
-  PetscInt           nlnk, *lnk, k, **bi_ptr;
+  PetscInt         **bi_ptr;
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   PetscBT            lnkbt;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->N == A->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "matrix must be square");
@@ -192,7 +190,7 @@ PetscErrorCode MatLUFactorSymbolic_SeqBAIJ(Mat B, Mat A, IS isrow, IS iscol, con
 
   current_space = free_space;
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     /* copy previous fill into linked list */
     nzi   = 0;
     nnz   = ai[r[i] + 1] - ai[r[i]];

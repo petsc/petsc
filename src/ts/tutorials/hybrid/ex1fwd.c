@@ -63,8 +63,7 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 PetscErrorCode ShiftGradients(TS ts, Vec U, AppCtx *actx)
 {
   Mat          sp;
-  PetscScalar *x;
-  PetscScalar *u;
+  PetscScalar *x, *u;
   PetscScalar  tmp[2], A1[2][2], A2[2], denorm;
   PetscInt     nump;
 

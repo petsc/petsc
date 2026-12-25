@@ -28,13 +28,10 @@ int main(int argc, char **argv)
   SNES              snes;    /* SNES context */
   Vec               x, r, F; /* vectors */
   Mat               J;       /* Jacobian */
-  PetscInt          it, n = 11, i;
+  PetscInt          it, n = 11;
   PetscReal         h, xp = 0.0;
-  PetscScalar       v;
-  const PetscScalar a = X0DOT;
-  const PetscScalar b = X1;
-  const PetscScalar k = KPOW;
-  PetscScalar       v2;
+  PetscScalar       v, v2;
+  const PetscScalar a = X0DOT, b = X1, k = KPOW;
   PetscScalar      *xx;
 
   PetscFunctionBeginUser;
@@ -90,7 +87,7 @@ int main(int argc, char **argv)
   /* set right-hand side and initial guess to be exact solution of continuum problem */
 #define SQR(x) ((x) * (x))
   xp = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = k * (k - 1.) * (b - a) * PetscPowScalar(xp, k - 2.) + SQR(a * xp) + SQR(b - a) * PetscPowScalar(xp, 2. * k) + 2. * a * (b - a) * PetscPowScalar(xp, k + 1.);
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v2 = a * xp + (b - a) * PetscPowScalar(xp, k);
@@ -100,7 +97,7 @@ int main(int argc, char **argv)
 
   /* perturb initial guess */
   PetscCall(VecGetArray(x, &xx));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v2 = xx[i] * sperturb;
     PetscCall(VecSetValues(x, 1, &i, &v2, INSERT_VALUES));
   }
@@ -128,7 +125,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
 {
   const PetscScalar *xx;
   PetscScalar       *ff, *FF, d, d2;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(x, &xx));
@@ -141,7 +138,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
   if (second_order == PETSC_TRUE) ff[0] = d * (0.5 * d * (-xx[2] + 4. * xx[1] - 3. * xx[0]) - X0DOT);
   else ff[0] = d * (d * (xx[1] - xx[0]) - X0DOT);
 
-  for (i = 1; i < n - 1; i++) ff[i] = d2 * (xx[i - 1] - 2. * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d2 * (xx[i - 1] - 2. * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
 
   ff[n - 1] = d * d * (xx[n - 1] - X1);
   PetscCall(VecRestoreArrayRead(x, &xx));

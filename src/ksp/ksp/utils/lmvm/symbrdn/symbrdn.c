@@ -5,8 +5,7 @@
    symmetric Broyden scaling parameter psi */
 static inline PetscScalar PhiFromPsi(PetscScalar psi, PetscScalar yts, PetscScalar stBs, PetscScalar ytHy)
 {
-  PetscScalar numer = (1.0 - psi) * PetscRealPart(PetscConj(yts) * yts);
-  PetscScalar phi   = numer / (numer + psi * stBs * ytHy);
+  PetscScalar numer = (1.0 - psi) * PetscRealPart(PetscConj(yts) * yts), phi = numer / (numer + psi * stBs * ytHy);
   return phi;
 }
 
@@ -31,9 +30,7 @@ static PetscErrorCode SymBroydenKernel_Recursive_Inner(Mat B, MatLMVMMode mode, 
   Mat_SymBrdn     *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   MatLMVMBasisType Y_t  = LMVMModeMap(LMBASIS_Y, mode);
   LMBasis          BkS  = lsb->basis[LMVMModeMap(SYMBROYDEN_BASIS_BKS, mode)];
-  LMProducts       M00  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode)];
-  LMProducts       M01  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode)];
-  LMProducts       M11  = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode)];
+  LMProducts       M00 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode)], M01 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode)], M11 = lsb->products[LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode)];
   LMBasis          Y;
   Vec              StBkX, YtX, U, V;
 
@@ -80,25 +77,18 @@ static PetscErrorCode MatLMVMSymBroydenGetConvexFactor(Mat B, SymBroydenProducts
 
 static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, PetscBool update_phi_from_psi)
 {
-  Mat_LMVM              *lmvm    = (Mat_LMVM *)B->data;
-  Mat_SymBrdn           *lsb     = (Mat_SymBrdn *)lmvm->ctx;
-  MatLMVMBasisType       S_t     = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType       B0S_t   = LMVMModeMap(LMBASIS_B0S, mode);
-  SymBroydenProductsType Phi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode);
-  SymBroydenProductsType Psi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode);
-  SymBroydenProductsType StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode);
-  SymBroydenProductsType YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
-  SymBroydenProductsType M00_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-  SymBroydenProductsType M01_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-  SymBroydenProductsType M11_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
-  SymBroydenProductsType M_t[3]  = {M00_t, M01_t, M11_t};
+  Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
+  Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
+  MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+  SymBroydenProductsType Phi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode), Psi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode), StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode), YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
+  SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+  SymBroydenProductsType M_t[3] = {M00_t, M01_t, M11_t};
   LMProducts             M[3];
   LMProducts             Phi, Psi = NULL;
   SymBroydenBasisType    BkS_t = LMVMModeMap(SYMBROYDEN_BASIS_BKS, mode);
   LMBasis                BkS;
   LMProducts             StBkS, YtHkY = NULL;
-  PetscInt               oldest, start, next;
-  PetscInt               products_oldest;
+  PetscInt               oldest, start, next, products_oldest;
   LMBasis                S;
 
   PetscFunctionBegin;
@@ -134,9 +124,7 @@ static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, Pe
 
   for (PetscInt j = start; j < next; j++) {
     Vec         p_j, s_j, B0s_j;
-    PetscScalar alpha, sjtbjsj;
-    PetscScalar m_00, m_01, m_11, yjtsj;
-    PetscScalar phi_j;
+    PetscScalar alpha, sjtbjsj, m_00, m_01, m_11, yjtsj, phi_j;
 
     PetscCall(LMBasisGetWorkVec(BkS, &p_j));
     // p_j starts as B_0 * s_j
@@ -155,8 +143,7 @@ static PetscErrorCode SymBroydenRecursiveBasisUpdate(Mat B, MatLMVMMode mode, Pe
 
     PetscCall(MatLMVMProductsGetDiagonalValue(B, LMBASIS_Y, LMBASIS_S, j, &yjtsj));
     if (update_phi_from_psi == PETSC_TRUE) {
-      PetscScalar psi_j;
-      PetscScalar yjthjyj;
+      PetscScalar psi_j, yjthjyj;
 
       PetscCall(LMProductsGetDiagonalValue(YtHkY, j, &yjthjyj));
       PetscCall(LMProductsGetDiagonalValue(Psi, j, &psi_j));
@@ -243,14 +230,8 @@ const char ErwayMarciaCitation[] = "@article{Erway2015,"
 // TODO: on device (e.g. cuBLAS) implementation?
 static PetscErrorCode SymBroydenCompactDenseUpdateArrays(PetscBLASInt m, PetscBLASInt oldest, PetscBLASInt next, PetscScalar M00[], PetscBLASInt lda00, PetscScalar M01[], PetscBLASInt lda01, PetscScalar M11[], PetscBLASInt lda11, const PetscScalar StB0S[], PetscBLASInt ldasbs, const PetscScalar YtS[], PetscBLASInt ldays, const PetscScalar Phi[], PetscScalar p0[], PetscScalar p1[], const PetscScalar Psi[], const PetscScalar YtHkY[], PetscScalar StBkS[])
 {
-  PetscBLASInt i;
-  PetscScalar  alpha, beta, delta;
-  PetscBLASInt ione  = 1;
-  PetscScalar  sone  = 1.0;
-  PetscScalar  szero = 0.0;
-  PetscScalar  sBis;
-  PetscScalar  yts;
-  PetscScalar  phi;
+  PetscBLASInt i, ione = 1;
+  PetscScalar  alpha, beta, delta, sone = 1.0, szero = 0.0, sBis, yts, phi;
 
   PetscFunctionBegin;
   if (next <= oldest || m <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -327,17 +308,10 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
   Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
   Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   PetscInt               oldest, next;
-  MatLMVMBasisType       S_t     = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType       B0S_t   = LMVMModeMap(LMBASIS_B0S, mode);
-  MatLMVMBasisType       Y_t     = LMVMModeMap(LMBASIS_Y, mode);
-  SymBroydenProductsType Phi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode);
-  SymBroydenProductsType Psi_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode);
-  SymBroydenProductsType StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode);
-  SymBroydenProductsType YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
-  SymBroydenProductsType M00_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-  SymBroydenProductsType M01_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-  SymBroydenProductsType M11_t   = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
-  SymBroydenProductsType M_t[3]  = {M00_t, M01_t, M11_t};
+  MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
+  SymBroydenProductsType Phi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PHI, mode), Psi_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_PSI, mode), StBkS_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_STBKS, mode), YtHkY_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_YTHKY, mode);
+  SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+  SymBroydenProductsType M_t[3] = {M00_t, M01_t, M11_t};
   Mat                    M_local[3];
   LMProducts             M[3], Phi, Psi, YtS, StB0S, StBkS, YtHkY;
   PetscInt               products_oldest, k;
@@ -380,14 +354,9 @@ static PetscErrorCode SymBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode, P
     if (local_is_nonempty == PETSC_TRUE) {
       PetscInt           lda;
       PetscBLASInt       M_lda[3], StB0S_lda, YtS_lda, m_blas, oldest_blas, next_blas;
-      const PetscScalar *StB0S_;
-      const PetscScalar *YtS_;
       PetscScalar       *M_[3];
-      const PetscScalar *Phi_   = NULL;
-      const PetscScalar *Psi_   = NULL;
-      const PetscScalar *YtHkY_ = NULL;
-      PetscScalar       *StBkS_ = NULL;
-      PetscScalar       *p0, *p1;
+      const PetscScalar *StB0S_, *YtS_, *Phi_ = NULL, *Psi_ = NULL, *YtHkY_ = NULL;
+      PetscScalar       *StBkS_ = NULL, *p0, *p1;
 
       for (PetscInt i = 0; i < 3; i++) {
         PetscCall(MatDenseGetLDA(M_local[i], &lda));
@@ -488,12 +457,8 @@ PETSC_INTERN PetscErrorCode SymBroydenKernel_CompactDense(Mat B, MatLMVMMode mod
     Mat_LMVM              *lmvm = (Mat_LMVM *)B->data;
     Mat_SymBrdn           *lsb  = (Mat_SymBrdn *)lmvm->ctx;
     Vec                    StB0X, YtX, u, v;
-    MatLMVMBasisType       S_t   = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType       Y_t   = LMVMModeMap(LMBASIS_Y, mode);
-    MatLMVMBasisType       B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
-    SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode);
-    SymBroydenProductsType M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode);
-    SymBroydenProductsType M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
+    MatLMVMBasisType       S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode), B0S_t = LMVMModeMap(LMBASIS_B0S, mode);
+    SymBroydenProductsType M00_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M00, mode), M01_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M01, mode), M11_t = LMVMModeMap(SYMBROYDEN_PRODUCTS_M11, mode);
     LMProducts             M00, M01, M11;
     LMBasis                S, Y;
     PetscBool              use_B0S;
@@ -565,13 +530,11 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
   Mat_LMVM        *lmvm = (Mat_LMVM *)B->data;
   Mat_SymBrdn     *lsb  = (Mat_SymBrdn *)lmvm->ctx;
   PetscReal        curvtol;
-  PetscScalar      curvature, ststmp;
   PetscInt         oldest, next;
-  PetscBool        cache_StFprev   = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE) ? lmvm->cache_gradient_products : PETSC_FALSE;
-  PetscBool        cache_YtH0Fprev = cache_StFprev;
+  PetscBool        cache_StFprev = (lmvm->mult_alg != MAT_LMVM_MULT_RECURSIVE) ? lmvm->cache_gradient_products : PETSC_FALSE, cache_YtH0Fprev = cache_StFprev;
   LMBasis          S = NULL, H0Y = NULL;
-  PetscScalar      H0_alpha = 1.0;
-  MatLMVMBasisType H0Y_t    = LMBASIS_H0Y;
+  PetscScalar      curvature, ststmp, H0_alpha = 1.0;
+  MatLMVMBasisType H0Y_t = LMBASIS_H0Y;
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
@@ -606,10 +569,8 @@ static PetscErrorCode MatUpdate_LMVMSymBrdn(Mat B, Vec X, Vec F)
     curvtol = lmvm->eps * PetscRealPart(ststmp);
 
     if (PetscRealPart(curvature) > curvtol) { /* Update is good, accept it */
-      LMProducts StY           = NULL;
-      LMProducts YtH0Y         = NULL;
-      Vec        StFprev_old   = NULL;
-      Vec        YtH0Fprev_old = NULL;
+      LMProducts StY = NULL, YtH0Y = NULL;
+      Vec        StFprev_old = NULL, YtH0Fprev_old = NULL;
       PetscInt   oldest_new, next_new;
 
       lsb->watchdog = 0;

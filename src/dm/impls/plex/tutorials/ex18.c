@@ -8,8 +8,7 @@ static PetscErrorCode surfArea(DM dm)
   DMLabel     bodyLabel, faceLabel;
   double      surfaceArea = 0., volume = 0.;
   PetscReal   vol, centroid[3], normal[3];
-  PetscInt    dim, cStart, cEnd, fStart, fEnd;
-  PetscInt    bodyID, faceID;
+  PetscInt    dim, cStart, cEnd, fStart, fEnd, bodyID, faceID;
   MPI_Comm    comm;
   const char *name;
 
@@ -72,10 +71,9 @@ int main(int argc, char *argv[])
   PetscContainer modelObj, cpHashTableObj, wHashTableObj, cpCoordDataLengthObj, wDataLengthObj;
   Vec            cntrlPtCoordsVec, cntrlPtWeightsVec;
   PetscScalar   *cpCoordData, *wData;
-  PetscInt       cpCoordDataLength, wDataLength;
   PetscInt      *cpCoordDataLengthPtr, *wDataLengthPtr;
   PetscHMapI     cpHashTable, wHashTable;
-  PetscInt       Nr = 2;
+  PetscInt       cpCoordDataLength, wDataLength, Nr = 2;
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;

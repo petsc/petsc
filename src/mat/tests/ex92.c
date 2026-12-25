@@ -8,7 +8,7 @@ int main(int argc, char **args)
 {
   Mat           A, Atrans, sA, *submatA, *submatsA;
   PetscMPIInt   size, rank;
-  PetscInt      bs = 1, mbs = 10, ov = 1, i, j, k, *rows, *cols, nd = 2, *idx, rstart, rend, sz, M, N, Mbs;
+  PetscInt      bs = 1, mbs = 10, ov = 1, *rows, *cols, nd = 2, *idx, rstart, rend, sz, M, N, Mbs;
   PetscScalar  *vals, rval, one = 1.0;
   IS           *is1, *is2;
   PetscRandom   rand;
@@ -50,28 +50,28 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(M, &idx));
 
   /* Now set blocks of values */
-  for (j = 0; j < bs * bs; j++) vals[j] = 0.0;
-  for (i = 0; i < Mbs; i++) {
+  for (PetscInt j = 0; j < bs * bs; j++) vals[j] = 0.0;
+  for (PetscInt i = 0; i < Mbs; i++) {
     cols[0] = i * bs;
     rows[0] = i * bs;
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       rows[j] = rows[j - 1] + 1;
       cols[j] = cols[j - 1] + 1;
     }
     PetscCall(MatSetValues(A, bs, rows, bs, cols, vals, ADD_VALUES));
   }
   /* second, add random blocks */
-  for (i = 0; i < 20 * bs; i++) {
+  for (PetscInt i = 0; i < 20 * bs; i++) {
     PetscCall(PetscRandomGetValue(rand, &rval));
     cols[0] = bs * (PetscInt)(PetscRealPart(rval) * Mbs);
     PetscCall(PetscRandomGetValue(rand, &rval));
     rows[0] = rstart + bs * (PetscInt)(PetscRealPart(rval) * mbs);
-    for (j = 1; j < bs; j++) {
+    for (PetscInt j = 1; j < bs; j++) {
       rows[j] = rows[j - 1] + 1;
       cols[j] = cols[j - 1] + 1;
     }
 
-    for (j = 0; j < bs * bs; j++) {
+    for (PetscInt j = 0; j < bs * bs; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       vals[j] = rval;
     }
@@ -108,15 +108,15 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(nd, &is1));
   PetscCall(PetscMalloc1(nd, &is2));
 
-  for (i = 0; i < nd; i++) {
+  for (PetscInt i = 0; i < nd; i++) {
     if (TestAllcols == PETSC_FALSE) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       sz = (PetscInt)((0.5 + 0.2 * PetscRealPart(rval)) * mbs); /* 0.5*mbs < sz < 0.7*mbs */
 
-      for (j = 0; j < sz; j++) {
+      for (PetscInt j = 0; j < sz; j++) {
         PetscCall(PetscRandomGetValue(rand, &rval));
         idx[j * bs] = bs * (PetscInt)(PetscRealPart(rval) * Mbs);
-        for (k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
+        for (PetscInt k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
       }
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, sz * bs, idx, PETSC_COPY_VALUES, is1 + i));
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, sz * bs, idx, PETSC_COPY_VALUES, is2 + i));
@@ -158,7 +158,7 @@ int main(int argc, char **args)
       PetscCall(ISView(is2[0], PETSC_VIEWER_STDOUT_SELF));
     }
 
-    for (i = 0; i < nd; ++i) {
+    for (PetscInt i = 0; i < nd; ++i) {
       PetscCall(ISEqual(is1[i], is2[i], &flg));
       if (flg == PETSC_FALSE) {
         if (rank == 0) {
@@ -173,7 +173,7 @@ int main(int argc, char **args)
   /* Test MatCreateSubmatrices */
   if (TestSubMat == PETSC_TRUE) {
     if (test_sorted == PETSC_TRUE)
-      for (i = 0; i < nd; ++i) PetscCall(ISSort(is1[i]));
+      for (PetscInt i = 0; i < nd; ++i) PetscCall(ISSort(is1[i]));
     PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_INITIAL_MATRIX, &submatA));
     PetscCall(MatCreateSubMatrices(sA, nd, is1, is1, MAT_INITIAL_MATRIX, &submatsA));
 
@@ -191,7 +191,7 @@ int main(int argc, char **args)
   }
 
   /* Free allocated memory */
-  for (i = 0; i < nd; ++i) {
+  for (PetscInt i = 0; i < nd; ++i) {
     PetscCall(ISDestroy(&is1[i]));
     PetscCall(ISDestroy(&is2[i]));
   }

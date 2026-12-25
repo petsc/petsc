@@ -251,11 +251,12 @@ PetscErrorCode PetscDrawAxisSetHoldLimits(PetscDrawAxis axis, PetscBool hold)
 @*/
 PetscErrorCode PetscDrawAxisDraw(PetscDrawAxis axis)
 {
-  int         i, ntick, numx, numy, ac, tc, cc;
+  int         ntick, numx, numy, ac, tc, cc;
   PetscMPIInt rank;
   size_t      len, ytlen = 0;
-  PetscReal   coors[4] = {0, 0, 0, 0}, tickloc[PETSC_DRAW_AXIS_MAX_SEGMENTS], sep, tw, th;
-  PetscReal   xl, xr, yl, yr, dxl = 0, dyl = 0, dxr = 0, dyr = 0;
+  PetscReal   coors[4] = {0, 0, 0, 0};
+  PetscReal   tickloc[PETSC_DRAW_AXIS_MAX_SEGMENTS];
+  PetscReal   sep, tw, th, xl, xr, yl, yr, dxl = 0, dyl = 0, dxr = 0, dyr = 0;
   char       *p;
   PetscDraw   draw;
   PetscBool   isnull;
@@ -328,13 +329,13 @@ PetscErrorCode PetscDrawAxisDraw(PetscDrawAxis axis)
     numx = PetscClipInterval(numx, 2, 6);
     PetscCall((*axis->xticks)(axis->xlow, axis->xhigh, numx, &ntick, tickloc, PETSC_DRAW_AXIS_MAX_SEGMENTS));
     /* PetscDraw in tick marks */
-    for (i = 0; i < ntick; i++) {
+    for (int i = 0; i < ntick; i++) {
       PetscCall(PetscDrawLine(draw, tickloc[i], axis->ylow, tickloc[i], axis->ylow + .5 * th, tc));
       PetscCall(PetscDrawLine(draw, tickloc[i], axis->yhigh, tickloc[i], axis->yhigh - .5 * th, tc));
     }
     /* label ticks */
     if (axis->xlabelstr != NULL) {
-      for (i = 0; i < ntick; i++) {
+      for (int i = 0; i < ntick; i++) {
         if (i < ntick - 1) sep = tickloc[i + 1] - tickloc[i];
         else if (i > 0) sep = tickloc[i] - tickloc[i - 1];
         else sep = 0.0;
@@ -356,13 +357,13 @@ PetscErrorCode PetscDrawAxisDraw(PetscDrawAxis axis)
     numy = PetscClipInterval(numy, 2, 6);
     PetscCall((*axis->yticks)(axis->ylow, axis->yhigh, numy, &ntick, tickloc, PETSC_DRAW_AXIS_MAX_SEGMENTS));
     /* PetscDraw in tick marks */
-    for (i = 0; i < ntick; i++) {
+    for (int i = 0; i < ntick; i++) {
       PetscCall(PetscDrawLine(draw, axis->xlow, tickloc[i], axis->xlow + .5 * tw, tickloc[i], tc));
       PetscCall(PetscDrawLine(draw, axis->xhigh, tickloc[i], axis->xhigh - .5 * tw, tickloc[i], tc));
     }
     /* label ticks */
     if (axis->ylabelstr != NULL) {
-      for (i = 0; i < ntick; i++) {
+      for (int i = 0; i < ntick; i++) {
         if (i < ntick - 1) sep = tickloc[i + 1] - tickloc[i];
         else if (i > 0) sep = tickloc[i] - tickloc[i - 1];
         else sep = 0.0;
@@ -423,12 +424,12 @@ PetscErrorCode PetscStripe0(char *buf)
 */
 PetscErrorCode PetscStripAllZeros(char *buf)
 {
-  size_t i, n;
+  size_t n;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
   if (buf[0] != '.') PetscFunctionReturn(PETSC_SUCCESS);
-  for (i = 1; i < n; i++) {
+  for (size_t i = 1; i < n; i++) {
     if (buf[i] != '0') PetscFunctionReturn(PETSC_SUCCESS);
   }
   buf[0] = '0';
@@ -447,7 +448,7 @@ PetscErrorCode PetscStripAllZeros(char *buf)
 PetscErrorCode PetscStripTrailingZeros(char *buf)
 {
   char  *found = NULL;
-  size_t i, n, m = MAX_SIZE_T;
+  size_t n, m = MAX_SIZE_T;
 
   PetscFunctionBegin;
   /* if there is an e in string DO NOT strip trailing zeros */
@@ -456,7 +457,7 @@ PetscErrorCode PetscStripTrailingZeros(char *buf)
 
   PetscCall(PetscStrlen(buf, &n));
   /* locate decimal point */
-  for (i = 0; i < n; i++) {
+  for (size_t i = 0; i < n; i++) {
     if (buf[i] == '.') {
       m = i;
       break;
@@ -465,7 +466,7 @@ PetscErrorCode PetscStripTrailingZeros(char *buf)
   /* if not decimal point then no zeros to remove */
   if (m == MAX_SIZE_T) PetscFunctionReturn(PETSC_SUCCESS);
   /* start at right end of string removing 0s */
-  for (i = n - 1; i > m; i++) {
+  for (size_t i = n - 1; i > m; i++) {
     if (buf[i] != '0') PetscFunctionReturn(PETSC_SUCCESS);
     buf[i] = 0;
   }
@@ -477,14 +478,14 @@ PetscErrorCode PetscStripTrailingZeros(char *buf)
 */
 PetscErrorCode PetscStripInitialZero(char *buf)
 {
-  size_t i, n;
+  size_t n;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
   if (buf[0] == '0')
-    for (i = 0; i < n; i++) buf[i] = buf[i + 1];
+    for (size_t i = 0; i < n; i++) buf[i] = buf[i + 1];
   else if (buf[0] == '-' && buf[1] == '0')
-    for (i = 1; i < n; i++) buf[i] = buf[i + 1];
+    for (size_t i = 1; i < n; i++) buf[i] = buf[i + 1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -493,14 +494,14 @@ PetscErrorCode PetscStripInitialZero(char *buf)
 */
 PetscErrorCode PetscStripZeros(char *buf)
 {
-  size_t i, j, n;
+  size_t n;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
   if (n < 5) PetscFunctionReturn(PETSC_SUCCESS);
-  for (i = 1; i < n - 1; i++) {
+  for (size_t i = 1; i < n - 1; i++) {
     if (buf[i] == 'e' && buf[i - 1] == '0') {
-      for (j = i; j < n + 1; j++) buf[j - 1] = buf[j];
+      for (size_t j = i; j < n + 1; j++) buf[j - 1] = buf[j];
       PetscCall(PetscStripZeros(buf));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -513,23 +514,23 @@ PetscErrorCode PetscStripZeros(char *buf)
 */
 PetscErrorCode PetscStripZerosPlus(char *buf)
 {
-  size_t i, j, n;
+  size_t n;
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
   if (n < 5) PetscFunctionReturn(PETSC_SUCCESS);
-  for (i = 1; i < n - 2; i++) {
+  for (size_t i = 1; i < n - 2; i++) {
     if (buf[i] == '+') {
       if (buf[i + 1] == '0') {
-        for (j = i + 1; j < n; j++) buf[j - 1] = buf[j + 1];
+        for (size_t j = i + 1; j < n; j++) buf[j - 1] = buf[j + 1];
         PetscFunctionReturn(PETSC_SUCCESS);
       } else {
-        for (j = i + 1; j < n + 1; j++) buf[j - 1] = buf[j];
+        for (size_t j = i + 1; j < n + 1; j++) buf[j - 1] = buf[j];
         PetscFunctionReturn(PETSC_SUCCESS);
       }
     } else if (buf[i] == '-') {
       if (buf[i + 1] == '0') {
-        for (j = i + 1; j < n; j++) buf[j] = buf[j + 1];
+        for (size_t j = i + 1; j < n; j++) buf[j] = buf[j + 1];
         PetscFunctionReturn(PETSC_SUCCESS);
       }
     }

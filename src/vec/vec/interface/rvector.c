@@ -1489,7 +1489,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
   VecType  vec_type;
   Vec      Ytmp, Xtmp;
   IS      *is_tmp;
-  PetscInt i, shift = 0, Xnl, Xng, Xbegin;
+  PetscInt shift = 0, Xnl, Xng, Xbegin;
 
   PetscFunctionBegin;
   PetscValidLogicalCollectiveInt(*X, nx, 1);
@@ -1505,7 +1505,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
     comm = PetscObjectComm((PetscObject)*X);
     PetscCall(VecGetType(*X, &vec_type));
     PetscCall(PetscMalloc1(nx, &is_tmp));
-    for (i = 0; i < nx; i++) {
+    for (PetscInt i = 0; i < nx; i++) {
       PetscCall(VecGetSize(X[i], &Xng));
       PetscCall(VecGetLocalSize(X[i], &Xnl));
       PetscCall(VecGetOwnershipRange(X[i], &Xbegin, NULL));
@@ -1518,7 +1518,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
     PetscCall(VecSetSizes(Ytmp, PETSC_DECIDE, shift));
     PetscCall(VecSetUp(Ytmp));
     /* copy data from X array to Y and return */
-    for (i = 0; i < nx; i++) {
+    for (PetscInt i = 0; i < nx; i++) {
       PetscCall(VecGetSubVector(Ytmp, is_tmp[i], &Xtmp));
       PetscCall(VecCopy(X[i], Xtmp));
       PetscCall(VecRestoreSubVector(Ytmp, is_tmp[i], &Xtmp));
@@ -1526,7 +1526,7 @@ PetscErrorCode VecConcatenate(PetscInt nx, const Vec X[], Vec *Y, IS *x_is[])
     *Y = Ytmp;
     if (x_is != NULL) *x_is = is_tmp;
     else {
-      for (i = 0; i < nx; i++) PetscCall(ISDestroy(&is_tmp[i]));
+      for (PetscInt i = 0; i < nx; i++) PetscCall(ISDestroy(&is_tmp[i]));
       PetscCall(PetscFree(is_tmp));
     }
   }
@@ -2273,7 +2273,6 @@ PetscErrorCode VecRestoreArrayWrite(Vec x, PetscScalar *a[])
 @*/
 PetscErrorCode VecGetArrays(const Vec x[], PetscInt n, PetscScalar **a[])
 {
-  PetscInt      i;
   PetscScalar **q;
 
   PetscFunctionBegin;
@@ -2282,7 +2281,7 @@ PetscErrorCode VecGetArrays(const Vec x[], PetscInt n, PetscScalar **a[])
   PetscAssertPointer(a, 3);
   PetscCheck(n > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must get at least one array n = %" PetscInt_FMT, n);
   PetscCall(PetscMalloc1(n, &q));
-  for (i = 0; i < n; ++i) PetscCall(VecGetArray(x[i], &q[i]));
+  for (PetscInt i = 0; i < n; ++i) PetscCall(VecGetArray(x[i], &q[i]));
   *a = q;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2792,7 +2791,7 @@ PetscErrorCode VecReplaceArray(Vec vec, const PetscScalar array[])
 @*/
 PetscErrorCode VecGetArray2d(Vec x, PetscInt m, PetscInt n, PetscInt mstart, PetscInt nstart, PetscScalar **a[])
 {
-  PetscInt     i, N;
+  PetscInt     N;
   PetscScalar *aa;
 
   PetscFunctionBegin;
@@ -2804,7 +2803,7 @@ PetscErrorCode VecGetArray2d(Vec x, PetscInt m, PetscInt n, PetscInt mstart, Pet
   PetscCall(VecGetArray(x, &aa));
 
   PetscCall(PetscMalloc1(m, a));
-  for (i = 0; i < m; i++) (*a)[i] = aa + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = aa + i * n - nstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2842,7 +2841,7 @@ PetscErrorCode VecGetArray2d(Vec x, PetscInt m, PetscInt n, PetscInt mstart, Pet
 @*/
 PetscErrorCode VecGetArray2dWrite(Vec x, PetscInt m, PetscInt n, PetscInt mstart, PetscInt nstart, PetscScalar **a[])
 {
-  PetscInt     i, N;
+  PetscInt     N;
   PetscScalar *aa;
 
   PetscFunctionBegin;
@@ -2854,7 +2853,7 @@ PetscErrorCode VecGetArray2dWrite(Vec x, PetscInt m, PetscInt n, PetscInt mstart
   PetscCall(VecGetArrayWrite(x, &aa));
 
   PetscCall(PetscMalloc1(m, a));
-  for (i = 0; i < m; i++) (*a)[i] = aa + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = aa + i * n - nstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3133,7 +3132,7 @@ PetscErrorCode VecRestoreArray1dWrite(Vec x, PetscInt m, PetscInt mstart, PetscS
 @*/
 PetscErrorCode VecGetArray3d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscScalar ***a[])
 {
-  PetscInt     i, N, j;
+  PetscInt     N;
   PetscScalar *aa, **b;
 
   PetscFunctionBegin;
@@ -3146,9 +3145,9 @@ PetscErrorCode VecGetArray3d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt
 
   PetscCall(PetscMalloc(m * sizeof(PetscScalar **) + m * n * sizeof(PetscScalar *), a));
   b = (PetscScalar **)((*a) + m);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = PetscSafePointerPlusOffset(aa, i * n * p + j * p - pstart);
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = PetscSafePointerPlusOffset(aa, i * n * p + j * p - pstart);
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3188,7 +3187,7 @@ PetscErrorCode VecGetArray3d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt
 @*/
 PetscErrorCode VecGetArray3dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscScalar ***a[])
 {
-  PetscInt     i, N, j;
+  PetscInt     N;
   PetscScalar *aa, **b;
 
   PetscFunctionBegin;
@@ -3201,9 +3200,9 @@ PetscErrorCode VecGetArray3dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p, Pet
 
   PetscCall(PetscMalloc(m * sizeof(PetscScalar **) + m * n * sizeof(PetscScalar *), a));
   b = (PetscScalar **)((*a) + m);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = aa + i * n * p + j * p - pstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = aa + i * n * p + j * p - pstart;
 
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3334,7 +3333,7 @@ PetscErrorCode VecRestoreArray3dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p,
 @*/
 PetscErrorCode VecGetArray4d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt q, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscInt qstart, PetscScalar ****a[])
 {
-  PetscInt     i, N, j, k;
+  PetscInt     N;
   PetscScalar *aa, ***b, **c;
 
   PetscFunctionBegin;
@@ -3348,12 +3347,12 @@ PetscErrorCode VecGetArray4d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt
   PetscCall(PetscMalloc(m * sizeof(PetscScalar ***) + m * n * sizeof(PetscScalar **) + m * n * p * sizeof(PetscScalar *), a));
   b = (PetscScalar ***)((*a) + m);
   c = (PetscScalar **)(b + m * n);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++)
-      for (k = 0; k < p; k++) c[i * n * p + j * p + k] = aa + i * n * p * q + j * p * q + k * q - qstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++)
+      for (PetscInt k = 0; k < p; k++) c[i * n * p + j * p + k] = aa + i * n * p * q + j * p * q + k * q - qstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3395,7 +3394,7 @@ PetscErrorCode VecGetArray4d(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt
 @*/
 PetscErrorCode VecGetArray4dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt q, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscInt qstart, PetscScalar ****a[])
 {
-  PetscInt     i, N, j, k;
+  PetscInt     N;
   PetscScalar *aa, ***b, **c;
 
   PetscFunctionBegin;
@@ -3409,12 +3408,12 @@ PetscErrorCode VecGetArray4dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p, Pet
   PetscCall(PetscMalloc(m * sizeof(PetscScalar ***) + m * n * sizeof(PetscScalar **) + m * n * p * sizeof(PetscScalar *), a));
   b = (PetscScalar ***)((*a) + m);
   c = (PetscScalar **)(b + m * n);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++)
-      for (k = 0; k < p; k++) c[i * n * p + j * p + k] = aa + i * n * p * q + j * p * q + k * q - qstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++)
+      for (PetscInt k = 0; k < p; k++) c[i * n * p + j * p + k] = aa + i * n * p * q + j * p * q + k * q - qstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3544,7 +3543,7 @@ PetscErrorCode VecRestoreArray4dWrite(Vec x, PetscInt m, PetscInt n, PetscInt p,
 @*/
 PetscErrorCode VecGetArray2dRead(Vec x, PetscInt m, PetscInt n, PetscInt mstart, PetscInt nstart, PetscScalar **a[])
 {
-  PetscInt           i, N;
+  PetscInt           N;
   const PetscScalar *aa;
 
   PetscFunctionBegin;
@@ -3556,7 +3555,7 @@ PetscErrorCode VecGetArray2dRead(Vec x, PetscInt m, PetscInt n, PetscInt mstart,
   PetscCall(VecGetArrayRead(x, &aa));
 
   PetscCall(PetscMalloc1(m, a));
-  for (i = 0; i < m; i++) (*a)[i] = (PetscScalar *)aa + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = (PetscScalar *)aa + i * n - nstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3716,7 +3715,7 @@ PetscErrorCode VecRestoreArray1dRead(Vec x, PetscInt m, PetscInt mstart, PetscSc
 @*/
 PetscErrorCode VecGetArray3dRead(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscScalar ***a[])
 {
-  PetscInt           i, N, j;
+  PetscInt           N;
   const PetscScalar *aa;
   PetscScalar      **b;
 
@@ -3730,9 +3729,9 @@ PetscErrorCode VecGetArray3dRead(Vec x, PetscInt m, PetscInt n, PetscInt p, Pets
 
   PetscCall(PetscMalloc(m * sizeof(PetscScalar **) + m * n * sizeof(PetscScalar *), a));
   b = (PetscScalar **)((*a) + m);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = PetscSafePointerPlusOffset((PetscScalar *)aa, i * n * p + j * p - pstart);
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = PetscSafePointerPlusOffset((PetscScalar *)aa, i * n * p + j * p - pstart);
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3818,7 +3817,7 @@ PetscErrorCode VecRestoreArray3dRead(Vec x, PetscInt m, PetscInt n, PetscInt p, 
 @*/
 PetscErrorCode VecGetArray4dRead(Vec x, PetscInt m, PetscInt n, PetscInt p, PetscInt q, PetscInt mstart, PetscInt nstart, PetscInt pstart, PetscInt qstart, PetscScalar ****a[])
 {
-  PetscInt           i, N, j, k;
+  PetscInt           N;
   const PetscScalar *aa;
   PetscScalar     ***b, **c;
 
@@ -3833,12 +3832,12 @@ PetscErrorCode VecGetArray4dRead(Vec x, PetscInt m, PetscInt n, PetscInt p, Pets
   PetscCall(PetscMalloc(m * sizeof(PetscScalar ***) + m * n * sizeof(PetscScalar **) + m * n * p * sizeof(PetscScalar *), a));
   b = (PetscScalar ***)((*a) + m);
   c = (PetscScalar **)(b + m * n);
-  for (i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
-  for (i = 0; i < m; i++)
-    for (j = 0; j < n; j++)
-      for (k = 0; k < p; k++) c[i * n * p + j * p + k] = (PetscScalar *)aa + i * n * p * q + j * p * q + k * q - qstart;
+  for (PetscInt i = 0; i < m; i++) (*a)[i] = b + i * n - nstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++) b[i * n + j] = c + i * n * p + j * p - pstart;
+  for (PetscInt i = 0; i < m; i++)
+    for (PetscInt j = 0; j < n; j++)
+      for (PetscInt k = 0; k < p; k++) c[i * n * p + j * p + k] = (PetscScalar *)aa + i * n * p * q + j * p * q + k * q - qstart;
   *a -= mstart;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

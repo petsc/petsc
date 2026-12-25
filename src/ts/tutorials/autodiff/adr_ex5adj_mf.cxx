@@ -181,7 +181,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -204,9 +204,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if (PetscApproximateGTE(x, 1.0) && PetscApproximateLTE(x, 1.5) && PetscApproximateGTE(y, 1.0) && PetscApproximateLTE(y, 1.5))
         u[j][i].v = PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0) / 4.0;
@@ -248,7 +248,7 @@ PetscErrorCode InitializeLambda(DM da, Vec lambda, PetscReal x, PetscReal y)
 PetscErrorCode IFunctionLocalPassive(DMDALocalInfo *info, PetscReal t, Field **u, Field **udot, Field **f, void *ptr)
 {
   AppCtx     *appctx = (AppCtx *)ptr;
-  PetscInt    i, j, xs, ys, xm, ym;
+  PetscInt    xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy;
 
@@ -265,8 +265,8 @@ PetscErrorCode IFunctionLocalPassive(DMDALocalInfo *info, PetscReal t, Field **u
   ym = info->ym;
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       uxx       = (-2.0 * uc + u[j][i - 1].u + u[j][i + 1].u) * sx;
       uyy       = (-2.0 * uc + u[j - 1][i].u + u[j + 1][i].u) * sy;
@@ -288,7 +288,7 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
   DMDALocalInfo info;
   Field       **u, **f, **udot;
   Vec           localU;
-  PetscInt      i, j, xs, ys, xm, ym, gxs, gys, gxm, gym;
+  PetscInt      xs, ys, xm, ym, gxs, gys, gxm, gym;
   PetscReal     hx, hy, sx, sy;
   adouble       uc, uxx, uyy, vc, vxx, vyy;
   AField      **f_a, *f_c, **u_a, *u_c;
@@ -353,16 +353,16 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
     NOTE: Ghost points are marked as independent, in place of the points they represent on
           other processors / on other boundaries.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       u_a[j][i].u <<= u[j][i].u;
       u_a[j][i].v <<= u[j][i].v;
     }
   }
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc          = u_a[j][i].u;
       uxx         = (-2.0 * uc + u_a[j][i - 1].u + u_a[j][i + 1].u) * sx;
       uyy         = (-2.0 * uc + u_a[j - 1][i].u + u_a[j + 1][i].u) * sy;
@@ -380,8 +380,8 @@ PetscErrorCode IFunctionActive(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, v
     NOTE: Marking dependence of dummy variables makes the index notation much simpler when forming
           the Jacobian later.
   */
-  for (j = gys; j < gys + gym; j++) {
-    for (i = gxs; i < gxs + gxm; i++) {
+  for (PetscInt j = gys; j < gys + gym; j++) {
+    for (PetscInt i = gxs; i < gxs + gxm; i++) {
       if ((i < xs) || (i >= xs + xm) || (j < ys) || (j >= ys + ym)) {
         f_a[j][i].u >>= dummy;
         f_a[j][i].v >>= dummy;

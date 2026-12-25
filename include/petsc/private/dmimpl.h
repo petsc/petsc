@@ -479,11 +479,10 @@ static inline PetscErrorCode DMGetGlobalOffset_Private(DM dm, PetscInt point, Pe
     PetscCall(PetscSectionGetConstraintDof(dm->globalSection, point, &cdof));
     *end = *start + dof - cdof + (dof < 0 ? 1 : 0);
   } else {
-    const PetscSection s    = dm->globalSection;
-    const PetscInt     dof  = s->atlasDof[point - s->pStart];
-    const PetscInt     cdof = s->bc != NULL ? s->bc->atlasDof[point - s->bc->pStart] : 0;
-    *start                  = s->atlasOff[point - s->pStart];
-    *end                    = *start + dof - cdof + (dof < 0 ? 1 : 0);
+    const PetscSection s   = dm->globalSection;
+    const PetscInt     dof = s->atlasDof[point - s->pStart], cdof = s->bc != NULL ? s->bc->atlasDof[point - s->bc->pStart] : 0;
+    *start = s->atlasOff[point - s->pStart];
+    *end   = *start + dof - cdof + (dof < 0 ? 1 : 0);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -492,7 +491,7 @@ static inline PetscErrorCode DMGetGlobalFieldOffset_Private(DM dm, PetscInt poin
 {
   PetscFunctionBegin;
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt loff, lfoff, fdof, fcdof, ffcdof, f;
+    PetscInt loff, lfoff, fdof, fcdof, ffcdof;
     *start = *end = 0; /* Silence overzealous compiler warning */
     PetscCheck(dm->localSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a local section, see DMSetLocalSection()");
     PetscCheck(dm->globalSection != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "DM must have a global section. It will be created automatically by DMGetGlobalSection()");
@@ -502,23 +501,17 @@ static inline PetscErrorCode DMGetGlobalFieldOffset_Private(DM dm, PetscInt poin
     PetscCall(PetscSectionGetFieldDof(dm->localSection, point, field, &fdof));
     PetscCall(PetscSectionGetFieldConstraintDof(dm->localSection, point, field, &fcdof));
     *start = *start < 0 ? *start - (lfoff - loff) : *start + lfoff - loff;
-    for (f = 0; f < field; ++f) {
+    for (PetscInt f = 0; f < field; ++f) {
       PetscCall(PetscSectionGetFieldConstraintDof(dm->localSection, point, f, &ffcdof));
       *start = *start < 0 ? *start + ffcdof : *start - ffcdof;
     }
     *end = *start < 0 ? *start - (fdof - fcdof) : *start + fdof - fcdof;
   } else {
-    const PetscSection s      = dm->localSection;
-    const PetscSection fs     = dm->localSection->field[field];
-    const PetscSection gs     = dm->globalSection;
-    const PetscInt     loff   = s->atlasOff[point - s->pStart];
-    const PetscInt     goff   = gs->atlasOff[point - s->pStart];
-    const PetscInt     lfoff  = fs->atlasOff[point - s->pStart];
-    const PetscInt     fdof   = fs->atlasDof[point - s->pStart];
-    const PetscInt     fcdof  = fs->bc != NULL ? fs->bc->atlasDof[point - fs->bc->pStart] : 0;
-    PetscInt           ffcdof = 0, f;
+    const PetscSection s = dm->localSection, fs = dm->localSection->field[field], gs = dm->globalSection;
+    const PetscInt loff = s->atlasOff[point - s->pStart], goff = gs->atlasOff[point - s->pStart], lfoff = fs->atlasOff[point - s->pStart], fdof = fs->atlasDof[point - s->pStart], fcdof = fs->bc != NULL ? fs->bc->atlasDof[point - fs->bc->pStart] : 0;
+    PetscInt       ffcdof = 0;
 
-    for (f = 0; f < field; ++f) {
+    for (PetscInt f = 0; f < field; ++f) {
       const PetscSection ffs = dm->localSection->field[f];
       ffcdof += ffs->bc != NULL ? ffs->bc->atlasDof[point - ffs->bc->pStart] : 0;
     }

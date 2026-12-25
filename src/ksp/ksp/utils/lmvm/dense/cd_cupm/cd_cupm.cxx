@@ -46,9 +46,7 @@ PetscErrorCode UpperTriangular<T>::SolveInPlace(PetscDeviceContext dctx, PetscBo
 template <DeviceType T>
 PetscErrorCode UpperTriangular<T>::SolveInPlaceCyclic(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, PetscScalar x[], PetscInt stride) noexcept
 {
-  PetscInt              N            = next - oldest;
-  PetscInt              oldest_index = oldest % m;
-  PetscInt              next_index   = next % m;
+  PetscInt              N = next - oldest, oldest_index = oldest % m, next_index = next % m;
   cupmBlasInt_t         n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;

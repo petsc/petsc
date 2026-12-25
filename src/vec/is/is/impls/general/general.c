@@ -45,11 +45,11 @@ static PetscErrorCode ISCopy_General(IS is, IS isy)
 static PetscErrorCode ISShift_General(IS is, PetscInt shift, IS isy)
 {
   IS_General *is_general = (IS_General *)is->data, *isy_general = (IS_General *)isy->data;
-  PetscInt    i, n;
+  PetscInt    n;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
-  for (i = 0; i < n; i++) isy_general->idx[i] = is_general->idx[i] + shift;
+  for (PetscInt i = 0; i < n; i++) isy_general->idx[i] = is_general->idx[i] + shift;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -75,7 +75,7 @@ static PetscErrorCode ISSetBlockSize_General(IS is, PetscInt bs)
 static PetscErrorCode ISContiguousLocal_General(IS is, PetscInt gstart, PetscInt gend, PetscInt *start, PetscBool *contig)
 {
   IS_General *sub = (IS_General *)is->data;
-  PetscInt    n, i, p;
+  PetscInt    n, p;
 
   PetscFunctionBegin;
   *start  = 0;
@@ -86,7 +86,7 @@ static PetscErrorCode ISContiguousLocal_General(IS is, PetscInt gstart, PetscInt
   if (p < gstart) goto nomatch;
   *start = p - gstart;
   if (n > gend - p) goto nomatch;
-  for (i = 1; i < n; i++, p++) {
+  for (PetscInt i = 1; i < n; i++, p++) {
     if (sub->idx[i] != p + 1) goto nomatch;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -99,7 +99,7 @@ nomatch:
 static PetscErrorCode ISLocate_General(IS is, PetscInt key, PetscInt *location)
 {
   IS_General *sub = (IS_General *)is->data;
-  PetscInt    numIdx, i;
+  PetscInt    numIdx;
   PetscBool   sorted;
 
   PetscFunctionBegin;
@@ -110,7 +110,7 @@ static PetscErrorCode ISLocate_General(IS is, PetscInt key, PetscInt *location)
     const PetscInt *idx = sub->idx;
 
     *location = -1;
-    for (i = 0; i < numIdx; i++) {
+    for (PetscInt i = 0; i < numIdx; i++) {
       if (idx[i] == key) {
         *location = i;
         PetscFunctionReturn(PETSC_SUCCESS);
@@ -142,7 +142,7 @@ static PetscErrorCode ISRestoreIndices_General(IS in, const PetscInt *idx[])
 static PetscErrorCode ISInvertPermutation_General(IS is, PetscInt nlocal, IS *isout)
 {
   IS_General     *sub = (IS_General *)is->data;
-  PetscInt        i, *ii, n, nstart;
+  PetscInt       *ii, n, nstart;
   const PetscInt *idx = sub->idx;
   PetscMPIInt     size;
   IS              istmp, nistmp;
@@ -152,7 +152,7 @@ static PetscErrorCode ISInvertPermutation_General(IS is, PetscInt nlocal, IS *is
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)is), &size));
   if (size == 1) {
     PetscCall(PetscMalloc1(n, &ii));
-    for (i = 0; i < n; i++) ii[idx[i]] = i;
+    for (PetscInt i = 0; i < n; i++) ii[idx[i]] = i;
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_OWN_POINTER, isout));
     PetscCall(ISSetPermutation(*isout));
   } else {
@@ -250,9 +250,8 @@ static PetscErrorCode ISGeneralCompress(IS is, IS *cis)
 {
   const PetscInt *idx;
   const PetscInt  minRun = 8;
-  PetscInt        runs   = 0;
-  PetscInt        off    = 0;
-  PetscInt       *cidx, n, r;
+  PetscInt        runs = 0, off = 0, n, r;
+  PetscInt       *cidx;
   const char     *name;
   MPI_Comm        comm;
 
@@ -595,14 +594,14 @@ PETSC_INTERN PetscErrorCode ISSetUp_General(IS is)
 {
   IS_General     *sub = (IS_General *)is->data;
   const PetscInt *idx = sub->idx;
-  PetscInt        n, i, min, max;
+  PetscInt        n, min, max;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
 
   if (n) {
     min = max = idx[0];
-    for (i = 1; i < n; i++) {
+    for (PetscInt i = 1; i < n; i++) {
       if (idx[i] < min) min = idx[i];
       if (idx[i] > max) max = idx[i];
     }
@@ -771,13 +770,13 @@ static PetscErrorCode ISGeneralFilter_General(IS is, PetscInt start, PetscInt en
 {
   IS_General *sub = (IS_General *)is->data;
   PetscInt   *idx = sub->idx, *idxnew;
-  PetscInt    i, n = is->map->n, nnew = 0, o;
+  PetscInt    n = is->map->n, nnew = 0;
 
   PetscFunctionBegin;
-  for (i = 0; i < n; ++i)
+  for (PetscInt i = 0; i < n; ++i)
     if (idx[i] >= start && idx[i] < end) nnew++;
   PetscCall(PetscMalloc1(nnew, &idxnew));
-  for (o = 0, i = 0; i < n; i++) {
+  for (PetscInt o = 0, i = 0; i < n; i++) {
     if (idx[i] >= start && idx[i] < end) idxnew[o++] = idx[i];
   }
   PetscCall(ISGeneralSetIndices_General(is, nnew, idxnew, PETSC_OWN_POINTER));

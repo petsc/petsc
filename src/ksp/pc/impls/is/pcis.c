@@ -152,9 +152,8 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
 
   /* first time creation, get info on substructuring */
   if (pc->setupcalled == PETSC_FALSE) {
-    PetscInt  n_I;
+    PetscInt  n_I, i;
     PetscInt *idx_I_local, *idx_B_local, *idx_I_global, *idx_B_global, *count;
-    PetscInt  i;
 
     /* get info on mapping */
     PetscCall(PetscObjectReference((PetscObject)matis->rmapping));
@@ -297,7 +296,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
   PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_is_use_stiffness_scaling", &pcis->use_stiffness_scaling, NULL));
   if (pcis->use_stiffness_scaling == PETSC_TRUE) {
     PetscScalar *a;
-    PetscInt     i, n;
+    PetscInt     n;
 
     if (pcis->A_BB != NULL) PetscCall(MatGetDiagonal(pcis->A_BB, pcis->D));
     else {
@@ -308,7 +307,7 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
     PetscCall(VecAbs(pcis->D));
     PetscCall(VecGetLocalSize(pcis->D, &n));
     PetscCall(VecGetArray(pcis->D, &a));
-    for (i = 0; i < n; i++)
+    for (PetscInt i = 0; i < n; i++)
       if (PetscAbsScalar(a[i]) < PETSC_SMALL) a[i] = 1.0;
     PetscCall(VecRestoreArray(pcis->D, &a));
   }

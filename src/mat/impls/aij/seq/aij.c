@@ -32,46 +32,46 @@ static PetscErrorCode MatSeqAIJSetTypeFromOptions(Mat A)
 
 static PetscErrorCode MatGetColumnReductions_SeqAIJ(Mat A, PetscInt type, PetscReal *reductions)
 {
-  PetscInt    i, m, n;
+  PetscInt    m, n;
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)A->data;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(A, &m, &n));
   PetscCall(PetscArrayzero(reductions, n));
   if (type == NORM_2)
-    for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscAbsScalar(aij->a[i] * aij->a[i]);
+    for (PetscInt i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscAbsScalar(aij->a[i] * aij->a[i]);
   else if (type == NORM_1)
-    for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscAbsScalar(aij->a[i]);
+    for (PetscInt i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscAbsScalar(aij->a[i]);
   else if (type == NORM_INFINITY)
-    for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] = PetscMax(PetscAbsScalar(aij->a[i]), reductions[aij->j[i]]);
+    for (PetscInt i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] = PetscMax(PetscAbsScalar(aij->a[i]), reductions[aij->j[i]]);
   else if (type == REDUCTION_SUM_REALPART || type == REDUCTION_MEAN_REALPART)
-    for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscRealPart(aij->a[i]);
+    for (PetscInt i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscRealPart(aij->a[i]);
   else {
     PetscCheck(type == REDUCTION_SUM_IMAGINARYPART || type == REDUCTION_MEAN_IMAGINARYPART, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
-    for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscImaginaryPart(aij->a[i]);
+    for (PetscInt i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscImaginaryPart(aij->a[i]);
   }
 
   if (type == NORM_2)
-    for (i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
+    for (PetscInt i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
   else if (type == REDUCTION_MEAN_REALPART || type == REDUCTION_MEAN_IMAGINARYPART)
-    for (i = 0; i < n; i++) reductions[i] /= m;
+    for (PetscInt i = 0; i < n; i++) reductions[i] /= m;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatFindOffBlockDiagonalEntries_SeqAIJ(Mat A, IS *is)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        i, m = A->rmap->n, cnt = 0, bs = A->rmap->bs;
+  PetscInt        m = A->rmap->n, cnt = 0, bs = A->rmap->bs;
   const PetscInt *jj = a->j, *ii = a->i;
   PetscInt       *rows;
 
   PetscFunctionBegin;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if ((ii[i] != ii[i + 1]) && ((jj[ii[i]] < bs * (i / bs)) || (jj[ii[i + 1] - 1] > bs * ((i + bs) / bs) - 1))) cnt++;
   }
   PetscCall(PetscMalloc1(cnt, &rows));
   cnt = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if ((ii[i] != ii[i + 1]) && ((jj[ii[i]] < bs * (i / bs)) || (jj[ii[i + 1] - 1] > bs * ((i + bs) / bs) - 1))) {
       rows[cnt] = i;
       cnt++;
@@ -85,19 +85,19 @@ PetscErrorCode MatFindZeroDiagonals_SeqAIJ_Private(Mat A, PetscInt *nrows, Petsc
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
   const MatScalar *aa;
-  PetscInt         i, m = A->rmap->n, cnt = 0;
+  PetscInt         m = A->rmap->n, cnt = 0;
   const PetscInt  *ii = a->i, *jj = a->j, *diag;
   PetscInt        *rows;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if ((diag[i] >= ii[i + 1]) || (jj[diag[i]] != i) || (aa[diag[i]] == 0.0)) cnt++;
   }
   PetscCall(PetscMalloc1(cnt, &rows));
   cnt = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     if ((diag[i] >= ii[i + 1]) || (jj[diag[i]] != i) || (aa[diag[i]] == 0.0)) rows[cnt++] = i;
   }
   *nrows = cnt;
@@ -121,21 +121,21 @@ static PetscErrorCode MatFindNonzeroRows_SeqAIJ(Mat A, IS *keptrows)
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
   const MatScalar *aa;
-  PetscInt         m = A->rmap->n, cnt = 0;
+  PetscInt         m = A->rmap->n, cnt = 0, n;
   const PetscInt  *ii;
-  PetscInt         n, i, j, *rows;
+  PetscInt        *rows;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   *keptrows = NULL;
   ii        = a->i;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     n = ii[i + 1] - ii[i];
     if (!n) {
       cnt++;
       goto ok1;
     }
-    for (j = ii[i]; j < ii[i + 1]; j++) {
+    for (PetscInt j = ii[i]; j < ii[i + 1]; j++) {
       if (aa[j] != 0.0) goto ok1;
     }
     cnt++;
@@ -147,10 +147,10 @@ static PetscErrorCode MatFindNonzeroRows_SeqAIJ(Mat A, IS *keptrows)
   }
   PetscCall(PetscMalloc1(A->rmap->n - cnt, &rows));
   cnt = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     n = ii[i + 1] - ii[i];
     if (!n) continue;
-    for (j = ii[i]; j < ii[i + 1]; j++) {
+    for (PetscInt j = ii[i]; j < ii[i + 1]; j++) {
       if (aa[j] != 0.0) {
         rows[cnt++] = i;
         break;
@@ -164,7 +164,7 @@ static PetscErrorCode MatFindNonzeroRows_SeqAIJ(Mat A, IS *keptrows)
 
 PetscErrorCode MatDiagonalSet_SeqAIJ(Mat Y, Vec D, InsertMode is)
 {
-  PetscInt           i, m = Y->rmap->n;
+  PetscInt           m = Y->rmap->n;
   const PetscInt    *diag;
   MatScalar         *aa;
   const PetscScalar *v;
@@ -177,9 +177,9 @@ PetscErrorCode MatDiagonalSet_SeqAIJ(Mat Y, Vec D, InsertMode is)
       PetscCall(VecGetArrayRead(D, &v));
       PetscCall(MatSeqAIJGetArray(Y, &aa));
       if (is == INSERT_VALUES)
-        for (i = 0; i < m; i++) aa[diag[i]] = v[i];
+        for (PetscInt i = 0; i < m; i++) aa[diag[i]] = v[i];
       else
-        for (i = 0; i < m; i++) aa[diag[i]] += v[i];
+        for (PetscInt i = 0; i < m; i++) aa[diag[i]] += v[i];
       PetscCall(MatSeqAIJRestoreArray(Y, &aa));
       PetscCall(VecRestoreArrayRead(D, &v));
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -192,7 +192,7 @@ PetscErrorCode MatDiagonalSet_SeqAIJ(Mat Y, Vec D, InsertMode is)
 PetscErrorCode MatGetRowIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symmetric, PetscBool inodecompressed, PetscInt *m, const PetscInt *ia[], const PetscInt *ja[], PetscBool *done)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt    i, ishift;
+  PetscInt    ishift;
 
   PetscFunctionBegin;
   if (m != NULL) *m = A->rmap->n;
@@ -205,13 +205,13 @@ PetscErrorCode MatGetRowIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symmetric, P
 
     /* malloc space and  add 1 to i and j indices */
     PetscCall(PetscMalloc1(A->rmap->n + 1, &tia));
-    for (i = 0; i < A->rmap->n + 1; i++) tia[i] = a->i[i] + 1;
+    for (PetscInt i = 0; i < A->rmap->n + 1; i++) tia[i] = a->i[i] + 1;
     *ia = tia;
     if (ja != NULL) {
       PetscInt *tja;
 
       PetscCall(PetscMalloc1(nz + 1, &tja));
-      for (i = 0; i < nz; i++) tja[i] = a->j[i] + 1;
+      for (PetscInt i = 0; i < nz; i++) tja[i] = a->j[i] + 1;
       *ja = tja;
     }
   } else {
@@ -235,8 +235,8 @@ PetscErrorCode MatRestoreRowIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symmetri
 PetscErrorCode MatGetColumnIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symmetric, PetscBool inodecompressed, PetscInt *nn, const PetscInt *ia[], const PetscInt *ja[], PetscBool *done)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt    i, *collengths, *cia, *cja, n = A->cmap->n, m = A->rmap->n;
-  PetscInt    nz = a->i[m], row, *jj, mr, col;
+  PetscInt   *collengths, *cia, *cja, *jj;
+  PetscInt    n = A->cmap->n, m = A->rmap->n, nz = a->i[m], mr, col;
 
   PetscFunctionBegin;
   *nn = n;
@@ -247,14 +247,14 @@ PetscErrorCode MatGetColumnIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symmetric
     PetscCall(PetscMalloc1(n + 1, &cia));
     PetscCall(PetscMalloc1(nz, &cja));
     jj = a->j;
-    for (i = 0; i < nz; i++) collengths[jj[i]]++;
+    for (PetscInt i = 0; i < nz; i++) collengths[jj[i]]++;
     cia[0] = oshift;
-    for (i = 0; i < n; i++) cia[i + 1] = cia[i] + collengths[i];
+    for (PetscInt i = 0; i < n; i++) cia[i + 1] = cia[i] + collengths[i];
     PetscCall(PetscArrayzero(collengths, n));
     jj = a->j;
-    for (row = 0; row < m; row++) {
+    for (PetscInt row = 0; row < m; row++) {
       mr = a->i[row + 1] - a->i[row];
-      for (i = 0; i < mr; i++) {
+      for (PetscInt i = 0; i < mr; i++) {
         col = *jj++;
 
         cja[cia[col] + collengths[col]++ - oshift] = row + oshift;
@@ -285,9 +285,8 @@ PetscErrorCode MatRestoreColumnIJ_SeqAIJ(Mat A, PetscInt oshift, PetscBool symme
 PetscErrorCode MatGetColumnIJ_SeqAIJ_Color(Mat A, PetscInt oshift, PetscBool symmetric, PetscBool inodecompressed, PetscInt *nn, const PetscInt *ia[], const PetscInt *ja[], PetscInt *spidx[], PetscBool *done)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        i, *collengths, *cia, *cja, n = A->cmap->n, m = A->rmap->n;
-  PetscInt        nz = a->i[m], row, mr, col, tmp;
-  PetscInt       *cspidx;
+  PetscInt       *collengths, *cia, *cja, *cspidx;
+  PetscInt        n = A->cmap->n, m = A->rmap->n, nz = a->i[m], mr, col, tmp;
   const PetscInt *jj;
 
   PetscFunctionBegin;
@@ -299,14 +298,14 @@ PetscErrorCode MatGetColumnIJ_SeqAIJ_Color(Mat A, PetscInt oshift, PetscBool sym
   PetscCall(PetscMalloc1(nz, &cja));
   PetscCall(PetscMalloc1(nz, &cspidx));
   jj = a->j;
-  for (i = 0; i < nz; i++) collengths[jj[i]]++;
+  for (PetscInt i = 0; i < nz; i++) collengths[jj[i]]++;
   cia[0] = oshift;
-  for (i = 0; i < n; i++) cia[i + 1] = cia[i] + collengths[i];
+  for (PetscInt i = 0; i < n; i++) cia[i + 1] = cia[i] + collengths[i];
   PetscCall(PetscArrayzero(collengths, n));
   jj = a->j;
-  for (row = 0; row < m; row++) {
+  for (PetscInt row = 0; row < m; row++) {
     mr = a->i[row + 1] - a->i[row];
-    for (i = 0; i < mr; i++) {
+    for (PetscInt i = 0; i < mr; i++) {
       col         = *jj++;
       tmp         = cia[col] + collengths[col]++ - oshift;
       cspidx[tmp] = a->i[row] + i; /* index of a->j */
@@ -372,9 +371,8 @@ static PetscErrorCode MatSetValuesRow_SeqAIJ(Mat A, PetscInt row, const PetscSca
 PetscErrorCode MatSeqAIJSetValuesLocalFast(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        low, high, t, row, nrow, i, col, l;
   const PetscInt *rp, *ai = a->i, *ailen = a->ilen, *aj = a->j;
-  PetscInt        lastcol = -1;
+  PetscInt        low, high, t, row, nrow, col, lastcol = -1;
   MatScalar      *ap, value, *aa;
   const PetscInt *ridx = A->rmap->mapping->indices, *cidx = A->cmap->mapping->indices;
 
@@ -386,7 +384,7 @@ PetscErrorCode MatSeqAIJSetValuesLocalFast(Mat A, PetscInt m, const PetscInt im[
   nrow = ailen[row];
   low  = 0;
   high = nrow;
-  for (l = 0; l < n; l++) { /* loop over added columns */
+  for (PetscInt l = 0; l < n; l++) { /* loop over added columns */
     col   = cidx[in[l]];
     value = v[l];
 
@@ -398,7 +396,7 @@ PetscErrorCode MatSeqAIJSetValuesLocalFast(Mat A, PetscInt m, const PetscInt im[
       if (rp[t] > col) high = t;
       else low = t;
     }
-    for (i = low; i < high; i++) {
+    for (PetscInt i = low; i < high; i++) {
       if (rp[i] == col) {
         ap[i] += value;
         low = i + 1;
@@ -413,16 +411,15 @@ PetscErrorCode MatSeqAIJSetValuesLocalFast(Mat A, PetscInt m, const PetscInt im[
 PetscErrorCode MatSetValues_SeqAIJ(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt   *rp, k, low, high, t, ii, row, nrow, i, col, l, rmax, N;
-  PetscInt   *imax = a->imax, *ai = a->i, *ailen = a->ilen;
-  PetscInt   *aj = a->j, nonew = a->nonew, lastcol = -1;
+  PetscInt    low, high, t, row, nrow, i, col, rmax, N;
+  PetscInt   *rp, *imax = a->imax, *ai = a->i, *ailen = a->ilen, *aj = a->j;
+  PetscInt    nonew = a->nonew, lastcol = -1;
   MatScalar  *ap = NULL, value = 0.0, *aa;
-  PetscBool   ignorezeroentries = a->ignorezeroentries;
-  PetscBool   roworiented       = a->roworiented;
+  PetscBool   ignorezeroentries = a->ignorezeroentries, roworiented = a->roworiented;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArray(A, &aa));
-  for (k = 0; k < m; k++) { /* loop over added rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over added rows */
     row = im[k];
     if (row < 0) continue;
     PetscCheck(row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, row, A->rmap->n - 1);
@@ -432,7 +429,7 @@ PetscErrorCode MatSetValues_SeqAIJ(Mat A, PetscInt m, const PetscInt im[], Petsc
     nrow = ailen[row];
     low  = 0;
     high = nrow;
-    for (l = 0; l < n; l++) { /* loop over added columns */
+    for (PetscInt l = 0; l < n; l++) { /* loop over added columns */
       if (in[l] < 0) continue;
       PetscCheck(in[l] < A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[l], A->cmap->n - 1);
       col = in[l];
@@ -486,9 +483,8 @@ PetscErrorCode MatSetValues_SeqAIJ(Mat A, PetscInt m, const PetscInt im[], Petsc
 static PetscErrorCode MatSetValues_SeqAIJ_SortedFullNoPreallocation(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt   *rp, k, row;
-  PetscInt   *ai = a->i;
-  PetscInt   *aj = a->j;
+  PetscInt   *rp, *ai = a->i, *aj = a->j;
+  PetscInt    row;
   MatScalar  *aa, *ap;
 
   PetscFunctionBegin;
@@ -496,7 +492,7 @@ static PetscErrorCode MatSetValues_SeqAIJ_SortedFullNoPreallocation(Mat A, Petsc
   PetscCheck(m * n + a->nz <= a->maxnz, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of entries in matrix will be larger than maximum nonzeros allocated for %" PetscInt_FMT " in MatSeqAIJSetTotalPreallocation()", a->maxnz);
 
   PetscCall(MatSeqAIJGetArray(A, &aa));
-  for (k = 0; k < m; k++) { /* loop over added rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over added rows */
     row = im[k];
     rp  = aj + ai[row];
     ap  = PetscSafePointerPlusOffset(aa, ai[row]);
@@ -563,14 +559,13 @@ PetscErrorCode MatSeqAIJSetTotalPreallocation(Mat A, PetscInt nztotal)
 static PetscErrorCode MatSetValues_SeqAIJ_SortedFull(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt   *rp, k, row;
-  PetscInt   *ai = a->i, *ailen = a->ilen;
-  PetscInt   *aj = a->j;
+  PetscInt   *rp, *ai = a->i, *ailen = a->ilen, *aj = a->j;
+  PetscInt    row;
   MatScalar  *aa, *ap;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArray(A, &aa));
-  for (k = 0; k < m; k++) { /* loop over added rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over added rows */
     row = im[k];
     PetscCheck(n <= a->imax[row], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Preallocation for row %" PetscInt_FMT " does not match number of columns provided", n);
     rp = aj + ai[row];
@@ -592,26 +587,25 @@ static PetscErrorCode MatSetValues_SeqAIJ_SortedFull(Mat A, PetscInt m, const Pe
 static PetscErrorCode MatGetValues_SeqAIJ(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], PetscScalar v[])
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        *rp, k, low, high, t, row, nrow, i, col, l, *aj = a->j;
-  PetscInt        *ai = a->i, *ailen = a->ilen;
+  PetscInt        *rp, *aj = a->j, *ai = a->i, *ailen = a->ilen;
+  PetscInt         low, high, t, row, nrow, col;
   const MatScalar *ap, *aa;
-  PetscBool        hyprecoo;
-  PetscBool        roworiented = a->roworiented;
+  PetscBool        hyprecoo, roworiented = a->roworiented;
   PetscScalar     *value;
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp("_internal_COO_mat_for_hypre", ((PetscObject)A)->name, &hyprecoo));
 
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-  for (k = 0; k < m; k++) { /* loop over rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over rows */
     row = im[k];
     if (row < 0) continue; /* negative row */
     PetscCheck(row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large: row %" PetscInt_FMT " max %" PetscInt_FMT, row, A->rmap->n - 1);
     rp   = PetscSafePointerPlusOffset(aj, ai[row]);
     ap   = PetscSafePointerPlusOffset(aa, ai[row]);
     nrow = ailen[row];
-    for (l = 0; l < n; l++) {  /* loop over columns */
-      if (in[l] < 0) continue; /* negative column */
+    for (PetscInt l = 0; l < n; l++) { /* loop over columns */
+      if (in[l] < 0) continue;         /* negative column */
       value = roworiented == PETSC_TRUE ? &v[l + k * n] : &v[k + l * m];
       PetscCheck(in[l] < A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[l], A->cmap->n - 1);
       col = in[l];
@@ -630,7 +624,7 @@ static PetscErrorCode MatGetValues_SeqAIJ(Mat A, PetscInt m, const PetscInt im[]
         if (rp[t] > col) high = t;
         else low = t;
       }
-      for (i = low; i < high; i++) {
+      for (PetscInt i = low; i < high; i++) {
         if (rp[i] > col) break;
         if (rp[i] == col) {
           *value = ap[i];
@@ -649,7 +643,7 @@ static PetscErrorCode MatView_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
 {
   Mat_SeqAIJ        *A = (Mat_SeqAIJ *)mat->data;
   const PetscScalar *av;
-  PetscInt           header[4], M, N, m, nz, i;
+  PetscInt           header[4], M, N, m, nz;
   PetscInt          *rowlens;
 
   PetscFunctionBegin;
@@ -669,11 +663,11 @@ static PetscErrorCode MatView_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
 
   /* fill in and store row lengths */
   PetscCall(PetscMalloc1(m, &rowlens));
-  for (i = 0; i < m; i++) rowlens[i] = A->i[i + 1] - A->i[i];
+  for (PetscInt i = 0; i < m; i++) rowlens[i] = A->i[i + 1] - A->i[i];
   if (PetscDefined(USE_DEBUG)) {
     PetscInt mnz = 0;
 
-    for (i = 0; i < m; i++) mnz += rowlens[i];
+    for (PetscInt i = 0; i < m; i++) mnz += rowlens[i];
     PetscCheck(nz == mnz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Row lens %" PetscInt_FMT " do not sum to nz %" PetscInt_FMT, mnz, nz);
   }
   PetscCall(PetscViewerBinaryWrite(viewer, rowlens, m, PETSC_INT));
@@ -693,13 +687,13 @@ static PetscErrorCode MatView_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
 static PetscErrorCode MatView_SeqAIJ_ASCII_structonly(Mat A, PetscViewer viewer)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt    i, k, m = A->rmap->N;
+  PetscInt    m = A->rmap->N;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
-    for (k = a->i[i]; k < a->i[i + 1]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ") ", a->j[k]));
+    for (PetscInt k = a->i[i]; k < a->i[i + 1]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ") ", a->j[k]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
   }
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
@@ -710,7 +704,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
   const PetscScalar *av;
-  PetscInt           i, j, m = A->rmap->n;
+  PetscInt           j, m = A->rmap->n;
   const char        *name;
   PetscViewerFormat  format;
 
@@ -739,7 +733,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "zzz = zeros(%" PetscInt_FMT ",%d);\n", a->nz + nofinalvalue, PetscDefined(USE_COMPLEX) ? 4 : 3));
     PetscCall(PetscViewerASCIIPrintf(viewer, "zzz = [\n"));
 
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT "  %18.16e %18.16e\n", i + 1, a->j[j] + 1, (double)PetscRealPart(a->a[j]), (double)PetscImaginaryPart(a->a[j])));
@@ -757,7 +751,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
   } else if (format == PETSC_VIEWER_ASCII_COMMON) {
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
 #if PetscDefined(USE_COMPLEX)
@@ -775,7 +769,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     PetscInt nzd = 0, fshift = 1, *sptr;
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     PetscCall(PetscMalloc1(m + 1, &sptr));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       sptr[i] = nzd + 1;
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
         if (a->j[j] >= i) {
@@ -785,7 +779,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     }
     sptr[m] = nzd + 1;
     PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " %" PetscInt_FMT "\n\n", m, nzd));
-    for (i = 0; i < m + 1; i += 6) {
+    for (PetscInt i = 0; i < m + 1; i += 6) {
       if (i + 4 < m) {
         PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", sptr[i], sptr[i + 1], sptr[i + 2], sptr[i + 3], sptr[i + 4], sptr[i + 5]));
       } else if (i + 3 < m) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", sptr[i], sptr[i + 1], sptr[i + 2], sptr[i + 3], sptr[i + 4]));
@@ -796,14 +790,14 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     PetscCall(PetscFree(sptr));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
         if (a->j[j] >= i) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " ", a->j[j] + fshift));
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
         if (a->j[j] >= i) {
 #if PetscDefined(USE_COMPLEX)
@@ -822,7 +816,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     PetscBool   realonly = PETSC_TRUE;
 
     if (PetscDefined(USE_COMPLEX)) {
-      for (i = 0; i < a->i[m]; i++) {
+      for (PetscInt i = 0; i < a->i[m]; i++) {
         if (PetscImaginaryPart(a->a[i]) != 0.0) {
           realonly = PETSC_FALSE;
           break;
@@ -831,7 +825,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     }
 
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       jcnt = 0;
       for (j = 0; j < A->cmap->n; j++) {
         if (jcnt < a->i[i + 1] - a->i[i] && j == a->j[cnt]) {
@@ -849,7 +843,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%%%%MatrixMarket matrix coordinate %s general\n", PetscDefined(USE_COMPLEX) ? "complex" : "real"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "\n", m, A->cmap->n, a->nz));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " %" PetscInt_FMT " %g %g\n", i + fshift, a->j[j] + fshift, (double)PetscRealPart(a->a[j]), (double)PetscImaginaryPart(a->a[j])));
@@ -865,7 +859,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
       const PetscInt *adiag;
 
       PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
         /* L part */
         for (j = a->i[i]; j < a->i[i + 1]; j++) {
@@ -888,7 +882,7 @@ static PetscErrorCode MatView_SeqAIJ_ASCII(Mat A, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       }
     } else {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
         for (j = a->i[i]; j < a->i[i + 1]; j++) {
           if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(a->a[j]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i)", a->j[j], (double)PetscRealPart(a->a[j]), (double)PetscImaginaryPart(a->a[j])));
@@ -913,7 +907,7 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
 {
   Mat                A = (Mat)Aa;
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
-  PetscInt           i, j, m = A->rmap->n;
+  PetscInt           m = A->rmap->n;
   int                color;
   PetscReal          xl, yl, xr, yr, x_l, x_r, y_l, y_r;
   PetscViewer        viewer;
@@ -931,10 +925,10 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscDrawCollectiveBegin(draw);
     /* Blue for negative, Cyan for zero and  Red for positive */
     color = PETSC_DRAW_BLUE;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       y_l = m - i - 1.0;
       y_r = y_l + 1.0;
-      for (j = a->i[i]; j < a->i[i + 1]; j++) {
+      for (PetscInt j = a->i[i]; j < a->i[i + 1]; j++) {
         x_l = a->j[j];
         x_r = x_l + 1.0;
         if (PetscRealPart(aa[j]) >= 0.) continue;
@@ -942,10 +936,10 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
       }
     }
     color = PETSC_DRAW_CYAN;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       y_l = m - i - 1.0;
       y_r = y_l + 1.0;
-      for (j = a->i[i]; j < a->i[i + 1]; j++) {
+      for (PetscInt j = a->i[i]; j < a->i[i + 1]; j++) {
         x_l = a->j[j];
         x_r = x_l + 1.0;
         if (aa[j] != 0.) continue;
@@ -953,10 +947,10 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
       }
     }
     color = PETSC_DRAW_RED;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       y_l = m - i - 1.0;
       y_r = y_l + 1.0;
-      for (j = a->i[i]; j < a->i[i + 1]; j++) {
+      for (PetscInt j = a->i[i]; j < a->i[i + 1]; j++) {
         x_l = a->j[j];
         x_r = x_l + 1.0;
         if (PetscRealPart(aa[j]) <= 0.) continue;
@@ -971,7 +965,7 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscInt  nz = a->nz, count = 0;
     PetscDraw popup;
 
-    for (i = 0; i < nz; i++) {
+    for (PetscInt i = 0; i < nz; i++) {
       if (PetscAbsScalar(aa[i]) > maxv) maxv = PetscAbsScalar(aa[i]);
     }
     if (minv >= maxv) maxv = minv + PETSC_SMALL;
@@ -979,10 +973,10 @@ static PetscErrorCode MatView_SeqAIJ_Draw_Zoom(PetscDraw draw, void *Aa)
     PetscCall(PetscDrawScalePopup(popup, minv, maxv));
 
     PetscDrawCollectiveBegin(draw);
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       y_l = m - i - 1.0;
       y_r = y_l + 1.0;
-      for (j = a->i[i]; j < a->i[i + 1]; j++) {
+      for (PetscInt j = a->i[i]; j < a->i[i + 1]; j++) {
         x_l   = a->j[j];
         x_r   = x_l + 1.0;
         color = PetscDrawRealToColor(PetscAbsScalar(aa[count]), minv, maxv);
@@ -1045,8 +1039,11 @@ PetscErrorCode MatView_SeqAIJ(Mat A, PetscViewer viewer)
 PetscErrorCode MatAssemblyEnd_SeqAIJ(Mat A, MatAssemblyType mode)
 {
   Mat_SeqAIJ *a      = (Mat_SeqAIJ *)A->data;
-  PetscInt    fshift = 0, i, *ai = a->i, *aj = a->j, *imax = a->imax;
-  PetscInt    m = A->rmap->n, *ip, N, *ailen = a->ilen, rmax = 0;
+  PetscInt    fshift = 0;
+  PetscInt   *ai = a->i, *aj = a->j, *imax = a->imax, *ip;
+  PetscInt    m     = A->rmap->n, N;
+  PetscInt   *ailen = a->ilen;
+  PetscInt    rmax  = 0;
   MatScalar  *aa    = a->a, *ap;
   PetscReal   ratio = 0.6;
 
@@ -1059,7 +1056,7 @@ PetscErrorCode MatAssemblyEnd_SeqAIJ(Mat A, MatAssemblyType mode)
   }
 
   if (m) rmax = ailen[0]; /* determine row with most nonzeros */
-  for (i = 1; i < m; i++) {
+  for (PetscInt i = 1; i < m; i++) {
     /* move each row back by the amount of empty slots (fshift) before it*/
     fshift += imax[i - 1] - ailen[i - 1];
     rmax = PetscMax(rmax, ailen[i]);
@@ -1080,7 +1077,7 @@ PetscErrorCode MatAssemblyEnd_SeqAIJ(Mat A, MatAssemblyType mode)
   }
   /* reset ilen and imax for each row */
   a->nonzerorowcnt = 0;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ailen[i] = imax[i] = ai[i + 1] - ai[i];
     a->nonzerorowcnt += ((ai[i + 1] - ai[i]) > 0);
   }
@@ -1102,26 +1099,26 @@ PetscErrorCode MatAssemblyEnd_SeqAIJ(Mat A, MatAssemblyType mode)
 
 static PetscErrorCode MatRealPart_SeqAIJ(Mat A)
 {
-  Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt    i, nz = a->nz;
+  Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data;
+  PetscInt    nz = a->nz;
   MatScalar  *aa;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArray(A, &aa));
-  for (i = 0; i < nz; i++) aa[i] = PetscRealPart(aa[i]);
+  for (PetscInt i = 0; i < nz; i++) aa[i] = PetscRealPart(aa[i]);
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatImaginaryPart_SeqAIJ(Mat A)
 {
-  Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
-  PetscInt    i, nz = a->nz;
+  Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data;
+  PetscInt    nz = a->nz;
   MatScalar  *aa;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArray(A, &aa));
-  for (i = 0; i < nz; i++) aa[i] = PetscImaginaryPart(aa[i]);
+  for (PetscInt i = 0; i < nz; i++) aa[i] = PetscImaginaryPart(aa[i]);
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1357,7 +1354,7 @@ PetscErrorCode MatMultTransposeAdd_SeqAIJ(Mat A, Vec xx, Vec zz, Vec yy)
 #if !PetscDefined(USE_FORTRAN_KERNEL_MULTTRANSPOSEAIJ)
   const MatScalar  *v;
   PetscScalar       alpha;
-  PetscInt          n, i, j;
+  PetscInt          n;
   const PetscInt   *idx, *ii, *ridx = NULL;
   Mat_CompressedRow cprow    = a->compressedrow;
   PetscBool         usecprow = cprow.use;
@@ -1377,13 +1374,13 @@ PetscErrorCode MatMultTransposeAdd_SeqAIJ(Mat A, Vec xx, Vec zz, Vec yy)
     ii   = cprow.i;
     ridx = cprow.rindex;
   } else ii = a->i;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     idx = a->j + ii[i];
     v   = aa + ii[i];
     n   = ii[i + 1] - ii[i];
     if (usecprow == PETSC_TRUE) alpha = x[ridx[i]];
     else alpha = x[i];
-    for (j = 0; j < n; j++) y[idx[j]] += alpha * v[j];
+    for (PetscInt j = 0; j < n; j++) y[idx[j]] += alpha * v[j];
   }
 #endif
   PetscCall(PetscLogFlops(2.0 * a->nz));
@@ -1471,8 +1468,8 @@ PETSC_EXTERN PetscErrorCode MatMultMax_SeqAIJ(Mat A, Vec xx, Vec yy)
   const PetscScalar *x;
   const MatScalar   *aa, *a_a;
   PetscInt           m = A->rmap->n;
-  const PetscInt    *aj, *ii, *ridx   = NULL;
-  PetscInt           n, i, nonzerorow = 0;
+  const PetscInt    *aj, *ii, *ridx = NULL;
+  PetscInt           n, nonzerorow = 0;
   PetscScalar        sum;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -1488,7 +1485,7 @@ PETSC_EXTERN PetscErrorCode MatMultMax_SeqAIJ(Mat A, Vec xx, Vec yy)
     m    = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       n   = ii[i + 1] - ii[i];
       aj  = a->j + ii[i];
       aa  = a_a + ii[i];
@@ -1500,7 +1497,7 @@ PETSC_EXTERN PetscErrorCode MatMultMax_SeqAIJ(Mat A, Vec xx, Vec yy)
     }
   } else { /* do not use compressed row format */
     ii = a->i;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       n   = ii[i + 1] - ii[i];
       aj  = a->j + ii[i];
       aa  = a_a + ii[i];
@@ -1524,8 +1521,8 @@ PETSC_EXTERN PetscErrorCode MatMultAddMax_SeqAIJ(Mat A, Vec xx, Vec yy, Vec zz)
   PetscScalar       *y, *z;
   const PetscScalar *x;
   const MatScalar   *aa, *a_a;
-  PetscInt           m = A->rmap->n, *aj, *ii;
-  PetscInt           n, i, *ridx = NULL;
+  PetscInt           m = A->rmap->n, n;
+  PetscInt          *aj, *ii, *ridx = NULL;
   PetscScalar        sum;
   PetscBool          usecprow = a->compressedrow.use;
 
@@ -1538,7 +1535,7 @@ PETSC_EXTERN PetscErrorCode MatMultAddMax_SeqAIJ(Mat A, Vec xx, Vec yy, Vec zz)
     m    = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       n   = ii[i + 1] - ii[i];
       aj  = a->j + ii[i];
       aa  = a_a + ii[i];
@@ -1548,7 +1545,7 @@ PETSC_EXTERN PetscErrorCode MatMultAddMax_SeqAIJ(Mat A, Vec xx, Vec yy, Vec zz)
     }
   } else { /* do not use compressed row format */
     ii = a->i;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       n   = ii[i + 1] - ii[i];
       aj  = a->j + ii[i];
       aa  = a_a + ii[i];
@@ -1622,8 +1619,7 @@ PetscErrorCode MatMultAdd_SeqAIJ(Mat A, Vec xx, Vec yy, Vec zz)
 static PetscErrorCode MatShift_SeqAIJ(Mat A, PetscScalar v)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  const PetscInt *diag;
-  const PetscInt *ii    = (const PetscInt *)a->i;
+  const PetscInt *diag, *ii = (const PetscInt *)a->i;
   const PetscInt  ndiag = PetscMin(A->rmap->n, A->cmap->n);
   PetscBool       diagDense, hasDiag;
 
@@ -1696,7 +1692,7 @@ static PetscErrorCode MatShift_SeqAIJ(Mat A, PetscScalar v)
 */
 static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblocks, const PetscInt *bsizes, PetscScalar *diag)
 {
-  PetscInt        n = A->rmap->n, i, ncnt = 0, *indx, j, bsizemax = 0, *v_pivots;
+  PetscInt        n = A->rmap->n, ncnt = 0, *indx, bsizemax = 0, *v_pivots;
   PetscBool       allowzeropivot, zeropivotdetected = PETSC_FALSE;
   const PetscReal shift = 0.0;
   PetscInt        ipvt[5];
@@ -1705,14 +1701,14 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
 
   PetscFunctionBegin;
   allowzeropivot = PetscNot(A->erroriffailure);
-  for (i = 0; i < nblocks; i++) ncnt += bsizes[i];
+  for (PetscInt i = 0; i < nblocks; i++) ncnt += bsizes[i];
   PetscCheck(ncnt == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Total blocksizes %" PetscInt_FMT " doesn't match number matrix rows %" PetscInt_FMT, ncnt, n);
-  for (i = 0; i < nblocks; i++) bsizemax = PetscMax(bsizemax, bsizes[i]);
+  for (PetscInt i = 0; i < nblocks; i++) bsizemax = PetscMax(bsizemax, bsizes[i]);
   PetscCall(PetscMalloc1(bsizemax, &indx));
   if (bsizemax > 7) PetscCall(PetscMalloc2(bsizemax, &v_work, bsizemax, &v_pivots));
   ncnt = 0;
-  for (i = 0; i < nblocks; i++) {
-    for (j = 0; j < bsizes[i]; j++) indx[j] = ncnt + j;
+  for (PetscInt i = 0; i < nblocks; i++) {
+    for (PetscInt j = 0; j < bsizes[i]; j++) indx[j] = ncnt + j;
     PetscCall(MatGetValues(A, bsizes[i], indx, bsizes[i], indx, diag));
     switch (bsizes[i]) {
     case 1:
@@ -1769,7 +1765,7 @@ static PetscErrorCode MatInvertVariableBlockDiagonal_SeqAIJ(Mat A, PetscInt nblo
 static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ(Mat A, PetscScalar omega, PetscScalar fshift)
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, m = A->rmap->n;
+  PetscInt         m = A->rmap->n;
   const MatScalar *v;
   PetscScalar     *idiag, *mdiag;
   PetscBool        diagDense;
@@ -1785,7 +1781,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ(Mat A, PetscScalar omega, P
   idiag = a->idiag;
   PetscCall(MatSeqAIJGetArrayRead(A, &v));
   if (omega == 1.0 && PetscRealPart(fshift) <= 0.0) {
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       mdiag[i] = v[diag[i]];
       if (!PetscAbsScalar(mdiag[i])) { /* zero diagonal */
         PetscCheck(PetscRealPart(fshift), PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Zero diagonal on row %" PetscInt_FMT, i);
@@ -1798,7 +1794,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ(Mat A, PetscScalar omega, P
     }
     PetscCall(PetscLogFlops(m));
   } else {
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       mdiag[i] = v[diag[i]];
       idiag[i] = omega / (fshift + v[diag[i]]);
     }
@@ -1817,7 +1813,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
   PetscScalar       *x, d, sum, *t, scale;
   const MatScalar   *v, *idiag = NULL, *mdiag, *aa;
   const PetscScalar *b, *bs, *xb, *ts;
-  PetscInt           n, m = A->rmap->n, i;
+  PetscInt           n, m = A->rmap->n;
   const PetscInt    *idx, *diag;
 
   PetscFunctionBegin;
@@ -1839,7 +1835,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
   if (flag == SOR_APPLY_UPPER) {
     /* apply (U + D/omega) to the vector */
     bs = b;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       d   = fshift + mdiag[i];
       n   = a->i[i + 1] - diag[i] - 1;
       idx = a->j + diag[i] + 1;
@@ -1867,7 +1863,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
     scale = (2.0 / omega) - 1.0;
 
     /*  x = (E + U)^{-1} b */
-    for (i = m - 1; i >= 0; i--) {
+    for (PetscInt i = m - 1; i >= 0; i--) {
       n   = a->i[i + 1] - diag[i] - 1;
       idx = a->j + diag[i] + 1;
       v   = aa + diag[i] + 1;
@@ -1878,12 +1874,12 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
 
     /*  t = b - (2*E - D)x */
     v = aa;
-    for (i = 0; i < m; i++) t[i] = b[i] - scale * v[*diag++] * x[i];
+    for (PetscInt i = 0; i < m; i++) t[i] = b[i] - scale * v[*diag++] * x[i];
 
     /*  t = (E + L)^{-1}t */
     ts   = t;
     diag = a->diag;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       n   = diag[i] - a->i[i];
       idx = a->j + a->i[i];
       v   = aa + a->i[i];
@@ -1901,7 +1897,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
   }
   if (flag & SOR_ZERO_INITIAL_GUESS) {
     if (flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP) {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         n   = diag[i] - a->i[i];
         idx = a->j + a->i[i];
         v   = aa + a->i[i];
@@ -1914,7 +1910,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
       PetscCall(PetscLogFlops(a->nz));
     } else xb = b;
     if (flag & SOR_BACKWARD_SWEEP || flag & SOR_LOCAL_BACKWARD_SWEEP) {
-      for (i = m - 1; i >= 0; i--) {
+      for (PetscInt i = m - 1; i >= 0; i--) {
         n   = a->i[i + 1] - diag[i] - 1;
         idx = a->j + diag[i] + 1;
         v   = aa + diag[i] + 1;
@@ -1929,7 +1925,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
   }
   while (its--) {
     if (flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP) {
-      for (i = 0; i < m; i++) {
+      for (PetscInt i = 0; i < m; i++) {
         /* lower */
         n   = diag[i] - a->i[i];
         idx = a->j + a->i[i];
@@ -1948,7 +1944,7 @@ PetscErrorCode MatSOR_SeqAIJ(Mat A, Vec bb, PetscReal omega, MatSORType flag, Pe
       PetscCall(PetscLogFlops(2.0 * a->nz));
     } else xb = b;
     if (flag & SOR_BACKWARD_SWEEP || flag & SOR_LOCAL_BACKWARD_SWEEP) {
-      for (i = m - 1; i >= 0; i--) {
+      for (PetscInt i = m - 1; i >= 0; i--) {
         sum = xb[i];
         if (xb == b) {
           /* whole matrix (no checkpointing available) */
@@ -2002,17 +1998,16 @@ static PetscErrorCode MatGetInfo_SeqAIJ(Mat A, MatInfoType flag, MatInfo *info)
 static PetscErrorCode MatZeroRows_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[], PetscScalar diagv, Vec x, Vec b)
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
-  PetscInt           i, m = A->rmap->n - 1;
+  PetscInt           m = A->rmap->n - 1, d = 0;
   const PetscScalar *xx;
   PetscScalar       *bb, *aa;
-  PetscInt           d = 0;
   const PetscInt    *diag;
 
   PetscFunctionBegin;
   if (x != NULL && b != NULL) {
     PetscCall(VecGetArrayRead(x, &xx));
     PetscCall(VecGetArray(b, &bb));
-    for (i = 0; i < N; i++) {
+    for (PetscInt i = 0; i < N; i++) {
       PetscCheck(rows[i] >= 0 && rows[i] <= m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "row %" PetscInt_FMT " out of range", rows[i]);
       if (rows[i] >= A->cmap->n) continue;
       bb[rows[i]] = diagv * xx[rows[i]];
@@ -2024,12 +2019,12 @@ static PetscErrorCode MatZeroRows_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &diag, NULL));
   PetscCall(MatSeqAIJGetArray(A, &aa));
   if (a->keepnonzeropattern == PETSC_TRUE) {
-    for (i = 0; i < N; i++) {
+    for (PetscInt i = 0; i < N; i++) {
       PetscCheck(rows[i] >= 0 && rows[i] <= m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "row %" PetscInt_FMT " out of range", rows[i]);
       PetscCall(PetscArrayzero(&aa[a->i[rows[i]]], a->ilen[rows[i]]));
     }
     if (diagv != 0.0) {
-      for (i = 0; i < N; i++) {
+      for (PetscInt i = 0; i < N; i++) {
         d = rows[i];
         if (d >= A->cmap->n) continue;
         PetscCheck(diag[d] < a->i[d + 1], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry in the zeroed row %" PetscInt_FMT, d);
@@ -2038,7 +2033,7 @@ static PetscErrorCode MatZeroRows_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[
     }
   } else {
     if (diagv != 0.0) {
-      for (i = 0; i < N; i++) {
+      for (PetscInt i = 0; i < N; i++) {
         PetscCheck(rows[i] >= 0 && rows[i] <= m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "row %" PetscInt_FMT " out of range", rows[i]);
         if (a->ilen[rows[i]] > 0) {
           if (rows[i] >= A->cmap->n) a->ilen[rows[i]] = 0;
@@ -2052,7 +2047,7 @@ static PetscErrorCode MatZeroRows_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[
         }
       }
     } else {
-      for (i = 0; i < N; i++) {
+      for (PetscInt i = 0; i < N; i++) {
         PetscCheck(rows[i] >= 0 && rows[i] <= m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "row %" PetscInt_FMT " out of range", rows[i]);
         a->ilen[rows[i]] = 0;
       }
@@ -2067,12 +2062,12 @@ static PetscErrorCode MatZeroRows_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[
 static PetscErrorCode MatZeroRowsColumns_SeqAIJ(Mat A, PetscInt N, const PetscInt rows[], PetscScalar diagv, Vec x, Vec b)
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
-  PetscInt           i, j, m = A->rmap->n - 1;
-  PetscBool         *zeroed, vecs = PETSC_FALSE;
+  PetscInt           m = A->rmap->n - 1;
+  PetscBool         *zeroed;
+  PetscBool          vecs = PETSC_FALSE, diagDense;
   const PetscScalar *xx;
   PetscScalar       *bb, *aa;
   const PetscInt    *diag;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   if (!N) PetscFunctionReturn(PETSC_SUCCESS);
@@ -2084,15 +2079,15 @@ static PetscErrorCode MatZeroRowsColumns_SeqAIJ(Mat A, PetscInt N, const PetscIn
     vecs = PETSC_TRUE;
   }
   PetscCall(PetscCalloc1(A->rmap->n, &zeroed));
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     PetscCheck(rows[i] >= 0 && rows[i] <= m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "row %" PetscInt_FMT " out of range", rows[i]);
     PetscCall(PetscArrayzero(PetscSafePointerPlusOffset(aa, a->i[rows[i]]), a->ilen[rows[i]]));
 
     zeroed[rows[i]] = PETSC_TRUE;
   }
-  for (i = 0; i < A->rmap->n; i++) {
+  for (PetscInt i = 0; i < A->rmap->n; i++) {
     if (zeroed[i] == PETSC_FALSE) {
-      for (j = a->i[i]; j < a->i[i + 1]; j++) {
+      for (PetscInt j = a->i[i]; j < a->i[i + 1]; j++) {
         if (a->j[j] < A->rmap->n && zeroed[a->j[j]] == PETSC_TRUE) {
           if (vecs == PETSC_TRUE) bb[i] -= aa[j] * xx[a->j[j]];
           aa[j] = 0.0;
@@ -2107,12 +2102,12 @@ static PetscErrorCode MatZeroRowsColumns_SeqAIJ(Mat A, PetscInt N, const PetscIn
   PetscCall(PetscFree(zeroed));
   if (diagv != 0.0) {
     if (diagDense == PETSC_FALSE) {
-      for (i = 0; i < N; i++) {
+      for (PetscInt i = 0; i < N; i++) {
         if (rows[i] >= A->cmap->N || rows[i] < 0) continue;
         PetscCall(MatSetValues_SeqAIJ(A, 1, &rows[i], 1, &rows[i], &diagv, INSERT_VALUES));
       }
     } else
-      for (i = 0; i < N; i++) aa[diag[rows[i]]] = diagv;
+      for (PetscInt i = 0; i < N; i++) aa[diag[rows[i]]] = diagv;
   }
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   if (diagDense == PETSC_FALSE) PetscUseTypeMethod(A, assemblyend, MAT_FINAL_ASSEMBLY);
@@ -2147,7 +2142,6 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
   const MatScalar *v;
   PetscReal        sum = 0.0;
-  PetscInt         i, j;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArrayRead(A, &v));
@@ -2156,7 +2150,7 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
     PetscBLASInt one = 1, nz = a->nz;
     PetscCallBLAS("BLASnrm2", *nrm = BLASnrm2_(&nz, v, &one));
 #else
-    for (i = 0; i < a->nz; i++) {
+    for (PetscInt i = 0; i < a->nz; i++) {
       sum += PetscRealPart(PetscConj(*v) * (*v));
       v++;
     }
@@ -2168,11 +2162,11 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
     PetscInt  *jj = a->j;
     PetscCall(PetscCalloc1(A->cmap->n, &tmp));
     *nrm = 0.0;
-    for (j = 0; j < a->nz; j++) {
+    for (PetscInt j = 0; j < a->nz; j++) {
       tmp[*jj++] += PetscAbsScalar(*v);
       v++;
     }
-    for (j = 0; j < A->cmap->n; j++) {
+    for (PetscInt j = 0; j < A->cmap->n; j++) {
       if (tmp[j] > *nrm) *nrm = tmp[j];
     }
     PetscCall(PetscFree(tmp));
@@ -2180,10 +2174,10 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
   } else {
     PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
     *nrm = 0.0;
-    for (j = 0; j < A->rmap->n; j++) {
+    for (PetscInt j = 0; j < A->rmap->n; j++) {
       const PetscScalar *v2 = PetscSafePointerPlusOffset(v, a->i[j]);
       sum                   = 0.0;
-      for (i = 0; i < a->i[j + 1] - a->i[j]; i++) {
+      for (PetscInt i = 0; i < a->i[j + 1] - a->i[j]; i++) {
         sum += PetscAbsScalar(*v2);
         v2++;
       }
@@ -2200,7 +2194,7 @@ static PetscErrorCode MatIsTranspose_SeqAIJ(Mat A, Mat B, PetscReal tol, PetscBo
   Mat_SeqAIJ      *aij = (Mat_SeqAIJ *)A->data, *bij = (Mat_SeqAIJ *)B->data;
   PetscInt        *adx, *bdx, *aii, *bii, *aptr, *bptr;
   const MatScalar *va, *vb;
-  PetscInt         ma, na, mb, nb, i;
+  PetscInt         ma, na, mb, nb;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(A, &ma, &na));
@@ -2217,11 +2211,11 @@ static PetscErrorCode MatIsTranspose_SeqAIJ(Mat A, Mat B, PetscReal tol, PetscBo
   bdx = bij->j;
   PetscCall(PetscMalloc1(ma, &aptr));
   PetscCall(PetscMalloc1(mb, &bptr));
-  for (i = 0; i < ma; i++) aptr[i] = aii[i];
-  for (i = 0; i < mb; i++) bptr[i] = bii[i];
+  for (PetscInt i = 0; i < ma; i++) aptr[i] = aii[i];
+  for (PetscInt i = 0; i < mb; i++) bptr[i] = bii[i];
 
   *f = PETSC_TRUE;
-  for (i = 0; i < ma; i++) {
+  for (PetscInt i = 0; i < ma; i++) {
     while (aptr[i] < aii[i + 1]) {
       PetscInt    idc, idr;
       PetscScalar vc, vr;
@@ -2252,7 +2246,7 @@ static PetscErrorCode MatIsHermitianTranspose_SeqAIJ(Mat A, Mat B, PetscReal tol
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)A->data, *bij = (Mat_SeqAIJ *)B->data;
   PetscInt   *adx, *bdx, *aii, *bii, *aptr, *bptr;
   MatScalar  *va, *vb;
-  PetscInt    ma, na, mb, nb, i;
+  PetscInt    ma, na, mb, nb;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(A, &ma, &na));
@@ -2269,11 +2263,11 @@ static PetscErrorCode MatIsHermitianTranspose_SeqAIJ(Mat A, Mat B, PetscReal tol
   vb  = bij->a;
   PetscCall(PetscMalloc1(ma, &aptr));
   PetscCall(PetscMalloc1(mb, &bptr));
-  for (i = 0; i < ma; i++) aptr[i] = aii[i];
-  for (i = 0; i < mb; i++) bptr[i] = bii[i];
+  for (PetscInt i = 0; i < ma; i++) aptr[i] = aii[i];
+  for (PetscInt i = 0; i < mb; i++) bptr[i] = bii[i];
 
   *f = PETSC_TRUE;
-  for (i = 0; i < ma; i++) {
+  for (PetscInt i = 0; i < ma; i++) {
     while (aptr[i] < aii[i + 1]) {
       PetscInt    idc, idr;
       PetscScalar vc, vr;
@@ -2303,7 +2297,7 @@ PetscErrorCode MatDiagonalScale_SeqAIJ(Mat A, Vec ll, Vec rr)
   const PetscScalar *l, *r;
   PetscScalar        x;
   MatScalar         *v;
-  PetscInt           i, j, m = A->rmap->n, n = A->cmap->n, M, nz = a->nz;
+  PetscInt           m = A->rmap->n, n = A->cmap->n, M, nz = a->nz;
   const PetscInt    *jj;
 
   PetscFunctionBegin;
@@ -2314,10 +2308,10 @@ PetscErrorCode MatDiagonalScale_SeqAIJ(Mat A, Vec ll, Vec rr)
     PetscCheck(m == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Left scaling vector wrong length");
     PetscCall(VecGetArrayRead(ll, &l));
     PetscCall(MatSeqAIJGetArray(A, &v));
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       x = l[i];
       M = a->i[i + 1] - a->i[i];
-      for (j = 0; j < M; j++) (*v++) *= x;
+      for (PetscInt j = 0; j < M; j++) (*v++) *= x;
     }
     PetscCall(VecRestoreArrayRead(ll, &l));
     PetscCall(PetscLogFlops(nz));
@@ -2329,7 +2323,7 @@ PetscErrorCode MatDiagonalScale_SeqAIJ(Mat A, Vec ll, Vec rr)
     PetscCall(VecGetArrayRead(rr, &r));
     PetscCall(MatSeqAIJGetArray(A, &v));
     jj = a->j;
-    for (i = 0; i < nz; i++) (*v++) *= r[*jj++];
+    for (PetscInt i = 0; i < nz; i++) (*v++) *= r[*jj++];
     PetscCall(MatSeqAIJRestoreArray(A, &v));
     PetscCall(VecRestoreArrayRead(rr, &r));
     PetscCall(PetscLogFlops(nz));
@@ -2340,12 +2334,10 @@ PetscErrorCode MatDiagonalScale_SeqAIJ(Mat A, Vec ll, Vec rr)
 PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csize, MatReuse scall, Mat *B)
 {
   Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *c;
-  PetscInt          *smap, i, k, kstart, kend, oldcols = A->cmap->n, *lens;
-  PetscInt           row, mat_i, *mat_j, tcol, first, step, *mat_ilen, sum, lensi;
+  PetscInt           k, kstart, kend, oldcols = A->cmap->n, row, mat_i, tcol, first, step, sum, lensi, nrows, ncols, ii;
   const PetscInt    *irow, *icol;
   const PetscScalar *aa;
-  PetscInt           nrows, ncols;
-  PetscInt          *starts, *j_new, *i_new, *aj = a->j, *ai = a->i, ii, *ailen = a->ilen;
+  PetscInt          *smap, *lens, *mat_j, *mat_ilen, *starts, *j_new, *i_new, *aj = a->j, *ai = a->i, *ailen = a->ilen;
   MatScalar         *a_new, *mat_a, *c_a;
   Mat                C;
   PetscBool          stride;
@@ -2365,7 +2357,7 @@ PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csi
     /* special case of contiguous rows */
     PetscCall(PetscMalloc2(nrows, &lens, nrows, &starts));
     /* loop over new rows determining lens and starting points */
-    for (i = 0; i < nrows; i++) {
+    for (PetscInt i = 0; i < nrows; i++) {
       kstart    = ai[irow[i]];
       kend      = kstart + ailen[irow[i]];
       starts[i] = kstart;
@@ -2407,7 +2399,7 @@ PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csi
     i_new = c->i;
     PetscCall(MatSeqAIJGetArrayWrite(C, &a_new)); // Not 'a_new = c->a-new', since that raw usage ignores offload state of C
     PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-    for (i = 0; i < nrows; i++) {
+    for (PetscInt i = 0; i < nrows; i++) {
       ii    = starts[i];
       lensi = lens[i];
       if (lensi) {
@@ -2427,13 +2419,13 @@ PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csi
     PetscCall(ISGetIndices(iscol, &icol));
     PetscCall(PetscCalloc1(oldcols, &smap));
     PetscCall(PetscMalloc1(1 + nrows, &lens));
-    for (i = 0; i < ncols; i++) {
+    for (PetscInt i = 0; i < ncols; i++) {
       PetscCheck(icol[i] < oldcols, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Requesting column beyond largest column icol[%" PetscInt_FMT "] %" PetscInt_FMT " >= A->cmap->n %" PetscInt_FMT, i, icol[i], oldcols);
       smap[icol[i]] = i + 1;
     }
 
     /* determine lens of each row */
-    for (i = 0; i < nrows; i++) {
+    for (PetscInt i = 0; i < nrows; i++) {
       kstart  = ai[irow[i]];
       kend    = kstart + a->ilen[irow[i]];
       lens[i] = 0;
@@ -2465,7 +2457,7 @@ PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csi
     c = (Mat_SeqAIJ *)C->data;
     PetscCall(MatSeqAIJGetArrayRead(A, &aa));
     PetscCall(MatSeqAIJGetArrayWrite(C, &c_a)); // Not 'c->a', since that raw usage ignores offload state of C
-    for (i = 0; i < nrows; i++) {
+    for (PetscInt i = 0; i < nrows; i++) {
       row      = irow[i];
       kstart   = ai[row];
       kend     = kstart + a->ilen[row];
@@ -2487,7 +2479,7 @@ PetscErrorCode MatCreateSubMatrix_SeqAIJ(Mat A, IS isrow, IS iscol, PetscInt csi
     PetscCall(PetscFree(smap));
     PetscCall(PetscFree(lens));
     /* sort */
-    for (i = 0; i < nrows; i++) {
+    for (PetscInt i = 0; i < nrows; i++) {
       PetscInt ilen;
 
       mat_i = c->i[i];
@@ -2583,14 +2575,12 @@ PetscErrorCode MatScale_SeqAIJ(Mat inA, PetscScalar alpha)
 
 PetscErrorCode MatDestroySubMatrix_Private(Mat_SubSppt *submatj)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (submatj == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   if (!submatj->id) { /* delete data that are linked only to submats[id=0] */
     PetscCall(PetscFree4(submatj->sbuf1, submatj->ptr, submatj->tmp, submatj->ctr));
 
-    for (i = 0; i < submatj->nrqr; ++i) PetscCall(PetscFree(submatj->sbuf2[i]));
+    for (PetscInt i = 0; i < submatj->nrqr; ++i) PetscCall(PetscFree(submatj->sbuf2[i]));
     PetscCall(PetscFree3(submatj->sbuf2, submatj->req_size, submatj->req_source1));
 
     if (submatj->rbuf1 != NULL) {
@@ -2598,7 +2588,7 @@ PetscErrorCode MatDestroySubMatrix_Private(Mat_SubSppt *submatj)
       PetscCall(PetscFree(submatj->rbuf1));
     }
 
-    for (i = 0; i < submatj->nrqs; ++i) PetscCall(PetscFree(submatj->rbuf3[i]));
+    for (PetscInt i = 0; i < submatj->nrqs; ++i) PetscCall(PetscFree(submatj->rbuf3[i]));
     PetscCall(PetscFree3(submatj->req_source2, submatj->rbuf2, submatj->rbuf3));
     PetscCall(PetscFree(submatj->pa));
     PetscCall(PetscFree2(submatj->local_a_parent, submatj->local_a_sub));
@@ -2628,21 +2618,19 @@ PetscErrorCode MatDestroySubMatrix_Private(Mat_SubSppt *submatj)
 
 static PetscErrorCode MatCreateSubMatrices_SeqAIJ(Mat A, PetscInt n, const IS irow[], const IS icol[], MatReuse scall, Mat *B[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (scall == MAT_INITIAL_MATRIX) PetscCall(PetscCalloc1(n + 1, B));
 
-  for (i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_SeqAIJ(A, irow[i], icol[i], PETSC_DECIDE, scall, &(*B)[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_SeqAIJ(A, irow[i], icol[i], PETSC_DECIDE, scall, &(*B)[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatIncreaseOverlap_SeqAIJ(Mat A, PetscInt is_max, IS is[], PetscInt ov)
 {
   Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        row, i, j, k, l, ll, m, n, *nidx, isz, val;
+  PetscInt        row, k, m, n, isz, val, start, end, bs = A->rmap->bs == A->cmap->bs ? A->rmap->bs : 1;
+  PetscInt       *nidx, *ai, *aj;
   const PetscInt *idx;
-  PetscInt        start, end, *ai, *aj, bs = A->rmap->bs == A->cmap->bs ? A->rmap->bs : 1;
   PetscBT         table;
 
   PetscFunctionBegin;
@@ -2655,7 +2643,7 @@ static PetscErrorCode MatIncreaseOverlap_SeqAIJ(Mat A, PetscInt is_max, IS is[],
   PetscCall(PetscMalloc1(m + 1, &nidx));
   PetscCall(PetscBTCreate(m, &table));
 
-  for (i = 0; i < is_max; i++) {
+  for (PetscInt i = 0; i < is_max; i++) {
     /* Initialize the two local arrays */
     isz = 0;
     PetscCall(PetscBTMemzero(m, table));
@@ -2666,21 +2654,21 @@ static PetscErrorCode MatIncreaseOverlap_SeqAIJ(Mat A, PetscInt is_max, IS is[],
 
     if (bs > 1) {
       /* Enter these into the temp arrays. I.e., mark table[row], enter row into new index */
-      for (j = 0; j < n; ++j) {
+      for (PetscInt j = 0; j < n; ++j) {
         if (!PetscBTLookupSet(table, idx[j] / bs)) nidx[isz++] = idx[j] / bs;
       }
       PetscCall(ISRestoreIndices(is[i], &idx));
       PetscCall(ISDestroy(&is[i]));
 
       k = 0;
-      for (j = 0; j < ov; j++) { /* for each overlap */
+      for (PetscInt j = 0; j < ov; j++) { /* for each overlap */
         n = isz;
         for (; k < n; k++) { /* do only those rows in nidx[k], which are not done yet */
-          for (ll = 0; ll < bs; ll++) {
+          for (PetscInt ll = 0; ll < bs; ll++) {
             row   = bs * nidx[k] + ll;
             start = ai[row];
             end   = ai[row + 1];
-            for (l = start; l < end; l++) {
+            for (PetscInt l = start; l < end; l++) {
               val = aj[l] / bs;
               if (!PetscBTLookupSet(table, val)) nidx[isz++] = val;
             }
@@ -2690,20 +2678,20 @@ static PetscErrorCode MatIncreaseOverlap_SeqAIJ(Mat A, PetscInt is_max, IS is[],
       PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, isz, nidx, PETSC_COPY_VALUES, is + i));
     } else {
       /* Enter these into the temp arrays. I.e., mark table[row], enter row into new index */
-      for (j = 0; j < n; ++j) {
+      for (PetscInt j = 0; j < n; ++j) {
         if (!PetscBTLookupSet(table, idx[j])) nidx[isz++] = idx[j];
       }
       PetscCall(ISRestoreIndices(is[i], &idx));
       PetscCall(ISDestroy(&is[i]));
 
       k = 0;
-      for (j = 0; j < ov; j++) { /* for each overlap */
+      for (PetscInt j = 0; j < ov; j++) { /* for each overlap */
         n = isz;
         for (; k < n; k++) { /* do only those rows in nidx[k], which are not done yet */
           row   = nidx[k];
           start = ai[row];
           end   = ai[row + 1];
-          for (l = start; l < end; l++) {
+          for (PetscInt l = start; l < end; l++) {
             val = aj[l];
             if (!PetscBTLookupSet(table, val)) nidx[isz++] = val;
           }
@@ -2719,12 +2707,11 @@ static PetscErrorCode MatIncreaseOverlap_SeqAIJ(Mat A, PetscInt is_max, IS is[],
 
 static PetscErrorCode MatPermute_SeqAIJ(Mat A, IS rowp, IS colp, Mat *B)
 {
-  Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        i, nz = 0, m = A->rmap->n, n = A->cmap->n;
+  Mat_SeqAIJ     *a  = (Mat_SeqAIJ *)A->data;
+  PetscInt        nz = 0, m = A->rmap->n, n = A->cmap->n;
   const PetscInt *row, *col;
-  PetscInt       *cnew, j, *lens;
+  PetscInt       *cnew, *lens, *cwork = NULL;
   IS              icolp, irowp;
-  PetscInt       *cwork = NULL;
   PetscScalar    *vwork = NULL;
 
   PetscFunctionBegin;
@@ -2735,7 +2722,7 @@ static PetscErrorCode MatPermute_SeqAIJ(Mat A, IS rowp, IS colp, Mat *B)
 
   /* determine lengths of permuted rows */
   PetscCall(PetscMalloc1(m + 1, &lens));
-  for (i = 0; i < m; i++) lens[row[i]] = a->i[i + 1] - a->i[i];
+  for (PetscInt i = 0; i < m; i++) lens[row[i]] = a->i[i + 1] - a->i[i];
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), B));
   PetscCall(MatSetSizes(*B, m, n, m, n));
   PetscCall(MatSetBlockSizesFromMats(*B, A, A));
@@ -2744,9 +2731,9 @@ static PetscErrorCode MatPermute_SeqAIJ(Mat A, IS rowp, IS colp, Mat *B)
   PetscCall(PetscFree(lens));
 
   PetscCall(PetscMalloc1(n, &cnew));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscCall(MatGetRow_SeqAIJ(A, i, &nz, &cwork, &vwork));
-    for (j = 0; j < nz; j++) cnew[j] = col[cwork[j]];
+    for (PetscInt j = 0; j < nz; j++) cnew[j] = col[cwork[j]];
     PetscCall(MatSetValues_SeqAIJ(*B, 1, &row[i], nz, cnew, vwork, INSERT_VALUES));
     PetscCall(MatRestoreRow_SeqAIJ(A, i, &nz, &cwork, &vwork));
   }
@@ -2772,8 +2759,7 @@ PetscErrorCode MatCopy_SeqAIJ(Mat A, Mat B, MatStructure str)
   PetscFunctionBegin;
   /* If the two matrices have the same copy implementation, use fast copy. */
   if (str == SAME_NONZERO_PATTERN && (A->ops->copy == B->ops->copy)) {
-    Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
-    Mat_SeqAIJ        *b = (Mat_SeqAIJ *)B->data;
+    Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)B->data;
     const PetscScalar *aa;
     PetscScalar       *bb;
 
@@ -2811,11 +2797,11 @@ PETSC_INTERN PetscErrorCode MatSeqAIJRestoreArray_SeqAIJ(Mat A, PetscScalar *arr
 */
 PetscErrorCode MatAXPYGetPreallocation_SeqX_private(PetscInt m, const PetscInt *xi, const PetscInt *xj, const PetscInt *yi, const PetscInt *yj, PetscInt *nnz)
 {
-  PetscInt i, j, k, nzx, nzy;
+  PetscInt j, k, nzx, nzy;
 
   PetscFunctionBegin;
   /* Set the number of nonzeros in the new matrix */
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     const PetscInt *xjj = PetscSafePointerPlusOffset(xj, xi[i]), *yjj = PetscSafePointerPlusOffset(yj, yi[i]);
     nzx    = xi[i + 1] - xi[i];
     nzy    = yi[i + 1] - yi[i];
@@ -2833,8 +2819,7 @@ PetscErrorCode MatAXPYGetPreallocation_SeqX_private(PetscInt m, const PetscInt *
 PetscErrorCode MatAXPYGetPreallocation_SeqAIJ(Mat Y, Mat X, PetscInt *nnz)
 {
   PetscInt    m = Y->rmap->N;
-  Mat_SeqAIJ *x = (Mat_SeqAIJ *)X->data;
-  Mat_SeqAIJ *y = (Mat_SeqAIJ *)Y->data;
+  Mat_SeqAIJ *x = (Mat_SeqAIJ *)X->data, *y = (Mat_SeqAIJ *)Y->data;
 
   PetscFunctionBegin;
   /* Set the number of nonzeros in the new matrix */
@@ -2902,12 +2887,12 @@ PetscErrorCode MatAXPY_SeqAIJ(Mat Y, PetscScalar a, Mat X, MatStructure str)
 PETSC_INTERN PetscErrorCode MatConjugate_SeqAIJ(Mat mat)
 {
   Mat_SeqAIJ  *aij = (Mat_SeqAIJ *)mat->data;
-  PetscInt     i, nz = aij->nz;
+  PetscInt     nz  = aij->nz;
   PetscScalar *a;
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJGetArray(mat, &a));
-  for (i = 0; i < nz; i++) a[i] = PetscConj(a[i]);
+  for (PetscInt i = 0; i < nz; i++) a[i] = PetscConj(a[i]);
   PetscCall(MatSeqAIJRestoreArray(mat, &a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2915,7 +2900,7 @@ PETSC_INTERN PetscErrorCode MatConjugate_SeqAIJ(Mat mat)
 static PetscErrorCode MatGetRowMaxAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, j, m = A->rmap->n, *ai, *aj, ncols, n;
+  PetscInt         m = A->rmap->n, *ai, *aj, ncols, n;
   PetscReal        atmp;
   PetscScalar     *x;
   const MatScalar *aa, *av;
@@ -2930,11 +2915,11 @@ static PetscErrorCode MatGetRowMaxAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(VecGetLocalSize(v, &n));
   PetscCheck(n == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector");
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ncols = ai[1] - ai[0];
     ai++;
     x[i] = 0;
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       atmp = PetscAbsScalar(*aa);
       if (PetscAbsScalar(x[i]) < atmp) {
         x[i] = atmp;
@@ -2952,7 +2937,7 @@ static PetscErrorCode MatGetRowMaxAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 PETSC_INTERN PetscErrorCode MatGetRowSumAbs_SeqAIJ(Mat A, Vec v)
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, j, m = A->rmap->n, *ai, ncols, n;
+  PetscInt         m = A->rmap->n, *ai, ncols, n;
   PetscScalar     *x;
   const MatScalar *aa, *av;
 
@@ -2965,11 +2950,11 @@ PETSC_INTERN PetscErrorCode MatGetRowSumAbs_SeqAIJ(Mat A, Vec v)
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(VecGetLocalSize(v, &n));
   PetscCheck(n == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector");
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ncols = ai[1] - ai[0];
     ai++;
     x[i] = 0;
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       x[i] += PetscAbsScalar(*aa);
       aa++;
     }
@@ -2982,7 +2967,7 @@ PETSC_INTERN PetscErrorCode MatGetRowSumAbs_SeqAIJ(Mat A, Vec v)
 static PetscErrorCode MatGetRowMax_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, j, m = A->rmap->n, *ai, *aj, ncols, n;
+  PetscInt         j, m = A->rmap->n, *ai, *aj, ncols, n;
   PetscScalar     *x;
   const MatScalar *aa, *av;
 
@@ -2996,7 +2981,7 @@ static PetscErrorCode MatGetRowMax_SeqAIJ(Mat A, Vec v, PetscInt idx[])
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(VecGetLocalSize(v, &n));
   PetscCheck(n == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector");
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ncols = ai[1] - ai[0];
     ai++;
     if (ncols == A->cmap->n) { /* row is dense */
@@ -3032,7 +3017,7 @@ static PetscErrorCode MatGetRowMax_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 static PetscErrorCode MatGetRowMinAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, j, m = A->rmap->n, *ai, *aj, ncols, n;
+  PetscInt         j, m = A->rmap->n, *ai, *aj, ncols, n;
   PetscScalar     *x;
   const MatScalar *aa, *av;
 
@@ -3045,7 +3030,7 @@ static PetscErrorCode MatGetRowMinAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(VecGetLocalSize(v, &n));
   PetscCheck(n == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector, %" PetscInt_FMT " vs. %" PetscInt_FMT " rows", m, n);
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ncols = ai[1] - ai[0];
     ai++;
     if (ncols == A->cmap->n) { /* row is dense */
@@ -3081,7 +3066,7 @@ static PetscErrorCode MatGetRowMinAbs_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 static PetscErrorCode MatGetRowMin_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 {
   Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data;
-  PetscInt         i, j, m = A->rmap->n, ncols, n;
+  PetscInt         j, m = A->rmap->n, ncols, n;
   const PetscInt  *ai, *aj;
   PetscScalar     *x;
   const MatScalar *aa, *av;
@@ -3096,7 +3081,7 @@ static PetscErrorCode MatGetRowMin_SeqAIJ(Mat A, Vec v, PetscInt idx[])
   PetscCall(VecGetArrayWrite(v, &x));
   PetscCall(VecGetLocalSize(v, &n));
   PetscCheck(n == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Nonconforming matrix and vector");
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     ncols = ai[1] - ai[0];
     ai++;
     if (ncols == A->cmap->n) { /* row is dense */
@@ -3131,8 +3116,8 @@ static PetscErrorCode MatGetRowMin_SeqAIJ(Mat A, Vec v, PetscInt idx[])
 
 static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **values)
 {
-  Mat_SeqAIJ     *a = (Mat_SeqAIJ *)A->data;
-  PetscInt        i, bs = A->rmap->bs, mbs = A->rmap->n / bs, ipvt[5], bs2 = bs * bs, *v_pivots, ij[7], *IJ, j;
+  Mat_SeqAIJ     *a  = (Mat_SeqAIJ *)A->data;
+  PetscInt        bs = A->rmap->bs, mbs = A->rmap->n / bs, ipvt[5], bs2 = bs * bs, *v_pivots, ij[7], *IJ;
   MatScalar      *diag, work[25], *v_work;
   const PetscReal shift = 0.0;
   PetscBool       allowzeropivot, zeropivotdetected = PETSC_FALSE;
@@ -3155,7 +3140,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
   /* factor and invert each block */
   switch (bs) {
   case 1:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       PetscCall(MatGetValues(A, 1, &i, 1, &i, diag + i));
       if (PetscAbsScalar(diag[i] + shift) < PETSC_MACHINE_EPSILON) {
         PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT " pivot %g tolerance %g", i, (double)PetscAbsScalar(diag[i]), (double)PETSC_MACHINE_EPSILON);
@@ -3168,7 +3153,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 2:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 2 * i;
       ij[1] = 2 * i + 1;
       PetscCall(MatGetValues(A, 2, ij, 2, ij, diag));
@@ -3179,7 +3164,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 3:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 3 * i;
       ij[1] = 3 * i + 1;
       ij[2] = 3 * i + 2;
@@ -3191,7 +3176,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 4:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 4 * i;
       ij[1] = 4 * i + 1;
       ij[2] = 4 * i + 2;
@@ -3204,7 +3189,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 5:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 5 * i;
       ij[1] = 5 * i + 1;
       ij[2] = 5 * i + 2;
@@ -3218,7 +3203,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 6:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 6 * i;
       ij[1] = 6 * i + 1;
       ij[2] = 6 * i + 2;
@@ -3233,7 +3218,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     }
     break;
   case 7:
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       ij[0] = 7 * i;
       ij[1] = 7 * i + 1;
       ij[2] = 7 * i + 2;
@@ -3250,8 +3235,8 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqAIJ(Mat A, const PetscScalar **v
     break;
   default:
     PetscCall(PetscMalloc3(bs, &v_work, bs, &v_pivots, bs, &IJ));
-    for (i = 0; i < mbs; i++) {
-      for (j = 0; j < bs; j++) IJ[j] = bs * i + j;
+    for (PetscInt i = 0; i < mbs; i++) {
+      for (PetscInt j = 0; j < bs; j++) IJ[j] = bs * i + j;
       PetscCall(MatGetValues(A, bs, IJ, bs, IJ, diag));
       PetscCall(PetscKernel_A_gets_inverse_A(bs, diag, v_pivots, v_work, allowzeropivot, &zeropivotdetected));
       if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
@@ -3268,13 +3253,13 @@ static PetscErrorCode MatSetRandom_SeqAIJ(Mat x, PetscRandom rctx)
 {
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)x->data;
   PetscScalar a, *aa;
-  PetscInt    m, n, i, j, col;
+  PetscInt    m, n, col;
 
   PetscFunctionBegin;
   if (x->assembled == PETSC_FALSE) {
     PetscCall(MatGetSize(x, &m, &n));
-    for (i = 0; i < m; i++) {
-      for (j = 0; j < aij->imax[i]; j++) {
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt j = 0; j < aij->imax[i]; j++) {
         PetscCall(PetscRandomGetValue(rctx, &a));
         col = (PetscInt)(n * PetscRealPart(a));
         PetscCall(MatSetValues(x, 1, &i, 1, &col, &a, ADD_VALUES));
@@ -3282,7 +3267,7 @@ static PetscErrorCode MatSetRandom_SeqAIJ(Mat x, PetscRandom rctx)
     }
   } else {
     PetscCall(MatSeqAIJGetArrayWrite(x, &aa));
-    for (i = 0; i < aij->nz; i++) PetscCall(PetscRandomGetValue(rctx, aa + i));
+    for (PetscInt i = 0; i < aij->nz; i++) PetscCall(PetscRandomGetValue(rctx, aa + i));
     PetscCall(MatSeqAIJRestoreArrayWrite(x, &aa));
   }
   PetscCall(MatAssemblyBegin(x, MAT_FINAL_ASSEMBLY));
@@ -3295,14 +3280,14 @@ PetscErrorCode MatSetRandomSkipColumnRange_SeqAIJ_Private(Mat x, PetscInt low, P
 {
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)x->data;
   PetscScalar a;
-  PetscInt    m, n, i, j, col, nskip;
+  PetscInt    m, n, col, nskip;
 
   PetscFunctionBegin;
   nskip = high - low;
   PetscCall(MatGetSize(x, &m, &n));
   n -= nskip; /* shrink number of columns where nonzeros can be set */
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < aij->imax[i]; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < aij->imax[i]; j++) {
       PetscCall(PetscRandomGetValue(rctx, &a));
       col = (PetscInt)(n * PetscRealPart(a));
       if (col >= low) col += nskip; /* shift col rightward to skip the hole */
@@ -3466,14 +3451,14 @@ static struct _MatOps MatOps_Values = {MatSetValues_SeqAIJ,
 static PetscErrorCode MatSeqAIJSetColumnIndices_SeqAIJ(Mat mat, PetscInt *indices)
 {
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)mat->data;
-  PetscInt    i, nz, n;
+  PetscInt    nz, n;
 
   PetscFunctionBegin;
   nz = aij->maxnz;
   n  = mat->rmap->n;
-  for (i = 0; i < nz; i++) aij->j[i] = indices[i];
+  for (PetscInt i = 0; i < nz; i++) aij->j[i] = indices[i];
   aij->nz = nz;
-  for (i = 0; i < n; i++) aij->ilen[i] = aij->imax[i];
+  for (PetscInt i = 0; i < n; i++) aij->ilen[i] = aij->imax[i];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3486,7 +3471,7 @@ PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAIJ(Mat mat, ISLocalToGlobalMa
   Mat_SeqAIJ   *aij = (Mat_SeqAIJ *)mat->data;
   PetscHMapI    gid1_lid1;
   PetscHashIter tpos;
-  PetscInt      gid, lid, i, ec, nz = aij->nz;
+  PetscInt      gid, lid, ec, nz = aij->nz;
   PetscInt     *garray, *jj = aij->j;
 
   PetscFunctionBegin;
@@ -3495,7 +3480,7 @@ PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAIJ(Mat mat, ISLocalToGlobalMa
   /* use a table */
   PetscCall(PetscHMapICreateWithSize(mat->rmap->n, &gid1_lid1));
   ec = 0;
-  for (i = 0; i < nz; i++) {
+  for (PetscInt i = 0; i < nz; i++) {
     PetscInt data, gid1 = jj[i] + 1;
     PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &data));
     if (!data) {
@@ -3516,9 +3501,9 @@ PetscErrorCode MatSeqAIJCompactOutExtraColumns_SeqAIJ(Mat mat, ISLocalToGlobalMa
   }
   PetscCall(PetscSortInt(ec, garray)); /* sort, and rebuild */
   PetscCall(PetscHMapIClear(gid1_lid1));
-  for (i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
+  for (PetscInt i = 0; i < ec; i++) PetscCall(PetscHMapISet(gid1_lid1, garray[i] + 1, i + 1));
   /* compact out the extra columns in B */
-  for (i = 0; i < nz; i++) {
+  for (PetscInt i = 0; i < nz; i++) {
     PetscInt gid1 = jj[i] + 1;
     PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &lid));
     lid--;
@@ -3793,7 +3778,6 @@ PetscErrorCode MatSeqAIJSetPreallocation_SeqAIJ(Mat B, PetscInt nz, const PetscI
 {
   Mat_SeqAIJ *b              = (Mat_SeqAIJ *)B->data;
   PetscBool   skipallocation = PETSC_FALSE, realalloc = PETSC_FALSE;
-  PetscInt    i;
 
   PetscFunctionBegin;
   if (B->hash_active == PETSC_TRUE) {
@@ -3813,7 +3797,7 @@ PetscErrorCode MatSeqAIJSetPreallocation_SeqAIJ(Mat B, PetscInt nz, const PetscI
   if (nz == PETSC_DEFAULT || nz == PETSC_DECIDE) nz = 5;
   PetscCheck(nz >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nz cannot be less than 0: value %" PetscInt_FMT, nz);
   if (nnz != NULL) {
-    for (i = 0; i < B->rmap->n; i++) {
+    for (PetscInt i = 0; i < B->rmap->n; i++) {
       PetscCheck(nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, nnz[i]);
       PetscCheck(nnz[i] <= B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be greater than row length: local row %" PetscInt_FMT " value %" PetscInt_FMT " rowlength %" PetscInt_FMT, i, nnz[i], B->cmap->n);
     }
@@ -3831,11 +3815,11 @@ PetscErrorCode MatSeqAIJSetPreallocation_SeqAIJ(Mat B, PetscInt nz, const PetscI
       if (nz == PETSC_DEFAULT || nz == PETSC_DECIDE) nz = 10;
       else if (nz < 0) nz = 1;
       nz = PetscMin(nz, B->cmap->n);
-      for (i = 0; i < B->rmap->n; i++) b->imax[i] = nz;
+      for (PetscInt i = 0; i < B->rmap->n; i++) b->imax[i] = nz;
       PetscCall(PetscIntMultError(nz, B->rmap->n, &nz));
     } else {
       PetscInt64 nz64 = 0;
-      for (i = 0; i < B->rmap->n; i++) {
+      for (PetscInt i = 0; i < B->rmap->n; i++) {
         b->imax[i] = nnz[i];
         nz64 += nnz[i];
       }
@@ -3853,7 +3837,7 @@ PetscErrorCode MatSeqAIJSetPreallocation_SeqAIJ(Mat B, PetscInt nz, const PetscI
       b->free_a = PETSC_TRUE;
     }
     b->i[0] = 0;
-    for (i = 1; i < B->rmap->n + 1; i++) b->i[i] = b->i[i - 1] + b->imax[i - 1];
+    for (PetscInt i = 1; i < B->rmap->n + 1; i++) b->i[i] = b->i[i - 1] + b->imax[i - 1];
   } else {
     b->free_a  = PETSC_FALSE;
     b->free_ij = PETSC_FALSE;
@@ -3883,7 +3867,6 @@ PetscErrorCode MatSeqAIJSetPreallocation_SeqAIJ(Mat B, PetscInt nz, const PetscI
 PetscErrorCode MatResetPreallocation_SeqAIJ_Private(Mat A, PetscBool *memoryreset)
 {
   Mat_SeqAIJ *a;
-  PetscInt    i;
   PetscBool   skipreset;
 
   PetscFunctionBegin;
@@ -3907,7 +3890,7 @@ PetscErrorCode MatResetPreallocation_SeqAIJ_Private(Mat A, PetscBool *memoryrese
     PetscCall(PetscArraycpy(a->imax, a->ipre, A->rmap->n));
     PetscCall(PetscArrayzero(a->ilen, A->rmap->n));
     a->i[0] = 0;
-    for (i = 1; i < A->rmap->n + 1; i++) a->i[i] = a->i[i - 1] + a->imax[i - 1];
+    for (PetscInt i = 1; i < A->rmap->n + 1; i++) a->i[i] = a->i[i - 1] + a->imax[i - 1];
     A->preallocated     = PETSC_TRUE;
     a->nz               = 0;
     a->maxnz            = a->i[A->rmap->n];
@@ -3965,9 +3948,7 @@ PetscErrorCode MatSeqAIJSetPreallocationCSR(Mat B, const PetscInt i[], const Pet
 
 static PetscErrorCode MatSeqAIJSetPreallocationCSR_SeqAIJ(Mat B, const PetscInt Ii[], const PetscInt J[], const PetscScalar v[])
 {
-  PetscInt  i;
-  PetscInt  m, n;
-  PetscInt  nz;
+  PetscInt  m, n, nz;
   PetscInt *nnz;
 
   PetscFunctionBegin;
@@ -3978,7 +3959,7 @@ static PetscErrorCode MatSeqAIJSetPreallocationCSR_SeqAIJ(Mat B, const PetscInt 
 
   PetscCall(MatGetSize(B, &m, &n));
   PetscCall(PetscMalloc1(m + 1, &nnz));
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     nz = Ii[i + 1] - Ii[i];
     PetscCheck(nz >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Local row %" PetscInt_FMT " has a negative number of columns %" PetscInt_FMT, i, nz);
     nnz[i] = nz;
@@ -3986,7 +3967,7 @@ static PetscErrorCode MatSeqAIJSetPreallocationCSR_SeqAIJ(Mat B, const PetscInt 
   PetscCall(MatSeqAIJSetPreallocation(B, 0, nnz));
   PetscCall(PetscFree(nnz));
 
-  for (i = 0; i < m; i++) PetscCall(MatSetValues_SeqAIJ(B, 1, &i, Ii[i + 1] - Ii[i], J + Ii[i], PetscSafePointerPlusOffset(v, Ii[i]), INSERT_VALUES));
+  for (PetscInt i = 0; i < m; i++) PetscCall(MatSetValues_SeqAIJ(B, 1, &i, Ii[i + 1] - Ii[i], J + Ii[i], PetscSafePointerPlusOffset(v, Ii[i]), INSERT_VALUES));
 
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
@@ -4032,11 +4013,10 @@ PetscErrorCode MatSeqAIJKron(Mat A, Mat B, MatReuse reuse, Mat *C)
 static PetscErrorCode MatSeqAIJKron_SeqAIJ(Mat A, Mat B, MatReuse reuse, Mat *C)
 {
   Mat                newmat;
-  Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data;
-  Mat_SeqAIJ        *b = (Mat_SeqAIJ *)B->data;
+  Mat_SeqAIJ        *a = (Mat_SeqAIJ *)A->data, *b = (Mat_SeqAIJ *)B->data;
   PetscScalar       *v;
   const PetscScalar *aa, *ba;
-  PetscInt          *i, *j, m, n, p, q, nnz = 0, am = A->rmap->n, bm = B->rmap->n, an = A->cmap->n, bn = B->cmap->n;
+  PetscInt          *i, *j, nnz = 0, am = A->rmap->n, bm = B->rmap->n, an = A->cmap->n, bn = B->cmap->n;
   PetscBool          flg;
 
   PetscFunctionBegin;
@@ -4053,11 +4033,11 @@ static PetscErrorCode MatSeqAIJKron_SeqAIJ(Mat A, Mat B, MatReuse reuse, Mat *C)
     PetscCall(MatSetSizes(newmat, am * bm, an * bn, am * bm, an * bn));
     PetscCall(MatSetType(newmat, MATAIJ));
     i[0] = 0;
-    for (m = 0; m < am; ++m) {
-      for (p = 0; p < bm; ++p) {
+    for (PetscInt m = 0; m < am; ++m) {
+      for (PetscInt p = 0; p < bm; ++p) {
         i[m * bm + p + 1] = i[m * bm + p] + (a->i[m + 1] - a->i[m]) * (b->i[p + 1] - b->i[p]);
-        for (n = a->i[m]; n < a->i[m + 1]; ++n) {
-          for (q = b->i[p]; q < b->i[p + 1]; ++q) j[nnz++] = a->j[n] * bn + b->j[q];
+        for (PetscInt n = a->i[m]; n < a->i[m + 1]; ++n) {
+          for (PetscInt q = b->i[p]; q < b->i[p + 1]; ++q) j[nnz++] = a->j[n] * bn + b->j[q];
         }
       }
     }
@@ -4069,10 +4049,10 @@ static PetscErrorCode MatSeqAIJKron_SeqAIJ(Mat A, Mat B, MatReuse reuse, Mat *C)
   PetscCall(MatSeqAIJGetArray(*C, &v));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
   PetscCall(MatSeqAIJGetArrayRead(B, &ba));
-  for (m = 0; m < am; ++m) {
-    for (p = 0; p < bm; ++p) {
-      for (n = a->i[m]; n < a->i[m + 1]; ++n) {
-        for (q = b->i[p]; q < b->i[p + 1]; ++q) v[nnz++] = aa[n] * ba[q];
+  for (PetscInt m = 0; m < am; ++m) {
+    for (PetscInt p = 0; p < bm; ++p) {
+      for (PetscInt n = a->i[m]; n < a->i[m + 1]; ++n) {
+        for (PetscInt q = b->i[p]; q < b->i[p + 1]; ++q) v[nnz++] = aa[n] * ba[q];
       }
     }
   }
@@ -4099,12 +4079,10 @@ PetscErrorCode MatMatMultNumeric_SeqDense_SeqAIJ(Mat A, Mat B, Mat C)
   Mat_SeqDense      *sub_a = (Mat_SeqDense *)A->data;
   Mat_SeqAIJ        *sub_b = (Mat_SeqAIJ *)B->data;
   Mat_SeqDense      *sub_c = (Mat_SeqDense *)C->data;
-  PetscInt           i, j, n, m, q, p;
+  PetscInt           n, m, q, p, clda = sub_c->lda, alda = sub_a->lda;
   const PetscInt    *ii, *idx;
   const PetscScalar *b, *a, *a_q;
   PetscScalar       *c, *c_q;
-  PetscInt           clda = sub_c->lda;
-  PetscInt           alda = sub_a->lda;
 
   PetscFunctionBegin;
   m = A->rmap->n;
@@ -4115,12 +4093,12 @@ PetscErrorCode MatMatMultNumeric_SeqDense_SeqAIJ(Mat A, Mat B, Mat C)
   c = sub_c->v;
   if (clda == m) PetscCall(PetscArrayzero(c, m * p));
   else {
-    for (j = 0; j < p; j++)
-      for (i = 0; i < m; i++) c[j * clda + i] = 0.0;
+    for (PetscInt j = 0; j < p; j++)
+      for (PetscInt i = 0; i < m; i++) c[j * clda + i] = 0.0;
   }
   ii  = sub_b->i;
   idx = sub_b->j;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     q = ii[i + 1] - ii[i];
     while (q-- > 0) {
       c_q = c + clda * (*idx);
@@ -4436,16 +4414,15 @@ PetscErrorCode MatSetPreallocationCOO_SeqAIJ(Mat mat, PetscCount coo_n, PetscInt
   MPI_Comm             comm;
   PetscInt            *i, *j;
   PetscInt             M, N, row, iprev;
-  PetscCount           k, p, q, nneg, nnz, start, end; /* Index the coo array, so use PetscCount as their type */
-  PetscInt            *Ai;                             /* Change to PetscCount once we use it for row pointers */
+  PetscCount           k, q, nneg, nnz, start, end; /* Index the coo array, so use PetscCount as their type */
+  PetscInt            *Ai;                          /* Change to PetscCount once we use it for row pointers */
   PetscInt            *Aj;
   PetscScalar         *Aa     = NULL;
   Mat_SeqAIJ          *seqaij = (Mat_SeqAIJ *)mat->data;
   MatType              rtype;
   PetscCount          *perm, *jmap;
   MatCOOStruct_SeqAIJ *coo;
-  PetscBool            isorted;
-  PetscBool            hypre;
+  PetscBool            isorted, hypre;
 
   PetscFunctionBegin;
   // The CSR storage built below replaces the hash table, so MatSetValues() must use the regular SeqAIJ operations
@@ -4519,7 +4496,7 @@ PetscErrorCode MatSetPreallocationCOO_SeqAIJ(Mat mat, PetscCount coo_n, PetscInt
 
       if (strictly_sorted == PETSC_TRUE) { // fast path to swap the first and the diag
         PetscCount tmp;
-        for (p = start; p < end; p++) {
+        for (PetscCount p = start; p < end; p++) {
           if (j[p] == row && p != start) {
             j[p]        = j[start]; // swap j[], so that the diagonal value will go first (manipulated by perm[])
             j[start]    = row;
@@ -4530,13 +4507,13 @@ PetscErrorCode MatSetPreallocationCOO_SeqAIJ(Mat mat, PetscCount coo_n, PetscInt
           }
         }
       } else {
-        for (p = start; p < end; p++) {
+        for (PetscCount p = start; p < end; p++) {
           hasdiag = (PetscBool)(hasdiag == PETSC_TRUE || (j[p] == row));
           minj    = PetscMin(minj, j[p]);
         }
 
         if (hasdiag == PETSC_TRUE) {
-          for (p = start; p < end; p++) {
+          for (PetscCount p = start; p < end; p++) {
             if (j[p] == minj) j[p] = row;
             else if (j[p] == row) j[p] = minj;
           }
@@ -4548,7 +4525,7 @@ PetscErrorCode MatSetPreallocationCOO_SeqAIJ(Mat mat, PetscCount coo_n, PetscInt
     PetscCheck(end == start || j[end - 1] < N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "COO column index %" PetscInt_FMT " is >= the matrix column size %" PetscInt_FMT, j[end - 1], N);
 
     if (strictly_sorted == PETSC_TRUE) { // fast path to set Aj[], jmap[], Ai[], nnz, q
-      for (p = start; p < end; p++, q++) {
+      for (PetscCount p = start; p < end; p++, q++) {
         Aj[q]   = j[p];
         jmap[q] = 1;
       }
@@ -4561,8 +4538,8 @@ PetscErrorCode MatSetPreallocationCOO_SeqAIJ(Mat mat, PetscCount coo_n, PetscInt
       Ai[row] = 1;
       nnz++;
 
-      for (p = start + 1; p < end; p++) { /* Scan remaining nonzero in this row */
-        if (j[p] != j[p - 1]) {           /* Meet a new nonzero */
+      for (PetscCount p = start + 1; p < end; p++) { /* Scan remaining nonzero in this row */
+        if (j[p] != j[p - 1]) {                      /* Meet a new nonzero */
           q++;
           jmap[q] = 1;
           Aj[q]   = j[p];
@@ -4666,7 +4643,7 @@ PetscErrorCode MatSeqAIJCheckCOONonzeroState(Mat A)
 static PetscErrorCode MatSetValuesCOO_SeqAIJ(Mat A, const PetscScalar v[], InsertMode imode)
 {
   Mat_SeqAIJ          *aseq = (Mat_SeqAIJ *)A->data;
-  PetscCount           i, j, Annz = aseq->nz;
+  PetscCount           Annz = aseq->nz;
   PetscCount          *perm, *jmap;
   PetscScalar         *Aa;
   PetscContainer       container;
@@ -4679,9 +4656,9 @@ static PetscErrorCode MatSetValuesCOO_SeqAIJ(Mat A, const PetscScalar v[], Inser
   perm = coo->perm;
   jmap = coo->jmap;
   PetscCall(MatSeqAIJGetArray(A, &Aa));
-  for (i = 0; i < Annz; i++) {
+  for (PetscCount i = 0; i < Annz; i++) {
     PetscScalar sum = 0.0;
-    for (j = jmap[i]; j < jmap[i + 1]; j++) sum += v[perm[j]];
+    for (PetscCount j = jmap[i]; j < jmap[i + 1]; j++) sum += v[perm[j]];
     Aa[i] = (imode == INSERT_VALUES ? 0.0 : Aa[i]) + sum;
   }
   PetscCall(MatSeqAIJRestoreArray(A, &Aa));
@@ -4920,7 +4897,7 @@ PetscErrorCode MatLoad_SeqAIJ(Mat newMat, PetscViewer viewer)
 PetscErrorCode MatLoad_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
 {
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)mat->data;
-  PetscInt    header[4], *rowlens, M, N, nz, sum, rows, cols, i;
+  PetscInt    header[4], *rowlens, M, N, nz, sum, rows, cols;
 
   PetscFunctionBegin;
   PetscCall(PetscViewerSetUp(viewer));
@@ -4954,7 +4931,7 @@ PetscErrorCode MatLoad_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
   PetscCall(PetscViewerBinaryRead(viewer, rowlens, M, NULL, PETSC_INT));
   /* check if sum(rowlens) is same as nz */
   sum = 0;
-  for (i = 0; i < M; i++) sum += rowlens[i];
+  for (PetscInt i = 0; i < M; i++) sum += rowlens[i];
   PetscCheck(sum == nz, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Inconsistent matrix data in file: nonzeros = %" PetscInt_FMT ", sum-row-lengths = %" PetscInt_FMT, nz, sum);
   /* preallocate and check sizes */
   PetscCall(MatSeqAIJSetPreallocation_SeqAIJ(mat, 0, rowlens));
@@ -4966,7 +4943,7 @@ PetscErrorCode MatLoad_SeqAIJ_Binary(Mat mat, PetscViewer viewer)
 
   /* fill in "i" row pointers */
   a->i[0] = 0;
-  for (i = 0; i < M; i++) a->i[i + 1] = a->i[i] + a->ilen[i];
+  for (PetscInt i = 0; i < M; i++) a->i[i + 1] = a->i[i] + a->ilen[i];
   /* read in "j" column indices */
   PetscCall(PetscViewerBinaryRead(viewer, a->j, nz, NULL, PETSC_INT));
   /* read in "a" nonzero values */
@@ -5134,16 +5111,16 @@ PetscErrorCode MatCreateSeqAIJWithArrays(MPI_Comm comm, PetscInt m, PetscInt n, 
 @*/
 PetscErrorCode MatCreateSeqAIJFromTriple(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt i[], PetscInt j[], PetscScalar a[], Mat *mat, PetscCount nz, PetscBool idx)
 {
-  PetscInt ii, *nnz, one = 1, row, col;
+  PetscInt *nnz, one = 1, row, col;
 
   PetscFunctionBegin;
   PetscCall(PetscCalloc1(m, &nnz));
-  for (ii = 0; ii < nz; ii++) nnz[i[ii] - (idx == PETSC_TRUE)] += 1;
+  for (PetscInt ii = 0; ii < nz; ii++) nnz[i[ii] - (idx == PETSC_TRUE)] += 1;
   PetscCall(MatCreate(comm, mat));
   PetscCall(MatSetSizes(*mat, m, n, m, n));
   PetscCall(MatSetType(*mat, MATSEQAIJ));
   PetscCall(MatSeqAIJSetPreallocation_SeqAIJ(*mat, 0, nnz));
-  for (ii = 0; ii < nz; ii++) {
+  for (PetscInt ii = 0; ii < nz; ii++) {
     if (idx == PETSC_TRUE) {
       row = i[ii] - 1;
       col = j[ii] - 1;
@@ -5177,7 +5154,7 @@ PetscErrorCode MatSetSeqMat_SeqAIJ(Mat C, IS rowemb, IS colemb, MatStructure pat
   /* If making this function public, change the error returned in this function away from _PLIB. */
   Mat_SeqAIJ     *Baij;
   PetscBool       seqaij;
-  PetscInt        m, n, *nz, i, j, count;
+  PetscInt        m, n, *nz, count;
   PetscScalar     v;
   const PetscInt *rowindices, *colindices;
 
@@ -5202,9 +5179,9 @@ PetscErrorCode MatSetSeqMat_SeqAIJ(Mat C, IS rowemb, IS colemb, MatStructure pat
     PetscCall(PetscMalloc1(C->rmap->n, &nz));
     if (rowemb != NULL) {
       PetscCall(PetscArrayzero(nz, C->rmap->n));
-      for (i = 0; i < B->rmap->n; i++) nz[rowindices[i]] = Baij->i[i + 1] - Baij->i[i];
+      for (PetscInt i = 0; i < B->rmap->n; i++) nz[rowindices[i]] = Baij->i[i + 1] - Baij->i[i];
     } else
-      for (i = 0; i < B->rmap->n; i++) nz[i] = Baij->i[i + 1] - Baij->i[i];
+      for (PetscInt i = 0; i < B->rmap->n; i++) nz[i] = Baij->i[i + 1] - Baij->i[i];
     PetscCall(MatSeqAIJSetPreallocation(C, 0, nz));
     PetscCall(PetscFree(nz));
   }
@@ -5212,11 +5189,11 @@ PetscErrorCode MatSetSeqMat_SeqAIJ(Mat C, IS rowemb, IS colemb, MatStructure pat
   count      = 0;
   colindices = NULL;
   if (colemb != NULL) PetscCall(ISGetIndices(colemb, &colindices));
-  for (i = 0; i < B->rmap->n; i++) {
+  for (PetscInt i = 0; i < B->rmap->n; i++) {
     PetscInt row;
     row = i;
     if (rowindices != NULL) row = rowindices[i];
-    for (j = Baij->i[i]; j < Baij->i[i + 1]; j++) {
+    for (PetscInt j = Baij->i[i]; j < Baij->i[i + 1]; j++) {
       PetscInt col;
       col = Baij->j[count];
       if (colindices != NULL) col = colindices[col];
@@ -5239,7 +5216,7 @@ PetscErrorCode MatEliminateZeros_SeqAIJ(Mat A, PetscBool keep)
 {
   Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data;
   MatScalar  *aa = a->a;
-  PetscInt    m = A->rmap->n, fshift = 0, fshift_prev = 0, i, k;
+  PetscInt    m = A->rmap->n, fshift = 0, fshift_prev = 0, i;
   PetscInt   *ailen = a->ilen, *imax = a->imax, *ai = a->i, *aj = a->j, rmax = 0;
 
   PetscFunctionBegin;
@@ -5247,7 +5224,7 @@ PetscErrorCode MatEliminateZeros_SeqAIJ(Mat A, PetscBool keep)
   if (m) rmax = ailen[0]; /* determine row with most nonzeros */
   for (i = 1, a->nonzerorowcnt = 0; i <= m; i++) {
     /* move each nonzero entry back by the amount of zero slots (fshift) before it*/
-    for (k = ai[i - 1]; k < ai[i]; k++) {
+    for (PetscInt k = ai[i - 1]; k < ai[i]; k++) {
       if (aa[k] == 0 && (aj[k] != i - 1 || keep == PETSC_FALSE)) fshift++;
       else {
         if (aa[k] == 0 && aj[k] == i - 1) PetscCall(PetscInfo(A, "Keep the diagonal zero at row %" PetscInt_FMT "\n", i - 1));

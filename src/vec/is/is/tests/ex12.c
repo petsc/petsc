@@ -5,8 +5,7 @@ static char help[] = "Tests HDF5 ISView() / ISLoad(), and ISSetLayout()\n\n";
 
 int main(int argc, char **argv)
 {
-  const char  filename[] = "ex12.h5";
-  const char  objname[]  = "is0";
+  const char  filename[] = "ex12.h5", objname[] = "is0";
   IS          is0, is1;
   PetscLayout map;
   PetscViewer viewer;
@@ -20,7 +19,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
 
   {
-    PetscInt *idx, i, n, start, end;
+    PetscInt *idx, n, start, end;
 
     n = rank + 2;
     PetscCall(PetscCalloc1(n, &idx));
@@ -29,7 +28,7 @@ int main(int argc, char **argv)
     PetscCall(ISGetLayout(is0, &map));
     PetscCall(PetscLayoutGetRange(map, &start, &end));
     PetscCheck(end - start == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "end - start == n");
-    for (i = 0; i < n; i++) idx[i] = i + start;
+    for (PetscInt i = 0; i < n; i++) idx[i] = i + start;
   }
 
   PetscCall(PetscViewerHDF5Open(comm, filename, FILE_MODE_WRITE, &viewer));

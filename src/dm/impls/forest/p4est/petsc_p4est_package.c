@@ -52,12 +52,9 @@ static PetscErrorCode PetscP4estFinalize(void)
 #endif
 PetscErrorCode PetscP4estInitialize(void)
 {
-  PetscBool psc_catch_signals    = PETSC_FALSE;
-  PetscBool psc_print_backtrace  = PETSC_TRUE;
-  int       psc_log_threshold    = SC_LP_DEFAULT;
-  int       pp4est_log_threshold = SC_LP_DEFAULT;
+  PetscBool psc_catch_signals = PETSC_FALSE, psc_print_backtrace = PETSC_TRUE, opt, pkg;
+  int       psc_log_threshold = SC_LP_DEFAULT, pp4est_log_threshold = SC_LP_DEFAULT;
   char      logList[256];
-  PetscBool opt, pkg;
 
   PetscFunctionBegin;
   if (PetscP4estInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);

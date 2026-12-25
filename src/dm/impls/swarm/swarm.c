@@ -719,8 +719,7 @@ PetscErrorCode DMSwarmFillMassMatrix(DM dmc, DM dmf, Mat mass, PetscInt rStart, 
 static PetscErrorCode DMSwarmComputeMassMatrix_Private(DM dmc, DM dmf, Mat mass, PetscBool useDeltaFunction, PetscCtx ctx)
 {
   DMSwarmCellDM celldm;
-  PetscInt      rStart, maxC = 0;
-  PetscInt      Nfc;
+  PetscInt      rStart, maxC = 0, Nfc;
   const char  **coordFields;
   PetscReal   **coordVals;
   PetscInt     *bs;
@@ -797,8 +796,8 @@ static PetscErrorCode DMSwarmComputeMassMatrixSquare_Private(DM dmc, DM dmf, Mat
   PetscSection  fsection, globalFSection;
   PetscHSetIJ   ht;
   PetscLayout   rLayout, colLayout;
-  PetscInt     *dnz, *onz, *adj, depth, maxConeSize, maxSupportSize, maxAdjSize;
-  PetscInt      locRows, locCols, rStart, colStart, colEnd, *rowIDXs;
+  PetscInt     *dnz, *onz, *adj, *rowIDXs;
+  PetscInt      depth, maxConeSize, maxSupportSize, maxAdjSize, locRows, locCols, rStart, colStart, colEnd;
   PetscReal    *xi, *v0, *J, *invJ, detJ = 1.0, v0ref[3] = {-1.0, -1.0, -1.0};
   PetscScalar  *elemMat, *elemMatSq;
   PetscInt      cdim, Nf, Nfc, cStart, cEnd, totDim, maxC = 0;
@@ -2332,7 +2331,7 @@ PetscErrorCode DMSwarmSetPointCoordinatesRandom(DM dm, PetscInt Npc)
   DMPolytopeType ct;
   PetscBool      simplex;
   PetscReal     *centroid, *coords, *xi0, *v0, *J, *invJ, detJ;
-  PetscInt       dim, d, cStart, cEnd, c, p, Nfc;
+  PetscInt       dim, cStart, cEnd, Nfc;
   const char   **coordFields;
 
   PetscFunctionBeginUser;
@@ -2350,24 +2349,24 @@ PetscErrorCode DMSwarmSetPointCoordinatesRandom(DM dm, PetscInt Npc)
   simplex = DMPolytopeTypeGetNumVertices(ct) == DMPolytopeTypeGetDim(ct) + 1 ? PETSC_TRUE : PETSC_FALSE;
 
   PetscCall(PetscMalloc5(dim, &centroid, dim, &xi0, dim, &v0, dim * dim, &J, dim * dim, &invJ));
-  for (d = 0; d < dim; ++d) xi0[d] = -1.0;
+  for (PetscInt d = 0; d < dim; ++d) xi0[d] = -1.0;
   PetscCall(DMSwarmGetField(dm, coordFields[0], NULL, NULL, (void **)&coords));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     if (Npc == 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(cdm, c, NULL, centroid, NULL));
-      for (d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
+      for (PetscInt d = 0; d < dim; ++d) coords[c * dim + d] = centroid[d];
     } else {
       PetscCall(DMPlexComputeCellGeometryFEM(cdm, c, NULL, v0, J, invJ, &detJ)); /* affine */
-      for (p = 0; p < Npc; ++p) {
+      for (PetscInt p = 0; p < Npc; ++p) {
         const PetscInt n   = c * Npc + p;
         PetscReal      sum = 0.0, refcoords[3];
 
-        for (d = 0; d < dim; ++d) {
+        for (PetscInt d = 0; d < dim; ++d) {
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
         if (simplex == PETSC_TRUE && sum > 0.0)
-          for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
+          for (PetscInt d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         CoordinatesRefToReal(dim, dim, xi0, v0, J, refcoords, &coords[n * dim]);
       }
     }
@@ -2526,7 +2525,7 @@ static PetscErrorCode DMSwarmView_Draw(DM dm, PetscViewer viewer)
   DMSwarmCellDM celldm;
   PetscDraw     draw;
   PetscReal    *coords, oldPause, radius = 0.01;
-  PetscInt      Np, p, bs, Nfc;
+  PetscInt      Np, bs, Nfc;
   const char  **coordFields;
 
   PetscFunctionBegin;
@@ -2543,7 +2542,7 @@ static PetscErrorCode DMSwarmView_Draw(DM dm, PetscViewer viewer)
   PetscCheck(Nfc == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "We only support a single coordinate field right now, not %" PetscInt_FMT, Nfc);
   PetscCall(DMSwarmGetLocalSize(dm, &Np));
   PetscCall(DMSwarmGetField(dm, coordFields[0], &bs, NULL, (void **)&coords));
-  for (p = 0; p < Np; ++p) {
+  for (PetscInt p = 0; p < Np; ++p) {
     const PetscInt i = p * bs;
 
     PetscCall(PetscDrawEllipse(draw, coords[i], coords[i + 1], radius, radius, PETSC_DRAW_BLUE));
@@ -2763,14 +2762,14 @@ PetscErrorCode DMSwarmGetCellSwarm(DM sw, PetscInt cellID, DM cellswarm)
 PetscErrorCode DMSwarmRestoreCellSwarm(DM sw, PetscInt cellID, DM cellswarm)
 {
   DM        dmc;
-  PetscInt *pids, particles, p;
+  PetscInt *pids, particles;
 
   PetscFunctionBegin;
   PetscCall(DMSwarmSortGetAccess(sw));
   PetscCall(DMSwarmSortGetPointsPerCell(sw, cellID, &particles, &pids));
   PetscCall(DMSwarmSortRestoreAccess(sw));
   /* Pointwise copy of each particle based on pid. The parent swarm may not be altered during this process. */
-  for (p = 0; p < particles; ++p) PetscCall(DMSwarmDataBucketCopyPoint(((DM_Swarm *)cellswarm->data)->db, pids[p], ((DM_Swarm *)sw->data)->db, pids[p]));
+  for (PetscInt p = 0; p < particles; ++p) PetscCall(DMSwarmDataBucketCopyPoint(((DM_Swarm *)cellswarm->data)->db, pids[p], ((DM_Swarm *)sw->data)->db, pids[p]));
   /* Free memory, destroy cell dm */
   PetscCall(DMSwarmGetCellDM(cellswarm, &dmc));
   PetscCall(DMDestroy(&dmc));

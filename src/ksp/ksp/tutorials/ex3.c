@@ -31,7 +31,7 @@ int main(int argc, char **args)
   PetscReal   h;           /* mesh width */
   PetscReal   norm;        /* norm of solution error */
   PetscScalar x, y;
-  PetscInt    idx[4], count, *rows, i, m = 5, start, end, its;
+  PetscInt    idx[4], count, *rows, m = 5, start, end, its;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -62,7 +62,7 @@ int main(int argc, char **args)
      Assemble matrix
   */
   PetscCall(FormElementStiffness(h * h, Ke));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* node numbers for the four corners of element */
     idx[0] = (m + 1) * (i / m) + (i % m);
     idx[1] = idx[0] + 1;
@@ -87,7 +87,7 @@ int main(int argc, char **args)
   /*
      Assemble right-hand-side vector
   */
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     /* location of lower left corner of element */
     x = h * (i % m);
     y = h * (i / m);
@@ -106,15 +106,15 @@ int main(int argc, char **args)
      Modify matrix and right-hand side for Dirichlet boundary conditions
   */
   PetscCall(PetscMalloc1(4 * m, &rows));
-  for (i = 0; i < m + 1; i++) {
+  for (PetscInt i = 0; i < m + 1; i++) {
     rows[i]             = i;               /* bottom */
     rows[3 * m - 1 + i] = m * (m + 1) + i; /* top */
   }
   count = m + 1; /* left side */
-  for (i = m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
+  for (PetscInt i = m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
   count = 2 * m; /* right side */
-  for (i = 2 * m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
-  for (i = 0; i < 4 * m; i++) {
+  for (PetscInt i = 2 * m + 1; i < m * (m + 1); i += m + 1) rows[count++] = i;
+  for (PetscInt i = 0; i < 4 * m; i++) {
     y = h * (rows[i] / (m + 1));
     PetscCall(VecSetValues(u, 1, &rows[i], &y, INSERT_VALUES));
     PetscCall(VecSetValues(b, 1, &rows[i], &y, INSERT_VALUES));
@@ -148,7 +148,7 @@ int main(int argc, char **args)
 
   /* Check error */
   PetscCall(VecGetOwnershipRange(ustar, &start, &end));
-  for (i = start; i < end; i++) {
+  for (PetscInt i = start; i < end; i++) {
     y = h * (i / (m + 1));
     PetscCall(VecSetValues(ustar, 1, &i, &y, INSERT_VALUES));
   }

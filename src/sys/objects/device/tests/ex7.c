@@ -97,8 +97,7 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
 
 static PetscErrorCode TestAsyncCoherence(PetscDeviceContext dctx, PetscRandom rand)
 {
-  const PetscInt      nsub = 2;
-  const PetscInt      n    = 1024;
+  const PetscInt      nsub = 2, n = 1024;
   PetscScalar        *ptr, *tmp_ptr;
   PetscDeviceType     dtype;
   PetscDeviceContext *sub;
@@ -378,8 +377,7 @@ static PetscErrorCode TestAlignmentStress(PetscDeviceContext dctx, PetscMemType 
   }
   for (PetscInt pass = 0; pass < 2; ++pass) {
     for (size_t a = 0; a < PETSC_STATIC_ARRAY_LENGTH(alignments); ++a) {
-      size_t alignment = alignments[a];
-      size_t expected  = alignment == (size_t)PETSC_DECIDE ? PETSC_DEVICE_ALIGNOF(*host) : alignment;
+      size_t alignment = alignments[a], expected = alignment == (size_t)PETSC_DECIDE ? PETSC_DEVICE_ALIGNOF(*host) : alignment;
 
       if (cupm == PETSC_FALSE && alignment != (size_t)PETSC_DECIDE && PETSC_MEMALIGN % alignment) continue;
       for (PetscInt clear = 0; clear < 2; ++clear) {

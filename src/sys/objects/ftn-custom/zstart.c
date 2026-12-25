@@ -69,7 +69,6 @@ PETSC_INTERN char         **PetscGlobalArgs, **PetscGlobalArgsFortran;
 
 PetscErrorCode PETScParseFortranArgs_Private(int *argc, char ***argv)
 {
-  int         i;
   int         warg = 256;
   PetscMPIInt rank;
   char       *p;
@@ -84,7 +83,7 @@ PetscErrorCode PETScParseFortranArgs_Private(int *argc, char ***argv)
 
   if (rank == 0) {
     PetscCall(PetscMemzero((*argv)[0], (*argc) * warg * sizeof(char)));
-    for (i = 0; i < *argc; i++) {
+    for (int i = 0; i < *argc; i++) {
       (*argv)[i + 1] = (*argv)[i] + warg;
       petscgetcommandargument_(&i, (*argv)[i], warg);
       /* zero out garbage at end of each argument */
@@ -97,7 +96,7 @@ PetscErrorCode PETScParseFortranArgs_Private(int *argc, char ***argv)
   }
   PetscCallMPI(MPI_Bcast((*argv)[0], *argc * warg, MPI_CHAR, 0, PETSC_COMM_WORLD));
   if (rank)
-    for (i = 0; i < *argc; i++) (*argv)[i + 1] = (*argv)[i] + warg;
+    for (int i = 0; i < *argc; i++) (*argv)[i + 1] = (*argv)[i] + warg;
   return PETSC_SUCCESS;
 }
 
@@ -123,8 +122,7 @@ PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *filename, Petsc
 
 PETSC_EXTERN void petscinitializef_(char *filename, char *help, PetscErrorCode *ierr, PETSC_FORTRAN_CHARLEN_T len, PETSC_FORTRAN_CHARLEN_T helplen)
 {
-  int         j, i;
-  int         flag;
+  int         j, i, flag;
   char        name[256] = {0};
   PetscMPIInt f_petsc_comm_world;
 

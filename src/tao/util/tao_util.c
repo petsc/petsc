@@ -49,7 +49,7 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
   const PetscScalar *x, *f, *l, *u;
   PetscScalar       *fb;
   PetscReal          xval, fval, lval, uval;
-  PetscInt           low[5], high[5], n, i;
+  PetscInt           low[5], high[5], n;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
@@ -69,7 +69,7 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
   PetscCall(VecGetOwnershipRange(U, low + 3, high + 3));
   PetscCall(VecGetOwnershipRange(FB, low + 4, high + 4));
 
-  for (i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
+  for (PetscInt i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(F, &f));
@@ -79,7 +79,7 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
 
   PetscCall(VecGetLocalSize(X, &n));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     xval = PetscRealPart(x[i]);
     fval = PetscRealPart(f[i]);
     lval = PetscRealPart(l[i]);
@@ -146,7 +146,7 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
   const PetscScalar *x, *f, *l, *u;
   PetscScalar       *fb;
   PetscReal          xval, fval, lval, uval;
-  PetscInt           low[5], high[5], n, i;
+  PetscInt           low[5], high[5], n;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(X, VEC_CLASSID, 1);
@@ -161,7 +161,7 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
   PetscCall(VecGetOwnershipRange(U, low + 3, high + 3));
   PetscCall(VecGetOwnershipRange(FB, low + 4, high + 4));
 
-  for (i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
+  for (PetscInt i = 1; i < 4; ++i) PetscCheck(low[0] == low[i] && high[0] == high[i], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vectors must be identically loaded over processors");
 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(F, &f));
@@ -171,7 +171,7 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
 
   PetscCall(VecGetLocalSize(X, &n));
 
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     xval = PetscRealPart(*x++);
     fval = PetscRealPart(*f++);
     lval = PetscRealPart(*l++);

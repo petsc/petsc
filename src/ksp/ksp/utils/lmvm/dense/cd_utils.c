@@ -9,12 +9,10 @@ const char *const MatLMVMDenseTypes[] = {"reorder", "inplace", "MatLMVMDenseType
 PETSC_INTERN PetscErrorCode VecCyclicShift(Mat B, Vec X, PetscInt d, Vec cyclic_work_vec)
 {
   Mat_LMVM          *lmvm = (Mat_LMVM *)B->data;
-  PetscInt           m    = lmvm->m;
-  PetscInt           n;
+  PetscInt           m    = lmvm->m, n;
   const PetscScalar *src;
   PetscScalar       *dest;
-  PetscMemType       src_memtype;
-  PetscMemType       dest_memtype;
+  PetscMemType       src_memtype, dest_memtype;
 
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(X, &n));
@@ -58,8 +56,7 @@ static inline PetscInt oldest_update(PetscInt m, PetscInt idx)
 PETSC_INTERN PetscErrorCode VecRecycleOrderToHistoryOrder(Mat B, Vec X, PetscInt num_updates, Vec cyclic_work_vec)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscInt  m    = lmvm->m;
-  PetscInt  oldest_index;
+  PetscInt  m    = lmvm->m, oldest_index;
 
   PetscFunctionBegin;
   oldest_index = recycle_index(m, oldest_update(m, num_updates));
@@ -71,8 +68,7 @@ PETSC_INTERN PetscErrorCode VecRecycleOrderToHistoryOrder(Mat B, Vec X, PetscInt
 PETSC_INTERN PetscErrorCode VecHistoryOrderToRecycleOrder(Mat B, Vec X, PetscInt num_updates, Vec cyclic_work_vec)
 {
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
-  PetscInt  m    = lmvm->m;
-  PetscInt  oldest_index;
+  PetscInt  m    = lmvm->m, oldest_index;
 
   PetscFunctionBegin;
   oldest_index = recycle_index(m, oldest_update(m, num_updates));
@@ -83,9 +79,7 @@ PETSC_INTERN PetscErrorCode VecHistoryOrderToRecycleOrder(Mat B, Vec X, PetscInt
 
 PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDenseType type, PetscMemType memtype, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, PetscScalar x[], PetscInt stride)
 {
-  PetscInt oldest_index = oldest % m;
-  PetscInt next_index   = (next - 1) % m + 1;
-  PetscInt N            = next - oldest;
+  PetscInt oldest_index = oldest % m, next_index = (next - 1) % m + 1, N = next - oldest;
 
   PetscFunctionBegin;
   /* if oldest_index == 0, the two strategies are equivalent, redirect to the simpler one */
@@ -108,8 +102,7 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
   case MAT_LMVM_DENSE_INPLACE:
     if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       PetscBLASInt n_old, n_new, lda_blas, one = 1;
-      PetscScalar  minus_one = -1.0;
-      PetscScalar  sone      = 1.0;
+      PetscScalar  minus_one = -1.0, sone = 1.0;
       PetscCall(PetscBLASIntCast(m - oldest_index, &n_old));
       PetscCall(PetscBLASIntCast(next_index, &n_new));
       PetscCall(PetscBLASIntCast(lda, &lda_blas));
@@ -141,9 +134,7 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
 PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace(Mat B, Mat Amat, Vec X, PetscBool hermitian_transpose, PetscInt num_updates, MatLMVMDenseType strategy)
 {
   Mat_LMVM          *lmvm = (Mat_LMVM *)B->data;
-  PetscInt           m    = lmvm->m;
-  PetscInt           h, local_n;
-  PetscInt           lda;
+  PetscInt           m    = lmvm->m, h, local_n, lda;
   PetscScalar       *x;
   PetscMemType       memtype_r, memtype_x;
   const PetscScalar *A;

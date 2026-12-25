@@ -5,8 +5,8 @@ static char help[] = "Testing PtAP for SeqMAIJ matrix, P, with SeqAIJ matrix, A.
 int main(int argc, char **argv)
 {
   Mat         pA, P, aijP;
-  PetscScalar pa[] = {1., -1., 0., 0., 1., -1., 0., 0., 1.};
-  PetscInt    i, pij[] = {0, 1, 2};
+  PetscScalar pa[]      = {1., -1., 0., 0., 1., -1., 0., 0., 1.};
+  PetscInt    pij[]     = {0, 1, 2};
   PetscInt    aij[3][3] = {
     {0, 1, 2},
     {3, 4, 5},
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetValues(A, 3, aij[0], 3, aij[0], pa, ADD_VALUES));
   PetscCall(MatSetValues(A, 3, aij[1], 3, aij[1], pa, ADD_VALUES));
   PetscCall(MatSetValues(A, 3, aij[2], 3, aij[2], pa, ADD_VALUES));
-  for (i = 0; i < 9; i++) PetscCall(MatSetValue(A, i, i, one, ADD_VALUES));
+  for (PetscInt i = 0; i < 9; i++) PetscCall(MatSetValue(A, i, i, one, ADD_VALUES));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 

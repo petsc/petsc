@@ -39,15 +39,15 @@ static inline PetscErrorCode PetscLogMPIMessages(PetscInt nsend, PetscSFCount *s
     petsc_irecv_ct += (PetscLogDouble)nrecv;
 
     if (sendtype != MPI_DATATYPE_NULL) {
-      PetscMPIInt i, typesize;
+      PetscMPIInt typesize;
       PetscCallMPI(MPI_Type_size(sendtype, &typesize));
-      for (i = 0; i < nsend; i++) petsc_isend_len += (PetscLogDouble)(sendcnts[i] * typesize);
+      for (PetscMPIInt i = 0; i < nsend; i++) petsc_isend_len += (PetscLogDouble)(sendcnts[i] * typesize);
     }
 
     if (recvtype != MPI_DATATYPE_NULL) {
-      PetscMPIInt i, typesize;
+      PetscMPIInt typesize;
       PetscCallMPI(MPI_Type_size(recvtype, &typesize));
-      for (i = 0; i < nrecv; i++) petsc_irecv_len += (PetscLogDouble)(recvcnts[i] * typesize);
+      for (PetscMPIInt i = 0; i < nrecv; i++) petsc_irecv_len += (PetscLogDouble)(recvcnts[i] * typesize);
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -60,8 +60,7 @@ static PetscErrorCode PetscSFGetDistComm_Neighbor(PetscSF sf, PetscSFDirection d
 
   PetscFunctionBegin;
   if (dat->initialized[direction] == PETSC_FALSE) {
-    PetscMPIInt        nrootranks, ndrootranks, nleafranks, ndleafranks;
-    PetscMPIInt        indegree, outdegree;
+    PetscMPIInt        nrootranks, ndrootranks, nleafranks, ndleafranks, indegree, outdegree;
     const PetscMPIInt *rootranks, *leafranks, *sources, *destinations;
     MPI_Comm           comm, *mycomm = &dat->comms[direction];
 
@@ -175,9 +174,8 @@ static PetscErrorCode PetscSFSetCommunicationOps_Neighbor(PetscSF sf, PetscSFLin
 static PetscErrorCode PetscSFSetUp_Neighbor(PetscSF sf)
 {
   PetscSF_Neighbor *dat = (PetscSF_Neighbor *)sf->data;
-  PetscMPIInt       nrootranks, ndrootranks, nleafranks, ndleafranks;
+  PetscMPIInt       nrootranks, ndrootranks, nleafranks, ndleafranks, m, n, m2, n2;
   const PetscInt   *rootoffset, *leafoffset;
-  PetscMPIInt       m, n, m2, n2;
 
   PetscFunctionBegin;
   /* SFNeighbor inherits from Basic */

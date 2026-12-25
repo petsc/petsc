@@ -37,8 +37,7 @@ static void solenoidal_3d(PetscInt n, const PetscReal x[], PetscScalar u[])
 
 static PetscErrorCode solenoidal_totaldeg_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscInt deg = *(PetscInt *)ctx;
-  const PetscInt n   = deg / 2 + deg % 2;
+  const PetscInt deg = *(PetscInt *)ctx, n = deg / 2 + deg % 2;
 
   solenoidal_2d(n, x, u);
   return PETSC_SUCCESS;
@@ -46,8 +45,7 @@ static PetscErrorCode solenoidal_totaldeg_2d(PetscInt dim, PetscReal time, const
 
 static PetscErrorCode solenoidal_totaldeg_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscInt deg = *(PetscInt *)ctx;
-  const PetscInt n   = deg / 3 + (deg % 3 ? 1 : 0);
+  const PetscInt deg = *(PetscInt *)ctx, n = deg / 3 + (deg % 3 ? 1 : 0);
 
   solenoidal_3d(n, x, u);
   return PETSC_SUCCESS;

@@ -31,7 +31,7 @@ int main(int argc, char **args)
   Mat         A;       /* linear system matrix */
   KSP         ksp;     /* linear solver context */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    dim, i, j, Ii, J, Istart, Iend, n = 6, its, use_random;
+  PetscInt    dim, i, j, J, Istart, Iend, n = 6, its, use_random;
   PetscScalar v, none = -1.0, sigma2, pfive = 0.5, *xa;
   PetscRandom rctx;
   PetscReal   h2, sigma1 = 100.0;
@@ -82,7 +82,7 @@ int main(int argc, char **args)
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
   } else sigma2 = 10.0 * PETSC_i;
   h2 = 1.0 / ((n + 1) * (n + 1));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

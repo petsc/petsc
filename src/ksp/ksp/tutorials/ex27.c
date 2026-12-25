@@ -44,17 +44,9 @@ int main(int argc, char **args)
   char        file_x0[PETSC_MAX_PATH_LEN] = "";                          /* name of input file with initial guess */
   char        A_name[128] = "A", b_name[128] = "b", x0_name[128] = "x0"; /* name of the matrix, RHS and initial guess */
   KSPType     ksptype;
-  PetscBool   has;
+  PetscBool   has, nonzero_guess = PETSC_TRUE, solve_normal = PETSC_FALSE, solve_augmented = PETSC_FALSE, truncate = PETSC_FALSE, explicit_transpose = PETSC_FALSE, hdf5 = PETSC_FALSE, test_custom_layout = PETSC_FALSE, sbaij = PETSC_FALSE;
   PetscInt    its, n, m;
   PetscReal   norm;
-  PetscBool   nonzero_guess      = PETSC_TRUE;
-  PetscBool   solve_normal       = PETSC_FALSE;
-  PetscBool   solve_augmented    = PETSC_FALSE;
-  PetscBool   truncate           = PETSC_FALSE;
-  PetscBool   explicit_transpose = PETSC_FALSE;
-  PetscBool   hdf5               = PETSC_FALSE;
-  PetscBool   test_custom_layout = PETSC_FALSE;
-  PetscBool   sbaij              = PETSC_FALSE;
   PetscMPIInt rank, size;
 
   PetscFunctionBeginUser;

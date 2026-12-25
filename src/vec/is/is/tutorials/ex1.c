@@ -8,7 +8,8 @@ static char help[] = "Creating a general index set.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt       *indices, n;
+  PetscInt        n;
+  PetscInt       *indices;
   const PetscInt *nindices;
   PetscMPIInt     rank;
   IS              is;

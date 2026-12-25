@@ -63,8 +63,8 @@ static PetscErrorCode CreateMat(DM dmSol, Mat *pA)
 {
   Vec             coordLocal;
   Mat             A;
-  PetscInt        startx, starty, startz, N[3], nx, ny, nz, ex, ey, ez, d;
-  PetscInt        icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
+  PetscInt        startx, starty, startz, nx, ny, nz;
+  PetscInt        N[3], icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
   PetscBool       isLastRankx, isLastRanky, isLastRankz, isFirstRankx, isFirstRanky, isFirstRankz;
   PetscReal       hx, hy, hz;
   DM              dmCoord;
@@ -84,7 +84,7 @@ static PetscErrorCode CreateMat(DM dmSol, Mat *pA)
   PetscCall(DMGetCoordinateDM(dmSol, &dmCoord));
   PetscCall(DMGetCoordinatesLocal(dmSol, &coordLocal));
   PetscCall(DMStagVecGetArrayRead(dmCoord, coordLocal, &arrCoord));
-  for (d = 0; d < 3; ++d) {
+  for (PetscInt d = 0; d < 3; ++d) {
     PetscCall(DMStagGetLocationSlot(dmCoord, ELEMENT, d, &icp[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, LEFT, d, &icux[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, DOWN, d, &icuy[d]));
@@ -94,9 +94,9 @@ static PetscErrorCode CreateMat(DM dmSol, Mat *pA)
     PetscCall(DMStagGetLocationSlot(dmCoord, FRONT, d, &icuz_front[d]));
   }
 
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         if (ex == N[0] - 1) {
           /* Right Boundary velocity Dirichlet */
           DMStagStencil     row;
@@ -1628,8 +1628,8 @@ static PetscErrorCode check_vals(PetscInt ex, PetscInt ey, PetscInt ez, PetscInt
 static PetscErrorCode CheckMat(DM dmSol, Mat A)
 {
   Vec             coordLocal;
-  PetscInt        startx, starty, startz, N[3], nx, ny, nz, ex, ey, ez, d;
-  PetscInt        icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
+  PetscInt        startx, starty, startz, nx, ny, nz;
+  PetscInt        N[3], icp[3], icux[3], icuy[3], icuz[3], icux_right[3], icuy_up[3], icuz_front[3];
   PetscBool       isLastRankx, isLastRanky, isLastRankz, isFirstRankx, isFirstRanky, isFirstRankz;
   PetscReal       hx, hy, hz;
   DM              dmCoord;
@@ -1648,7 +1648,7 @@ static PetscErrorCode CheckMat(DM dmSol, Mat A)
   PetscCall(DMGetCoordinateDM(dmSol, &dmCoord));
   PetscCall(DMGetCoordinatesLocal(dmSol, &coordLocal));
   PetscCall(DMStagVecGetArrayRead(dmCoord, coordLocal, &arrCoord));
-  for (d = 0; d < 3; ++d) {
+  for (PetscInt d = 0; d < 3; ++d) {
     PetscCall(DMStagGetLocationSlot(dmCoord, ELEMENT, d, &icp[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, LEFT, d, &icux[d]));
     PetscCall(DMStagGetLocationSlot(dmCoord, DOWN, d, &icuy[d]));
@@ -1658,9 +1658,9 @@ static PetscErrorCode CheckMat(DM dmSol, Mat A)
     PetscCall(DMStagGetLocationSlot(dmCoord, FRONT, d, &icuz_front[d]));
   }
 
-  for (ez = startz; ez < startz + nz; ++ez) {
-    for (ey = starty; ey < starty + ny; ++ey) {
-      for (ex = startx; ex < startx + nx; ++ex) {
+  for (PetscInt ez = startz; ez < startz + nz; ++ez) {
+    for (PetscInt ey = starty; ey < starty + ny; ++ey) {
+      for (PetscInt ex = startx; ex < startx + nx; ++ex) {
         if (ex == N[0] - 1) {
           /* Right Boundary velocity Dirichlet */
           DMStagStencil     row;

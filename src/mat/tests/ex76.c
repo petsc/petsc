@@ -7,15 +7,14 @@ int main(int argc, char **args)
   Vec           x, y, b;
   Mat           A;      /* linear system matrix */
   Mat           sA, sC; /* symmetric part of the matrices */
-  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, col[3], block, row, Ii, J, n1, lvl;
+  PetscInt      n, mbs = 16, bs = 1, nz = 3, prob = 1, i, j, col[3], row, Ii, J, n1;
   PetscMPIInt   size;
   PetscReal     norm2;
   PetscScalar   neg_one = -1.0, four = 4.0, value[3];
   IS            perm, cperm;
   PetscRandom   rdm;
-  PetscBool     reorder = PETSC_FALSE, displ = PETSC_FALSE;
+  PetscBool     reorder = PETSC_FALSE, displ = PETSC_FALSE, equal;
   MatFactorInfo factinfo;
-  PetscBool     equal;
   PetscBool     TestAIJ = PETSC_FALSE, TestBAIJ = PETSC_TRUE;
   PetscInt      TestShift = 0;
 
@@ -98,7 +97,7 @@ int main(int argc, char **args)
       }
     }
   } else { /* bs > 1 */
-    for (block = 0; block < n / bs; block++) {
+    for (PetscInt block = 0; block < n / bs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;
@@ -186,7 +185,7 @@ int main(int argc, char **args)
   if (TestAIJ == PETSC_TRUE) {
     if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "AIJ: \n"));
     i = 0;
-    for (lvl = -1; lvl < 10; lvl++) {
+    for (PetscInt lvl = -1; lvl < 10; lvl++) {
       if (lvl == -1) { /* Cholesky factor */
         factinfo.fill = 5.0;
 
@@ -217,7 +216,7 @@ int main(int argc, char **args)
   if (TestBAIJ == PETSC_TRUE) {
     if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "BAIJ: \n"));
     i = 0;
-    for (lvl = -1; lvl < 10; lvl++) {
+    for (PetscInt lvl = -1; lvl < 10; lvl++) {
       if (lvl == -1) { /* Cholesky factor */
         factinfo.fill = 5.0;
 
@@ -246,7 +245,7 @@ int main(int argc, char **args)
   /* Test sbaij matrix sA */
   if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "SBAIJ: \n"));
   i = 0;
-  for (lvl = -1; lvl < 10; lvl++) {
+  for (PetscInt lvl = -1; lvl < 10; lvl++) {
     if (lvl == -1) { /* Cholesky factor */
       factinfo.fill = 5.0;
 

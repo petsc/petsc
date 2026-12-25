@@ -91,7 +91,7 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
   PetscDeviceContext dctx;
   cudaStream_t      *stream;
   PetscSF_Basic     *bas = (PetscSF_Basic *)sf->data;
-  PetscInt           i, nRemoteRootRanks, nRemoteLeafRanks;
+  PetscInt           nRemoteRootRanks, nRemoteLeafRanks;
   PetscInt           tmp, rtmp[4]; /* tmps for send/recv buffers */
   PetscMPIInt        tag;
   MPI_Comm           comm;
@@ -126,12 +126,12 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
 
   /* Root ranks to leaf ranks: send info about rootsigdisp[] and rootbufdisp[] */
   PetscCall(PetscMalloc2(nRemoteRootRanks, &sf->rootsigdisp, nRemoteRootRanks, &sf->rootbufdisp));
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootsigdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm));                              /* Roots send. Note i changes, so we use MPI_Send. */
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootsigdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm));                              /* Roots send. Note i changes, so we use MPI_Send. */
   PetscCallMPI(MPI_Waitall(nRemoteRootRanks, leafreqs, MPI_STATUSES_IGNORE));
 
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootbufdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
-  for (i = 0; i < nRemoteLeafRanks; i++) {
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPIU_Irecv(&sf->rootbufdisp[i], 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm, &leafreqs[i])); /* Leaves recv */
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) {
     tmp = bas->ioffset[i + bas->ndiranks] - bas->ioffset[bas->ndiranks];
     PetscCallMPI(MPI_Send(&tmp, 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm)); /* Roots send. Note tmp changes, so we use MPI_Send. */
   }
@@ -149,12 +149,12 @@ static PetscErrorCode PetscSFSetUp_Basic_NVSHMEM(PetscSF sf)
 
   /* Leaf ranks to root ranks: send info about leafsigdisp[] and leafbufdisp[] */
   PetscCall(PetscMalloc2(nRemoteLeafRanks, &bas->leafsigdisp, nRemoteLeafRanks, &bas->leafbufdisp));
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafsigdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
-  for (i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafsigdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) PetscCallMPI(MPI_Send(&i, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
   PetscCallMPI(MPI_Waitall(nRemoteLeafRanks, rootreqs, MPI_STATUSES_IGNORE));
 
-  for (i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafbufdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
-  for (i = 0; i < nRemoteRootRanks; i++) {
+  for (PetscInt i = 0; i < nRemoteLeafRanks; i++) PetscCallMPI(MPIU_Irecv(&bas->leafbufdisp[i], 1, MPIU_INT, bas->iranks[i + bas->ndiranks], tag, comm, &rootreqs[i]));
+  for (PetscInt i = 0; i < nRemoteRootRanks; i++) {
     tmp = sf->roffset[i + sf->ndranks] - sf->roffset[sf->ndranks];
     PetscCallMPI(MPI_Send(&tmp, 1, MPIU_INT, sf->ranks[i + sf->ndranks], tag, comm));
   }
@@ -360,12 +360,9 @@ static PetscErrorCode PetscSFLinkGetDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
   PetscInt nsrcranks, ndstranks, nLocallyAccessible = 0;
 
   char        *src, *dst;
-  PetscInt    *srcdisp_h, *dstdisp_h;
-  PetscInt    *srcdisp_d, *dstdisp_d;
-  PetscMPIInt *srcranks_h;
-  PetscMPIInt *srcranks_d, *dstranks_d;
+  PetscInt    *srcdisp_h, *dstdisp_h, *srcdisp_d, *dstdisp_d, *dstsigdisp_d;
+  PetscMPIInt *srcranks_h, *srcranks_d, *dstranks_d;
   uint64_t    *dstsig;
-  PetscInt    *dstsigdisp_d;
 
   PetscFunctionBegin;
   PetscCall(PetscSFLinkBuildDependenceBegin(sf, link, direction));
@@ -533,10 +530,8 @@ static PetscErrorCode PetscSFLinkPutDataBegin_NVSHMEM(PetscSF sf, PetscSFLink li
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;
   PetscInt       ndstranks, nLocallyAccessible = 0;
   char          *src, *dst;
-  PetscInt      *srcdisp_h, *dstdisp_h;
-  PetscInt      *srcdisp_d, *dstdisp_d;
-  PetscMPIInt   *dstranks_h;
-  PetscMPIInt   *dstranks_d;
+  PetscInt      *srcdisp_h, *dstdisp_h, *srcdisp_d, *dstdisp_d;
+  PetscMPIInt   *dstranks_h, *dstranks_d;
   uint64_t      *srcsig;
 
   PetscFunctionBegin;

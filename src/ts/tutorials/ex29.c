@@ -27,9 +27,8 @@ extern PetscErrorCode FormIFunctionLocal(DMDALocalInfo *, PetscReal, Field **, F
 
 static PetscErrorCode CoefficientCoarsenHook(DM dm, DM dmc, PetscCtx ctx)
 {
-  Vec c, cc, ccl;
+  Vec c, cc, ccl, vscale;
   Mat J;
-  Vec vscale;
   DM  cdm, cdmc;
 
   PetscFunctionBeginUser;
@@ -166,7 +165,7 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormInitialGuess(DM da, PetscCtx ctx, Vec X)
 {
-  PetscInt  i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt  Mx, My, xs, ys, xm, ym;
   Field   **x;
   PetscReal x0, x1;
 
@@ -176,8 +175,8 @@ PetscErrorCode FormInitialGuess(DM da, PetscCtx ctx, Vec X)
   PetscCall(DMDAVecGetArray(da, X, &x));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x0        = 10.0 * (i - 0.5 * (Mx - 1)) / (Mx - 1);
       x1        = 10.0 * (j - 0.5 * (Mx - 1)) / (My - 1);
       x[j][i].u = PetscCosReal(2.0 * PetscSqrtReal(x1 * x1 + x0 * x0));
@@ -190,7 +189,7 @@ PetscErrorCode FormInitialGuess(DM da, PetscCtx ctx, Vec X)
 
 PetscErrorCode FormDiffusionCoefficient(DM da, PetscCtx ctx, Vec X)
 {
-  PetscInt  i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt  Mx, My, xs, ys, xm, ym;
   Coeff   **x;
   PetscReal x1, x0;
 
@@ -205,8 +204,8 @@ PetscErrorCode FormDiffusionCoefficient(DM da, PetscCtx ctx, Vec X)
   PetscCall(DMDAVecGetArray(da, X, &x));
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x0 = 10.0 * (i - 0.5 * (Mx - 1)) / (Mx - 1);
       x1 = 10.0 * (j - 0.5 * (My - 1)) / (My - 1);
 
@@ -222,8 +221,7 @@ PetscErrorCode FormDiffusionCoefficient(DM da, PetscCtx ctx, Vec X)
 PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal ptime, Field **x, Field **xt, Field **f, PetscCtx ctx)
 {
   PetscReal   hx, hy, dhx, dhy, hxdhy, hydhx, scale;
-  PetscScalar u, uxx, uyy;
-  PetscScalar ux, uy, bx, by;
+  PetscScalar u, uxx, uyy, ux, uy, bx, by;
   Vec         C;
   Coeff     **c;
   DM          cdm;

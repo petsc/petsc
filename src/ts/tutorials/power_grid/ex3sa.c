@@ -26,14 +26,12 @@ int main(int argc, char **argv)
   TS           ts, quadts; /* ODE integrator */
   Vec          U;          /* solution will be stored here */
   PetscMPIInt  size;
-  PetscInt     n = 2;
+  PetscInt     n = 2, steps;
   AppCtx       ctx;
-  PetscScalar *u;
+  PetscScalar *u, *x_ptr, *y_ptr, *s_ptr;
   PetscReal    du[2]    = {0.0, 0.0};
   PetscBool    ensemble = PETSC_FALSE, flg1, flg2;
   PetscReal    ftime;
-  PetscInt     steps;
-  PetscScalar *x_ptr, *y_ptr, *s_ptr;
   Vec          lambda[1], q, mu[1];
   PetscInt     direction[2];
   PetscBool    terminate[2];

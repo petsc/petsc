@@ -7,11 +7,10 @@ static char help[] = "Creates a matrix from quadrilateral finite elements in 2D,
 int main(int argc, char **args)
 {
   Mat           Amat, Pmat;
-  PetscInt      i, m, M, its, Istart, Iend, j, Ii, ix, ne = 4;
-  PetscReal     x, y, h;
+  PetscInt      i, m, M, its, Istart, Iend, j, ne = 4;
+  PetscReal     x, y, h, soft_alpha = 1.e-3;
   Vec           xx, bb;
   KSP           ksp;
-  PetscReal     soft_alpha = 1.e-3;
   MPI_Comm      comm;
   PetscMPIInt   npe, mype;
   PetscScalar   DD[4][4], DD2[4][4];
@@ -91,7 +90,7 @@ int main(int argc, char **args)
     PetscCall(MatGetOwnershipRange(Amat, &Istart, &Iend));
     m = Iend - Istart;
     PetscCall(PetscMalloc1(2 * m, &coords));
-    for (Ii = Istart, ix = 0; Ii < Iend; Ii++, ix++) {
+    for (PetscInt Ii = Istart, ix = 0; Ii < Iend; Ii++, ix++) {
       j = Ii / (ne + 1);
       i = Ii % (ne + 1);
       /* coords */
@@ -100,24 +99,23 @@ int main(int argc, char **args)
       coords[2 * ix]     = x;
       coords[2 * ix + 1] = y;
       if (i < ne && j < ne) {
-        PetscInt jj, ii, idx[4];
+        PetscInt idx[4];
         /* radius */
-        PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2));
-        PetscReal alpha  = 1.0;
-        idx[0]           = Ii;
-        idx[1]           = Ii + 1;
-        idx[2]           = Ii + (ne + 1) + 1;
-        idx[3]           = Ii + (ne + 1);
+        PetscReal radius = PetscSqrtReal((x - .5 + h / 2) * (x - .5 + h / 2) + (y - .5 + h / 2) * (y - .5 + h / 2)), alpha = 1.0;
+        idx[0] = Ii;
+        idx[1] = Ii + 1;
+        idx[2] = Ii + (ne + 1) + 1;
+        idx[3] = Ii + (ne + 1);
         if (radius < 0.25) alpha = soft_alpha;
-        for (ii = 0; ii < 4; ii++) {
-          for (jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
+        for (PetscInt ii = 0; ii < 4; ii++) {
+          for (PetscInt jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
         }
         PetscCall(MatSetValues(Pmat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
         if (j > 0) PetscCall(MatSetValues(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
         else {
           /* a BC */
-          for (ii = 0; ii < 4; ii++) {
-            for (jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD2[ii][jj];
+          for (PetscInt ii = 0; ii < 4; ii++) {
+            for (PetscInt jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD2[ii][jj];
           }
           PetscCall(MatSetValues(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
         }

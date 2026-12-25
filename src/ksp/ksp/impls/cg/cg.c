@@ -219,8 +219,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
 {
   PetscInt    i, stored_max_it, eigs;
   PetscScalar dpi = 0.0, a = 1.0, beta, betaold = 1.0, b = 0, *e = NULL, *d = NULL, dpiold;
-  PetscReal   dp = 0.0;
-  PetscReal   r2, norm_p = 0.0, norm_d = 0.0, dMp = 0.0;
+  PetscReal   dp = 0.0, r2, norm_p = 0.0, norm_d = 0.0, dMp = 0.0;
   Vec         X, B, Z, R, P, W;
   KSP_CG     *cg;
   Mat         Amat, Pmat;

@@ -48,11 +48,10 @@
 PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, PetscCtx ctx)
 {
   Vec                j1a, j2a, x2;
-  PetscInt           i, N, start, end, j, value, max_funcs = snes->max_funcs;
+  PetscInt           N, start, end, value, max_funcs = snes->max_funcs;
   PetscScalar        dx, *y, wscale;
   const PetscScalar *xx;
-  PetscReal          amax, epsilon = PETSC_SQRT_MACHINE_EPSILON;
-  PetscReal          dx_min = 1.e-16, dx_par = 1.e-1, unorm;
+  PetscReal          amax, epsilon = PETSC_SQRT_MACHINE_EPSILON, dx_min = 1.e-16, dx_par = 1.e-1, unorm;
   MPI_Comm           comm;
   PetscBool          assembled, use_wp = PETSC_TRUE, flg;
   const char        *list[2] = {"ds", "wp"};
@@ -102,7 +101,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
       x1 = current iterate, j1a = F(x1)
       x2 = perturbed iterate, j2a = F(x2)
    */
-  for (i = 0; i < N; i++) {
+  for (PetscInt i = 0; i < N; i++) {
     PetscCall(VecCopy(x1, x2));
     if (i >= start && i < end) {
       PetscCall(VecGetArrayRead(x1, &xx));
@@ -127,7 +126,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
     /* Communicate scale=1/dx_i to all processors */
     PetscCall(VecGetOwnershipRanges(x1, &ranges));
     root = size;
-    for (j = size - 1; j > -1; j--) {
+    for (PetscInt j = size - 1; j > -1; j--) {
       root--;
       if (i >= ranges[j]) break;
     }
@@ -136,7 +135,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
     PetscCall(VecNorm(j2a, NORM_INFINITY, &amax));
     amax *= 1.e-14;
     PetscCall(VecGetArray(j2a, &y));
-    for (j = start; j < end; j++) {
+    for (PetscInt j = start; j < end; j++) {
       if (PetscAbsScalar(y[j - start]) > amax || j == i) PetscCall(MatSetValues(B, 1, &j, 1, &i, y + j - start, INSERT_VALUES));
     }
     PetscCall(VecRestoreArray(j2a, &y));

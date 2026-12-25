@@ -13,8 +13,7 @@ static PetscErrorCode surfArea(DM dm)
   DMLabel     bodyLabel, faceLabel;
   double      surfaceArea = 0., volume = 0.;
   PetscReal   vol, centroid[3], normal[3];
-  PetscInt    dim, cStart, cEnd, fStart, fEnd;
-  PetscInt    bodyID, faceID;
+  PetscInt    dim, cStart, cEnd, fStart, fEnd, bodyID, faceID;
   MPI_Comm    comm;
   const char *name;
 
@@ -135,8 +134,7 @@ int main(int argc, char *argv[])
     PetscInt     cpCoordDataLength, wDataLength, maxNumEquiv;
     PetscHMapI   cpHashTable, wHashTable;
     Mat          cpEquiv;
-    char         stpName[PETSC_MAX_PATH_LEN];
-    char         meshName[PETSC_MAX_PATH_LEN];
+    char         stpName[PETSC_MAX_PATH_LEN], meshName[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscSNPrintf(meshName, PETSC_MAX_PATH_LEN, "%s_Step_%" PetscInt_FMT, baseName, saloop));
     PetscCall(PetscObjectSetName((PetscObject)dmNozzle, meshName));
@@ -271,8 +269,7 @@ int main(int argc, char *argv[])
         }
 
         //Reduce to Constant R = 0.0254
-        PetscScalar deltaR;
-        PetscScalar localTargetR;
+        PetscScalar deltaR, localTargetR;
         localTargetR = equivR / maxWeight;
         deltaR       = rold - localTargetR;
 

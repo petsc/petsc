@@ -21,8 +21,7 @@ int main(int argc, char **argv)
   const PetscInt  n_end = 11;
   PetscReal       t;
   const PetscReal t_end = 11;
-  Vec             x;
-  Vec             f;
+  Vec             x, f;
   Mat             A;
 
   PetscFunctionBeginUser;

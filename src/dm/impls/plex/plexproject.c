@@ -69,8 +69,8 @@ PetscErrorCode DMPlexSetActivePoint(DM dm, PetscInt point)
 */
 static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, PetscDS dsIn, PetscReal time, PetscFEGeom *fegeom, PetscFVCellGeom *fvgeom, PetscBool isFE[], PetscDualSpace sp[], PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *), void **ctxs, PetscScalar values[])
 {
-  PetscInt  debug = ((DM_Plex *)dm->data)->printProject;
-  PetscInt  coordDim, Nf, *Nc, f, spDim, d, v, tp;
+  PetscInt  debug = ((DM_Plex *)dm->data)->printProject, coordDim, Nf, spDim;
+  PetscInt *Nc;
   PetscBool isAffine, isCohesive, transform;
 
   PetscFunctionBeginHot;
@@ -81,7 +81,7 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
   PetscCall(PetscDSIsCohesive(ds, &isCohesive));
   /* Get values for closure */
   isAffine = fegeom->isAffine;
-  for (f = 0, v = 0, tp = 0; f < Nf; ++f) {
+  for (PetscInt f = 0, v = 0, tp = 0; f < Nf; ++f) {
     void *const ctx = ctxs != NULL ? ctxs[f] : NULL;
     PetscBool   cohesive;
 
@@ -91,7 +91,7 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
     if (funcs[f] != NULL) {
       if (isFE[f] == PETSC_TRUE) {
         PetscQuadrature  allPoints;
-        PetscInt         q, dim, numPoints;
+        PetscInt         dim, numPoints;
         const PetscReal *points;
         PetscScalar     *pointEval;
         PetscReal       *x;
@@ -103,7 +103,7 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
         PetscCall(DMGetWorkArray(rdm, numPoints * Nc[f], MPIU_SCALAR, &pointEval));
         PetscCall(DMGetWorkArray(rdm, coordDim, MPIU_REAL, &x));
         PetscCall(PetscArrayzero(pointEval, numPoints * Nc[f]));
-        for (q = 0; q < numPoints; q++, tp++) {
+        for (PetscInt q = 0; q < numPoints; q++, tp++) {
           const PetscReal *v0;
 
           if (isAffine == PETSC_TRUE) {
@@ -113,7 +113,7 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
             if (dim != fegeom->dim) {
               PetscCheck(isCohesive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Reference spatial dimension %" PetscInt_FMT " != %" PetscInt_FMT " dual basis spatial dimension", fegeom->dim, dim);
               /* We just need to inject into the higher dimensional space assuming the last dimension is collapsed */
-              for (d = 0; d < dim; ++d) injpoint[d] = refpoint[d];
+              for (PetscInt d = 0; d < dim; ++d) injpoint[d] = refpoint[d];
               refpoint = injpoint;
             }
             CoordinatesRefToReal(coordDim, fegeom->dim, fegeom->xi, fegeom->v, fegeom->J, refpoint, x);
@@ -147,13 +147,13 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
         PetscCall(DMRestoreWorkArray(rdm, numPoints * Nc[f], MPIU_SCALAR, &pointEval));
         v += spDim;
         if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-          for (d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
+          for (PetscInt d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
       } else
-        for (d = 0; d < spDim; ++d, ++v) PetscCall(PetscDualSpaceApplyFVM(sp[f], d, time, fvgeom, Nc[f], funcs[f], ctx, &values[v]));
+        for (PetscInt d = 0; d < spDim; ++d, ++v) PetscCall(PetscDualSpaceApplyFVM(sp[f], d, time, fvgeom, Nc[f], funcs[f], ctx, &values[v]));
     } else {
-      for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+      for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
       if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-        for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+        for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -193,15 +193,13 @@ static PetscErrorCode DMProjectPoint_Func_Private(DM dm, PetscDS ds, DM dmIn, Pe
 static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, DMEnclosureType encIn, PetscDS dsIn, DM dmAux, DMEnclosureType encAux, PetscDS dsAux, PetscReal time, Vec localU, Vec localA, PetscFEGeom *cgeom, PetscDualSpace sp[], PetscInt p, PetscTabulation *T, PetscTabulation *TAux, void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]), void **ctxs, PetscScalar values[])
 {
   PetscSection       section, sectionAux = NULL;
-  PetscScalar       *u, *u_t = NULL, *u_x, *a = NULL, *a_t = NULL, *a_x = NULL, *bc;
-  PetscScalar       *coefficients = NULL, *coefficientsAux = NULL;
-  PetscScalar       *coefficients_t = NULL, *coefficientsAux_t = NULL;
+  PetscScalar       *u, *u_t = NULL, *u_x, *a = NULL, *a_t = NULL, *a_x = NULL, *bc, *coefficients = NULL, *coefficientsAux = NULL, *coefficients_t = NULL, *coefficientsAux_t = NULL;
   const PetscScalar *constants;
   PetscReal         *x;
   PetscInt          *uOff, *uOff_x, *aOff = NULL, *aOff_x = NULL, *Nc, face[2];
   PetscFEGeom        fegeom, fgeomN[2];
   const PetscInt     dE = cgeom->dimEmbed, *cone, *ornt;
-  PetscInt           numConstants, Nf, NfIn, NfAux = 0, f, spDim, d, v, inp, tp = 0;
+  PetscInt           numConstants, Nf, NfIn, NfAux = 0, spDim, inp, tp = 0;
   PetscBool          isAffine, isCohesive, isCohesiveIn, transform;
   DMPolytopeType     qct;
 
@@ -272,9 +270,9 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
     fegeom.invJ = cgeom->invJ;
     fegeom.detJ = cgeom->detJ;
   }
-  for (f = 0, v = 0; f < Nf; ++f) {
+  for (PetscInt f = 0, v = 0; f < Nf; ++f) {
     PetscQuadrature  allPoints;
-    PetscInt         q, dim, numPoints;
+    PetscInt         dim, numPoints;
     const PetscReal *points;
     PetscScalar     *pointEval;
     PetscBool        cohesive;
@@ -284,9 +282,9 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
     PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
     PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
     if (funcs[f] == NULL) {
-      for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+      for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
       if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-        for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+        for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
       continue;
     }
     const PetscInt ***perms;
@@ -295,7 +293,7 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
     PetscCall(PetscDualSpaceGetAllData(sp[f], &allPoints, NULL));
     PetscCall(PetscQuadratureGetData(allPoints, &dim, NULL, &numPoints, &points, NULL));
     PetscCall(DMGetWorkArray(dm, numPoints * Nc[f], MPIU_SCALAR, &pointEval));
-    for (q = 0; q < numPoints; ++q, ++tp) {
+    for (PetscInt q = 0; q < numPoints; ++q, ++tp) {
       PetscInt qpt[2];
 
       if (isCohesiveIn == PETSC_TRUE) {
@@ -341,7 +339,7 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
     v += spDim;
     /* TODO: For now, set both sides equal, but this should use info from other support cell */
     if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-      for (d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
+      for (PetscInt d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
   }
   if (localU != NULL) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
   if (dmAux != NULL) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
@@ -352,15 +350,13 @@ static PetscErrorCode DMProjectPoint_Field_Private(DM dm, PetscDS ds, DM dmIn, D
 static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn, DMEnclosureType encIn, PetscDS dsIn, DM dmAux, DMEnclosureType encAux, PetscDS dsAux, PetscReal time, Vec localU, Vec localA, PetscFEGeom *fgeom, PetscDualSpace sp[], PetscInt p, PetscTabulation *T, PetscTabulation *TAux, void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]), void **ctxs, PetscScalar values[])
 {
   PetscSection       section, sectionAux = NULL;
-  PetscScalar       *u, *u_t = NULL, *u_x, *a = NULL, *a_t = NULL, *a_x = NULL, *bc;
-  PetscScalar       *coefficients = NULL, *coefficientsAux = NULL;
-  PetscScalar       *coefficients_t = NULL, *coefficientsAux_t = NULL;
+  PetscScalar       *u, *u_t = NULL, *u_x, *a = NULL, *a_t = NULL, *a_x = NULL, *bc, *coefficients = NULL, *coefficientsAux = NULL, *coefficients_t = NULL, *coefficientsAux_t = NULL;
   const PetscScalar *constants;
   PetscReal         *x;
   PetscInt          *uOff, *uOff_x, *aOff = NULL, *aOff_x = NULL, *Nc, face[2];
   PetscFEGeom        fegeom, cgeom, fgeomN[2];
   const PetscInt     dE = fgeom->dimEmbed, *cone, *ornt;
-  PetscInt           numConstants, Nf, NfIn, NfAux = 0, f, spDim, d, v, inp, tp = 0;
+  PetscInt           numConstants, Nf, NfIn, NfAux = 0, spDim, inp, tp = 0;
   PetscBool          isAffine, isCohesive, isCohesiveIn, transform;
   DMPolytopeType     qct;
 
@@ -438,9 +434,9 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
     fegeom.detJ = fgeom->detJ;
     fegeom.n    = fgeom->n;
   }
-  for (f = 0, v = 0; f < Nf; ++f) {
+  for (PetscInt f = 0, v = 0; f < Nf; ++f) {
     PetscQuadrature  allPoints;
-    PetscInt         q, dim, numPoints;
+    PetscInt         dim, numPoints;
     const PetscReal *points;
     PetscScalar     *pointEval;
     PetscBool        cohesive;
@@ -450,16 +446,16 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
     PetscCall(PetscDSGetCohesive(ds, f, &cohesive));
     PetscCall(PetscDualSpaceGetDimension(sp[f], &spDim));
     if (funcs[f] == NULL) {
-      for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+      for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
       if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-        for (d = 0; d < spDim; d++, v++) values[v] = 0.;
+        for (PetscInt d = 0; d < spDim; d++, v++) values[v] = 0.;
       continue;
     }
     PetscCall(PetscDualSpaceGetDM(sp[f], &dm));
     PetscCall(PetscDualSpaceGetAllData(sp[f], &allPoints, NULL));
     PetscCall(PetscQuadratureGetData(allPoints, &dim, NULL, &numPoints, &points, NULL));
     PetscCall(DMGetWorkArray(dm, numPoints * Nc[f], MPIU_SCALAR, &pointEval));
-    for (q = 0; q < numPoints; ++q, ++tp) {
+    for (PetscInt q = 0; q < numPoints; ++q, ++tp) {
       PetscInt qpt[2];
 
       if (isCohesiveIn == PETSC_TRUE) {
@@ -515,7 +511,7 @@ static PetscErrorCode DMProjectPoint_BdField_Private(DM dm, PetscDS ds, DM dmIn,
     v += spDim;
     /* TODO: For now, set both sides equal, but this should use info from other support cell */
     if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE)
-      for (d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
+      for (PetscInt d = 0; d < spDim; d++, v++) values[v] = values[v - spDim];
   }
   if (localU != NULL) PetscCall(DMPlexVecRestoreClosure(dmIn, section, localU, inp, NULL, &coefficients));
   if (dmAux != NULL) PetscCall(DMPlexVecRestoreClosure(dmAux, sectionAux, localA, p, NULL, &coefficientsAux));
@@ -553,7 +549,7 @@ static PetscErrorCode DMProjectPoint_Private(DM dm, PetscDS ds, DM dmIn, DMEnclo
 static PetscErrorCode PetscDualSpaceGetAllPointsUnion(PetscInt Nf, PetscDualSpace *sp, PetscInt dim, PetscVoidFn **funcs, PetscQuadrature *allPoints)
 {
   PetscReal *points;
-  PetscInt   f, numPoints;
+  PetscInt   numPoints;
 
   PetscFunctionBegin;
   if (!dim) {
@@ -561,7 +557,7 @@ static PetscErrorCode PetscDualSpaceGetAllPointsUnion(PetscInt Nf, PetscDualSpac
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   numPoints = 0;
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     if (funcs[f] != NULL) {
       PetscQuadrature fAllPoints;
       PetscInt        fNumPoints;
@@ -573,16 +569,16 @@ static PetscErrorCode PetscDualSpaceGetAllPointsUnion(PetscInt Nf, PetscDualSpac
   }
   PetscCall(PetscMalloc1(dim * numPoints, &points));
   numPoints = 0;
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     if (funcs[f] != NULL) {
       PetscQuadrature  fAllPoints;
-      PetscInt         qdim, fNumPoints, q;
+      PetscInt         qdim, fNumPoints;
       const PetscReal *fPoints;
 
       PetscCall(PetscDualSpaceGetAllData(sp[f], &fAllPoints, NULL));
       PetscCall(PetscQuadratureGetData(fAllPoints, &qdim, NULL, &fNumPoints, &fPoints, NULL));
       PetscCheck(qdim == dim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Spatial dimension %" PetscInt_FMT " for dual basis does not match input dimension %" PetscInt_FMT, qdim, dim);
-      for (q = 0; q < fNumPoints * dim; ++q) points[numPoints * dim + q] = fPoints[q];
+      for (PetscInt q = 0; q < fNumPoints * dim; ++q) points[numPoints * dim + q] = fPoints[q];
       numPoints += fNumPoints;
     }
   }
@@ -714,7 +710,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   PetscDualSpace  *sp, *cellsp, *spIn, *cellspIn;
   PetscTabulation *T = NULL, *TAux = NULL;
   PetscInt        *Nc;
-  PetscInt         dim, dimEmbed, depth, pStart, pEnd, lStart = PETSC_DETERMINE, htInc = 0, htIncIn = 0, htIncAux = 0, minHeight, maxHeight, minHeightIn, minHeightAux, h, regionNum, Nf, NfIn, NfAux = 0, NfTot, f;
+  PetscInt         dim, dimEmbed, depth, pStart, pEnd, lStart = PETSC_DETERMINE, htInc = 0, htIncIn = 0, htIncAux = 0, minHeight, maxHeight, minHeightIn, minHeightAux, regionNum, Nf, NfIn, NfAux = 0, NfTot;
   PetscBool       *isFE, hasFE = PETSC_FALSE, hasFV = PETSC_FALSE, isCohesive = PETSC_FALSE, isCohesiveIn = PETSC_FALSE, transform;
   DMField          coordField;
   DMLabel          depthLabel;
@@ -747,8 +743,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   /* Determine height for iteration of all meshes */
   {
     DMPolytopeType ct, ctIn, ctAux;
-    PetscInt       p, pStartIn, pStartAux, pEndAux;
-    PetscInt       dim = -1, dimIn = -1, dimAux = -1;
+    PetscInt       p, pStartIn, pStartAux, pEndAux, dim = -1, dimIn = -1, dimAux = -1;
 
     PetscCall(DMPlexGetSimplexOrBoxCells(plex, minHeight, &pStart, &pEnd));
     if (pEnd > pStart) {
@@ -786,8 +781,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       dimAux = spmapAux != NULL ? 1 : 0;
     }
     {
-      PetscInt dimProj   = PetscMin(PetscMin(dim, dimIn), dimAux < 0 ? PETSC_INT_MAX : dimAux);
-      PetscInt dimAuxEff = dimAux < 0 ? dimProj : dimAux;
+      PetscInt dimProj = PetscMin(PetscMin(dim, dimIn), dimAux < 0 ? PETSC_INT_MAX : dimAux), dimAuxEff = dimAux < 0 ? dimProj : dimAux;
 
       PetscCheck(PetscAbsInt(dimProj - dim) <= 1 && PetscAbsInt(dimProj - dimIn) <= 1 && PetscAbsInt(dimProj - dimAuxEff) <= 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Do not currently support differences of more than 1 in dimension");
       if (dimProj < dim) minHeight = 1;
@@ -845,7 +839,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     cellspIn = spIn;
   }
   /* Get cell dual spaces */
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscDiscType disctype;
 
     PetscCall(PetscDSGetDiscType_Internal(ds, f, &disctype));
@@ -868,7 +862,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       cellsp[f] = NULL;
     }
   }
-  for (f = 0; f < NfIn; ++f) {
+  for (PetscInt f = 0; f < NfIn; ++f) {
     PetscDiscType disctype;
 
     PetscCall(PetscDSGetDiscType_Internal(dsIn, f, &disctype));
@@ -884,7 +878,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       PetscCall(PetscFVGetDualSpace(fv, &cellspIn[f]));
     } else cellspIn[f] = NULL;
   }
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     if (!htInc) sp[f] = cellsp[f];
     else PetscCall(PetscDualSpaceGetHeightSubspace(cellsp[f], htInc, &sp[f]));
   }
@@ -898,7 +892,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     PetscCall(PetscDualSpaceGetAllPointsUnion(Nf, sp, dim - htInc, funcs, &allPoints));
     PetscCall(PetscQuadratureGetData(allPoints, NULL, NULL, &numPoints, &points, NULL));
     PetscCall(PetscMalloc2(NfIn, &T, NfAux, &TAux));
-    for (f = 0; f < NfIn; ++f) {
+    for (PetscInt f = 0; f < NfIn; ++f) {
       if (!htIncIn) spIn[f] = cellspIn[f];
       else PetscCall(PetscDualSpaceGetHeightSubspace(cellspIn[f], htIncIn, &spIn[f]));
 
@@ -910,7 +904,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       PetscCall(PetscDSGetJetDegree(dsIn, f, &k));
       PetscCall(PetscFECreateTabulation(subfem, 1, numPoints, points, k, &T[f]));
     }
-    for (f = 0; f < NfAux; ++f) {
+    for (PetscInt f = 0; f < NfAux; ++f) {
       PetscCall(PetscDSGetDiscType_Internal(dsAux, f, &disctype));
       if (disctype != PETSC_DISC_FE) continue;
       PetscCall(PetscDSGetDiscretization(dsAux, f, (PetscObject *)&fem));
@@ -921,21 +915,15 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     }
   }
   /* Note: We make no attempt to optimize for height. Higher height things just overwrite the lower height results. */
-  for (h = minHeight; h <= maxHeight; h++) {
-    PetscInt     hEff     = h - minHeight + htInc;
-    PetscInt     hEffIn   = h - minHeight + htIncIn;
-    PetscInt     hEffAux  = h - minHeight + htIncAux;
-    PetscDS      dsEff    = ds;
-    PetscDS      dsEffIn  = dsIn;
-    PetscDS      dsEffAux = dsAux;
+  for (PetscInt h = minHeight; h <= maxHeight; h++) {
+    PetscInt     hEff = h - minHeight + htInc, hEffIn = h - minHeight + htIncIn, hEffAux = h - minHeight + htIncAux, maxDegree, p, spDim, totDim, numValues;
+    PetscDS      dsEff = ds, dsEffIn = dsIn, dsEffAux = dsAux;
     PetscScalar *values;
     PetscBool   *fieldActive;
-    PetscInt     maxDegree;
-    PetscInt     p, spDim, totDim, numValues;
     IS           heightIS;
 
     if (h > minHeight)
-      for (f = 0; f < Nf; ++f) PetscCall(PetscDualSpaceGetHeightSubspace(cellsp[f], hEff, &sp[f]));
+      for (PetscInt f = 0; f < Nf; ++f) PetscCall(PetscDualSpaceGetHeightSubspace(cellsp[f], hEff, &sp[f]));
     PetscCall(DMPlexGetSimplexOrBoxCells(plex, h, &pStart, &pEnd));
     PetscCall(DMGetFirstLabeledPoint(dm, dm, label, numIds, ids, h, &lStart, NULL));
     PetscCall(DMLabelGetStratumIS(depthLabel, depth - h, &heightIS));
@@ -945,7 +933,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
     }
     /* Compute totDim, the number of dofs in the closure of a point at this height */
     totDim = 0;
-    for (f = 0; f < Nf; ++f) {
+    for (PetscInt f = 0; f < Nf; ++f) {
       PetscBool cohesive;
 
       if (sp[f] == NULL) continue;
@@ -967,7 +955,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       PetscInt totDimIn, pIn, numValuesIn;
 
       totDimIn = 0;
-      for (f = 0; f < NfIn; ++f) {
+      for (PetscInt f = 0; f < NfIn; ++f) {
         PetscBool cohesive;
 
         if (spIn[f] == NULL) continue;
@@ -990,8 +978,8 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
       const PetscInt *fields;
 
       PetscCall(ISGetIndices(fieldIS, &fields));
-      for (f = 0; f < NfTot; ++f) fieldActive[f] = PETSC_FALSE;
-      for (f = 0; f < Nf; ++f) fieldActive[fields[f]] = (funcs[f] != NULL && sp[f] != NULL) ? PETSC_TRUE : PETSC_FALSE;
+      for (PetscInt f = 0; f < NfTot; ++f) fieldActive[f] = PETSC_FALSE;
+      for (PetscInt f = 0; f < Nf; ++f) fieldActive[fields[f]] = (funcs[f] != NULL && sp[f] != NULL) ? PETSC_TRUE : PETSC_FALSE;
       PetscCall(ISRestoreIndices(fieldIS, &fields));
     }
     if (label != NULL) {
@@ -1083,8 +1071,8 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
   }
   /* Cleanup */
   if (type == DM_BC_ESSENTIAL_FIELD || type == DM_BC_ESSENTIAL_BD_FIELD || type == DM_BC_NATURAL_FIELD) {
-    for (f = 0; f < NfIn; ++f) PetscCall(PetscTabulationDestroy(&T[f]));
-    for (f = 0; f < NfAux; ++f) PetscCall(PetscTabulationDestroy(&TAux[f]));
+    for (PetscInt f = 0; f < NfIn; ++f) PetscCall(PetscTabulationDestroy(&T[f]));
+    for (PetscInt f = 0; f < NfAux; ++f) PetscCall(PetscTabulationDestroy(&TAux[f]));
     PetscCall(PetscFree2(T, TAux));
   }
   PetscCall(PetscQuadratureDestroy(&allPoints));

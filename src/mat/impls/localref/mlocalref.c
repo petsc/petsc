@@ -63,8 +63,8 @@ static PetscErrorCode MatSetValuesLocal_LocalRef_Scalar(Mat A, PetscInt nrow, co
 static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalToGlobalMapping *cltog)
 {
   const PetscInt *idx;
-  PetscInt        m, *idxm;
-  PetscInt        bs;
+  PetscInt        m, bs;
+  PetscInt       *idxm;
   PetscBool       isblock;
 
   PetscFunctionBegin;

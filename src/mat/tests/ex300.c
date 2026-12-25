@@ -9,14 +9,11 @@ static char help[] = "Show MatShift BUG happening after copying a matrix with no
 
 int main(int argc, char **args)
 {
-  Mat         C;
-  PetscInt    i, m = 3;
+  Mat         C, lMatA;
+  PetscInt    m = 3, locallines;
   PetscMPIInt rank, size;
   PetscScalar v;
-  Mat         lMatA;
-  PetscInt    locallines;
-  PetscInt    d_nnz[3] = {0, 0, 0};
-  PetscInt    o_nnz[3] = {0, 0, 0};
+  PetscInt    d_nnz[3] = {0, 0, 0}, o_nnz[3] = {0, 0, 0};
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -50,7 +47,7 @@ int main(int argc, char **args)
 
   v = 2;
   /* Assembly on the diagonal: */
-  for (i = 0; i < m; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, &v, ADD_VALUES));
+  for (PetscInt i = 0; i < m; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, &v, ADD_VALUES));
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(C, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));

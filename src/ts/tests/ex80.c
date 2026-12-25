@@ -52,15 +52,12 @@ int main(int argc, char *argv[])
 {
   PetscMPIInt  size;
   TS           ts;
-  Vec          R;
+  Vec          R, U, V;
   Mat          J;
-  Vec          U, V;
   PetscScalar *u, *v, u_exact, v_exact;
-  PetscReal    u_err, v_err;
-  PetscReal    atol    = 1e-15;
-  PetscReal    t_final = 3.0;
-  PetscInt     n_step  = 8;
-  UserParams   user    = {/*a0=*/1, /*u0=*/1, /*v0=*/0, /*radius=*/0.0};
+  PetscReal    u_err, v_err, atol = 1e-15, t_final = 3.0;
+  PetscInt     n_step = 8;
+  UserParams   user   = {/*a0=*/1, /*u0=*/1, /*v0=*/0, /*radius=*/0.0};
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

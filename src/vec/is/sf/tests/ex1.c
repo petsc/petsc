@@ -23,10 +23,9 @@ static PetscErrorCode CheckGraphNotSet(PetscSF sf)
 
 static PetscErrorCode CheckGraphEmpty(PetscSF sf)
 {
-  PetscInt           nroots, nleaves;
+  PetscInt           nroots, nleaves, minleaf, maxleaf;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
-  PetscInt           minleaf, maxleaf;
 
   PetscFunctionBegin;
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &ilocal, &iremote));

@@ -99,16 +99,14 @@ static void MPIAPI MPIU_MaxIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     PetscReal v;
     PetscInt  i;
   };
-  struct PetscRealInt *xin  = (struct PetscRealInt *)in;
-  struct PetscRealInt *xout = (struct PetscRealInt *)out;
-  int                  c;
+  struct PetscRealInt *xin = (struct PetscRealInt *)in, *xout = (struct PetscRealInt *)out;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_REAL_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_REAL_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (c = 0; c < *cnt; c++) {
+  for (int c = 0; c < *cnt; c++) {
     if (xin[c].v > xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;
@@ -123,16 +121,14 @@ static void MPIAPI MPIU_MinIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     PetscReal v;
     PetscInt  i;
   };
-  struct PetscRealInt *xin  = (struct PetscRealInt *)in;
-  struct PetscRealInt *xout = (struct PetscRealInt *)out;
-  int                  c;
+  struct PetscRealInt *xin = (struct PetscRealInt *)in, *xout = (struct PetscRealInt *)out;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_REAL_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_REAL_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (c = 0; c < *cnt; c++) {
+  for (int c = 0; c < *cnt; c++) {
     if (xin[c].v < xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;

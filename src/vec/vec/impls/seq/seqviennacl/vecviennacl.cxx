@@ -270,12 +270,12 @@ static PetscErrorCode VecCopy_SeqViennaCL_Private(Vec xin, Vec yin)
 
 static PetscErrorCode VecSetRandom_SeqViennaCL_Private(Vec xin, PetscRandom r)
 {
-  PetscInt     n = xin->map->n, i;
+  PetscInt     n = xin->map->n;
   PetscScalar *xx;
 
   PetscFunctionBegin;
   PetscCall(VecGetArray(xin, &xx));
-  for (i = 0; i < n; i++) PetscCall(PetscRandomGetValue(r, &xx[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscRandomGetValue(r, &xx[i]));
   PetscCall(VecRestoreArray(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -438,10 +438,8 @@ PetscErrorCode VecWAXPY_SeqViennaCL(Vec win, PetscScalar alpha, Vec xin, Vec yin
  */
 PetscErrorCode VecMAXPY_SeqViennaCL(Vec xin, PetscInt nv, const PetscScalar *alpha, Vec *y)
 {
-  PetscInt j;
-
   PetscFunctionBegin;
-  for (j = 0; j < nv; ++j) {
+  for (PetscInt j = 0; j < nv; ++j) {
     if (j + 1 < nv) {
       PetscCall(VecAXPBYPCZ_SeqViennaCL(xin, alpha[j], alpha[j + 1], 1.0, y[j], y[j + 1]));
       ++j;
@@ -481,7 +479,7 @@ PetscErrorCode VecDot_SeqViennaCL(Vec xin, Vec yin, PetscScalar *z)
  */
 PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscScalar *z)
 {
-  PetscInt                                                n = xin->map->n, i;
+  PetscInt                                                n = xin->map->n;
   const ViennaCLVector                                   *xgpu, *ygpu;
   Vec                                                    *yyin = (Vec *)yin;
   std::vector<viennacl::vector_base<PetscScalar> const *> ygpu_array(nv);
@@ -489,7 +487,7 @@ PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscS
   PetscFunctionBegin;
   if (xin->map->n > 0) {
     PetscCall(VecViennaCLGetArrayRead(xin, &xgpu));
-    for (i = 0; i < nv; i++) {
+    for (PetscInt i = 0; i < nv; i++) {
       PetscCall(VecViennaCLGetArrayRead(yyin[i], &ygpu));
       ygpu_array[i] = ygpu;
     }
@@ -497,13 +495,13 @@ PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscS
     viennacl::vector_tuple<PetscScalar> y_tuple(ygpu_array);
     ViennaCLVector                      result = viennacl::linalg::inner_prod(*xgpu, y_tuple);
     viennacl::copy(result.begin(), result.end(), z);
-    for (i = 0; i < nv; i++) PetscCall(VecViennaCLRestoreArrayRead(yyin[i], &ygpu));
+    for (PetscInt i = 0; i < nv; i++) PetscCall(VecViennaCLRestoreArrayRead(yyin[i], &ygpu));
     ViennaCLWaitForGPU();
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(VecViennaCLRestoreArrayRead(xin, &xgpu));
     PetscCall(PetscLogGpuFlops(PetscMax(nv * (2.0 * n - 1), 0.0)));
   } else
-    for (i = 0; i < nv; i++) z[i] = 0.0;
+    for (PetscInt i = 0; i < nv; i++) z[i] = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

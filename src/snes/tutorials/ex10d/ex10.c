@@ -85,10 +85,8 @@ int main(int argc, char **argv)
   PetscInt               nvertices;           /* number of local plus ghost nodes of a processor */
   PetscInt              *pordering;           /* PETSc ordering */
   PetscInt              *vertices;            /* list of all vertices (incl. ghost ones) on a processor */
-  PetscInt              *verticesmask;
-  PetscInt              *tmp;
-  PetscInt               i, j, jstart, inode, nb, nbrs, Nvneighborstotal = 0;
-  PetscInt               its, N;
+  PetscInt              *verticesmask, *tmp;
+  PetscInt               jstart, nb, nbrs, Nvneighborstotal = 0, its, N;
   PetscScalar           *xx;
   char                   str[256], form[256], part_name[256];
   FILE                  *fptr, *fptr1;
@@ -166,7 +164,7 @@ int main(int argc, char **argv)
   PetscCheck(fptr1 != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Could no open output file");
   PetscCall(PetscMalloc1(user.Nvglobal, &user.gloInd));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Rank is %d\n", rank));
-  for (inode = 0; inode < user.Nvglobal; inode++) {
+  for (PetscInt inode = 0; inode < user.Nvglobal; inode++) {
     PetscCheck(fgets(str, 256, fptr) != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "fgets read failed");
     sscanf(str, "%d", &dtmp);
     user.v2p[inode] = dtmp;
@@ -180,9 +178,9 @@ int main(int argc, char **argv)
 
       user.itot[user.Nvlocal] = nbrs;
       Nvneighborstotal += nbrs;
-      for (i = 0; i < user.itot[user.Nvlocal]; i++) {
+      for (PetscInt i = 0; i < user.itot[user.Nvlocal]; i++) {
         form[0] = '\0';
-        for (j = 0; j < i + 2; j++) PetscCall(PetscStrlcat(form, "%*d ", sizeof(form)));
+        for (PetscInt j = 0; j < i + 2; j++) PetscCall(PetscStrlcat(form, "%*d ", sizeof(form)));
         PetscCall(PetscStrlcat(form, "%d", sizeof(form)));
 
         sscanf(str, form, &dtmp);
@@ -210,7 +208,7 @@ int main(int argc, char **argv)
   rstart -= user.Nvlocal;
   PetscCall(PetscMalloc1(user.Nvlocal, &pordering));
 
-  for (i = 0; i < user.Nvlocal; i++) pordering[i] = rstart + i;
+  for (PetscInt i = 0; i < user.Nvlocal; i++) pordering[i] = rstart + i;
 
   /*
     Create the AO object
@@ -229,16 +227,16 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Before AOApplicationToPetsc, local indices are : \n"));
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.gloInd[i]));
 
     user.locInd[i] = user.gloInd[i];
   }
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   jstart = 0;
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are : ", user.gloInd[i]));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", user.AdjM[i][j]));
 
       tmp[j + jstart] = user.AdjM[i][j];
@@ -255,13 +253,13 @@ int main(int argc, char **argv)
   PetscCall(AODestroy(&ao));
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "After AOApplicationToPetsc, local indices are : \n"));
-  for (i = 0; i < user.Nvlocal; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.locInd[i]));
+  for (PetscInt i = 0; i < user.Nvlocal; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, " %" PetscInt_FMT " ", user.locInd[i]));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
 
   jstart = 0;
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are : ", user.locInd[i]));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       user.AdjM[i][j] = tmp[j + jstart];
 
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", user.AdjM[i][j]));
@@ -296,7 +294,7 @@ int main(int argc, char **argv)
   /*
     First load "owned vertices" into list
   */
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     vertices[nvertices++]        = user.locInd[i];
     verticesmask[user.locInd[i]] = nvertices;
   }
@@ -304,8 +302,8 @@ int main(int argc, char **argv)
   /*
     Now load ghost vertices into list
   */
-  for (i = 0; i < user.Nvlocal; i++) {
-    for (j = 0; j < user.itot[i]; j++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       nb = user.AdjM[i][j];
       if (!verticesmask[nb]) {
         vertices[nvertices++] = nb;
@@ -316,7 +314,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "The array vertices is :\n"));
-  for (i = 0; i < nvertices; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", vertices[i]));
+  for (PetscInt i = 0; i < nvertices; i++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "%" PetscInt_FMT " ", vertices[i]));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
 
   /*
@@ -325,9 +323,9 @@ int main(int argc, char **argv)
   */
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "\n"));
   PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "After mapping neighbors in the local contiguous ordering\n"));
-  for (i = 0; i < user.Nvlocal; i++) {
+  for (PetscInt i = 0; i < user.Nvlocal; i++) {
     PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Neghbors of local vertex %" PetscInt_FMT " are :\n", i));
-    for (j = 0; j < user.itot[i]; j++) {
+    for (PetscInt j = 0; j < user.itot[i]; j++) {
       nb              = user.AdjM[i][j];
       user.AdjM[i][j] = verticesmask[nb] - 1;
 
@@ -436,7 +434,7 @@ int main(int argc, char **argv)
     Print the initial guess
   */
   PetscCall(VecGetArray(x, &xx));
-  for (inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Initial Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
+  for (PetscInt inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Initial Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
   PetscCall(VecRestoreArray(x, &xx));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -454,7 +452,7 @@ int main(int argc, char **argv)
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   PetscCall(VecGetArray(x, &xx));
-  for (inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
+  for (PetscInt inode = 0; inode < user.Nvlocal; inode++) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fptr1, "Solution at node %" PetscInt_FMT " is %f \n", inode, (double)PetscRealPart(xx[inode])));
   PetscCall(VecRestoreArray(x, &xx));
   fclose(fptr1);
   PetscCall(PetscPrintf(MPI_COMM_WORLD, "number of SNES iterations = %" PetscInt_FMT ", ", its));
@@ -500,9 +498,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscInt    *gloInd;
   PetscScalar *x;
 #if defined(UNUSED_VARIABLES)
-  PetscReal temp1, temp, hx, hy, hxdhy, hydhx, sc;
+  PetscReal temp1, temp, hx, hy, hxdhy, hydhx, sc, alpha, lambda;
   PetscInt  Neglobal, Nvglobal, j, row;
-  PetscReal alpha, lambda;
 
   Nvglobal = user->Nvglobal;
   Neglobal = user->Neglobal;
@@ -556,8 +553,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   Vec          localX = user->localX;
 #if defined(UNUSED_VARIABLES)
   PetscScalar ut, ub, ul, ur, u, *g, sc, uyy, uxx;
-  PetscReal   hx, hy, hxdhy, hydhx;
-  PetscReal   two = 2.0, one = 1.0;
+  PetscReal   hx, hy, hxdhy, hydhx, two = 2.0, one = 1.0;
   PetscInt    Nvglobal, Neglobal, row;
   PetscInt   *gloInd;
 

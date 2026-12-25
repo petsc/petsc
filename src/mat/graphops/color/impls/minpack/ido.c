@@ -10,7 +10,7 @@ PetscErrorCode MINPACKido(PetscInt *m, PetscInt *n, const PetscInt *indrow, cons
   PetscInt i__1, i__2, i__3, i__4;
 
   /* Local variables */
-  PetscInt jcol = 0, ncomp = 0, ic, ip, jp, ir, maxinc, numinc, numord, maxlst, numwgt, numlst;
+  PetscInt jcol = 0, ncomp = 0, ic, jp, ir, maxinc, numinc, numord, maxlst, numwgt;
 
   /*     Given the sparsity pattern of an m by n matrix A, this */
   /*     subroutine determines an incidence-degree ordering of the */
@@ -141,7 +141,7 @@ L40:
 L50:
   numwgt = -1;
   i__1   = maxlst;
-  for (numlst = 1; numlst <= i__1; ++numlst) {
+  for (PetscInt numlst = 1; numlst <= i__1; ++numlst) {
     if (ndeg[jp] > numwgt) {
       numwgt = ndeg[jp];
       jcol   = jp;
@@ -186,7 +186,7 @@ L70:
     /*           which correspond to non-zeroes in the matrix. */
 
     i__2 = ipntr[ir + 1] - 1;
-    for (ip = ipntr[ir]; ip <= i__2; ++ip) {
+    for (PetscInt ip = ipntr[ir]; ip <= i__2; ++ip) {
       ic = indcol[ip];
 
       /*              Array iwa4 marks columns which are adjacent to */

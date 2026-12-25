@@ -8,8 +8,7 @@ static PetscErrorCode createMatsAndVecs(PetscInt m, PetscInt n, PetscInt nrhs, P
 {
   PetscRandom rand;
   Mat         mat, RHS, SOLU;
-  PetscInt    rstart, rend;
-  PetscInt    cstart, cend;
+  PetscInt    rstart, rend, cstart, cend;
   PetscScalar value = 1.0;
   Vec         x, y, b;
 

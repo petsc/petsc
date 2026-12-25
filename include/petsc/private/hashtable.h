@@ -56,8 +56,7 @@
  */
   #define kh_foreach(h, kvar, vvar, code) \
     { \
-      khint_t __i; \
-      for (__i = kh_begin(h); __i != kh_end(h); ++__i) { \
+      for (khint_t __i = kh_begin(h); __i != kh_end(h); ++__i) { \
         if (!kh_exist(h, __i)) continue; \
         (kvar) = kh_key(h, __i); \
         (vvar) = kh_val(h, __i); \
@@ -75,8 +74,7 @@
  */
   #define kh_foreach_key(h, kvar, code) \
     { \
-      khint_t __i; \
-      for (__i = kh_begin(h); __i != kh_end(h); ++__i) { \
+      for (khint_t __i = kh_begin(h); __i != kh_end(h); ++__i) { \
         if (!kh_exist(h, __i)) continue; \
         (kvar) = kh_key(h, __i); \
         code; \
@@ -93,8 +91,7 @@
  */
   #define kh_foreach_value(h, vvar, code) \
     do { \
-      khint_t __i; \
-      for (__i = kh_begin(h); __i != kh_end(h); ++__i) { \
+      for (khint_t __i = kh_begin(h); __i != kh_end(h); ++__i) { \
         if (!kh_exist(h, __i)) continue; \
         (vvar) = kh_val(h, __i); \
         code; \

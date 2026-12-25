@@ -25,13 +25,12 @@ int main(int argc, char **args)
   Mat          A, A_save, B, C, P, C1, R;
   PetscViewer  viewer;
   PetscMPIInt  size, rank;
-  PetscInt     i, j, *idxn, PM, PN = PETSC_DECIDE, rstart, rend;
+  PetscInt    *idxn, PM, PN = PETSC_DECIDE, rstart, rend;
   PetscReal    norm;
   PetscRandom  rdm;
   char         file[2][PETSC_MAX_PATH_LEN] = {{0}};
   PetscScalar *a, rval, alpha;
-  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatTrMat = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE;
-  PetscBool    Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, flg, seqaij, flgA, flgB;
+  PetscBool    Test_MatMatMult = PETSC_TRUE, Test_MatTrMat = PETSC_TRUE, Test_MatMatTr = PETSC_TRUE, Test_MatPtAP = PETSC_TRUE, Test_MatRARt = PETSC_TRUE, flg, seqaij, flgA, flgB;
   MatInfo      info;
   PetscInt     nzp = 5; /* num of nonzeros in each row of P */
   MatType      mattype;
@@ -115,7 +114,7 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));
@@ -148,9 +147,9 @@ int main(int argc, char **args)
   PetscCall(MatSeqAIJSetPreallocation(P, nzp, NULL));
   PetscCall(MatMPIAIJSetPreallocation(P, nzp, NULL, nzp, NULL));
   PetscCall(MatGetOwnershipRange(P, &rstart, &rend));
-  for (i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < nzp; j++) {
+  for (PetscInt i = 0; i < nzp; i++) PetscCall(PetscRandomGetValue(rdm, &a[i]));
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < nzp; j++) {
       PetscCall(PetscRandomGetValue(rdm, &rval));
       idxn[j] = (PetscInt)(PetscRealPart(rval) * PN);
     }
@@ -256,7 +255,7 @@ int main(int argc, char **args)
 
     /* Test MAT_REUSE_MATRIX - reuse symbolic C */
     alpha = 1.0;
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       alpha -= 0.1;
       PetscCall(MatScale(A, alpha));
       PetscCall(MatPtAP(A, P, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C));

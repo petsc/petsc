@@ -40,9 +40,7 @@ struct PC_VPBJacobi_Kokkos {
 private:
   PetscErrorCode BuildHelperArrays(const PetscInt *bsizes)
   {
-    PetscInt *bs_h     = bs_dual.view_host().data();
-    PetscInt *bs2_h    = bs2_dual.view_host().data();
-    PetscInt *blkMap_h = blkMap_dual.view_host().data();
+    PetscInt *bs_h = bs_dual.view_host().data(), *bs2_h = bs2_dual.view_host().data(), *blkMap_h = blkMap_dual.view_host().data();
 
     PetscFunctionBegin;
     setupFlops = 0.0;
@@ -72,12 +70,9 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
   PC_VPBJacobi              *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_Kokkos       *pckok = static_cast<PC_VPBJacobi_Kokkos *>(jac->spptr);
   ConstPetscScalarKokkosView xv;
-  PetscScalarKokkosView      yv;
-  PetscScalarKokkosView      diag   = pckok->diag;
-  PetscIntKokkosView         bs     = pckok->bs_dual.view_device();
-  PetscIntKokkosView         bs2    = pckok->bs2_dual.view_device();
-  PetscIntKokkosView         blkMap = pckok->blkMap_dual.view_device();
-  const char                *label  = transpose == PETSC_TRUE ? "PCApplyTranspose_VPBJacobi" : "PCApply_VPBJacobi";
+  PetscScalarKokkosView      yv, diag = pckok->diag;
+  PetscIntKokkosView         bs = pckok->bs_dual.view_device(), bs2 = pckok->bs2_dual.view_device(), blkMap = pckok->blkMap_dual.view_device();
+  const char                *label = transpose == PETSC_TRUE ? "PCApplyTranspose_VPBJacobi" : "PCApply_VPBJacobi";
 
   PetscFunctionBegin;
   PetscCall(PetscLogGpuTimeBegin());
@@ -90,8 +85,7 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
     label, Kokkos::TeamPolicy<>(PetscGetKokkosExecutionSpace(), jac->nblocks, Kokkos::AUTO()), KOKKOS_LAMBDA(const KokkosTeamMemberType &team) {
       PetscInt           bid  = team.league_rank();    // block id
       PetscInt           n    = bs(bid + 1) - bs(bid); // size of this block
-      const PetscScalar *bbuf = &diag(bs2(bid));
-      const PetscScalar *xbuf = &xv(bs(bid));
+      const PetscScalar *bbuf = &diag(bs2(bid)), *xbuf = &xv(bs(bid));
       PetscScalar       *ybuf = &yv(bs(bid));
       const auto        &B    = Kokkos::View<const PetscScalar **, Kokkos::LayoutLeft>(bbuf, n, n); // wrap it in a 2D view in column-major order
       const auto        &x1   = ConstPetscScalarKokkosView(xbuf, n);
@@ -104,7 +98,7 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
     label, Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, pckok->n), KOKKOS_LAMBDA(PetscInt row) {
       const PetscScalar *Bp, *xp;
       PetscScalar       *yp;
-      PetscInt           i, j, k, m;
+      PetscInt           i, k, m;
 
       k  = blkMap(row);                                           /* k-th block/matrix */
       m  = bs(k + 1) - bs(k);                                     /* block size of the k-th block */
@@ -114,7 +108,7 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
       yp = &yv(bs(k));
 
       yp[i] = 0.0;
-      for (j = 0; j < m; j++) {
+      for (PetscInt j = 0; j < m; j++) {
         yp[i] += Bp[0] * xp[j];
         Bp += transpose == PETSC_TRUE ? 1 : m;
       }
@@ -141,7 +135,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi        *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_Kokkos *pckok = static_cast<PC_VPBJacobi_Kokkos *>(jac->spptr);
-  PetscInt             i, nlocal, nblocks, nsize = 0;
+  PetscInt             nlocal, nblocks, nsize = 0;
   const PetscInt      *bsizes;
   PetscBool            ismpi;
   Mat                  A;
@@ -153,7 +147,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
 
   if (jac->diag == nullptr) {
     PetscInt max_bs = -1, min_bs = PETSC_INT_MAX;
-    for (i = 0; i < nblocks; i++) {
+    for (PetscInt i = 0; i < nblocks; i++) {
       min_bs = PetscMin(min_bs, bsizes[i]);
       max_bs = PetscMax(max_bs, bsizes[i]);
       nsize += bsizes[i] * bsizes[i];

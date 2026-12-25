@@ -334,8 +334,7 @@ static PetscErrorCode block_system(void)
   PetscBool   flg;
 
   Mat j11, j12, j21, j22;
-  Vec x1, x2, r1, r2;
-  Vec bv;
+  Vec x1, x2, r1, r2, bv;
   Vec bx[2];
   Mat bA[2][2];
 
@@ -506,8 +505,7 @@ static PetscErrorCode block_system(void)
 static PetscErrorCode FormFunction1_block(SNES snes, Vec x, Vec f, void *dummy)
 {
   Vec        *xx, *ff, x1, x2, f1, f2;
-  PetscScalar ff_0, ff_1;
-  PetscScalar xx_0, xx_1;
+  PetscScalar ff_0, ff_1, xx_0, xx_1;
   PetscInt    index, nb;
 
   PetscFunctionBeginUser;
@@ -543,9 +541,8 @@ static PetscErrorCode FormFunction1_block(SNES snes, Vec x, Vec f, void *dummy)
 static PetscErrorCode FormJacobian1_block(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
 {
   Vec        *xx, x1, x2;
-  PetscScalar xx_0, xx_1;
+  PetscScalar xx_0, xx_1, A_00, A_01, A_10, A_11;
   PetscInt    index, nb;
-  PetscScalar A_00, A_01, A_10, A_11;
   Mat         j11, j12, j21, j22;
   Mat       **mats;
 

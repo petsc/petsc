@@ -31,9 +31,9 @@ int main(int argc, char **args)
   PC          pc;      /* PC context */
   PC          subpc;   /* PC context for subdomain */
   PetscReal   norm;    /* norm of solution error */
-  PetscInt    i, j, Ii, J, *blks, m = 4, n;
+  PetscInt    i, j, J, m = 4, n, its, nlocal, first, Istart, Iend;
+  PetscInt   *blks;
   PetscMPIInt rank, size;
-  PetscInt    its, nlocal, first, Istart, Iend;
   PetscScalar v, one = 1.0, none = -1.0;
   PetscBool   isbjacobi;
 
@@ -58,7 +58,7 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(A, 5, NULL, 5, NULL));
   PetscCall(MatSeqAIJSetPreallocation(A, 5, NULL));
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

@@ -33,14 +33,12 @@ int main(int argc, char **args)
   Vec         x, b, u, b2;                 /* approx solution, RHS, exact solution */
   PetscViewer fd;                          /* viewer */
   char        file[4][PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscBool   table = PETSC_FALSE, flg, flgB = PETSC_FALSE, trans = PETSC_FALSE, partition = PETSC_FALSE, initialguess = PETSC_FALSE;
-  PetscBool   outputSoln = PETSC_FALSE;
-  PetscInt    its, num_numfac;
+  PetscBool   table = PETSC_FALSE, flg, flgB = PETSC_FALSE, trans = PETSC_FALSE, partition = PETSC_FALSE, initialguess = PETSC_FALSE, outputSoln = PETSC_FALSE;
+  PetscInt    its, num_numfac, m;
   PetscReal   rnorm, enorm;
   PetscBool   preload = PETSC_TRUE, isSymmetric, ckrnorm = PETSC_TRUE, Test_MatDuplicate = PETSC_FALSE, ckerror = PETSC_FALSE;
   PetscMPIInt rank;
   PetscScalar sigma;
-  PetscInt    m;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

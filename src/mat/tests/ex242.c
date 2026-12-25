@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat             Cdense, Caij, B, C, Ct, Asub;
   Vec             d;
-  PetscInt        i, j, M = 5, N, mb = 2, nb, nrows, ncols, mloc, nloc;
+  PetscInt        M = 5, N, mb = 2, nb, nrows, ncols, mloc, nloc;
   const PetscInt *rows, *cols;
   IS              isrows, iscols;
   PetscScalar    *v;
@@ -44,8 +44,8 @@ int main(int argc, char **args)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(rows[i] + 1 + (cols[j] + 1) * 0.01);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(rows[i] + 1 + (cols[j] + 1) * 0.01);
   }
   PetscCall(MatSetValues(C, nrows, rows, ncols, cols, v, INSERT_VALUES));
   PetscCall(PetscFree(v));
@@ -106,8 +106,8 @@ int main(int argc, char **args)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
   }
   PetscCall(MatSetValues(B, nrows, rows, ncols, cols, v, INSERT_VALUES));
   PetscCall(PetscFree(v));

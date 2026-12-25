@@ -167,15 +167,14 @@ PetscErrorCode ComputeSensiP(Vec lambda, Vec mu, AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  Vec          p;
+  Vec          p, lowerb, upperb, U;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   AppCtx       ctx;
-  Vec          lowerb, upperb;
   Tao          tao;
   KSP          ksp;
   PC           pc;
-  Vec          U, lambda[1], mu[1];
+  Vec          lambda[1], mu[1];
   Mat          A;    /* Jacobian matrix */
   Mat          Jacp; /* Jacobian matrix */
   Mat          DRDU, DRDP;
@@ -345,8 +344,7 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   AppCtx      *ctx = (AppCtx *)ctx0;
   TS           ts  = ctx->ts;
   Vec          U; /* solution will be stored here */
-  PetscScalar *u;
-  PetscScalar *x_ptr;
+  PetscScalar *u, *x_ptr;
   Vec          q;
 
   PetscFunctionBeginUser;
@@ -391,8 +389,7 @@ PetscErrorCode FormGradient(Tao tao, Vec P, Vec G, PetscCtx ctx0)
   Vec          U; /* solution will be stored here */
   PetscReal    ftime;
   PetscInt     steps;
-  PetscScalar *u;
-  PetscScalar *x_ptr, *y_ptr;
+  PetscScalar *u, *x_ptr, *y_ptr;
   Vec         *lambda, q, *mu;
 
   PetscFunctionBeginUser;

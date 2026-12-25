@@ -74,10 +74,9 @@ static void f0_mms1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 {
   const PetscReal Re    = REYN;
   const PetscInt  Ncomp = dim;
-  PetscInt        d;
 
   for (PetscInt c = 0; c < Ncomp; ++c) {
-    for (d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
+    for (PetscInt d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
   }
   f0[0] += u_t[0];
   f0[1] += u_t[1];
@@ -90,10 +89,9 @@ static void f0_mms2_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 {
   const PetscReal Re    = REYN;
   const PetscInt  Ncomp = dim;
-  PetscInt        d;
 
   for (PetscInt c = 0; c < Ncomp; ++c) {
-    for (d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
+    for (PetscInt d = 0; d < dim; ++d) f0[c] += u[d] * u_x[c * dim + d];
   }
   f0[0] += u_t[0];
   f0[1] += u_t[1];
@@ -106,10 +104,9 @@ static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 {
   const PetscReal Re    = REYN;
   const PetscInt  Ncomp = dim;
-  PetscInt        d;
 
   for (PetscInt comp = 0; comp < Ncomp; ++comp) {
-    for (d = 0; d < dim; ++d) f1[comp * dim + d] = 1.0 / Re * u_x[comp * dim + d];
+    for (PetscInt d = 0; d < dim; ++d) f1[comp * dim + d] = 1.0 / Re * u_x[comp * dim + d];
     f1[comp * dim + comp] -= u[Ncomp];
   }
 }
@@ -122,8 +119,7 @@ static void f0_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 
 static void f1_p(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = 0.0;
 }
 
 /*
@@ -145,8 +141,7 @@ static void g0_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff
 */
 static void g1_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g1[])
 {
-  PetscInt NcI = dim;
-  PetscInt NcJ = dim;
+  PetscInt NcI = dim, NcJ = dim;
   for (PetscInt fc = 0; fc < NcI; ++fc) {
     for (PetscInt gc = 0; gc < NcJ; ++gc) {
       for (PetscInt dg = 0; dg < dim; ++dg) {

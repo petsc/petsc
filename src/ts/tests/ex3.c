@@ -42,7 +42,7 @@ extern PetscErrorCode RHSfunction(TS, PetscReal, Vec, Vec, void *);
 
 int main(int argc, char **argv)
 {
-  PetscInt    i, m, nz, steps, max_steps, k, nphase = 1;
+  PetscInt    m, nz, steps, max_steps, nphase = 1;
   PetscScalar zInitial, zFinal, val, *z;
   PetscReal   stepsz[4], T, ftime;
   TS          ts;
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(appctx.Amat));
   /* set space grid points - interio points only! */
   PetscCall(PetscMalloc1(nz + 1, &z));
-  for (i = 0; i < nz; i++) z[i] = (i) * ((zFinal - zInitial) / (nz - 1));
+  for (PetscInt i = 0; i < nz; i++) z[i] = (i) * ((zFinal - zInitial) / (nz - 1));
   appctx.z = z;
   PetscCall(femA(&appctx, nz, z));
 
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
 
   /* set initial guess */
   /*-------------------*/
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     val = exact(z[i + 1], 0.0);
     PetscCall(VecSetValue(init_sol, i, val, INSERT_VALUES));
   }
@@ -162,7 +162,7 @@ int main(int argc, char **argv)
 
   stepsz[0] = 1.0 / (2.0 * (nz - 1) * (nz - 1)); /* (mesh_size)^2/2.0 */
   ftime     = 0.0;
-  for (k = 0; k < nphase; k++) {
+  for (PetscInt k = 0; k < nphase; k++) {
     if (nphase > 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Phase %" PetscInt_FMT " initial time %g, stepsz %g, duration: %g\n", k, (double)ftime, (double)stepsz[k], (double)((k + 1) * T)));
     PetscCall(TSSetTime(ts, ftime));
     PetscCall(TSSetTimeStep(ts, stepsz[k]));
@@ -225,14 +225,14 @@ PetscScalar exact(PetscScalar z, PetscReal t)
 PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx)
 {
   AppCtx      *appctx = (AppCtx *)ctx;
-  PetscInt     i, m = appctx->m;
+  PetscInt     m      = appctx->m;
   PetscReal    norm_2, norm_max, h = 1.0 / (m + 1);
   PetscScalar *u_exact;
 
   PetscFunctionBeginUser;
   /* Compute the exact solution */
   PetscCall(VecGetArrayWrite(appctx->solution, &u_exact));
-  for (i = 0; i < m; i++) u_exact[i] = exact(appctx->z[i + 1], time);
+  for (PetscInt i = 0; i < m; i++) u_exact[i] = exact(appctx->z[i + 1], time);
   PetscCall(VecRestoreArrayWrite(appctx->solution, &u_exact));
 
   /* Print debugging information if desired */
@@ -336,7 +336,7 @@ PetscScalar bspl(PetscScalar *x, PetscScalar xx, PetscInt il, PetscInt iq, Petsc
 ---------------------------------------------------------*/
 PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscScalar *z, PetscReal t)
 {
-  PetscInt    i, j, jj, il, ip, ipp, ipq, iq, iquad, iqq;
+  PetscInt    i, j, jj, ip, ipp, ipq;
   PetscInt    nli[num_z][2], indx[num_z];
   PetscScalar dd, dl, zip, zipq, zz, b_z, bb_z, bij;
   PetscScalar zquad[num_z][3], dlen[num_z], qdwt[3];
@@ -365,7 +365,7 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
   indx[nz - 1] = -1;
 
   ipq = 0;
-  for (il = 0; il < nz - 1; il++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
     ip           = ipq;
     ipq          = ip + 1;
     zip          = z[ip];
@@ -379,18 +379,18 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
     nli[il][1]   = ipq;
   }
 
-  for (il = 0; il < nz - 1; il++) {
-    for (iquad = 0; iquad < 3; iquad++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
+    for (PetscInt iquad = 0; iquad < 3; iquad++) {
       dd = (dlen[il]) * (qdwt[iquad]);
       zz = zquad[il][iquad];
 
-      for (iq = 0; iq < 2; iq++) {
+      for (PetscInt iq = 0; iq < 2; iq++) {
         ip  = nli[il][iq];
         b_z = bspl(z, zz, il, iq, nli, 2);
         i   = indx[ip];
 
         if (i > -1) {
-          for (iqq = 0; iqq < 2; iqq++) {
+          for (PetscInt iqq = 0; iqq < 2; iqq++) {
             ipp  = nli[il][iqq];
             bb_z = bspl(z, zz, il, iqq, nli, 2);
             j    = indx[ipp];
@@ -416,10 +416,12 @@ PetscErrorCode femBg(PetscScalar btri[][3], PetscScalar *f, PetscInt nz, PetscSc
 
 PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
 {
-  PetscInt    i, j, il, ip, ipp, ipq, iq, iquad, iqq;
+  PetscInt    i, j, ip, ipp, ipq;
   PetscInt    nli[num_z][2], indx[num_z];
-  PetscScalar dd, dl, zip, zipq, zz, bb, bbb, aij;
-  PetscScalar rquad[num_z][3], dlen[num_z], qdwt[3], add_term;
+  PetscScalar dd, dl, zip, zipq, zz, bb, bbb, aij, add_term;
+  PetscScalar rquad[num_z][3];
+  PetscScalar dlen[num_z];
+  PetscScalar qdwt[3];
 
   PetscFunctionBeginUser;
   /*  initializing everything  */
@@ -446,7 +448,7 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
 
   ipq = 0;
 
-  for (il = 0; il < nz - 1; il++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
     ip           = ipq;
     ipq          = ip + 1;
     zip          = z[ip];
@@ -460,17 +462,17 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
     nli[il][1]   = ipq;
   } /*end for (il)*/
 
-  for (il = 0; il < nz - 1; il++) {
-    for (iquad = 0; iquad < 3; iquad++) {
+  for (PetscInt il = 0; il < nz - 1; il++) {
+    for (PetscInt iquad = 0; iquad < 3; iquad++) {
       dd = (dlen[il]) * (qdwt[iquad]);
       zz = rquad[il][iquad];
 
-      for (iq = 0; iq < 2; iq++) {
+      for (PetscInt iq = 0; iq < 2; iq++) {
         ip = nli[il][iq];
         bb = bspl(z, zz, il, iq, nli, 1);
         i  = indx[ip];
         if (i > -1) {
-          for (iqq = 0; iqq < 2; iqq++) {
+          for (PetscInt iqq = 0; iqq < 2; iqq++) {
             ipp = nli[il][iqq];
             bbb = bspl(z, zz, il, iqq, nli, 1);
             j   = indx[ipp];
@@ -495,11 +497,11 @@ PetscErrorCode femA(AppCtx *obj, PetscInt nz, PetscScalar *z)
 ---------------------------------------------------------*/
 PetscErrorCode rhs(AppCtx *obj, PetscScalar *y, PetscInt nz, PetscScalar *z, PetscReal t)
 {
-  PetscInt    i, j, js, je, jj;
+  PetscInt    j, js, je;
   PetscScalar val, g[num_z], btri[num_z][3], add_term;
 
   PetscFunctionBeginUser;
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     for (j = 0; j <= 2; j++) btri[i][j] = 0.0;
     g[i] = 0.0;
   }
@@ -508,14 +510,14 @@ PetscErrorCode rhs(AppCtx *obj, PetscScalar *y, PetscInt nz, PetscScalar *z, Pet
   PetscCall(femBg(btri, g, nz, z, t));
 
   /*  setting the entries of the right-hand side vector  */
-  for (i = 0; i < nz - 2; i++) {
+  for (PetscInt i = 0; i < nz - 2; i++) {
     val = 0.0;
     js  = 0;
     if (i == 0) js = 1;
     je = 2;
     if (i == nz - 2) je = 1;
 
-    for (jj = js; jj <= je; jj++) {
+    for (PetscInt jj = js; jj <= je; jj++) {
       j = i + jj - 1;
       val += (btri[i][jj]) * (y[j]);
     }
@@ -543,13 +545,13 @@ PetscErrorCode RHSfunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
   AppCtx            *obj = (AppCtx *)ctx;
   PetscScalar        soln[num_z];
   const PetscScalar *soln_ptr;
-  PetscInt           i, nz = obj->nz;
+  PetscInt           nz = obj->nz;
   PetscReal          time;
 
   PetscFunctionBeginUser;
   /* get the previous solution to compute updated system */
   PetscCall(VecGetArrayRead(globalin, &soln_ptr));
-  for (i = 0; i < num_z - 2; i++) soln[i] = soln_ptr[i];
+  for (PetscInt i = 0; i < num_z - 2; i++) soln[i] = soln_ptr[i];
   PetscCall(VecRestoreArrayRead(globalin, &soln_ptr));
   soln[num_z - 1] = 0.0;
   soln[num_z - 2] = 0.0;

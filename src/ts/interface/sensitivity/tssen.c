@@ -525,9 +525,8 @@ PetscErrorCode TSComputeIHessianProductFunctionUU(TS ts, PetscReal t, Vec U, Vec
 
   /* does not consider IMEX for now, so either IHessian or RHSHessian will be calculated, using the same output VHV */
   if (ts->rhshessianproduct_guu != NULL) {
-    PetscInt nadj;
     PetscCall(TSComputeRHSHessianProductFunctionUU(ts, t, U, Vl, Vr, VHV));
-    for (nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
+    for (PetscInt nadj = 0; nadj < ts->numcost; nadj++) PetscCall(VecScale(VHV[nadj], -1));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1644,13 +1643,13 @@ PetscErrorCode TSAdjointSolve(TS ts)
 @*/
 PetscErrorCode TSAdjointMonitor(TS ts, PetscInt step, PetscReal ptime, Vec u, PetscInt numcost, Vec lambda[], Vec mu[])
 {
-  PetscInt i, n = ts->numberadjointmonitors;
+  PetscInt n = ts->numberadjointmonitors;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(u, VEC_CLASSID, 4);
   PetscCall(VecLockReadPush(u));
-  for (i = 0; i < n; i++) PetscCall((*ts->adjointmonitor[i])(ts, step, ptime, u, numcost, lambda, mu, ts->adjointmonitorcontext[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall((*ts->adjointmonitor[i])(ts, step, ptime, u, numcost, lambda, mu, ts->adjointmonitorcontext[i]));
   PetscCall(VecLockReadPop(u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

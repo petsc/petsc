@@ -19,15 +19,14 @@ const char *const PetscFileModes[] = {"READ", "WRITE", "APPEND", "UPDATE", "APPE
 */
 static PetscErrorCode PetscByteSwapEnum(PetscEnum *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscEnum  tmp = ENUM_DUMMY;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscEnum tmp = ENUM_DUMMY;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr2[i] = ptr1[sizeof(PetscEnum) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr2[i] = ptr1[sizeof(PetscEnum) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscEnum); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -38,15 +37,14 @@ static PetscErrorCode PetscByteSwapEnum(PetscEnum *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapBool(PetscBool *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscBool  tmp = PETSC_FALSE;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscBool tmp = PETSC_FALSE;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr2[i] = ptr1[sizeof(PetscBool) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr2[i] = ptr1[sizeof(PetscBool) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscBool); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -57,15 +55,14 @@ static PetscErrorCode PetscByteSwapBool(PetscBool *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt(PetscInt *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscInt   tmp = 0;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscInt tmp = 0;
+  char    *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr2[i] = ptr1[sizeof(PetscInt) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr2[i] = ptr1[sizeof(PetscInt) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -76,15 +73,14 @@ static PetscErrorCode PetscByteSwapInt(PetscInt *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt64(PetscInt64 *buff, PetscCount n)
 {
-  PetscCount i, j;
   PetscInt64 tmp = 0;
   char      *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr2[i] = ptr1[sizeof(PetscInt64) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr2[i] = ptr1[sizeof(PetscInt64) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt64); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -95,15 +91,14 @@ static PetscErrorCode PetscByteSwapInt64(PetscInt64 *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapInt32(PetscInt32 *buff, PetscCount n)
 {
-  PetscCount i, j;
   PetscInt32 tmp = 0;
   char      *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr2[i] = ptr1[sizeof(PetscInt32) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr2[i] = ptr1[sizeof(PetscInt32) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscInt32); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -113,15 +108,14 @@ static PetscErrorCode PetscByteSwapInt32(PetscInt32 *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapShort(short *buff, PetscCount n)
 {
-  PetscCount i, j;
-  short      tmp;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  short tmp;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(short); i++) ptr2[i] = ptr1[sizeof(short) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(short); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(short); i++) ptr2[i] = ptr1[sizeof(short) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(short); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -130,15 +124,14 @@ static PetscErrorCode PetscByteSwapShort(short *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapLong(long *buff, PetscCount n)
 {
-  PetscCount i, j;
-  long       tmp;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  long  tmp;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff + j);
-    for (i = 0; i < (PetscCount)sizeof(long); i++) ptr2[i] = ptr1[sizeof(long) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(long); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(long); i++) ptr2[i] = ptr1[sizeof(long) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(long); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -148,15 +141,14 @@ static PetscErrorCode PetscByteSwapLong(long *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapReal(PetscReal *buff, PetscCount n)
 {
-  PetscCount i, j;
-  PetscReal  tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  PetscReal tmp, *buff1 = buff;
+  char     *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -167,7 +159,6 @@ static PetscErrorCode PetscByteSwapReal(PetscReal *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 {
-  PetscCount i, j;
 #if PetscDefined(USE_COMPLEX)
   PetscReal tmp, *buff1 = (PetscReal *)buff;
 #else
@@ -179,10 +170,10 @@ static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 #if PetscDefined(USE_COMPLEX)
   n *= 2;
 #endif
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr2[i] = ptr1[sizeof(PetscReal) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(PetscReal); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -192,15 +183,14 @@ static PetscErrorCode PetscByteSwapScalar(PetscScalar *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapDouble(double *buff, PetscCount n)
 {
-  PetscCount i, j;
-  double     tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  double tmp, *buff1 = buff;
+  char  *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(double); i++) ptr2[i] = ptr1[sizeof(double) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(double); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(double); i++) ptr2[i] = ptr1[sizeof(double) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(double); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -210,15 +200,14 @@ static PetscErrorCode PetscByteSwapDouble(double *buff, PetscCount n)
 */
 static PetscErrorCode PetscByteSwapFloat(float *buff, PetscCount n)
 {
-  PetscCount i, j;
-  float      tmp, *buff1 = buff;
-  char      *ptr1, *ptr2 = (char *)&tmp;
+  float tmp, *buff1 = buff;
+  char *ptr1, *ptr2 = (char *)&tmp;
 
   PetscFunctionBegin;
-  for (j = 0; j < n; j++) {
+  for (PetscCount j = 0; j < n; j++) {
     ptr1 = (char *)(buff1 + j);
-    for (i = 0; i < (PetscCount)sizeof(float); i++) ptr2[i] = ptr1[sizeof(float) - 1 - i];
-    for (i = 0; i < (PetscCount)sizeof(float); i++) ptr1[i] = ptr2[i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(float); i++) ptr2[i] = ptr1[sizeof(float) - 1 - i];
+    for (PetscCount i = 0; i < (PetscCount)sizeof(float); i++) ptr1[i] = ptr2[i];
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -354,10 +343,10 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
 
 #if PetscDefined(USE_REAL___FLOAT128)
   if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
-    PetscInt   i, cnt = num * ((type == PETSC_REAL) ? 1 : 2);
+    PetscInt   cnt   = num * ((type == PETSC_REAL) ? 1 : 2);
     PetscReal *preal = (PetscReal *)data;
     if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwapDouble(pdouble, cnt));
-    for (i = 0; i < cnt; i++) preal[i] = pdouble[i];
+    for (PetscInt i = 0; i < cnt; i++) preal[i] = pdouble[i];
     PetscCall(PetscFree(pdouble));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

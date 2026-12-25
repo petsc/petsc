@@ -9,11 +9,10 @@ static char help[] = "Test MatMatMult(), MatTranspose(), MatTransposeMatMult() f
 int main(int argc, char **argv)
 {
   Mat             A, B, C, D;
-  PetscInt        i, M = 10, N = 5, j, nrows, ncols, am, an, rstart, rend;
+  PetscInt        M = 10, N = 5, nrows, ncols, am, an, rstart, rend;
   PetscRandom     r;
-  PetscBool       equal, Aiselemental;
-  PetscBool       columns_on_one_rank = PETSC_FALSE;
-  PetscReal       fill                = 1.0;
+  PetscBool       equal, Aiselemental, columns_on_one_rank = PETSC_FALSE;
+  PetscReal       fill = 1.0;
   IS              isrows, iscols;
   const PetscInt *rows, *cols;
   PetscScalar    *v, rval;
@@ -44,8 +43,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(r, &rval));
       v[i * ncols + j] = rval;
     }
@@ -136,7 +135,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetUp(C));
     PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
     v[0] = 1.0;
-    for (i = rstart; i < rend; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, v, INSERT_VALUES));
+    for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, v, INSERT_VALUES));
     PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 

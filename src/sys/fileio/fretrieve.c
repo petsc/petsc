@@ -112,11 +112,11 @@ PetscErrorCode PetscGetTmp(MPI_Comm comm, char dir[], size_t len)
 @*/
 PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
 {
-  PetscMPIInt size, rank, *tagvalp, sum, i;
-  PetscBool   flg;
-  PetscMPIInt iflg;
-  FILE       *fd;
-  int         err;
+  PetscMPIInt  size, rank, sum, iflg;
+  PetscMPIInt *tagvalp;
+  PetscBool    flg;
+  FILE        *fd;
+  int          err;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -157,7 +157,7 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
     /* each processor creates a /tmp file and all the later ones check */
     /* this makes sure no subset of processors is shared */
     *shared = PETSC_FALSE;
-    for (i = 0; i < size - 1; i++) {
+    for (PetscMPIInt i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
         PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);
@@ -228,11 +228,11 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
 @*/
 PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
 {
-  PetscMPIInt size, rank, *tagvalp, sum, i;
-  PetscBool   flg;
-  PetscMPIInt iflg;
-  FILE       *fd;
-  int         err;
+  PetscMPIInt  size, rank, sum, iflg;
+  PetscMPIInt *tagvalp;
+  PetscBool    flg;
+  FILE        *fd;
+  int          err;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -270,7 +270,7 @@ PetscErrorCode PetscSharedWorkingDirectory(MPI_Comm comm, PetscBool *shared)
     /* each processor creates a  file and all the later ones check */
     /* this makes sure no subset of processors is shared */
     *shared = PETSC_FALSE;
-    for (i = 0; i < size - 1; i++) {
+    for (PetscMPIInt i = 0; i < size - 1; i++) {
       if (rank == i) {
         fd = fopen(filename, "w");
         PetscCheck(fd != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open test file %s", filename);

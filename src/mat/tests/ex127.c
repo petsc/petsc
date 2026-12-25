@@ -8,10 +8,9 @@ int main(int argc, char **args)
   Vec         l, r;
   PetscBool   flg;
   PetscMPIInt size;
-  PetscInt    i, j;
   PetscScalar v, sigma2;
   PetscReal   h2, sigma1 = 100.0;
-  PetscInt    dim, Ii, J, n = 3, rstart, rend;
+  PetscInt    i, j, dim, Ii, J, n = 3, rstart, rend;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

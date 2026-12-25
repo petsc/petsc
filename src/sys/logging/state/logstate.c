@@ -154,8 +154,7 @@ PetscErrorCode PetscLogStateGetCurrentStage(PetscLogState state, PetscLogStage *
 static PetscErrorCode PetscLogStateResize(PetscLogState state)
 {
   PetscBT  active_new;
-  PetscInt new_num_events;
-  PetscInt new_num_stages;
+  PetscInt new_num_events, new_num_stages;
 
   PetscFunctionBegin;
   PetscCall(PetscLogRegistryGetNumEvents(state->registry, NULL, &new_num_events));
@@ -171,8 +170,7 @@ static PetscErrorCode PetscLogStateResize(PetscLogState state)
 
     PetscCall(PetscMemcpy(active_new, state->active, num_chars));
   } else {
-    size_t num_chars_old = state->bt_num_stages / PETSC_BITS_PER_BYTE;
-    size_t num_chars_new = new_num_stages / PETSC_BITS_PER_BYTE;
+    size_t num_chars_old = state->bt_num_stages / PETSC_BITS_PER_BYTE, num_chars_new = new_num_stages / PETSC_BITS_PER_BYTE;
 
     for (PetscInt i = 0; i < state->bt_num_events; i++) PetscCall(PetscMemcpy(&active_new[i * num_chars_new], &state->active[i * num_chars_old], num_chars_old));
   }

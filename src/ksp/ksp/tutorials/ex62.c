@@ -47,8 +47,7 @@ int main(int argc, char **args)
   PetscInt    m, n;              /* mesh dimensions in x- and y- directions */
   PetscInt    M, N;              /* number of subdomains in x- and y- directions */
   PetscMPIInt size;
-  PetscBool   flg                 = PETSC_FALSE;
-  PetscBool   user_set_subdomains = PETSC_FALSE;
+  PetscBool   flg = PETSC_FALSE, user_set_subdomains = PETSC_FALSE;
   PetscReal   one, e;
 
   PetscFunctionBeginUser;
@@ -200,9 +199,9 @@ int main(int argc, char **args)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomain_solvers", &flg, NULL));
   if (flg == PETSC_TRUE) {
-    KSP      *subksp;           /* array of KSP contexts for local subblocks */
-    PetscInt  i, nlocal, first; /* number of local subblocks, first local subblock */
-    PC        subpc;            /* PC context for subblock */
+    KSP      *subksp;        /* array of KSP contexts for local subblocks */
+    PetscInt  nlocal, first; /* number of local subblocks, first local subblock */
+    PC        subpc;         /* PC context for subblock */
     PetscBool isasm;
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "User explicitly sets subdomain solvers.\n"));
@@ -235,7 +234,7 @@ int main(int argc, char **args)
        Loop over the local blocks, setting various KSP options
        for each block.
     */
-    for (i = 0; i < nlocal; i++) {
+    for (PetscInt i = 0; i < nlocal; i++) {
       PetscCall(KSPGetPC(subksp[i], &subpc));
       PetscCall(PCSetType(subpc, PCILU));
       PetscCall(KSPSetType(subksp[i], KSPGMRES));
@@ -287,12 +286,12 @@ int main(int argc, char **args)
 
 PetscErrorCode AssembleMatrix(Mat A, PetscInt m, PetscInt n)
 {
-  PetscInt    i, j, Ii, J, Istart, Iend;
+  PetscInt    i, j, J, Istart, Iend;
   PetscScalar v;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

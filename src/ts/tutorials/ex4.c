@@ -291,7 +291,7 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar *u_localptr, h = appctx->h;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -316,7 +316,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = mybase; i < myend; i++) u_localptr[i - mybase] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
+  for (PetscInt i = mybase; i < myend; i++) u_localptr[i - mybase] = PetscSinScalar(PETSC_PI * i * 6. * h) + 3. * PetscSinScalar(PETSC_PI * i * 2. * h);
 
   /*
      Restore vector
@@ -347,7 +347,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
 {
   PetscScalar *s_localptr, h = appctx->h, ex1, ex2, sc1, sc2;
-  PetscInt     i, mybase, myend;
+  PetscInt     mybase, myend;
 
   PetscFunctionBeginUser;
   /*
@@ -369,7 +369,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   ex2 = PetscExpReal(-4. * PETSC_PI * PETSC_PI * t);
   sc1 = PETSC_PI * 6. * h;
   sc2 = PETSC_PI * 2. * h;
-  for (i = mybase; i < myend; i++) s_localptr[i - mybase] = PetscSinScalar(sc1 * (PetscReal)i) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i) * ex2;
+  for (PetscInt i = mybase; i < myend; i++) s_localptr[i - mybase] = PetscSinScalar(sc1 * (PetscReal)i) * ex1 + 3. * PetscSinScalar(sc2 * (PetscReal)i) * ex2;
 
   /*
      Restore vector
@@ -485,7 +485,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
 {
   Mat         A      = AA;            /* Jacobian matrix */
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    i, mstart, mend, idx[3];
+  PetscInt    mstart, mend, idx[3];
   PetscScalar v[3], stwo = -2. / (appctx->h * appctx->h), sone = -.5 * stwo;
 
   PetscFunctionBeginUser;
@@ -518,7 +518,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
   v[0] = sone;
   v[1] = stwo;
   v[2] = sone;
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;

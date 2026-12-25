@@ -176,14 +176,9 @@ static PetscErrorCode PetscViewerMathematicaParseLinkMode(char *modename, LinkMo
 PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
 {
   PetscViewer_Mathematica *vmath = (PetscViewer_Mathematica *)v->data;
-  char                     linkname[256];
-  char                     modename[256];
-  char                     hostname[256];
-  char                     type[256];
-  PetscInt                 numPorts;
+  char                     linkname[256], modename[256], hostname[256], type[256];
+  PetscInt                 numPorts, numHosts;
   PetscInt                *ports;
-  PetscInt                 numHosts;
-  int                      h;
   char                   **hosts;
   PetscMPIInt              size, rank;
   PetscBool                opt;
@@ -214,7 +209,7 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
     else PetscCall(PetscStrncpy(hostname, hosts[0], sizeof(hostname)));
     PetscCall(PetscViewerMathematicaSetLinkHost(v, hostname));
   }
-  for (h = 0; h < numHosts; h++) PetscCall(PetscFree(hosts[h]));
+  for (int h = 0; h < numHosts; h++) PetscCall(PetscFree(hosts[h]));
   PetscCall(PetscFree(hosts));
   /* Get link mode */
   PetscCall(PetscOptionsGetString("viewer_", "-math_linkmode", modename, sizeof(modename), &opt));

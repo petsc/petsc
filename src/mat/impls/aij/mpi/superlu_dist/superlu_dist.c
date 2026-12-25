@@ -422,7 +422,7 @@ static PetscErrorCode MatGetInertia_SuperLU_DIST(Mat F, PetscInt *nneg, PetscInt
 {
   Mat_SuperLU_DIST *lu    = (Mat_SuperLU_DIST *)F->data;
   PetscScalar      *diagU = NULL;
-  PetscInt          M, i, neg = 0, zero = 0, pos = 0;
+  PetscInt          M, neg = 0, zero = 0, pos = 0;
   PetscReal         r;
 
   PetscFunctionBegin;
@@ -434,7 +434,7 @@ static PetscErrorCode MatGetInertia_SuperLU_DIST(Mat F, PetscInt *nneg, PetscInt
   PetscCall(MatGetSize(F, &M, NULL));
   PetscCall(PetscMalloc1(M, &diagU));
   PetscCall(MatSuperluDistGetDiagU(F, diagU));
-  for (i = 0; i < M; i++) {
+  for (PetscInt i = 0; i < M; i++) {
 #if PetscDefined(USE_COMPLEX)
     r = PetscAbsReal(PetscImaginaryPart(diagU[i]));
     PetscCheck(r < 1000 * PETSC_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "diagU[%" PetscInt_FMT "]=%g + i %g is non-real", i, (double)PetscRealPart(diagU[i]), (double)PetscImaginaryPart(diagU[i]));
@@ -600,14 +600,12 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
 /* Note the PETSc r and c permutations are ignored */
 static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c, const MatFactorInfo *info)
 {
-  Mat_SuperLU_DIST  *lu = (Mat_SuperLU_DIST *)F->data;
-  PetscInt           M = A->rmap->N, N = A->cmap->N, indx;
-  PetscMPIInt        size, iflg;
-  PetscBool          flg, set;
-  const char        *colperm[]     = {"NATURAL", "MMD_AT_PLUS_A", "MMD_ATA", "METIS_AT_PLUS_A", "PARMETIS"};
-  const char        *rowperm[]     = {"NOROWPERM", "LargeDiag_MC64", "LargeDiag_AWPM", "MY_PERMR"};
-  const char        *factPattern[] = {"SamePattern", "SamePattern_SameRowPerm", "DOFACT"};
-  MPI_Comm           comm;
+  Mat_SuperLU_DIST *lu = (Mat_SuperLU_DIST *)F->data;
+  PetscInt          M = A->rmap->N, N = A->cmap->N, indx;
+  PetscMPIInt       size, iflg;
+  PetscBool         flg, set;
+  const char       *colperm[] = {"NATURAL", "MMD_AT_PLUS_A", "MMD_ATA", "METIS_AT_PLUS_A", "PARMETIS"}, *rowperm[] = {"NOROWPERM", "LargeDiag_MC64", "LargeDiag_AWPM", "MY_PERMR"}, *factPattern[] = {"SamePattern", "SamePattern_SameRowPerm", "DOFACT"};
+  MPI_Comm          comm;
   PetscSuperLU_DIST *context   = NULL;
   PetscPrecision     precision = PETSC_PRECISION_INVALID;
 

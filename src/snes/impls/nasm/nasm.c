@@ -33,10 +33,9 @@ const char *const SNESNASMFJTypes[] = {"FINALOUTER", "FINALINNER", "INITIAL"};
 static PetscErrorCode SNESReset_NASM(SNES snes)
 {
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
-  PetscInt   i;
 
   PetscFunctionBegin;
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     if (nasm->xl != NULL) PetscCall(VecDestroy(&nasm->xl[i]));
     if (nasm->x != NULL) PetscCall(VecDestroy(&nasm->x[i]));
     if (nasm->y != NULL) PetscCall(VecDestroy(&nasm->y[i]));
@@ -99,7 +98,6 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   SNES_NASM  *nasm = (SNES_NASM *)snes->data;
   DM          dm, subdm;
   DM         *subdms;
-  PetscInt    i;
   const char *optionsprefix;
   Vec         F;
 
@@ -112,11 +110,11 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   PetscCheck(subdms != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM has no default decomposition defined.  Set subsolves manually with SNESNASMSetSubdomains().");
   PetscCall(DMCreateDomainDecompositionScatters(dm, nasm->n, subdms, &nasm->iscatter, &nasm->oscatter, &nasm->gscatter));
   PetscCall(PetscMalloc1(nasm->n, &nasm->oscatter_copy));
-  for (i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
+  for (PetscInt i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
 
   PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
   PetscCall(PetscMalloc1(nasm->n, &nasm->subsnes));
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     PetscCall(SNESCreate(PetscObjectComm((PetscObject)subdms[i]), &nasm->subsnes[i]));
     PetscCall(PetscObjectIncrementTabLevel((PetscObject)nasm->subsnes[i], (PetscObject)snes, 1));
     PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
@@ -139,7 +137,7 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   if (nasm->y == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->y));
   if (nasm->b == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->b));
 
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     PetscCall(SNESGetFunction(nasm->subsnes[i], &F, NULL, NULL));
     if (nasm->x[i] == NULL) PetscCall(VecDuplicate(F, &nasm->x[i]));
     if (nasm->y[i] == NULL) PetscCall(VecDuplicate(F, &nasm->y[i]));
@@ -153,7 +151,7 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   if (nasm->finaljacobian == PETSC_TRUE) {
     PetscCall(SNESSetUpMatrices(snes));
     if (nasm->fjtype == 2) PetscCall(VecDuplicate(snes->vec_sol, &nasm->xinit));
-    for (i = 0; i < nasm->n; i++) PetscCall(SNESSetUpMatrices(nasm->subsnes[i]));
+    for (PetscInt i = 0; i < nasm->n; i++) PetscCall(SNESSetUpMatrices(nasm->subsnes[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -188,7 +186,7 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
 {
   SNES_NASM        *nasm = (SNES_NASM *)snes->data;
   PetscMPIInt       rank, size;
-  PetscInt          i, N, bsz;
+  PetscInt          N, bsz;
   PetscBool         isascii, isstring;
   PetscViewer       sviewer;
   MPI_Comm          comm;
@@ -230,7 +228,7 @@ static PetscErrorCode SNESView_NASM(SNES snes, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "- - - - - - - - - - - - - - - - - -\n"));
       PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-      for (i = 0; i < nasm->n; i++) {
+      for (PetscInt i = 0; i < nasm->n; i++) {
         PetscCall(VecGetLocalSize(nasm->x[i], &bsz));
         PetscCall(PetscViewerASCIIPrintf(sviewer, "[%d] local block number %" PetscInt_FMT ", size = %" PetscInt_FMT "\n", rank, i, bsz));
         PetscCall(SNESView(nasm->subsnes[i], sviewer));
@@ -582,7 +580,6 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
 {
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
   SNES       subsnes;
-  PetscInt   i;
   PetscReal  dmp;
   Vec        Xl, Bl, Yl, Xlloc;
   VecScatter iscat, oscat, gscat, oscat_copy;
@@ -594,7 +591,7 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(VecSet(Y, 0));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) { /* scatter the global solution to the overlap solution and the local solution */
+  for (PetscInt i = 0; i < nasm->n; i++) { /* scatter the global solution to the overlap solution and the local solution */
     Xl         = nasm->x[i];
     Xlloc      = nasm->xl[i];
     oscat      = nasm->oscatter[i];
@@ -612,7 +609,7 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventEnd(nasm->eventrestrictinterp, snes, 0, 0, 0));
 
   if (nasm->eventsubsolve) PetscCall(PetscLogEventBegin(nasm->eventsubsolve, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     PetscErrorCode (*bl)(DM, Vec, void *);
     void *bctx;
 
@@ -661,11 +658,10 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
 
 static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal)
 {
-  Vec        X    = Xfinal;
+  Vec        X    = Xfinal, Xlloc, Xl, Fl, F;
   SNES_NASM *nasm = (SNES_NASM *)snes->data;
   SNES       subsnes;
-  PetscInt   i, lag = 1;
-  Vec        Xlloc, Xl, Fl, F;
+  PetscInt   lag = 1;
   VecScatter oscat, gscat;
   DM         dm, subdm;
 
@@ -678,14 +674,14 @@ static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal
   PetscCall(SNESGetDM(snes, &dm));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));
   if (nasm->fjtype != 1) {
-    for (i = 0; i < nasm->n; i++) {
+    for (PetscInt i = 0; i < nasm->n; i++) {
       Xlloc = nasm->xl[i];
       gscat = nasm->gscatter[i];
       PetscCall(VecScatterBegin(gscat, X, Xlloc, INSERT_VALUES, SCATTER_FORWARD));
     }
   }
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventEnd(nasm->eventrestrictinterp, snes, 0, 0, 0));
-  for (i = 0; i < nasm->n; i++) {
+  for (PetscInt i = 0; i < nasm->n; i++) {
     Fl      = nasm->subsnes[i]->vec_func;
     Xl      = nasm->x[i];
     Xlloc   = nasm->xl[i];
@@ -710,10 +706,7 @@ static PetscErrorCode SNESNASMComputeFinalJacobian_Private(SNES snes, Vec Xfinal
 
 static PetscErrorCode SNESSolve_NASM(SNES snes)
 {
-  Vec              F;
-  Vec              X;
-  Vec              B;
-  Vec              Y;
+  Vec              F, X, B, Y;
   PetscReal        fnorm = 0.0;
   SNESNormSchedule normschedule;
   SNES_NASM       *nasm = (SNES_NASM *)snes->data;

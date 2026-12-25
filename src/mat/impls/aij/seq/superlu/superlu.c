@@ -93,7 +93,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
   Mat_SuperLU       *lu = (Mat_SuperLU *)A->data;
   const PetscScalar *barray;
   PetscScalar       *xarray;
-  PetscInt           info, i, n;
+  PetscInt           info, n;
   PetscReal          ferr, berr;
   static PetscBool   cite = PETSC_FALSE;
 
@@ -169,7 +169,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     if (lu->options.IterRefine) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Iterative Refinement:\n"));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8s%8s%16s%16s\n", "rhs", "Steps", "FERR", "BERR"));
-      for (i = 0; i < 1; ++i) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8d%8d%16e%16e\n", i + 1, lu->stat.RefineSteps, ferr, berr));
+      for (PetscInt i = 0; i < 1; ++i) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8d%8d%16e%16e\n", i + 1, lu->stat.RefineSteps, ferr, berr));
     }
   } else if (info > 0) {
     if (lu->lwork == -1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  ** Estimated memory: %" PetscInt_FMT " bytes\n", info - lu->A.ncol));

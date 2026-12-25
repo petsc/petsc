@@ -573,7 +573,7 @@ PetscErrorCode PetscSynchronizedFPrintf(MPI_Comm comm, FILE *fp, const char form
 @*/
 PetscErrorCode PetscSynchronizedFlush(MPI_Comm comm, FILE *fd)
 {
-  PetscMPIInt rank, size, tag, i, j, n = 0, dummy = 0;
+  PetscMPIInt rank, size, tag, n = 0, dummy = 0;
   char       *message;
   MPI_Status  status;
 
@@ -585,11 +585,11 @@ PetscErrorCode PetscSynchronizedFlush(MPI_Comm comm, FILE *fd)
   /* First processor waits for messages from all other processors */
   if (rank == 0) {
     if (fd == NULL) fd = PETSC_STDOUT;
-    for (i = 1; i < size; i++) {
+    for (PetscMPIInt i = 1; i < size; i++) {
       /* to prevent a flood of messages to process zero, request each message separately */
       PetscCallMPI(MPI_Send(&dummy, 1, MPI_INT, i, tag, comm));
       PetscCallMPI(MPI_Recv(&n, 1, MPI_INT, i, tag, comm, &status));
-      for (j = 0; j < n; j++) {
+      for (PetscMPIInt j = 0; j < n; j++) {
         PetscMPIInt size = 0;
 
         PetscCallMPI(MPI_Recv(&size, 1, MPI_INT, i, tag, comm, &status));
@@ -604,7 +604,7 @@ PetscErrorCode PetscSynchronizedFlush(MPI_Comm comm, FILE *fd)
 
     PetscCallMPI(MPI_Recv(&dummy, 1, MPI_INT, 0, tag, comm, &status));
     PetscCallMPI(MPI_Send(&petsc_printfqueuelength, 1, MPI_INT, 0, tag, comm));
-    for (i = 0; i < petsc_printfqueuelength; i++) {
+    for (PetscMPIInt i = 0; i < petsc_printfqueuelength; i++) {
       PetscCallMPI(MPI_Send(&next->size, 1, MPI_INT, 0, tag, comm));
       PetscCallMPI(MPI_Send(next->string, (PetscMPIInt)next->size, MPI_CHAR, 0, tag, comm));
       previous = next;

@@ -6,7 +6,7 @@ Where at least a couple of mallocs will occur in the stash code.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt size;
-  PetscInt    i, j, r, n = 50, repeat = 1, bs;
+  PetscInt    n = 50, repeat = 1, bs;
   PetscScalar val, *vals, zero = 0.0;
   PetscBool   inv = PETSC_FALSE, subset = PETSC_FALSE, flg;
   Vec         x, y;
@@ -29,9 +29,9 @@ int main(int argc, char **argv)
 
   if (subset == PETSC_TRUE) PetscCall(VecSetOption(x, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
 
-  for (r = 0; r < repeat; r++) {
+  for (PetscInt r = 0; r < repeat; r++) {
     /* Assemble the full vector on the first and last iteration, otherwise don't set any values */
-    for (i = 0; i < n * bs * (!r || !(repeat - 1 - r)); i++) {
+    for (PetscInt i = 0; i < n * bs * (!r || !(repeat - 1 - r)); i++) {
       val = i * 1.0;
       PetscCall(VecSetValues(x, 1, &i, &val, INSERT_VALUES));
     }
@@ -52,12 +52,12 @@ int main(int argc, char **argv)
   /* Now do the blocksetvalues */
   PetscCall(VecSet(x, zero));
   PetscCall(PetscMalloc1(bs, &vals));
-  for (r = 0; r < repeat; r++) {
+  for (PetscInt r = 0; r < repeat; r++) {
     PetscInt up = n * (!r || !(repeat - 1 - r));
     /* Assemble the full vector on the first and last iteration, otherwise don't set any values */
-    for (i = 0; i < up; i++) {
+    for (PetscInt i = 0; i < up; i++) {
       PetscInt ii = inv == PETSC_TRUE ? up - i - 1 : i;
-      for (j = 0; j < bs; j++) vals[j] = (ii * bs + j) * 1.0;
+      for (PetscInt j = 0; j < bs; j++) vals[j] = (ii * bs + j) * 1.0;
       PetscCall(VecSetValuesBlocked(x, 1, &ii, vals, INSERT_VALUES));
     }
     PetscCall(VecAssemblyBegin(x));

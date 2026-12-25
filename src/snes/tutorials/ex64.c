@@ -44,8 +44,7 @@ static void Ju_1_u1u1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
 static void p_0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   f[0] = (-u[uOff[1]] + alpha * u[uOff[2]]) / lam;
   for (PetscInt d = 0; d < dim; ++d) f[0] -= u_x[d * dim + d];
@@ -72,40 +71,35 @@ static void pJp_0_p0p0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt
 
 static void Jp_0_p0w0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   J[0] = alpha / lam;
 }
 
 static void w_0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   f[0] = alpha / lam * (-2 * alpha * u[uOff[2]] + u[uOff[1]]);
 }
 
 static void Jw_0_w0p0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   J[0] = alpha / lam;
 }
 
 static void Jw_0_w0w0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   J[0] = -2 * PetscSqr(alpha) / lam;
 }
 
 static void pJw_0_w0w0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal lam   = PetscRealPart(constants[1]);
-  const PetscReal alpha = PetscRealPart(constants[2]);
+  const PetscReal lam = PetscRealPart(constants[1]), alpha = PetscRealPart(constants[2]);
 
   J[0] = 2 * PetscSqr(alpha) / lam;
 }
@@ -209,9 +203,8 @@ static PetscErrorCode SetupProblem(DM dm, PetscErrorCode (*setupEqn)(DM, AppCtx 
   DM              cdm = dm;
   PetscQuadrature q   = NULL;
   PetscBool       simplex;
-  PetscInt        dim, Nf = 3, f, Nc[3];
-  const char     *name[3]   = {"displacement", "totalpressure", "pressure"};
-  const char     *prefix[3] = {"displacement_", "totalpressure_", "pressure_"};
+  PetscInt        dim, Nf = 3, Nc[3];
+  const char     *name[3] = {"displacement", "totalpressure", "pressure"}, *prefix[3] = {"displacement_", "totalpressure_", "pressure_"};
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
@@ -219,7 +212,7 @@ static PetscErrorCode SetupProblem(DM dm, PetscErrorCode (*setupEqn)(DM, AppCtx 
   Nc[0] = dim;
   Nc[1] = 1;
   Nc[2] = 1;
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     PetscFE fe;
 
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, Nc[f], simplex, prefix[f], -1, &fe));

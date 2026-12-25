@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PC          pc;      /* preconditioner context */
   PetscReal   norm;    /* norm of solution error */
   PetscReal   tol = PetscDefined(USE_REAL___FLOAT128) ? 1e-14 : 100. * PETSC_MACHINE_EPSILON;
-  PetscInt    i, col[3], its, rstart, rend, N = 10, num_numfac;
+  PetscInt    col[3], its, rstart, rend, N = 10, num_numfac;
   PetscScalar value[3];
 
   PetscFunctionBeginUser;
@@ -27,7 +27,7 @@ int main(int argc, char **args)
   value[0] = -1.0;
   value[1] = 2.0;
   value[2] = -1.0;
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     col[0] = i - 1;
     col[1] = i;
     col[2] = i + 1;

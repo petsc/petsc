@@ -9,11 +9,12 @@ static char help[] = "Parallel vector layout.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscMPIInt rank;
-  PetscInt    i, istart, iend, n = 6, nlocal;
-  PetscScalar v, *array;
-  Vec         x;
-  PetscViewer viewer;
+  PetscMPIInt  rank;
+  PetscInt     istart, iend, n = 6, nlocal;
+  PetscScalar  v;
+  PetscScalar *array;
+  Vec          x;
+  PetscViewer  viewer;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -46,7 +47,7 @@ int main(int argc, char **argv)
       - In this case each processor adds values to all the entries,
          this is not practical, but is merely done as an example
    */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = (PetscReal)(rank * i);
     PetscCall(VecSetValues(x, 1, &i, &v, ADD_VALUES));
   }
@@ -84,7 +85,7 @@ int main(int argc, char **argv)
   */
   PetscCall(VecGetLocalSize(x, &nlocal));
   PetscCall(VecGetArray(x, &array));
-  for (i = 0; i < nlocal; i++) array[i] = rank + 1;
+  for (PetscInt i = 0; i < nlocal; i++) array[i] = rank + 1;
   PetscCall(VecRestoreArray(x, &array));
 
   /*

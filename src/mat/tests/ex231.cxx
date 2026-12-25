@@ -28,8 +28,7 @@ int main(int argc, char **argv)
   char               file[2][PETSC_MAX_PATH_LEN];
   PetscBool          flg;
   const unsigned int n_dofs = 26559;
-  unsigned int       first_local_index;
-  unsigned int       last_local_index;
+  unsigned int       first_local_index, last_local_index;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, nullptr, help));
@@ -116,8 +115,7 @@ int main(int argc, char **argv)
   // std::cout << std::endl;
 
   // Compute and print max number of on- and off-diagonal nonzeros.
-  PetscInt n_nz_max = *std::max_element(n_nz.begin(), n_nz.end());
-  PetscInt n_oz_max = *std::max_element(n_oz.begin(), n_oz.end());
+  PetscInt n_nz_max = *std::max_element(n_nz.begin(), n_nz.end()), n_oz_max = *std::max_element(n_oz.begin(), n_oz.end());
 
   PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "Max on-diagonal non-zeros: = %" PetscInt_FMT "\n", n_nz_max));
   PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "Max off-diagonal non-zeros: = %" PetscInt_FMT "\n", n_oz_max));

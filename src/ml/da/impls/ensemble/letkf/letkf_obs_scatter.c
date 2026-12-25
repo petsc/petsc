@@ -34,8 +34,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyObsScatter(PetscDA_LETKF *impl)
 */
 PETSC_INTERN PetscErrorCode PetscDALETKFSetupObsScatter(PetscDA_LETKF *impl, Mat H)
 {
-  PetscInt      rstart, rend, nrows, n_obs_global_Q, n_obs_global_H;
-  PetscInt      n_obs_local_total = 0, off = 0;
+  PetscInt      rstart, rend, nrows, n_obs_global_Q, n_obs_global_H, n_obs_local_total = 0, off = 0;
   PetscInt     *obs_indices;
   PetscHashIter iter;
   PetscBool     missing;

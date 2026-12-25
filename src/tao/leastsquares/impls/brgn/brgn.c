@@ -41,14 +41,14 @@ static PetscErrorCode ComputeDamping(TAO_BRGN *gn)
 {
   const PetscScalar *diag_ary;
   PetscScalar       *damping_ary;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBegin;
   /* update damping */
   PetscCall(VecGetArray(gn->damping, &damping_ary));
   PetscCall(VecGetArrayRead(gn->diag, &diag_ary));
   PetscCall(VecGetLocalSize(gn->damping, &n));
-  for (i = 0; i < n; i++) damping_ary[i] = PetscClipInterval(diag_ary[i], PETSC_SQRT_MACHINE_EPSILON, PetscSqrtReal(PETSC_MAX_REAL));
+  for (PetscInt i = 0; i < n; i++) damping_ary[i] = PetscClipInterval(diag_ary[i], PETSC_SQRT_MACHINE_EPSILON, PetscSqrtReal(PETSC_MAX_REAL));
   PetscCall(VecScale(gn->damping, gn->lambda));
   PetscCall(VecRestoreArray(gn->damping, &damping_ary));
   PetscCall(VecRestoreArrayRead(gn->diag, &diag_ary));
@@ -153,7 +153,7 @@ static PetscErrorCode GNObjectiveGradientEval(Tao tao, Vec X, PetscReal *fcn, Ve
 static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 {
   TAO_BRGN    *gn = (TAO_BRGN *)ptr;
-  PetscInt     i, n, cstart, cend;
+  PetscInt     n, cstart, cend;
   PetscScalar *cnorms, *diag_ary;
 
   PetscFunctionBegin;
@@ -191,7 +191,7 @@ static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *pt
     PetscCall(MatGetColumnNorms(gn->parent->ls_jac, NORM_2, cnorms));
     PetscCall(MatGetOwnershipRangeColumn(gn->parent->ls_jac, &cstart, &cend));
     PetscCall(VecGetArray(gn->diag, &diag_ary));
-    for (i = 0; i < cend - cstart; i++) diag_ary[i] = cnorms[cstart + i] * cnorms[cstart + i];
+    for (PetscInt i = 0; i < cend - cstart; i++) diag_ary[i] = cnorms[cstart + i] * cnorms[cstart + i];
     PetscCall(VecRestoreArray(gn->diag, &diag_ary));
     PetscCall(PetscFree(cnorms));
     PetscCall(ComputeDamping(gn));

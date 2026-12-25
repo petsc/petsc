@@ -109,8 +109,9 @@ int main(int argc, char **argv)
   AppCtx       appctx; /* user-defined application context */
   Tao          tao;
   Vec          u; /* approximate solution vector */
-  PetscInt     i, xs, xm, ind, j, lenglob;
-  PetscReal    x, *wrk_ptr1, *wrk_ptr2;
+  PetscInt     xs, xm, ind, lenglob;
+  PetscReal    x;
+  PetscReal   *wrk_ptr1, *wrk_ptr2;
   MatNullSpace nsp;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -184,8 +185,8 @@ int main(int argc, char **argv)
      Build total grid and mass over entire mesh (multi-elemental)
   */
 
-  for (i = xs; i < xs + xm; i++) {
-    for (j = 0; j < appctx.param.N - 1; j++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = 0; j < appctx.param.N - 1; j++) {
       x             = (appctx.param.Le / 2.0) * (appctx.SEMop.gll.nodes[j] + 1.0) + appctx.param.Le * i;
       ind           = i * (appctx.param.N - 1) + j;
       wrk_ptr1[ind] = x;
@@ -294,13 +295,12 @@ int main(int argc, char **argv)
 PetscErrorCode ComputeSolutionCoefficients(AppCtx *appctx)
 {
   PetscRandom rand;
-  PetscInt    i;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(appctx->ncoeff, &appctx->solutioncoefficients));
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetInterval(rand, .9, 1.0));
-  for (i = 0; i < appctx->ncoeff; i++) PetscCall(PetscRandomGetValue(rand, &appctx->solutioncoefficients[i]));
+  for (PetscInt i = 0; i < appctx->ncoeff; i++) PetscCall(PetscRandomGetValue(rand, &appctx->solutioncoefficients[i]));
   PetscCall(PetscRandomDestroy(&rand));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -320,7 +320,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, j, lenglob;
+  PetscInt           lenglob;
   PetscReal          sum, val;
   PetscRandom        rand;
 
@@ -330,9 +330,9 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   lenglob = appctx->param.E * (appctx->param.N - 1);
-  for (i = 0; i < lenglob; i++) {
+  for (PetscInt i = 0; i < lenglob; i++) {
     s[i] = 0;
-    for (j = 0; j < appctx->ncoeff; j++) {
+    for (PetscInt j = 0; j < appctx->ncoeff; j++) {
       PetscCall(PetscRandomGetValue(rand, &val));
       s[i] += val * PetscSinScalar(2 * (j + 1) * PETSC_PI * xg[i]);
     }
@@ -362,16 +362,16 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
 {
   PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, j, lenglob;
+  PetscInt           lenglob;
   PetscReal          sum;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   lenglob = appctx->param.E * (appctx->param.N - 1);
-  for (i = 0; i < lenglob; i++) {
+  for (PetscInt i = 0; i < lenglob; i++) {
     s[i] = 0;
-    for (j = 0; j < appctx->ncoeff; j++) s[i] += appctx->solutioncoefficients[j] * PetscSinScalar(2 * (j + 1) * PETSC_PI * xg[i]);
+    for (PetscInt j = 0; j < appctx->ncoeff; j++) s[i] += appctx->solutioncoefficients[j] * PetscSinScalar(2 * (j + 1) * PETSC_PI * xg[i]);
   }
   PetscCall(DMDAVecRestoreArray(appctx->da, u, &s));
   PetscCall(DMDAVecRestoreArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
@@ -392,17 +392,18 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
 */
 PetscErrorCode ComputeReference(TS ts, PetscReal t, Vec obj, AppCtx *appctx)
 {
-  PetscScalar       *s, tc;
+  PetscScalar        tc;
+  PetscScalar       *s;
   const PetscScalar *xg;
-  PetscInt           i, j, lenglob;
+  PetscInt           lenglob;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, obj, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   lenglob = appctx->param.E * (appctx->param.N - 1);
-  for (i = 0; i < lenglob; i++) {
+  for (PetscInt i = 0; i < lenglob; i++) {
     s[i] = 0;
-    for (j = 0; j < appctx->ncoeff; j++) {
+    for (PetscInt j = 0; j < appctx->ncoeff; j++) {
       tc = -appctx->param.mu * (j + 1) * (j + 1) * 4.0 * PETSC_PI * PETSC_PI * t;
       s[i] += appctx->solutioncoefficients[j] * PetscSinScalar(2 * (j + 1) * PETSC_PI * (xg[i] + appctx->param.a * t)) * PetscExpReal(tc);
     }
@@ -453,7 +454,7 @@ PetscErrorCode RHSLaplacian(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscReal **temp;
   PetscReal   vv;
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    i, xs, xn, l, j;
+  PetscInt    xs, xn;
   PetscInt   *rowsDM;
 
   PetscFunctionBeginUser;
@@ -463,9 +464,9 @@ PetscErrorCode RHSLaplacian(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscCall(PetscGaussLobattoLegendreElementLaplacianCreate(appctx->SEMop.gll.n, appctx->SEMop.gll.nodes, appctx->SEMop.gll.weights, &temp));
 
   /* scale by the size of the element */
-  for (i = 0; i < appctx->param.N; i++) {
+  for (PetscInt i = 0; i < appctx->param.N; i++) {
     vv = -appctx->param.mu * 2.0 / appctx->param.Le;
-    for (j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
+    for (PetscInt j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
   }
 
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
@@ -479,8 +480,8 @@ PetscErrorCode RHSLaplacian(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   /*
    loop over local elements
    */
-  for (j = xs; j < xs + xn; j++) {
-    for (l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
+  for (PetscInt j = xs; j < xs + xn; j++) {
+    for (PetscInt l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
     PetscCall(MatSetValuesLocal(A, appctx->param.N, rowsDM, appctx->param.N, rowsDM, &temp[0][0], ADD_VALUES));
   }
   PetscCall(PetscFree(rowsDM));
@@ -504,7 +505,7 @@ PetscErrorCode RHSAdvection(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscReal **temp;
   PetscReal   vv;
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    i, xs, xn, l, j;
+  PetscInt    xs, xn;
   PetscInt   *rowsDM;
 
   PetscFunctionBeginUser;
@@ -514,9 +515,9 @@ PetscErrorCode RHSAdvection(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscCall(PetscGaussLobattoLegendreElementAdvectionCreate(appctx->SEMop.gll.n, appctx->SEMop.gll.nodes, appctx->SEMop.gll.weights, &temp));
 
   /* scale by the size of the element */
-  for (i = 0; i < appctx->param.N; i++) {
+  for (PetscInt i = 0; i < appctx->param.N; i++) {
     vv = -appctx->param.a;
-    for (j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
+    for (PetscInt j = 0; j < appctx->param.N; j++) temp[i][j] = temp[i][j] * vv;
   }
 
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
@@ -530,8 +531,8 @@ PetscErrorCode RHSAdvection(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   /*
    loop over local elements
    */
-  for (j = xs; j < xs + xn; j++) {
-    for (l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
+  for (PetscInt j = xs; j < xs + xn; j++) {
+    for (PetscInt l = 0; l < appctx->param.N; l++) rowsDM[l] = 1 + (j - xs) * (appctx->param.N - 1) + l;
     PetscCall(MatSetValuesLocal(A, appctx->param.N, rowsDM, appctx->param.N, rowsDM, &temp[0][0], ADD_VALUES));
   }
   PetscCall(PetscFree(rowsDM));
@@ -615,9 +616,8 @@ PetscErrorCode MonitorError(Tao tao, PetscCtx ctx)
 {
   AppCtx   *appctx = (AppCtx *)ctx;
   Vec       temp, grad;
-  PetscReal nrm;
+  PetscReal nrm, fct, gnorm;
   PetscInt  its;
-  PetscReal fct, gnorm;
 
   PetscFunctionBeginUser;
   PetscCall(VecDuplicate(appctx->dat.ic, &temp));

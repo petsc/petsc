@@ -94,8 +94,8 @@ int main(int argc, char **args)
       KSP         ksp;
       KSPGuess    guess;
       Vec         sol, rhs;
-      PetscInt    j, indices[] = {0, 1, 2, 3, 4};
-      PetscScalar values[] = {1.0, 2.0, 3.0, 4.0, 5.0};
+      PetscInt    indices[] = {0, 1, 2, 3, 4};
+      PetscScalar values[]  = {1.0, 2.0, 3.0, 4.0, 5.0};
 
       PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
       PetscCall(KSPSetOperators(ksp, A, A));
@@ -106,7 +106,7 @@ int main(int argc, char **args)
       for (PetscInt i = 0; i < 5; ++i) {
         PetscCall(VecCreateSeq(PETSC_COMM_SELF, triangle_size, &sol));
         PetscCall(VecCreateSeq(PETSC_COMM_SELF, triangle_size, &rhs));
-        for (j = 0; j < i; ++j) {
+        for (PetscInt j = 0; j < i; ++j) {
           PetscCall(VecSetValue(sol, j, (PetscScalar)j, INSERT_VALUES));
           PetscCall(VecSetValue(rhs, j, (PetscScalar)j, INSERT_VALUES));
         }

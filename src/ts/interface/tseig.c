@@ -117,7 +117,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
 {
   TSMonitorSPEigCtx ctx = (TSMonitorSPEigCtx)monctx;
   KSP               ksp = ctx->ksp;
-  PetscInt          n, N, nits, neig, i, its = 200;
+  PetscInt          n, N, nits, neig, its = 200;
   PetscReal        *r, *c, time_step_save;
   PetscDrawSP       drawsp = ctx->drawsp;
   Mat               A, B;
@@ -155,9 +155,8 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
 
     if (nits) {
       PetscDraw     draw;
-      PetscReal     pause;
+      PetscReal     pause, xmin, xmax, ymin, ymax;
       PetscDrawAxis axis;
-      PetscReal     xmin, xmax, ymin, ymax;
 
       PetscCall(PetscDrawSPReset(drawsp));
       PetscCall(PetscDrawSPSetLimits(drawsp, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax));
@@ -167,8 +166,8 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
         neig = n;
       } else PetscCall(KSPComputeEigenvalues(ksp, N, r, c, &neig));
       /* We used the positive operator to be able to reuse KSPs that require positive definiteness, now flip the spectrum as is conventional for ODEs */
-      for (i = 0; i < neig; i++) r[i] = -r[i];
-      for (i = 0; i < neig; i++) {
+      for (PetscInt i = 0; i < neig; i++) r[i] = -r[i];
+      for (PetscInt i = 0; i < neig; i++) {
         if (ts->ops->linearstability != NULL) {
           PetscReal fr, fi;
           PetscCall(TSComputeLinearStability(ts, r[i], c[i], &fr, &fi));

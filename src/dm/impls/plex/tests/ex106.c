@@ -60,13 +60,11 @@ static uint64_t TestZEncode1(PetscInt t)
 static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim, PetscInt n, const PetscReal centroids[], PetscBool useTags, const PetscInt tags[])
 {
   PetscReal      lo[3], hi[3], span[3];
-  PetscInt64    *codes;
-  PetscInt64    *bounds;
+  PetscInt64    *codes, *bounds;
   PetscInt64     prevmax = PETSC_INT64_MIN;
-  PetscInt      *counts;
-  PetscInt      *tagbounds = NULL;
-  PetscInt       prevtag   = PETSC_INT_MIN;
-  const PetscInt maxidx    = (1 << 21) - 1;
+  PetscInt      *counts, *tagbounds = NULL;
+  PetscInt       prevtag = PETSC_INT_MIN;
+  const PetscInt maxidx  = (1 << 21) - 1;
   PetscMPIInt    size;
 
   PetscFunctionBeginUser;
@@ -220,8 +218,7 @@ static PetscErrorCode TestCellList(MPI_Comm comm, PetscInt N)
   PetscInt   *cells, *newcells, *cellsSaved = NULL;
   PetscReal  *coords;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1);
-  PetscInt    numVertices, vStart, vEnd, cStart, cEnd, gcells;
+  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1), numVertices, vStart, vEnd, cStart, cEnd, gcells;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -306,8 +303,7 @@ static PetscErrorCode TestLocalityImproves(MPI_Comm comm, PetscInt N)
   PetscInt   *cells, *newcells;
   PetscReal  *coords;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1);
-  PetscInt    numVertices, vStart, vEnd, sharedBefore, sharedAfter;
+  PetscInt    numCells = 0, newNumCells, NCells = N * N, NVertices = (N + 1) * (N + 1), numVertices, vStart, vEnd, sharedBefore, sharedAfter;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -517,8 +513,7 @@ static PetscErrorCode TestOneDimensional(MPI_Comm comm, PetscInt N)
   PetscReal  *cent, *newcent, *coords;
   PetscInt   *cells, *newcells, *cellsSaved = NULL;
   PetscLayout vlayout;
-  PetscInt    numCells = 0, nnewCent, nnewList, NCells = N * N * N, NVertices = N * N * N + 1;
-  PetscInt    numVertices, vStart, vEnd, gnew, cStart, cEnd, gcells;
+  PetscInt    numCells = 0, nnewCent, nnewList, NCells = N * N * N, NVertices = N * N * N + 1, numVertices, vStart, vEnd, gnew, cStart, cEnd, gcells;
   PetscMPIInt size, rank;
 
   PetscFunctionBeginUser;
@@ -598,10 +593,8 @@ static PetscErrorCode TestOneDimensional(MPI_Comm comm, PetscInt N)
 // collectively and the error handler returns the code instead of aborting.
 static PetscErrorCode TestArgumentValidation(MPI_Comm comm)
 {
-  const PetscInt baddim[]    = {0, 4, -1};
-  const PetscInt ncorner[]   = {0, -3};
-  const PetscInt ndim        = (PetscInt)(sizeof(baddim) / sizeof(baddim[0]));
-  const PetscInt ncorn       = (PetscInt)(sizeof(ncorner) / sizeof(ncorner[0]));
+  const PetscInt baddim[] = {0, 4, -1}, ncorner[] = {0, -3};
+  const PetscInt ndim = (PetscInt)(sizeof(baddim) / sizeof(baddim[0])), ncorn = (PetscInt)(sizeof(ncorner) / sizeof(ncorner[0]));
   PetscReal      cent[3]     = {0.5, 0.5, 0.5};
   PetscSF        sf          = NULL;
   PetscInt      *newcells    = NULL;

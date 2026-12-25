@@ -124,11 +124,12 @@ int main(int argc, char **argv)
  */
 PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 {
-  DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
-  PetscReal   two = 2.0, hx, hy, sx, sy;
-  PetscScalar u, uxx, uyy, **x, **f;
-  Vec         localX;
+  DM            da;
+  PetscInt      Mx, My, xs, ys, xm, ym;
+  PetscReal     two = 2.0, hx, hy, sx, sy;
+  PetscScalar   u, uxx, uyy;
+  PetscScalar **x, **f;
+  Vec           localX;
 
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &da));
@@ -163,8 +164,8 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         f[j][i] = x[j][i];
         continue;
@@ -190,7 +191,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, void *ptr)
 /* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec U)
 {
-  PetscInt      i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt      xs, ys, xm, ym, Mx, My;
   PetscScalar **u;
   PetscReal     hx, hy, x, y, r;
 
@@ -213,9 +214,9 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       r = PetscSqrtReal((x - .5) * (x - .5) + (y - .5) * (y - .5));
       if (r < .125) u[j][i] = PetscExpReal(-30.0 * r * r * r);

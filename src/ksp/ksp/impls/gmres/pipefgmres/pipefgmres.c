@@ -21,7 +21,6 @@ extern PetscErrorCode KSPReset_PIPEFGMRES(KSP);
 
 static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
 {
-  PetscInt        k;
   KSP_PIPEFGMRES *pipefgmres   = (KSP_PIPEFGMRES *)ksp->data;
   const PetscInt  restart_size = pipefgmres->restart_size;
 
@@ -32,7 +31,7 @@ static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->prevecs_user_work));
 
   PetscCall(KSPCreateVecs(ksp, pipefgmres->vv_allocated, &pipefgmres->prevecs_user_work[0], 0, NULL));
-  for (k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->prevecs[k] = pipefgmres->prevecs_user_work[0][k];
+  for (PetscInt k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->prevecs[k] = pipefgmres->prevecs_user_work[0][k];
 
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->zvecs));
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->zvecs_user_work));
@@ -40,20 +39,18 @@ static PetscErrorCode KSPSetUp_PIPEFGMRES(KSP ksp)
   PetscCall(PetscMalloc1(VEC_OFFSET + restart_size, &pipefgmres->redux));
 
   PetscCall(KSPCreateVecs(ksp, pipefgmres->vv_allocated, &pipefgmres->zvecs_user_work[0], 0, NULL));
-  for (k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->zvecs[k] = pipefgmres->zvecs_user_work[0][k];
+  for (PetscInt k = 0; k < pipefgmres->vv_allocated; k++) pipefgmres->zvecs[k] = pipefgmres->zvecs_user_work[0][k];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_PIPEFGMRES *pipefgmres = (KSP_PIPEFGMRES *)ksp->data;
-  PetscReal       res_norm;
-  PetscReal       hapbnd, tt;
+  PetscReal       res_norm, hapbnd, tt;
   PetscScalar    *hh, *hes, *lhh, shift = pipefgmres->shift;
   PetscBool       hapend = PETSC_FALSE;                    /* indicates happy breakdown ending */
   PetscInt        loc_it;                                  /* local count of # of dir. in Krylov space */
   PetscInt        restart_size = pipefgmres->restart_size; /* max # of directions Krylov space */
-  PetscInt        i, j, k;
   Mat             Amat, Pmat;
   Vec             Q, W;                      /* Pipelining vectors */
   Vec            *redux = pipefgmres->redux; /* workspace for single reduction */
@@ -136,7 +133,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
        coefficients we use in the orthogonalization process,because of the shift */
 
     /* Do some local twiddling to allow for a single reduction */
-    for (i = 0; i < loc_it + 1; i++) redux[i] = VEC_VV(i);
+    for (PetscInt i = 0; i < loc_it + 1; i++) redux[i] = VEC_VV(i);
     redux[loc_it + 1] = ZVEC(loc_it);
 
     /* note the extra dot product which ends up in lh[loc_it+1], which computes ||z||^2 */
@@ -172,7 +169,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
       relation AU = VH, which is wrt unshifted basis vectors */
     hh  = HH(0, loc_it);
     hes = HES(0, loc_it);
-    for (j = 0; j < loc_it; j++) {
+    for (PetscInt j = 0; j < loc_it; j++) {
       hh[j]  = lhh[j];
       hes[j] = lhh[j];
     }
@@ -180,11 +177,11 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
     hes[loc_it] = lhh[loc_it] + shift;
 
     /* we delay applying the shift here */
-    for (j = 0; j <= loc_it; j++) lhh[j] = -lhh[j]; /* flip sign */
+    for (PetscInt j = 0; j <= loc_it; j++) lhh[j] = -lhh[j]; /* flip sign */
 
     /* Compute the norm of the un-normalized new direction using the rearranged formula
        Note that these are shifted ("barred") quantities */
-    for (k = 0; k <= loc_it; k++) tt -= PetscAbsScalar(lhh[k]) * PetscAbsScalar(lhh[k]);
+    for (PetscInt k = 0; k <= loc_it; k++) tt -= PetscAbsScalar(lhh[k]) * PetscAbsScalar(lhh[k]);
     /* On AVX512 this is accumulating roundoff errors for eg: tt=-2.22045e-16 */
     if ((tt < 0.0) && tt > -PETSC_SMALL) tt = 0.0;
     if (tt < 0.0) {

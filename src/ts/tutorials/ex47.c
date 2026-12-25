@@ -57,27 +57,22 @@ typedef struct {
 
 static PetscErrorCode analytic_phi(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-
   *u = -dim * time;
-  for (d = 0; d < dim; ++d) *u += x[d];
+  for (PetscInt d = 0; d < dim; ++d) *u += x[d];
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode velocity(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) u[d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) u[d] = 1.0;
   return PETSC_SUCCESS;
 }
 
 /* <psi, phi_t> + <psi, u . grad phi> */
 static void f0_prim_phi(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  PetscInt d;
-
   f0[0] = u_t[0];
-  for (d = 0; d < dim; ++d) f0[0] += a[d] * u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f0[0] += a[d] * u_x[d];
 }
 
 /* <psi, phi_t> */

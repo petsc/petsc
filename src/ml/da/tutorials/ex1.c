@@ -87,7 +87,7 @@ static PetscErrorCode Lorenz96RHS(TS ts, PetscReal t, Vec X, Vec F_vec, PetscCtx
   Vec                X_local;
   const PetscScalar *x;
   PetscScalar       *f;
-  PetscInt           xs, xm, i;
+  PetscInt           xs, xm;
 
   PetscFunctionBeginUser;
   /* Work with a local (ghosted) vector so the Lorenz-96 stencil has the
@@ -100,7 +100,7 @@ static PetscErrorCode Lorenz96RHS(TS ts, PetscReal t, Vec X, Vec F_vec, PetscCtx
   PetscCall(DMDAVecGetArray(l95->da, F_vec, &f));
 
   /* Standard Lorenz-96 tendency: (x_{i+1} - x_{i-2}) * x_{i-1} - x_i + F. */
-  for (i = xs; i < xs + xm; i++) f[i] = (x[i + 1] - x[i - 2]) * x[i - 1] - x[i] + l95->F;
+  for (PetscInt i = xs; i < xs + xm; i++) f[i] = (x[i + 1] - x[i - 2]) * x[i - 1] - x[i] + l95->F;
 
   PetscCall(DMDAVecRestoreArrayRead(l95->da, X_local, &x));
   PetscCall(DMDAVecRestoreArray(l95->da, F_vec, &f));
@@ -293,18 +293,13 @@ int main(int argc, char **argv)
   Lorenz96Ctx *l95_ctx = NULL, *truth_ctx = NULL;
   DM           da_state;
   PetscDA      da;
-  Vec          x0, x_mean, x_forecast;
-  Vec          truth_state, rmse_work;
-  Vec          observation, obs_noise, obs_error_var;
+  Vec          x0, x_mean, x_forecast, truth_state, rmse_work, observation, obs_noise, obs_error_var;
   Mat          H = NULL; /* Observation operator matrix */
   PetscRandom  rng;
-  PetscInt     n = DEFAULT_N, steps = DEFAULT_STEPS, burn = DEFAULT_BURN, obs_freq = DEFAULT_OBS_FREQ;
-  PetscInt     random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE;
-  PetscInt     n_stat_steps = 0, obs_count = 0, step, progress_interval;
+  PetscInt     n = DEFAULT_N, steps = DEFAULT_STEPS, burn = DEFAULT_BURN, obs_freq = DEFAULT_OBS_FREQ, random_seed = DEFAULT_RANDOM_SEED, ensemble_size = DEFAULT_ENSEMBLE_SIZE, n_stat_steps = 0, obs_count = 0, progress_interval;
   PetscReal    F = DEFAULT_F, dt = DEFAULT_DT, obs_error_std = DEFAULT_OBS_ERROR_STD;
   PetscReal    ensemble_init_std = 1; /* Initial ensemble spread */
-  PetscReal    rmse_forecast = 0.0, rmse_analysis = 0.0;
-  PetscReal    sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
+  PetscReal    rmse_forecast = 0.0, rmse_analysis = 0.0, sum_rmse_forecast = 0.0, sum_rmse_analysis = 0.0;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -402,7 +397,7 @@ int main(int argc, char **argv)
                         n, ensemble_size, (double)F, (double)dt, steps, burn, obs_freq, (double)obs_error_std, (double)ensemble_init_std, random_seed));
 
   /* Main assimilation cycle: forecast and analysis steps */
-  for (step = 0; step <= steps; step++) {
+  for (PetscInt step = 0; step <= steps; step++) {
     PetscReal time = step * dt;
 
     /* Forecast step: compute ensemble mean and forecast RMSE */
@@ -447,8 +442,7 @@ int main(int argc, char **argv)
 
   /* Report final statistics */
   if (n_stat_steps > 0) {
-    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps;
-    PetscReal avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
+    PetscReal avg_rmse_forecast = sum_rmse_forecast / n_stat_steps, avg_rmse_analysis = sum_rmse_analysis / n_stat_steps;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nStatistics (%" PetscInt_FMT " post-burn-in steps):\n", n_stat_steps));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==================================================\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Mean RMSE (forecast) : %.5f\n", (double)avg_rmse_forecast));
@@ -461,9 +455,7 @@ int main(int argc, char **argv)
     Vec          test_vec;
     PetscInt     test_size = 10000; /* Large sample for statistical testing */
     PetscScalar *array;
-    PetscReal    mean_target = 2.0, std_target = 1.5;
-    PetscReal    sample_mean = 0.0, sample_variance = 0.0, sample_std;
-    PetscReal    skewness = 0.0, kurtosis = 0.0;
+    PetscReal    mean_target = 2.0, std_target = 1.5, sample_mean = 0.0, sample_variance = 0.0, sample_std, skewness = 0.0, kurtosis = 0.0;
     PetscBool    test_gaussian = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_gaussian", &test_gaussian, NULL));
@@ -490,8 +482,7 @@ int main(int argc, char **argv)
 
       /* Compute sample variance and higher moments */
       for (PetscInt i = 0; i < test_size; i++) {
-        PetscReal diff  = PetscRealPart(array[i]) - sample_mean;
-        PetscReal diff2 = diff * diff;
+        PetscReal diff = PetscRealPart(array[i]) - sample_mean, diff2 = diff * diff;
         sample_variance += diff2;
         skewness += diff * diff2;
         kurtosis += diff2 * diff2;
@@ -517,8 +508,7 @@ int main(int argc, char **argv)
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Kurtosis  : %.6f (expected ~0 for Gaussian)\n", (double)kurtosis));
 
       /* Statistical tests with reasonable tolerances for finite samples */
-      PetscReal mean_error     = PetscAbsReal(sample_mean - mean_target);
-      PetscReal std_error      = PetscAbsReal(sample_std - std_target);
+      PetscReal mean_error = PetscAbsReal(sample_mean - mean_target), std_error = PetscAbsReal(sample_std - std_target);
       PetscReal mean_tolerance = 3.0 * std_target / PetscSqrtReal((PetscReal)test_size); /* 3-sigma rule */
       PetscReal std_tolerance  = 0.1 * std_target;                                       /* 10% tolerance for std dev */
       PetscReal skew_tolerance = 0.1;                                                    /* Skewness should be near 0 */

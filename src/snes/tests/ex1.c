@@ -65,7 +65,7 @@ int main(int argc, char **argv)
   Vec           x, r; /* solution, residual vectors */
   Mat           J;    /* Jacobian matrix */
   AppCtx        user; /* user-defined application context */
-  PetscInt      i, its, N, hist_its[50];
+  PetscInt      its, N, hist_its[50];
   PetscMPIInt   size;
   PetscReal     bratu_lambda_max = 6.81, bratu_lambda_min = 0., history[50];
   MatFDColoring fdcoloring;
@@ -266,7 +266,7 @@ int main(int argc, char **argv)
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-print_history", &flg));
   if (flg == PETSC_TRUE)
-    for (i = 0; i < its + 1; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "iteration %" PetscInt_FMT ": Linear iterations %" PetscInt_FMT " Function norm = %g\n", i, hist_its[i], (double)history[i]));
+    for (PetscInt i = 0; i < its + 1; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "iteration %" PetscInt_FMT ": Linear iterations %" PetscInt_FMT " Function norm = %g\n", i, hist_its[i], (double)history[i]));
 
   /* Test NewtonTR API */
   PetscCall(SNESNewtonTRSetTolerances(snes, 1.0, 2.0, 3.0));
@@ -313,7 +313,7 @@ int main(int argc, char **argv)
  */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscInt     i, j, row, mx, my;
+  PetscInt     row, mx, my;
   PetscReal    lambda, temp1, temp, hx, hy;
   PetscScalar *x;
 
@@ -334,9 +334,9 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   */
   PetscCall(VecGetArray(X, &x));
   temp1 = lambda / (lambda + 1.0);
-  for (j = 0; j < my; j++) {
+  for (PetscInt j = 0; j < my; j++) {
     temp = (PetscReal)(PetscMin(j, my - j - 1)) * hy;
-    for (i = 0; i < mx; i++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         x[row] = 0.0;
@@ -367,7 +367,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, j, row, mx, my;
+  PetscInt           row, mx, my;
   PetscReal          two = 2.0, one = 1.0, lambda, hx, hy, hxdhy, hydhx;
   PetscScalar        ut, ub, ul, ur, u, uxx, uyy, sc, *f;
   const PetscScalar *x;
@@ -391,8 +391,8 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   /*
      Compute function
   */
-  for (j = 0; j < my; j++) {
-    for (i = 0; i < mx; i++) {
+  for (PetscInt j = 0; j < my; j++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         f[row] = x[row];
@@ -433,7 +433,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
 PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr; /* user-defined application context */
-  PetscInt           i, j, row, mx, my, col[5];
+  PetscInt           row, mx, my, col[5];
   PetscScalar        two = 2.0, one = 1.0, lambda, v[5], sc;
   const PetscScalar *x;
   PetscReal          hx, hy, hxdhy, hydhx;
@@ -456,8 +456,8 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
   /*
      Compute entries of the Jacobian
   */
-  for (j = 0; j < my; j++) {
-    for (i = 0; i < mx; i++) {
+  for (PetscInt j = 0; j < my; j++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         PetscCall(MatSetValues(jac, 1, &row, 1, &row, &one, INSERT_VALUES));

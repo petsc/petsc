@@ -93,7 +93,7 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
 static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
 {
   PetscMPIInt        rank, nranks;
-  PetscInt           i, nroots, nleaves;
+  PetscInt           nroots, nleaves;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
   PetscLayout        rootLayout;
@@ -113,7 +113,7 @@ static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
   PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%2d] %7" PetscInt_FMT " %6" PetscInt_FMT "\n", rank, nleaves, nroots));
   PetscCall(PetscViewerFlush(viewer));
   if (rank == 0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "leaves      roots       roots in global numbering\n"));
-  for (i = 0; i < nleaves; i++)
+  for (PetscInt i = 0; i < nleaves; i++)
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "(%2d, %2d) <- (%2d, %2" PetscInt_FMT ")  = %3" PetscInt_FMT "\n", rank, (PetscMPIInt)(ilocal != NULL ? ilocal[i] : i), (PetscMPIInt)iremote[i].rank, iremote[i].index, gremote[i]));
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscViewerASCIIPopSynchronized(viewer));
@@ -125,30 +125,26 @@ static PetscErrorCode PetscSFViewCustom(PetscSF sf, PetscViewer viewer)
 
 PetscErrorCode CreateReferenceSF_Regular(AppCtx *ctx, PetscSF *refSF)
 {
-  PetscInt  j;
   PetscInt *ilocal  = NULL;
-  PetscInt  nLeaves = ctx->nsfs * ctx->n * ctx->size;
-  PetscInt  nroots  = ctx->n * ctx->nsfs;
+  PetscInt  nLeaves = ctx->nsfs * ctx->n * ctx->size, nroots = ctx->n * ctx->nsfs;
   PetscSF   sf;
 
   PetscFunctionBegin;
   ilocal = NULL;
   if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
   PetscCall(PetscSFCreate(ctx->comm, &sf));
-  for (j = 0; j < nLeaves; j++) {
+  for (PetscInt j = 0; j < nLeaves; j++) {
     if (ctx->sparseLeaves == PETSC_TRUE) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
   }
   switch (ctx->rootMode) {
   case PETSCSF_CONCATENATE_ROOTMODE_SHARED:
   case PETSCSF_CONCATENATE_ROOTMODE_LOCAL: {
-    PetscInt     i, k;
-    PetscMPIInt  r;
     PetscSFNode *iremote;
 
     PetscCall(PetscCalloc1(nLeaves, &iremote));
-    for (i = 0, j = 0; i < ctx->nsfs; i++) {
-      for (r = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+    for (PetscInt i = 0, j = 0; i < ctx->nsfs; i++) {
+      for (PetscMPIInt r = 0; r < ctx->size; r++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k + i * ctx->n;
         }
@@ -162,7 +158,7 @@ PetscErrorCode CreateReferenceSF_Regular(AppCtx *ctx, PetscSF *refSF)
 
     PetscCall(PetscLayoutCreateFromSizes(ctx->comm, nroots, PETSC_DECIDE, 1, &map));
     PetscCall(PetscMalloc1(nLeaves, &gremote));
-    for (j = 0; j < nLeaves; j++) gremote[j] = j;
+    for (PetscInt j = 0; j < nLeaves; j++) gremote[j] = j;
     PetscCall(PetscSFSetGraphLayout(sf, map, nLeaves, ilocal, PETSC_OWN_POINTER, gremote));
     PetscCall(PetscFree(gremote));
     PetscCall(PetscLayoutDestroy(&map));
@@ -180,15 +176,14 @@ PetscErrorCode CreateSFs_Irregular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *lea
 {
   PetscInt *lOffsets = NULL;
   PetscSF  *sfs;
-  PetscInt  nLeaves = ctx->n * ctx->size + (ctx->size - 1) * ctx->size / 2;
-  PetscInt  nroots  = ctx->n + ctx->rank + ctx->nsfs - 1 + ctx->size - 1;
+  PetscInt  nLeaves = ctx->n * ctx->size + (ctx->size - 1) * ctx->size / 2, nroots = ctx->n + ctx->rank + ctx->nsfs - 1 + ctx->size - 1;
 
   PetscFunctionBegin;
   if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(ctx->nsfs + 1, &lOffsets));
   PetscCall(PetscMalloc1(ctx->nsfs, &sfs));
   for (PetscInt i = 0; i < ctx->nsfs; i++) {
     PetscSF      sf;
-    PetscInt     j, k;
+    PetscInt     j;
     PetscMPIInt  r;
     PetscInt    *ilocal = NULL;
     PetscSFNode *iremote;
@@ -197,7 +192,7 @@ PetscErrorCode CreateSFs_Irregular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *lea
     if (ctx->sparseLeaves == PETSC_TRUE) PetscCall(PetscCalloc1(nLeaves + 1, &ilocal));
     PetscCall(PetscMalloc1(nLeaves, &iremote));
     for (r = ctx->size - 1, j = 0; r >= 0; r--) {
-      for (k = 0; k < ctx->n + r; k++, j++) {
+      for (PetscInt k = 0; k < ctx->n + r; k++, j++) {
         if (ctx->sparseLeaves == PETSC_TRUE) ilocal[j + 1] = ilocal[j] + ctx->leaveStep;
         iremote[j].rank  = r;
         iremote[j].index = k + i + ctx->rank;
@@ -241,13 +236,13 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
     }
     switch (mode) {
     case PETSCSF_CONCATENATE_ROOTMODE_LOCAL: {
-      PetscInt     k, nroots = ctx->n;
+      PetscInt     nroots = ctx->n;
       PetscMPIInt  r;
       PetscSFNode *iremote;
 
       PetscCall(PetscMalloc1(nLeaves, &iremote));
       for (r = 0, j = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k;
         }
@@ -255,13 +250,13 @@ PetscErrorCode CreateSFs_Regular(AppCtx *ctx, PetscSF *newSFs[], PetscInt *leafO
       PetscCall(PetscSFSetGraph(sf, nroots, nLeaves, ilocal, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
     } break;
     case PETSCSF_CONCATENATE_ROOTMODE_SHARED: {
-      PetscInt     k, nroots = ctx->n * ctx->nsfs;
+      PetscInt     nroots = ctx->n * ctx->nsfs;
       PetscMPIInt  r;
       PetscSFNode *iremote;
 
       PetscCall(PetscMalloc1(nLeaves, &iremote));
       for (r = 0, j = 0; r < ctx->size; r++) {
-        for (k = 0; k < ctx->n; k++, j++) {
+        for (PetscInt k = 0; k < ctx->n; k++, j++) {
           iremote[j].rank  = r;
           iremote[j].index = k + i * ctx->n;
         }

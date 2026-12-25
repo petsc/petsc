@@ -15,8 +15,7 @@ It supports nonlinear domain decomposition and multilevel solvers.\n\
 /* The pointwise evaluation routine for the objective function */
 static void objective_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar obj[])
 {
-  const PetscScalar ux2 = PetscSqr(u_x[0]);
-  const PetscScalar uy2 = PetscSqr(u_x[1]);
+  const PetscScalar ux2 = PetscSqr(u_x[0]), uy2 = PetscSqr(u_x[1]);
 
   obj[0] = PetscSqrtReal(PetscAbsScalar(1 + ux2 + uy2));
 }
@@ -24,9 +23,7 @@ static void objective_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 /* The pointwise evaluation routine for the gradient wrt the gradients of the FEM basis */
 static void gradient_1_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
-  const PetscScalar ux2 = PetscSqr(u_x[0]);
-  const PetscScalar uy2 = PetscSqr(u_x[1]);
-  const PetscScalar v   = 1. / PetscSqrtReal(PetscAbsScalar(1 + ux2 + uy2));
+  const PetscScalar ux2 = PetscSqr(u_x[0]), uy2 = PetscSqr(u_x[1]), v = 1. / PetscSqrtReal(PetscAbsScalar(1 + ux2 + uy2));
 
   f[0] = v * u_x[0];
   f[1] = v * u_x[1];
@@ -35,11 +32,7 @@ static void gradient_1_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 /* The pointwise evaluation routine for the hessian wrt the gradients of the FEM basis */
 static void hessian_11_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar jac[])
 {
-  const PetscScalar ux2 = PetscSqr(u_x[0]);
-  const PetscScalar uy2 = PetscSqr(u_x[1]);
-  const PetscScalar uxy = u_x[0] * u_x[1];
-  const PetscScalar v1  = 1. / PetscSqrtReal(PetscAbsScalar(1 + ux2 + uy2));
-  const PetscScalar v2  = v1 / (1 + ux2 + uy2);
+  const PetscScalar ux2 = PetscSqr(u_x[0]), uy2 = PetscSqr(u_x[1]), uxy = u_x[0] * u_x[1], v1 = 1. / PetscSqrtReal(PetscAbsScalar(1 + ux2 + uy2)), v2 = v1 / (1 + ux2 + uy2);
 
   jac[0] = v1 - v2 * ux2;
   jac[1] = -v2 * uxy;
@@ -51,9 +44,7 @@ static void hessian_11_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 static PetscErrorCode sins_2d(PetscInt dim, PetscReal time, const PetscReal xx[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   PetscFunctionBeginUser;
-  const PetscReal pi2 = PETSC_PI * 2;
-  const PetscReal x   = xx[0];
-  const PetscReal y   = xx[1];
+  const PetscReal pi2 = PETSC_PI * 2, x = xx[0], y = xx[1];
 
   *u = (y - 0.5) * PetscSinReal(pi2 * x) + (x - 0.5) * PetscSinReal(pi2 * y);
   PetscFunctionReturn(PETSC_SUCCESS);

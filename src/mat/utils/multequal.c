@@ -11,7 +11,7 @@ static PetscErrorCode MatMultEqual_Private(Mat A, Mat B, PetscInt n, PetscBool *
   Vec         Ax = NULL, Bx = NULL, s1 = NULL, s2 = NULL, Ay = NULL, By = NULL;
   PetscRandom rctx;
   PetscReal   r1, r2, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    am, an, bm, bn, k;
+  PetscInt    am, an, bm, bn;
 #if PetscDefined(USE_INFO)
   const char *sops[] = {"MatMult", "MatMultAdd", "MatMultAdd (update)", "MatMultTranspose", "MatMultTransposeAdd", "MatMultTransposeAdd (update)", "MatMultHermitianTranspose", "MatMultHermitianTransposeAdd", "MatMultHermitianTransposeAdd (update)"};
   const char *sop;
@@ -46,7 +46,7 @@ static PetscErrorCode MatMultEqual_Private(Mat A, Mat B, PetscInt n, PetscBool *
   }
 
   *flg = PETSC_TRUE;
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     Vec Aadd = NULL, Badd = NULL;
 
     PetscCall(VecSetRandom(Ax, rctx));
@@ -116,7 +116,7 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   Vec         Ax, Bx, Cx, s1, s2, s3;
   PetscRandom rctx;
   PetscReal   r1, r2, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    am, an, bm, bn, cm, cn, k;
+  PetscInt    am, an, bm, bn, cm, cn;
 #if PetscDefined(USE_INFO)
   const char *sops[] = {"MatMatMult", "MatTransposeMatMult", "MatMatTransposeMult", "MatTransposeMatTransposeMult"};
   const char *sop;
@@ -159,7 +159,7 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   PetscCall(MatCreateVecs(C, &Cx, &s3));
 
   *flg = PETSC_TRUE;
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     PetscCall(VecSetRandom(Bx, rctx));
     if (Bt == PETSC_TRUE) PetscCall(MatMultTranspose(B, Bx, s1));
     else PetscCall(MatMult(B, Bx, s1));
@@ -423,7 +423,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
 {
   Vec         x, v1, v2, v3, v4, Cx, Bx;
   PetscReal   norm_abs, norm_rel, tol = PETSC_SQRT_MACHINE_EPSILON;
-  PetscInt    i, am, an, bm, bn, cm, cn;
+  PetscInt    am, an, bm, bn, cm, cn;
   PetscRandom rdm;
 
   PetscFunctionBegin;
@@ -450,7 +450,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   *flg = PETSC_TRUE;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(VecSetRandom(x, rdm));
     PetscCall(VecCopy(x, Cx));
     PetscCall(MatMult(C, Cx, v4)); /* v4 = C*x   */

@@ -48,9 +48,8 @@ PetscErrorCode ComputeRhs(PetscInt n, PetscReal *nodes, PetscReal *weights, Vec 
 
 int main(int argc, char **args)
 {
-  PetscReal    *nodes;
-  PetscReal    *weights;
-  PetscInt      N = 80, n;
+  PetscReal    *nodes, *weights;
+  PetscInt      N = 80;
   PetscReal   **A;
   Mat           K;
   KSP           ksp;
@@ -74,7 +73,7 @@ int main(int argc, char **args)
   PetscCall(PetscDrawLGGetAxis(lg, &axis));
   PetscCall(PetscDrawAxisSetLabels(axis, NULL, "Number of GLL points", "Log(Error Norm)"));
 
-  for (n = 4; n < N; n += 2) {
+  for (PetscInt n = 4; n < N; n += 2) {
     /*
        compute GLL node and weight values
     */

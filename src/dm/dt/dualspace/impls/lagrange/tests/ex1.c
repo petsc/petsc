@@ -34,15 +34,13 @@ static PetscErrorCode ExpectedNumDofs_Total(PetscInt dim, PetscInt order, PetscI
   *nDofs = -1;
   if (tensor == 0) { /* simplex spaces */
     if (trimmed == PETSC_TRUE) {
-      PetscInt rnchooserk;
-      PetscInt rkm1choosek;
+      PetscInt rnchooserk, rkm1choosek;
 
       PetscCall(PetscDTBinomialInt(order + dim, order + formDegree, &rnchooserk));
       PetscCall(PetscDTBinomialInt(order + formDegree - 1, formDegree, &rkm1choosek));
       *nDofs = rnchooserk * rkm1choosek * nCopies;
     } else {
-      PetscInt rnchooserk;
-      PetscInt rkchoosek;
+      PetscInt rnchooserk, rkchoosek;
 
       PetscCall(PetscDTBinomialInt(order + dim, order + formDegree, &rnchooserk));
       PetscCall(PetscDTBinomialInt(order + formDegree, formDegree, &rkchoosek));
@@ -50,26 +48,21 @@ static PetscErrorCode ExpectedNumDofs_Total(PetscInt dim, PetscInt order, PetscI
     }
   } else if (tensor == 1) { /* hypercubes */
     if (trimmed == PETSC_TRUE) {
-      PetscInt nchoosek;
-      PetscInt rpowk, rp1pownmk;
+      PetscInt nchoosek, rpowk, rp1pownmk;
 
       PetscCall(PetscDTBinomialInt(dim, formDegree, &nchoosek));
       rpowk     = PetscPowInt(order, formDegree);
       rp1pownmk = PetscPowInt(order + 1, dim - formDegree);
       *nDofs    = nchoosek * rpowk * rp1pownmk * nCopies;
     } else {
-      PetscInt nchoosek;
-      PetscInt rp1pown;
+      PetscInt nchoosek, rp1pown;
 
       PetscCall(PetscDTBinomialInt(dim, formDegree, &nchoosek));
       rp1pown = PetscPowInt(order + 1, dim);
       *nDofs  = nchoosek * rp1pown * nCopies;
     }
   } else { /* prism */
-    PetscInt tracek   = 0;
-    PetscInt tracekm1 = 0;
-    PetscInt fiber0   = 0;
-    PetscInt fiber1   = 0;
+    PetscInt tracek = 0, tracekm1 = 0, fiber0 = 0, fiber1 = 0;
 
     if (formDegree < dim) {
       PetscCall(ExpectedNumDofs_Total(dim - 1, order, formDegree, trimmed, 0, 1, &tracek));
@@ -93,10 +86,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
   if (tensor == 0) { /* simplex spaces */
     if (trimmed == PETSC_TRUE) {
       if (order + formDegree > dim) {
-        PetscInt eorder      = order + formDegree - dim - 1;
-        PetscInt eformDegree = dim - formDegree;
-        PetscInt rnchooserk;
-        PetscInt rkchoosek;
+        PetscInt eorder = order + formDegree - dim - 1, eformDegree = dim - formDegree, rnchooserk, rkchoosek;
 
         PetscCall(PetscDTBinomialInt(eorder + dim, eorder + eformDegree, &rnchooserk));
         PetscCall(PetscDTBinomialInt(eorder + eformDegree, eformDegree, &rkchoosek));
@@ -105,10 +95,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
 
     } else {
       if (order + formDegree > dim) {
-        PetscInt eorder      = order + formDegree - dim;
-        PetscInt eformDegree = dim - formDegree;
-        PetscInt rnchooserk;
-        PetscInt rkm1choosek;
+        PetscInt eorder = order + formDegree - dim, eformDegree = dim - formDegree, rnchooserk, rkm1choosek;
 
         PetscCall(PetscDTBinomialInt(eorder + dim, eorder + eformDegree, &rnchooserk));
         PetscCall(PetscDTBinomialInt(eorder + eformDegree - 1, eformDegree, &rkm1choosek));
@@ -118,10 +105,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
   } else if (tensor == 1) { /* hypercubes */
     if (dim < 2) PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, 0, nCopies, nDofs));
     else {
-      PetscInt tracek   = 0;
-      PetscInt tracekm1 = 0;
-      PetscInt fiber0   = 0;
-      PetscInt fiber1   = 0;
+      PetscInt tracek = 0, tracekm1 = 0, fiber0 = 0, fiber1 = 0;
 
       if (formDegree < dim) {
         PetscCall(ExpectedNumDofs_Interior(dim - 1, order, formDegree, trimmed, dim > 2 ? 1 : 0, 1, &tracek));
@@ -134,10 +118,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
       *nDofs = (tracek * fiber0 + tracekm1 * fiber1) * nCopies;
     }
   } else { /* prism */
-    PetscInt tracek   = 0;
-    PetscInt tracekm1 = 0;
-    PetscInt fiber0   = 0;
-    PetscInt fiber1   = 0;
+    PetscInt tracek = 0, tracekm1 = 0, fiber0 = 0, fiber1 = 0;
 
     if (formDegree < dim) {
       PetscCall(ExpectedNumDofs_Interior(dim - 1, order, formDegree, trimmed, 0, 1, &tracek));
@@ -155,11 +136,10 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
 PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt order, PetscInt formDegree, PetscBool trimmed, PetscInt tensorCell, PetscBool continuous, PetscInt nCopies)
 {
   PetscDualSpace  sp;
-  PetscInt        Nk;
+  PetscInt        Nk, spdim, spintdim, exspdim, exspintdim;
   PetscHashLagKey key;
   PetscHashIter   iter;
   PetscBool       missing;
-  PetscInt        spdim, spintdim, exspdim, exspintdim;
 
   PetscFunctionBegin;
   PetscCall(PetscDTBinomialInt(dim, PetscAbsInt(formDegree), &Nk));
@@ -205,7 +185,7 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
       PetscQuadrature  intNodes, allNodes;
       Mat              intMat, allMat;
       MatInfo          info;
-      PetscInt         i, j, nodeIdxDim, nodeVecDim, nNodes;
+      PetscInt         nodeIdxDim, nodeVecDim, nNodes;
       const PetscInt  *nodeIdx;
       const PetscReal *nodeVec;
 
@@ -222,11 +202,11 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
       PetscCall(PetscQuadratureView(allNodes, PETSC_VIEWER_STDOUT_SELF));
       PetscCall(PetscViewerASCIIPopTab(PETSC_VIEWER_STDOUT_SELF));
       PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_SELF, "All node indices:\n"));
-      for (i = 0; i < spdim; i++) {
+      for (PetscInt i = 0; i < spdim; i++) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "("));
-        for (j = 0; j < nodeIdxDim; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscInt_FMT ",", nodeIdx[i * nodeIdxDim + j]));
+        for (PetscInt j = 0; j < nodeIdxDim; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscInt_FMT ",", nodeIdx[i * nodeIdxDim + j]));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "): ["));
-        for (j = 0; j < nodeVecDim; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %g,", (double)nodeVec[i * nodeVecDim + j]));
+        for (PetscInt j = 0; j < nodeVecDim; j++) PetscCall(PetscPrintf(PETSC_COMM_SELF, " %g,", (double)nodeVec[i * nodeVecDim + j]));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "]\n"));
       }
 
@@ -288,12 +268,9 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
 
 int main(int argc, char **argv)
 {
-  PetscInt     dim;
+  PetscInt     dim, tensorCell, ordermin, ordermax;
   PetscHashLag lagTable;
-  PetscInt     tensorCell;
-  PetscInt     order, ordermin, ordermax;
-  PetscBool    continuous;
-  PetscBool    trimmed;
+  PetscBool    continuous, trimmed;
   DM           dm;
 
   PetscFunctionBeginUser;
@@ -314,10 +291,8 @@ int main(int argc, char **argv)
   else PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_TRI_PRISM, &dm));
   ordermin = trimmed == PETSC_TRUE ? 1 : 0;
   ordermax = tensorCell == 2 ? 4 : tensorCell == 1 ? 3 : dim + 2;
-  for (order = ordermin; order <= ordermax; order++) {
-    PetscInt formDegree;
-
-    for (formDegree = PetscMin(0, -dim + 1); formDegree <= dim; formDegree++) {
+  for (PetscInt order = ordermin; order <= ordermax; order++) {
+    for (PetscInt formDegree = PetscMin(0, -dim + 1); formDegree <= dim; formDegree++) {
       for (PetscInt nCopies = 1; nCopies <= 3; nCopies++) PetscCall(testLagrange(lagTable, dm, dim, order, formDegree, trimmed, tensorCell, continuous, nCopies));
     }
   }

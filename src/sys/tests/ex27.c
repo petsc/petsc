@@ -5,7 +5,8 @@ static char help[] = "Tests PetscMergeIntArray()\n";
 int main(int argc, char **argv)
 {
   const PetscInt first[] = {0, 2, 3, 5, 8}, second[] = {1, 3, 4, 8, 10, 11};
-  PetscInt      *result, n;
+  PetscInt       n;
+  PetscInt      *result;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

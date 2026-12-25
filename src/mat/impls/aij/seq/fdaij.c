@@ -61,8 +61,8 @@ PetscErrorCode MatFDColoringCreate_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFD
 */
 PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, PetscInt nz)
 {
-  PetscInt  i, j, nrows, nbcols, brows = c->brows, bcols = c->bcols, mbs = c->m, nis = c->ncolors;
-  PetscInt *color_start, *row_start, *nrows_new, nz_new, row_end;
+  PetscInt  nrows, nbcols, brows = c->brows, bcols = c->bcols, mbs = c->m, nis = c->ncolors, nz_new, row_end;
+  PetscInt *color_start, *row_start, *nrows_new;
 
   PetscFunctionBegin;
   if (brows < 1 || brows > mbs) brows = mbs;
@@ -78,14 +78,14 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
     MatEntry *Jentry_new, *Jentry = c->matentry;
 
     PetscCall(PetscMalloc1(nz, &Jentry_new));
-    for (i = 0; i < nis; i += bcols) { /* loop over colors */
+    for (PetscInt i = 0; i < nis; i += bcols) { /* loop over colors */
       if (i + bcols > nis) {
         color_start[nis - i] = color_start[bcols];
         bcols                = nis - i;
       }
 
       color_start[0] = color_start[bcols];
-      for (j = 0; j < bcols; j++) {
+      for (PetscInt j = 0; j < bcols; j++) {
         color_start[j + 1] = c->nrows[i + j] + color_start[j];
         row_start[j]       = 0;
       }
@@ -93,8 +93,8 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
       row_end = brows;
       if (row_end > mbs) row_end = mbs;
 
-      while (row_end <= mbs) {        /* loop over block rows */
-        for (j = 0; j < bcols; j++) { /* loop over block columns */
+      while (row_end <= mbs) {                 /* loop over block rows */
+        for (PetscInt j = 0; j < bcols; j++) { /* loop over block columns */
           nrows = c->nrows[i + j];
           nz    = color_start[j];
           while (row_start[j] < nrows) {
@@ -123,14 +123,14 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
     MatEntry2 *Jentry2_new, *Jentry2 = c->matentry2;
 
     PetscCall(PetscMalloc1(nz, &Jentry2_new));
-    for (i = 0; i < nis; i += bcols) { /* loop over colors */
+    for (PetscInt i = 0; i < nis; i += bcols) { /* loop over colors */
       if (i + bcols > nis) {
         color_start[nis - i] = color_start[bcols];
         bcols                = nis - i;
       }
 
       color_start[0] = color_start[bcols];
-      for (j = 0; j < bcols; j++) {
+      for (PetscInt j = 0; j < bcols; j++) {
         color_start[j + 1] = c->nrows[i + j] + color_start[j];
         row_start[j]       = 0;
       }
@@ -138,8 +138,8 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
       row_end = brows;
       if (row_end > mbs) row_end = mbs;
 
-      while (row_end <= mbs) {        /* loop over block rows */
-        for (j = 0; j < bcols; j++) { /* loop over block columns */
+      while (row_end <= mbs) {                 /* loop over block rows */
+        for (PetscInt j = 0; j < bcols; j++) { /* loop over block columns */
           nrows = c->nrows[i + j];
           nz    = color_start[j];
           while (row_start[j] < nrows) {
@@ -167,7 +167,7 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
 
   PetscCall(PetscFree2(color_start, row_start));
 
-  for (i = nbcols - 1; i > 0; i--) nrows_new[i] -= nrows_new[i - 1];
+  for (PetscInt i = nbcols - 1; i > 0; i--) nrows_new[i] -= nrows_new[i - 1];
   PetscCall(PetscFree(c->nrows));
   c->nrows = nrows_new;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -175,7 +175,7 @@ PetscErrorCode MatFDColoringSetUpBlocked_AIJ_Private(Mat mat, MatFDColoring c, P
 
 PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDColoring c)
 {
-  PetscInt           i, n, nrows, mbs = c->m, j, k, m, ncols, col, nis = iscoloring->n, *rowhit, bs, bs2, *spidx, nz, tmp, nnz;
+  PetscInt           n, nrows, mbs = c->m, m, ncols, col, nis = iscoloring->n, *rowhit, bs, bs2, *spidx, nz, tmp, nnz;
   const PetscInt    *is, *row, *ci, *cj;
   PetscBool          isBAIJ, isSELL;
   const PetscScalar *A_val;
@@ -227,7 +227,7 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
   PetscCall(PetscMalloc1(c->m, &valaddrhit));
 
   nnz = 0;
-  for (i = 0; i < nis; i++) { /* loop over colors */
+  for (PetscInt i = 0; i < nis; i++) { /* loop over colors */
     PetscCall(ISGetLocalSize(c->isa[i], &n));
     PetscCall(ISGetIndices(c->isa[i], &is));
 
@@ -239,13 +239,13 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     /* fast, crude version requires O(N*N) work */
     bs2   = bs * bs;
     nrows = 0;
-    for (j = 0; j < n; j++) { /* loop over columns */
+    for (PetscInt j = 0; j < n; j++) { /* loop over columns */
       col = is[j];
       tmp = ci[col];
       row = cj + tmp;
       m   = ci[col + 1] - tmp;
       nrows += m;
-      for (k = 0; k < m; k++) { /* loop over columns marking them in rowhit */
+      for (PetscInt k = 0; k < m; k++) { /* loop over columns marking them in rowhit */
         PetscAssert(!rowhit[*row], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect coloring, row %" PetscInt_FMT " shared by multiple columns including column %" PetscInt_FMT " of color %" PetscInt_FMT, col, *row, i);
         rowhit[*row]       = col + 1;
         valaddrhit[*row++] = (PetscScalar *)&A_val[bs2 * spidx[tmp + k]];
@@ -254,7 +254,7 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     c->nrows[i] = nrows; /* total num of rows for this color */
 
     if (c->htype[0] == 'd') {
-      for (j = 0; j < mbs; j++) { /* loop over rows */
+      for (PetscInt j = 0; j < mbs; j++) { /* loop over rows */
         if (rowhit[j]) {
           Jentry[nnz].row     = j;             /* local row index */
           Jentry[nnz].col     = rowhit[j] - 1; /* local column index */
@@ -263,8 +263,8 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
           rowhit[j] = 0.0; /* zero rowhit for reuse */
         }
       }
-    } else {                      /* c->htype == 'wp' */
-      for (j = 0; j < mbs; j++) { /* loop over rows */
+    } else {                               /* c->htype == 'wp' */
+      for (PetscInt j = 0; j < mbs; j++) { /* loop over rows */
         if (rowhit[j]) {
           Jentry2[nnz].row     = j;             /* local row index */
           Jentry2[nnz].valaddr = valaddrhit[j]; /* address of mat value for this entry */

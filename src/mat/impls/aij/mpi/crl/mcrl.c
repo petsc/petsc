@@ -40,12 +40,12 @@ static PetscErrorCode MatMPIAIJCRL_create_aijcrl(Mat A)
   PetscInt     m      = A->rmap->n;       /* Number of rows in the matrix. */
   PetscInt     nd     = a->A->cmap->n;    /* number of columns in diagonal portion */
   PetscInt    *aj = Aij->j, *bj = Bij->j; /* From the CSR representation; points to the beginning  of each row. */
-  PetscInt     i, j, rmax = 0, *icols, *ailen = Aij->ilen, *bilen = Bij->ilen;
+  PetscInt     j, rmax = 0, *icols, *ailen = Aij->ilen, *bilen = Bij->ilen;
   PetscScalar *aa = Aij->a, *ba = Bij->a, *acols, *array;
 
   PetscFunctionBegin;
   /* determine the row with the most columns */
-  for (i = 0; i < m; i++) rmax = PetscMax(rmax, ailen[i] + bilen[i]);
+  for (PetscInt i = 0; i < m; i++) rmax = PetscMax(rmax, ailen[i] + bilen[i]);
   aijcrl->nz   = Aij->nz + Bij->nz;
   aijcrl->m    = A->rmap->n;
   aijcrl->rmax = rmax;
@@ -54,7 +54,7 @@ static PetscErrorCode MatMPIAIJCRL_create_aijcrl(Mat A)
   PetscCall(PetscMalloc2(rmax * m, &aijcrl->acols, rmax * m, &aijcrl->icols));
   acols = aijcrl->acols;
   icols = aijcrl->icols;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     for (j = 0; j < ailen[i]; j++) {
       acols[j * m + i] = *aa++;
       icols[j * m + i] = *aj++;

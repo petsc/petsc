@@ -889,7 +889,6 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   int                     curStage;
   PetscLogState           state;
   PetscInt                num_events;
-  PetscLogEvent           event;
 
   PetscFunctionBegin;
   /* Calculate the total elapsed time */
@@ -940,7 +939,7 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
   PetscCall(PetscLogHandlerGetState(handler, &state));
   PetscCall(PetscLogStateGetNumEvents(state, &num_events));
   PetscCall(PetscLogStateGetCurrentStage(state, &curStage));
-  for (event = 0; event < num_events; event++) {
+  for (PetscLogEvent event = 0; event < num_events; event++) {
     PetscEventPerfInfo *event_info;
 
     PetscCall(PetscLogHandlerGetEventPerfInfo_Default(handler, curStage, event, &event_info));
@@ -1087,7 +1086,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Detailed(PetscLogHandler handl
 static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, PetscViewer viewer)
 {
   PetscLogDouble      locTotalTime, maxMem;
-  PetscInt            numStages, numEvents, stage, event;
+  PetscInt            numStages, numEvents;
   MPI_Comm            comm = PetscObjectComm((PetscObject)viewer);
   PetscMPIInt         rank, size;
   PetscLogGlobalNames global_stages, global_events;
@@ -1111,7 +1110,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
   PetscCall(PetscViewerASCIIPushSynchronized(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Stage Name,Event Name,Rank,Count,Time,Num Messages,Message Length,Num Reductions,FLOP,dof0,dof1,dof2,dof3,dof4,dof5,dof6,dof7,e0,e1,e2,e3,e4,e5,e6,e7,%d\n", size));
   PetscCall(PetscViewerFlush(viewer));
-  for (stage = 0; stage < numStages; stage++) {
+  for (PetscInt stage = 0; stage < numStages; stage++) {
     PetscEventPerfInfo *stage_perf_info;
     PetscInt            stage_id;
     const char         *stage_name;
@@ -1125,7 +1124,7 @@ static PetscErrorCode PetscLogHandlerView_Default_CSV(PetscLogHandler handler, P
       stage_perf_info = &stage_info->perfInfo;
     }
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%s,summary,%d,1,%g,%g,%g,%g,%g\n", stage_name, rank, stage_perf_info->time, stage_perf_info->numMessages, stage_perf_info->messageLength, stage_perf_info->numReductions, stage_perf_info->flops));
-    for (event = 0; event < numEvents; event++) {
+    for (PetscInt event = 0; event < numEvents; event++) {
       PetscEventPerfInfo *eventInfo = &zero_info;
       PetscBool           is_zero   = PETSC_FALSE;
       PetscInt            event_id;
@@ -1257,26 +1256,18 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
 {
   PetscLogHandler_Default def = (PetscLogHandler_Default)handler->data;
   char                    arch[128], hostname[128], username[128], pname[PETSC_MAX_PATH_LEN], date[128];
-  PetscLogDouble          locTotalTime, TotalTime, TotalFlops;
-  PetscLogDouble          numMessages, messageLength, avgMessLen, numReductions;
-  PetscLogDouble          stageTime, flops, flopr, mem, mess, messLen, red;
-  PetscLogDouble          fracTime, fracFlops, fracMessages, fracLength, fracReductions, fracMess, fracMessLen, fracRed;
-  PetscLogDouble          fracStageTime, fracStageFlops, fracStageMess, fracStageMessLen, fracStageRed;
-  PetscLogDouble          min, max, tot, ratio, avg, x, y;
+  PetscLogDouble          locTotalTime, TotalTime, TotalFlops, numMessages, messageLength, avgMessLen, numReductions, stageTime, flops, flopr, mem, mess, messLen, red;
+  PetscLogDouble          fracTime, fracFlops, fracMessages, fracLength, fracReductions, fracMess, fracMessLen, fracRed, fracStageTime, fracStageFlops, fracStageMess, fracStageMessLen, fracStageRed, min, max, tot, ratio, avg, x, y;
   PetscLogDouble          minf, maxf, totf, ratf, mint, maxt, tott, ratt, ratC, totm, totml, totr, mal, malmax, emalmax;
 #if PetscDefined(HAVE_DEVICE)
   PetscLogEvent  KSP_Solve, SNES_Solve, TS_Step, TAO_Solve; /* These need to be fixed to be some events registered with certain objects */
   PetscLogDouble cct, gct, csz, gsz, gmaxt, gflops, gflopr, fracgflops, gjoules, geff;
 #endif
-  PetscMPIInt   minC, maxC;
-  PetscMPIInt   size, rank;
-  PetscBool    *localStageUsed, *stageUsed;
-  PetscBool    *stageVisible;
-  PetscInt      numStages, numEvents;
-  int           stage, oclass;
-  PetscLogEvent event;
-  char          version[256];
-  MPI_Comm      comm;
+  PetscMPIInt minC, maxC, size, rank;
+  PetscBool  *localStageUsed, *stageUsed, *stageVisible;
+  PetscInt    numStages, numEvents;
+  char        version[256];
+  MPI_Comm    comm;
 #if PetscDefined(HAVE_DEVICE) && !PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)
   PetscInt64 nas = 0x7FF0000000000002;
 #endif
@@ -1422,7 +1413,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscMalloc1(numStages, &stageUsed));
   PetscCall(PetscMalloc1(numStages, &stageVisible));
   if (numStages > 0) {
-    for (stage = 0; stage < numStages; stage++) {
+    for (int stage = 0; stage < numStages; stage++) {
       PetscInt stage_id;
 
       PetscCall(PetscLogGlobalNamesGlobalGetLocal(global_stages, stage, &stage_id));
@@ -1439,14 +1430,14 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
     }
     PetscCallMPI(MPIU_Allreduce(localStageUsed, stageUsed, numStages, MPI_C_BOOL, MPI_LOR, comm));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, stageVisible, numStages, MPI_C_BOOL, MPI_LAND, comm));
-    for (stage = 0; stage < numStages; stage++) {
+    for (int stage = 0; stage < numStages; stage++) {
       if (stageUsed[stage] == PETSC_TRUE && stageVisible[stage] == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "\nSummary of Stages:   ----- Time ------  ----- Flop ------  --- Messages ---  -- Message Lengths --  -- Reductions --\n"));
         PetscCall(PetscViewerASCIIPrintf(viewer, "                        Avg     %%Total     Avg     %%Total    Count   %%Total     Avg         %%Total    Count   %%Total\n"));
         break;
       }
     }
-    for (stage = 0; stage < numStages; stage++) {
+    for (int stage = 0; stage < numStages; stage++) {
       PetscInt            stage_id;
       PetscEventPerfInfo *stage_info;
       const char         *stage_name;
@@ -1551,7 +1542,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscLogStateGetEventFromName(state, "KSPSolve", &KSP_Solve));
 #endif
 
-  for (stage = 0; stage < numStages; stage++) {
+  for (int stage = 0; stage < numStages; stage++) {
     PetscInt            stage_id;
     PetscEventPerfInfo *stage_info;
     const char         *stage_name;
@@ -1576,7 +1567,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
     messLen *= 0.5;
     red /= size;
 
-    for (event = 0; event < numEvents; event++) {
+    for (PetscLogEvent event = 0; event < numEvents; event++) {
       PetscInt            event_id;
       PetscEventPerfInfo *event_info = &zero_info;
       PetscBool           is_zero    = PETSC_FALSE;
@@ -1714,7 +1705,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   */
   /* We should figure out the longest object name here (now 20 characters) */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Object Type          Creations   Destructions. Reports information only for process 0.\n"));
-  for (stage = 0; stage < numStages; stage++) {
+  for (int stage = 0; stage < numStages; stage++) {
     const char *stage_name;
 
     PetscCall(PetscLogGlobalNamesGlobalGetName(global_stages, stage, &stage_name));
@@ -1723,7 +1714,7 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
       PetscInt num_classes;
 
       PetscCall(PetscLogStateGetNumClasses(state, &num_classes));
-      for (oclass = 0; oclass < num_classes; oclass++) {
+      for (int oclass = 0; oclass < num_classes; oclass++) {
         PetscClassPerf *class_perf_info;
 
         PetscCall(PetscLogHandlerDefaultGetClassPerf(handler, stage, oclass, &class_perf_info));

@@ -5,7 +5,7 @@ static char help[] = "Test interface of Elemental. \n\n";
 int main(int argc, char **args)
 {
   Mat             C, Caij;
-  PetscInt        i, j, m = 5, n, nrows, ncols;
+  PetscInt        m = 5, n, nrows, ncols;
   const PetscInt *rows, *cols;
   IS              isrows, iscols;
   PetscBool       flg, Test_MatMatMult = PETSC_FALSE, mats_view = PETSC_FALSE;
@@ -52,8 +52,8 @@ int main(int argc, char **args)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       /*v[i*ncols+j] = (PetscReal)rank;*/
       v[i * ncols + j] = (PetscReal)(rank * 10000 + 100 * rows[i] + cols[j]);
     }
@@ -71,7 +71,7 @@ int main(int argc, char **args)
   if (rank == 0) {
     PetscInt M, N, cols[2];
     PetscCall(MatGetSize(C, &M, &N));
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       cols[0] = i;
       v[0]    = i + 0.5;
       cols[1] = i - 1;

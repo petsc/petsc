@@ -82,68 +82,55 @@ typedef struct _LimitInfo {
 }          *LimitInfo;
 static void Limit_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = 0;
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0;
 }
 static void Limit_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = jR[i];
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = jR[i];
 }
 static void Limit_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = jL[i];
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = jL[i];
 }
 static void Limit_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]);
 }
 static void Limit_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = MinMod2(jL[i], jR[i]);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod2(jL[i], jR[i]);
 }
 static void Limit_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = MaxMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i]));
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = MaxMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i]));
 }
 static void Limit_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]);
 }
 static void Limit_VanLeer(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 { /* phi = (t + abs(t)) / (1 + abs(t)) */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = (jL[i] * Abs(jR[i]) + Abs(jL[i]) * jR[i]) / (Abs(jL[i]) + Abs(jR[i]) + 1e-15);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = (jL[i] * Abs(jR[i]) + Abs(jL[i]) * jR[i]) / (Abs(jL[i]) + Abs(jR[i]) + 1e-15);
 }
 static void Limit_VanAlbada(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt) /* differentiable */
 {                                                                                                           /* phi = (t + t^2) / (1 + t^2) */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (Sqr(jL[i]) + Sqr(jR[i]) + 1e-15);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (Sqr(jL[i]) + Sqr(jR[i]) + 1e-15);
 }
 static void Limit_VanAlbadaTVD(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 { /* phi = (t + t^2) / (1 + t^2) */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = (jL[i] * jR[i] < 0) ? 0 : (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (Sqr(jL[i]) + Sqr(jR[i]) + 1e-15);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = (jL[i] * jR[i] < 0) ? 0 : (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (Sqr(jL[i]) + Sqr(jR[i]) + 1e-15);
 }
 static void Limit_Koren(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt) /* differentiable */
 {                                                                                                       /* phi = (t + 2*t^2) / (2 - t + 2*t^2) */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = ((jL[i] * Sqr(jR[i]) + 2 * Sqr(jL[i]) * jR[i]) / (2 * Sqr(jL[i]) - jL[i] * jR[i] + 2 * Sqr(jR[i]) + 1e-15));
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = ((jL[i] * Sqr(jR[i]) + 2 * Sqr(jL[i]) * jR[i]) / (2 * Sqr(jL[i]) - jL[i] * jR[i] + 2 * Sqr(jR[i]) + 1e-15));
 }
 static void Limit_KorenSym(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt) /* differentiable */
 {                                                                                                          /* Symmetric version of above */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = (1.5 * (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (2 * Sqr(jL[i]) - jL[i] * jR[i] + 2 * Sqr(jR[i]) + 1e-15));
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = (1.5 * (jL[i] * Sqr(jR[i]) + Sqr(jL[i]) * jR[i]) / (2 * Sqr(jL[i]) - jL[i] * jR[i] + 2 * Sqr(jR[i]) + 1e-15));
 }
 static void Limit_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 { /* Eq 11 of Cada-Torrilhon 2009 */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], (jL[i] + 2 * jR[i]) / 3, 2 * jR[i]);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], (jL[i] + 2 * jR[i]) / 3, 2 * jR[i]);
 }
 static PetscReal CadaTorrilhonPhiHatR_Eq13(PetscReal L, PetscReal R)
 {
@@ -151,8 +138,7 @@ static PetscReal CadaTorrilhonPhiHatR_Eq13(PetscReal L, PetscReal R)
 }
 static void Limit_CadaTorrilhon2(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 { /* Cada-Torrilhon 2009, Eq 13 */
-  PetscInt i;
-  for (i = 0; i < info->m; i++) lmt[i] = CadaTorrilhonPhiHatR_Eq13(jL[i], jR[i]);
+  for (PetscInt i = 0; i < info->m; i++) lmt[i] = CadaTorrilhonPhiHatR_Eq13(jL[i], jR[i]);
 }
 static void Limit_CadaTorrilhon3R(PetscReal r, LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 { /* Cada-Torrilhon 2009, Eq 22 */
@@ -560,8 +546,7 @@ static PetscErrorCode PhysicsRiemann_Traffic_Exact(void *vctx, PetscInt m, const
 
 static PetscErrorCode PhysicsRiemann_Traffic_Roe(void *vctx, PetscInt m, const PetscScalar *uL, const PetscScalar *uR, PetscScalar *flux, PetscReal *maxspeed)
 {
-  PetscReal a = ((TrafficCtx *)vctx)->a;
-  PetscReal speed;
+  PetscReal a = ((TrafficCtx *)vctx)->a, speed;
 
   PetscFunctionBeginUser;
   speed     = a * (1 - (uL[0] + uR[0]));
@@ -573,8 +558,7 @@ static PetscErrorCode PhysicsRiemann_Traffic_Roe(void *vctx, PetscInt m, const P
 static PetscErrorCode PhysicsRiemann_Traffic_LxF(void *vctx, PetscInt m, const PetscScalar *uL, const PetscScalar *uR, PetscScalar *flux, PetscReal *maxspeed)
 {
   TrafficCtx *phys = (TrafficCtx *)vctx;
-  PetscReal   a    = phys->a;
-  PetscReal   speed;
+  PetscReal   a    = phys->a, speed;
 
   PetscFunctionBeginUser;
   speed     = a * (1 - (uL[0] + uR[0]));
@@ -585,8 +569,7 @@ static PetscErrorCode PhysicsRiemann_Traffic_LxF(void *vctx, PetscInt m, const P
 
 static PetscErrorCode PhysicsRiemann_Traffic_Rusanov(void *vctx, PetscInt m, const PetscScalar *uL, const PetscScalar *uR, PetscScalar *flux, PetscReal *maxspeed)
 {
-  PetscReal a = ((TrafficCtx *)vctx)->a;
-  PetscReal speed;
+  PetscReal a = ((TrafficCtx *)vctx)->a, speed;
 
   PetscFunctionBeginUser;
   speed     = a * PetscMax(PetscAbs(1 - 2 * uL[0]), PetscAbs(1 - 2 * uR[0]));
@@ -698,8 +681,8 @@ static PetscErrorCode PhysicsSample_Acoustics_Initial(AcousticsCtx *phys, PetscI
 static PetscErrorCode PhysicsSample_Acoustics(void *vctx, PetscInt initial, FVBCType bctype, PetscReal xmin, PetscReal xmax, PetscReal t, PetscReal x, PetscReal *u)
 {
   AcousticsCtx *phys = (AcousticsCtx *)vctx;
-  PetscReal     c    = phys->c;
-  PetscReal     x0a, x0b, u0a[2], u0b[2], tmp[2];
+  PetscReal     c    = phys->c, x0a, x0b;
+  PetscReal     u0a[2], u0b[2], tmp[2];
   PetscReal     X[2][2], Xi[2][2], dummy[2];
 
   PetscFunctionBeginUser;
@@ -816,7 +799,6 @@ static PetscErrorCode PhysicsRiemann_IsoGas_Roe(void *vctx, PetscInt m, const Pe
   IsoGasCtx  *phys = (IsoGasCtx *)vctx;
   PetscReal   c    = phys->acoustic_speed;
   PetscScalar ubar, du[2], a[2], fL[2], fR[2], lam[2], ustar[2], R[2][2];
-  PetscInt    i;
 
   PetscFunctionBeginUser;
   ubar = (uL[1] / PetscSqrtScalar(uL[0]) + uR[1] / PetscSqrtScalar(uR[0])) / (PetscSqrtScalar(uL[0]) + PetscSqrtScalar(uR[0]));
@@ -834,7 +816,7 @@ static PetscErrorCode PhysicsRiemann_IsoGas_Roe(void *vctx, PetscInt m, const Pe
   R[1][0] = 1;
   R[1][1] = ubar + c;
   /* Compute state in star region (between the 1-wave and 2-wave) */
-  for (i = 0; i < 2; i++) ustar[i] = uL[i] + a[0] * R[0][i];
+  for (PetscInt i = 0; i < 2; i++) ustar[i] = uL[i] + a[0] * R[0][i];
   if (uL[1] / uL[0] < c && c < ustar[1] / ustar[0]) { /* 1-wave is sonic rarefaction */
     PetscScalar ufan[2];
     ufan[0] = uL[0] * PetscExpScalar(uL[1] / (uL[0] * c) - 1);
@@ -848,7 +830,7 @@ static PetscErrorCode PhysicsRiemann_IsoGas_Roe(void *vctx, PetscInt m, const Pe
   } else { /* Centered form */
     IsoGasFlux(c, uL, fL);
     IsoGasFlux(c, uR, fR);
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       PetscScalar absdu = PetscAbsScalar(lam[0]) * a[0] * R[0][i] + PetscAbsScalar(lam[1]) * a[1] * R[1][i];
       flux[i]           = 0.5 * (fL[i] + fR[i]) - 0.5 * absdu;
     }
@@ -1153,7 +1135,7 @@ static PetscErrorCode PhysicsCreate_Shallow(FVCtx *ctx)
 static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
-  PetscInt     i, j, k, Mx, dof, xs, xm;
+  PetscInt     Mx, dof, xs, xm;
   PetscReal    hx;
   PetscScalar *x, *f, *slope;
   Vec          Xloc;
@@ -1177,14 +1159,14 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
   if (ctx->bctype == FVBC_OUTFLOW) {
-    for (i = xs - 2; i < 0; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[j];
+    for (PetscInt i = xs - 2; i < 0; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[j];
     }
-    for (i = Mx; i < xs + xm + 2; i++) {
-      for (j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
+    for (PetscInt i = Mx; i < xs + xm + 2; i++) {
+      for (PetscInt j = 0; j < dof; j++) x[i * dof + j] = x[(xs + xm - 1) * dof + j];
     }
   }
-  for (i = xs - 1; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs - 1; i < xs + xm + 1; i++) {
     struct _LimitInfo info;
     PetscScalar      *cjmpL, *cjmpR;
     /* Determine the right eigenvectors R, where A = R \Lambda R^{-1} */
@@ -1193,11 +1175,11 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
     PetscCall(PetscArrayzero(ctx->cjmpLR, 2 * dof));
     cjmpL = &ctx->cjmpLR[0];
     cjmpR = &ctx->cjmpLR[dof];
-    for (j = 0; j < dof; j++) {
+    for (PetscInt j = 0; j < dof; j++) {
       PetscScalar jmpL, jmpR;
       jmpL = x[(i + 0) * dof + j] - x[(i - 1) * dof + j];
       jmpR = x[(i + 1) * dof + j] - x[(i + 0) * dof + j];
-      for (k = 0; k < dof; k++) {
+      for (PetscInt k = 0; k < dof; k++) {
         cjmpL[k] += ctx->Rinv[k + j * dof] * jmpL;
         cjmpR[k] += ctx->Rinv[k + j * dof] * jmpR;
       }
@@ -1206,20 +1188,20 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
     info.m  = dof;
     info.hx = hx;
     (*ctx->limit)(&info, cjmpL, cjmpR, ctx->cslope);
-    for (j = 0; j < dof; j++) ctx->cslope[j] /= hx; /* rescale to a slope */
-    for (j = 0; j < dof; j++) {
+    for (PetscInt j = 0; j < dof; j++) ctx->cslope[j] /= hx; /* rescale to a slope */
+    for (PetscInt j = 0; j < dof; j++) {
       PetscScalar tmp = 0;
-      for (k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
+      for (PetscInt k = 0; k < dof; k++) tmp += ctx->R[j + k * dof] * ctx->cslope[k];
       slope[i * dof + j] = tmp;
     }
   }
 
-  for (i = xs; i < xs + xm + 1; i++) {
+  for (PetscInt i = xs; i < xs + xm + 1; i++) {
     PetscReal    maxspeed;
     PetscScalar *uL, *uR;
     uL = &ctx->uLR[0];
     uR = &ctx->uLR[dof];
-    for (j = 0; j < dof; j++) {
+    for (PetscInt j = 0; j < dof; j++) {
       uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hx / 2;
       uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hx / 2;
     }
@@ -1227,9 +1209,9 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
     ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hx)); /* Max allowable value of 1/Delta t */
 
     if (i > xs)
-      for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hx;
+      for (PetscInt j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hx;
     if (i < xs + xm)
-      for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hx;
+      for (PetscInt j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hx;
   }
 
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -1250,13 +1232,11 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
 
 static PetscErrorCode SmallMatMultADB(PetscScalar *C, PetscInt bs, const PetscScalar *A, const PetscReal *D, const PetscScalar *B)
 {
-  PetscInt i, j, k;
-
   PetscFunctionBeginUser;
-  for (i = 0; i < bs; i++) {
-    for (j = 0; j < bs; j++) {
+  for (PetscInt i = 0; i < bs; i++) {
+    for (PetscInt j = 0; j < bs; j++) {
       PetscScalar tmp = 0;
-      for (k = 0; k < bs; k++) tmp += A[i * bs + k] * D[k] * B[k * bs + j];
+      for (PetscInt k = 0; k < bs; k++) tmp += A[i * bs + k] * D[k] * B[k * bs + j];
       C[i * bs + j] = tmp;
     }
   }
@@ -1266,7 +1246,7 @@ static PetscErrorCode SmallMatMultADB(PetscScalar *C, PetscInt bs, const PetscSc
 static PetscErrorCode FVIJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal shift, Mat A, Mat B, void *vctx)
 {
   FVCtx             *ctx = (FVCtx *)vctx;
-  PetscInt           i, j, dof = ctx->physics.dof;
+  PetscInt           dof = ctx->physics.dof;
   PetscScalar       *J;
   const PetscScalar *x;
   PetscReal          hx;
@@ -1279,11 +1259,11 @@ static PetscErrorCode FVIJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal
   PetscCall(DMDAGetLocalInfo(da, &dainfo));
   hx = (ctx->xmax - ctx->xmin) / dainfo.mx;
   PetscCall(PetscMalloc1(dof * dof, &J));
-  for (i = dainfo.xs; i < dainfo.xs + dainfo.xm; i++) {
+  for (PetscInt i = dainfo.xs; i < dainfo.xs + dainfo.xm; i++) {
     PetscCall((*ctx->physics.characteristic)(ctx->physics.user, dof, &x[i * dof], ctx->R, ctx->Rinv, ctx->speeds));
-    for (j = 0; j < dof; j++) ctx->speeds[j] = PetscAbs(ctx->speeds[j]);
+    for (PetscInt j = 0; j < dof; j++) ctx->speeds[j] = PetscAbs(ctx->speeds[j]);
     PetscCall(SmallMatMultADB(J, dof, ctx->R, ctx->speeds, ctx->Rinv));
-    for (j = 0; j < dof * dof; j++) J[j] = J[j] / hx + shift * (j / dof == j % dof);
+    for (PetscInt j = 0; j < dof * dof; j++) J[j] = J[j] / hx + shift * (j / dof == j % dof);
     PetscCall(MatSetValuesBlocked(B, 1, &i, 1, &i, J, INSERT_VALUES));
   }
   PetscCall(PetscFree(J));
@@ -1301,7 +1281,7 @@ static PetscErrorCode FVIJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal
 static PetscErrorCode FVSample(FVCtx *ctx, DM da, PetscReal time, Vec U)
 {
   PetscScalar *u, *uj;
-  PetscInt     i, j, k, dof, xs, xm, Mx;
+  PetscInt     dof, xs, xm, Mx;
 
   PetscFunctionBeginUser;
   PetscCheck(ctx->physics.sample != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Physics has not provided a sampling function");
@@ -1309,15 +1289,15 @@ static PetscErrorCode FVSample(FVCtx *ctx, DM da, PetscReal time, Vec U)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAVecGetArray(da, U, &u));
   PetscCall(PetscMalloc1(dof, &uj));
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     const PetscReal h = (ctx->xmax - ctx->xmin) / Mx, xi = ctx->xmin + h / 2 + i * h;
     const PetscInt  N = 200;
     /* Integrate over cell i using trapezoid rule with N points. */
-    for (k = 0; k < dof; k++) u[i * dof + k] = 0;
-    for (j = 0; j < N + 1; j++) {
+    for (PetscInt k = 0; k < dof; k++) u[i * dof + k] = 0;
+    for (PetscInt j = 0; j < N + 1; j++) {
       PetscScalar xj = xi + h * (j - N / 2) / (PetscReal)N;
       PetscCall((*ctx->physics.sample)(ctx->physics.user, ctx->initial, ctx->bctype, ctx->xmin, ctx->xmax, time, xj, uj));
-      for (k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
+      for (PetscInt k = 0; k < dof; k++) u[i * dof + k] += ((j == 0 || j == N) ? 0.5 : 1.0) * uj[k] / N;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, U, &u));
@@ -1330,7 +1310,7 @@ static PetscErrorCode SolutionStatsView(DM da, Vec X, PetscViewer viewer)
   PetscReal          xmin, xmax;
   PetscScalar        sum, tvsum;
   const PetscScalar *x;
-  PetscInt           imin, imax, Mx, i, j, xs, xm, dof;
+  PetscInt           imin, imax, Mx, xs, xm, dof;
   Vec                Xloc;
   PetscBool          isascii;
 
@@ -1345,8 +1325,8 @@ static PetscErrorCode SolutionStatsView(DM da, Vec X, PetscViewer viewer)
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   tvsum = 0;
-  for (i = xs; i < xs + xm; i++) {
-    for (j = 0; j < dof; j++) tvsum += PetscAbsScalar(x[i * dof + j] - x[(i - 1) * dof + j]);
+  for (PetscInt i = xs; i < xs + xm; i++) {
+    for (PetscInt j = 0; j < dof; j++) tvsum += PetscAbsScalar(x[i * dof + j] - x[(i - 1) * dof + j]);
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &tvsum, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)da)));
   PetscCall(DMDAVecRestoreArrayRead(da, Xloc, (void *)&x));
@@ -1386,7 +1366,7 @@ int main(int argc, char *argv[])
   Vec               X, X0, R;
   Mat               B;
   FVCtx             ctx;
-  PetscInt          i, dof, xs, xm, Mx, draw = 0;
+  PetscInt          dof, xs, xm, Mx, draw = 0;
   PetscBool         view_final = PETSC_FALSE;
   PetscReal         ptime;
 
@@ -1460,7 +1440,7 @@ int main(int argc, char *argv[])
   PetscCall(DMSetUp(da));
   /* Inform the DMDA of the field names provided by the physics. */
   /* The names will be shown in the title bars when run with -ts_monitor_draw_solution */
-  for (i = 0; i < ctx.physics.dof; i++) PetscCall(DMDASetFieldName(da, i, ctx.physics.fieldname[i]));
+  for (PetscInt i = 0; i < ctx.physics.dof; i++) PetscCall(DMDASetFieldName(da, i, ctx.physics.fieldname[i]));
   PetscCall(DMDAGetInfo(da, NULL, &Mx, NULL, NULL, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xm, NULL, NULL));
 
@@ -1532,7 +1512,7 @@ int main(int argc, char *argv[])
 
   /* Clean up */
   PetscCall((*ctx.physics.destroy)(ctx.physics.user));
-  for (i = 0; i < ctx.physics.dof; i++) PetscCall(PetscFree(ctx.physics.fieldname[i]));
+  for (PetscInt i = 0; i < ctx.physics.dof; i++) PetscCall(PetscFree(ctx.physics.fieldname[i]));
   PetscCall(PetscFree4(ctx.R, ctx.Rinv, ctx.cjmpLR, ctx.cslope));
   PetscCall(PetscFree3(ctx.uLR, ctx.flux, ctx.speeds));
   PetscCall(VecDestroy(&X));

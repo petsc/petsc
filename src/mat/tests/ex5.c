@@ -7,7 +7,7 @@ int main(int argc, char **args)
 {
   Mat         C;
   Vec         s, u, w, x, y, z;
-  PetscInt    i, j, m = 8, n, rstart, rend, vstart, vend;
+  PetscInt    m   = 8, n, rstart, rend, vstart, vend;
   PetscScalar one = 1.0, negone = -1.0, v, alpha = 0.1;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscBool   flg;
@@ -42,10 +42,10 @@ int main(int argc, char **args)
   PetscCall(VecGetOwnershipRange(y, &vstart, &vend));
 
   /* Assembly */
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     v = 100 * (i + 1);
     PetscCall(VecSetValues(z, 1, &i, &v, INSERT_VALUES));
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10 * (i + 1) + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }
@@ -53,7 +53,7 @@ int main(int argc, char **args)
 
   /* Flush off proc Vec values and do more assembly */
   PetscCall(VecAssemblyBegin(z));
-  for (i = vstart; i < vend; i++) {
+  for (PetscInt i = vstart; i < vend; i++) {
     v = one * ((PetscReal)i);
     PetscCall(VecSetValues(y, 1, &i, &v, INSERT_VALUES));
     v = 100.0 * i;
@@ -62,8 +62,8 @@ int main(int argc, char **args)
 
   /* Flush off proc Mat values and do more assembly */
   PetscCall(MatAssemblyBegin(C, MAT_FLUSH_ASSEMBLY));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10 * (i + 1) + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }
@@ -95,7 +95,7 @@ int main(int argc, char **args)
 
   /* ------- Test MatMultTranspose(), MatMultTransposeAdd() ------- */
 
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     v = one * ((PetscReal)i);
     PetscCall(VecSetValues(x, 1, &i, &v, INSERT_VALUES));
   }
@@ -119,7 +119,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(x, one));
   PetscCall(MatGetDiagonal(C, x));
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
-  for (i = vstart; i < vend; i++) {
+  for (PetscInt i = vstart; i < vend; i++) {
     v = one * ((PetscReal)(i + 1));
     PetscCall(VecSetValues(y, 1, &i, &v, INSERT_VALUES));
   }

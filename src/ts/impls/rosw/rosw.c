@@ -334,19 +334,13 @@ PetscErrorCode TSRosWRegisterAll(void)
   TSRosWRegisterAllCalled = PETSC_TRUE;
 
   {
-    const PetscReal A        = 0;
-    const PetscReal Gamma    = 1;
-    const PetscReal b        = 1;
-    const PetscReal binterpt = 1;
+    const PetscReal A = 0, Gamma = 1, b = 1, binterpt = 1;
 
     PetscCall(TSRosWRegister(TSROSWTHETA1, 1, 1, &A, &Gamma, &b, NULL, 1, &binterpt));
   }
 
   {
-    const PetscReal A        = 0;
-    const PetscReal Gamma    = 0.5;
-    const PetscReal b        = 1;
-    const PetscReal binterpt = 1;
+    const PetscReal A = 0, Gamma = 0.5, b = 1, binterpt = 1;
 
     PetscCall(TSRosWRegister(TSROSWTHETA2, 2, 1, &A, &Gamma, &b, NULL, 1, &binterpt));
   }
@@ -361,8 +355,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {1.707106781186547524401,       0                      },
       {-2. * 1.707106781186547524401, 1.707106781186547524401}
     };
-    const PetscReal b[2]  = {0.5, 0.5};
-    const PetscReal b1[2] = {1.0, 0.0};
+    const PetscReal b[2] = {0.5, 0.5}, b1[2] = {1.0, 0.0};
     PetscReal       binterpt[2][2];
     binterpt[0][0] = 1.707106781186547524401 - 1.0;
     binterpt[1][0] = 2.0 - 1.707106781186547524401;
@@ -381,8 +374,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {0.2928932188134524755992,       0                       },
       {-2. * 0.2928932188134524755992, 0.2928932188134524755992}
     };
-    const PetscReal b[2]  = {0.5, 0.5};
-    const PetscReal b1[2] = {1.0, 0.0};
+    const PetscReal b[2] = {0.5, 0.5}, b1[2] = {1.0, 0.0};
     PetscReal       binterpt[2][2];
     binterpt[0][0] = 0.2928932188134524755992 - 1.0;
     binterpt[1][0] = 2.0 - 0.2928932188134524755992;
@@ -404,8 +396,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-1.5773502691896257e+00, 7.8867513459481287e-01,  0                     },
       {-6.7075317547305480e-01, -1.7075317547305482e-01, 7.8867513459481287e-01}
     };
-    const PetscReal b[3]  = {1.0566243270259355e-01, 4.9038105676657971e-02, 8.4529946162074843e-01};
-    const PetscReal b2[3] = {-1.7863279495408180e-01, 1. / 3., 8.4529946162074843e-01};
+    const PetscReal b[3] = {1.0566243270259355e-01, 4.9038105676657971e-02, 8.4529946162074843e-01}, b2[3] = {-1.7863279495408180e-01, 1. / 3., 8.4529946162074843e-01};
 
     binterpt[0][0] = -0.8094010767585034;
     binterpt[1][0] = -0.5;
@@ -431,8 +422,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-9.0338057013044082e-01, 5.4180672388095326e-02,  4.3586652150845900e-01, 0                     },
       {2.4212380706095346e-01,  -1.2232505839045147e+00, 5.4526025533510214e-01, 4.3586652150845900e-01}
     };
-    const PetscReal b[4]  = {2.4212380706095346e-01, -1.2232505839045147e+00, 1.5452602553351020e+00, 4.3586652150845900e-01};
-    const PetscReal b2[4] = {3.7810903145819369e-01, -9.6042292212423178e-02, 5.0000000000000000e-01, 2.1793326075422950e-01};
+    const PetscReal b[4] = {2.4212380706095346e-01, -1.2232505839045147e+00, 1.5452602553351020e+00, 4.3586652150845900e-01}, b2[4] = {3.7810903145819369e-01, -9.6042292212423178e-02, 5.0000000000000000e-01, 2.1793326075422950e-01};
 
     binterpt[0][0] = 1.0564298455794094;
     binterpt[1][0] = 2.296429974281067;
@@ -463,8 +453,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-1.2855347382089872e+00, 5.0507005541550687e-01, 4.3586652150845900e-01,  0                     },
       {-4.8201449182864348e-01, 2.1793326075422950e-01, -1.7178529043404503e-01, 4.3586652150845900e-01}
     };
-    const PetscReal b[4]  = {3.3303742833830591e-01, 7.1793326075422947e-01, -4.8683721060099439e-01, 4.3586652150845900e-01};
-    const PetscReal b2[4] = {2.5000000000000000e-01, 7.4276119608319180e-01, -3.1472922970066219e-01, 3.2196803361747034e-01};
+    const PetscReal b[4] = {3.3303742833830591e-01, 7.1793326075422947e-01, -4.8683721060099439e-01, 4.3586652150845900e-01}, b2[4] = {2.5000000000000000e-01, 7.4276119608319180e-01, -3.1472922970066219e-01, 3.2196803361747034e-01};
 
     PetscCall(TSRosWRegister(TSROSWR34PRW, 3, 4, &A[0][0], &Gamma[0][0], b, b2, 0, NULL));
   }
@@ -482,8 +471,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-7.0988575860972170e-01, -5.5996735960277766e-01, 4.3586652150845900e-01, 0                     },
       {-1.5550856807552085e-01, -9.5388516575112225e-01, 6.7352721231818413e-01, 4.3586652150845900e-01}
     };
-    const PetscReal b[4]  = {3.4449143192447917e-01, -4.5388516575112231e-01, 6.7352721231818413e-01, 4.3586652150845900e-01};
-    const PetscReal b2[4] = {5.0000000000000000e-01, -2.5738812086522078e-01, 4.3542008724775044e-01, 3.2196803361747034e-01};
+    const PetscReal b[4] = {3.4449143192447917e-01, -4.5388516575112231e-01, 6.7352721231818413e-01, 4.3586652150845900e-01}, b2[4] = {5.0000000000000000e-01, -2.5738812086522078e-01, 4.3542008724775044e-01, 3.2196803361747034e-01};
 
     PetscCall(TSRosWRegister(TSROSWR3PRL2, 3, 4, &A[0][0], &Gamma[0][0], b, b2, 0, NULL));
   }
@@ -501,8 +489,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-0.25,   -0.25,   0.5,     0  },
       {1. / 12, 1. / 12, -2. / 3, 0.5}
     };
-    const PetscReal b[4]  = {5. / 6, -1. / 6, -1. / 6, 0.5};
-    const PetscReal b2[4] = {0.75, -0.25, 0.5, 0};
+    const PetscReal b[4] = {5. / 6, -1. / 6, -1. / 6, 0.5}, b2[4] = {0.75, -0.25, 0.5, 0};
 
     PetscCall(TSRosWRegister(TSROSWRODAS3, 3, 4, &A[0][0], &Gamma[0][0], b, b2, 0, NULL));
   }
@@ -592,8 +579,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {(-3.0 - 1.732050807568877293527) / 6.0,  0.7886751345948128822546,               0                       },
       {(-3.0 - 1.732050807568877293527) / 24.0, (-3.0 - 1.732050807568877293527) / 8.0, 0.7886751345948128822546}
     };
-    const PetscReal b[3]  = {1. / 6., 1. / 6., 2. / 3.};
-    const PetscReal b2[3] = {1. / 4., 1. / 4., 1. / 2.};
+    const PetscReal b[3] = {1. / 6., 1. / 6., 2. / 3.}, b2[3] = {1. / 4., 1. / 4., 1. / 2.};
     PetscReal       binterpt[3][2];
 
     binterpt[0][0] = 0.089316397477040902157517886164709;
@@ -619,8 +605,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-2.,     -2. / 3., 2. / 3., 0},
       {1. / 2., 5. / 36., -2. / 9, 0}
     };
-    const PetscReal b[4]  = {1. / 6., 1. / 6., 1. / 6., 1. / 2.};
-    const PetscReal b2[4] = {1. / 8., 3. / 4., 1. / 8., 0};
+    const PetscReal b[4] = {1. / 6., 1. / 6., 1. / 6., 1. / 2.}, b2[4] = {1. / 8., 3. / 4., 1. / 8., 0};
     PetscReal       binterpt[4][3];
 
     binterpt[0][0] = 6.25;
@@ -652,8 +637,7 @@ PetscErrorCode TSRosWRegisterAll(void)
       {-2. / 3., -23. / 9.,  2. / 9.,  0},
       {1. / 18., 65. / 108., -2. / 27, 0}
     };
-    const PetscReal b[4]  = {1. / 6., 1. / 6., 1. / 6., 1. / 2.};
-    const PetscReal b2[4] = {3. / 16., 10. / 16., 3. / 16., 0};
+    const PetscReal b[4] = {1. / 6., 1. / 6., 1. / 6., 1. / 2.}, b2[4] = {3. / 16., 10. / 16., 3. / 16., 0};
     PetscReal       binterpt[4][3];
 
     binterpt[0][0] = 1.6911764705882352941176470588235;
@@ -831,7 +815,6 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
 {
   RosWTableauLink link;
   RosWTableau     t;
-  PetscInt        i, j, k;
   PetscScalar    *GammaInv;
 
   PetscFunctionBegin;
@@ -857,17 +840,17 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
     PetscCall(PetscMalloc2(s, &t->bembed, s, &t->bembedt));
     PetscCall(PetscArraycpy(t->bembed, bembed, s));
   }
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s; i++) {
     t->ASum[i]     = 0;
     t->GammaSum[i] = 0;
-    for (j = 0; j < s; j++) {
+    for (PetscInt j = 0; j < s; j++) {
       t->ASum[i] += A[i * s + j];
       t->GammaSum[i] += Gamma[i * s + j];
     }
   }
   PetscCall(PetscMalloc1(s * s, &GammaInv)); /* Need to use Scalar for inverse, then convert back to Real */
-  for (i = 0; i < s * s; i++) GammaInv[i] = Gamma[i];
-  for (i = 0; i < s; i++) {
+  for (PetscInt i = 0; i < s * s; i++) GammaInv[i] = Gamma[i];
+  for (PetscInt i = 0; i < s; i++) {
     if (Gamma[i * s + i] == 0.0) {
       GammaInv[i * s + i] = 1.0;
       t->GammaZeroDiag[i] = PETSC_TRUE;
@@ -902,26 +885,26 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " stages", s);
   }
-  for (i = 0; i < s * s; i++) t->GammaInv[i] = PetscRealPart(GammaInv[i]);
+  for (PetscInt i = 0; i < s * s; i++) t->GammaInv[i] = PetscRealPart(GammaInv[i]);
   PetscCall(PetscFree(GammaInv));
 
-  for (i = 0; i < s; i++) {
-    for (k = 0; k < i + 1; k++) {
+  for (PetscInt i = 0; i < s; i++) {
+    for (PetscInt k = 0; k < i + 1; k++) {
       t->GammaExplicitCorr[i * s + k] = t->GammaExplicitCorr[i * s + k] * t->GammaInv[k * s + k];
-      for (j = k + 1; j < i + 1; j++) t->GammaExplicitCorr[i * s + k] += t->GammaExplicitCorr[i * s + j] * t->GammaInv[j * s + k];
+      for (PetscInt j = k + 1; j < i + 1; j++) t->GammaExplicitCorr[i * s + k] += t->GammaExplicitCorr[i * s + j] * t->GammaInv[j * s + k];
     }
   }
 
-  for (i = 0; i < s; i++) {
-    for (j = 0; j < s; j++) {
+  for (PetscInt i = 0; i < s; i++) {
+    for (PetscInt j = 0; j < s; j++) {
       t->At[i * s + j] = 0;
-      for (k = 0; k < s; k++) t->At[i * s + j] += t->A[i * s + k] * t->GammaInv[k * s + j];
+      for (PetscInt k = 0; k < s; k++) t->At[i * s + j] += t->A[i * s + k] * t->GammaInv[k * s + j];
     }
     t->bt[i] = 0;
-    for (j = 0; j < s; j++) t->bt[i] += t->b[j] * t->GammaInv[j * s + i];
+    for (PetscInt j = 0; j < s; j++) t->bt[i] += t->b[j] * t->GammaInv[j * s + i];
     if (bembed != NULL) {
       t->bembedt[i] = 0;
-      for (j = 0; j < s; j++) t->bembedt[i] += t->bembed[j] * t->GammaInv[j * s + i];
+      for (PetscInt j = 0; j < s; j++) t->bembedt[i] += t->bembed[j] * t->GammaInv[j * s + i];
     }
   }
   t->ccfl = 1.0; /* Fix this */
@@ -1088,13 +1071,12 @@ static PetscErrorCode TSEvaluateStep_RosW(TS ts, PetscInt order, Vec U, PetscBoo
   TS_RosW     *ros = (TS_RosW *)ts->data;
   RosWTableau  tab = ros->tableau;
   PetscScalar *w   = ros->work;
-  PetscInt     i;
 
   PetscFunctionBegin;
   if (order == tab->order) {
     if (ros->status == TS_STEP_INCOMPLETE) { /* Use standard completion formula */
       PetscCall(VecCopy(ts->vec_sol, U));
-      for (i = 0; i < tab->s; i++) w[i] = tab->bt[i];
+      for (PetscInt i = 0; i < tab->s; i++) w[i] = tab->bt[i];
       PetscCall(VecMAXPY(U, tab->s, w, ros->Y));
     } else PetscCall(VecCopy(ts->vec_sol, U));
     if (done != NULL) *done = PETSC_TRUE;
@@ -1103,10 +1085,10 @@ static PetscErrorCode TSEvaluateStep_RosW(TS ts, PetscInt order, Vec U, PetscBoo
     if (tab->bembedt == NULL) goto unavailable;
     if (ros->status == TS_STEP_INCOMPLETE) { /* Use embedded completion formula */
       PetscCall(VecCopy(ts->vec_sol, U));
-      for (i = 0; i < tab->s; i++) w[i] = tab->bembedt[i];
+      for (PetscInt i = 0; i < tab->s; i++) w[i] = tab->bembedt[i];
       PetscCall(VecMAXPY(U, tab->s, w, ros->Y));
     } else { /* Use rollback-and-recomplete formula (bembedt - bt) */
-      for (i = 0; i < tab->s; i++) w[i] = tab->bembedt[i] - tab->bt[i];
+      for (PetscInt i = 0; i < tab->s; i++) w[i] = tab->bembedt[i] - tab->bt[i];
       PetscCall(VecCopy(ts->vec_sol, U));
       PetscCall(VecMAXPY(U, tab->s, w, ros->Y));
     }
@@ -1125,18 +1107,15 @@ static PetscErrorCode TSStep_RosW(TS ts)
   TS_RosW         *ros = (TS_RosW *)ts->data;
   RosWTableau      tab = ros->tableau;
   const PetscInt   s   = tab->s;
-  const PetscReal *At = tab->At, *Gamma = tab->Gamma, *ASum = tab->ASum, *GammaInv = tab->GammaInv;
-  const PetscReal *GammaExplicitCorr = tab->GammaExplicitCorr;
-  const PetscBool *GammaZeroDiag     = tab->GammaZeroDiag;
-  PetscScalar     *w                 = ros->work;
+  const PetscReal *At = tab->At, *Gamma = tab->Gamma, *ASum = tab->ASum, *GammaInv = tab->GammaInv, *GammaExplicitCorr = tab->GammaExplicitCorr;
+  const PetscBool *GammaZeroDiag = tab->GammaZeroDiag;
+  PetscScalar     *w             = ros->work;
   Vec             *Y = ros->Y, Ydot = ros->Ydot, Zdot = ros->Zdot, Zstage = ros->Zstage;
   SNES             snes;
   TSAdapt          adapt;
-  PetscInt         i, j, its, lits;
-  PetscInt         rejections = 0;
+  PetscInt         its, lits, rejections = 0, lag;
   PetscBool        stageok, accept = PETSC_TRUE;
   PetscReal        next_time_step = ts->time_step;
-  PetscInt         lag;
 
   PetscFunctionBegin;
   if (ts->steprollback == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, ros->vec_sol_prev));
@@ -1144,7 +1123,7 @@ static PetscErrorCode TSStep_RosW(TS ts)
   ros->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && ros->status != TS_STEP_COMPLETE) {
     const PetscReal h = ts->time_step;
-    for (i = 0; i < s; i++) {
+    for (PetscInt i = 0; i < s; i++) {
       ros->stage_time = ts->ptime + h * ASum[i];
       PetscCall(TSPreStage(ts, ros->stage_time));
       if (GammaZeroDiag[i] == PETSC_TRUE) {
@@ -1156,10 +1135,10 @@ static PetscErrorCode TSStep_RosW(TS ts)
       }
 
       PetscCall(VecCopy(ts->vec_sol, Zstage));
-      for (j = 0; j < i; j++) w[j] = At[i * s + j];
+      for (PetscInt j = 0; j < i; j++) w[j] = At[i * s + j];
       PetscCall(VecMAXPY(Zstage, i, w, Y));
 
-      for (j = 0; j < i; j++) w[j] = 1. / h * GammaInv[i * s + j];
+      for (PetscInt j = 0; j < i; j++) w[j] = 1. / h * GammaInv[i * s + j];
       PetscCall(VecZeroEntries(Zdot));
       PetscCall(VecMAXPY(Zdot, i, w, Y));
 
@@ -1188,7 +1167,7 @@ static PetscErrorCode TSStep_RosW(TS ts)
         PetscCall(VecAXPY(Y[i], -1.0, Zdot)); /*Y[i] = F(Zstage)-Zdot[=GammaInv*Y]*/
 
         PetscCall(VecZeroEntries(Zstage)); /* Zstage = GammaExplicitCorr[i,j] * Y[j] */
-        for (j = 0; j < i; j++) w[j] = GammaExplicitCorr[i * s + j];
+        for (PetscInt j = 0; j < i; j++) w[j] = GammaExplicitCorr[i * s + j];
         PetscCall(VecMAXPY(Zstage, i, w, Y));
 
         /* Y[i] = Y[i] + Jac*Zstage[=Jac*GammaExplicitCorr[i,j] * Y[j]] */
@@ -1239,13 +1218,10 @@ static PetscErrorCode TSInterpolate_RosW(TS ts, PetscReal itime, Vec U)
 {
   TS_RosW         *ros = (TS_RosW *)ts->data;
   PetscInt         s = ros->tableau->s, pinterp = ros->tableau->pinterp, i, j;
-  PetscReal        h;
-  PetscReal        tt, t;
-  PetscScalar     *bt;
-  const PetscReal *Bt       = ros->tableau->binterpt;
-  const PetscReal *GammaInv = ros->tableau->GammaInv;
-  PetscScalar     *w        = ros->work;
-  Vec             *Y        = ros->Y;
+  PetscReal        h, tt, t;
+  const PetscReal *Bt = ros->tableau->binterpt, *GammaInv = ros->tableau->GammaInv;
+  PetscScalar     *bt, *w                                 = ros->work;
+  Vec             *Y = ros->Y;
 
   PetscFunctionBegin;
   PetscCheck(Bt != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "TSRosW %s does not have an interpolation formula", ros->tableau->name);
@@ -1362,8 +1338,7 @@ static PetscErrorCode DMCoarsenHook_TSRosW(DM fine, DM coarse, PetscCtx ctx)
 static PetscErrorCode DMRestrictHook_TSRosW(DM fine, Mat restrct, Vec rscale, Mat inject, DM coarse, PetscCtx ctx)
 {
   TS  ts = (TS)ctx;
-  Vec Ydot, Zdot, Ystage, Zstage;
-  Vec Ydotc, Zdotc, Ystagec, Zstagec;
+  Vec Ydot, Zdot, Ystage, Zstage, Ydotc, Zdotc, Ystagec, Zstagec;
 
   PetscFunctionBegin;
   PetscCall(TSRosWGetVecs(ts, fine, &Ydot, &Ystage, &Zdot, &Zstage));
@@ -1390,8 +1365,7 @@ static PetscErrorCode DMSubDomainHook_TSRosW(DM fine, DM coarse, PetscCtx ctx)
 static PetscErrorCode DMSubDomainRestrictHook_TSRosW(DM dm, VecScatter gscat, VecScatter lscat, DM subdm, PetscCtx ctx)
 {
   TS  ts = (TS)ctx;
-  Vec Ydot, Zdot, Ystage, Zstage;
-  Vec Ydots, Zdots, Ystages, Zstages;
+  Vec Ydot, Zdot, Ystage, Zstage, Ydots, Zdots, Ystages, Zstages;
 
   PetscFunctionBegin;
   PetscCall(TSRosWGetVecs(ts, dm, &Ydot, &Ystage, &Zdot, &Zstage));

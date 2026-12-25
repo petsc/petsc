@@ -212,9 +212,7 @@ static PetscErrorCode SNESView_NGS(SNES snes, PetscViewer viewer)
 
 static PetscErrorCode SNESSolve_NGS(SNES snes)
 {
-  Vec              F;
-  Vec              X;
-  Vec              B;
+  Vec              F, X, B;
   PetscReal        fnorm;
   SNESNormSchedule normschedule;
 

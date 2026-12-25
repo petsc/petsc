@@ -153,8 +153,7 @@ static PetscErrorCode BatchedEigenSolve_Host(LETKFView3D T_batch, LETKFView2D La
   PetscScalar *all_v      = work->all_v;
   PetscReal   *all_lambda = work->all_lambda;
   PetscScalar *all_work   = work->all_work;
-  PetscBLASInt lwork      = work->lwork;
-  PetscBLASInt n_blas     = work->n_blas;
+  PetscBLASInt lwork = work->lwork, n_blas = work->n_blas;
   #if PetscDefined(USE_COMPLEX)
   PetscReal *all_rwork = work->all_rwork;
   #endif
@@ -162,10 +161,7 @@ static PetscErrorCode BatchedEigenSolve_Host(LETKFView3D T_batch, LETKFView2D La
   /* Process each matrix in parallel on host using LAPACK */
   Kokkos::parallel_for(
     "BatchedEigenSolve_Host", Kokkos::RangePolicy<Kokkos::DefaultHostExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
-      PetscBLASInt n   = n_blas;
-      PetscBLASInt lda = n;
-      PetscBLASInt info;
-      PetscBLASInt lw = lwork;
+      PetscBLASInt n = n_blas, lda = n, info, lw = lwork;
 
       /* Pointers for this matrix */
       PetscScalar *v_ptr      = all_v + i * n_size * n_size;
@@ -235,10 +231,9 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
   syevjInfo_t      syevj_params = work->syevj_params;
   PetscScalar     *d_work       = work->d_work;
   int             *d_info       = work->d_info;
-  PetscScalar     *d_A_contig   = work->d_A_contig;
-  PetscScalar     *d_W_contig   = work->d_W_contig;
-  int              lwork        = work->lwork_device;
-  int             *h_info       = nullptr;
+  PetscScalar     *d_A_contig = work->d_A_contig, *d_W_contig = work->d_W_contig;
+  int              lwork  = work->lwork_device;
+  int             *h_info = nullptr;
   /* Copy T_batch to contiguous layout for cuSOLVER */
   Kokkos::parallel_for(
     "ReorganizeForCuSOLVER", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
@@ -287,9 +282,8 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
     #else
   PetscScalar *d_work     = work->d_work;
   int         *d_info     = work->d_info;
-  PetscScalar *d_A_contig = work->d_A_contig;
-  PetscScalar *d_W_contig = work->d_W_contig;
-  int         *h_info     = nullptr;
+  PetscScalar *d_A_contig = work->d_A_contig, *d_W_contig = work->d_W_contig;
+  int         *h_info = nullptr;
 
   /* Copy T_batch to contiguous layout for rocSOLVER */
   Kokkos::parallel_for(
@@ -303,8 +297,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
   /* rocSOLVER doesn't have a native batched syevj, so we loop over batch.
      Use rocsolver_*syevd which is more efficient than calling syev in a loop. */
   for (int i = 0; i < n_batch; i++) {
-    PetscScalar   *A_ptr    = d_A_contig + i * n_size * n_size;
-    PetscScalar   *W_ptr    = d_W_contig + i * n_size;
+    PetscScalar   *A_ptr = d_A_contig + i * n_size * n_size, *W_ptr = d_W_contig + i * n_size;
     int           *info_ptr = d_info + i;
     rocblas_status hip_status;
 
@@ -345,9 +338,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Complex numbers not supported on SYCL backend for LETKF");
     #else
   /* Use pre-allocated workspace */
-  PetscScalar *d_work     = work->d_work;
-  PetscScalar *d_A_contig = work->d_A_contig;
-  PetscScalar *d_W_contig = work->d_W_contig;
+  PetscScalar *d_work = work->d_work, *d_A_contig = work->d_A_contig, *d_W_contig = work->d_W_contig;
 
   /* Copy T_batch to contiguous layout for oneMKL */
   Kokkos::parallel_for(
@@ -364,8 +355,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
      output `info` parameter; PetscCallCXX() catches std::exception and converts to a
      PETSc error. */
   for (int i = 0; i < n_batch; i++) {
-    PetscScalar *A_ptr = d_A_contig + i * n_size * n_size;
-    PetscScalar *W_ptr = d_W_contig + i * n_size;
+    PetscScalar *A_ptr = d_A_contig + i * n_size * n_size, *W_ptr = d_W_contig + i * n_size;
 
     PetscCallCXX(oneapi::mkl::lapack::syevd(*q, oneapi::mkl::job::vec, oneapi::mkl::uplo::upper, n_size, A_ptr, n_size, W_ptr, d_work, work->lwork_device));
     PetscCallCXX(q->wait_and_throw());
@@ -440,7 +430,7 @@ static PetscErrorCode BatchedEigenSolve(LETKFView3D T_batch, LETKFView2D Lambda_
 */
 PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *impl)
 {
-  PetscInt nrows, rstart, rend, i, nnz, total_nnz;
+  PetscInt nrows, rstart, rend, nnz, total_nnz;
 
   PetscFunctionBegin;
   PetscCheck(impl->Q != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "impl->Q is not set; PetscDALETKFInstallQ() must run before SetupLocalization");
@@ -457,8 +447,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
   using view_1d_scalar = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft>;
 
   /* Allocate device views using actual total nnz from Q */
-  view_1d_int    *d_Q_i;
-  view_1d_int    *d_Q_j;
+  view_1d_int    *d_Q_i, *d_Q_j;
   view_1d_scalar *d_Q_a;
 
   PetscCallCXX(d_Q_i = new view_1d_int("Q_i", nrows + 1));
@@ -466,8 +455,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
   PetscCallCXX(d_Q_a = new view_1d_scalar("Q_a", total_nnz));
 
   /* Create host mirrors */
-  Kokkos::View<PetscInt *, Kokkos::LayoutLeft, Kokkos::HostSpace>    h_Q_i;
-  Kokkos::View<PetscInt *, Kokkos::LayoutLeft, Kokkos::HostSpace>    h_Q_j;
+  Kokkos::View<PetscInt *, Kokkos::LayoutLeft, Kokkos::HostSpace>    h_Q_i, h_Q_j;
   Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, Kokkos::HostSpace> h_Q_a;
   PetscCallCXX(h_Q_i = Kokkos::create_mirror_view(Kokkos::HostSpace(), *d_Q_i));
   PetscCallCXX(h_Q_j = Kokkos::create_mirror_view(Kokkos::HostSpace(), *d_Q_j));
@@ -475,7 +463,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFSetupLocalization_Kokkos(PetscDA_LETKF *
 
   /* Fill host mirrors with LOCAL indices into obs_work */
   h_Q_i(0) = 0;
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     const PetscInt    *cols;
     const PetscScalar *vals;
     PetscCall(MatGetRow(impl->Q, rstart + i, &nnz, &cols, &vals));
@@ -641,20 +629,12 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   using view_2d_unmanaged_write = Kokkos::View<PetscScalar **, Kokkos::LayoutLeft, Kokkos::MemoryTraits<Kokkos::Unmanaged>>;
   PetscDA_Ensemble       *en    = &impl->en;
   EigenWorkspace         *eigen_work;
-  PetscInt                ndof;
-  PetscInt                lda_z_global, lda_x, lda_e, n_obs_local;
-  PetscInt                max_nnz_per_row, max_nnz_copy, chunk_size;
+  PetscInt                ndof, lda_z_global, lda_x, lda_e, n_obs_local, max_nnz_per_row, max_nnz_copy, chunk_size;
   PetscInt64              mem_per_point;
-  PetscReal               sqrt_m_minus_1, scale, inflation_inv;
-  PetscReal               flops, n_obs_total;
-  PetscMemType            z_mem_type, y_mem_type, y_mean_mem_type, r_inv_sqrt_mem_type;
-  PetscMemType            x_mem_type, mean_mem_type, e_mem_type;
-  const PetscScalar      *z_global_array, *y_global_array, *y_mean_global_array, *r_inv_sqrt_global_array;
-  const PetscScalar      *x_array, *mean_array;
-  PetscScalar            *e_array;
-  const PetscScalar      *z_ptr, *y_ptr, *y_mean_ptr, *r_inv_sqrt_ptr;
-  const PetscScalar      *x_ptr, *mean_ptr;
-  PetscScalar            *e_ptr;
+  PetscReal               sqrt_m_minus_1, scale, inflation_inv, flops, n_obs_total;
+  PetscMemType            z_mem_type, y_mem_type, y_mean_mem_type, r_inv_sqrt_mem_type, x_mem_type, mean_mem_type, e_mem_type;
+  const PetscScalar      *z_global_array, *y_global_array, *y_mean_global_array, *r_inv_sqrt_global_array, *x_array, *mean_array, *z_ptr, *y_ptr, *y_mean_ptr, *r_inv_sqrt_ptr, *x_ptr, *mean_ptr;
+  PetscScalar            *e_array, *e_ptr;
   PetscBool               e_is_copy = PETSC_FALSE;
   view_1d_int_const       Q_i_view, Q_j_view;
   view_1d_scalar_const    Q_a_view;
@@ -704,8 +684,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   /* ===================================================================== */
   PetscCheck(impl->Q_device_i != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q device views not allocated; PetscDALETKFSetupLocalization_Kokkos must run before LocalAnalysis");
   /* Use pre-allocated device views */
-  view_1d_int    *d_Q_i = static_cast<view_1d_int *>(impl->Q_device_i);
-  view_1d_int    *d_Q_j = static_cast<view_1d_int *>(impl->Q_device_j);
+  view_1d_int    *d_Q_i = static_cast<view_1d_int *>(impl->Q_device_i), *d_Q_j = static_cast<view_1d_int *>(impl->Q_device_j);
   view_1d_scalar *d_Q_a = static_cast<view_1d_scalar *>(impl->Q_device_a);
 
   Q_i_view = view_1d_int_const(d_Q_i->data(), d_Q_i->extent(0));
@@ -925,8 +904,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscCheck(cusolver_status == CUSOLVER_STATUS_SUCCESS, PETSC_COMM_SELF, PETSC_ERR_LIB, "cusolverDnXsyevjSetSortEig failed");
 
       /* Query workspace size */
-      PetscScalar *d_A = eigen_work->T_batch.data();
-      PetscScalar *d_W = eigen_work->Lambda_batch.data();
+      PetscScalar *d_A = eigen_work->T_batch.data(), *d_W = eigen_work->Lambda_batch.data();
       int          lwork;
     #if PetscDefined(USE_REAL_SINGLE)
       cusolver_status = cusolverDnSsyevjBatched_bufferSize(device_handle, CUSOLVER_EIG_MODE_VECTOR, CUBLAS_FILL_MODE_UPPER, m, d_A, m, d_W, &lwork, eigen_work->syevj_params, chunk_size);
@@ -988,9 +966,8 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       eigen_work->n_blas = n_blas;
 
       /* Query workspace size */
-      PetscBLASInt lwork_query = -1;
+      PetscBLASInt lwork_query = -1, info;
       PetscScalar  work_query;
-      PetscBLASInt info;
   #if PetscDefined(USE_COMPLEX)
       PetscReal rwork_query;
       LAPACKsyev_("V", "U", &n_blas, &work_query, &n_blas, &rwork_query, &work_query, &lwork_query, &rwork_query, &info);
@@ -1027,8 +1004,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
 
   /* Loop over chunks */
   for (PetscInt chunk_start = 0; chunk_start < n_vertices; chunk_start += chunk_size) {
-    PetscInt chunk_end       = (chunk_start + chunk_size > n_vertices) ? n_vertices : chunk_start + chunk_size;
-    PetscInt n_batch_current = chunk_end - chunk_start;
+    PetscInt chunk_end = (chunk_start + chunk_size > n_vertices) ? n_vertices : chunk_start + chunk_size, n_batch_current = chunk_end - chunk_start;
 
     /* No pre-zeroing of S_batch/delta_batch/y_*_batch/r_inv_sqrt_batch is required: the
        fused extractor writes positions [0, ncols) on every iteration, and every downstream
@@ -1045,9 +1021,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       "ExtractAndComputeSAndDelta", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i_local) {
         PetscInt i_global = chunk_start + i_local;
         /* Get Q row for this grid point using CSR format */
-        PetscInt row_start = Q_i_view(i_global);
-        PetscInt row_end   = Q_i_view(i_global + 1);
-        PetscInt ncols     = row_end - row_start;
+        PetscInt row_start = Q_i_view(i_global), row_end = Q_i_view(i_global + 1), ncols = row_end - row_start;
 
         /* Extract observations and compute S/delta for this grid point */
         for (PetscInt k = 0; k < ncols; k++) {
@@ -1055,9 +1029,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
           PetscScalar weight  = Q_a_view(row_start + k);
 
           /* Extract observation vectors */
-          PetscScalar y_val      = y_global_view(obs_idx);
-          PetscScalar y_mean_val = y_mean_global_view(obs_idx);
-          PetscScalar r_inv_sqrt = r_inv_sqrt_global_view(obs_idx) * Kokkos::sqrt(PetscRealPart(weight));
+          PetscScalar y_val = y_global_view(obs_idx), y_mean_val = y_mean_global_view(obs_idx), r_inv_sqrt = r_inv_sqrt_global_view(obs_idx) * Kokkos::sqrt(PetscRealPart(weight));
 
           /* Store for later use if needed */
           y_batch(i_local, k)          = y_val;
@@ -1080,8 +1052,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       Kokkos::parallel_reduce(
         "CheckS", Kokkos::RangePolicy<exec_space>(0, n_batch_current),
         KOKKOS_LAMBDA(const int i, PetscInt &l_count) {
-          PetscInt i_global = chunk_start + i;
-          PetscInt ncols    = Q_i_view(i_global + 1) - Q_i_view(i_global);
+          PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
           for (PetscInt j = 0; j < ncols; j++) {
             for (int k = 0; k < m; k++) {
               if (S_batch(i, j, k) != S_batch(i, j, k)) l_count++;
@@ -1100,8 +1071,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* This reduces operations by ~50% */
     Kokkos::parallel_for(
       "ComputeAllTMatrices", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i) {
-        PetscInt i_global = chunk_start + i;
-        PetscInt ncols    = Q_i_view(i_global + 1) - Q_i_view(i_global);
+        PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
 
         /* Compute upper triangle of T_i = (1/rho)I + S_i^T * S_i */
         /* T_i(j,k) = (1/rho)*delta_jk + sum_p S_i(p,j) * S_i(p,k) for j <= k */
@@ -1167,8 +1137,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* Precompute 1/sqrt(Lambda) for use in ensemble update */
     Kokkos::parallel_for(
       "ComputeWeightsAndInvSqrtLambda", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i) {
-        PetscInt i_global          = chunk_start + i;
-        PetscInt ncols             = Q_i_view(i_global + 1) - Q_i_view(i_global);
+        PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
         auto     S_i               = Kokkos::subview(S_batch, i, Kokkos::make_pair((PetscInt)0, ncols), Kokkos::ALL());
         auto     V_i               = Kokkos::subview(V_batch, i, Kokkos::ALL(), Kokkos::ALL());
         auto     Lambda_i          = Kokkos::subview(Lambda_batch, i, Kokkos::ALL());
@@ -1329,8 +1298,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGlobalAnalysis_Kokkos(PetscDA da, PetscD
   PetscReal          scale, sqrt_m_minus_1;
   PetscInt           n_obs_local, n_local_ens, s_lda, x_lda, e_lda, g_lda;
   PetscMemType       s_mt, d_mt, mean_mt, x_mt, e_mt;
-  const PetscScalar *s_arr, *d_arr, *mean_arr, *x_arr, *g_host;
-  const PetscScalar *s_dev, *d_dev, *mean_dev, *x_dev;
+  const PetscScalar *s_arr, *d_arr, *mean_arr, *x_arr, *g_host, *s_dev, *d_dev, *mean_dev, *x_dev;
   PetscScalar       *e_arr, *e_dev, *gram_host, *sd_buf;
   PetscMPIInt        mMPI, mmMPI;
   PetscBool          e_is_copy = PETSC_FALSE;

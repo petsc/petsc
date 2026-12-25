@@ -17,7 +17,7 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   const PetscScalar *aa, *L = NULL;
   PetscScalar       *ca, scale;
   const PetscInt    *ai, *aj;
-  PetscInt           n = A->cmap->n, i, j, k, nz;
+  PetscInt           n = A->cmap->n, j, k, nz;
   SuiteSparse_long  *ci, *cj; /* SuiteSparse_long is the only choice for SPQR */
   PetscBool          vain = PETSC_FALSE, flg;
 
@@ -59,7 +59,7 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   }
   for (j = 0, k = 0; j < n; j++) {
     cj[j] = k;
-    for (i = aj[j]; i < aj[j + 1]; i++, k++) {
+    for (PetscInt i = aj[j]; i < aj[j + 1]; i++, k++) {
       ci[k] = ai[i];
       if (values == PETSC_TRUE) {
         ca[k] = aa[i];

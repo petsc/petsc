@@ -151,8 +151,7 @@ PetscErrorCode XYT_free(xyt_ADT xyt_handle)
 /* This function is currently not used */
 PetscErrorCode XYT_stats(xyt_ADT xyt_handle)
 {
-  PetscInt    op[]  = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_ADD};
-  PetscInt    fop[] = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD};
+  PetscInt    op[] = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_ADD}, fop[] = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD};
   PetscInt    vals[9], work[9];
   PetscScalar fvals[3], fwork[3];
 
@@ -215,32 +214,17 @@ static PetscErrorCode do_xyt_factor(xyt_ADT xyt_handle)
 
 static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
 {
-  PetscInt      i, j, k, idx;
-  PetscInt      dim, col;
-  PetscScalar  *u, *uu, *v, *z, *w, alpha, alpha_w;
-  PetscInt     *segs;
+  PetscScalar  *u, *uu, *v, *z, *w, *x_ptr, *y_ptr, *x, *y;
   PetscInt      op[] = {GL_ADD, 0};
-  PetscInt      off, len;
-  PetscScalar  *x_ptr, *y_ptr;
-  PetscInt     *iptr, flag;
-  PetscInt      start = 0, end, work;
+  PetscInt      i, j, idx, dim, col, off, len, flag, start = 0, end, work;
   PetscInt      op2[] = {GL_MIN, 0};
   PCTFS_gs_ADT  PCTFS_gs_handle;
-  PetscInt     *nsep, *lnsep, *fo;
-  PetscInt      a_n            = xyt_handle->mvi->n;
-  PetscInt      a_m            = xyt_handle->mvi->m;
-  PetscInt     *a_local2global = xyt_handle->mvi->local2global;
-  PetscInt      level;
-  PetscInt      n, m;
-  PetscInt     *xcol_sz, *xcol_indices, *stages;
-  PetscScalar **xcol_vals, *x;
-  PetscInt     *ycol_sz, *ycol_indices;
-  PetscScalar **ycol_vals, *y;
-  PetscInt      n_global;
-  PetscInt      xt_nnz = 0, xt_max_nnz = 0;
-  PetscInt      yt_nnz = 0, yt_max_nnz = 0;
-  PetscBLASInt  i1  = 1, dlen;
-  PetscScalar   dm1 = -1.0;
+  PetscInt      a_n = xyt_handle->mvi->n, a_m = xyt_handle->mvi->m, level, n, m, n_global;
+  PetscInt     *segs, *iptr, *nsep, *lnsep, *fo, *a_local2global = xyt_handle->mvi->local2global, *xcol_sz, *xcol_indices, *stages, *ycol_sz, *ycol_indices;
+  PetscScalar **xcol_vals, **ycol_vals;
+  PetscInt      xt_nnz = 0, xt_max_nnz = 0, yt_nnz = 0, yt_max_nnz = 0;
+  PetscBLASInt  i1 = 1, dlen;
+  PetscScalar   alpha, alpha_w, dm1 = -1.0;
 
   n               = xyt_handle->mvi->n;
   nsep            = xyt_handle->info->nsep;
@@ -352,7 +336,7 @@ static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
     PetscCall(PCTFS_rvec_zero(uu, m));
     y_ptr = y;
     iptr  = ycol_indices;
-    for (k = 0; k < i; k++) {
+    for (PetscInt k = 0; k < i; k++) {
       off = *iptr++;
       len = *iptr++;
       PetscCall(PetscBLASIntCast(len, &dlen));
@@ -367,7 +351,7 @@ static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
     PetscCall(PCTFS_rvec_zero(z, n));
     x_ptr = x;
     iptr  = xcol_indices;
-    for (k = 0; k < i; k++) {
+    for (PetscInt k = 0; k < i; k++) {
       off = *iptr++;
       len = *iptr++;
       PetscCall(PetscBLASIntCast(len, &dlen));
@@ -404,7 +388,7 @@ static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
     /* add newly generated column, v_l, to X */
     flag = 1;
     off = len = 0;
-    for (k = 0; k < n; k++) {
+    for (PetscInt k = 0; k < n; k++) {
       if (v[k] != 0.0) {
         len = k;
         if (flag) {
@@ -441,7 +425,7 @@ static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
     /* add newly generated column, u_l, to Y */
     flag = 1;
     off = len = 0;
-    for (k = 0; k < n; k++) {
+    for (PetscInt k = 0; k < n; k++) {
       if (u[k] != 0.0) {
         len = k;
         if (flag) {
@@ -512,19 +496,10 @@ static PetscErrorCode xyt_generate(xyt_ADT xyt_handle)
 
 static PetscErrorCode do_xyt_solve(xyt_ADT xyt_handle, PetscScalar *uc)
 {
-  PetscInt     off, len, *iptr;
-  PetscInt     level        = xyt_handle->level;
-  PetscInt     n            = xyt_handle->info->n;
-  PetscInt     m            = xyt_handle->info->m;
-  PetscInt    *stages       = xyt_handle->info->stages;
-  PetscInt    *xcol_indices = xyt_handle->info->xcol_indices;
-  PetscInt    *ycol_indices = xyt_handle->info->ycol_indices;
-  PetscScalar *x_ptr, *y_ptr, *uu_ptr;
-  PetscScalar *solve_uu = xyt_handle->info->solve_uu;
-  PetscScalar *solve_w  = xyt_handle->info->solve_w;
-  PetscScalar *x        = xyt_handle->info->x;
-  PetscScalar *y        = xyt_handle->info->y;
-  PetscBLASInt i1       = 1, dlen;
+  PetscInt     off, len, level = xyt_handle->level, n = xyt_handle->info->n, m = xyt_handle->info->m;
+  PetscInt    *iptr, *stages = xyt_handle->info->stages, *xcol_indices = xyt_handle->info->xcol_indices, *ycol_indices = xyt_handle->info->ycol_indices;
+  PetscScalar *x_ptr, *y_ptr, *uu_ptr, *solve_uu = xyt_handle->info->solve_uu, *solve_w = xyt_handle->info->solve_w, *x = xyt_handle->info->x, *y = xyt_handle->info->y;
+  PetscBLASInt i1 = 1, dlen;
 
   PetscFunctionBegin;
   uu_ptr = solve_uu;
@@ -569,20 +544,14 @@ static PetscErrorCode check_handle(xyt_ADT xyt_handle)
 
 static PetscErrorCode det_separators(xyt_ADT xyt_handle)
 {
-  PetscInt     i, ct, id;
-  PetscInt     mask, edge, *iptr;
-  PetscInt    *dir, *used;
   PetscInt     sum[4], w[4];
   PetscScalar  rsum[4], rw[4];
   PetscInt     op[] = {GL_ADD, 0};
   PetscScalar *lhs, *rhs;
-  PetscInt    *nsep, *lnsep, *fo, nfo = 0;
+  PetscInt     i, ct, id, mask, edge, nfo = 0;
   PCTFS_gs_ADT PCTFS_gs_handle = xyt_handle->mvi->PCTFS_gs_handle;
-  PetscInt    *local2global    = xyt_handle->mvi->local2global;
-  PetscInt     n               = xyt_handle->mvi->n;
-  PetscInt     m               = xyt_handle->mvi->m;
-  PetscInt     level           = xyt_handle->level;
-  PetscInt     shared          = 0;
+  PetscInt    *iptr, *dir, *used, *nsep, *lnsep, *fo, *local2global = xyt_handle->mvi->local2global;
+  PetscInt     n = xyt_handle->mvi->n, m = xyt_handle->mvi->m, level = xyt_handle->level, shared = 0;
 
   PetscFunctionBegin;
   dir   = (PetscInt *)malloc(sizeof(PetscInt) * (level + 1));

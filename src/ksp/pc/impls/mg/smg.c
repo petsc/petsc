@@ -5,11 +5,11 @@
 
 PetscErrorCode PCMGACycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool transpose, PetscBool matapp)
 {
-  PetscInt i, l = mglevels[0]->levels;
+  PetscInt l = mglevels[0]->levels;
 
   PetscFunctionBegin;
   /* compute RHS on each level */
-  for (i = l - 1; i > 0; i--) {
+  for (PetscInt i = l - 1; i > 0; i--) {
     if (mglevels[i]->eventinterprestrict) PetscCall(PetscLogEventBegin(mglevels[i]->eventinterprestrict, 0, 0, 0, 0));
     if (transpose == PETSC_FALSE) {
       if (matapp == PETSC_TRUE) PetscCall(MatMatRestrict(mglevels[i]->restrct, PCMGMatB(pc, i), &PCMGMatB(pc, i - 1)));
@@ -21,7 +21,7 @@ PetscErrorCode PCMGACycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool tran
     if (mglevels[i]->eventinterprestrict) PetscCall(PetscLogEventEnd(mglevels[i]->eventinterprestrict, 0, 0, 0, 0));
   }
   /* solve separately on each level */
-  for (i = 0; i < l; i++) {
+  for (PetscInt i = 0; i < l; i++) {
     if (matapp == PETSC_TRUE) {
       if (PCMGMatX(pc, i) == NULL) PetscCall(MatDuplicate(PCMGMatB(pc, i), MAT_DO_NOT_COPY_VALUES, &PCMGMatX(pc, i)));
       else PetscCall(MatZeroEntries(PCMGMatX(pc, i)));
@@ -42,7 +42,7 @@ PetscErrorCode PCMGACycle_Private(PC pc, PC_MG_Levels **mglevels, PetscBool tran
     }
     if (mglevels[i]->eventsmoothsolve) PetscCall(PetscLogEventEnd(mglevels[i]->eventsmoothsolve, 0, 0, 0, 0));
   }
-  for (i = 1; i < l; i++) {
+  for (PetscInt i = 1; i < l; i++) {
     if (mglevels[i]->eventinterprestrict) PetscCall(PetscLogEventBegin(mglevels[i]->eventinterprestrict, 0, 0, 0, 0));
     if (transpose == PETSC_FALSE) {
       if (matapp == PETSC_TRUE) PetscCall(PCMGMatInterpolate_Private(pc, i, mglevels[i]->interpolate, PETSC_TRUE));

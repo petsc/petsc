@@ -32,7 +32,8 @@ typedef struct {
 */
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, AppCtx *ctx)
 {
-  PetscScalar       *f, r;
+  PetscScalar        r;
+  PetscScalar       *f;
   const PetscScalar *u, *udot;
   static PetscScalar R = .4;
 

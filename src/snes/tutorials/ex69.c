@@ -44,15 +44,13 @@ typedef struct {
 
 static PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = 0.0;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = 0.0;
   return PETSC_SUCCESS;
 }
 
 static PetscErrorCode one(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt c;
-  for (c = 0; c < Nc; ++c) u[c] = 1.0;
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = 1.0;
   return PETSC_SUCCESS;
 }
 
@@ -185,28 +183,11 @@ static void stokes_identity_J_cx(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 */
 static PetscErrorCode SolKxSolution(const PetscReal pos[], PetscReal m, PetscInt n, PetscReal B, PetscScalar vel[], PetscScalar *p, PetscScalar s[], PetscScalar gamma[], PetscScalar *mu)
 {
-  PetscReal sigma = 1.0;
-  PetscReal Z;
-  PetscReal u1, u2, u3, u4, u5, u6;
-  PetscReal sum1, sum2, sum3, sum4, sum5, sum6;
-  PetscReal kn, km, x, z;
-  PetscReal _PC1, _PC2, _PC3, _PC4;
-  PetscReal Rp, UU, VV;
-  PetscReal a, b, r, _aa, _bb, AA, BB, Rm;
-  PetscReal num1, num2, num3, num4, den1;
+  PetscReal sigma = 1.0, Z, u1, u2, u3, u4, u5, u6, sum1, sum2, sum3, sum4, sum5, sum6, kn, km, x, z, _PC1, _PC2, _PC3, _PC4, Rp, UU, VV, a, b, r, _aa, _bb, AA, BB, Rm, num1, num2, num3, num4, den1;
 
-  PetscReal t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
-  PetscReal t11, t12, t13, t14, t15, t16, t17, t18, t19, t20;
-  PetscReal t21, t22, t23, t24, t25, t26, t27, t28, t29, t30;
-  PetscReal t31, t32, t33, t34, t35, t36, t37, t38, t39, t40;
-  PetscReal t41, t42, t43, t44, t45, t46, t47, t49, t51, t53;
-  PetscReal t56, t58, t61, t62, t63, t64, t65, t66, t67, t68;
-  PetscReal t69, t70, t71, t72, t73, t74, t75, t76, t77, t78;
-  PetscReal t79, t80, t81, t82, t83, t84, t85, t86, t87, t88;
-  PetscReal t89, t90, t91, t92, t93, t94, t95, t96, t97, t99;
-  PetscReal t100, t101, t103, t104, t105, t106, t107, t108, t109, t110;
-  PetscReal t111, t112, t113, t114, t115, t116, t117, t118, t119, t120;
-  PetscReal t121, t124, t125, t126, t127, t129, t130, t132, t133, t135;
+  PetscReal t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t40;
+  PetscReal t41, t42, t43, t44, t45, t46, t47, t49, t51, t53, t56, t58, t61, t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73, t74, t75, t76, t77, t78, t79, t80, t81, t82, t83, t84, t85, t86, t87, t88;
+  PetscReal t89, t90, t91, t92, t93, t94, t95, t96, t97, t99, t100, t101, t103, t104, t105, t106, t107, t108, t109, t110, t111, t112, t113, t114, t115, t116, t117, t118, t119, t120, t121, t124, t125, t126, t127, t129, t130, t132, t133, t135;
   PetscReal t136, t138, t140, t141, t142, t143, t152, t160, t162;
 
   PetscFunctionBegin;
@@ -739,24 +720,17 @@ static PetscErrorCode SolCxSolution(const PetscReal pos[], PetscReal m, PetscInt
   PetscReal t884, t888, t891, t894, t900, t901, t903, t904, t907, t908, t909, t911, t914, t915, t916, t919, t920;
   PetscReal t923, t924, t925, t926, t927, t929, t932, t935, t937, t939, t942, t943, t944, t945, t947, t948, t949, t950, t952, t953, t954, t955, t956, t957;
   PetscReal t961, t964, t965, t966, t967, t968, t969, t971, t972, t974, t977, t978, t981, t983, t987, t988, t992, t993, t994, t997, t998;
-  PetscReal t1001, t1003, t1005, t1006, t1009, t1010, t1012, t1013, t1015, t1016, t1017, t1018, t1020, t1021, t1029, t1031, t1032, t1033, t1040;
-  PetscReal t1041, t1042, t1044, t1047, t1050, t1054, t1055, t1057, t1058, t1063, t1068, t1069, t1070, t1079, t1080;
+  PetscReal t1001, t1003, t1005, t1006, t1009, t1010, t1012, t1013, t1015, t1016, t1017, t1018, t1020, t1021, t1029, t1031, t1032, t1033, t1040, t1041, t1042, t1044, t1047, t1050, t1054, t1055, t1057, t1058, t1063, t1068, t1069, t1070, t1079, t1080;
   PetscReal t1088, t1089, t1091, t1092, t1094, t1096, t1101, t1102, t1103, t1104, t1105, t1108, t1112, t1113, t1118, t1119, t1120;
   PetscReal t1121, t1122, t1123, t1124, t1125, t1126, t1127, t1128, t1129, t1130, t1132, t1133, t1134, t1135, t1138, t1139, t1140, t1141, t1142, t1145, t1146, t1148, t1149, t1150, t1153, t1154, t1156, t1157, t1158, t1159;
   PetscReal t1161, t1162, t1165, t1166, t1170, t1171, t1172, t1173, t1175, t1176, t1178, t1180, t1181, t1182, t1185, t1189, t1192, t1193, t1195, t1196, t1199;
   PetscReal t1201, t1203, t1209, t1210, t1211, t1213, t1214, t1218, t1221, t1224, t1225, t1226, t1228, t1233, t1234, t1235, t1236, t1237, t1240;
   PetscReal t1241, t1242, t1243, t1244, t1245, t1248, t1251, t1252, t1257, t1258, t1259, t1260, t1263, t1268, t1269, t1272, t1280;
   PetscReal t1282, t1283, t1284, t1285, t1287, t1288, t1289, t1292, t1293, t1296, t1297, t1300, t1304, t1307, t1310, t1311, t1312, t1316, t1317, t1320;
-  PetscReal t1321, t1323, t1328, t1330, t1331, t1332, t1333, t1336, t1338, t1343, t1344, t1346, t1349, t1350, t1354;
-  PetscReal t1366, t1369, t1370, t1371, t1376, t1378, t1380, t1383, t1386, t1387, t1388, t1391, t1393, t1399;
-  PetscReal t1411, t1412, t1420, t1427;
-  PetscReal t1450, t1456, t1468, t1472, t1474, t1478;
-  PetscReal t1504, t1511;
-  PetscReal t1545;
-  PetscReal t1564, t1583;
+  PetscReal t1321, t1323, t1328, t1330, t1331, t1332, t1333, t1336, t1338, t1343, t1344, t1346, t1349, t1350, t1354, t1366, t1369, t1370, t1371, t1376, t1378, t1380, t1383, t1386, t1387, t1388, t1391, t1393, t1399, t1411, t1412, t1420, t1427;
+  PetscReal t1450, t1456, t1468, t1472, t1474, t1478, t1504, t1511, t1545, t1564, t1583;
 
-  PetscReal sum1 = 0.0, sum2 = 0.0, sum3 = 0.0, sum4 = 0.0, sum5 = 0.0, sum6 = 0.0;
-  PetscReal ZA = etaA, ZB = etaB;
+  PetscReal sum1 = 0.0, sum2 = 0.0, sum3 = 0.0, sum4 = 0.0, sum5 = 0.0, sum6 = 0.0, ZA = etaA, ZB = etaB;
   PetscInt  nz = m, nx = n;
   PetscReal u1, u2, u3, u4, u5, u6, Z, x = pos[0], z = pos[1];
 

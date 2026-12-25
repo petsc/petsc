@@ -46,7 +46,7 @@ PetscErrorCode UserMonitor(SNES snes, PetscInt its, PetscReal fnorm, void *appct
   if (user->monitorColor == PETSC_TRUE) {
     DM           networkdm, dmcoords;
     Vec          F;
-    PetscInt     v, vStart, vEnd, offset, gidx, rstart;
+    PetscInt     vStart, vEnd, offset, gidx, rstart;
     PetscReal   *color;
     PetscScalar *farr;
     PetscBool    ghost;
@@ -61,7 +61,7 @@ PetscErrorCode UserMonitor(SNES snes, PetscInt its, PetscReal fnorm, void *appct
     PetscCall(DMNetworkGetVertexRange(dmcoords, &vStart, &vEnd));
 
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "\nColorPrint:\n"));
-    for (v = vStart; v < vEnd; v++) {
+    for (PetscInt v = vStart; v < vEnd; v++) {
       PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
       PetscCall(DMNetworkGetComponent(dmcoords, v, 0, NULL, (void **)&color, NULL));
       PetscCall(DMNetworkGetGlobalVertexIndex(networkdm, v, &gidx));
@@ -85,7 +85,7 @@ PetscErrorCode FormJacobian_subPower(SNES snes, Vec X, Mat J, Mat Jpre, void *ap
 {
   DM              networkdm;
   Vec             localX;
-  PetscInt        nv, ne, i, j, offset, nvar, row;
+  PetscInt        nv, ne, offset, nvar, row;
   const PetscInt *vtx, *edges;
   PetscBool       ghostvtex;
   PetscScalar     one = 1.0;
@@ -110,13 +110,13 @@ PetscErrorCode FormJacobian_subPower(SNES snes, Vec X, Mat J, Mat Jpre, void *ap
 
   /* Water subnetwork: Identity */
   PetscCall(DMNetworkGetSubnetwork(networkdm, 1, &nv, &ne, &vtx, &edges));
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
     if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetGlobalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ALL_COMPONENTS, NULL, NULL, &nvar));
-    for (j = 0; j < nvar; j++) {
+    for (PetscInt j = 0; j < nvar; j++) {
       row = offset + j;
       PetscCall(MatSetValues(J, 1, &row, 1, &row, &one, ADD_VALUES));
     }
@@ -133,7 +133,7 @@ PetscErrorCode FormFunction_Dummy(DM networkdm, Vec localX, Vec localF, PetscInt
 {
   const PetscScalar *xarr, *xoldarr;
   PetscScalar       *farr;
-  PetscInt           i, j, offset, nvar;
+  PetscInt           offset, nvar;
   PetscBool          ghostvtex;
   UserCtx           *user      = (UserCtx *)appctx;
   Vec                localXold = user->localXold;
@@ -143,13 +143,13 @@ PetscErrorCode FormFunction_Dummy(DM networkdm, Vec localX, Vec localF, PetscInt
   PetscCall(VecGetArrayRead(localXold, &xoldarr));
   PetscCall(VecGetArray(localF, &farr));
 
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
     if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ALL_COMPONENTS, NULL, NULL, &nvar));
-    for (j = 0; j < nvar; j++) farr[offset + j] = xarr[offset + j] - xoldarr[offset + j];
+    for (PetscInt j = 0; j < nvar; j++) farr[offset + j] = xarr[offset + j] - xoldarr[offset + j];
   }
 
   PetscCall(VecRestoreArrayRead(localX, &xarr));
@@ -162,7 +162,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
 {
   DM              networkdm;
   Vec             localX, localF;
-  PetscInt        nv, ne, v;
+  PetscInt        nv, ne;
   const PetscInt *vtx, *edges;
   PetscMPIInt     rank;
   MPI_Comm        comm;
@@ -197,8 +197,8 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
 
   /* Illustrate how to access the coupling vertex of the subnetworks without doing anything to F yet */
   PetscCall(DMNetworkGetSharedVertices(networkdm, &nv, &vtx));
-  for (v = 0; v < nv; v++) {
-    PetscInt        key, ncomp, nvar, nconnedges, k, e, keye, goffset[3];
+  for (PetscInt v = 0; v < nv; v++) {
+    PetscInt        key, ncomp, nvar, nconnedges, e, keye, goffset[3];
     void           *component;
     const PetscInt *connedges;
 
@@ -206,7 +206,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[v], &ncomp));
     /* printf("  [%d] coupling vertex[%" PetscInt_FMT "]: v %" PetscInt_FMT ", ncomp %" PetscInt_FMT "; nvar %" PetscInt_FMT "\n",rank,v,vtx[v], ncomp,nvar); */
 
-    for (k = 0; k < ncomp; k++) {
+    for (PetscInt k = 0; k < ncomp; k++) {
       PetscCall(DMNetworkGetComponent(networkdm, vtx[v], k, &key, &component, &nvar));
       PetscCall(DMNetworkGetGlobalVecOffset(networkdm, vtx[v], k, &goffset[k]));
 
@@ -230,7 +230,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
     /* Get its supporting edges */
     PetscCall(DMNetworkGetSupportingEdges(networkdm, vtx[v], &nconnedges, &connedges));
     /* printf("\n[%d] coupling vertex: nconnedges %" PetscInt_FMT "\n",rank,nconnedges); */
-    for (k = 0; k < nconnedges; k++) {
+    for (PetscInt k = 0; k < nconnedges; k++) {
       e = connedges[k];
       PetscCall(DMNetworkGetNumComponents(networkdm, e, &ncomp));
       /* printf("\n  [%d] connected edge[%" PetscInt_FMT "]=%" PetscInt_FMT " has ncomp %" PetscInt_FMT "\n",rank,k,e,ncomp); */
@@ -253,7 +253,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
 
 PetscErrorCode SetInitialGuess(DM networkdm, Vec X, void *appctx)
 {
-  PetscInt        nv, ne, i, j, ncomp, offset, key;
+  PetscInt        nv, ne, ncomp, offset, key;
   const PetscInt *vtx, *edges;
   UserCtx        *user         = (UserCtx *)appctx;
   Vec             localX       = user->localXold;
@@ -281,12 +281,12 @@ PetscErrorCode SetInitialGuess(DM networkdm, Vec X, void *appctx)
   /* Set initial guess at the coupling vertex */
   PetscCall(VecGetArray(localX, &xarr));
   PetscCall(DMNetworkGetSharedVertices(networkdm, &nv, &vtx));
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghost));
     if (ghost == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &ncomp));
-    for (j = 0; j < ncomp; j++) {
+    for (PetscInt j = 0; j < ncomp; j++) {
       PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], j, &offset));
       PetscCall(DMNetworkGetComponent(networkdm, vtx[i], j, &key, (void **)&component, NULL));
       if (key == appctx_power.compkey_bus) {
@@ -315,7 +315,7 @@ PetscErrorCode SetInitialGuess(DM networkdm, Vec X, void *appctx)
 /* Set coordinates */
 static PetscErrorCode CoordinateVecSetUp(DM dmcoords, Vec coords)
 {
-  PetscInt        i, gidx, offset, v, nv, Nsubnet;
+  PetscInt        gidx, offset, nv, Nsubnet;
   const PetscInt *vtx;
   PetscScalar    *carray;
   PetscReal      *color;
@@ -323,9 +323,9 @@ static PetscErrorCode CoordinateVecSetUp(DM dmcoords, Vec coords)
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayWrite(coords, &carray));
   PetscCall(DMNetworkGetNumSubNetworks(dmcoords, NULL, &Nsubnet));
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     PetscCall(DMNetworkGetSubnetwork(dmcoords, i, &nv, NULL, &vtx, NULL));
-    for (v = 0; v < nv; v++) {
+    for (PetscInt v = 0; v < nv; v++) {
       PetscCall(DMNetworkGetGlobalVertexIndex(dmcoords, vtx[v], &gidx));
       PetscCall(DMNetworkGetLocalVecOffset(dmcoords, vtx[v], 0, &offset));
       PetscCall(DMNetworkGetComponent(dmcoords, vtx[v], 0, NULL, (void **)&color, NULL));
@@ -403,7 +403,7 @@ static PetscErrorCode CoordinateVecSetUp(DM dmcoords, Vec coords)
 static PetscErrorCode CoordinatePrint(DM dm)
 {
   DM                 dmcoords;
-  PetscInt           cdim, v, off, vglobal, vStart, vEnd;
+  PetscInt           cdim, off, vglobal, vStart, vEnd;
   const PetscScalar *carray;
   Vec                coords;
   MPI_Comm           comm;
@@ -424,7 +424,7 @@ static PetscErrorCode CoordinatePrint(DM dm)
 
   PetscCall(DMNetworkGetVertexRange(dmcoords, &vStart, &vEnd));
   PetscCall(VecGetArrayRead(coords, &carray));
-  for (v = vStart; v < vEnd; v++) {
+  for (PetscInt v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkGetLocalVecOffset(dmcoords, v, 0, &off));
     PetscCall(DMNetworkGetGlobalVertexIndex(dmcoords, v, &vglobal));
     switch (cdim) {
@@ -445,8 +445,9 @@ int main(int argc, char **argv)
 {
   DM                  networkdm, dmcoords;
   PetscMPIInt         rank, size;
-  PetscInt            Nsubnet = 2, numVertices[2], numEdges[2], i, j, nv, ne, it_max = 10;
-  PetscInt            vStart, vEnd, compkey;
+  PetscInt            Nsubnet = 2;
+  PetscInt            numVertices[2], numEdges[2];
+  PetscInt            nv, ne, it_max = 10, vStart, vEnd, compkey;
   const PetscInt     *vtx, *edges;
   PetscReal          *color;
   Vec                 X, F, coords;
@@ -482,7 +483,7 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStageRegister("Read Data", &stage[0]));
   PetscCall(PetscLogStagePush(stage[0]));
 
-  for (i = 0; i < Nsubnet; i++) {
+  for (PetscInt i = 0; i < Nsubnet; i++) {
     numVertices[i] = 0;
     numEdges[i]    = 0;
   }
@@ -562,24 +563,24 @@ int main(int argc, char **argv)
   loadj = 0;
   PetscCall(DMNetworkGetSubnetwork(networkdm, power_netnum, &nv, &ne, &vtx, &edges));
 
-  for (i = 0; i < ne; i++) PetscCall(DMNetworkAddComponent(networkdm, edges[i], appctx_power->compkey_branch, &pfdata->branch[i], 0));
+  for (PetscInt i = 0; i < ne; i++) PetscCall(DMNetworkAddComponent(networkdm, edges[i], appctx_power->compkey_branch, &pfdata->branch[i], 0));
 
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &flg));
     if (flg == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_bus, &pfdata->bus[i], 2));
     if (pfdata->bus[i].ngen)
-      for (j = 0; j < pfdata->bus[i].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_gen, &pfdata->gen[genj++], 0));
+      for (PetscInt j = 0; j < pfdata->bus[i].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_gen, &pfdata->gen[genj++], 0));
     if (pfdata->bus[i].nload)
-      for (j = 0; j < pfdata->bus[i].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_load, &pfdata->load[loadj++], 0));
+      for (PetscInt j = 0; j < pfdata->bus[i].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_load, &pfdata->load[loadj++], 0));
   }
 
   /* ADD VARIABLES AND COMPONENTS FOR THE WATER SUBNETWORK */
   PetscCall(DMNetworkGetSubnetwork(networkdm, water_netnum, &nv, &ne, &vtx, &edges));
-  for (i = 0; i < ne; i++) PetscCall(DMNetworkAddComponent(networkdm, edges[i], appctx_water->compkey_edge, &waterdata->edge[i], 0));
+  for (PetscInt i = 0; i < ne; i++) PetscCall(DMNetworkAddComponent(networkdm, edges[i], appctx_water->compkey_edge, &waterdata->edge[i], 0));
 
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &flg));
     if (flg == PETSC_TRUE) continue;
 
@@ -588,7 +589,7 @@ int main(int argc, char **argv)
 
   /* ADD VARIABLES AND COMPONENTS AT THE SHARED VERTEX: net[0].4 coupls with net[1].0 -- owning and all ghost ranks of the vertex do this */
   PetscCall(DMNetworkGetSharedVertices(networkdm, &nv, &vtx));
-  for (i = 0; i < nv; i++) {
+  for (PetscInt i = 0; i < nv; i++) {
     /* power */
     PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_bus, &pfdata->bus[4], 2));
     /* bus[4] is a load, add its component */
@@ -605,7 +606,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscCalloc1(vEnd - vStart, &color));
   PetscCall(DMNetworkRegisterComponent(dmcoords, "coordinate&color", sizeof(PetscReal), &compkey));
-  for (i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(dmcoords, i, compkey, &color[i - vStart], 2));
+  for (PetscInt i = vStart; i < vEnd; i++) PetscCall(DMNetworkAddComponent(dmcoords, i, compkey, &color[i - vStart], 2));
   PetscCall(DMNetworkFinalizeComponents(dmcoords));
 
   PetscCall(DMCreateLocalVector(dmcoords, &coords));
@@ -646,7 +647,7 @@ int main(int argc, char **argv)
   if (test == PETSC_TRUE) {
     PetscInt gidx;
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
-    for (i = 0; i < Nsubnet; i++) {
+    for (PetscInt i = 0; i < Nsubnet; i++) {
       PetscCall(DMNetworkGetSubnetwork(networkdm, i, &nv, &ne, &vtx, &edges));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] After distribute, subnet[%" PetscInt_FMT "] ne %" PetscInt_FMT ", nv %" PetscInt_FMT "\n", rank, i, ne, nv));
       PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));

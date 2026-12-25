@@ -32,8 +32,7 @@ static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *, Vec, Vec, KSP, PetscInt);
 
 PetscErrorCode KSPSetUp_GMRES(KSP ksp)
 {
-  PetscInt   hh, hes, rs, cc;
-  PetscInt   restart_size, k;
+  PetscInt   hh, hes, rs, cc, restart_size;
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -62,7 +61,7 @@ PetscErrorCode KSPSetUp_GMRES(KSP ksp)
   PetscCall(KSPCreateVecs(ksp, gmres->vv_allocated, &gmres->user_work[0], 0, NULL));
   gmres->mwork_alloc[0] = gmres->vv_allocated;
   gmres->nwork_alloc    = 1;
-  for (k = 0; k < gmres->vv_allocated; k++) gmres->vecs[k] = gmres->user_work[0][k];
+  for (PetscInt k = 0; k < gmres->vv_allocated; k++) gmres->vecs[k] = gmres->user_work[0][k];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -194,10 +193,9 @@ static PetscErrorCode KSPGMRESCycle(PetscInt *itcount, KSP ksp)
 
 static PetscErrorCode KSPSolve_GMRES(KSP ksp)
 {
-  PetscInt   its, itcount, i;
   KSP_GMRES *gmres      = (KSP_GMRES *)ksp->data;
   PetscBool  guess_zero = ksp->guess_zero;
-  PetscInt   N          = gmres->restart_size + 1;
+  PetscInt   its, itcount, N = gmres->restart_size + 1;
 
   PetscFunctionBegin;
   PetscCheck(ksp->calc_sings == PETSC_FALSE || gmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
@@ -222,7 +220,7 @@ static PetscErrorCode KSPSolve_GMRES(KSP ksp)
           PetscCall(VecDuplicateVecs(VEC_VV(0), N, &gmres->vecb));
         }
         PetscCall(PetscArraycpy(gmres->hes_ritz, gmres->hes_origin, N * N));
-        for (i = 0; i < gmres->restart_size + 1; i++) PetscCall(VecCopy(VEC_VV(i), gmres->vecb[i]));
+        for (PetscInt i = 0; i < gmres->restart_size + 1; i++) PetscCall(VecCopy(VEC_VV(i), gmres->vecb[i]));
       }
     }
     itcount += its;
@@ -292,7 +290,7 @@ PetscErrorCode KSPDestroy_GMRES(KSP ksp)
 static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *nrs, Vec vs, Vec vdest, KSP ksp, PetscInt it)
 {
   PetscScalar tt;
-  PetscInt    ii, k, j;
+  PetscInt    k;
   KSP_GMRES  *gmres = (KSP_GMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -311,10 +309,10 @@ static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *nrs, Vec vs, Vec vdest, KSP
     PetscCall(PetscInfo(ksp, "Likely your matrix or preconditioner is singular. HH(it,it) is identically zero; it = %" PetscInt_FMT " GRS(it) = %g\n", it, (double)PetscAbsScalar(*GRS(it))));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (ii = 1; ii <= it; ii++) {
+  for (PetscInt ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *GRS(k);
-    for (j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
+    for (PetscInt j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
     if (*HH(k, k) == 0.0) {
       PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Likely your matrix or preconditioner is singular. HH(k,k) is identically zero; k = %" PetscInt_FMT, k);
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
@@ -392,7 +390,7 @@ static PetscErrorCode KSPGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool h
 PetscErrorCode KSPGMRESGetNewVectors(KSP ksp, PetscInt it)
 {
   KSP_GMRES *gmres = (KSP_GMRES *)ksp->data;
-  PetscInt   nwork = gmres->nwork_alloc, k, nalloc;
+  PetscInt   nwork = gmres->nwork_alloc, nalloc;
 
   PetscFunctionBegin;
   nalloc = PetscMin(ksp->max_it, gmres->vector_allocation_size);
@@ -406,7 +404,7 @@ PetscErrorCode KSPGMRESGetNewVectors(KSP ksp, PetscInt it)
   PetscCall(KSPCreateVecs(ksp, nalloc, &gmres->user_work[nwork], 0, NULL));
 
   gmres->mwork_alloc[nwork] = nalloc;
-  for (k = 0; k < nalloc; k++) gmres->vecs[it + VEC_OFFSET + k] = gmres->user_work[nwork][k];
+  for (PetscInt k = 0; k < nalloc; k++) gmres->vecs[it + VEC_OFFSET + k] = gmres->user_work[nwork][k];
   gmres->nwork_alloc++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

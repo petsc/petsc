@@ -38,13 +38,12 @@ extern PetscErrorCode SNESComputeJacobian_MyShell(SNES, Vec, Mat, Mat, void *);
 int main(int argc, char **argv)
 {
   AppCtx      user; /* user-defined work context */
-  PetscInt    mx, my;
+  PetscInt    mx, my, mlocal, nlocal;
   MPI_Comm    comm;
   DM          da;
   Vec         x;
   Mat         J = NULL, Jmf = NULL;
   MatShellCtx matshellctx;
-  PetscInt    mlocal, nlocal;
   PC          pc;
   KSP         ksp;
   PetscBool   errorinmatmult = PETSC_FALSE, errorinpcapply = PETSC_FALSE, errorinpcsetup = PETSC_FALSE;
@@ -167,7 +166,7 @@ int main(int argc, char **argv)
 */
 PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
 {
-  PetscInt  i, j, mx, xs, ys, xm, ym;
+  PetscInt  mx, xs, ys, xm, ym;
   PetscReal grashof, dx;
   Field   **x;
 
@@ -197,8 +196,8 @@ PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
      Compute initial guess over the locally owned part of the grid
      Initial condition is motionless fluid and equilibrium temperature
   */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x[j][i].u     = 0.0;
       x[j][i].v     = 0.0;
       x[j][i].omega = 0.0;
@@ -217,8 +216,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
 {
   AppCtx         *user = (AppCtx *)ptr;
   PetscInt        xints, xinte, yints, yinte, i, j;
-  PetscReal       hx, hy, dhx, dhy, hxdhy, hydhx;
-  PetscReal       grashof, prandtl, lid;
+  PetscReal       hx, hy, dhx, dhy, hxdhy, hydhx, grashof, prandtl, lid;
   PetscScalar     u, uxx, uyy, vx, vy, avx, avy, vxp, vxm, vyp, vym;
   static PetscInt fail = 0;
 

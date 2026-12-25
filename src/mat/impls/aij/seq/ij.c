@@ -30,7 +30,7 @@
 */
 PetscErrorCode MatToSymmetricIJ_SeqAIJ(PetscInt m, PetscInt *ai, PetscInt *aj, PetscBool lower_triangular, PetscInt shiftin, PetscInt shiftout, PetscInt **iia, PetscInt **jja)
 {
-  PetscInt *work, *ia, *ja, *j, i, nz, row, col;
+  PetscInt *work, *ia, *ja, *j, nz, row, col;
 
   PetscFunctionBegin;
   /* allocate space for row pointers */
@@ -54,7 +54,7 @@ PetscErrorCode MatToSymmetricIJ_SeqAIJ(PetscInt m, PetscInt *ai, PetscInt *aj, P
   }
 
   /* shiftin ia[i] to point to next row */
-  for (i = 1; i < m + 1; i++) {
+  for (PetscInt i = 1; i < m + 1; i++) {
     row = ia[i - 1];
     ia[i] += row;
     work[i - 1] = row - shiftout;

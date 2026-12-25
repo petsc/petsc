@@ -22,8 +22,7 @@ static inline int PCBDDCGraphNodeEqual(const PCBDDCGraphNode *a, const PCBDDCGra
   if (a->special_dof != b->special_dof) return 0;
   /* check only for same local groups if not shared
      shared dofs at the process boundaries will be handled differently */
-  PetscBool mpi_shared = a->shared;
-  PetscBool same_set;
+  PetscBool mpi_shared = a->shared, same_set;
   PetscCallContinue(PetscArraycmp(a->neighbours_set, b->neighbours_set, a->count, &same_set));
   if (same_set == PETSC_TRUE && mpi_shared == PETSC_FALSE) {
     if (a->local_groups_count != b->local_groups_count) same_set = PETSC_FALSE;

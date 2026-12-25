@@ -5,21 +5,21 @@
 static PetscErrorCode DMPlexCreateOrderingClosure_Static(DM dm, PetscInt numPoints, const PetscInt pperm[], PetscInt **clperm, PetscInt **invclperm)
 {
   PetscInt *perm, *iperm;
-  PetscInt  depth, d, pStart, pEnd, fStart, fMax, fEnd, p;
+  PetscInt  depth, pStart, pEnd, fStart, fMax, fEnd;
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(PetscMalloc1(pEnd - pStart, &perm));
   PetscCall(PetscMalloc1(pEnd - pStart, &iperm));
-  for (p = pStart; p < pEnd; ++p) iperm[p] = -1;
-  for (d = depth; d > 0; --d) {
+  for (PetscInt p = pStart; p < pEnd; ++p) iperm[p] = -1;
+  for (PetscInt d = depth; d > 0; --d) {
     PetscCall(DMPlexGetDepthStratum(dm, d, &pStart, &pEnd));
     PetscCall(DMPlexGetDepthStratum(dm, d - 1, &fStart, &fEnd));
     fMax = fStart;
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       const PetscInt *cone;
-      PetscInt        point, coneSize, c;
+      PetscInt        point, coneSize;
 
       if (d == depth) {
         perm[p]         = pperm[p];
@@ -28,9 +28,8 @@ static PetscErrorCode DMPlexCreateOrderingClosure_Static(DM dm, PetscInt numPoin
       point = perm[p];
       PetscCall(DMPlexGetConeSize(dm, point, &coneSize));
       PetscCall(DMPlexGetCone(dm, point, &cone));
-      for (c = 0; c < coneSize; ++c) {
-        const PetscInt oldc = cone[c];
-        const PetscInt newc = iperm[oldc];
+      for (PetscInt c = 0; c < coneSize; ++c) {
+        const PetscInt oldc = cone[c], newc = iperm[oldc];
 
         if (newc < 0) {
           perm[fMax]  = oldc;
@@ -72,8 +71,8 @@ static PetscErrorCode DMPlexCreateOrderingClosure_Static(DM dm, PetscInt numPoin
 @*/
 PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS *perm)
 {
-  PetscInt  numCells = 0;
-  PetscInt *start = NULL, *adjacency = NULL, *cperm, *clperm = NULL, *invclperm = NULL, pStart, pEnd, c, i;
+  PetscInt  numCells = 0, pStart, pEnd;
+  PetscInt *start = NULL, *adjacency = NULL, *cperm, *clperm = NULL, *invclperm = NULL;
   PetscBool iscurve;
 
   PetscFunctionBegin;
@@ -106,23 +105,22 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
     PetscCall(PetscMalloc2(numCells, &mask, numCells * 2, &xls));
     if (numCells) {
       /* Shift for Fortran numbering */
-      for (i = 0; i < start[numCells]; ++i) ++adjacency[i];
-      for (i = 0; i <= numCells; ++i) ++start[i];
+      for (PetscInt i = 0; i < start[numCells]; ++i) ++adjacency[i];
+      for (PetscInt i = 0; i <= numCells; ++i) ++start[i];
       PetscCall(SPARSEPACKgenrcm(&numCells, start, adjacency, cperm, mask, xls));
     }
     PetscCall(PetscFree2(mask, xls));
     PetscCall(PetscFree(start));
     PetscCall(PetscFree(adjacency));
     /* Shift for Fortran numbering */
-    for (c = 0; c < numCells; ++c) --cperm[c];
+    for (PetscInt c = 0; c < numCells; ++c) --cperm[c];
   }
   /* Segregate */
   if (label != NULL) {
     IS              valueIS;
     const PetscInt *valuesTmp;
-    PetscInt       *values;
+    PetscInt       *values, *sperm, *vsize, *voff;
     PetscInt        numValues, numPoints = 0;
-    PetscInt       *sperm, *vsize, *voff, v;
 
     // Can't directly sort the valueIS, since it is a view into the DMLabel
     PetscCall(DMLabelGetValueIS(label, &valueIS));
@@ -133,13 +131,13 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
     PetscCall(PetscSortInt(numValues, values));
     PetscCall(ISRestoreIndices(valueIS, &valuesTmp));
     PetscCall(ISDestroy(&valueIS));
-    for (v = 0; v < numValues; ++v) {
+    for (PetscInt v = 0; v < numValues; ++v) {
       PetscCall(DMLabelGetStratumSize(label, values[v], &vsize[v]));
       if (v < numValues - 1) voff[v + 2] += vsize[v] + voff[v + 1];
       numPoints += vsize[v];
     }
     PetscCheck(numPoints == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Label only covers %" PetscInt_FMT " cells != %" PetscInt_FMT " total cells", numPoints, numCells);
-    for (c = 0; c < numCells; ++c) {
+    for (PetscInt c = 0; c < numCells; ++c) {
       const PetscInt oldc = cperm[c];
       PetscInt       val, vloc;
 
@@ -149,7 +147,8 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
       PetscCheck(vloc >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Value %" PetscInt_FMT " not present label", val);
       sperm[voff[vloc + 1]++] = oldc;
     }
-    for (v = 0; v < numValues; ++v) PetscCheck(voff[v + 1] - voff[v] == vsize[v], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of %" PetscInt_FMT " values found is %" PetscInt_FMT " != %" PetscInt_FMT, values[v], voff[v + 1] - voff[v], vsize[v]);
+    for (PetscInt v = 0; v < numValues; ++v)
+      PetscCheck(voff[v + 1] - voff[v] == vsize[v], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of %" PetscInt_FMT " values found is %" PetscInt_FMT " != %" PetscInt_FMT, values[v], voff[v + 1] - voff[v], vsize[v]);
     PetscCall(PetscArraycpy(cperm, sperm, numCells));
     PetscCall(PetscFree4(sperm, values, vsize, voff));
   }
@@ -182,7 +181,7 @@ PetscErrorCode DMPlexGetOrdering1D(DM dm, IS *perm)
 {
   PetscInt       *points;
   const PetscInt *support, *cone;
-  PetscInt        dim, pStart, pEnd, cStart, cEnd, c, vStart, vEnd, v, suppSize, lastCell = 0;
+  PetscInt        dim, pStart, pEnd, cStart, cEnd, vStart, vEnd, v, suppSize, lastCell = 0;
 
   PetscFunctionBegin;
   PetscCall(DMGetDimension(dm, &dim));
@@ -191,7 +190,7 @@ PetscErrorCode DMPlexGetOrdering1D(DM dm, IS *perm)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(PetscMalloc1(pEnd - pStart, &points));
-  for (c = cStart; c < cEnd; ++c) points[c] = c;
+  for (PetscInt c = cStart; c < cEnd; ++c) points[c] = c;
   for (v = vStart; v < vEnd; ++v) points[v] = v;
   for (v = vStart; v < vEnd; ++v) {
     PetscCall(DMPlexGetSupportSize(dm, v, &suppSize));
@@ -228,7 +227,7 @@ static PetscErrorCode DMPlexRemapCoordinates_Private(IS perm, PetscSection cs, V
 {
   PetscScalar    *coords, *coordsNew;
   const PetscInt *pperm;
-  PetscInt        pStart, pEnd, p;
+  PetscInt        pStart, pEnd;
   const char     *name;
 
   PetscFunctionBegin;
@@ -240,13 +239,13 @@ static PetscErrorCode DMPlexRemapCoordinates_Private(IS perm, PetscSection cs, V
   PetscCall(VecGetArray(*coordinatesNew, &coordsNew));
   PetscCall(PetscSectionGetChart(*csNew, &pStart, &pEnd));
   PetscCall(ISGetIndices(perm, &pperm));
-  for (p = pStart; p < pEnd; ++p) {
-    PetscInt dof, off, offNew, d;
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt dof, off, offNew;
 
     PetscCall(PetscSectionGetDof(*csNew, p, &dof));
     PetscCall(PetscSectionGetOffset(cs, p, &off));
     PetscCall(PetscSectionGetOffset(*csNew, pperm[p], &offNew));
-    for (d = 0; d < dof; ++d) coordsNew[offNew + d] = coords[off + d];
+    for (PetscInt d = 0; d < dof; ++d) coordsNew[offNew + d] = coords[off + d];
   }
   PetscCall(ISRestoreIndices(perm, &pperm));
   PetscCall(VecRestoreArray(coordinates, &coords));
@@ -326,7 +325,7 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
   /* Reorder topology */
   {
     const PetscInt *pperm;
-    PetscInt        n, pStart, pEnd, p;
+    PetscInt        n, pStart, pEnd;
 
     PetscCall(PetscSectionDestroy(&plexNew->coneSection));
     PetscCall(PetscSectionPermute(plex->coneSection, perm, &plexNew->coneSection));
@@ -335,13 +334,13 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
     PetscCall(PetscMalloc1(n, &plexNew->coneOrientations));
     PetscCall(ISGetIndices(perm, &pperm));
     PetscCall(PetscSectionGetChart(plex->coneSection, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
-      PetscInt dof, off, offNew, d;
+    for (PetscInt p = pStart; p < pEnd; ++p) {
+      PetscInt dof, off, offNew;
 
       PetscCall(PetscSectionGetDof(plexNew->coneSection, pperm[p], &dof));
       PetscCall(PetscSectionGetOffset(plex->coneSection, p, &off));
       PetscCall(PetscSectionGetOffset(plexNew->coneSection, pperm[p], &offNew));
-      for (d = 0; d < dof; ++d) {
+      for (PetscInt d = 0; d < dof; ++d) {
         plexNew->cones[offNew + d]            = pperm[plex->cones[off + d]];
         plexNew->coneOrientations[offNew + d] = plex->coneOrientations[off + d];
       }
@@ -351,13 +350,13 @@ PetscErrorCode DMPlexPermute(DM dm, IS perm, DM *pdm)
     PetscCall(PetscSectionGetStorageSize(plexNew->supportSection, &n));
     PetscCall(PetscMalloc1(n, &plexNew->supports));
     PetscCall(PetscSectionGetChart(plex->supportSection, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
-      PetscInt dof, off, offNew, d;
+    for (PetscInt p = pStart; p < pEnd; ++p) {
+      PetscInt dof, off, offNew;
 
       PetscCall(PetscSectionGetDof(plexNew->supportSection, pperm[p], &dof));
       PetscCall(PetscSectionGetOffset(plex->supportSection, p, &off));
       PetscCall(PetscSectionGetOffset(plexNew->supportSection, pperm[p], &offNew));
-      for (d = 0; d < dof; ++d) plexNew->supports[offNew + d] = pperm[plex->supports[off + d]];
+      for (PetscInt d = 0; d < dof; ++d) plexNew->supports[offNew + d] = pperm[plex->supports[off + d]];
     }
     PetscCall(ISRestoreIndices(perm, &pperm));
   }

@@ -209,8 +209,8 @@ PetscErrorCode LandauKokkosStaticDataSet(DM plex, const PetscInt Nq, const Petsc
 {
   PetscReal       *BB, *DD;
   PetscTabulation *Tf;
-  PetscInt         dim;
-  PetscInt         ip_offset[LANDAU_MAX_GRIDS + 1], ipf_offset[LANDAU_MAX_GRIDS + 1], elem_offset[LANDAU_MAX_GRIDS + 1], nip, IPf_sz, Nftot;
+  PetscInt         dim, nip, IPf_sz, Nftot;
+  PetscInt         ip_offset[LANDAU_MAX_GRIDS + 1], ipf_offset[LANDAU_MAX_GRIDS + 1], elem_offset[LANDAU_MAX_GRIDS + 1];
   PetscDS          prob;
 
   PetscFunctionBegin;
@@ -634,8 +634,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
         PetscInt grid = 0;
         while (b_elem_idx >= d_elem_offset[grid + 1]) grid++;
         {
-          const PetscInt loc_nip = d_numCells[grid] * Nq, loc_Nf = d_species_offset[grid + 1] - d_species_offset[grid], loc_elem = b_elem_idx - d_elem_offset[grid];
-          const PetscInt moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, d_mat_offset);
+          const PetscInt loc_nip = d_numCells[grid] * Nq, loc_Nf = d_species_offset[grid + 1] - d_species_offset[grid], loc_elem = b_elem_idx - d_elem_offset[grid], moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, d_mat_offset);
           {
             real2_scr_t      s_coef_k(team.team_scratch(KOKKOS_SHARED_LEVEL), Nf_max, Nb);
             PetscScalar     *coef;
@@ -667,16 +666,16 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
               const PetscReal *const invJ = &invJe[myQi * dim * dim]; // b_elem_idx: batch element index
               const PetscReal       *Bq = &d_BB[myQi * Nb], *Dq = &d_DD[myQi * Nb * dim];
               Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, 0, (int)loc_Nf), [=](int f) {
-                PetscInt       b, e, d;
+                PetscInt       e;
                 PetscReal      refSpaceDer[LANDAU_DIM];
                 const PetscInt idx    = d_ipf_offset[grid] + f * loc_nip + loc_elem * Nq + myQi;
                 d_fdf_k(b_id, 0, idx) = 0.0;
-                for (d = 0; d < LANDAU_DIM; ++d) refSpaceDer[d] = 0.0;
-                for (b = 0; b < Nb; ++b) {
+                for (PetscInt d = 0; d < LANDAU_DIM; ++d) refSpaceDer[d] = 0.0;
+                for (PetscInt b = 0; b < Nb; ++b) {
                   d_fdf_k(b_id, 0, idx) += Bq[b] * PetscRealPart(coef[f * Nb + b]);
-                  for (d = 0; d < dim; ++d) refSpaceDer[d] += Dq[b * dim + d] * PetscRealPart(coef[f * Nb + b]);
+                  for (PetscInt d = 0; d < dim; ++d) refSpaceDer[d] += Dq[b * dim + d] * PetscRealPart(coef[f * Nb + b]);
                 }
-                for (d = 0; d < dim; ++d) {
+                for (PetscInt d = 0; d < dim; ++d) {
                   for (e = 0, d_fdf_k(b_id, d + 1, idx) = 0.0; e < dim; ++e) d_fdf_k(b_id, d + 1, idx) += invJ[e * dim + d] * refSpaceDer[e];
                 }
               }); // f
@@ -704,9 +703,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
       PetscInt grid = 0;
       while (b_elem_idx >= d_elem_offset[grid + 1]) grid++;
       {
-        const PetscInt loc_Nf = d_species_offset[grid + 1] - d_species_offset[grid], loc_elem = b_elem_idx - d_elem_offset[grid];
-        const PetscInt moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, d_mat_offset);
-        const PetscInt f_off   = d_species_offset[grid];
+        const PetscInt loc_Nf = d_species_offset[grid + 1] - d_species_offset[grid], loc_elem = b_elem_idx - d_elem_offset[grid], moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, d_mat_offset), f_off = d_species_offset[grid];
   #if defined(LAND_SUPPORT_CPU_ASS)
         const PetscInt totDim = loc_Nf * Nb;
   #endif
@@ -726,7 +723,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
             [=](const int &ipidx, landau_inner_red::TensorValueType &ggg) {
               const PetscReal wi = d_w[ipidx], x = d_x[ipidx], y = d_y[ipidx];
               PetscReal       temp1[3] = {0, 0, 0}, temp2 = 0;
-              PetscInt        fieldB, d2, d3, f_off_r, grid_r, ipidx_g, nip_loc_r, loc_Nf_r;
+              PetscInt        f_off_r, grid_r, ipidx_g, nip_loc_r, loc_Nf_r;
   #if LANDAU_DIM == 2
               PetscReal Ud[2][2], Uk[2][2], mask = (PetscAbs(vj[0] - x) < 100 * PETSC_SQRT_MACHINE_EPSILON && PetscAbs(vj[1] - y) < 100 * PETSC_SQRT_MACHINE_EPSILON) ? 0. : 1.;
               LandauTensor2D(vj, x, y, Ud, Uk, mask);
@@ -740,7 +737,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
               ipidx_g   = ipidx - d_ip_offset[grid_r];
               nip_loc_r = d_numCells[grid_r] * Nq;
               loc_Nf_r  = d_species_offset[grid_r + 1] - d_species_offset[grid_r];
-              for (fieldB = 0; fieldB < loc_Nf_r; ++fieldB) { // fieldB is \beta  d_lambdas[grid][grid_r]
+              for (PetscInt fieldB = 0; fieldB < loc_Nf_r; ++fieldB) { // fieldB is \beta  d_lambdas[grid][grid_r]
                 const PetscInt  idx = d_ipf_offset[grid_r] + fieldB * nip_loc_r + ipidx_g;
                 const PetscReal ff1 = d_beta[fieldB + f_off_r] * d_lambdas[LANDAU_MAX_GRIDS * grid + grid_r], ff2 = d_invMass[fieldB + f_off_r] * ff1;
                 temp1[0] += d_fdf_k(b_id, 1, idx) * ff2;
@@ -757,8 +754,8 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
   #endif
               temp2 *= wi;
   #if LANDAU_DIM == 2
-              for (d2 = 0; d2 < 2; d2++) {
-                for (d3 = 0; d3 < 2; ++d3) {
+              for (PetscInt d2 = 0; d2 < 2; d2++) {
+                for (PetscInt d3 = 0; d3 < 2; ++d3) {
                   /* K = U * grad(f): g2=e: i,A */
                   ggg.gg2[d2] += Uk[d2][d3] * temp1[d3];
                   /* D = -U * (I \kron (fx)): g3=f: i,j,A */
@@ -766,8 +763,8 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
                 }
               }
   #else
-                for (d2 = 0; d2 < 3; ++d2) {
-                  for (d3 = 0; d3 < 3; ++d3) {
+                for (PetscInt d2 = 0; d2 < 3; ++d2) {
+                  for (PetscInt d3 = 0; d3 < 3; ++d3) {
                     /* K = U * grad(f): g2 = e: i,A */
                     ggg.gg2[d2] += U[d2][d3]*temp1[d3];
                     /* D = -U * (I \kron (fx)): g3 = f: i,j,A */
@@ -779,24 +776,22 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
             Kokkos::Sum<landau_inner_red::TensorValueType>(gg_temp));
           // add alpha and put in gg2/3
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, (int)loc_Nf), [&](const int &fieldA) { // \alpha
-            PetscInt d2, d3;
-            for (d2 = 0; d2 < dim; d2++) {
+            for (PetscInt d2 = 0; d2 < dim; d2++) {
               gg2(d2, fieldA, myQi) = gg_temp.gg2[d2] * d_alpha[fieldA + f_off];
-              for (d3 = 0; d3 < dim; d3++) gg3(d2, d3, fieldA, myQi) = -gg_temp.gg3[d2][d3] * d_alpha[fieldA + f_off] * d_invMass[fieldA + f_off];
+              for (PetscInt d3 = 0; d3 < dim; d3++) gg3(d2, d3, fieldA, myQi) = -gg_temp.gg3[d2][d3] * d_alpha[fieldA + f_off] * d_invMass[fieldA + f_off];
             }
           });
           /* add electric field term once per IP */
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, (int)loc_Nf), [&](const int &fieldA) { gg2(dim - 1, fieldA, myQi) += d_Eq_m[fieldA + f_off]; });
           Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, (int)loc_Nf), [=](const int &fieldA) {
-            int d, d2, d3, dp;
             /* Jacobian transform - g2, g3 - per thread (2D) */
-            for (d = 0; d < dim; ++d) {
+            for (int d = 0; d < dim; ++d) {
               g2(d, fieldA, myQi) = 0;
-              for (d2 = 0; d2 < dim; ++d2) {
+              for (int d2 = 0; d2 < dim; ++d2) {
                 g2(d, fieldA, myQi) += invJ[d * dim + d2] * gg2(d2, fieldA, myQi);
                 g3(d, d2, fieldA, myQi) = 0;
-                for (d3 = 0; d3 < dim; ++d3) {
-                  for (dp = 0; dp < dim; ++dp) g3(d, d2, fieldA, myQi) += invJ[d * dim + d3] * gg3(d3, dp, fieldA, myQi) * invJ[d2 * dim + dp];
+                for (int d3 = 0; d3 < dim; ++d3) {
+                  for (int dp = 0; dp < dim; ++dp) g3(d, d2, fieldA, myQi) += invJ[d * dim + d3] * gg3(d3, dp, fieldA, myQi) * invJ[d2 * dim + dp];
                 }
                 g3(d, d2, fieldA, myQi) *= wj;
               }
@@ -898,9 +893,9 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
     for (PetscInt b_id = 0; b_id < batch_sz; b_id++) { // OpenMP (once)
       for (PetscInt grid = 0; grid < num_grids; grid++) {
         PetscSection       section, globalSection;
-        PetscInt           cStart, cEnd;
-        Mat                B       = subJ[LAND_PACK_IDX(b_id, grid)];
-        PetscInt           moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, a_mat_offset), nloc, nzl, colbuf[1024], row;
+        Mat                B = subJ[LAND_PACK_IDX(b_id, grid)];
+        PetscInt           cStart, cEnd, moffset = LAND_MOFFSET(b_id, grid, batch_sz, num_grids, a_mat_offset), nloc, nzl, row;
+        PetscInt           colbuf[1024];
         const PetscInt    *cols;
         const PetscScalar *vals;
         PetscCall(PetscLogEventBegin(events[5], 0, 0, 0, 0));
@@ -914,10 +909,9 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
           PetscCall(DMPlexMatSetClosure(plex[grid], section, globalSection, B, ej, elMat, ADD_VALUES));
           if (grid == 0 && ej == -1) {
             const PetscInt loc_Nf = a_species_offset[grid + 1] - a_species_offset[grid], totDim = loc_Nf * Nb;
-            int            d, f;
             PetscPrintf(PETSC_COMM_SELF, "Kokkos Element matrix %d/%d\n", 1, (int)a_numCells[grid]);
-            for (d = 0; d < totDim; ++d) {
-              for (f = 0; f < totDim; ++f) PetscPrintf(PETSC_COMM_SELF, " %12.5e", PetscRealPart(elMat[d * totDim + f]));
+            for (int d = 0; d < totDim; ++d) {
+              for (int f = 0; f < totDim; ++f) PetscPrintf(PETSC_COMM_SELF, " %12.5e", PetscRealPart(elMat[d * totDim + f]));
               PetscPrintf(PETSC_COMM_SELF, "\n");
             }
             exit(14);

@@ -89,7 +89,7 @@ PetscErrorCode DMLabelSetUp(DMLabel label)
 static PetscErrorCode DMLabelMakeValid_Private(DMLabel label, PetscInt v)
 {
   IS       is;
-  PetscInt off = 0, *pointArray, p;
+  PetscInt off = 0, *pointArray;
 
   PetscFunctionBegin;
   if ((PetscLikely(v >= 0 && v < label->numStrata) && label->validIS[v] == PETSC_TRUE) || label->readonly == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
@@ -100,7 +100,7 @@ static PetscErrorCode DMLabelMakeValid_Private(DMLabel label, PetscInt v)
   PetscCall(PetscHSetIClear(label->ht[v]));
   PetscCall(PetscSortInt(label->stratumSizes[v], pointArray));
   if (label->bt != NULL) {
-    for (p = 0; p < label->stratumSizes[v]; ++p) {
+    for (PetscInt p = 0; p < label->stratumSizes[v]; ++p) {
       const PetscInt point = pointArray[p];
       PetscCheck(!(point < label->pStart) && !(point >= label->pEnd), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Label point %" PetscInt_FMT " is not in [%" PetscInt_FMT ", %" PetscInt_FMT ")", point, label->pStart, label->pEnd);
       PetscCall(PetscBTSet(label->bt, point - label->pStart));
@@ -135,10 +135,8 @@ static PetscErrorCode DMLabelMakeValid_Private(DMLabel label, PetscInt v)
 */
 static PetscErrorCode DMLabelMakeAllValid_Private(DMLabel label)
 {
-  PetscInt v;
-
   PetscFunctionBegin;
-  for (v = 0; v < label->numStrata; v++) PetscCall(DMLabelMakeValid_Private(label, v));
+  for (PetscInt v = 0; v < label->numStrata; v++) PetscCall(DMLabelMakeValid_Private(label, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -177,10 +175,8 @@ static PetscErrorCode DMLabelMakeInvalid_Private(DMLabel label, PetscInt v)
 
 PetscErrorCode DMLabelMakeAllInvalid_Internal(DMLabel label)
 {
-  PetscInt v;
-
   PetscFunctionBegin;
-  for (v = 0; v < label->numStrata; v++) PetscCall(DMLabelMakeInvalid_Private(label, v));
+  for (PetscInt v = 0; v < label->numStrata; v++) PetscCall(DMLabelMakeInvalid_Private(label, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -190,12 +186,10 @@ PetscErrorCode DMLabelMakeAllInvalid_Internal(DMLabel label)
 
 PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *index)
 {
-  PetscInt v;
-
   PetscFunctionBegin;
   *index = -1;
   if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD || label->readonly == PETSC_TRUE) {
-    for (v = 0; v < label->numStrata; ++v)
+    for (PetscInt v = 0; v < label->numStrata; ++v)
       if (label->stratumValues[v] == value) {
         *index = v;
         break;
@@ -207,7 +201,7 @@ PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *ind
     PetscCheck(len == label->numStrata, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inconsistent strata hash map size");
     if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD) PetscCall(PetscHMapIGet(label->hmap, value, &loc));
     else {
-      for (v = 0; v < label->numStrata; ++v)
+      for (PetscInt v = 0; v < label->numStrata; ++v)
         if (label->stratumValues[v] == value) {
           loc = v;
           break;
@@ -221,8 +215,7 @@ PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *ind
 static inline PetscErrorCode DMLabelNewStratum(DMLabel label, PetscInt value, PetscInt *index)
 {
   PetscInt    v;
-  PetscInt   *tmpV;
-  PetscInt   *tmpS;
+  PetscInt   *tmpV, *tmpS;
   PetscHSetI *tmpH, ht;
   IS         *tmpP, is;
   PetscBool  *tmpB;
@@ -236,8 +229,7 @@ static inline PetscErrorCode DMLabelNewStratum(DMLabel label, PetscInt value, Pe
   tmpP = label->points;
   tmpB = label->validIS;
   { /* TODO: PetscRealloc() is broken, use malloc+memcpy+free  */
-    PetscInt   *oldV = tmpV;
-    PetscInt   *oldS = tmpS;
+    PetscInt   *oldV = tmpV, *oldS = tmpS;
     PetscHSetI *oldH = tmpH;
     IS         *oldP = tmpP;
     PetscBool  *oldB = tmpB;
@@ -426,7 +418,6 @@ PetscErrorCode DMLabelAddStrataIS(DMLabel label, IS valueIS)
 
 static PetscErrorCode DMLabelView_Concrete_Ascii(DMLabel label, PetscViewer viewer)
 {
-  PetscInt    v;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -438,7 +429,7 @@ static PetscErrorCode DMLabelView_Concrete_Ascii(DMLabel label, PetscViewer view
     PetscCall(PetscObjectGetName((PetscObject)label, &name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Label '%s':\n", name));
     if (label->bt != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Index has been calculated in [%" PetscInt_FMT ", %" PetscInt_FMT ")\n", label->pStart, label->pEnd));
-    for (v = 0; v < label->numStrata; ++v) {
+    for (PetscInt v = 0; v < label->numStrata; ++v) {
       const PetscInt  value = label->stratumValues[v];
       const PetscInt *points;
 
@@ -757,12 +748,12 @@ finish:
 @*/
 PetscErrorCode DMLabelComputeIndex(DMLabel label)
 {
-  PetscInt pStart = PETSC_INT_MAX, pEnd = -1, v;
+  PetscInt pStart = PETSC_INT_MAX, pEnd = -1;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscCall(DMLabelMakeAllValid_Private(label));
-  for (v = 0; v < label->numStrata; ++v) {
+  for (PetscInt v = 0; v < label->numStrata; ++v) {
     const PetscInt *points;
 
     PetscCall(ISGetIndices(label->points[v], &points));
@@ -1059,13 +1050,11 @@ PetscErrorCode DMLabelSetDefaultValue(DMLabel label, PetscInt defaultValue)
 @*/
 PetscErrorCode DMLabelGetValue(DMLabel label, PetscInt point, PetscInt *value)
 {
-  PetscInt v;
-
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscAssertPointer(value, 3);
   *value = label->defaultValue;
-  for (v = 0; v < label->numStrata; ++v) {
+  for (PetscInt v = 0; v < label->numStrata; ++v) {
     if (label->validIS[v] == PETSC_TRUE || label->readonly == PETSC_TRUE) {
       IS       is;
       PetscInt i;
@@ -1273,7 +1262,7 @@ PetscErrorCode DMLabelClearValue(DMLabel label, PetscInt point, PetscInt value)
 @*/
 PetscErrorCode DMLabelInsertIS(DMLabel label, IS is, PetscInt value)
 {
-  PetscInt        v, n, p;
+  PetscInt        v, n;
   const PetscInt *points;
 
   PetscFunctionBegin;
@@ -1287,7 +1276,7 @@ PetscErrorCode DMLabelInsertIS(DMLabel label, IS is, PetscInt value)
   PetscCall(DMLabelMakeInvalid_Private(label, v));
   PetscCall(ISGetLocalSize(is, &n));
   PetscCall(ISGetIndices(is, &points));
-  for (p = 0; p < n; ++p) PetscCall(PetscHSetIAdd(label->ht[v], points[p]));
+  for (PetscInt p = 0; p < n; ++p) PetscCall(PetscHSetIAdd(label->ht[v], points[p]));
   PetscCall(ISRestoreIndices(is, &points));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1856,14 +1845,12 @@ PetscErrorCode DMLabelGetStratumPointIndex(DMLabel label, PetscInt value, PetscI
 @*/
 PetscErrorCode DMLabelFilter(DMLabel label, PetscInt start, PetscInt end)
 {
-  PetscInt v;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelDestroyIndex(label));
   PetscCall(DMLabelMakeAllValid_Private(label));
-  for (v = 0; v < label->numStrata; ++v) {
+  for (PetscInt v = 0; v < label->numStrata; ++v) {
     PetscCall(ISGeneralFilter(label->points[v], start, end));
     PetscCall(ISGetLocalSize(label->points[v], &label->stratumSizes[v]));
   }
@@ -1890,7 +1877,7 @@ PetscErrorCode DMLabelFilter(DMLabel label, PetscInt start, PetscInt end)
 PetscErrorCode DMLabelPermute(DMLabel label, IS permutation, DMLabel *labelNew)
 {
   const PetscInt *perm;
-  PetscInt        numValues, numPoints, v, q;
+  PetscInt        numValues, numPoints;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
@@ -1901,14 +1888,14 @@ PetscErrorCode DMLabelPermute(DMLabel label, IS permutation, DMLabel *labelNew)
   PetscCall(DMLabelGetNumValues(*labelNew, &numValues));
   PetscCall(ISGetLocalSize(permutation, &numPoints));
   PetscCall(ISGetIndices(permutation, &perm));
-  for (v = 0; v < numValues; ++v) {
+  for (PetscInt v = 0; v < numValues; ++v) {
     const PetscInt  size = (*labelNew)->stratumSizes[v];
     const PetscInt *points;
     PetscInt       *pointsNew;
 
     PetscCall(ISGetIndices((*labelNew)->points[v], &points));
     PetscCall(PetscCalloc1(size, &pointsNew));
-    for (q = 0; q < size; ++q) {
+    for (PetscInt q = 0; q < size; ++q) {
       const PetscInt point = points[q];
 
       PetscCheck(!(point < 0) && !(point >= numPoints), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Label point %" PetscInt_FMT " is not in [0, %" PetscInt_FMT ") for the remapping", point, numPoints);
@@ -2009,7 +1996,7 @@ PetscErrorCode DMLabelRewriteValues(DMLabel label, IS permutation)
 static PetscErrorCode DMLabelDistribute_Internal(DMLabel label, PetscSF sf, PetscSection *leafSection, PetscInt **leafStrata)
 {
   MPI_Comm     comm;
-  PetscInt     s, l, nroots, nleaves, offset, size;
+  PetscInt     nroots, nleaves, offset, size;
   PetscInt    *remoteOffsets, *rootStrata, *rootIdx;
   PetscSection rootSection;
   PetscSF      labelSF;
@@ -2023,11 +2010,11 @@ static PetscErrorCode DMLabelDistribute_Internal(DMLabel label, PetscSF sf, Pets
   PetscCall(PetscSectionCreate(comm, &rootSection));
   PetscCall(PetscSectionSetChart(rootSection, 0, nroots));
   if (label != NULL) {
-    for (s = 0; s < label->numStrata; ++s) {
+    for (PetscInt s = 0; s < label->numStrata; ++s) {
       const PetscInt *points;
 
       PetscCall(ISGetIndices(label->points[s], &points));
-      for (l = 0; l < label->stratumSizes[s]; l++) PetscCall(PetscSectionAddDof(rootSection, points[l], 1));
+      for (PetscInt l = 0; l < label->stratumSizes[s]; l++) PetscCall(PetscSectionAddDof(rootSection, points[l], 1));
       PetscCall(ISRestoreIndices(label->points[s], &points));
     }
   }
@@ -2037,11 +2024,11 @@ static PetscErrorCode DMLabelDistribute_Internal(DMLabel label, PetscSF sf, Pets
   PetscCall(PetscMalloc1(size, &rootStrata));
   PetscCall(PetscCalloc1(nroots, &rootIdx));
   if (label != NULL) {
-    for (s = 0; s < label->numStrata; ++s) {
+    for (PetscInt s = 0; s < label->numStrata; ++s) {
       const PetscInt *points;
 
       PetscCall(ISGetIndices(label->points[s], &points));
-      for (l = 0; l < label->stratumSizes[s]; l++) {
+      for (PetscInt l = 0; l < label->stratumSizes[s]; l++) {
         const PetscInt p = points[l];
         PetscCall(PetscSectionGetOffset(rootSection, p, &offset));
         rootStrata[offset + rootIdx[p]++] = label->stratumValues[s];
@@ -2087,15 +2074,14 @@ PetscErrorCode DMLabelDistribute(DMLabel label, PetscSF sf, DMLabel *labelNew)
 {
   MPI_Comm     comm;
   PetscSection leafSection;
-  PetscInt     p, pStart, pEnd, s, size, dof, offset, stratum;
+  PetscInt     pStart, pEnd, size, dof, offset, stratum;
   PetscInt    *leafStrata, *strataIdx;
   PetscInt   **points;
   const char  *lname = NULL;
   char        *name;
-  PetscMPIInt  nameSize;
+  PetscMPIInt  nameSize, rank;
   PetscHSetI   stratumHash;
   size_t       len = 0;
-  PetscMPIInt  rank;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
@@ -2126,18 +2112,18 @@ PetscErrorCode DMLabelDistribute(DMLabel label, PetscSF sf, DMLabel *labelNew)
   /* Determine received stratum values and initialise new label*/
   PetscCall(PetscHSetICreate(&stratumHash));
   PetscCall(PetscSectionGetStorageSize(leafSection, &size));
-  for (p = 0; p < size; ++p) PetscCall(PetscHSetIAdd(stratumHash, leafStrata[p]));
+  for (PetscInt p = 0; p < size; ++p) PetscCall(PetscHSetIAdd(stratumHash, leafStrata[p]));
   PetscCall(PetscHSetIGetSize(stratumHash, &(*labelNew)->numStrata));
   PetscCall(PetscMalloc1((*labelNew)->numStrata, &(*labelNew)->validIS));
-  for (s = 0; s < (*labelNew)->numStrata; ++s) (*labelNew)->validIS[s] = PETSC_TRUE;
+  for (PetscInt s = 0; s < (*labelNew)->numStrata; ++s) (*labelNew)->validIS[s] = PETSC_TRUE;
   PetscCall(PetscMalloc1((*labelNew)->numStrata, &(*labelNew)->stratumValues));
   /* Turn leafStrata into indices rather than stratum values */
   offset = 0;
   PetscCall(PetscHSetIGetElems(stratumHash, &offset, (*labelNew)->stratumValues));
   PetscCall(PetscSortInt((*labelNew)->numStrata, (*labelNew)->stratumValues));
-  for (s = 0; s < (*labelNew)->numStrata; ++s) PetscCall(PetscHMapISet((*labelNew)->hmap, (*labelNew)->stratumValues[s], s));
-  for (p = 0; p < size; ++p) {
-    for (s = 0; s < (*labelNew)->numStrata; ++s) {
+  for (PetscInt s = 0; s < (*labelNew)->numStrata; ++s) PetscCall(PetscHMapISet((*labelNew)->hmap, (*labelNew)->stratumValues[s], s));
+  for (PetscInt p = 0; p < size; ++p) {
+    for (PetscInt s = 0; s < (*labelNew)->numStrata; ++s) {
       if (leafStrata[p] == (*labelNew)->stratumValues[s]) {
         leafStrata[p] = s;
         break;
@@ -2147,30 +2133,30 @@ PetscErrorCode DMLabelDistribute(DMLabel label, PetscSF sf, DMLabel *labelNew)
   /* Rebuild the point strata on the receiver */
   PetscCall(PetscCalloc1((*labelNew)->numStrata, &(*labelNew)->stratumSizes));
   PetscCall(PetscSectionGetChart(leafSection, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; p++) {
+  for (PetscInt p = pStart; p < pEnd; p++) {
     PetscCall(PetscSectionGetDof(leafSection, p, &dof));
     PetscCall(PetscSectionGetOffset(leafSection, p, &offset));
-    for (s = 0; s < dof; s++) (*labelNew)->stratumSizes[leafStrata[offset + s]]++;
+    for (PetscInt s = 0; s < dof; s++) (*labelNew)->stratumSizes[leafStrata[offset + s]]++;
   }
   PetscCall(PetscCalloc1((*labelNew)->numStrata, &(*labelNew)->ht));
   PetscCall(PetscCalloc1((*labelNew)->numStrata, &(*labelNew)->points));
   PetscCall(PetscCalloc1((*labelNew)->numStrata, &points));
-  for (s = 0; s < (*labelNew)->numStrata; ++s) {
+  for (PetscInt s = 0; s < (*labelNew)->numStrata; ++s) {
     PetscCall(PetscHSetICreate(&(*labelNew)->ht[s]));
     PetscCall(PetscMalloc1((*labelNew)->stratumSizes[s], &points[s]));
   }
   /* Insert points into new strata */
   PetscCall(PetscCalloc1((*labelNew)->numStrata, &strataIdx));
   PetscCall(PetscSectionGetChart(leafSection, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; p++) {
+  for (PetscInt p = pStart; p < pEnd; p++) {
     PetscCall(PetscSectionGetDof(leafSection, p, &dof));
     PetscCall(PetscSectionGetOffset(leafSection, p, &offset));
-    for (s = 0; s < dof; s++) {
+    for (PetscInt s = 0; s < dof; s++) {
       stratum                               = leafStrata[offset + s];
       points[stratum][strataIdx[stratum]++] = p;
     }
   }
-  for (s = 0; s < (*labelNew)->numStrata; s++) {
+  for (PetscInt s = 0; s < (*labelNew)->numStrata; s++) {
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, (*labelNew)->stratumSizes[s], &points[s][0], PETSC_OWN_POINTER, &((*labelNew)->points[s])));
     PetscCall(PetscObjectSetName((PetscObject)((*labelNew)->points[s]), "indices"));
   }
@@ -2207,14 +2193,13 @@ PetscErrorCode DMLabelGather(DMLabel label, PetscSF sf, DMLabel *labelNew)
   PetscSection    rootSection;
   PetscSF         sfLabel;
   PetscSFNode    *rootPoints, *leafPoints;
-  PetscInt        p, s, d, nroots, nleaves, nmultiroots, idx, dof, offset;
+  PetscInt        p, nroots, nleaves, nmultiroots, idx, dof, offset;
   const PetscInt *rootDegree, *ilocal;
   PetscInt       *rootStrata;
   const char     *lname;
   char           *name;
-  PetscMPIInt     nameSize;
+  PetscMPIInt     nameSize, rank, size;
   size_t          len = 0;
-  PetscMPIInt     rank, size;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
@@ -2259,10 +2244,10 @@ PetscErrorCode DMLabelGather(DMLabel label, PetscSF sf, DMLabel *labelNew)
   PetscCall(DMLabelDistribute_Internal(label, sfLabel, &rootSection, &rootStrata));
   /* Rebuild the point strata on the receiver */
   for (p = 0, idx = 0; p < nroots; p++) {
-    for (d = 0; d < rootDegree[p]; d++) {
+    for (PetscInt d = 0; d < rootDegree[p]; d++) {
       PetscCall(PetscSectionGetDof(rootSection, idx + d, &dof));
       PetscCall(PetscSectionGetOffset(rootSection, idx + d, &offset));
-      for (s = 0; s < dof; s++) PetscCall(DMLabelSetValue(*labelNew, p, rootStrata[offset + s]));
+      for (PetscInt s = 0; s < dof; s++) PetscCall(DMLabelSetValue(*labelNew, p, rootStrata[offset + s]));
     }
     idx += rootDegree[p];
   }
@@ -2275,22 +2260,21 @@ PetscErrorCode DMLabelGather(DMLabel label, PetscSF sf, DMLabel *labelNew)
 
 static PetscErrorCode DMLabelPropagateInit_Internal(DMLabel label, PetscSF pointSF, PetscInt valArray[])
 {
-  const PetscInt *degree;
-  const PetscInt *points;
-  PetscInt        Nr, r, Nl, l, val, defVal;
+  const PetscInt *degree, *points;
+  PetscInt        Nr, Nl, val, defVal;
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetDefaultValue(label, &defVal));
   /* Add in leaves */
   PetscCall(PetscSFGetGraph(pointSF, &Nr, &Nl, &points, NULL));
-  for (l = 0; l < Nl; ++l) {
+  for (PetscInt l = 0; l < Nl; ++l) {
     PetscCall(DMLabelGetValue(label, points[l], &val));
     if (val != defVal) valArray[points[l]] = val;
   }
   /* Add in shared roots */
   PetscCall(PetscSFComputeDegreeBegin(pointSF, &degree));
   PetscCall(PetscSFComputeDegreeEnd(pointSF, &degree));
-  for (r = 0; r < Nr; ++r) {
+  for (PetscInt r = 0; r < Nr; ++r) {
     if (degree[r]) {
       PetscCall(DMLabelGetValue(label, r, &val));
       if (val != defVal) valArray[r] = val;
@@ -2301,17 +2285,15 @@ static PetscErrorCode DMLabelPropagateInit_Internal(DMLabel label, PetscSF point
 
 static PetscErrorCode DMLabelPropagateFini_Internal(DMLabel label, PetscSF pointSF, PetscInt valArray[], PetscErrorCode (*markPoint)(DMLabel, PetscInt, PetscInt, void *), PetscCtx ctx)
 {
-  const PetscInt *degree;
-  const PetscInt *points;
-  PetscInt        Nr, r, Nl, l, val, defVal;
+  const PetscInt *degree, *points;
+  PetscInt        Nr, Nl, val, defVal;
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetDefaultValue(label, &defVal));
   /* Read out leaves */
   PetscCall(PetscSFGetGraph(pointSF, &Nr, &Nl, &points, NULL));
-  for (l = 0; l < Nl; ++l) {
-    const PetscInt p    = points[l];
-    const PetscInt cval = valArray[p];
+  for (PetscInt l = 0; l < Nl; ++l) {
+    const PetscInt p = points[l], cval = valArray[p];
 
     if (cval != defVal) {
       PetscCall(DMLabelGetValue(label, p, &val));
@@ -2324,7 +2306,7 @@ static PetscErrorCode DMLabelPropagateFini_Internal(DMLabel label, PetscSF point
   /* Read out shared roots */
   PetscCall(PetscSFComputeDegreeBegin(pointSF, &degree));
   PetscCall(PetscSFComputeDegreeEnd(pointSF, &degree));
-  for (r = 0; r < Nr; ++r) {
+  for (PetscInt r = 0; r < Nr; ++r) {
     if (degree[r]) {
       const PetscInt cval = valArray[r];
 
@@ -2355,7 +2337,7 @@ static PetscErrorCode DMLabelPropagateFini_Internal(DMLabel label, PetscSF point
 @*/
 PetscErrorCode DMLabelPropagateBegin(DMLabel label, PetscSF sf)
 {
-  PetscInt    Nr, r, defVal;
+  PetscInt    Nr, defVal;
   PetscMPIInt size;
 
   PetscFunctionBegin;
@@ -2365,7 +2347,7 @@ PetscErrorCode DMLabelPropagateBegin(DMLabel label, PetscSF sf)
     PetscCall(DMLabelGetDefaultValue(label, &defVal));
     PetscCall(PetscSFGetGraph(sf, &Nr, NULL, NULL, NULL));
     if (Nr >= 0) PetscCall(PetscMalloc1(Nr, &label->propArray));
-    for (r = 0; r < Nr; ++r) label->propArray[r] = defVal;
+    for (PetscInt r = 0; r < Nr; ++r) label->propArray[r] = defVal;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2466,7 +2448,7 @@ PetscErrorCode DMLabelConvertToSection(DMLabel label, PetscSection *section, IS 
   IS              vIS;
   const PetscInt *values;
   PetscInt       *points;
-  PetscInt        nV, vS = 0, vE = 0, v, N;
+  PetscInt        nV, vS = 0, vE = 0, N;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
@@ -2477,13 +2459,13 @@ PetscErrorCode DMLabelConvertToSection(DMLabel label, PetscSection *section, IS 
     vS = values[0];
     vE = values[0] + 1;
   }
-  for (v = 1; v < nV; ++v) {
+  for (PetscInt v = 1; v < nV; ++v) {
     vS = PetscMin(vS, values[v]);
     vE = PetscMax(vE, values[v] + 1);
   }
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, section));
   PetscCall(PetscSectionSetChart(*section, vS, vE));
-  for (v = 0; v < nV; ++v) {
+  for (PetscInt v = 0; v < nV; ++v) {
     PetscInt n;
 
     PetscCall(DMLabelGetStratumSize(label, values[v], &n));
@@ -2492,16 +2474,16 @@ PetscErrorCode DMLabelConvertToSection(DMLabel label, PetscSection *section, IS 
   PetscCall(PetscSectionSetUp(*section));
   PetscCall(PetscSectionGetStorageSize(*section, &N));
   PetscCall(PetscMalloc1(N, &points));
-  for (v = 0; v < nV; ++v) {
+  for (PetscInt v = 0; v < nV; ++v) {
     IS              is;
     const PetscInt *spoints;
-    PetscInt        dof, off, p;
+    PetscInt        dof, off;
 
     PetscCall(PetscSectionGetDof(*section, values[v], &dof));
     PetscCall(PetscSectionGetOffset(*section, values[v], &off));
     PetscCall(DMLabelGetStratumIS(label, values[v], &is));
     PetscCall(ISGetIndices(is, &spoints));
-    for (p = 0; p < dof; ++p) points[off + p] = spoints[p];
+    for (PetscInt p = 0; p < dof; ++p) points[off + p] = spoints[p];
     PetscCall(ISRestoreIndices(is, &spoints));
     PetscCall(ISDestroy(&is));
   }
@@ -2770,13 +2752,12 @@ typedef struct _n_PetscSectionSym_Label {
 
 static PetscErrorCode PetscSectionSymLabelReset(PetscSectionSym sym)
 {
-  PetscInt               i, j;
   PetscSectionSym_Label *sl = (PetscSectionSym_Label *)sym->data;
 
   PetscFunctionBegin;
-  for (i = 0; i <= sl->numStrata; i++) {
+  for (PetscInt i = 0; i <= sl->numStrata; i++) {
     if (sl->modes[i] == PETSC_OWN_POINTER || sl->modes[i] == PETSC_COPY_VALUES) {
-      for (j = sl->minMaxOrients[i][0]; j < sl->minMaxOrients[i][1]; j++) {
+      for (PetscInt j = sl->minMaxOrients[i][0]; j < sl->minMaxOrients[i][1]; j++) {
         if (sl->perms[i] != NULL) PetscCall(PetscFree(sl->perms[i][j]));
         if (sl->rots[i] != NULL) PetscCall(PetscFree(sl->rots[i][j]));
       }
@@ -2816,7 +2797,6 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
   if (isAscii == PETSC_TRUE) {
-    PetscInt          i, j, k;
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -2832,7 +2812,7 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
       }
     } else PetscCall(PetscViewerASCIIPrintf(viewer, "No label given\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    for (i = 0; i <= sl->numStrata; i++) {
+    for (PetscInt i = 0; i <= sl->numStrata; i++) {
       PetscInt value = i < sl->numStrata ? label->stratumValues[i] : label->defaultValue;
 
       if (!(sl->perms[i] != NULL || sl->rots[i] != NULL)) PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetry for stratum value %" PetscInt_FMT " (%" PetscInt_FMT " dofs per point): no symmetries\n", value, sl->sizes[i]));
@@ -2842,7 +2822,7 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
         PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation range: [%" PetscInt_FMT ", %" PetscInt_FMT ")\n", sl->minMaxOrients[i][0], sl->minMaxOrients[i][1]));
         if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
           PetscCall(PetscViewerASCIIPushTab(viewer));
-          for (j = sl->minMaxOrients[i][0]; j < sl->minMaxOrients[i][1]; j++) {
+          for (PetscInt j = sl->minMaxOrients[i][0]; j < sl->minMaxOrients[i][1]; j++) {
             if (!((sl->perms[i] != NULL && sl->perms[i][j] != NULL) || (sl->rots[i] != NULL && sl->rots[i][j] != NULL))) PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation %" PetscInt_FMT ": identity\n", j));
             else {
               PetscInt tab;
@@ -2853,7 +2833,7 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
               if (sl->perms[i] != NULL && sl->perms[i][j] != NULL) {
                 PetscCall(PetscViewerASCIIPrintf(viewer, "Permutation:"));
                 PetscCall(PetscViewerASCIISetTab(viewer, 0));
-                for (k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, sl->perms[i][j][k]));
+                for (PetscInt k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, sl->perms[i][j][k]));
                 PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
                 PetscCall(PetscViewerASCIISetTab(viewer, tab));
               }
@@ -2861,9 +2841,9 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
                 PetscCall(PetscViewerASCIIPrintf(viewer, "Rotations:  "));
                 PetscCall(PetscViewerASCIISetTab(viewer, 0));
 #if PetscDefined(USE_COMPLEX)
-                for (k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %+g+i*%+g", (double)PetscRealPart(sl->rots[i][j][k]), (double)PetscImaginaryPart(sl->rots[i][j][k])));
+                for (PetscInt k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %+g+i*%+g", (double)PetscRealPart(sl->rots[i][j][k]), (double)PetscImaginaryPart(sl->rots[i][j][k])));
 #else
-                for (k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %+g", (double)sl->rots[i][j][k]));
+                for (PetscInt k = 0; k < sl->sizes[i]; k++) PetscCall(PetscViewerASCIIPrintf(viewer, " %+g", (double)sl->rots[i][j][k]));
 #endif
                 PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
                 PetscCall(PetscViewerASCIISetTab(viewer, tab));
@@ -2999,7 +2979,7 @@ PetscErrorCode PetscSectionSymLabelSetStratum(PetscSectionSym sym, PetscInt stra
 {
   PetscSectionSym_Label *sl;
   const char            *name;
-  PetscInt               i, j, k;
+  PetscInt               i;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sym, PETSC_SECTION_SYM_CLASSID, 1);
@@ -3021,10 +3001,10 @@ PetscErrorCode PetscSectionSymLabelSetStratum(PetscSectionSym sym, PetscInt stra
       PetscInt **ownPerms;
 
       PetscCall(PetscCalloc1(maxOrient - minOrient, &ownPerms));
-      for (j = 0; j < maxOrient - minOrient; j++) {
+      for (PetscInt j = 0; j < maxOrient - minOrient; j++) {
         if (perms[j] != NULL) {
           PetscCall(PetscMalloc1(size, &ownPerms[j]));
-          for (k = 0; k < size; k++) ownPerms[j][k] = perms[j][k];
+          for (PetscInt k = 0; k < size; k++) ownPerms[j][k] = perms[j][k];
         }
       }
       sl->perms[i] = (const PetscInt **)&ownPerms[-minOrient];
@@ -3033,10 +3013,10 @@ PetscErrorCode PetscSectionSymLabelSetStratum(PetscSectionSym sym, PetscInt stra
       PetscScalar **ownRots;
 
       PetscCall(PetscCalloc1(maxOrient - minOrient, &ownRots));
-      for (j = 0; j < maxOrient - minOrient; j++) {
+      for (PetscInt j = 0; j < maxOrient - minOrient; j++) {
         if (rots[j] != NULL) {
           PetscCall(PetscMalloc1(size, &ownRots[j]));
-          for (k = 0; k < size; k++) ownRots[j][k] = rots[j][k];
+          for (PetscInt k = 0; k < size; k++) ownRots[j][k] = rots[j][k];
         }
       }
       sl->rots[i] = (const PetscScalar **)&ownRots[-minOrient];
@@ -3050,7 +3030,7 @@ PetscErrorCode PetscSectionSymLabelSetStratum(PetscSectionSym sym, PetscInt stra
 
 static PetscErrorCode PetscSectionSymGetPoints_Label(PetscSectionSym sym, PetscSection section, PetscInt numPoints, const PetscInt *points, const PetscInt **perms, const PetscScalar **rots)
 {
-  PetscInt               i, j, numStrata;
+  PetscInt               j, numStrata;
   PetscSectionSym_Label *sl;
   DMLabel                label;
 
@@ -3058,9 +3038,8 @@ static PetscErrorCode PetscSectionSymGetPoints_Label(PetscSectionSym sym, PetscS
   sl        = (PetscSectionSym_Label *)sym->data;
   numStrata = sl->numStrata;
   label     = sl->label;
-  for (i = 0; i < numPoints; i++) {
-    PetscInt point = points[2 * i];
-    PetscInt ornt  = points[2 * i + 1];
+  for (PetscInt i = 0; i < numPoints; i++) {
+    PetscInt point = points[2 * i], ornt = points[2 * i + 1];
 
     for (j = 0; j < numStrata; j++) {
       if (label->validIS[j] == PETSC_TRUE) {

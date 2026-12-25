@@ -6,7 +6,7 @@ static char help[] = "Tests MatFDColoringSetValues()\n\n";
 int main(int argc, char **argv)
 {
   DM                     da;
-  PetscInt               N, mx = 5, my = 4, i, j, nc, nrow, n, ncols, rstart, *colors, *map;
+  PetscInt               N, mx = 5, my = 4, nc, nrow, n, ncols, rstart, *colors, *map;
   const PetscInt        *cols;
   const PetscScalar     *vals;
   Mat                    A, B;
@@ -32,15 +32,15 @@ int main(int argc, char **argv)
   PetscCall(ISColoringGetColors(iscoloring, &n, &nc, &icolors));
   PetscCall(DMGetLocalToGlobalMapping(da, &ltog));
   PetscCall(PetscMalloc1(n, &map));
-  for (i = 0; i < n; i++) map[i] = i;
+  for (PetscInt i = 0; i < n; i++) map[i] = i;
   PetscCall(ISLocalToGlobalMappingApply(ltog, n, map, map));
   PetscCall(MatGetSize(A, &N, NULL));
   PetscCall(PetscMalloc1(N, &colors));
-  for (i = 0; i < N; i++) colors[i] = -1;
-  for (i = 0; i < n; i++) colors[map[i]] = icolors[i];
+  for (PetscInt i = 0; i < N; i++) colors[i] = -1;
+  for (PetscInt i = 0; i < n; i++) colors[map[i]] = icolors[i];
   PetscCall(PetscFree(map));
   PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "[%d]Global colors \n", rank));
-  for (i = 0; i < N; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, colors[i]));
+  for (PetscInt i = 0; i < N; i++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, colors[i]));
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, stdout));
 
   /*   second, compress the A matrix */
@@ -49,9 +49,9 @@ int main(int argc, char **argv)
   PetscCall(MatGetLocalSize(A, &nrow, NULL));
   PetscCall(MatGetOwnershipRange(A, &rstart, NULL));
   PetscCall(PetscCalloc1(nrow * nc, &cm));
-  for (i = 0; i < nrow; i++) {
+  for (PetscInt i = 0; i < nrow; i++) {
     PetscCall(MatGetRow(A, rstart + i, &ncols, &cols, &vals));
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCheck(colors[cols[j]] >= 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global column %" PetscInt_FMT " had no color", cols[j]);
       cm[i + nrow * colors[cols[j]]] = vals[j];
     }
@@ -60,8 +60,8 @@ int main(int argc, char **argv)
 
   /* print compressed matrix */
   PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "[%d] Compressed matrix \n", rank));
-  for (i = 0; i < nrow; i++) {
-    for (j = 0; j < nc; j++) PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "%12.4e  ", (double)PetscAbsScalar(cm[i + nrow * j])));
+  for (PetscInt i = 0; i < nrow; i++) {
+    for (PetscInt j = 0; j < nc; j++) PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "%12.4e  ", (double)PetscAbsScalar(cm[i + nrow * j])));
     PetscCall(PetscSynchronizedPrintf(MPI_COMM_WORLD, "\n"));
   }
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, stdout));

@@ -93,7 +93,8 @@ PetscErrorCode SaveSolution(TS ts)
 /* Computes the wind speed using Weibull distribution */
 PetscErrorCode WindSpeeds(AppCtx *user)
 {
-  PetscScalar *x, *t, avg_dev, sum;
+  PetscScalar  avg_dev, sum;
+  PetscScalar *x, *t;
 
   PetscFunctionBeginUser;
   user->cw       = 5;
@@ -179,7 +180,8 @@ PetscErrorCode GetWindPower(PetscScalar wm, PetscScalar vw, PetscScalar *Pw, App
 */
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, AppCtx *user)
 {
-  PetscScalar       *f, wm, Pw, *wd;
+  PetscScalar        wm, Pw;
+  PetscScalar       *f, *wd;
   const PetscScalar *u, *udot;
   PetscInt           stepnum;
 
@@ -211,12 +213,10 @@ int main(int argc, char **argv)
   PetscMPIInt        size;
   PetscInt           n = 2, idx;
   AppCtx             user;
-  PetscScalar       *u;
+  PetscScalar       *u, *mat, *amat;
   SNES               snes;
-  PetscScalar       *mat;
   const PetscScalar *x, *rmat;
   Mat                B;
-  PetscScalar       *amat;
   PetscViewer        viewer;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

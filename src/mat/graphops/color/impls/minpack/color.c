@@ -26,18 +26,15 @@ PETSC_INTERN PetscErrorCode MatFDColoringDegreeSequence_Minpack(PetscInt m, cons
 
 static PetscErrorCode MatColoringApply_SL(MatColoring mc, ISColoring *iscoloring)
 {
-  PetscInt        *list, *work, clique, *seq, *coloring, n;
+  PetscInt        *list, *work, *seq, *coloring;
   const PetscInt  *ria, *rja, *cia, *cja;
-  PetscInt         ncolors, i;
-  PetscBool        done;
-  Mat              mat     = mc->mat;
-  Mat              mat_seq = mat;
+  PetscBool        done, flg1, flg2;
+  Mat              mat = mc->mat, mat_seq = mat;
   PetscMPIInt      size;
   MPI_Comm         comm;
   ISColoring       iscoloring_seq;
-  PetscInt         bs = 1, rstart, rend, N_loc, nc;
+  PetscInt         clique, n, ncolors, bs = 1, rstart, rend, N_loc, nc;
   ISColoringValue *colors_loc;
-  PetscBool        flg1, flg2;
 
   PetscFunctionBegin;
   PetscCheck(mc->dist == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "SL may only do distance 2 coloring");
@@ -75,7 +72,7 @@ static PetscErrorCode MatColoringApply_SL(MatColoring mc, ISColoring *iscoloring
   PetscCheck(ncolors <= IS_COLORING_MAX - 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Maximum color size exceeded");
   {
     ISColoringValue *s = (ISColoringValue *)coloring;
-    for (i = 0; i < n; i++) s[i] = (ISColoringValue)(coloring[i] - 1);
+    for (PetscInt i = 0; i < n; i++) s[i] = (ISColoringValue)(coloring[i] - 1);
     PetscCall(MatColoringPatch(mat_seq, ncolors, n, s, iscoloring));
   }
 
@@ -90,7 +87,7 @@ static PetscErrorCode MatColoringApply_SL(MatColoring mc, ISColoring *iscoloring
 
     /* get local colors for each local node */
     PetscCall(PetscMalloc1(N_loc + 1, &colors_loc));
-    for (i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
+    for (PetscInt i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
     /* create a parallel iscoloring */
     nc = iscoloring_seq->n;
     PetscCall(ISColoringCreate(comm, nc, N_loc, colors_loc, PETSC_OWN_POINTER, iscoloring));
@@ -123,18 +120,15 @@ PETSC_EXTERN PetscErrorCode MatColoringCreate_SL(MatColoring mc)
 
 static PetscErrorCode MatColoringApply_LF(MatColoring mc, ISColoring *iscoloring)
 {
-  PetscInt        *list, *work, *seq, *coloring, n;
+  PetscInt        *list, *work, *seq, *coloring;
   const PetscInt  *ria, *rja, *cia, *cja;
-  PetscInt         n1, none, ncolors, i;
-  PetscBool        done;
-  Mat              mat     = mc->mat;
-  Mat              mat_seq = mat;
+  PetscBool        done, flg1, flg2;
+  Mat              mat = mc->mat, mat_seq = mat;
   PetscMPIInt      size;
   MPI_Comm         comm;
   ISColoring       iscoloring_seq;
-  PetscInt         bs = 1, rstart, rend, N_loc, nc;
+  PetscInt         n, n1, none, ncolors, bs = 1, rstart, rend, N_loc, nc;
   ISColoringValue *colors_loc;
-  PetscBool        flg1, flg2;
 
   PetscFunctionBegin;
   PetscCheck(mc->dist == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "LF may only do distance 2 coloring");
@@ -174,7 +168,7 @@ static PetscErrorCode MatColoringApply_LF(MatColoring mc, ISColoring *iscoloring
   PetscCheck(ncolors <= IS_COLORING_MAX - 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Maximum color size exceeded");
   {
     ISColoringValue *s = (ISColoringValue *)coloring;
-    for (i = 0; i < n; i++) s[i] = (ISColoringValue)(coloring[i] - 1);
+    for (PetscInt i = 0; i < n; i++) s[i] = (ISColoringValue)(coloring[i] - 1);
     PetscCall(MatColoringPatch(mat_seq, ncolors, n, s, iscoloring));
   }
 
@@ -189,7 +183,7 @@ static PetscErrorCode MatColoringApply_LF(MatColoring mc, ISColoring *iscoloring
 
     /* get local colors for each local node */
     PetscCall(PetscMalloc1(N_loc + 1, &colors_loc));
-    for (i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
+    for (PetscInt i = rstart; i < rend; i++) colors_loc[i - rstart] = iscoloring_seq->colors[i];
 
     /* create a parallel iscoloring */
     nc = iscoloring_seq->n;
@@ -223,18 +217,15 @@ PETSC_EXTERN PetscErrorCode MatColoringCreate_LF(MatColoring mc)
 
 static PetscErrorCode MatColoringApply_ID(MatColoring mc, ISColoring *iscoloring)
 {
-  PetscInt        *list, *work, clique, *seq, *coloring, n;
+  PetscInt        *list, *work, *seq, *coloring;
   const PetscInt  *ria, *rja, *cia, *cja;
-  PetscInt         ncolors;
-  PetscBool        done;
-  Mat              mat     = mc->mat;
-  Mat              mat_seq = mat;
+  PetscBool        done, flg1, flg2;
+  Mat              mat = mc->mat, mat_seq = mat;
   PetscMPIInt      size;
   MPI_Comm         comm;
   ISColoring       iscoloring_seq;
-  PetscInt         bs = 1, rstart, rend, N_loc, nc;
+  PetscInt         clique, n, ncolors, bs = 1, rstart, rend, N_loc, nc;
   ISColoringValue *colors_loc;
-  PetscBool        flg1, flg2;
 
   PetscFunctionBegin;
   PetscCheck(mc->dist == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "IDO may only do distance 2 coloring");

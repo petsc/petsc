@@ -109,7 +109,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormInitialGuess(SNES snes, Vec X, PetscCtx ctx)
 {
   AppCtx        *user;
-  PetscInt       i, j, k, xs, ys, xm, ym, zs, zm;
+  PetscInt       xs, ys, xm, ym, zs, zm;
   PetscScalar ***x;
   DM             da;
 
@@ -120,9 +120,9 @@ PetscErrorCode FormInitialGuess(SNES snes, Vec X, PetscCtx ctx)
   PetscCall(DMDAVecGetArray(da, X, &x));
 
   /* Compute initial guess */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) x[k][j][i] = user->tleft;
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) x[k][j][i] = user->tleft;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, X, &x));
@@ -132,11 +132,8 @@ PetscErrorCode FormInitialGuess(SNES snes, Vec X, PetscCtx ctx)
 PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
 {
   AppCtx        *user = (AppCtx *)ptr;
-  PetscInt       i, j, k, mx, my, mz, xs, ys, zs, xm, ym, zm;
-  PetscScalar    zero = 0.0, one = 1.0;
-  PetscScalar    hx, hy, hz, hxhydhz, hyhzdhx, hzhxdhy;
-  PetscScalar    t0, tn, ts, te, tw, an, as, ae, aw, dn, ds, de, dw, fn = 0.0, fs = 0.0, fe = 0.0, fw = 0.0;
-  PetscScalar    tleft, tright, beta, td, ad, dd, fd = 0.0, tu, au, du = 0.0, fu = 0.0;
+  PetscInt       mx, my, mz, xs, ys, zs, xm, ym, zm;
+  PetscScalar    zero = 0.0, one = 1.0, hx, hy, hz, hxhydhz, hyhzdhx, hzhxdhy, t0, tn, ts, te, tw, an, as, ae, aw, dn, ds, de, dw, fn = 0.0, fs = 0.0, fe = 0.0, fw = 0.0, tleft, tright, beta, td, ad, dd, fd = 0.0, tu, au, du = 0.0, fu = 0.0;
   PetscScalar ***x, ***f;
   Vec            localX;
   DM             da;
@@ -163,9 +160,9 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   PetscCall(DMDAVecGetArray(da, F, &f));
 
   /* Evaluate function */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         t0 = x[k][j][i];
 
         if (i > 0 && i < mx - 1 && j > 0 && j < my - 1 && k > 0 && k < mz - 1) {
@@ -420,12 +417,10 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
 PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
 {
   AppCtx        *user = (AppCtx *)ptr;
-  PetscInt       i, j, k, mx, my, mz, xs, ys, zs, xm, ym, zm;
-  PetscScalar    one = 1.0;
-  PetscScalar    hx, hy, hz, hxhydhz, hyhzdhx, hzhxdhy;
-  PetscScalar    t0, tn, ts, te, tw, an, as, ae, aw, dn, ds, de, dw;
-  PetscScalar    tleft, tright, beta, td, ad, dd, tu, au, du, v[7], bm1, coef;
-  PetscScalar ***x, bn, bs, be, bw, bu, bd, gn, gs, ge, gw, gu, gd;
+  PetscInt       mx, my, mz, xs, ys, zs, xm, ym, zm;
+  PetscScalar    one = 1.0, hx, hy, hz, hxhydhz, hyhzdhx, hzhxdhy, t0, tn, ts, te, tw, an, as, ae, aw, dn, ds, de, dw, tleft, tright, beta, td, ad, dd, tu, au, du, bm1, coef, bn, bs, be, bw, bu, bd, gn, gs, ge, gw, gu, gd;
+  PetscScalar    v[7];
+  PetscScalar ***x;
   Vec            localX;
   MatStencil     c[7], row;
   DM             da;
@@ -453,9 +448,9 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat J, Mat jac, void *ptr)
   PetscCall(DMDAVecGetArray(da, localX, &x));
 
   /* Evaluate Jacobian of function */
-  for (k = zs; k < zs + zm; k++) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+  for (PetscInt k = zs; k < zs + zm; k++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         t0    = x[k][j][i];
         row.k = k;
         row.j = j;

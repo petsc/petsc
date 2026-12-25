@@ -21,7 +21,6 @@ static char help[] = "Tests PetscGarbageKeySortedIntersect()\n\n";
 /* Populate a set with upto the first 49 unique Fibonnaci numbers */
 PetscErrorCode Fibonnaci(PetscInt64 **set, PetscInt n)
 {
-  PetscInt   ii;
   PetscInt64 fib[] = {1,        2,        3,        5,        8,         13,        21,        34,        55,        89,         144,        233,        377,        610,        987,        1597,    2584,
                       4181,     6765,     10946,    17711,    28657,     46368,     75025,     121393,    196418,    317811,     514229,     832040,     1346269,    2178309,    3524578,    5702887, 9227465,
                       14930352, 24157817, 39088169, 63245986, 102334155, 165580141, 267914296, 433494437, 701408733, 1134903170, 1836311903, 2971215073, 4807526976, 7778742049, 12586269025};
@@ -30,43 +29,37 @@ PetscErrorCode Fibonnaci(PetscInt64 **set, PetscInt n)
   PetscAssert(n < 50, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONGSTATE, "n must be less than 50");
   PetscCall(PetscMalloc1(n + 1, set));
   (*set)[0] = n;
-  for (ii = 0; ii < n; ii++) (*set)[ii + 1] = fib[ii];
+  for (PetscInt ii = 0; ii < n; ii++) (*set)[ii + 1] = fib[ii];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* Populate a set with Square numbers */
 PetscErrorCode Square(PetscInt64 **set, PetscInt n)
 {
-  PetscInt64 ii;
-
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(n + 1, set));
   (*set)[0] = n;
-  for (ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii;
+  for (PetscInt64 ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* Populate a set with Cube numbers */
 PetscErrorCode Cube(PetscInt64 **set, PetscInt n)
 {
-  PetscInt64 ii;
-
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(n + 1, set));
   (*set)[0] = n;
-  for (ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii * ii;
+  for (PetscInt64 ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii * ii;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* Populate a set with numbers to sixth power */
 PetscErrorCode Sixth(PetscInt64 **set, PetscInt n)
 {
-  PetscInt64 ii;
-
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(n + 1, set));
   (*set)[0] = n;
-  for (ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii * ii * ii * ii * ii;
+  for (PetscInt64 ii = 1; ii < n + 1; ii++) (*set)[ii] = ii * ii * ii * ii * ii * ii;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -357,8 +350,7 @@ PetscErrorCode test_moderate_big(void)
 /* Tests functionality when seta and setb are large */
 PetscErrorCode test_big_big(void)
 {
-  PetscInt64 *set_a, *set_b;
-  PetscInt64 *truth;
+  PetscInt64 *set_a, *set_b, *truth;
   PetscMPIInt length = 1;
 
   PetscFunctionBeginUser;
@@ -449,8 +441,7 @@ PetscErrorCode test_big_moderate(void)
  order to test_big_big() */
 PetscErrorCode test_big_big_reversed(void)
 {
-  PetscInt64 *set_a, *set_b;
-  PetscInt64 *truth;
+  PetscInt64 *set_a, *set_b, *truth;
   PetscMPIInt length = 1;
 
   PetscFunctionBeginUser;

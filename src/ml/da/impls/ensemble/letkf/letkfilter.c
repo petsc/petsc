@@ -177,11 +177,9 @@ static PetscErrorCode PetscDADestroy_LETKF(PetscDA da)
 static PetscErrorCode ExtractLocalObservations(Mat Q, PetscInt vertex_idx, Mat Z_global, Vec y_global, Vec y_mean_global, Vec r_inv_sqrt_global, PetscHMapI obs_g2l, PetscInt m, Mat Z_local, Vec y_local, Vec y_mean_local, Vec r_inv_sqrt_local)
 {
   const PetscInt    *cols;
-  const PetscScalar *vals;
-  PetscInt           ncols, k, j, p_local;
-  const PetscScalar *z_global_array, *y_global_array, *y_mean_global_array, *r_inv_sqrt_global_array;
+  const PetscScalar *vals, *z_global_array, *y_global_array, *y_mean_global_array, *r_inv_sqrt_global_array;
+  PetscInt           ncols, p_local, lda_z_global, lda_z_local;
   PetscScalar       *z_local_array, *y_local_array, *y_mean_local_array, *r_inv_sqrt_local_array;
-  PetscInt           lda_z_global, lda_z_local;
 
   PetscFunctionBegin;
   /* Get the row of Q corresponding to this vertex */
@@ -205,7 +203,7 @@ static PetscErrorCode ExtractLocalObservations(Mat Q, PetscInt vertex_idx, Mat Z
   PetscCall(VecGetLocalSize(y_local, &p_local));
 
   /* Extract local observations and weight R^{-1/2} */
-  for (k = 0; k < ncols; k++) {
+  for (PetscInt k = 0; k < ncols; k++) {
     PetscInt    obs_idx   = cols[k];
     PetscScalar weight    = vals[k];
     PetscInt    local_idx = obs_idx;
@@ -221,17 +219,17 @@ static PetscErrorCode ExtractLocalObservations(Mat Q, PetscInt vertex_idx, Mat Z
     r_inv_sqrt_local_array[k] = r_inv_sqrt_global_array[local_idx] * PetscSqrtScalar(weight);
 
     /* Extract Z matrix row (column-major layout) */
-    for (j = 0; j < m; j++) z_local_array[k + j * lda_z_local] = z_global_array[local_idx + j * lda_z_global];
+    for (PetscInt j = 0; j < m; j++) z_local_array[k + j * lda_z_local] = z_global_array[local_idx + j * lda_z_global];
   }
 
   /* Zero the unused tail [ncols, p_local) so a shorter row does not leak the previous row's
      trailing values into the downstream normalized-innovation computation. Caller does not need
      to MatZeroEntries/VecZeroEntries the workspace between iterations. */
-  for (k = ncols; k < p_local; k++) {
+  for (PetscInt k = ncols; k < p_local; k++) {
     y_local_array[k]          = 0.0;
     y_mean_local_array[k]     = 0.0;
     r_inv_sqrt_local_array[k] = 0.0;
-    for (j = 0; j < m; j++) z_local_array[k + j * lda_z_local] = 0.0;
+    for (PetscInt j = 0; j < m; j++) z_local_array[k + j * lda_z_local] = 0.0;
   }
 
   /* Restore arrays */
@@ -278,16 +276,13 @@ static PetscErrorCode ExtractLocalObservations(Mat Q, PetscInt vertex_idx, Mat Z
 PetscErrorCode PetscDALETKFLocalAnalysis(PetscDA da, PetscDA_LETKF *impl, PetscInt m, PetscInt n_vertices, Mat X, Vec observation, Mat Z_global, Vec y_mean_global, Vec r_inv_sqrt_global)
 {
   PetscDA_Ensemble  *en = &impl->en;
-  Mat                Z_local, S_local, T_sqrt_local, G_local;
-  Mat                X_rows, E_analysis_rows;
-  Vec                y_local, y_mean_local, delta_scaled_local, r_inv_sqrt_local;
-  Vec                w_local, s_transpose_delta_local;
+  Mat                Z_local, S_local, T_sqrt_local, G_local, X_rows, E_analysis_rows;
+  Vec                y_local, y_mean_local, delta_scaled_local, r_inv_sqrt_local, w_local, s_transpose_delta_local;
   const PetscScalar *w_array, *x_array, *g_array, *mean_array;
   PetscScalar       *g_array_w, *e_array, *x_rows_array, *ea_rows_array;
   PetscScalar        one = 1.0, zero = 0.0;
   PetscBLASInt       ndof_b, m_b, lda_xrows_b, lda_g_b, lda_ea_b;
-  PetscInt           ndof, max_nnz, rstart;
-  PetscInt           lda_x, lda_e, lda_xrows, lda_g, lda_ea;
+  PetscInt           ndof, max_nnz, rstart, lda_x, lda_e, lda_xrows, lda_g, lda_ea;
   PetscReal          sqrt_m_minus_1, scale;
 
   PetscFunctionBegin;

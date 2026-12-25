@@ -52,7 +52,7 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
   PetscSection  coordSection, cellCoordSection;
   PetscVTKInt  *conn, *offsets;
   PetscVTKType *types;
-  PetscInt      dim, vStart, vEnd, cStart, cEnd, pStart, pEnd, cellHeight, numLabelCells, hasLabel, c, v, countcell, countconn;
+  PetscInt      dim, vStart, vEnd, cStart, cEnd, pStart, pEnd, cellHeight, numLabelCells, hasLabel, countcell, countconn;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc3(piece->nconn, &conn, piece->ncells, &offsets, piece->ncells, &types));
@@ -68,7 +68,7 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
 
   countcell = 0;
   countconn = 0;
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscInt dof = 0, celltype, startoffset, nC = 0;
 
     if (hasLabel) {
@@ -84,7 +84,7 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
       PetscInt  closureSize;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-      for (v = 0; v < closureSize * 2; v += 2) {
+      for (PetscInt v = 0; v < closureSize * 2; v += 2) {
         if (closure[v] >= vStart && closure[v] < vEnd) {
           if (localized == PETSC_FALSE) PetscCall(PetscVTKIntCast(closure[v] - vStart, &conn[countconn++]));
           else PetscCall(PetscVTKIntCast(startoffset + nC, &conn[countconn++]));
@@ -97,10 +97,10 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
     }
 
     {
-      PetscInt n = PetscMin(nC, 8), s = countconn - nC, i, cone[8];
-      for (i = 0; i < n; ++i) cone[i] = conn[s + i];
+      PetscInt n = PetscMin(nC, 8), s = countconn - nC, cone[8];
+      for (PetscInt i = 0; i < n; ++i) cone[i] = conn[s + i];
       PetscCall(DMPlexReorderCell(dm, c, cone));
-      for (i = 0; i < n; ++i) PetscCall(PetscVTKIntCast(cone[i], &conn[s + i]));
+      for (PetscInt i = 0; i < n; ++i) PetscCall(PetscVTKIntCast(cone[i], &conn[s + i]));
     }
     PetscCall(PetscVTKIntCast(countconn, &offsets[countcell]));
 
@@ -176,7 +176,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
   PetscViewerVTKObjectLink link;
   FILE                    *fp;
   PetscMPIInt              rank, size, tag;
-  PetscInt                 dimEmbed, cellHeight, cStart, cEnd, vStart, vEnd, numLabelCells, hasLabel, c, v, i;
+  PetscInt                 dimEmbed, cellHeight, cStart, cEnd, vStart, vEnd, numLabelCells, hasLabel, c, v;
   PetscBool                localized;
   PieceInfo                piece, *gpiece = NULL;
   void                    *buffer           = NULL;
@@ -290,7 +290,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
           field   = link->field;
           nfields = field + 1;
         }
-        for (i = 0; field < (nfields ? nfields : 1); field++) {
+        for (; field < (nfields ? nfields : 1); field++) {
           PetscInt    fbs, j;
           PetscFV     fv        = NULL;
           const char *fieldname = NULL;
@@ -329,7 +329,6 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
               PetscCall(PetscFPrintf(comm, fp, "        <DataArray type=\"%s\" Name=\"%s%s\" NumberOfComponents=\"3\" format=\"appended\" offset=\"%" PetscInt64_FMT "\" />\n", precision, vecname, fieldname, boffset));
               boffset += gpiece[r].ncells * 3 * sizeof(PetscVTUReal) + (gpiece[r].ncells ? sizeof(PetscInt64) : 0);
             }
-            i += fbs;
           } else {
             for (j = 0; j < fbs; j++) {
               const char *compName = NULL;
@@ -347,11 +346,9 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
                 PetscCall(PetscFPrintf(comm, fp, "        <DataArray type=\"%s\" Name=\"%s\" NumberOfComponents=\"1\" format=\"appended\" offset=\"%" PetscInt64_FMT "\" />\n", precision, finalname, boffset));
                 boffset += gpiece[r].ncells * sizeof(PetscVTUReal) + (gpiece[r].ncells ? sizeof(PetscInt64) : 0);
               }
-              i++;
             }
           }
         }
-        //PetscCheck(i == bs,comm,PETSC_ERR_PLIB,"Total number of field components %" PetscInt_FMT " != block size %" PetscInt_FMT,i,bs);
       }
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fp, "      </CellData>\n"));
 
@@ -485,21 +482,21 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
               } else {
                 PetscCall(PetscSectionGetOffset(cellCoordSection, c, &off));
                 if (dimEmbed != 3) {
-                  for (i = 0; i < dof / dimEmbed; i++) {
+                  for (PetscInt i = 0; i < dof / dimEmbed; i++) {
                     y[cnt * 3 + 0] = (PetscVTUReal)PetscRealPart(cx[off + i * dimEmbed + 0]);
                     y[cnt * 3 + 1] = (PetscVTUReal)((dimEmbed > 1) ? PetscRealPart(cx[off + i * dimEmbed + 1]) : 0.0);
                     y[cnt * 3 + 2] = (PetscVTUReal)0.0;
                     cnt++;
                   }
                 } else {
-                  for (i = 0; i < dof; i++) y[cnt * 3 + i] = (PetscVTUReal)PetscRealPart(cx[off + i]);
+                  for (PetscInt i = 0; i < dof; i++) y[cnt * 3 + i] = (PetscVTUReal)PetscRealPart(cx[off + i]);
                   cnt += dof / dimEmbed;
                 }
               }
             }
             PetscCheck(cnt == piece.nvertices, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Count does not match");
           } else {
-            for (i = 0; i < piece.nvertices; i++) {
+            for (PetscInt i = 0; i < piece.nvertices; i++) {
               y[i * 3 + 0] = (PetscVTUReal)PetscRealPart(x[i * dimEmbed + 0]);
               y[i * 3 + 1] = (PetscVTUReal)((dimEmbed > 1) ? PetscRealPart(x[i * dimEmbed + 1]) : 0.);
               y[i * 3 + 2] = (PetscVTUReal)((dimEmbed > 2) ? PetscRealPart(x[i * dimEmbed + 2]) : 0.);
@@ -527,7 +524,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
 
         PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &orank));
         PetscCall(PetscMalloc1(piece.ncells, &owners));
-        for (i = 0; i < piece.ncells; i++) owners[i] = orank;
+        for (PetscInt i = 0; i < piece.ncells; i++) owners[i] = orank;
         PetscCall(TransferWrite(comm, viewer, fp, r, 0, owners, buffer, piece.ncells, MPI_INT, tag));
         PetscCall(PetscFree(owners));
       }
@@ -576,8 +573,8 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             if (j < fbs) vector = PETSC_FALSE;
           }
           if (vector == PETSC_TRUE) {
-            PetscInt cnt, l;
-            for (l = 0; l < loops_per_scalar; l++) {
+            PetscInt cnt;
+            for (PetscInt l = 0; l < loops_per_scalar; l++) {
               for (c = cStart, cnt = 0; c < cEnd; c++) {
                 const PetscScalar *xpoint;
                 PetscInt           off, j;
@@ -597,7 +594,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
               PetscCall(TransferWrite(comm, viewer, fp, r, 0, y, buffer, piece.ncells * 3, MPIU_VTUREAL, tag));
             }
           } else {
-            for (i = 0; i < fbs; i++) {
+            for (PetscInt i = 0; i < fbs; i++) {
               PetscInt cnt;
               for (PetscInt l = 0; l < loops_per_scalar; l++) {
                 for (c = cStart, cnt = 0; c < cEnd; c++) {
@@ -652,8 +649,8 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
             PetscCall(PetscSectionGetFieldDof(section, vStart, field, &fbs));
           } else fbs = bs; /* Say we have one field with 'bs' components */
           if (link->ft == PETSC_VTK_POINT_VECTOR_FIELD) {
-            PetscInt cnt, l;
-            for (l = 0; l < loops_per_scalar; l++) {
+            PetscInt cnt;
+            for (PetscInt l = 0; l < loops_per_scalar; l++) {
               if (localized == PETSC_FALSE) {
                 for (v = vStart, cnt = 0; v < vEnd; v++) {
                   PetscInt           off;
@@ -691,7 +688,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
               PetscCall(TransferWrite(comm, viewer, fp, r, 0, y, buffer, piece.nvertices * 3, MPIU_VTUREAL, tag));
             }
           } else {
-            for (i = 0; i < fbs; i++) {
+            for (PetscInt i = 0; i < fbs; i++) {
               PetscInt cnt;
               for (PetscInt l = 0; l < loops_per_scalar; l++) {
                 if (localized == PETSC_FALSE) {
@@ -783,7 +780,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
           if (vector == PETSC_TRUE)
             for (PetscInt l = 0; l < loops_per_scalar; l++) PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].ncells * 3, MPIU_VTUREAL, tag));
           else {
-            for (i = 0; i < fbs; i++) {
+            for (PetscInt i = 0; i < fbs; i++) {
               for (PetscInt l = 0; l < loops_per_scalar; l++) PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].ncells, MPIU_VTUREAL, tag));
             }
           }
@@ -816,7 +813,7 @@ PetscErrorCode DMPlexVTKWriteAll_VTU(DM dm, PetscViewer viewer)
           if (link->ft == PETSC_VTK_POINT_VECTOR_FIELD) {
             for (PetscInt l = 0; l < loops_per_scalar; l++) PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].nvertices * 3, MPIU_VTUREAL, tag));
           } else {
-            for (i = 0; i < fbs; i++) {
+            for (PetscInt i = 0; i < fbs; i++) {
               for (PetscInt l = 0; l < loops_per_scalar; l++) PetscCall(TransferWrite(comm, viewer, fp, r, 0, NULL, buffer, gpiece[r].nvertices, MPIU_VTUREAL, tag));
             }
           }

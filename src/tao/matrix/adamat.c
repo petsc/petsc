@@ -142,7 +142,7 @@ static PetscErrorCode MatTranspose_ADA(Mat mat, MatReuse reuse, Mat *B)
 
 static PetscErrorCode MatADAComputeDiagonal(Mat mat)
 {
-  PetscInt     i, m, n, low, high;
+  PetscInt     m, n, low, high;
   PetscScalar *dtemp, *dptr;
   TaoMatADACtx ctx;
 
@@ -152,15 +152,15 @@ static PetscErrorCode MatADAComputeDiagonal(Mat mat)
   PetscCall(MatGetSize(mat, &m, &n));
 
   PetscCall(PetscMalloc1(n, &dtemp));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     PetscCall(MatGetColumnVector(ctx->A, ctx->W, i));
     PetscCall(VecPointwiseMult(ctx->W, ctx->W, ctx->W));
     PetscCall(VecDotBegin(ctx->D1, ctx->W, dtemp + i));
   }
-  for (i = 0; i < n; i++) PetscCall(VecDotEnd(ctx->D1, ctx->W, dtemp + i));
+  for (PetscInt i = 0; i < n; i++) PetscCall(VecDotEnd(ctx->D1, ctx->W, dtemp + i));
 
   PetscCall(VecGetArray(ctx->ADADiag, &dptr));
-  for (i = low; i < high; i++) dptr[i - low] = dtemp[i];
+  for (PetscInt i = low; i < high; i++) dptr[i - low] = dtemp[i];
   PetscCall(VecRestoreArray(ctx->ADADiag, &dptr));
   PetscCall(PetscFree(dtemp));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -222,11 +222,9 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
 
 static PetscErrorCode MatCreateSubMatrices_ADA(Mat A, PetscInt n, IS *irow, IS *icol, MatReuse scall, Mat **B)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (scall == MAT_INITIAL_MATRIX) PetscCall(PetscCalloc1(n + 1, B));
-  for (i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_ADA(A, irow[i], icol[i], scall, &(*B)[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(MatCreateSubMatrix_ADA(A, irow[i], icol[i], scall, &(*B)[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -262,7 +260,7 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
 
   if (sametype == PETSC_TRUE || issame == PETSC_TRUE) PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, NewMat));
   else if (isdense == PETSC_TRUE) {
-    PetscInt           i, j, low, high, m, n, M, N;
+    PetscInt           low, high, m, n, M, N;
     const PetscScalar *dptr;
     Vec                X;
 
@@ -271,17 +269,17 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
     PetscCall(MatGetLocalSize(mat, &m, &n));
     PetscCall(MatCreateDense(PetscObjectComm((PetscObject)mat), m, m, N, N, NULL, NewMat));
     PetscCall(MatGetOwnershipRange(*NewMat, &low, &high));
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       PetscCall(MatGetColumnVector_ADA(mat, X, i));
       PetscCall(VecGetArrayRead(X, &dptr));
-      for (j = 0; j < high - low; j++) PetscCall(MatSetValue(*NewMat, low + j, i, dptr[j], INSERT_VALUES));
+      for (PetscInt j = 0; j < high - low; j++) PetscCall(MatSetValue(*NewMat, low + j, i, dptr[j], INSERT_VALUES));
       PetscCall(VecRestoreArrayRead(X, &dptr));
     }
     PetscCall(MatAssemblyBegin(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(VecDestroy(&X));
   } else {
-    PetscInt           i, j, low, high, m, n, M, N;
+    PetscInt           low, high, m, n, M, N;
     const PetscScalar *dptr;
     Vec                X;
 
@@ -291,10 +289,10 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
     PetscCall(MatGetLocalSize(mat, &m, &n));
     PetscCall(MatCreateSeqDense(PetscObjectComm((PetscObject)mat), N, N, NULL, NewMat));
     PetscCall(MatGetOwnershipRange(*NewMat, &low, &high));
-    for (i = 0; i < M; i++) {
+    for (PetscInt i = 0; i < M; i++) {
       PetscCall(MatGetColumnVector_ADA(mat, X, i));
       PetscCall(VecGetArrayRead(X, &dptr));
-      for (j = 0; j < high - low; j++) PetscCall(MatSetValue(*NewMat, low + j, i, dptr[j], INSERT_VALUES));
+      for (PetscInt j = 0; j < high - low; j++) PetscCall(MatSetValue(*NewMat, low + j, i, dptr[j], INSERT_VALUES));
       PetscCall(VecRestoreArrayRead(X, &dptr));
     }
     PetscCall(MatAssemblyBegin(*NewMat, MAT_FINAL_ASSEMBLY));

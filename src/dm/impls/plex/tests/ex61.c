@@ -20,9 +20,8 @@ int main(int argc, char **argv)
 {
   DM       dm;
   DMLabel  label;
-  PetscInt in_value  = 1;
-  PetscInt out_value = 3;
-  PetscInt comps[]   = {0};
+  PetscInt in_value = 1, out_value = 3;
+  PetscInt comps[] = {0};
   PetscFE  fe;
   Vec      localVec;
 

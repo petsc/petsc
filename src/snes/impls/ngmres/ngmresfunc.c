@@ -23,8 +23,7 @@ PetscErrorCode SNESNGMRESGetAdditiveLineSearch_Private(SNES snes, SNESLineSearch
 PetscErrorCode SNESNGMRESUpdateSubspace_Private(SNES snes, PetscInt ivec, PetscInt l, Vec F, PetscReal fnorm, Vec X)
 {
   SNES_NGMRES *ngmres = (SNES_NGMRES *)snes->data;
-  Vec         *Fdot   = ngmres->Fdot;
-  Vec         *Xdot   = ngmres->Xdot;
+  Vec         *Fdot = ngmres->Fdot, *Xdot = ngmres->Xdot;
 
   PetscFunctionBegin;
   PetscCheck(ivec < ngmres->msize, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Cannot update vector %" PetscInt_FMT " with history size %" PetscInt_FMT "!", ivec, ngmres->msize);
@@ -58,12 +57,10 @@ static PetscErrorCode SNESNGMRESSetWindow_Private(SNES snes, PetscInt ivec, Pets
 
 PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, PetscInt l, Vec XM, Vec FM, PetscReal fMnorm, Vec X, Vec XA, Vec FA)
 {
-  SNES_NGMRES *ngmres     = (SNES_NGMRES *)snes->data;
-  Vec         *Fwindow    = ngmres->Fwindow;
-  Vec         *Xwindow    = ngmres->Xwindow;
-  PetscInt    *window     = ngmres->window;
-  PetscScalar *beta       = ngmres->beta;
-  PetscScalar *xi         = ngmres->xi;
+  SNES_NGMRES *ngmres  = (SNES_NGMRES *)snes->data;
+  Vec         *Fwindow = ngmres->Fwindow, *Xwindow = ngmres->Xwindow;
+  PetscInt    *window = ngmres->window;
+  PetscScalar *beta = ngmres->beta, *xi = ngmres->xi;
   PetscScalar  alph_total = 0.;
   PetscReal    nu, obj;
   Vec          Y = snes->vec_sol_update;

@@ -26,7 +26,7 @@
 @*/
 PetscErrorCode VecStrideSet(Vec v, PetscInt start, PetscScalar s)
 {
-  PetscInt     i, n, bs;
+  PetscInt     n, bs;
   PetscScalar *x;
 
   PetscFunctionBegin;
@@ -37,7 +37,7 @@ PetscErrorCode VecStrideSet(Vec v, PetscInt start, PetscScalar s)
   PetscCheck(start >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative start %" PetscInt_FMT, start);
   PetscCheck(start < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Start of stride subvector (%" PetscInt_FMT ") is too large for stride. Have you set the vector blocksize (%" PetscInt_FMT ") correctly with VecSetBlockSize()?", start, bs);
   PetscCall(VecGetArray(v, &x));
-  for (i = start; i < n; i += bs) x[i] = s;
+  for (PetscInt i = start; i < n; i += bs) x[i] = s;
   PetscCall(VecRestoreArray(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -65,7 +65,7 @@ PetscErrorCode VecStrideSet(Vec v, PetscInt start, PetscScalar s)
 @*/
 PetscErrorCode VecStrideScale(Vec v, PetscInt start, PetscScalar scale)
 {
-  PetscInt     i, n, bs;
+  PetscInt     n, bs;
   PetscScalar *x;
 
   PetscFunctionBegin;
@@ -77,7 +77,7 @@ PetscErrorCode VecStrideScale(Vec v, PetscInt start, PetscScalar scale)
   PetscCheck(start >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative start %" PetscInt_FMT, start);
   PetscCheck(start < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Start of stride subvector (%" PetscInt_FMT ") is too large for stride. Have you set the vector blocksize (%" PetscInt_FMT ") correctly with VecSetBlockSize()?", start, bs);
   PetscCall(VecGetArray(v, &x));
-  for (i = start; i < n; i += bs) x[i] *= scale;
+  for (PetscInt i = start; i < n; i += bs) x[i] *= scale;
   PetscCall(VecRestoreArray(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -114,7 +114,7 @@ PetscErrorCode VecStrideScale(Vec v, PetscInt start, PetscScalar scale)
 @*/
 PetscErrorCode VecStrideNorm(Vec v, PetscInt start, NormType ntype, PetscReal *nrm)
 {
-  PetscInt           i, n, bs;
+  PetscInt           n, bs;
   const PetscScalar *x;
 
   PetscFunctionBegin;
@@ -129,18 +129,18 @@ PetscErrorCode VecStrideNorm(Vec v, PetscInt start, NormType ntype, PetscReal *n
   PetscCall(VecGetArrayRead(v, &x));
   if (ntype == NORM_2) {
     PetscScalar sum = 0.0;
-    for (i = start; i < n; i += bs) sum += x[i] * (PetscConj(x[i]));
+    for (PetscInt i = start; i < n; i += bs) sum += x[i] * (PetscConj(x[i]));
     *nrm = PetscRealPart(sum);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)v)));
     *nrm = PetscSqrtReal(*nrm);
   } else if (ntype == NORM_1) {
     *nrm = 0.0;
-    for (i = start; i < n; i += bs) *nrm += PetscAbsScalar(x[i]);
+    for (PetscInt i = start; i < n; i += bs) *nrm += PetscAbsScalar(x[i]);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)v)));
   } else {
     PetscCheck(ntype == NORM_INFINITY, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
     *nrm = 0.0;
-    for (i = start; i < n; i += bs) {
+    for (PetscInt i = start; i < n; i += bs) {
       if (PetscAbsScalar(x[i]) > *nrm) *nrm = PetscAbsScalar(x[i]);
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)v)));
@@ -382,7 +382,7 @@ PetscErrorCode VecStrideMin(Vec v, PetscInt start, PetscInt *idex, PetscReal *nr
 @*/
 PetscErrorCode VecStrideSum(Vec v, PetscInt start, PetscScalar *sum)
 {
-  PetscInt           i, n, bs;
+  PetscInt           n, bs;
   const PetscScalar *x;
 
   PetscFunctionBegin;
@@ -395,7 +395,7 @@ PetscErrorCode VecStrideSum(Vec v, PetscInt start, PetscScalar *sum)
   PetscCheck(start < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Start of stride subvector (%" PetscInt_FMT ") is too large for stride. Have you set the vector blocksize (%" PetscInt_FMT ") correctly with VecSetBlockSize()?", start, bs);
   *sum = 0.0;
   PetscCall(VecGetArrayRead(v, &x));
-  for (i = start; i < n; i += bs) *sum += x[i];
+  for (PetscInt i = start; i < n; i += bs) *sum += x[i];
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, sum, 1, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)v)));
   PetscCall(VecRestoreArrayRead(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -423,7 +423,7 @@ PetscErrorCode VecStrideSum(Vec v, PetscInt start, PetscScalar *sum)
 @*/
 PetscErrorCode VecStrideScaleAll(Vec v, const PetscScalar *scales)
 {
-  PetscInt     i, j, n, bs;
+  PetscInt     n, bs;
   PetscScalar *x;
 
   PetscFunctionBegin;
@@ -433,8 +433,8 @@ PetscErrorCode VecStrideScaleAll(Vec v, const PetscScalar *scales)
   PetscCall(VecGetBlockSize(v, &bs));
   PetscCall(VecGetArray(v, &x));
   /* need to provide optimized code for each bs */
-  for (i = 0; i < n; i += bs) {
-    for (j = 0; j < bs; j++) x[i + j] *= scales[j];
+  for (PetscInt i = 0; i < n; i += bs) {
+    for (PetscInt j = 0; j < bs; j++) x[i + j] *= scales[j];
   }
   PetscCall(VecRestoreArray(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -470,7 +470,7 @@ PetscErrorCode VecStrideScaleAll(Vec v, const PetscScalar *scales)
 @*/
 PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
 {
-  PetscInt           i, j, n, bs;
+  PetscInt           n, bs;
   const PetscScalar *x;
   MPI_Comm           comm;
   PetscMPIInt        ibs;
@@ -488,19 +488,19 @@ PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
   PetscCall(PetscMPIIntCast(bs, &ibs));
   if (ntype == NORM_2) {
     PetscScalar sum[128];
-    for (j = 0; j < bs; j++) sum[j] = 0.0;
-    for (i = 0; i < n; i += bs) {
-      for (j = 0; j < bs; j++) sum[j] += x[i + j] * (PetscConj(x[i + j]));
+    for (PetscInt j = 0; j < bs; j++) sum[j] = 0.0;
+    for (PetscInt i = 0; i < n; i += bs) {
+      for (PetscInt j = 0; j < bs; j++) sum[j] += x[i + j] * (PetscConj(x[i + j]));
     }
-    for (j = 0; j < bs; j++) nrm[j] = PetscRealPart(sum[j]);
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PetscRealPart(sum[j]);
 
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, ibs, MPIU_REAL, MPIU_SUM, comm));
-    for (j = 0; j < bs; j++) nrm[j] = PetscSqrtReal(nrm[j]);
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PetscSqrtReal(nrm[j]);
   } else if (ntype == NORM_1) {
-    for (j = 0; j < bs; j++) nrm[j] = 0.0;
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = 0.0;
 
-    for (i = 0; i < n; i += bs) {
-      for (j = 0; j < bs; j++) nrm[j] += PetscAbsScalar(x[i + j]);
+    for (PetscInt i = 0; i < n; i += bs) {
+      for (PetscInt j = 0; j < bs; j++) nrm[j] += PetscAbsScalar(x[i + j]);
     }
 
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, ibs, MPIU_REAL, MPIU_SUM, comm));
@@ -508,10 +508,10 @@ PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
     PetscReal tmp;
 
     PetscCheck(ntype == NORM_INFINITY, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
-    for (j = 0; j < bs; j++) nrm[j] = 0.0;
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = 0.0;
 
-    for (i = 0; i < n; i += bs) {
-      for (j = 0; j < bs; j++) {
+    for (PetscInt i = 0; i < n; i += bs) {
+      for (PetscInt j = 0; j < bs; j++) {
         if ((tmp = PetscAbsScalar(x[i + j])) > nrm[j]) nrm[j] = tmp;
         /* check special case of tmp == NaN */
         if (tmp != tmp) {
@@ -552,7 +552,7 @@ PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
 @*/
 PetscErrorCode VecStrideMaxAll(Vec v, PetscInt idex[], PetscReal nrm[])
 {
-  PetscInt           i, j, n, bs;
+  PetscInt           n, bs;
   const PetscScalar *x;
   PetscReal          tmp;
   MPI_Comm           comm;
@@ -571,12 +571,12 @@ PetscErrorCode VecStrideMaxAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscCall(PetscMPIIntCast(bs, &ibs));
 
   if (!n)
-    for (j = 0; j < bs; j++) nrm[j] = PETSC_MIN_REAL;
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PETSC_MIN_REAL;
   else {
-    for (j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
 
-    for (i = bs; i < n; i += bs) {
-      for (j = 0; j < bs; j++) {
+    for (PetscInt i = bs; i < n; i += bs) {
+      for (PetscInt j = 0; j < bs; j++) {
         if ((tmp = PetscRealPart(x[i + j])) > nrm[j]) nrm[j] = tmp;
       }
     }
@@ -613,7 +613,7 @@ PetscErrorCode VecStrideMaxAll(Vec v, PetscInt idex[], PetscReal nrm[])
 @*/
 PetscErrorCode VecStrideMinAll(Vec v, PetscInt idex[], PetscReal nrm[])
 {
-  PetscInt           i, n, bs, j;
+  PetscInt           n, bs;
   const PetscScalar *x;
   PetscReal          tmp;
   MPI_Comm           comm;
@@ -632,12 +632,12 @@ PetscErrorCode VecStrideMinAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscCall(PetscMPIIntCast(bs, &ibs));
 
   if (!n)
-    for (j = 0; j < bs; j++) nrm[j] = PETSC_MAX_REAL;
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PETSC_MAX_REAL;
   else {
-    for (j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
+    for (PetscInt j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
 
-    for (i = bs; i < n; i += bs) {
-      for (j = 0; j < bs; j++) {
+    for (PetscInt i = bs; i < n; i += bs) {
+      for (PetscInt j = 0; j < bs; j++) {
         if ((tmp = PetscRealPart(x[i + j])) < nrm[j]) nrm[j] = tmp;
       }
     }
@@ -672,7 +672,7 @@ PetscErrorCode VecStrideMinAll(Vec v, PetscInt idex[], PetscReal nrm[])
 @*/
 PetscErrorCode VecStrideSumAll(Vec v, PetscScalar sums[])
 {
-  PetscInt           i, j, n, bs;
+  PetscInt           n, bs;
   const PetscScalar *x;
   MPI_Comm           comm;
   PetscMPIInt        ibs;
@@ -688,9 +688,9 @@ PetscErrorCode VecStrideSumAll(Vec v, PetscScalar sums[])
   PetscCheck(bs <= 128, comm, PETSC_ERR_SUP, "Currently supports only blocksize up to 128");
   PetscCall(PetscMPIIntCast(bs, &ibs));
 
-  for (j = 0; j < bs; j++) sums[j] = 0.0;
-  for (i = 0; i < n; i += bs) {
-    for (j = 0; j < bs; j++) sums[j] += x[i + j];
+  for (PetscInt j = 0; j < bs; j++) sums[j] = 0.0;
+  for (PetscInt i = 0; i < n; i += bs) {
+    for (PetscInt j = 0; j < bs; j++) sums[j] += x[i + j];
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, sums, ibs, MPIU_SCALAR, MPIU_SUM, comm));
 
@@ -731,7 +731,7 @@ PetscErrorCode VecStrideSumAll(Vec v, PetscScalar sums[])
 @*/
 PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
 {
-  PetscInt           i, n, n2, bs, j, k, *bss = NULL, nv, jj, nvc;
+  PetscInt           n, n2, bs, *bss = NULL, nv, jj, nvc;
   PetscScalar      **y;
   const PetscScalar *x;
 
@@ -748,7 +748,7 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
   PetscCall(PetscMalloc2(bs, &y, bs, &bss));
   nv  = 0;
   nvc = 0;
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
     PetscCall(VecGetBlockSize(s[i], &bss[i]));
     if (bss[i] < 1) bss[i] = 1; /* if user never set it then assume 1  Re: [PETSC #8241] VecStrideGatherAll */
     PetscCall(VecGetArray(s[i], &y[i]));
@@ -762,25 +762,25 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
 
   jj = 0;
   if (addv == INSERT_VALUES) {
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) y[j][i * bss[j] + k] = x[bs * i + jj + k];
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) y[j][i * bss[j] + k] = x[bs * i + jj + k];
       }
       jj += bss[j];
     }
   } else if (addv == ADD_VALUES) {
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) y[j][i * bss[j] + k] += x[bs * i + jj + k];
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) y[j][i * bss[j] + k] += x[bs * i + jj + k];
       }
       jj += bss[j];
     }
   } else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) y[j][i * bss[j] + k] = PetscMax(y[j][i * bss[j] + k], x[bs * i + jj + k]);
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) y[j][i * bss[j] + k] = PetscMax(y[j][i * bss[j] + k], x[bs * i + jj + k]);
       }
       jj += bss[j];
     }
@@ -788,7 +788,7 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
   }
 
   PetscCall(VecRestoreArrayRead(v, &x));
-  for (i = 0; i < nv; i++) PetscCall(VecRestoreArray(s[i], &y[i]));
+  for (PetscInt i = 0; i < nv; i++) PetscCall(VecRestoreArray(s[i], &y[i]));
 
   PetscCall(PetscFree2(y, bss));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -822,7 +822,7 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
 @*/
 PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
 {
-  PetscInt            i, n, n2, bs, j, jj, k, *bss = NULL, nv, nvc;
+  PetscInt            n, n2, bs, jj, *bss = NULL, nv, nvc;
   PetscScalar        *x;
   PetscScalar const **y;
 
@@ -839,7 +839,7 @@ PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
   PetscCall(PetscMalloc2(bs, (PetscScalar ***)&y, bs, &bss));
   nv  = 0;
   nvc = 0;
-  for (i = 0; i < bs; i++) {
+  for (PetscInt i = 0; i < bs; i++) {
     PetscCall(VecGetBlockSize(s[i], &bss[i]));
     if (bss[i] < 1) bss[i] = 1; /* if user never set it then assume 1  Re: [PETSC #8241] VecStrideGatherAll */
     PetscCall(VecGetArrayRead(s[i], &y[i]));
@@ -853,25 +853,25 @@ PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
 
   jj = 0;
   if (addv == INSERT_VALUES) {
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) x[bs * i + jj + k] = y[j][i * bss[j] + k];
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) x[bs * i + jj + k] = y[j][i * bss[j] + k];
       }
       jj += bss[j];
     }
   } else if (addv == ADD_VALUES) {
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) x[bs * i + jj + k] += y[j][i * bss[j] + k];
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) x[bs * i + jj + k] += y[j][i * bss[j] + k];
       }
       jj += bss[j];
     }
   } else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-    for (j = 0; j < nv; j++) {
-      for (k = 0; k < bss[j]; k++) {
-        for (i = 0; i < n; i++) x[bs * i + jj + k] = PetscMax(x[bs * i + jj + k], y[j][i * bss[j] + k]);
+    for (PetscInt j = 0; j < nv; j++) {
+      for (PetscInt k = 0; k < bss[j]; k++) {
+        for (PetscInt i = 0; i < n; i++) x[bs * i + jj + k] = PetscMax(x[bs * i + jj + k], y[j][i * bss[j] + k]);
       }
       jj += bss[j];
     }
@@ -879,7 +879,7 @@ PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
   }
 
   PetscCall(VecRestoreArray(v, &x));
-  for (i = 0; i < nv; i++) PetscCall(VecRestoreArrayRead(s[i], &y[i]));
+  for (PetscInt i = 0; i < nv; i++) PetscCall(VecRestoreArrayRead(s[i], &y[i]));
   PetscCall(PetscFree2(*(PetscScalar ***)&y, bss));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1047,7 +1047,7 @@ PetscErrorCode VecStrideSubSetScatter(Vec s, PetscInt nidx, const PetscInt idxs[
 
 PetscErrorCode VecStrideGather_Default(Vec v, PetscInt start, Vec s, InsertMode addv)
 {
-  PetscInt           i, n, bs, ns;
+  PetscInt           n, bs, ns;
   const PetscScalar *x;
   PetscScalar       *y;
 
@@ -1063,13 +1063,13 @@ PetscErrorCode VecStrideGather_Default(Vec v, PetscInt start, Vec s, InsertMode 
   n = n / bs;
 
   if (addv == INSERT_VALUES)
-    for (i = 0; i < n; i++) y[i] = x[bs * i];
+    for (PetscInt i = 0; i < n; i++) y[i] = x[bs * i];
   else if (addv == ADD_VALUES)
-    for (i = 0; i < n; i++) y[i] += x[bs * i];
+    for (PetscInt i = 0; i < n; i++) y[i] += x[bs * i];
   else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-    for (i = 0; i < n; i++) y[i] = PetscMax(y[i], x[bs * i]);
+    for (PetscInt i = 0; i < n; i++) y[i] = PetscMax(y[i], x[bs * i]);
 #endif
   }
 
@@ -1080,7 +1080,7 @@ PetscErrorCode VecStrideGather_Default(Vec v, PetscInt start, Vec s, InsertMode 
 
 PetscErrorCode VecStrideScatter_Default(Vec s, PetscInt start, Vec v, InsertMode addv)
 {
-  PetscInt           i, n, bs, ns;
+  PetscInt           n, bs, ns;
   PetscScalar       *x;
   const PetscScalar *y;
 
@@ -1096,13 +1096,13 @@ PetscErrorCode VecStrideScatter_Default(Vec s, PetscInt start, Vec v, InsertMode
   n = n / bs;
 
   if (addv == INSERT_VALUES)
-    for (i = 0; i < n; i++) x[bs * i] = y[i];
+    for (PetscInt i = 0; i < n; i++) x[bs * i] = y[i];
   else if (addv == ADD_VALUES)
-    for (i = 0; i < n; i++) x[bs * i] += y[i];
+    for (PetscInt i = 0; i < n; i++) x[bs * i] += y[i];
   else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)s), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-    for (i = 0; i < n; i++) x[bs * i] = PetscMax(y[i], x[bs * i]);
+    for (PetscInt i = 0; i < n; i++) x[bs * i] = PetscMax(y[i], x[bs * i]);
 #endif
   }
 
@@ -1113,7 +1113,7 @@ PetscErrorCode VecStrideScatter_Default(Vec s, PetscInt start, Vec v, InsertMode
 
 PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscInt idxv[], const PetscInt idxs[], Vec s, InsertMode addv)
 {
-  PetscInt           i, j, n, bs, bss, ns;
+  PetscInt           n, bs, bss, ns;
   const PetscScalar *x;
   PetscScalar       *y;
 
@@ -1129,7 +1129,7 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
 
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(n == ns / bss, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible layout of vectors");
-    for (j = 0; j < nidx; j++) {
+    for (PetscInt j = 0; j < nidx; j++) {
       PetscCheck(idxv[j] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is negative", j, idxv[j]);
       PetscCheck(idxv[j] < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is greater than or equal to vector blocksize %" PetscInt_FMT, j, idxv[j], bs);
     }
@@ -1138,34 +1138,34 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
 
   if (addv == INSERT_VALUES) {
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + j] = x[bs * i + idxv[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + j] = x[bs * i + idxv[j]];
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + idxs[j]] = x[bs * i + idxv[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + idxs[j]] = x[bs * i + idxv[j]];
       }
     }
   } else if (addv == ADD_VALUES) {
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + j] += x[bs * i + idxv[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + j] += x[bs * i + idxv[j]];
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + idxs[j]] += x[bs * i + idxv[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + idxs[j]] += x[bs * i + idxv[j]];
       }
     }
   } else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + j] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + j] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) y[bss * i + idxs[j]] = PetscMax(y[bss * i + idxs[j]], x[bs * i + idxv[j]]);
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) y[bss * i + idxs[j]] = PetscMax(y[bss * i + idxs[j]], x[bs * i + idxv[j]]);
       }
     }
 #endif
@@ -1178,7 +1178,7 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
 
 PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscInt idxs[], const PetscInt idxv[], Vec v, InsertMode addv)
 {
-  PetscInt           j, i, n, bs, ns, bss;
+  PetscInt           n, bs, ns, bss;
   PetscScalar       *x;
   const PetscScalar *y;
 
@@ -1194,7 +1194,7 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
 
   if (PetscDefined(USE_DEBUG)) {
     PetscCheck(n == ns / bss, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible layout of vectors");
-    for (j = 0; j < bss; j++) {
+    for (PetscInt j = 0; j < bss; j++) {
       if (idxs != NULL) {
         PetscCheck(idxs[j] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is negative", j, idxs[j]);
         PetscCheck(idxs[j] < bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "idx[%" PetscInt_FMT "] %" PetscInt_FMT " is greater than or equal to vector blocksize %" PetscInt_FMT, j, idxs[j], bs);
@@ -1205,34 +1205,34 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
 
   if (addv == INSERT_VALUES) {
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = y[bss * i + j];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] = y[bss * i + j];
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = y[bss * i + idxs[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] = y[bss * i + idxs[j]];
       }
     }
   } else if (addv == ADD_VALUES) {
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + j];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + j];
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + idxs[j]];
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + idxs[j]];
       }
     }
   } else {
     PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
     if (idxs == NULL) {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
       }
     } else {
-      for (i = 0; i < n; i++) {
-        for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + idxs[j]], x[bs * i + idxv[j]]);
+      for (PetscInt i = 0; i < n; i++) {
+        for (PetscInt j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + idxs[j]], x[bs * i + idxv[j]]);
       }
     }
 #endif
@@ -1754,7 +1754,7 @@ PetscErrorCode VecPermute(Vec x, IS row, PetscBool inv)
 {
   PetscScalar    *array, *newArray;
   const PetscInt *idx;
-  PetscInt        i, rstart, rend;
+  PetscInt        rstart, rend;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
@@ -1766,11 +1766,11 @@ PetscErrorCode VecPermute(Vec x, IS row, PetscBool inv)
   PetscCall(PetscMalloc1(x->map->n, &newArray));
   PetscCall(PetscArraycpy(newArray, array, x->map->n));
   if (PetscDefined(USE_DEBUG))
-    for (i = 0; i < x->map->n; i++) PetscCheck(!(idx[i] < rstart) && !(idx[i] >= rend), PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Permutation index %" PetscInt_FMT " is out of bounds: %" PetscInt_FMT, i, idx[i]);
+    for (PetscInt i = 0; i < x->map->n; i++) PetscCheck(!(idx[i] < rstart) && !(idx[i] >= rend), PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Permutation index %" PetscInt_FMT " is out of bounds: %" PetscInt_FMT, i, idx[i]);
   if (inv == PETSC_FALSE)
-    for (i = 0; i < x->map->n; i++) array[i] = newArray[idx[i] - rstart];
+    for (PetscInt i = 0; i < x->map->n; i++) array[i] = newArray[idx[i] - rstart];
   else
-    for (i = 0; i < x->map->n; i++) array[idx[i] - rstart] = newArray[i];
+    for (PetscInt i = 0; i < x->map->n; i++) array[idx[i] - rstart] = newArray[i];
   PetscCall(VecRestoreArray(x, &array));
   PetscCall(ISRestoreIndices(row, &idx));
   PetscCall(PetscFree(newArray));
@@ -1847,9 +1847,9 @@ PetscErrorCode VecUniqueEntries(Vec vec, PetscInt *n, PetscScalar *e[])
 {
   const PetscScalar *v;
   PetscScalar       *tmp, *vals;
-  PetscMPIInt       *N, *displs, l;
+  PetscMPIInt       *N, *displs;
+  PetscMPIInt        l, size;
   PetscInt           ng, m, i, j, p;
-  PetscMPIInt        size;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);

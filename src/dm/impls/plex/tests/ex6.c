@@ -31,7 +31,7 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
 {
   PetscRandom r;
-  PetscInt    n = (PetscInt)(user->fill * (user->pEnd - user->pStart)), i;
+  PetscInt    n = (PetscInt)(user->fill * (user->pEnd - user->pStart));
 
   PetscFunctionBegin;
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
@@ -40,7 +40,7 @@ PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
   PetscCall(PetscRandomSetSeed(r, 123456789L));
   PetscCall(PetscRandomSeed(r));
   user->size = 0;
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     PetscReal p;
     PetscInt  val;
 
@@ -59,12 +59,11 @@ PetscErrorCode TestSetup(DMLabel label, AppCtx *user)
 
 PetscErrorCode TestLookup(DMLabel label, AppCtx *user)
 {
-  const PetscInt pStart = user->pStart;
-  const PetscInt pEnd   = user->pEnd;
-  PetscInt       p, n = 0;
+  const PetscInt pStart = user->pStart, pEnd = user->pEnd;
+  PetscInt       n = 0;
 
   PetscFunctionBegin;
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt  val;
     PetscBool has;
 
@@ -80,12 +79,11 @@ PetscErrorCode TestLookup(DMLabel label, AppCtx *user)
 
 PetscErrorCode TestClear(DMLabel label, AppCtx *user)
 {
-  PetscInt pStart = user->pStart, pEnd = user->pEnd, p;
-  PetscInt defaultValue;
+  PetscInt pStart = user->pStart, pEnd = user->pEnd, defaultValue;
 
   PetscFunctionBegin;
   PetscCall(DMLabelGetDefaultValue(label, &defaultValue));
-  for (p = pStart; p < pEnd; p++) {
+  for (PetscInt p = pStart; p < pEnd; p++) {
     PetscInt  val;
     PetscBool hasPoint;
 

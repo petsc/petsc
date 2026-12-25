@@ -232,11 +232,11 @@ static PetscErrorCode MatSetFromOptions_SeqAIJHIPSPARSE(Mat A, PetscOptionItems 
 static PetscErrorCode MatSeqAIJHIPSPARSEBuildFactoredMatrix_LU(Mat A)
 {
   Mat_SeqAIJ                    *a  = static_cast<Mat_SeqAIJ *>(A->data);
-  PetscInt                       m  = A->rmap->n;
+  PetscInt                       m  = A->rmap->n, Mnz;
   Mat_SeqAIJHIPSPARSETriFactors *fs = static_cast<Mat_SeqAIJHIPSPARSETriFactors *>(A->spptr);
   const PetscInt                *Ai = a->i, *Aj = a->j, *adiag;
   const MatScalar               *Aa = a->a;
-  PetscInt                      *Mi, *Mj, Mnz;
+  PetscInt                      *Mi, *Mj;
   PetscScalar                   *Ma;
   PetscDeviceContext             dctx;
   hipStream_t                    stream;
@@ -257,8 +257,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEBuildFactoredMatrix_LU(Mat A)
         PetscCall(PetscMalloc1(Mnz, &Ma));
         Mi[0] = 0;
         for (PetscInt i = 0; i < m; i++) {
-          PetscInt llen = Ai[i + 1] - Ai[i];
-          PetscInt ulen = adiag[i] - adiag[i + 1];
+          PetscInt llen = Ai[i + 1] - Ai[i], ulen = adiag[i] - adiag[i + 1];
           PetscCall(PetscArraycpy(Mj + Mi[i], Aj + Ai[i], llen));                           // entries of L
           Mj[Mi[i] + llen] = i;                                                             // diagonal entry
           PetscCall(PetscArraycpy(Mj + Mi[i] + llen + 1, Aj + adiag[i + 1] + 1, ulen - 1)); // entries of U on the right of the diagonal
@@ -315,8 +314,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEBuildFactoredMatrix_LU(Mat A)
       Ma  = fs->csrVal_h;
       Mnz = Mi[m];
       for (PetscInt i = 0; i < m; i++) {
-        PetscInt llen = Ai[i + 1] - Ai[i];
-        PetscInt ulen = adiag[i] - adiag[i + 1];
+        PetscInt llen = Ai[i + 1] - Ai[i], ulen = adiag[i] - adiag[i + 1];
         PetscCall(PetscArraycpy(Ma + Mi[i], Aa + Ai[i], llen));                           // entries of L
         Ma[Mi[i] + llen] = (MatScalar)1.0 / Aa[adiag[i]];                                 // recover the diagonal entry
         PetscCall(PetscArraycpy(Ma + Mi[i] + llen + 1, Aa + adiag[i + 1] + 1, ulen - 1)); // entries of U on the right of the diagonal
@@ -422,11 +420,11 @@ static PetscErrorCode MatSeqAIJHIPSPARSECreateTransposeSolveMat(hipsparseSpMatDe
 static PetscErrorCode MatSeqAIJHIPSPARSEBuildFactoredMatrix_Cholesky(Mat A)
 {
   Mat_SeqAIJ                    *a  = static_cast<Mat_SeqAIJ *>(A->data);
-  PetscInt                       m  = A->rmap->n;
+  PetscInt                       m  = A->rmap->n, Mnz;
   Mat_SeqAIJHIPSPARSETriFactors *fs = static_cast<Mat_SeqAIJHIPSPARSETriFactors *>(A->spptr);
   const PetscInt                *Ai = a->i, *Aj = a->j, *adiag;
   const MatScalar               *Aa = a->a;
-  PetscInt                      *Mj, Mnz;
+  PetscInt                      *Mj;
   PetscScalar                   *Ma, *D;
   PetscDeviceContext             dctx;
   hipStream_t                    stream;
@@ -709,8 +707,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEFormExplicitTranspose(Mat A)
     } else PetscCheck(hipsparsestruct->format != MAT_HIPSPARSE_ELL && hipsparsestruct->format != MAT_HIPSPARSE_HYB, PETSC_COMM_SELF, PETSC_ERR_SUP, "MAT_HIPSPARSE_ELL and MAT_HIPSPARSE_HYB are not supported");
   }
   if (hipsparsestruct->format == MAT_HIPSPARSE_CSR) { /* transpose mat struct may be already present, update data */
-    CsrMatrix *matrix  = (CsrMatrix *)matstruct->mat;
-    CsrMatrix *matrixT = (CsrMatrix *)matstructT->mat;
+    CsrMatrix *matrix = (CsrMatrix *)matstruct->mat, *matrixT = (CsrMatrix *)matstructT->mat;
     PetscCheck(matrix != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix");
     PetscCheck(matrix->row_offsets != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix rows");
     PetscCheck(matrix->column_indices != nullptr, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrix cols");
@@ -2184,12 +2181,11 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
   Mat_SeqAIJ                    *a, *b, *c;
   Mat_SeqAIJHIPSPARSEMultStruct *Amat, *Bmat, *Cmat;
   CsrMatrix                     *Acsr, *Bcsr, *Ccsr;
-  PetscInt                       i, j, m, n, k;
-  PetscBool                      flg;
+  PetscInt                       i, m, n, k;
+  PetscBool                      flg, biscompressed, ciscompressed;
   MatProductType                 ptype;
   MatProductCtx_MatMatHipsparse *mmdata;
   PetscLogDouble                 flops;
-  PetscBool                      biscompressed, ciscompressed;
   int64_t                        C_num_rows1, C_num_cols1, C_nnz1;
   hipsparseSpMatDescr_t          BmatSpDescr;
   hipsparseOperation_t           opA = HIPSPARSE_OPERATION_NON_TRANSPOSE, opB = HIPSPARSE_OPERATION_NON_TRANSPOSE; /* HIPSPARSE spgemm doesn't support transpose yet */
@@ -2353,17 +2349,15 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     /* precompute flops count */
     if (ptype == MATPRODUCT_AB) {
       for (i = 0, flops = 0; i < A->rmap->n; i++) {
-        const PetscInt st = a->i[i];
-        const PetscInt en = a->i[i + 1];
-        for (j = st; j < en; j++) {
+        const PetscInt st = a->i[i], en = a->i[i + 1];
+        for (PetscInt j = st; j < en; j++) {
           const PetscInt brow = a->j[j];
           flops += 2. * (b->i[brow + 1] - b->i[brow]);
         }
       }
     } else if (ptype == MATPRODUCT_AtB) {
       for (i = 0, flops = 0; i < A->rmap->n; i++) {
-        const PetscInt anzi = a->i[i + 1] - a->i[i];
-        const PetscInt bnzi = b->i[i + 1] - b->i[i];
+        const PetscInt anzi = a->i[i + 1] - a->i[i], bnzi = b->i[i + 1] - b->i[i];
         flops += (2. * anzi) * bnzi;
       }
     } else flops = 0.; /* TODO */
@@ -2382,15 +2376,9 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       /* hipsparseSpGEMMreuse has more reasonable APIs than hipsparseSpGEMM, so we prefer to use it.
        We follow the sample code at https://github.com/ROCmSoftwarePlatform/hipSPARSE/blob/develop/clients/include/testing_spgemmreuse_csr.hpp
     */
-      void *dBuffer1 = NULL;
-      void *dBuffer2 = NULL;
-      void *dBuffer3 = NULL;
+      void *dBuffer1 = NULL, *dBuffer2 = NULL, *dBuffer3 = NULL;
       /* dBuffer4, dBuffer5 are needed by hipsparseSpGEMMreuse_compute, and therefore are stored in mmdata */
-      size_t bufferSize1 = 0;
-      size_t bufferSize2 = 0;
-      size_t bufferSize3 = 0;
-      size_t bufferSize4 = 0;
-      size_t bufferSize5 = 0;
+      size_t bufferSize1 = 0, bufferSize2 = 0, bufferSize3 = 0, bufferSize4 = 0, bufferSize5 = 0;
 
       /* ask bufferSize1 bytes for external memory */
       PetscCallHIPSPARSE(hipsparseSpGEMMreuse_workEstimation(handle, opA, opB, Amat->matDescr, BmatSpDescr, Cmat->matDescr, HIPSPARSE_SPGEMM_DEFAULT, mmdata->spgemmDesc, &bufferSize1, NULL));
@@ -2452,8 +2440,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       PetscInt r = 0;
       c->i[0]    = 0;
       for (k = 0; k < c->compressedrow.nrows; k++) {
-        const PetscInt next = c->compressedrow.rindex[k];
-        const PetscInt old  = c->compressedrow.i[k];
+        const PetscInt next = c->compressedrow.rindex[k], old = c->compressedrow.i[k];
         for (; r < next; r++) c->i[r + 1] = old;
       }
       for (; r < m; r++) c->i[r + 1] = c->compressedrow.i[c->compressedrow.nrows];
@@ -2863,8 +2850,7 @@ static PetscErrorCode MatDuplicate_SeqAIJHIPSPARSE(Mat A, MatDuplicateOption cpv
 static PetscErrorCode MatAXPY_SeqAIJHIPSPARSE(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
   Mat_SeqAIJ          *x = (Mat_SeqAIJ *)X->data, *y = (Mat_SeqAIJ *)Y->data;
-  Mat_SeqAIJHIPSPARSE *cy;
-  Mat_SeqAIJHIPSPARSE *cx;
+  Mat_SeqAIJHIPSPARSE *cy, *cx;
   CsrMatrix           *csry, *csrx;
   PetscDeviceContext   dctx;
   hipStream_t          stream;
@@ -3478,8 +3464,7 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
   Mat_SeqAIJHIPSPARSE           *Acusp = (Mat_SeqAIJHIPSPARSE *)A->spptr, *Bcusp = (Mat_SeqAIJHIPSPARSE *)B->spptr, *Ccusp;
   Mat_SeqAIJHIPSPARSEMultStruct *Cmat;
   CsrMatrix                     *Acsr, *Bcsr, *Ccsr;
-  PetscInt                       Annz, Bnnz;
-  PetscInt                       i, m, n, zero = 0;
+  PetscInt                       Annz, Bnnz, m, n, zero = 0;
   PetscDeviceContext             dctx;
   hipStream_t                    stream;
 
@@ -3630,9 +3615,7 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
         PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(B));
         PetscBool                      AT = Acusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE;
         Mat_SeqAIJHIPSPARSEMultStruct *CmatT = new Mat_SeqAIJHIPSPARSEMultStruct;
-        CsrMatrix                     *CcsrT = new CsrMatrix;
-        CsrMatrix                     *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix                     *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
+        CsrMatrix                     *CcsrT = new CsrMatrix, *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL, *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
 
         (*C)->form_explicit_transpose = PETSC_TRUE;
         (*C)->transupdated            = PETSC_TRUE;
@@ -3693,7 +3676,7 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
     c->maxnz         = c->nz;
     c->nonzerorowcnt = 0;
     c->rmax          = 0;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       const PetscInt nn = c->i[i + 1] - c->i[i];
       c->ilen[i] = c->imax[i] = nn;
       c->nonzerorowcnt += (PetscInt)!!nn;
@@ -3738,10 +3721,8 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       if (A->form_explicit_transpose == PETSC_TRUE && B->form_explicit_transpose == PETSC_TRUE && (*C)->form_explicit_transpose == PETSC_TRUE) {
         PetscCheck(Ccusp->matTranspose != nullptr, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing transpose Mat_SeqAIJHIPSPARSEMultStruct");
         PetscBool  AT = Acusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose != nullptr ? PETSC_TRUE : PETSC_FALSE;
-        CsrMatrix *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
-        CsrMatrix *CcsrT = (CsrMatrix *)Ccusp->matTranspose->mat;
-        auto       vT    = CcsrT->values->begin();
+        CsrMatrix *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL, *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL, *CcsrT = (CsrMatrix *)Ccusp->matTranspose->mat;
+        auto       vT = CcsrT->values->begin();
         if (AT == PETSC_TRUE) PetscCallThrust(vT = thrust::copy(thrust::device.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
         if (BT == PETSC_TRUE) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
         (*C)->transupdated = PETSC_TRUE;

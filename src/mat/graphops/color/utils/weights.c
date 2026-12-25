@@ -3,18 +3,18 @@
 
 static PetscErrorCode MatColoringCreateLexicalWeights(MatColoring mc, PetscReal *weights)
 {
-  PetscInt i, s, e;
+  PetscInt s, e;
   Mat      G = mc->mat;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(G, &s, &e));
-  for (i = s; i < e; i++) weights[i - s] = i;
+  for (PetscInt i = s; i < e; i++) weights[i - s] = i;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode MatColoringCreateRandomWeights(MatColoring mc, PetscReal *weights)
 {
-  PetscInt    i, s, e;
+  PetscInt    s, e;
   PetscRandom rand;
   PetscReal   r;
   Mat         G = mc->mat;
@@ -24,7 +24,7 @@ static PetscErrorCode MatColoringCreateRandomWeights(MatColoring mc, PetscReal *
   PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)mc), &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
   PetscCall(MatGetOwnershipRange(G, &s, &e));
-  for (i = s; i < e; i++) {
+  for (PetscInt i = s; i < e; i++) {
     PetscCall(PetscRandomGetValueReal(rand, &r));
     weights[i - s] = PetscAbsReal(r);
   }
@@ -50,18 +50,14 @@ static PetscErrorCode MatColoringCreateRandomWeights(MatColoring mc, PetscReal *
 @*/
 PetscErrorCode MatColoringGetDegrees(Mat G, PetscInt distance, PetscInt *degrees)
 {
-  PetscInt        j, i, s, e, n, ln, lm, degree, bidx, idx, dist;
+  PetscInt        s, e, n, ln, lm, degree, bidx, idx, dist;
   Mat             lG, *lGs;
   IS              ris;
-  PetscInt       *seen;
-  const PetscInt *gidx;
-  PetscInt       *idxbuf;
-  PetscInt       *distbuf;
+  PetscInt       *seen, *idxbuf, *distbuf, *Gi, *Gj;
+  const PetscInt *gidx, *cols;
   PetscInt        ncols;
-  const PetscInt *cols;
   PetscBool       isSEQAIJ;
   Mat_SeqAIJ     *aij;
-  PetscInt       *Gi, *Gj;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(G, &s, &e));
@@ -78,16 +74,16 @@ PetscErrorCode MatColoringGetDegrees(Mat G, PetscInt distance, PetscInt *degrees
   Gi  = aij->i;
   Gj  = aij->j;
   PetscCall(PetscMalloc3(lm, &seen, lm, &idxbuf, lm, &distbuf));
-  for (i = 0; i < ln; i++) seen[i] = -1;
+  for (PetscInt i = 0; i < ln; i++) seen[i] = -1;
   PetscCall(ISGetIndices(ris, &gidx));
-  for (i = 0; i < ln; i++) {
+  for (PetscInt i = 0; i < ln; i++) {
     if (gidx[i] >= e || gidx[i] < s) continue;
     bidx   = -1;
     ncols  = Gi[i + 1] - Gi[i];
     cols   = &Gj[Gi[i]];
     degree = 0;
     /* place the distance-one neighbors on the queue */
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       bidx++;
       seen[cols[j]] = i;
       distbuf[bidx] = 1;
@@ -102,7 +98,7 @@ PetscErrorCode MatColoringGetDegrees(Mat G, PetscInt distance, PetscInt *degrees
       if (dist < distance) {
         ncols = Gi[idx + 1] - Gi[idx];
         cols  = &Gj[Gi[idx]];
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           if (seen[cols[j]] != i) {
             bidx++;
             seen[cols[j]] = i;
@@ -123,7 +119,7 @@ PetscErrorCode MatColoringGetDegrees(Mat G, PetscInt distance, PetscInt *degrees
 
 static PetscErrorCode MatColoringCreateLargestFirstWeights(MatColoring mc, PetscReal *weights)
 {
-  PetscInt    i, s, e, n, ncols;
+  PetscInt    s, e, n, ncols;
   PetscRandom rand;
   PetscReal   r;
   PetscInt   *degrees;
@@ -137,7 +133,7 @@ static PetscErrorCode MatColoringCreateLargestFirstWeights(MatColoring mc, Petsc
   n = e - s;
   PetscCall(PetscMalloc1(n, &degrees));
   PetscCall(MatColoringGetDegrees(G, mc->dist, degrees));
-  for (i = s; i < e; i++) {
+  for (PetscInt i = s; i < e; i++) {
     PetscCall(MatGetRow(G, i, &ncols, NULL, NULL));
     PetscCall(PetscRandomGetValueReal(rand, &r));
     weights[i - s] = ncols + PetscAbsReal(r);
@@ -150,20 +146,14 @@ static PetscErrorCode MatColoringCreateLargestFirstWeights(MatColoring mc, Petsc
 
 static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, PetscReal *weights)
 {
-  PetscInt       *degrees, *degb, *llprev, *llnext;
-  PetscInt        j, i, s, e, n, ln, lm, degree, maxdegree = 0, bidx, idx, dist, distance = mc->dist;
-  Mat             lG, *lGs;
+  PetscInt       *degrees, *degb, *llprev, *llnext, *seen, *idxbuf, *distbuf, *Gi, *Gj, *rperm;
+  PetscInt        i, s, e, n, ln, lm, degree, maxdegree = 0, bidx, idx, dist, distance = mc->dist, ncols, nxt, prv, cur;
+  Mat             lG, G = mc->mat;
+  Mat            *lGs;
   IS              ris;
-  PetscInt       *seen;
-  const PetscInt *gidx;
-  PetscInt       *idxbuf;
-  PetscInt       *distbuf;
-  PetscInt        ncols, nxt, prv, cur;
-  const PetscInt *cols;
+  const PetscInt *gidx, *cols;
   PetscBool       isSEQAIJ;
   Mat_SeqAIJ     *aij;
-  PetscInt       *Gi, *Gj, *rperm;
-  Mat             G = mc->mat;
   PetscReal      *lweights, r;
   PetscRandom     rand;
 
@@ -195,7 +185,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
     cols   = &Gj[Gi[i]];
     degree = 0;
     /* place the distance-one neighbors on the queue */
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       bidx++;
       seen[cols[j]] = i;
       distbuf[bidx] = 1;
@@ -210,7 +200,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
       if (dist < distance) {
         ncols = Gi[idx + 1] - Gi[idx];
         cols  = &Gj[Gi[idx]];
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           if (seen[cols[j]] != i) {
             bidx++;
             seen[cols[j]] = i;
@@ -260,7 +250,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
         ncols        = Gi[cur + 1] - Gi[cur];
         cols         = &Gj[Gi[cur]];
         /* place the distance-one neighbors on the queue */
-        for (j = 0; j < ncols; j++) {
+        for (PetscInt j = 0; j < ncols; j++) {
           if (cols[j] != cur) {
             bidx++;
             seen[cols[j]] = i;
@@ -289,7 +279,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
             if (dist < distance) {
               ncols = Gi[idx + 1] - Gi[idx];
               cols  = &Gj[Gi[idx]];
-              for (j = 0; j < ncols; j++) {
+              for (PetscInt j = 0; j < ncols; j++) {
                 if (seen[cols[j]] != i) {
                   bidx++;
                   seen[cols[j]] = i;
@@ -341,7 +331,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
 @*/
 PetscErrorCode MatColoringCreateWeights(MatColoring mc, PetscReal **weights, PetscInt **lperm)
 {
-  PetscInt   i, s, e, n;
+  PetscInt   s, e, n;
   PetscReal *wts;
 
   PetscFunctionBegin;
@@ -365,9 +355,9 @@ PetscErrorCode MatColoringCreateWeights(MatColoring mc, PetscReal **weights, Pet
   }
   if (lperm != NULL) {
     PetscCall(PetscMalloc1(n, lperm));
-    for (i = 0; i < n; i++) (*lperm)[i] = i;
+    for (PetscInt i = 0; i < n; i++) (*lperm)[i] = i;
     PetscCall(PetscSortRealWithPermutation(n, wts, *lperm));
-    for (i = 0; i < n / 2; i++) {
+    for (PetscInt i = 0; i < n / 2; i++) {
       PetscInt swp;
       swp                 = (*lperm)[i];
       (*lperm)[i]         = (*lperm)[n - 1 - i];
@@ -397,25 +387,25 @@ PetscErrorCode MatColoringCreateWeights(MatColoring mc, PetscReal **weights, Pet
 @*/
 PetscErrorCode MatColoringSetWeights(MatColoring mc, PetscReal *weights, PetscInt *lperm)
 {
-  PetscInt i, s, e, n;
+  PetscInt s, e, n;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(mc->mat, &s, &e));
   n = e - s;
   if (weights != NULL) {
     PetscCall(PetscMalloc2(n, &mc->user_weights, n, &mc->user_lperm));
-    for (i = 0; i < n; i++) mc->user_weights[i] = weights[i];
+    for (PetscInt i = 0; i < n; i++) mc->user_weights[i] = weights[i];
     if (lperm == NULL) {
-      for (i = 0; i < n; i++) mc->user_lperm[i] = i;
+      for (PetscInt i = 0; i < n; i++) mc->user_lperm[i] = i;
       PetscCall(PetscSortRealWithPermutation(n, mc->user_weights, mc->user_lperm));
-      for (i = 0; i < n / 2; i++) {
+      for (PetscInt i = 0; i < n / 2; i++) {
         PetscInt swp;
         swp                       = mc->user_lperm[i];
         mc->user_lperm[i]         = mc->user_lperm[n - 1 - i];
         mc->user_lperm[n - 1 - i] = swp;
       }
     } else
-      for (i = 0; i < n; i++) mc->user_lperm[i] = lperm[i];
+      for (PetscInt i = 0; i < n; i++) mc->user_lperm[i] = lperm[i];
   } else {
     mc->user_weights = NULL;
     mc->user_lperm   = NULL;

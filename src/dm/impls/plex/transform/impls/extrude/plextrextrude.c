@@ -453,7 +453,7 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   DM                       dm;
   DMLabel                  active;
-  PetscInt                 Nl = ex->layers, l, ict, dim;
+  PetscInt                 Nl = ex->layers, dim;
 
   PetscFunctionBegin;
   PetscCall(DMPlexTransformExtrudeComputeExtrusionDim(tr));
@@ -462,12 +462,12 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   PetscCall(DMPlexTransformGetActive(tr, &active));
   if (active != NULL) {
     DMLabel  celltype;
-    PetscInt pStart, pEnd, p;
+    PetscInt pStart, pEnd;
 
     PetscCall(DMPlexGetCellTypeLabel(dm, &celltype));
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt ct, val;
 
       PetscCall(DMLabelGetValue(celltype, p, &ct));
@@ -572,7 +572,7 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
     PetscCall(DMRestoreGlobalVector(ex->dmNormal, &g));
   }
   PetscCall(PetscMalloc5(DM_NUM_POLYTOPES, &ex->Nt, DM_NUM_POLYTOPES, &ex->target, DM_NUM_POLYTOPES, &ex->size, DM_NUM_POLYTOPES, &ex->cone, DM_NUM_POLYTOPES, &ex->ornt));
-  for (ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
+  for (PetscInt ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
     ex->Nt[ict]     = -1;
     ex->target[ict] = NULL;
     ex->size[ict]   = NULL;
@@ -586,19 +586,19 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
   /* Layers positions */
   if (!ex->Nth) {
     if (ex->symmetric == PETSC_TRUE)
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers - ex->thickness / 2;
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers - ex->thickness / 2;
     else
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers;
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] = (ex->thickness * l) / ex->layers;
   } else {
     ex->thickness   = 0.;
     ex->layerPos[0] = 0.;
-    for (l = 0; l < ex->layers; ++l) {
+    for (PetscInt l = 0; l < ex->layers; ++l) {
       const PetscReal t   = ex->thicknesses[PetscMin(l, ex->Nth - 1)];
       ex->layerPos[l + 1] = ex->layerPos[l] + t;
       ex->thickness += t;
     }
     if (ex->symmetric == PETSC_TRUE)
-      for (l = 0; l <= ex->layers; ++l) ex->layerPos[l] -= ex->thickness / 2.;
+      for (PetscInt l = 0; l <= ex->layers; ++l) ex->layerPos[l] -= ex->thickness / 2.;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -778,12 +778,10 @@ static PetscErrorCode DMPlexTransformMapCoordinates_Extrude(DMPlexTransform tr, 
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   DM                       dm;
   DMLabel                  active;
-  PetscReal                ones2[2]  = {0., 1.};
-  PetscReal                ones3[3]  = {0., 0., 1.};
-  PetscReal                normal[3] = {0., 0., 0.};
-  PetscReal                norm      = 0.;
-  PetscInt                 dEx       = ex->cdimEx;
-  PetscInt                 dim, cStart, cEnd;
+  PetscReal                ones2[2] = {0., 1.};
+  PetscReal                ones3[3] = {0., 0., 1.}, normal[3] = {0., 0., 0.};
+  PetscReal                norm = 0.;
+  PetscInt                 dEx  = ex->cdimEx, dim, cStart, cEnd;
 
   PetscFunctionBeginHot;
   PetscCheck(pct == DM_POLYTOPE_POINT, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not for parent point type %s", DMPolytopeTypes[pct]);

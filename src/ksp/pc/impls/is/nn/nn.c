@@ -201,15 +201,13 @@ PETSC_EXTERN PetscErrorCode PCCreate_NN(PC pc)
 PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
 {
   MPI_Request  *send_request, *recv_request;
-  PetscInt      i, j, k;
   PetscScalar  *mat;    /* Sub-matrix with this subdomain's contribution to the coarse matrix             */
   PetscScalar **DZ_OUT; /* proc[k].DZ_OUT[i][] = bit of vector to be sent from processor k to processor i */
 
-  PC_IS        *pcis     = (PC_IS *)pc->data;
-  PC_NN        *pcnn     = (PC_NN *)pc->data;
-  PetscInt     *neigh    = pcis->neigh;
-  PetscInt     *n_shared = pcis->n_shared;
-  PetscInt    **shared   = pcis->shared;
+  PC_IS        *pcis  = (PC_IS *)pc->data;
+  PC_NN        *pcnn  = (PC_NN *)pc->data;
+  PetscInt     *neigh = pcis->neigh, *n_shared = pcis->n_shared;
+  PetscInt    **shared = pcis->shared;
   PetscMPIInt   n_neigh;
   PetscScalar **DZ_IN; /* Must be initialized after memory allocation. */
 
@@ -226,11 +224,11 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscCall(PetscMalloc((n_neigh + 1) * sizeof(PetscScalar *), &pcnn->DZ_IN));
     DZ_IN = pcnn->DZ_IN;
     PetscCall(PetscMalloc((n_neigh + 1) * sizeof(PetscScalar *), &DZ_OUT));
-    for (i = 0; i < n_neigh; i++) size_of_Z += n_shared[i];
+    for (PetscInt i = 0; i < n_neigh; i++) size_of_Z += n_shared[i];
     PetscCall(PetscMalloc((size_of_Z + 1) * sizeof(PetscScalar), &DZ_IN[0]));
     PetscCall(PetscMalloc((size_of_Z + 1) * sizeof(PetscScalar), &DZ_OUT[0]));
   }
-  for (i = 1; i < n_neigh; i++) {
+  for (PetscInt i = 1; i < n_neigh; i++) {
     DZ_IN[i]  = DZ_IN[i - 1] + n_shared[i - 1];
     DZ_OUT[i] = DZ_OUT[i - 1] + n_shared[i - 1];
   }
@@ -238,8 +236,8 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   /* Set the values of DZ_OUT, in order to send this info to the neighbours */
   /* First, set the auxiliary array pcis->work_N. */
   PetscCall(PCISScatterArrayNToVecB(pc, pcis->work_N, pcis->D, INSERT_VALUES, SCATTER_REVERSE));
-  for (i = 1; i < n_neigh; i++) {
-    for (j = 0; j < n_shared[i]; j++) DZ_OUT[i][j] = pcis->work_N[shared[i][j]];
+  for (PetscInt i = 1; i < n_neigh; i++) {
+    for (PetscInt j = 0; j < n_shared[i]; j++) DZ_OUT[i][j] = pcis->work_N[shared[i][j]];
   }
 
   /* Non-blocking send/receive the common-interface chunks of scaled nullspaces */
@@ -249,7 +247,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscMPIInt tag;
     PetscCall(PetscObjectGetNewTag((PetscObject)pc, &tag));
     PetscCall(PetscMalloc2(n_neigh + 1, &send_request, n_neigh + 1, &recv_request));
-    for (i = 1; i < n_neigh; i++) {
+    for (PetscInt i = 1; i < n_neigh; i++) {
       PetscMPIInt nn;
 
       PetscCall(PetscMPIIntCast(neigh[i], &nn));
@@ -259,7 +257,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   }
 
   /* Set DZ_IN[0][] (recall that neigh[0]==rank, always) */
-  for (j = 0; j < n_shared[0]; j++) DZ_IN[0][j] = pcis->work_N[shared[0][j]];
+  for (PetscInt j = 0; j < n_shared[0]; j++) DZ_IN[0][j] = pcis->work_N[shared[0][j]];
 
   /* Start computing with local D*Z while communication goes on.    */
   /* Apply Schur complement. The result is "stored" in vec (more    */
@@ -268,7 +266,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   PetscCall(PCNNApplySchurToChunk(pc, n_shared[0], shared[0], DZ_IN[0], pcis->work_N, pcis->vec1_B, pcis->vec2_B, pcis->vec1_D, pcis->vec2_D));
 
   /* Compute the first column, while completing the receiving. */
-  for (i = 0; i < n_neigh; i++) {
+  for (PetscInt i = 0; i < n_neigh; i++) {
     MPI_Status  stat;
     PetscMPIInt ind = 0;
     if (i > 0) {
@@ -276,15 +274,15 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
       ind++;
     }
     mat[ind * n_neigh + 0] = 0.0;
-    for (k = 0; k < n_shared[ind]; k++) mat[ind * n_neigh + 0] += DZ_IN[ind][k] * pcis->work_N[shared[ind][k]];
+    for (PetscInt k = 0; k < n_shared[ind]; k++) mat[ind * n_neigh + 0] += DZ_IN[ind][k] * pcis->work_N[shared[ind][k]];
   }
 
   /* Compute the remaining of the columns */
-  for (j = 1; j < n_neigh; j++) {
+  for (PetscInt j = 1; j < n_neigh; j++) {
     PetscCall(PCNNApplySchurToChunk(pc, n_shared[j], shared[j], DZ_IN[j], pcis->work_N, pcis->vec1_B, pcis->vec2_B, pcis->vec1_D, pcis->vec2_D));
-    for (i = 0; i < n_neigh; i++) {
+    for (PetscInt i = 0; i < n_neigh; i++) {
       mat[i * n_neigh + j] = 0.0;
-      for (k = 0; k < n_shared[i]; k++) mat[i * n_neigh + j] += DZ_IN[i][k] * pcis->work_N[shared[i][k]];
+      for (PetscInt k = 0; k < n_shared[i]; k++) mat[i * n_neigh + j] += DZ_IN[i][k] * pcis->work_N[shared[i][k]];
     }
   }
 

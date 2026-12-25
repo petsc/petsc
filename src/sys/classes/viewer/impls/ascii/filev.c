@@ -949,7 +949,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
   if (vascii->bviewer == NULL && rank == 0 && (vascii->mode != FILE_MODE_READ)) PetscCall(PetscFFlush(vascii->fd));
 
   if (vascii->allowsynchronized) {
-    PetscMPIInt tag, i, j, n = 0, dummy = 0;
+    PetscMPIInt tag, n = 0, dummy = 0;
     char       *message;
     MPI_Status  status;
 
@@ -959,7 +959,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
     if (rank == 0) {
       /* flush my own messages that I may have queued up */
       PrintfQueue next = vascii->petsc_printfqueuebase, previous;
-      for (i = 0; i < vascii->petsc_printfqueuelength; i++) {
+      for (PetscMPIInt i = 0; i < vascii->petsc_printfqueuelength; i++) {
         if (vascii->bviewer == NULL) {
           if (!vascii->fileunit) PetscCall(PetscFPrintf(comm, fd, "%s", next->string));
           else PetscCall(PetscFPrintfFortran(vascii->fileunit, next->string));
@@ -971,11 +971,11 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
       }
       vascii->petsc_printfqueue       = NULL;
       vascii->petsc_printfqueuelength = 0;
-      for (i = 1; i < size; i++) {
+      for (PetscMPIInt i = 1; i < size; i++) {
         /* to prevent a flood of messages to process zero, request each message separately */
         PetscCallMPI(MPI_Send(&dummy, 1, MPI_INT, i, tag, comm));
         PetscCallMPI(MPI_Recv(&n, 1, MPI_INT, i, tag, comm, &status));
-        for (j = 0; j < n; j++) {
+        for (PetscMPIInt j = 0; j < n; j++) {
           size_t size;
 
           PetscCallMPI(MPI_Recv(&size, 1, MPIU_SIZE_T, i, tag, comm, &status));
@@ -993,7 +993,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
 
       PetscCallMPI(MPI_Recv(&dummy, 1, MPI_INT, 0, tag, comm, &status));
       PetscCallMPI(MPI_Send(&vascii->petsc_printfqueuelength, 1, MPI_INT, 0, tag, comm));
-      for (i = 0; i < vascii->petsc_printfqueuelength; i++) {
+      for (PetscMPIInt i = 0; i < vascii->petsc_printfqueuelength; i++) {
         PetscCallMPI(MPI_Send(&next->size, 1, MPIU_SIZE_T, 0, tag, comm));
         PetscCallMPI(MPI_Send(next->string, (PetscMPIInt)next->size, MPI_CHAR, 0, tag, comm));
         previous = next;

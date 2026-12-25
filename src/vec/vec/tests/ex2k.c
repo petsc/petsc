@@ -19,7 +19,7 @@ static char help[] = "Benchmarking VecMDot() or VecMAXPY()\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt           i, j, k, M, N, mcount, its = 100, nsamples, ncount, maxN;
+  PetscInt           M, N, mcount, its = 100, nsamples, ncount, maxN;
   PetscLogDouble     tstart, tend, times[8], fom; // figure of merit
   Vec                x, *ys;
   PetscScalar       *vals;
@@ -55,16 +55,16 @@ int main(int argc, char **argv)
   PetscCheck(testMDot == PETSC_TRUE || testMAXPY == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Unsupported test name: %s", testName);
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(PetscMalloc1(maxN, &vals));
-  for (j = 0; j < maxN; j++) vals[j] = 3.14 + j; // same across all processes
+  for (PetscInt j = 0; j < maxN; j++) vals[j] = 3.14 + j; // same across all processes
 
   PetscCall(PetscLogStageRegister("Profiling", &stage1));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vector(N)   "));
-  for (j = 0; j < ncount; j++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %s-%" PetscInt_FMT " ", testName, Ns[j]));
+  for (PetscInt j = 0; j < ncount; j++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %s-%" PetscInt_FMT " ", testName, Ns[j]));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, outputBW == PETSC_TRUE ? " (GB/s)\n" : " (us)\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "--------------------------------------------------------------------------\n"));
 
   nsamples = PetscMin(nsamples, mcount);
-  for (k = 0; k < nsamples; k++) { // for vector (local) size M
+  for (PetscInt k = 0; k < nsamples; k++) { // for vector (local) size M
     M = Ms[k];
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetFromOptions(x));
@@ -72,12 +72,12 @@ int main(int argc, char **argv)
     PetscCall(VecSetUp(x));
     PetscCall(VecDuplicateVecs(x, maxN, &ys));
     PetscCall(VecSetRandom(x, rnd));
-    for (i = 0; i < maxN; i++) PetscCall(VecSetRandom(ys[i], rnd));
+    for (PetscInt i = 0; i < maxN; i++) PetscCall(VecSetRandom(ys[i], rnd));
 
-    for (j = 0; j < ncount; j++) { // try N y vectors
+    for (PetscInt j = 0; j < ncount; j++) { // try N y vectors
       // Warm-up
       N = Ns[j];
-      for (i = 0; i < 2; i++) {
+      for (PetscInt i = 0; i < 2; i++) {
         if (testMDot == PETSC_TRUE) PetscCall(VecMDot(x, N, ys, vals));
         else if (testMAXPY == PETSC_TRUE) PetscCall(VecMAXPY(x, N, vals, ys));
       }
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
 
       PetscCall(PetscLogStagePush(stage1)); // use LogStage so that -log_view result will be clearer
       PetscCall(PetscTime(&tstart));
-      for (i = 0; i < its; i++) {
+      for (PetscInt i = 0; i < its; i++) {
         if (testMDot == PETSC_TRUE) PetscCall(VecMDot(x, N, ys, vals));
         else if (testMAXPY == PETSC_TRUE) PetscCall(VecMAXPY(x, N, vals, ys));
       }
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     }
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%12" PetscInt_FMT, M));
-    for (j = 0; j < ncount; j++) {
+    for (PetscInt j = 0; j < ncount; j++) {
       N = Ns[j];
       if (outputBW == PETSC_TRUE) {
         // Read N y vectors and x vector of size M, and then write vals[] of size N

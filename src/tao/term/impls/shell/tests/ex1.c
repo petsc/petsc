@@ -69,9 +69,8 @@ static PetscErrorCode testShell(MPI_Comm comm, PetscBool separate)
   PetscRandom rand;
   Mat         A;
   TaoTerm     term;
-  PetscInt    m = 23, n = 11;
+  PetscInt    m = 23, n = 11, test_m, test_n;
   Vec         x, params, g;
-  PetscInt    test_m, test_n;
   PetscReal   value, g_norm;
 
   PetscFunctionBeginUser;

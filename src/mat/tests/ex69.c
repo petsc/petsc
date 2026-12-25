@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 #else
   PetscInt n = 30;
 #endif
-  PetscInt     k = 6, l = 0, i, Istart, Iend, nloc, bs, test = 1;
+  PetscInt     k = 6, l = 0, Istart, Iend, nloc, bs, test = 1;
   PetscBool    flg, use_shell = PETSC_FALSE;
   VecType      vtype;
   PetscMemType mtype;
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetOption(A, MAT_FORM_EXPLICIT_TRANSPOSE, PETSC_TRUE));
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(A, i, i - 1, -1.0, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(A, i, i + 1, -1.0, INSERT_VALUES));
     PetscCall(MatSetValue(A, i, i, 2.0, INSERT_VALUES));

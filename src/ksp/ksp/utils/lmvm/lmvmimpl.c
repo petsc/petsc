@@ -237,8 +237,7 @@ static PetscErrorCode MatSolveTranspose_LMVM(Mat B, Vec x, Vec y)
 // MatCopy() calls MatCheckPreallocated(), so B will have Xprev, Fprev, LMBASIS_S, and LMBASIS_Y
 static PetscErrorCode MatCopy_LMVM(Mat B, Mat M, MatStructure str)
 {
-  Mat_LMVM *bctx = (Mat_LMVM *)B->data;
-  Mat_LMVM *mctx;
+  Mat_LMVM *bctx = (Mat_LMVM *)B->data, *mctx;
   Mat       J0_copy;
 
   PetscFunctionBegin;
@@ -270,8 +269,7 @@ static PetscErrorCode MatCopy_LMVM(Mat B, Mat M, MatStructure str)
 
 static PetscErrorCode MatDuplicate_LMVM(Mat B, MatDuplicateOption op, Mat *mat)
 {
-  Mat_LMVM *bctx = (Mat_LMVM *)B->data;
-  Mat_LMVM *mctx;
+  Mat_LMVM *bctx = (Mat_LMVM *)B->data, *mctx;
   MatType   lmvmType;
   Mat       A;
 

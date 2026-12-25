@@ -10,7 +10,7 @@ int main(int argc, char **args)
   PetscBool    flg, viewmats = PETSC_FALSE;
   PetscMPIInt  rank, size;
   PetscReal    fill = 1.0;
-  PetscInt     m, n, i, j, BN = 10, rstart, rend, *rows, *cols;
+  PetscInt     m, n, BN = 10, rstart, rend, *rows, *cols;
   PetscScalar *Barray, *Carray, rval, *array;
   Vec          x, y;
   PetscRandom  rand;
@@ -54,12 +54,12 @@ int main(int argc, char **args)
   PetscCall(MatGetOwnershipRange(Bdense, &rstart, &rend));
 
   PetscCall(PetscMalloc3(m, &rows, BN, &cols, m * BN, &array));
-  for (i = 0; i < m; i++) rows[i] = rstart + i;
+  for (PetscInt i = 0; i < m; i++) rows[i] = rstart + i;
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  for (j = 0; j < BN; j++) {
+  for (PetscInt j = 0; j < BN; j++) {
     cols[j] = j;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       array[m * j + i] = rval;
     }
@@ -103,7 +103,7 @@ int main(int argc, char **args)
   /* Cdense[:,j] = A^T * Bdense[:,j] */
   PetscCall(MatDenseGetArray(Bdense, &Barray));
   PetscCall(MatDenseGetArray(Cdense, &Carray));
-  for (j = 0; j < BN; j++) {
+  for (PetscInt j = 0; j < BN; j++) {
     PetscCall(VecPlaceArray(x, Barray));
     PetscCall(VecPlaceArray(y, Carray));
 

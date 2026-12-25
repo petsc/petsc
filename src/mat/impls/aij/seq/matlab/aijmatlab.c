@@ -36,7 +36,7 @@ PETSC_EXTERN PetscErrorCode MatlabEnginePut_SeqAIJ(PetscObject obj, void *mengin
 
 static PetscErrorCode MatSeqAIJFromMatlab(mxArray *mmat, Mat mat)
 {
-  PetscInt    nz, n, m, *i, *j, k;
+  PetscInt    nz, n, m, *i, *j;
   mwIndex     nnz, nn, nm, *ii, *jj;
   Mat_SeqAIJ *aij = (Mat_SeqAIJ *)mat->data;
 
@@ -71,11 +71,11 @@ static PetscErrorCode MatSeqAIJFromMatlab(mxArray *mmat, Mat mat)
   PetscCall(PetscArraycpy(aij->a, mxGetPr(mmat), aij->nz));
   /* MATLAB stores by column, not row so we pass in the transpose of the matrix */
   i = aij->i;
-  for (k = 0; k < n + 1; k++) i[k] = (PetscInt)ii[k];
+  for (PetscInt k = 0; k < n + 1; k++) i[k] = (PetscInt)ii[k];
   j = aij->j;
-  for (k = 0; k < nz; k++) j[k] = (PetscInt)jj[k];
+  for (PetscInt k = 0; k < nz; k++) j[k] = (PetscInt)jj[k];
 
-  for (k = 0; k < mat->rmap->n; k++) aij->ilen[k] = aij->imax[k] = aij->i[k + 1] - aij->i[k];
+  for (PetscInt k = 0; k < mat->rmap->n; k++) aij->ilen[k] = aij->imax[k] = aij->i[k + 1] - aij->i[k];
 
   mat->nonzerostate++; /* since the nonzero structure can change anytime force the Inode information to always be rebuilt */
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));

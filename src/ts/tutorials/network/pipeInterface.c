@@ -159,12 +159,11 @@ PetscErrorCode PipeCreateJacobian(Pipe pipe, Mat *Jin, Mat *J[])
 
 PetscErrorCode PipeDestroyJacobian(Pipe pipe)
 {
-  Mat     *Jpipe = pipe->jacobian;
-  PetscInt i;
+  Mat *Jpipe = pipe->jacobian;
 
   PetscFunctionBegin;
   if (Jpipe != NULL)
-    for (i = 0; i < 3; i++) PetscCall(MatDestroy(&Jpipe[i]));
+    for (PetscInt i = 0; i < 3; i++) PetscCall(MatDestroy(&Jpipe[i]));
   PetscCall(PetscFree(Jpipe));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -187,7 +186,7 @@ PetscErrorCode PipeDestroyJacobian(Pipe pipe)
 PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
 {
   Mat            *Jv;
-  PetscInt        nedges, e, i, M, N, *rows, *cols;
+  PetscInt        nedges, M, N, *rows, *cols;
   PetscBool       isSelf;
   const PetscInt *edges, *cone;
   PetscScalar    *zeros;
@@ -205,9 +204,9 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
   PetscCheck(M == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "%" PetscInt_FMT " != 2", M);
   PetscCall(PetscMalloc3(M, &rows, M, &cols, M * M, &zeros));
   PetscCall(PetscArrayzero(zeros, M * M));
-  for (i = 0; i < M; i++) rows[i] = i;
+  for (PetscInt i = 0; i < M; i++) rows[i] = i;
 
-  for (e = 0; e < nedges; e++) {
+  for (PetscInt e = 0; e < nedges; e++) {
     /* create Jv[2*e+1] = Jacobian(v,e), e: supporting edge */
     PetscCall(DMNetworkGetConnectedVertices(dm, edges[e], &cone));
     isSelf = (v == cone[0]) ? PETSC_TRUE : PETSC_FALSE;
@@ -228,7 +227,7 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
       PetscCall(MatSeqAIJSetPreallocation(Jv[2 * e + 1], 2, NULL));
       if (N) {
         if (isSelf == PETSC_TRUE) /* coupling at upstream */
-          for (i = 0; i < 2; i++) cols[i] = i;
+          for (PetscInt i = 0; i < 2; i++) cols[i] = i;
         else { /* coupling at downstream */ cols[0] = N - 2;
           cols[1]                                   = N - 1;
         }

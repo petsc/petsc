@@ -76,12 +76,9 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 #if PetscDefined(HAVE_HDF5)
     const PetscInt vertices_per_cell = 3;
     PetscViewer    viewer;
-    Vec            coordinates;
-    Vec            topology;
-    PetscInt       dim = 2, numCells;
-    PetscInt       numVertices;
-    PetscScalar   *coords;
-    PetscScalar   *topo_f;
+    Vec            coordinates, topology;
+    PetscInt       dim = 2, numCells, numVertices;
+    PetscScalar   *coords, *topo_f;
     PetscInt      *cells;
     DMLabel        label;
 
@@ -156,8 +153,7 @@ void mass_kernel(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 
 void laplace_kernel(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
 }
 
 /* data we seek to match */
@@ -175,15 +171,12 @@ PetscErrorCode zero(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt 
 
 PetscErrorCode CreateCtx(DM dm, AppCtx *user)
 {
-  DM              dm_mass;
-  DM              dm_laplace;
-  PetscDS         prob_mass;
-  PetscDS         prob_laplace;
+  DM              dm_mass, dm_laplace;
+  PetscDS         prob_mass, prob_laplace;
   PetscFE         fe;
   DMLabel         label;
   PetscSection    section;
-  PetscInt        n, k, p, d;
-  PetscInt        dof, off;
+  PetscInt        n, dof, off;
   IS              is;
   const PetscInt *points;
   const PetscInt  dim = 2;
@@ -234,15 +227,15 @@ PetscErrorCode CreateCtx(DM dm, AppCtx *user)
   PetscCall(DMLabelGetStratumIS(label, 1, &is));
   PetscCall(ISGetIndices(is, &points));
   user->num_bc_dofs = 0;
-  for (p = 0; p < n; ++p) {
+  for (PetscInt p = 0; p < n; ++p) {
     PetscCall(PetscSectionGetDof(section, points[p], &dof));
     user->num_bc_dofs += dof;
   }
   PetscCall(PetscMalloc1(user->num_bc_dofs, &user->bc_indices));
-  for (p = 0, k = 0; p < n; ++p) {
+  for (PetscInt p = 0, k = 0; p < n; ++p) {
     PetscCall(PetscSectionGetDof(section, points[p], &dof));
     PetscCall(PetscSectionGetOffset(section, points[p], &off));
-    for (d = 0; d < dof; ++d) user->bc_indices[k++] = off + d;
+    for (PetscInt d = 0; d < dof; ++d) user->bc_indices[k++] = off + d;
   }
   PetscCall(ISRestoreIndices(is, &points));
   PetscCall(ISDestroy(&is));

@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   Mat         J, B;                /* Jacobian matrix-free, explicit preconditioner */
   AppCtx      user;                /* user-defined work context */
   PetscScalar h, xp  = 0.0, v;
-  PetscInt    its, n = 5, i;
+  PetscInt    its, n = 5;
   PetscBool   puremf = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, n, n, 3, NULL, &B));
 
   /* Store right-hand side of PDE and exact solution */
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v = xp * xp * xp;
@@ -160,7 +160,7 @@ int main(int argc, char **argv)
     PetscCall(VecSet(U, 2.0));
     PetscCall(MatMFFDSetBase(J, U, NULL));
     PetscCall(MatMult(J, U, yref));
-    for (i = 0; i < 2; i++) {
+    for (PetscInt i = 0; i < 2; i++) {
       PetscCall(MatSNESMFSetReuseBase(J, i ? PETSC_TRUE : PETSC_FALSE));
       PetscCall(MatSNESMFGetReuseBase(J, &reuse));
       PetscCheck(reuse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected forced reuse of the SNES residual with a manual base");
@@ -202,7 +202,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
 {
   const PetscScalar *xx, *FF;
   PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(x, &xx));
@@ -212,7 +212,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
   ff[n - 1] = xx[n - 1] - 1.0;
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArray(f, &ff));

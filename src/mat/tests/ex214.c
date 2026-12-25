@@ -8,7 +8,7 @@ int main(int argc, char **args)
   PetscMPIInt size, rank;
 #if PetscDefined(HAVE_MUMPS)
   Mat         A, RHS, C, F, X, AX, spRHST;
-  PetscInt    m, n, nrhs, M, N, i, Istart, Iend, Ii, j, J, test;
+  PetscInt    m, n, nrhs, M, N, i, Istart, Iend, j, J;
   PetscScalar v;
   PetscReal   norm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscRandom rand;
@@ -42,7 +42,7 @@ int main(int argc, char **args)
   PetscCall(MatSeqAIJSetPreallocation(A, 5, NULL));
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;
@@ -89,7 +89,7 @@ int main(int argc, char **args)
   PetscCall(PetscStrncpy(solver, MATSOLVERMUMPS, sizeof(solver)));
   if (rank == 0 && displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving with %s: nrhs %" PetscInt_FMT ", size mat %" PetscInt_FMT " x %" PetscInt_FMT "\n", solver, nrhs, M, N));
 
-  for (test = 0; test < 2; test++) {
+  for (PetscInt test = 0; test < 2; test++) {
     if (test == 0) {
       /* Test LU Factorization */
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "test LU factorization\n"));

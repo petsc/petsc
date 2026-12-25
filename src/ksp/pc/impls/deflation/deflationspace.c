@@ -16,7 +16,7 @@ PetscScalar meyer[] = {0.0, -1.009999956941423e-12, 8.519459636796214e-09, -1.11
 static PetscErrorCode PCDeflationCreateSpaceWave(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, PetscInt ncoeffs, PetscScalar *coeffs, PetscBool trunc, Mat *H)
 {
   Mat      defl;
-  PetscInt i, j, k, ilo, ihi, *Iidx;
+  PetscInt k, ilo, ihi, *Iidx;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(ncoeffs, &Iidx));
@@ -34,13 +34,13 @@ static PetscErrorCode PCDeflationCreateSpaceWave(MPI_Comm comm, PetscInt m, Pets
   if (trunc == PETSC_TRUE) k = k / 2;
 
   PetscCall(MatGetOwnershipRange(defl, &ilo, &ihi));
-  for (i = 0; i < ncoeffs; i++) {
+  for (PetscInt i = 0; i < ncoeffs; i++) {
     Iidx[i] = i + ilo * 2 - k;
     if (Iidx[i] >= N) Iidx[i] = PETSC_INT_MIN;
   }
-  for (i = ilo; i < ihi; i++) {
+  for (PetscInt i = ilo; i < ihi; i++) {
     PetscCall(MatSetValues(defl, 1, &i, ncoeffs, Iidx, coeffs, INSERT_VALUES));
-    for (j = 0; j < ncoeffs; j++) {
+    for (PetscInt j = 0; j < ncoeffs; j++) {
       Iidx[j] += 2;
       if (Iidx[j] >= N) Iidx[j] = PETSC_INT_MIN;
     }
@@ -57,7 +57,7 @@ static PetscErrorCode PCDeflationCreateSpaceWave(MPI_Comm comm, PetscInt m, Pets
 static PetscErrorCode PCDeflationGetSpaceHaar(PC pc, Mat *W, PetscInt size)
 {
   Mat          A, defl;
-  PetscInt     i, j, len, ilo, ihi, *Iidx, m, M;
+  PetscInt     len, ilo, ihi, *Iidx, m, M;
   PetscScalar *col, val;
 
   PetscFunctionBegin;
@@ -65,7 +65,7 @@ static PetscErrorCode PCDeflationGetSpaceHaar(PC pc, Mat *W, PetscInt size)
   len = pow(2, size);
   PetscCall(PetscMalloc2(len, &col, len, &Iidx));
   val = 1. / pow(2, size / 2.);
-  for (i = 0; i < len; i++) col[i] = val;
+  for (PetscInt i = 0; i < len; i++) col[i] = val;
 
   PetscCall(PCGetOperators(pc, NULL, &A));
   PetscCall(MatGetLocalSize(A, &m, NULL));
@@ -78,16 +78,16 @@ static PetscErrorCode PCDeflationGetSpaceHaar(PC pc, Mat *W, PetscInt size)
   PetscCall(MatSetOption(defl, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
 
   PetscCall(MatGetOwnershipRangeColumn(defl, &ilo, &ihi));
-  for (i = 0; i < len; i++) Iidx[i] = i + ilo * len;
+  for (PetscInt i = 0; i < len; i++) Iidx[i] = i + ilo * len;
   if (M % len && ihi == PetscCeilInt(M, len)) ihi -= 1;
-  for (i = ilo; i < ihi; i++) {
+  for (PetscInt i = ilo; i < ihi; i++) {
     PetscCall(MatSetValues(defl, len, Iidx, 1, &i, col, INSERT_VALUES));
-    for (j = 0; j < len; j++) Iidx[j] += len;
+    for (PetscInt j = 0; j < len; j++) Iidx[j] += len;
   }
   if (M % len && ihi + 1 == PetscCeilInt(M, len)) {
     len = M % len;
     val = 1. / pow(pow(2, len), 0.5);
-    for (i = 0; i < len; i++) col[i] = val;
+    for (PetscInt i = 0; i < len; i++) col[i] = val;
     PetscCall(MatSetValues(defl, len, Iidx, 1, &ihi, col, INSERT_VALUES));
   }
 
@@ -102,7 +102,7 @@ static PetscErrorCode PCDeflationGetSpaceHaar(PC pc, Mat *W, PetscInt size)
 static PetscErrorCode PCDeflationGetSpaceWave(PC pc, Mat *W, PetscInt size, PetscInt ncoeffs, PetscScalar *coeffs, PetscBool trunc)
 {
   Mat      A, *H, defl;
-  PetscInt i, m, M, Mdefl, Ndefl;
+  PetscInt m, M, Mdefl, Ndefl;
   MPI_Comm comm;
 
   PetscFunctionBegin;
@@ -113,7 +113,7 @@ static PetscErrorCode PCDeflationGetSpaceWave(PC pc, Mat *W, PetscInt size, Pets
   PetscCall(MatGetSize(A, &M, NULL));
   Mdefl = M;
   Ndefl = M;
-  for (i = 0; i < size; i++) {
+  for (PetscInt i = 0; i < size; i++) {
     if (Mdefl % 2) {
       if (trunc == PETSC_TRUE) Mdefl = (PetscInt)PetscCeilReal(Mdefl / 2.);
       else Mdefl = (PetscInt)PetscFloorReal((ncoeffs + Mdefl - 1) / 2.);
@@ -126,7 +126,7 @@ static PetscErrorCode PCDeflationGetSpaceWave(PC pc, Mat *W, PetscInt size, Pets
   PetscCall(MatCompositeSetType(defl, MAT_COMPOSITE_MULTIPLICATIVE));
   *W = defl;
 
-  for (i = 0; i < size; i++) PetscCall(MatDestroy(&H[i]));
+  for (PetscInt i = 0; i < size; i++) PetscCall(MatDestroy(&H[i]));
   PetscCall(PetscFree(H));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

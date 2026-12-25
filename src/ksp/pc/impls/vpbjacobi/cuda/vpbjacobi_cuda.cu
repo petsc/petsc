@@ -87,8 +87,7 @@ private:
 __global__ static void MatMultBatched(PetscInt n, const PetscInt *bs, const PetscInt *bs2, const PetscInt *matIdx, const MatScalar *A, const PetscScalar *x, PetscScalar *y, PetscBool transpose)
 {
   const PetscInt gridSize = gridDim.x * blockDim.x;
-  PetscInt       tid      = blockIdx.x * blockDim.x + threadIdx.x;
-  PetscInt       i, j, k, m;
+  PetscInt       tid      = blockIdx.x * blockDim.x + threadIdx.x, i, k, m;
 
   /* One row per thread. The blocks/matrices are stored in column-major order */
   for (; tid < n; tid += gridSize) {
@@ -100,7 +99,7 @@ __global__ static void MatMultBatched(PetscInt n, const PetscInt *bs, const Pets
     y += bs[k];
 
     y[i] = 0.0;
-    for (j = 0; j < m; j++) {
+    for (PetscInt j = 0; j < m; j++) {
       y[i] += A[0] * x[j];
       A += (transpose == PETSC_TRUE ? 1 : m);
     }
@@ -172,7 +171,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
 {
   PC_VPBJacobi      *jac   = (PC_VPBJacobi *)pc->data;
   PC_VPBJacobi_CUDA *pcuda = static_cast<PC_VPBJacobi_CUDA *>(jac->spptr);
-  PetscInt           i, n, nblocks, nsize = 0;
+  PetscInt           n, nblocks, nsize = 0;
   const PetscInt    *bsizes;
   PetscDeviceContext dctx;
 
@@ -180,7 +179,7 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_CUDA(PC pc, Mat diagVPB)
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(PCSetUp_VPBJacobi_Host(pc, diagVPB)); /* Compute the inverse on host now. Might worth doing it on device directly */
   PetscCall(MatGetVariableBlockSizes(pc->pmat, &nblocks, &bsizes));
-  for (i = 0; i < nblocks; i++) nsize += bsizes[i] * bsizes[i];
+  for (PetscInt i = 0; i < nblocks; i++) nsize += bsizes[i] * bsizes[i];
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));
 
   /* If one calls MatSetVariableBlockSizes() multiple times and sizes have been changed (is it allowed?), we delete the old and rebuild anyway */

@@ -277,7 +277,7 @@ int main(int argc, char **argv)
  */
 PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
 {
-  PetscInt     i, j, row, mx, my, xs, ys, xm, ym, gxm, gym, gxs, gys;
+  PetscInt     row, mx, my, xs, ys, xm, ym, gxm, gym, gxs, gys;
   PetscReal    one = 1.0, lambda, temp1, temp, hx, hy;
   PetscScalar *x;
 
@@ -310,9 +310,9 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   /*
      Compute initial guess over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     temp = (PetscReal)(PetscMin(j, my - j - 1)) * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row = i - gxs + (j - gys) * gxm;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         x[row] = 0.0;
@@ -341,7 +341,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
  */
 PetscErrorCode ComputeFunction(AppCtx *user, Vec X, Vec F)
 {
-  PetscInt    i, j, row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym;
+  PetscInt    row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym;
   PetscReal   two = 2.0, one = 1.0, lambda, hx, hy, hxdhy, hydhx, sc;
   PetscScalar u, uxx, uyy, *x, *f;
   Vec         localX = user->localX;
@@ -379,9 +379,9 @@ PetscErrorCode ComputeFunction(AppCtx *user, Vec X, Vec F)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - gys) * gxm + xs - gxs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         f[row] = x[row];
@@ -424,8 +424,8 @@ PetscErrorCode ComputeJacobian(AppCtx *user, Vec X, Mat jac)
 {
   Vec                    localX = user->localX; /* local vector */
   const PetscInt        *ltog;                  /* local-to-global mapping */
-  PetscInt               i, j, row, mx, my, col[5];
-  PetscInt               xs, ys, xm, ym, gxs, gys, gxm, gym, grow;
+  PetscInt               row, mx, my, xs, ys, xm, ym, gxs, gys, gxm, gym, grow;
+  PetscInt               col[5];
   PetscScalar            two = 2.0, one = 1.0, lambda, v[5], hx, hy, hxdhy, hydhx, sc, *x;
   ISLocalToGlobalMapping ltogm;
 
@@ -476,9 +476,9 @@ PetscErrorCode ComputeJacobian(AppCtx *user, Vec X, Mat jac)
       - Always specify global row and columns of matrix entries.
       - Here, we set all entries for a particular row at once.
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     row = (j - gys) * gxm + xs - gxs - 1;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       row++;
       grow = ltog[row];
       /* boundary points */

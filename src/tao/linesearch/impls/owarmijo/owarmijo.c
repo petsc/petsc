@@ -12,7 +12,7 @@ static PetscErrorCode ProjWork_OWLQN(Vec w, Vec x, Vec gv, PetscReal *gdx)
 {
   const PetscReal *xptr, *gptr;
   PetscReal       *wptr;
-  PetscInt         low, high, low1, high1, low2, high2, i;
+  PetscInt         low, high, low1, high1, low2, high2;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(w, &low, &high));
@@ -24,7 +24,7 @@ static PetscErrorCode ProjWork_OWLQN(Vec w, Vec x, Vec gv, PetscReal *gdx)
   PetscCall(VecGetArrayRead(x, &xptr));
   PetscCall(VecGetArrayRead(gv, &gptr));
 
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (xptr[i] * wptr[i] < 0.0) wptr[i] = 0.0;
     *gdx = *gdx + gptr[i] * (wptr[i] - xptr[i]);
   }
@@ -112,9 +112,8 @@ static PetscErrorCode TaoLineSearchView_OWArmijo(TaoLineSearch ls, PetscViewer p
 static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, PetscReal *f, Vec g, Vec s)
 {
   TaoLineSearch_OWARMIJO *armP = (TaoLineSearch_OWARMIJO *)ls->data;
-  PetscInt                i, its = 0;
+  PetscInt                its  = 0, idx;
   PetscReal               fact, ref, gdx;
-  PetscInt                idx;
   PetscBool               g_computed = PETSC_FALSE; /* to prevent extra gradient computation */
   Vec                     g_old;
   PetscReal               owlqn_minstep = 0.005;
@@ -174,7 +173,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   if (armP->memory == NULL) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
 
   if (armP->memorySetup == PETSC_FALSE) {
-    for (i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
+    for (PetscInt i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
     armP->current       = 0;
     armP->lastReference = armP->memory[0];
     armP->memorySetup   = PETSC_TRUE;
@@ -184,7 +183,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   ref = armP->memory[0];
   idx = 0;
 
-  for (i = 1; i < armP->memorySize; i++) {
+  for (PetscInt i = 1; i < armP->memorySize; i++) {
     if (armP->memory[i] > ref) {
       ref = armP->memory[i];
       idx = i;
@@ -193,7 +192,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
   if (armP->referencePolicy == REFERENCE_AVE) {
     ref = 0;
-    for (i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
+    for (PetscInt i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
     ref = ref / armP->memorySize;
     ref = PetscMax(ref, armP->memory[armP->current]);
   } else if (armP->referencePolicy == REFERENCE_MEAN) ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));

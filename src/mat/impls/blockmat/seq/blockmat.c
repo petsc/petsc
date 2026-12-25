@@ -21,7 +21,7 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
   PetscScalar       *x;
   const Mat         *v;
   const PetscScalar *b;
-  PetscInt           n = A->cmap->n, i, mbs = n / A->rmap->bs, j, bs = A->rmap->bs;
+  PetscInt           n = A->cmap->n, mbs = n / A->rmap->bs, bs = A->rmap->bs;
   const PetscInt    *idx;
   IS                 row, col;
   MatFactorInfo      info;
@@ -42,7 +42,7 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
     PetscCall(MatGetDiagonalMarkers_BlockMat(A, &adiag, NULL));
     PetscCall(PetscMalloc1(mbs, &a->diags));
     PetscCall(MatFactorInfoInitialize(&info));
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       PetscCall(MatGetOrdering(a->a[a->diag[i]], MATORDERINGND, &row, &col));
       PetscCall(MatCholeskyFactorSymbolic(a->diags[i], a->a[adiag[i]], row, &info));
       PetscCall(MatCholeskyFactorNumeric(a->diags[i], a->a[adiag[i]], &info));
@@ -62,13 +62,13 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
   /* need to add code for when initial guess is zero, see MatSOR_SeqAIJ */
   while (its--) {
     if (flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP) {
-      for (i = 0; i < mbs; i++) {
+      for (PetscInt i = 0; i < mbs; i++) {
         n   = a->i[i + 1] - a->i[i] - 1;
         idx = a->j + a->i[i] + 1;
         v   = a->a + a->i[i] + 1;
 
         PetscCall(VecSet(left, 0.0));
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           PetscCall(VecPlaceArray(right, x + idx[j] * bs));
           PetscCall(MatMultAdd(v[j], right, left, left));
           PetscCall(VecResetArray(right));
@@ -81,7 +81,7 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
         PetscCall(MatSolve(diag[i], left, right));
 
         /* now adjust right-hand side, see MatSOR_SeqSBAIJ */
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           PetscCall(MatMultTranspose(v[j], right, left));
           PetscCall(VecPlaceArray(middle, b + idx[j] * bs));
           PetscCall(VecAXPY(middle, -1.0, left));
@@ -91,13 +91,13 @@ static PetscErrorCode MatSOR_BlockMat_Symmetric(Mat A, Vec bb, PetscReal omega, 
       }
     }
     if (flag & SOR_BACKWARD_SWEEP || flag & SOR_LOCAL_BACKWARD_SWEEP) {
-      for (i = mbs - 1; i >= 0; i--) {
+      for (PetscInt i = mbs - 1; i >= 0; i--) {
         n   = a->i[i + 1] - a->i[i] - 1;
         idx = a->j + a->i[i] + 1;
         v   = a->a + a->i[i] + 1;
 
         PetscCall(VecSet(left, 0.0));
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           PetscCall(VecPlaceArray(right, x + idx[j] * bs));
           PetscCall(MatMultAdd(v[j], right, left, left));
           PetscCall(VecResetArray(right));
@@ -123,7 +123,7 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
   PetscScalar       *x;
   const Mat         *v;
   const PetscScalar *b;
-  PetscInt           n = A->cmap->n, i, mbs = n / A->rmap->bs, j, bs = A->rmap->bs;
+  PetscInt           n = A->cmap->n, mbs = n / A->rmap->bs, bs = A->rmap->bs;
   const PetscInt    *idx;
   IS                 row, col;
   MatFactorInfo      info;
@@ -143,7 +143,7 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
     PetscCall(MatGetDiagonalMarkers_BlockMat(A, &adiag, NULL));
     PetscCall(PetscMalloc1(mbs, &a->diags));
     PetscCall(MatFactorInfoInitialize(&info));
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       PetscCall(MatGetOrdering(a->a[adiag[i]], MATORDERINGND, &row, &col));
       PetscCall(MatLUFactorSymbolic(a->diags[i], a->a[adiag[i]], row, col, &info));
       PetscCall(MatLUFactorNumeric(a->diags[i], a->a[adiag[i]], &info));
@@ -160,13 +160,13 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
   /* need to add code for when initial guess is zero, see MatSOR_SeqAIJ */
   while (its--) {
     if (flag & SOR_FORWARD_SWEEP || flag & SOR_LOCAL_FORWARD_SWEEP) {
-      for (i = 0; i < mbs; i++) {
+      for (PetscInt i = 0; i < mbs; i++) {
         n   = a->i[i + 1] - a->i[i];
         idx = a->j + a->i[i];
         v   = a->a + a->i[i];
 
         PetscCall(VecSet(left, 0.0));
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           if (idx[j] != i) {
             PetscCall(VecPlaceArray(right, x + idx[j] * bs));
             PetscCall(MatMultAdd(v[j], right, left, left));
@@ -183,13 +183,13 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
       }
     }
     if (flag & SOR_BACKWARD_SWEEP || flag & SOR_LOCAL_BACKWARD_SWEEP) {
-      for (i = mbs - 1; i >= 0; i--) {
+      for (PetscInt i = mbs - 1; i >= 0; i--) {
         n   = a->i[i + 1] - a->i[i];
         idx = a->j + a->i[i];
         v   = a->a + a->i[i];
 
         PetscCall(VecSet(left, 0.0));
-        for (j = 0; j < n; j++) {
+        for (PetscInt j = 0; j < n; j++) {
           if (idx[j] != i) {
             PetscCall(VecPlaceArray(right, x + idx[j] * bs));
             PetscCall(MatMultAdd(v[j], right, left, left));
@@ -214,16 +214,15 @@ static PetscErrorCode MatSOR_BlockMat(Mat A, Vec bb, PetscReal omega, MatSORType
 static PetscErrorCode MatSetValues_BlockMat(Mat A, PetscInt m, const PetscInt im[], PetscInt n, const PetscInt in[], const PetscScalar v[], InsertMode is)
 {
   Mat_BlockMat *a = (Mat_BlockMat *)A->data;
-  PetscInt     *rp, k, low, high, t, row, nrow, i, col, l, lastcol = -1;
-  PetscInt     *ai = a->i, *ailen = a->ilen;
-  PetscInt     *aj = a->j, nonew = a->nonew, bs = A->rmap->bs, brow, bcol;
-  PetscInt      ridx, cidx;
+  PetscInt      low, high, t, row, nrow, i, col, lastcol = -1;
+  PetscInt     *rp, *ai = a->i, *ailen = a->ilen, *aj = a->j;
+  PetscInt      nonew = a->nonew, bs = A->rmap->bs, brow, bcol, ridx, cidx;
   PetscBool     roworiented = a->roworiented;
   MatScalar     value;
   Mat          *ap, *aa = a->a;
 
   PetscFunctionBegin;
-  for (k = 0; k < m; k++) { /* loop over added rows */
+  for (PetscInt k = 0; k < m; k++) { /* loop over added rows */
     row  = im[k];
     brow = row / bs;
     if (row < 0) continue;
@@ -233,7 +232,7 @@ static PetscErrorCode MatSetValues_BlockMat(Mat A, PetscInt m, const PetscInt im
     nrow = ailen[brow];
     low  = 0;
     high = nrow;
-    for (l = 0; l < n; l++) { /* loop over added columns */
+    for (PetscInt l = 0; l < n; l++) { /* loop over added columns */
       if (in[l] < 0) continue;
       PetscCheck(in[l] < A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[l], A->cmap->n - 1);
       col  = in[l];
@@ -284,7 +283,7 @@ static PetscErrorCode MatSetValues_BlockMat(Mat A, PetscInt m, const PetscInt im
 static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
 {
   Mat                tmpA;
-  PetscInt           i, j, m, n, bs = 1, ncols, *lens, currentcol, mbs, **ii, *ilens, nextcol, *llens, cnt = 0;
+  PetscInt           m, n, bs = 1, ncols, *lens, currentcol, mbs, **ii, *ilens, nextcol, *llens, cnt = 0;
   const PetscInt    *cols;
   const PetscScalar *values;
   PetscBool          flg = PETSC_FALSE, notdone;
@@ -310,8 +309,8 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
   PetscCall(PetscMalloc3(mbs, &lens, bs, &ii, bs, &ilens));
   PetscCall(PetscArrayzero(lens, mbs));
 
-  for (i = 0; i < mbs; i++) {
-    for (j = 0; j < bs; j++) {
+  for (PetscInt i = 0; i < mbs; i++) {
+    for (PetscInt j = 0; j < bs; j++) {
       ii[j]    = a->j + a->i[i * bs + j];
       ilens[j] = a->i[i * bs + j + 1] - a->i[i * bs + j];
     }
@@ -320,7 +319,7 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
     while (PETSC_TRUE) {
       notdone = PETSC_FALSE;
       nextcol = 1000000000;
-      for (j = 0; j < bs; j++) {
+      for (PetscInt j = 0; j < bs; j++) {
         while (ilens[j] > 0 && ii[j][0] / bs <= currentcol) {
           ii[j]++;
           ilens[j]--;
@@ -343,14 +342,14 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
 
   /* preallocate the submatrices */
   PetscCall(PetscMalloc1(bs, &llens));
-  for (i = 0; i < mbs; i++) { /* loops for block rows */
-    for (j = 0; j < bs; j++) {
+  for (PetscInt i = 0; i < mbs; i++) { /* loops for block rows */
+    for (PetscInt j = 0; j < bs; j++) {
       ii[j]    = a->j + a->i[i * bs + j];
       ilens[j] = a->i[i * bs + j + 1] - a->i[i * bs + j];
     }
 
     currentcol = 1000000000;
-    for (j = 0; j < bs; j++) { /* loop over rows in block finding first nonzero block */
+    for (PetscInt j = 0; j < bs; j++) { /* loop over rows in block finding first nonzero block */
       if (ilens[j] > 0) currentcol = PetscMin(currentcol, ii[j][0] / bs);
     }
 
@@ -358,7 +357,7 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
       notdone = PETSC_FALSE;
       nextcol = 1000000000;
       PetscCall(PetscArrayzero(llens, bs));
-      for (j = 0; j < bs; j++) {                              /* loop over rows in block */
+      for (PetscInt j = 0; j < bs; j++) {                     /* loop over rows in block */
         while (ilens[j] > 0 && ii[j][0] / bs <= currentcol) { /* loop over columns in row */
           ii[j]++;
           ilens[j]--;
@@ -385,7 +384,7 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
   PetscCall(PetscFree(llens));
 
   /* copy over the matrix, one row at a time */
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     PetscCall(MatGetRow(tmpA, i, &ncols, &cols, &values));
     PetscCall(MatSetValues(newmat, 1, &i, ncols, cols, values, INSERT_VALUES));
     PetscCall(MatRestoreRow(tmpA, i, &ncols, &cols, &values));
@@ -414,7 +413,6 @@ static PetscErrorCode MatView_BlockMat(Mat A, PetscViewer viewer)
 static PetscErrorCode MatDestroy_BlockMat(Mat mat)
 {
   Mat_BlockMat *bmat = (Mat_BlockMat *)mat->data;
-  PetscInt      i;
 
   PetscFunctionBegin;
   PetscCall(VecDestroy(&bmat->right));
@@ -422,9 +420,9 @@ static PetscErrorCode MatDestroy_BlockMat(Mat mat)
   PetscCall(VecDestroy(&bmat->middle));
   PetscCall(VecDestroy(&bmat->workb));
   if (bmat->diags != NULL)
-    for (i = 0; i < mat->rmap->n / mat->rmap->bs; i++) PetscCall(MatDestroy(&bmat->diags[i]));
+    for (PetscInt i = 0; i < mat->rmap->n / mat->rmap->bs; i++) PetscCall(MatDestroy(&bmat->diags[i]));
   if (bmat->a != NULL)
-    for (i = 0; i < bmat->nz; i++) PetscCall(MatDestroy(&bmat->a[i]));
+    for (PetscInt i = 0; i < bmat->nz; i++) PetscCall(MatDestroy(&bmat->a[i]));
   PetscCall(MatSeqXAIJFreeAIJ(mat, (PetscScalar **)&bmat->a, &bmat->j, &bmat->i));
   PetscCall(PetscFree(mat->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -434,7 +432,7 @@ static PetscErrorCode MatMult_BlockMat(Mat A, Vec x, Vec y)
 {
   Mat_BlockMat *bmat = (Mat_BlockMat *)A->data;
   PetscScalar  *xx, *yy;
-  PetscInt     *aj, i, *ii, jrow, m = A->rmap->n / A->rmap->bs, bs = A->rmap->bs, n, j;
+  PetscInt     *aj, *ii, jrow, m = A->rmap->n / A->rmap->bs, bs = A->rmap->bs, n;
   Mat          *aa;
 
   PetscFunctionBegin;
@@ -448,11 +446,11 @@ static PetscErrorCode MatMult_BlockMat(Mat A, Vec x, Vec y)
   aj = bmat->j;
   aa = bmat->a;
   ii = bmat->i;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     jrow = ii[i];
     PetscCall(VecPlaceArray(bmat->left, yy + bs * i));
     n = ii[i + 1] - jrow;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       PetscCall(VecPlaceArray(bmat->right, xx + bs * aj[jrow]));
       PetscCall(MatMultAdd(aa[jrow], bmat->right, bmat->left, bmat->left));
       PetscCall(VecResetArray(bmat->right));
@@ -469,7 +467,7 @@ static PetscErrorCode MatMult_BlockMat_Symmetric(Mat A, Vec x, Vec y)
 {
   Mat_BlockMat *bmat = (Mat_BlockMat *)A->data;
   PetscScalar  *xx, *yy;
-  PetscInt     *aj, i, *ii, jrow, m = A->rmap->n / A->rmap->bs, bs = A->rmap->bs, n, j;
+  PetscInt     *aj, *ii, jrow, m = A->rmap->n / A->rmap->bs, bs = A->rmap->bs, n;
   Mat          *aa;
 
   PetscFunctionBegin;
@@ -483,7 +481,7 @@ static PetscErrorCode MatMult_BlockMat_Symmetric(Mat A, Vec x, Vec y)
   aj = bmat->j;
   aa = bmat->a;
   ii = bmat->i;
-  for (i = 0; i < m; i++) {
+  for (PetscInt i = 0; i < m; i++) {
     jrow = ii[i];
     n    = ii[i + 1] - jrow;
     PetscCall(VecPlaceArray(bmat->left, yy + bs * i));
@@ -496,7 +494,7 @@ static PetscErrorCode MatMult_BlockMat_Symmetric(Mat A, Vec x, Vec y)
       jrow++;
       n--;
     }
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       PetscCall(VecPlaceArray(bmat->right, xx + bs * aj[jrow])); /* upper triangular part */
       PetscCall(MatMultAdd(aa[jrow], bmat->right, bmat->left, bmat->left));
       PetscCall(VecResetArray(bmat->right));
@@ -536,7 +534,7 @@ static PetscErrorCode MatCreateSubMatrix_BlockMat(Mat A, IS isrow, IS iscol, Mat
 {
   Mat_BlockMat *a = (Mat_BlockMat *)A->data;
   Mat_SeqAIJ   *c;
-  PetscInt      i, k, first, step, lensi, nrows, ncols;
+  PetscInt      first, step, lensi, nrows, ncols;
   PetscInt     *j_new, *i_new, *aj = a->j, *ailen = a->ilen;
   PetscScalar  *a_new;
   Mat           C, *aa = a->a;
@@ -575,9 +573,9 @@ static PetscErrorCode MatCreateSubMatrix_BlockMat(Mat A, IS isrow, IS iscol, Mat
   j_new = c->j;
   i_new = c->i;
 
-  for (i = 0; i < nrows; i++) {
+  for (PetscInt i = 0; i < nrows; i++) {
     lensi = ailen[i];
-    for (k = 0; k < lensi; k++) {
+    for (PetscInt k = 0; k < lensi; k++) {
       *j_new++ = *aj++;
       PetscCall(MatGetValue(*aa++, first, first, a_new++));
     }
@@ -594,15 +592,18 @@ static PetscErrorCode MatCreateSubMatrix_BlockMat(Mat A, IS isrow, IS iscol, Mat
 static PetscErrorCode MatAssemblyEnd_BlockMat(Mat A, MatAssemblyType mode)
 {
   Mat_BlockMat *a      = (Mat_BlockMat *)A->data;
-  PetscInt      fshift = 0, i, j, *ai = a->i, *aj = a->j, *imax = a->imax;
-  PetscInt      m = a->mbs, *ip, N, *ailen = a->ilen, rmax = 0;
-  Mat          *aa = a->a, *ap;
+  PetscInt      fshift = 0;
+  PetscInt     *ai = a->i, *aj = a->j, *imax = a->imax, *ip;
+  PetscInt      m     = a->mbs, N;
+  PetscInt     *ailen = a->ilen;
+  PetscInt      rmax  = 0;
+  Mat          *aa    = a->a, *ap;
 
   PetscFunctionBegin;
   if (mode == MAT_FLUSH_ASSEMBLY) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (m) rmax = ailen[0]; /* determine row with most nonzeros */
-  for (i = 1; i < m; i++) {
+  for (PetscInt i = 1; i < m; i++) {
     /* move each row back by the amount of empty slots (fshift) before it*/
     fshift += imax[i - 1] - ailen[i - 1];
     rmax = PetscMax(rmax, ailen[i]);
@@ -610,7 +611,7 @@ static PetscErrorCode MatAssemblyEnd_BlockMat(Mat A, MatAssemblyType mode)
       ip = aj + ai[i];
       ap = aa + ai[i];
       N  = ailen[i];
-      for (j = 0; j < N; j++) {
+      for (PetscInt j = 0; j < N; j++) {
         ip[j - fshift] = ip[j];
         ap[j - fshift] = ap[j];
       }
@@ -622,9 +623,9 @@ static PetscErrorCode MatAssemblyEnd_BlockMat(Mat A, MatAssemblyType mode)
     ai[m] = ai[m - 1] + ailen[m - 1];
   }
   /* reset ilen and imax for each row */
-  for (i = 0; i < m; i++) ailen[i] = imax[i] = ai[i + 1] - ai[i];
+  for (PetscInt i = 0; i < m; i++) ailen[i] = imax[i] = ai[i + 1] - ai[i];
   a->nz = ai[m];
-  for (i = 0; i < a->nz; i++) {
+  for (PetscInt i = 0; i < a->nz; i++) {
     PetscAssert(aa[i] != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Null matrix at location %" PetscInt_FMT " column %" PetscInt_FMT " nz %" PetscInt_FMT, i, aj[i], a->nz);
     PetscCall(MatAssemblyBegin(aa[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(aa[i], MAT_FINAL_ASSEMBLY));
@@ -835,7 +836,6 @@ PetscErrorCode MatBlockMatSetPreallocation(Mat B, PetscInt bs, PetscInt nz, cons
 static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, PetscInt nz, PetscInt *nnz)
 {
   Mat_BlockMat *bmat = (Mat_BlockMat *)A->data;
-  PetscInt      i;
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetBlockSize(A->rmap, bs));
@@ -847,7 +847,7 @@ static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, P
   if (nz == PETSC_DEFAULT || nz == PETSC_DECIDE) nz = 5;
   PetscCheck(nz >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nz cannot be less than 0: value %" PetscInt_FMT, nz);
   if (nnz != NULL) {
-    for (i = 0; i < A->rmap->n / bs; i++) {
+    for (PetscInt i = 0; i < A->rmap->n / bs; i++) {
       PetscCheck(nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, nnz[i]);
       PetscCheck(nnz[i] <= A->cmap->n / bs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nnz cannot be greater than row length: local row %" PetscInt_FMT " value %" PetscInt_FMT " rowlength %" PetscInt_FMT, i, nnz[i], A->cmap->n / bs);
     }
@@ -861,7 +861,7 @@ static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, P
   if (bmat->imax == NULL) PetscCall(PetscMalloc2(A->rmap->n, &bmat->imax, A->rmap->n, &bmat->ilen));
   PetscCheck(PetscLikely(nnz != NULL), PETSC_COMM_SELF, PETSC_ERR_SUP, "Currently requires block row by row preallocation");
   nz = 0;
-  for (i = 0; i < A->rmap->n / A->rmap->bs; i++) {
+  for (PetscInt i = 0; i < A->rmap->n / A->rmap->bs; i++) {
     bmat->imax[i] = nnz[i];
     nz += nnz[i];
   }
@@ -878,7 +878,7 @@ static PetscErrorCode MatBlockMatSetPreallocation_BlockMat(Mat A, PetscInt bs, P
   bmat->free_ij = PETSC_TRUE;
 
   bmat->i[0] = 0;
-  for (i = 1; i < bmat->mbs + 1; i++) bmat->i[i] = bmat->i[i - 1] + bmat->imax[i - 1];
+  for (PetscInt i = 1; i < bmat->mbs + 1; i++) bmat->i[i] = bmat->i[i - 1] + bmat->imax[i - 1];
 
   bmat->nz            = 0;
   bmat->maxnz         = nz;

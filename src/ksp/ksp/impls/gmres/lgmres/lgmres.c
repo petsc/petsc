@@ -58,7 +58,7 @@ PetscErrorCode KSPLGMRESSetConstant(KSP ksp)
 
 static PetscErrorCode KSPSetUp_LGMRES(KSP ksp)
 {
-  PetscInt    restart_size, k, aug_dim;
+  PetscInt    restart_size, aug_dim;
   KSP_LGMRES *lgmres = (KSP_LGMRES *)ksp->data;
 
   PetscFunctionBegin;
@@ -81,15 +81,14 @@ static PetscErrorCode KSPSetUp_LGMRES(KSP ksp)
 
   PetscCall(KSPCreateVecs(ksp, lgmres->aug_vv_allocated, &lgmres->augvecs_user_work[0], 0, NULL));
   PetscCall(PetscMalloc1(restart_size + 1, &lgmres->hwork));
-  for (k = 0; k < lgmres->aug_vv_allocated; k++) lgmres->augvecs[k] = lgmres->augvecs_user_work[0][k];
+  for (PetscInt k = 0; k < lgmres->aug_vv_allocated; k++) lgmres->augvecs[k] = lgmres->augvecs_user_work[0][k];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
 {
   KSP_LGMRES *lgmres = (KSP_LGMRES *)ksp->data;
-  PetscReal   res_norm, res;
-  PetscReal   hapbnd, tt;
+  PetscReal   res_norm, res, hapbnd, tt;
   PetscScalar tmp;
   PetscBool   hapend = PETSC_FALSE;                /* indicates happy breakdown ending */
   PetscInt    loc_it;                              /* local count of # of dir. in Krylov space */
@@ -97,12 +96,9 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
   PetscInt    max_it       = ksp->max_it;          /* max # of overall iterations for the method */
 
   /* LGMRES_MOD - new variables*/
-  PetscInt     aug_dim = lgmres->aug_dim;
-  PetscInt     spot    = 0;
-  PetscInt     order   = 0;
+  PetscInt     aug_dim = lgmres->aug_dim, spot = 0, order = 0;
   PetscInt     it_arnoldi; /* number of arnoldi steps to take */
   PetscInt     it_total;   /* total number of its to take (=approx space size)*/
-  PetscInt     ii, jj;
   PetscReal    tmp_norm;
   PetscScalar  inv_tmp_norm;
   PetscScalar *avec;
@@ -170,7 +166,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
       PetscCall(KSP_PCApplyBAorAB(ksp, VEC_VV(loc_it), VEC_VV(1 + loc_it), VEC_TEMP_MATOP));
     } else {                           /* aug step */
       order = loc_it - it_arnoldi + 1; /* which aug step */
-      for (ii = 0; ii < aug_dim; ii++) {
+      for (PetscInt ii = 0; ii < aug_dim; ii++) {
         if (lgmres->aug_order[ii] == order) {
           spot = ii;
           break; /* must have this because there will be duplicates before aug_ct = aug_dim */
@@ -259,7 +255,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
       spot = lgmres->aug_ct;
       lgmres->aug_ct++;
     } else { /* truncate */
-      for (ii = 0; ii < aug_dim; ii++) {
+      for (PetscInt ii = 0; ii < aug_dim; ii++) {
         if (lgmres->aug_order[ii] == aug_dim) spot = ii;
       }
     }
@@ -273,7 +269,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall(VecScale(AUGVEC(spot), inv_tmp_norm));
 
     /* set new aug vector to order 1  - move all others back one */
-    for (ii = 0; ii < aug_dim; ii++) AUG_ORDER(ii)++;
+    for (PetscInt ii = 0; ii < aug_dim; ii++) AUG_ORDER(ii)++;
     AUG_ORDER(spot) = 1;
 
     /* now add the A*aug vector to A_AUGVEC(spot) - this is independent of preconditioning type */
@@ -282,8 +278,8 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
     /* do H+*y */
     avec = lgmres->hwork;
     PetscCall(PetscArrayzero(avec, it_total + 1));
-    for (ii = 0; ii < it_total + 1; ii++) {
-      for (jj = 0; jj <= ii + 1 && jj < it_total + 1; jj++) avec[jj] += *HES(jj, ii) * *GRS(ii);
+    for (PetscInt ii = 0; ii < it_total + 1; ii++) {
+      for (PetscInt jj = 0; jj <= ii + 1 && jj < it_total + 1; jj++) avec[jj] += *HES(jj, ii) * *GRS(ii);
     }
 
     /* multiply result by V+ */
@@ -301,7 +297,6 @@ static PetscErrorCode KSPSolve_LGMRES(KSP ksp)
   PetscInt    itcount; /* running total of iterations, incl. those in restarts */
   KSP_LGMRES *lgmres     = (KSP_LGMRES *)ksp->data;
   PetscBool   guess_zero = ksp->guess_zero;
-  PetscInt    ii; /* LGMRES_MOD variable */
 
   PetscFunctionBegin;
   PetscCheck(ksp->calc_sings == PETSC_FALSE || lgmres->Rsvd != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
@@ -317,7 +312,7 @@ static PetscErrorCode KSPSolve_LGMRES(KSP ksp)
   /* initialize */
   itcount = 0;
   /* LGMRES_MOD */
-  for (ii = 0; ii < lgmres->aug_dim; ii++) lgmres->aug_order[ii] = 0;
+  for (PetscInt ii = 0; ii < lgmres->aug_dim; ii++) lgmres->aug_order[ii] = 0;
 
   while (!ksp->reason) {
     PetscInt cycle_its = 0; /* iterations done in a call to KSPLGMRESCycle */
@@ -354,11 +349,10 @@ static PetscErrorCode KSPDestroy_LGMRES(KSP ksp)
 static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest, KSP ksp, PetscInt it)
 {
   PetscScalar tt;
-  PetscInt    ii, k, j;
+  PetscInt    k;
   KSP_LGMRES *lgmres = (KSP_LGMRES *)ksp->data;
   /* LGMRES_MOD */
-  PetscInt it_arnoldi, it_aug;
-  PetscInt jj, spot = 0;
+  PetscInt it_arnoldi, it_aug, spot = 0;
 
   PetscFunctionBegin;
   /* Solve for solution vector that minimizes the residual */
@@ -389,10 +383,10 @@ static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
   if (*HH(it, it) != 0.0) nrs[it] = *GRS(it) / *HH(it, it);
   else nrs[it] = 0.0;
 
-  for (ii = 1; ii <= it; ii++) {
+  for (PetscInt ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *GRS(k);
-    for (j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
+    for (PetscInt j = k + 1; j <= it; j++) tt = tt - *HH(k, j) * nrs[j];
     nrs[k] = tt / *HH(k, k);
   }
 
@@ -406,8 +400,8 @@ static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
     PetscCall(VecMAXPBY(VEC_TEMP, it_arnoldi, nrs, 0, &VEC_VV(0)));
     /* now add augmented portions - add contribution of aug vectors one at a time*/
 
-    for (ii = 0; ii < it_aug; ii++) {
-      for (jj = 0; jj < lgmres->aug_dim; jj++) {
+    for (PetscInt ii = 0; ii < it_aug; ii++) {
+      for (PetscInt jj = 0; jj < lgmres->aug_dim; jj++) {
         if (lgmres->aug_order[jj] == (ii + 1)) {
           spot = jj;
           break; /* must have this because there will be duplicates before aug_ct = aug_dim */

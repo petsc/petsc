@@ -38,7 +38,7 @@ int main(int argc, char **argv)
   Vec         x, r, F, U; /* vectors */
   Mat         J;          /* Jacobian matrix */
   MonitorCtx  monP;       /* monitoring context */
-  PetscInt    its, n = 5, i, maxit, maxf;
+  PetscInt    its, n = 5, maxit, maxf;
   PetscMPIInt size;
   PetscBool   test_set_pc_type_lu = PETSC_FALSE;
   PetscScalar h, xp, v, none = -1.0;
@@ -140,7 +140,7 @@ int main(int argc, char **argv)
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   xp = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     v = 6.0 * xp + PetscPowScalar(xp + 1.e-12, 6.0); /* +1.e-12 is to prevent 0^6 */
     PetscCall(VecSetValues(F, 1, &i, &v, INSERT_VALUES));
     v = xp * xp * xp;
@@ -224,7 +224,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   Vec                g = (Vec)ctx;
   const PetscScalar *xx, *gg;
   PetscScalar       *ff, d;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBeginUser;
   /*
@@ -245,7 +245,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   d     = (PetscReal)(n - 1);
   d     = d * d;
   ff[0] = xx[0];
-  for (i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
+  for (PetscInt i = 1; i < n - 1; i++) ff[i] = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - gg[i];
   ff[n - 1] = xx[n - 1] - 1.0;
 
   /*

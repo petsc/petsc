@@ -30,7 +30,7 @@
 @*/
 PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
 {
-  PetscInt        i, n1, n2, imin, imax, nout, *iout;
+  PetscInt        n1, n2, imin, imax, nout, *iout;
   const PetscInt *i1, *i2;
   PetscBT         mask;
   MPI_Comm        comm;
@@ -51,7 +51,7 @@ PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
   if (n1) {
     imin = PETSC_INT_MAX;
     imax = 0;
-    for (i = 0; i < n1; i++) {
+    for (PetscInt i = 0; i < n1; i++) {
       if (i1[i] < 0) continue;
       imin = PetscMin(imin, i1[i]);
       imax = PetscMax(imax, i1[i]);
@@ -60,7 +60,7 @@ PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
 
   PetscCall(PetscBTCreate(imax - imin, &mask));
   /* Put the values from is1 */
-  for (i = 0; i < n1; i++) {
+  for (PetscInt i = 0; i < n1; i++) {
     if (i1[i] < 0) continue;
     PetscCall(PetscBTSet(mask, i1[i] - imin));
   }
@@ -68,7 +68,7 @@ PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
   /* Remove the values from is2 */
   PetscCall(ISGetIndices(is2, &i2));
   PetscCall(ISGetLocalSize(is2, &n2));
-  for (i = 0; i < n2; i++) {
+  for (PetscInt i = 0; i < n2; i++) {
     if (i2[i] < imin || i2[i] > imax) continue;
     PetscCall(PetscBTClear(mask, i2[i] - imin));
   }
@@ -76,14 +76,14 @@ PetscErrorCode ISDifference(IS is1, IS is2, IS *isout)
 
   /* Count the number in the difference */
   nout = 0;
-  for (i = 0; i < imax - imin + 1; i++) {
+  for (PetscInt i = 0; i < imax - imin + 1; i++) {
     if (PetscBTLookup(mask, i)) nout++;
   }
 
   /* create the new IS containing the difference */
   PetscCall(PetscMalloc1(nout, &iout));
   nout = 0;
-  for (i = 0; i < imax - imin + 1; i++) {
+  for (PetscInt i = 0; i < imax - imin + 1; i++) {
     if (PetscBTLookup(mask, i)) iout[nout++] = i + imin;
   }
   PetscCall(PetscObjectGetComm((PetscObject)is1, &comm));
@@ -266,7 +266,7 @@ PetscErrorCode ISSum(IS is1, IS is2, IS *is3)
 @*/
 PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
 {
-  PetscInt        i, n1, n2, imin, imax, nout, *iout;
+  PetscInt        n1, n2, imin, imax, nout, *iout;
   const PetscInt *i1, *i2;
   PetscBool       sorted1 = PETSC_TRUE, sorted2 = PETSC_TRUE;
   PetscBT         mask;
@@ -299,7 +299,7 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
       PetscCall(ISSorted(is1, &sorted1));
       if (sorted1 == PETSC_TRUE && i1[0] >= 0) imin = i1[0], imax = i1[n1 - 1];
       else
-        for (i = 0; i < n1; i++) {
+        for (PetscInt i = 0; i < n1; i++) {
           if (i1[i] < 0) continue;
           imin = PetscMin(imin, i1[i]);
           imax = PetscMax(imax, i1[i]);
@@ -309,7 +309,7 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
       PetscCall(ISSorted(is2, &sorted2));
       if (sorted2 == PETSC_TRUE && i2[0] >= 0) imin = PetscMin(imin, i2[0]), imax = PetscMax(imax, i2[n2 - 1]);
       else
-        for (i = 0; i < n2; i++) {
+        for (PetscInt i = 0; i < n2; i++) {
           if (i2[i] < 0) continue;
           imin = PetscMin(imin, i2[i]);
           imax = PetscMax(imax, i2[i]);
@@ -321,14 +321,14 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
   nout = 0;
   PetscCall(PetscBTCreate(imax - imin, &mask));
   /* Put the values from is1 */
-  for (i = 0; i < n1; i++) {
+  for (PetscInt i = 0; i < n1; i++) {
     if (i1[i] < 0) continue;
     if (!PetscBTLookupSet(mask, i1[i] - imin)) iout[nout++] = i1[i];
   }
   n1 = -nout;
   PetscCall(ISRestoreIndices(is1, &i1));
   /* Put the values from is2 */
-  for (i = 0; i < n2; i++) {
+  for (PetscInt i = 0; i < n2; i++) {
     if (i2[i] < 0) continue;
     if (!PetscBTLookupSet(mask, i2[i] - imin)) iout[nout++] = i2[i];
   }
@@ -419,8 +419,7 @@ PetscErrorCode ISIntersect(IS is1, IS is2, IS *isout)
   PetscCall(PetscMalloc1(n2, &iout));
 
   for (i = 0, nout = 0; i < n2; i++) {
-    PetscInt key = i2[i];
-    PetscInt loc;
+    PetscInt key = i2[i], loc;
 
     PetscCall(ISLocate(is1sorted, key, &loc));
     if (loc >= 0) {
@@ -480,14 +479,14 @@ PetscErrorCode ISIntersect_Caching_Internal(IS is1, IS is2, IS *isect)
 @*/
 PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS *isout)
 {
-  PetscInt        i, n, N;
+  PetscInt        n, N;
   const PetscInt *iidx;
   PetscInt       *idx;
 
   PetscFunctionBegin;
   if (len) PetscAssertPointer(islist, 3);
   if (PetscDefined(USE_DEBUG)) {
-    for (i = 0; i < len; ++i)
+    for (PetscInt i = 0; i < len; ++i)
       if (islist[i] != NULL) PetscValidHeaderSpecific(islist[i], IS_CLASSID, 3);
   }
   PetscAssertPointer(isout, 4);
@@ -497,7 +496,7 @@ PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS 
   }
   PetscCheck(len >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Negative array length: %" PetscInt_FMT, len);
   N = 0;
-  for (i = 0; i < len; ++i) {
+  for (PetscInt i = 0; i < len; ++i) {
     if (islist[i] != NULL) {
       PetscCall(ISGetLocalSize(islist[i], &n));
       N += n;
@@ -505,7 +504,7 @@ PetscErrorCode ISConcatenate(MPI_Comm comm, PetscInt len, const IS islist[], IS 
   }
   PetscCall(PetscMalloc1(N, &idx));
   N = 0;
-  for (i = 0; i < len; ++i) {
+  for (PetscInt i = 0; i < len; ++i) {
     if (islist[i] != NULL) {
       PetscCall(ISGetLocalSize(islist[i], &n));
       if (n) {
@@ -615,7 +614,7 @@ PetscErrorCode ISListToPair(MPI_Comm comm, PetscInt listlen, IS islist[], IS *xi
 PetscErrorCode ISPairToList(IS xis, IS yis, PetscInt *listlen, IS **islist)
 {
   IS              indis = xis, coloris = yis;
-  PetscInt       *inds, *colors, llen, ilen, lstart, lend, lcount, l;
+  PetscInt       *inds, *colors, llen, ilen, lstart, lend, lcount;
   PetscMPIInt     rank, size, low, high, color, subsize;
   const PetscInt *ccolors, *cinds;
   MPI_Comm        comm, subcomm;
@@ -666,7 +665,7 @@ PetscErrorCode ISPairToList(IS xis, IS yis, PetscInt *listlen, IS **islist)
     lcount = 0;
     lstart = 0;
     lend   = 0;
-    for (l = low; l <= high; ++l) {
+    for (PetscInt l = low; l <= high; ++l) {
       /*
        Find the range of indices with the same color, which is not smaller than l.
        Observe that, since colors is sorted, and is a subsequence of [low,high],
@@ -791,7 +790,7 @@ PetscErrorCode ISEmbed(IS a, IS b, PetscBool drop, IS *c)
 PetscErrorCode ISSortPermutation(IS f, PetscBool always, IS *h)
 {
   const PetscInt *findices;
-  PetscInt        fsize, *hindices, i;
+  PetscInt        fsize, *hindices;
   PetscBool       isincreasing;
 
   PetscFunctionBegin;
@@ -802,7 +801,7 @@ PetscErrorCode ISSortPermutation(IS f, PetscBool always, IS *h)
   *h = NULL;
   if (always == PETSC_FALSE) {
     isincreasing = PETSC_TRUE;
-    for (i = 1; i < fsize; ++i) {
+    for (PetscInt i = 1; i < fsize; ++i) {
       if (findices[i] <= findices[i - 1]) {
         isincreasing = PETSC_FALSE;
         break;
@@ -814,7 +813,7 @@ PetscErrorCode ISSortPermutation(IS f, PetscBool always, IS *h)
     }
   }
   PetscCall(PetscMalloc1(fsize, &hindices));
-  for (i = 0; i < fsize; ++i) hindices[i] = i;
+  for (PetscInt i = 0; i < fsize; ++i) hindices[i] = i;
   PetscCall(PetscSortIntWithPermutation(fsize, findices, hindices));
   PetscCall(ISRestoreIndices(f, &findices));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, fsize, hindices, PETSC_OWN_POINTER, h));

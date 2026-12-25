@@ -187,14 +187,14 @@ static PetscErrorCode MarkBoundary(DM dm, const char name[], PetscInt value, Pet
   if (verticesOnly == PETSC_TRUE) {
     IS              points;
     const PetscInt *idx;
-    PetscInt        i, n = 0;
+    PetscInt        n = 0;
 
     PetscCall(DMLabelGetStratumIS(l, value, &points));
     if (points != NULL) {
       PetscCall(ISGetLocalSize(points, &n));
       PetscCall(ISGetIndices(points, &idx));
     }
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       const PetscInt p = idx[i];
       PetscInt       d;
 
@@ -346,10 +346,8 @@ static inline PetscErrorCode IncrementNumLabels(AppCtx *ctx)
 
 int main(int argc, char **argv)
 {
-  const char     BOUNDARY_NAME[]          = "Boundary";
-  const char     BOUNDARY_VERTICES_NAME[] = "BoundaryVertices";
-  const PetscInt BOUNDARY_VALUE           = 12345;
-  const PetscInt BOUNDARY_VERTICES_VALUE  = 6789;
+  const char     BOUNDARY_NAME[] = "Boundary", BOUNDARY_VERTICES_NAME[] = "BoundaryVertices";
+  const PetscInt BOUNDARY_VALUE = 12345, BOUNDARY_VERTICES_VALUE = 6789;
   DM             dm, dmnew;
   AppCtx         user;
   Vec            allCoords = NULL;

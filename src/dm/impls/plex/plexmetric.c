@@ -40,8 +40,7 @@ PetscErrorCode DMPlexMetricSetFromOptions(DM dm)
 {
   DM_Plex  *plex = (DM_Plex *)dm->data;
   MPI_Comm  comm;
-  PetscBool isotropic = PETSC_FALSE, uniform = PETSC_FALSE, restrictAnisotropyFirst = PETSC_FALSE;
-  PetscBool noInsert = PETSC_FALSE, noSwap = PETSC_FALSE, noMove = PETSC_FALSE, noSurf = PETSC_FALSE;
+  PetscBool isotropic = PETSC_FALSE, uniform = PETSC_FALSE, restrictAnisotropyFirst = PETSC_FALSE, noInsert = PETSC_FALSE, noSwap = PETSC_FALSE, noMove = PETSC_FALSE, noSurf = PETSC_FALSE;
   PetscInt  verbosity = -1, numIter = 3;
   PetscReal h_min = 1.0e-30, h_max = 1.0e+30, a_max = 1.0e+05, p = 1.0, target = 1000.0, beta = 1.3, hausd = 0.01;
 
@@ -1066,7 +1065,6 @@ PetscErrorCode DMPlexMetricDeterminantCreate(DM dm, PetscInt f, Vec *determinant
 
 static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, PetscReal h_max, PetscReal a_max, PetscScalar Mp[], PetscScalar *detMp)
 {
-  PetscInt     i, j, k;
   PetscReal   *eigs, max_eig, l_min = 1.0 / (h_max * h_max), l_max = 1.0 / (h_min * h_min), la_min = 1.0 / (a_max * a_max);
   PetscScalar *Mpos;
 
@@ -1074,9 +1072,9 @@ static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, 
   PetscCall(PetscMalloc2(dim * dim, &Mpos, dim, &eigs));
 
   /* Symmetrize */
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     Mpos[i * dim + i] = Mp[i * dim + i];
-    for (j = i + 1; j < dim; ++j) {
+    for (PetscInt j = i + 1; j < dim; ++j) {
       Mpos[i * dim + j] = 0.5 * (Mp[i * dim + j] + Mp[j * dim + i]);
       Mpos[j * dim + i] = Mpos[i * dim + j];
     }
@@ -1116,23 +1114,23 @@ static PetscErrorCode DMPlexMetricModify_Private(PetscInt dim, PetscReal h_min, 
 
   /* Reflect to positive orthant and enforce maximum and minimum size */
   max_eig = 0.0;
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     eigs[i] = PetscMin(l_max, PetscMax(l_min, PetscAbsReal(eigs[i])));
     max_eig = PetscMax(eigs[i], max_eig);
   }
 
   /* Enforce maximum anisotropy and compute determinant */
   *detMp = 1.0;
-  for (i = 0; i < dim; ++i) {
+  for (PetscInt i = 0; i < dim; ++i) {
     if (a_max >= 1.0) eigs[i] = PetscMax(eigs[i], max_eig * la_min);
     *detMp *= eigs[i];
   }
 
   /* Reconstruct Hessian */
-  for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) {
+  for (PetscInt i = 0; i < dim; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) {
       Mp[i * dim + j] = 0.0;
-      for (k = 0; k < dim; ++k) Mp[i * dim + j] += Mpos[k * dim + i] * eigs[k] * Mpos[k * dim + j];
+      for (PetscInt k = 0; k < dim; ++k) Mp[i * dim + j] += Mpos[k * dim + i] * eigs[k] * Mpos[k * dim + j];
     }
   }
   PetscCall(PetscFree2(Mpos, eigs));
@@ -1167,7 +1165,7 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
 {
   DM           dmDet;
   PetscBool    isotropic, uniform;
-  PetscInt     dim, vStart, vEnd, v;
+  PetscInt     dim, vStart, vEnd;
   PetscScalar *met, *det;
   PetscReal    h_min = 1.0e-30, h_max = 1.0e+30, a_max = 1.0e+15;
 
@@ -1211,7 +1209,7 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
     PetscCall(VecGetDM(determinant, &dmDet));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(determinant, &det));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscScalar *vmet, *vdet;
       PetscCall(DMPlexPointLocalRef(dm, v, met, &vmet));
       PetscCall(DMPlexPointLocalRef(dmDet, v, det, &vdet));
@@ -1265,7 +1263,7 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   MPI_Comm     comm;
   PetscBool    restrictAnisotropyFirst, isotropic, uniform;
   PetscDS      ds;
-  PetscInt     dim, Nd, vStart, vEnd, v, i;
+  PetscInt     dim, Nd, vStart, vEnd;
   PetscScalar *met, *det, integral, constants[1];
   PetscReal    p, h_min = 1.0e-30, h_max = 1.0e+30, a_max = 0.0, factGlob, fact, target, realIntegral;
 
@@ -1341,13 +1339,13 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetDM(determinant, &dmDet));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       PetscScalar *Mp, *detM;
 
       PetscCall(DMPlexPointLocalRef(dm, v, met, &Mp));
       PetscCall(DMPlexPointLocalRef(dmDet, v, det, &detM));
       fact = factGlob * PetscPowReal(PetscAbsScalar(detM[0]), -1.0 / (2 * p + dim));
-      for (i = 0; i < Nd; ++i) Mp[i] *= fact;
+      for (PetscInt i = 0; i < Nd; ++i) Mp[i] *= fact;
       if (restrictSizes == PETSC_TRUE) PetscCall(DMPlexMetricModify_Private(nrow, h_min, h_max, a_max, Mp, detM));
     }
   }
@@ -1382,7 +1380,7 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
 PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights[], Vec metrics[], Vec metricAvg)
 {
   PetscBool haveWeights = PETSC_TRUE;
-  PetscInt  i, m, n;
+  PetscInt  m, n;
   PetscReal sum = 0.0, tol = 1.0e-10;
 
   PetscFunctionBegin;
@@ -1390,7 +1388,7 @@ PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights
   PetscCheck(numMetrics >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cannot average %" PetscInt_FMT " < 1 metrics", numMetrics);
   PetscCall(VecSet(metricAvg, 0.0));
   PetscCall(VecGetSize(metricAvg, &m));
-  for (i = 0; i < numMetrics; ++i) {
+  for (PetscInt i = 0; i < numMetrics; ++i) {
     PetscCall(VecGetSize(metrics[i], &n));
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Averaging different metric types not implemented");
   }
@@ -1399,15 +1397,15 @@ PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights
   if (weights == NULL) {
     PetscCall(PetscMalloc1(numMetrics, &weights));
     haveWeights = PETSC_FALSE;
-    for (i = 0; i < numMetrics; ++i) weights[i] = 1.0 / numMetrics;
+    for (PetscInt i = 0; i < numMetrics; ++i) weights[i] = 1.0 / numMetrics;
   }
 
   /* Check weights sum to unity */
-  for (i = 0; i < numMetrics; ++i) sum += weights[i];
+  for (PetscInt i = 0; i < numMetrics; ++i) sum += weights[i];
   PetscCheck(PetscAbsReal(sum - 1) <= tol, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Weights do not sum to unity");
 
   /* Compute metric average */
-  for (i = 0; i < numMetrics; ++i) PetscCall(VecAXPY(metricAvg, weights[i], metrics[i]));
+  for (PetscInt i = 0; i < numMetrics; ++i) PetscCall(VecAXPY(metricAvg, weights[i], metrics[i]));
   if (haveWeights == PETSC_FALSE) PetscCall(PetscFree(weights));
 
   PetscCall(PetscLogEventEnd(DMPLEX_MetricAverage, 0, 0, 0, 0));
@@ -1467,7 +1465,6 @@ PetscErrorCode DMPlexMetricAverage3(DM dm, Vec metric1, Vec metric2, Vec metric3
 
 static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar M1[], PetscScalar M2[])
 {
-  PetscInt     i, j, k, l, m;
   PetscReal   *evals;
   PetscScalar *evecs, *sqrtM1, *isqrtM1;
 
@@ -1480,8 +1477,8 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
 
   /* Anisotropic case */
   PetscCall(PetscMalloc4(dim * dim, &evecs, dim * dim, &sqrtM1, dim * dim, &isqrtM1, dim, &evals));
-  for (i = 0; i < dim; ++i) {
-    for (j = 0; j < dim; ++j) evecs[i * dim + j] = M1[i * dim + j];
+  for (PetscInt i = 0; i < dim; ++i) {
+    for (PetscInt j = 0; j < dim; ++j) evecs[i * dim + j] = M1[i * dim + j];
   }
   {
     PetscScalar *work;
@@ -1509,11 +1506,11 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       PetscCall(PetscFPTrapPop());
 
       /* Compute square root and the reciprocal thereof */
-      for (i = 0; i < dim; ++i) {
-        for (k = 0; k < dim; ++k) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt k = 0; k < dim; ++k) {
           sqrtM1[i * dim + k]  = 0.0;
           isqrtM1[i * dim + k] = 0.0;
-          for (j = 0; j < dim; ++j) {
+          for (PetscInt j = 0; j < dim; ++j) {
             sqrtj = PetscSqrtReal(evals[j]);
             sqrtM1[i * dim + k] += evecs[j * dim + i] * sqrtj * evecs[j * dim + k];
             isqrtM1[i * dim + k] += evecs[j * dim + i] * (1.0 / sqrtj) * evecs[j * dim + k];
@@ -1522,11 +1519,11 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       }
 
       /* Map M2 into the space spanned by the eigenvectors of M1 */
-      for (i = 0; i < dim; ++i) {
-        for (l = 0; l < dim; ++l) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt l = 0; l < dim; ++l) {
           evecs[i * dim + l] = 0.0;
-          for (j = 0; j < dim; ++j) {
-            for (k = 0; k < dim; ++k) evecs[i * dim + l] += isqrtM1[j * dim + i] * M2[j * dim + k] * isqrtM1[k * dim + l];
+          for (PetscInt j = 0; j < dim; ++j) {
+            for (PetscInt k = 0; k < dim; ++k) evecs[i * dim + l] += isqrtM1[j * dim + i] * M2[j * dim + k] * isqrtM1[k * dim + l];
           }
         }
       }
@@ -1546,15 +1543,15 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
       PetscCall(PetscFPTrapPop());
 
       /* Modify eigenvalues */
-      for (i = 0; i < dim; ++i) evals[i] = PetscMax(evals[i], 1.0);
+      for (PetscInt i = 0; i < dim; ++i) evals[i] = PetscMax(evals[i], 1.0);
 
       /* Map back to get the intersection */
-      for (i = 0; i < dim; ++i) {
-        for (m = 0; m < dim; ++m) {
+      for (PetscInt i = 0; i < dim; ++i) {
+        for (PetscInt m = 0; m < dim; ++m) {
           M2[i * dim + m] = 0.0;
-          for (j = 0; j < dim; ++j) {
-            for (k = 0; k < dim; ++k) {
-              for (l = 0; l < dim; ++l) M2[i * dim + m] += sqrtM1[j * dim + i] * evecs[k * dim + j] * evals[k] * evecs[k * dim + l] * sqrtM1[l * dim + m];
+          for (PetscInt j = 0; j < dim; ++j) {
+            for (PetscInt k = 0; k < dim; ++k) {
+              for (PetscInt l = 0; l < dim; ++l) M2[i * dim + m] += sqrtM1[j * dim + i] * evecs[k * dim + j] * evals[k] * evecs[k * dim + l] * sqrtM1[l * dim + m];
             }
           }
         }
@@ -1589,7 +1586,7 @@ static PetscErrorCode DMPlexMetricIntersection_Private(PetscInt dim, PetscScalar
 PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[], Vec metricInt)
 {
   PetscBool    isotropic, uniform;
-  PetscInt     v, i, m, n;
+  PetscInt     m, n;
   PetscScalar *met, *meti;
 
   PetscFunctionBegin;
@@ -1600,7 +1597,7 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
   PetscCall(VecCopy(metrics[0], metricInt));
   if (numMetrics == 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetSize(metricInt, &m));
-  for (i = 0; i < numMetrics; ++i) {
+  for (PetscInt i = 0; i < numMetrics; ++i) {
     PetscCall(VecGetSize(metrics[i], &n));
     PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Intersecting different metric types not implemented");
   }
@@ -1611,7 +1608,7 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
   if (uniform == PETSC_TRUE) {
     /* Uniform case */
     PetscCall(VecGetArray(metricInt, &met));
-    for (i = 1; i < numMetrics; ++i) {
+    for (PetscInt i = 1; i < numMetrics; ++i) {
       PetscCall(VecGetArray(metrics[i], &meti));
       PetscCall(DMPlexMetricIntersection_Private(1, meti, met));
       PetscCall(VecRestoreArray(metrics[i], &meti));
@@ -1627,9 +1624,9 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(metricInt, &met));
-    for (i = 1; i < numMetrics; ++i) {
+    for (PetscInt i = 1; i < numMetrics; ++i) {
       PetscCall(VecGetArray(metrics[i], &meti));
-      for (v = vStart; v < vEnd; ++v) {
+      for (PetscInt v = vStart; v < vEnd; ++v) {
         PetscCall(DMPlexPointLocalRef(dm, v, met, &M));
         PetscCall(DMPlexPointLocalRef(dm, v, meti, &Mi));
         PetscCall(DMPlexMetricIntersection_Private(nrow, Mi, M));

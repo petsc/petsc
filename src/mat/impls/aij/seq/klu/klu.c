@@ -162,7 +162,7 @@ static PetscErrorCode MatLUFactorSymbolic_KLU(Mat F, Mat A, IS r, IS c, const Ma
 {
   Mat_SeqAIJ     *a  = (Mat_SeqAIJ *)A->data;
   Mat_KLU        *lu = (Mat_KLU *)F->data;
-  PetscInt        i, *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n;
+  PetscInt       *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n;
   const PetscInt *ra, *ca;
 
   PetscFunctionBegin;
@@ -171,8 +171,8 @@ static PetscErrorCode MatLUFactorSymbolic_KLU(Mat F, Mat A, IS r, IS c, const Ma
     PetscCall(ISGetIndices(c, &ca));
     PetscCall(PetscMalloc2(m, &lu->perm_r, n, &lu->perm_c));
     /* we cannot simply memcpy on 64-bit archs */
-    for (i = 0; i < m; i++) lu->perm_r[i] = ra[i];
-    for (i = 0; i < n; i++) lu->perm_c[i] = ca[i];
+    for (PetscInt i = 0; i < m; i++) lu->perm_r[i] = ra[i];
+    for (PetscInt i = 0; i < n; i++) lu->perm_c[i] = ca[i];
     PetscCall(ISRestoreIndices(r, &ra));
     PetscCall(ISRestoreIndices(c, &ca));
   }

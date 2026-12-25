@@ -4,8 +4,7 @@ static char help[] = "Demonstrates restricting the -help output to specific manu
 
 int main(int argc, char **argv)
 {
-  PetscReal   r1 = 0., r2 = -1.;
-  PetscReal   s1 = 0., s2 = -1.;
+  PetscReal   r1 = 0., r2 = -1., s1 = 0., s2 = -1.;
   PetscInt    i1 = 0, i2 = -1;
   PetscRandom rnd;
 

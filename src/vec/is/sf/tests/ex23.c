@@ -6,13 +6,11 @@ static const char help[] = "Test PetscSF with integers and MPIU_2INT \n\n";
 
 int main(int argc, char *argv[])
 {
-  PetscInt           n, n2, N = 12;
-  PetscInt          *indices;
+  PetscInt           n, n2, N = 12, rstart, rend;
+  PetscInt          *indices, *xh, *yh, *xd, *yd;
   IS                 ix, iy;
   VecScatter         vscat;
   Vec                x, y;
-  PetscInt           rstart, rend;
-  PetscInt          *xh, *yh, *xd, *yd;
   PetscDeviceContext dctx;
 
   PetscFunctionBeginUser;

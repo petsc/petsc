@@ -9,7 +9,7 @@ int main(int argc, char **argv)
   Vec       x, y;
   PetscSF   sf;
   PetscBool isdense;
-  PetscInt  N = 12, rstart, rend, cstart, cend, nroots, nleaves, i, ok = 1;
+  PetscInt  N = 12, rstart, rend, cstart, cend, nroots, nleaves, ok = 1;
   PetscInt *rootdata = NULL, *leafdata = NULL;
 
   PetscFunctionBeginUser;
@@ -23,7 +23,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     PetscScalar diag = 2.0, offd = -1.0;
 
     PetscCall(MatSetValue(A, i, i, diag, INSERT_VALUES));
@@ -57,10 +57,10 @@ int main(int argc, char **argv)
     PetscCall(MatGetOwnershipRangeColumn(A, &cstart, &cend));
     PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, NULL, NULL));
     PetscCall(PetscMalloc2(nroots, &rootdata, nleaves, &leafdata));
-    for (i = 0; i < nroots; i++) rootdata[i] = cstart + i;
+    for (PetscInt i = 0; i < nroots; i++) rootdata[i] = cstart + i;
     PetscCall(PetscSFBcastBegin(sf, MPIU_INT, rootdata, leafdata, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_INT, rootdata, leafdata, MPI_REPLACE));
-    for (i = 0; i < nleaves; i++)
+    for (PetscInt i = 0; i < nleaves; i++)
       if (leafdata[i] < 0 || leafdata[i] >= N || (leafdata[i] >= cstart && leafdata[i] < cend)) ok = 0;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &ok, 1, MPIU_INT, MPI_LAND, PETSC_COMM_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatGetMultPetscSF() OK (PetscSF valid, all gathered columns off-process: %s)\n", ok ? "yes" : "no"));

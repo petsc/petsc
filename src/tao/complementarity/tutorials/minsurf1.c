@@ -136,11 +136,8 @@ int main(int argc, char **argv)
 PetscErrorCode FormConstraints(Tao tao, Vec X, Vec G, void *ptr)
 {
   AppCtx      *user = (AppCtx *)ptr;
-  PetscInt     i, j, row;
-  PetscInt     mx = user->mx, my = user->my;
-  PetscReal    hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy;
-  PetscReal    f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscReal    df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
+  PetscInt     row, mx = user->mx, my = user->my;
+  PetscReal    hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
   PetscScalar  zero = 0.0;
   PetscScalar *g, *x;
 
@@ -153,8 +150,8 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec G, void *ptr)
   PetscCall(VecGetArray(G, &g));
 
   /* Compute function over the locally owned part of the mesh */
-  for (j = 0; j < my; j++) {
-    for (i = 0; i < mx; i++) {
+  for (PetscInt j = 0; j < my; j++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = j * mx + i;
 
       xc  = x[row];
@@ -249,12 +246,9 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec G, void *ptr)
 PetscErrorCode FormJacobian(Tao tao, Vec X, Mat H, Mat tHPre, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, j, k, row;
-  PetscInt           mx = user->mx, my = user->my;
+  PetscInt           k, row, mx = user->mx, my = user->my;
   PetscInt           col[7];
-  PetscReal          hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy;
-  PetscReal          f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscReal          hl, hr, ht, hb, hc, htl, hbr;
+  PetscReal          hx = 1.0 / (mx + 1), hy = 1.0 / (my + 1), hydhx = hy / hx, hxdhy = hx / hy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, hl, hr, ht, hb, hc, htl, hbr;
   const PetscScalar *x;
   PetscScalar        v[7];
   PetscBool          assembled;
@@ -269,8 +263,8 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat H, Mat tHPre, void *ptr)
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute Jacobian over the locally owned part of the mesh */
-  for (i = 0; i < mx; i++) {
-    for (j = 0; j < my; j++) {
+  for (PetscInt i = 0; i < mx; i++) {
+    for (PetscInt j = 0; j < my; j++) {
       row = j * mx + i;
 
       xc  = x[row];
@@ -406,13 +400,8 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat H, Mat tHPre, void *ptr)
 */
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
 {
-  PetscInt   i, j, k, limit = 0, maxits = 5;
-  PetscInt   mx = user->mx, my = user->my;
-  PetscInt   bsize = 0, lsize = 0, tsize = 0, rsize = 0;
-  PetscReal  one = 1.0, two = 2.0, three = 3.0, tol = 1e-10;
-  PetscReal  fnorm, det, hx, hy, xt = 0, yt = 0;
-  PetscReal  u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
-  PetscReal  b = -0.5, t = 0.5, l = -0.5, r = 0.5;
+  PetscInt   limit = 0, maxits = 5, mx = user->mx, my = user->my, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
+  PetscReal  one = 1.0, two = 2.0, three = 3.0, tol = 1e-10, fnorm, det, hx, hy, xt = 0, yt = 0, u1, u2, nf1, nf2, njac11, njac12, njac21, njac22, b = -0.5, t = 0.5, l = -0.5, r = 0.5;
   PetscReal *boundary;
 
   PetscFunctionBegin;
@@ -429,7 +418,7 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   hx = (r - l) / (mx + 1);
   hy = (t - b) / (my + 1);
 
-  for (j = 0; j < 4; j++) {
+  for (PetscInt j = 0; j < 4; j++) {
     if (j == 0) {
       yt       = b;
       xt       = l;
@@ -452,10 +441,10 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       boundary = user->right;
     }
 
-    for (i = 0; i < limit; i++) {
+    for (PetscInt i = 0; i < limit; i++) {
       u1 = xt;
       u2 = -yt;
-      for (k = 0; k < maxits; k++) {
+      for (PetscInt k = 0; k < maxits; k++) {
         nf1   = u1 + u1 * u2 * u2 - u1 * u1 * u1 / three - xt;
         nf2   = -u2 - u1 * u1 * u2 + u2 * u2 * u2 / three - yt;
         fnorm = PetscSqrtScalar(nf1 * nf1 + nf2 * nf2);
@@ -490,7 +479,7 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
 */
 static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
 {
-  PetscInt    start = -1, i, j;
+  PetscInt    start = -1;
   PetscScalar zero  = 0.0;
   PetscBool   flg;
 
@@ -500,16 +489,15 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   if (flg == PETSC_TRUE && start == 0) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, zero));
   } else { /* Take an average of the boundary conditions */
-    PetscInt     row;
-    PetscInt     mx = user->mx, my = user->my;
+    PetscInt     row, mx = user->mx, my = user->my;
     PetscScalar *x;
 
     /* Get pointers to vector data */
     PetscCall(VecGetArray(X, &x));
 
     /* Perform local computations */
-    for (j = 0; j < my; j++) {
-      for (i = 0; i < mx; i++) {
+    for (PetscInt j = 0; j < my; j++) {
+      for (PetscInt i = 0; i < mx; i++) {
         row    = (j)*mx + (i);
         x[row] = (((j + 1) * user->bottom[i + 1] + (my - j + 1) * user->top[i + 1]) / (my + 2) + ((i + 1) * user->left[j + 1] + (mx - i + 1) * user->right[j + 1]) / (mx + 2)) / 2.0;
       }

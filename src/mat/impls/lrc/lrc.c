@@ -242,11 +242,8 @@ PetscErrorCode MatLRCSetMats(Mat N, Mat A, Mat U, Vec c, Mat V)
 static PetscErrorCode MatSetUp_LRC(Mat N)
 {
   Mat_LRC    *Na = (Mat_LRC *)N->data;
-  Mat         A  = Na->A;
-  Mat         U  = Na->U;
-  Mat         V  = Na->V;
-  Vec         c  = Na->c;
-  Mat         Uloc;
+  Mat         A = Na->A, U = Na->U, V = Na->V, Uloc;
+  Vec         c = Na->c;
   PetscMPIInt size, csize = 0;
   PetscBool   sym = (PetscBool)(U == V), dummy;
 

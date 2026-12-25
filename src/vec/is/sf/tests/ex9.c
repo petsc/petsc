@@ -7,7 +7,7 @@ static char help[] = "This example shows 1) how to transfer vectors from a paren
 int main(int argc, char **argv)
 {
   PetscMPIInt nproc, grank, mycolor;
-  PetscInt    i, n, N = 20, low, high;
+  PetscInt    n, N = 20, low, high;
   MPI_Comm    subcomm;
   Vec         x  = NULL; /* global vectors on PETSC_COMM_WORLD */
   Vec         yg = NULL; /* global vectors on PETSC_COMM_WORLD */
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 
     /* Initialize x to [-0.0, -1.0, -2.0, ..., -19.0] */
     PetscCall(VecGetOwnershipRange(x, &low, &high));
-    for (i = low; i < high; i++) {
+    for (PetscInt i = low; i < high; i++) {
       PetscScalar val = -i;
       PetscCall(VecSetValue(x, i, val, INSERT_VALUES));
     }
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
       PetscCall(VecGetOwnershipRange(x, &low, &high));
 
       /* initialize x = [0.0, 1.0, 2.0, ..., 21.0] */
-      for (i = low; i < high; i++) {
+      for (PetscInt i = low; i < high; i++) {
         PetscScalar val = i;
         PetscCall(VecSetValue(x, i, val, INSERT_VALUES));
       }
@@ -298,7 +298,7 @@ int main(int argc, char **argv)
     else PetscCall(VecSetType(x, VECSTANDARD));
     PetscCall(VecSetUp(x));
     PetscCall(VecGetOwnershipRange(x, &low, &high));
-    for (i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
+    for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(x));
     PetscCall(VecAssemblyEnd(x));
 

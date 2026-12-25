@@ -143,13 +143,9 @@ PetscErrorCode FormBounds(SNES snes, Vec xl, Vec xu)
 PetscErrorCode FormGradient(SNES snes, Vec X, Vec G, void *unused)
 {
   AppCtx       *ctx;
-  PetscInt      i, j;
-  PetscInt      mx, my;
-  PetscScalar   hx, hy, hydhx, hxdhy;
-  PetscScalar   f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscScalar   df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
+  PetscInt      mx, my, xs, xm, ys, ym;
+  PetscScalar   hx, hy, hydhx, hxdhy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, df1dxc, df2dxc, df3dxc, df4dxc, df5dxc, df6dxc;
   PetscScalar **g, **x;
-  PetscInt      xs, xm, ys, ym;
   Vec           localX;
   DM            da;
 
@@ -175,8 +171,8 @@ PetscErrorCode FormGradient(SNES snes, Vec X, Vec G, void *unused)
 
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   /* Compute function over the locally owned part of the mesh */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
@@ -270,12 +266,9 @@ PetscErrorCode FormGradient(SNES snes, Vec X, Vec G, void *unused)
 PetscErrorCode FormJacobian(SNES snes, Vec X, Mat H, Mat tHPre, void *unused)
 {
   AppCtx       *ctx;
-  PetscInt      i, j, k;
-  PetscInt      mx, my;
+  PetscInt      k, mx, my;
   MatStencil    row, col[7];
-  PetscScalar   hx, hy, hydhx, hxdhy;
-  PetscScalar   f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb;
-  PetscScalar   hl, hr, ht, hb, hc, htl, hbr;
+  PetscScalar   hx, hy, hydhx, hxdhy, f1, f2, f3, f4, f5, f6, d1, d2, d3, d4, d5, d6, d7, d8, xc, xl, xr, xt, xb, xlt, xrb, hl, hr, ht, hb, hc, htl, hbr;
   PetscScalar **x, v[7];
   PetscBool     assembled;
   PetscInt      xs, xm, ys, ym;
@@ -306,8 +299,8 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat H, Mat tHPre, void *unused)
 
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   /* Compute Jacobian over the locally owned part of the mesh */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       xc  = x[j][i];
       xlt = xrb = xl = xr = xb = xt = xc;
 
@@ -459,13 +452,9 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat H, Mat tHPre, void *unused)
 */
 PetscErrorCode FormBoundaryConditions(SNES snes, PetscCtxRt Ctx)
 {
-  PetscInt     i, j, k, limit = 0, maxits = 5;
-  PetscInt     mx, my;
-  PetscInt     bsize = 0, lsize = 0, tsize = 0, rsize = 0;
-  PetscScalar  one = 1.0, two = 2.0, three = 3.0;
-  PetscScalar  det, hx, hy, xt = 0, yt = 0;
+  PetscInt     limit = 0, maxits = 5, mx, my, bsize = 0, lsize = 0, tsize = 0, rsize = 0;
+  PetscScalar  one = 1.0, two = 2.0, three = 3.0, det, hx, hy, xt = 0, yt = 0, u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
   PetscReal    fnorm, tol = 1e-10;
-  PetscScalar  u1, u2, nf1, nf2, njac11, njac12, njac21, njac22;
   PetscScalar  b = -0.5, t = 0.5, l = -0.5, r = 0.5;
   PetscScalar *boundary;
   AppCtx      *ctx;
@@ -495,7 +484,7 @@ PetscErrorCode FormBoundaryConditions(SNES snes, PetscCtxRt Ctx)
   hx = (r - l) / (mx + 1.0);
   hy = (t - b) / (my + 1.0);
 
-  for (j = 0; j < 4; j++) {
+  for (PetscInt j = 0; j < 4; j++) {
     if (j == 0) {
       yt       = b;
       xt       = l;
@@ -518,10 +507,10 @@ PetscErrorCode FormBoundaryConditions(SNES snes, PetscCtxRt Ctx)
       boundary = ctx->right;
     }
 
-    for (i = 0; i < limit; i++) {
+    for (PetscInt i = 0; i < limit; i++) {
       u1 = xt;
       u2 = -yt;
-      for (k = 0; k < maxits; k++) {
+      for (PetscInt k = 0; k < maxits; k++) {
         nf1   = u1 + u1 * u2 * u2 - u1 * u1 * u1 / three - xt;
         nf2   = -u2 - u1 * u1 * u2 + u2 * u2 * u2 / three - yt;
         fnorm = PetscRealPart(PetscSqrtScalar(nf1 * nf1 + nf2 * nf2));
@@ -569,11 +558,10 @@ PetscErrorCode DestroyBoundaryConditions(PetscCtxRt Ctx)
 */
 PetscErrorCode ComputeInitialGuess(SNES snes, Vec X, void *unused)
 {
-  PetscInt      i, j, mx, my;
+  PetscInt      mx, my, xs, xm, ys, ym;
   DM            da;
   AppCtx       *ctx;
   PetscScalar **x;
-  PetscInt      xs, xm, ys, ym;
 
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &da));
@@ -585,8 +573,8 @@ PetscErrorCode ComputeInitialGuess(SNES snes, Vec X, void *unused)
   /* Get pointers to vector data */
   PetscCall(DMDAVecGetArray(da, X, &x));
   /* Perform local computations */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) x[j][i] = (((j + 1.0) * ctx->bottom[i + 1] + (my - j + 1.0) * ctx->top[i + 1]) / (my + 2.0) + ((i + 1.0) * ctx->left[j + 1] + (mx - i + 1.0) * ctx->right[j + 1]) / (mx + 2.0)) / 2.0;
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) x[j][i] = (((j + 1.0) * ctx->bottom[i + 1] + (my - j + 1.0) * ctx->top[i + 1]) / (my + 2.0) + ((i + 1.0) * ctx->left[j + 1] + (mx - i + 1.0) * ctx->right[j + 1]) / (mx + 2.0)) / 2.0;
   }
   /* Restore vectors */
   PetscCall(DMDAVecRestoreArray(da, X, &x));

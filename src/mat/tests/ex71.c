@@ -4,7 +4,7 @@ static char help[] = "Passes a sparse matrix to MATLAB.\n\n";
 
 int main(int argc, char **args)
 {
-  PetscInt    m = 4, n = 5, i, j, II, J;
+  PetscInt    m = 4, n = 5, II, J;
   PetscScalar one = 1.0, v;
   Vec         x;
   Mat         A;
@@ -19,8 +19,8 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
 
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       II = j + n * i;
       if (i > 0) {

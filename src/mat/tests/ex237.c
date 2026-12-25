@@ -92,7 +92,7 @@ int main(int argc, char **argv)
       const PetscScalar *ptr;
       PetscScalar       *val, *Aa;
       const PetscInt    *Ai, *Aj;
-      PetscInt           An, i, k;
+      PetscInt           An;
       PetscBool          done;
 
       PetscCall(MatCreateDense(PETSC_COMM_SELF, bs[j], bs[j], bs[j], bs[j], NULL, &T));
@@ -108,8 +108,8 @@ int main(int argc, char **argv)
       PetscCall(MatSetType(B, MATSEQBAIJ));
       PetscCall(MatSetSizes(B, bs[j] * An, bs[j] * An, PETSC_DECIDE, PETSC_DECIDE));
       PetscCall(PetscMalloc1(Ai[An] * bs[j] * bs[j], &val));
-      for (i = 0; i < Ai[An]; ++i)
-        for (k = 0; k < bs[j] * bs[j]; ++k) val[i * bs[j] * bs[j] + k] = Aa[i] * ptr[k];
+      for (PetscInt i = 0; i < Ai[An]; ++i)
+        for (PetscInt k = 0; k < bs[j] * bs[j]; ++k) val[i * bs[j] * bs[j] + k] = Aa[i] * ptr[k];
       PetscCall(MatSetOption(B, MAT_ROW_ORIENTED, PETSC_FALSE));
       PetscCall(MatSeqBAIJSetPreallocationCSR(B, bs[j], Ai, Aj, val));
       PetscCall(PetscFree(val));
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetOption(E, MAT_SYMMETRIC, PETSC_TRUE));
     for (PetscInt i = 0; i < ntype; ++i) {
       char        *tmp = NULL;
-      PetscInt    *ia_ptr, *ja_ptr, k;
+      PetscInt    *ia_ptr, *ja_ptr;
       PetscScalar *a_ptr;
 #if PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
       struct matrix_descr descr;
@@ -168,22 +168,22 @@ int main(int argc, char **argv)
         PetscCall(PetscMalloc1(An + 1, &ia_ptr));
         PetscCall(PetscMalloc1(Ai[An], &ja_ptr));
         if (flg == PETSC_TRUE) { /* SeqAIJ */
-          for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k];
-          for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k];
+          for (PetscInt k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k];
+          for (PetscInt k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k];
           PetscCall(MatSeqAIJGetArray(A, &a_ptr));
           PetscCallMKLSparse(mkl_sparse_d_create_csr, &spr, SPARSE_INDEX_BASE_ZERO, An, An, ia_ptr, ia_ptr + 1, ja_ptr, a_ptr);
         } else {
           PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQBAIJ, &flg));
           if (flg == PETSC_TRUE) {
-            for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
-            for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
+            for (PetscInt k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
+            for (PetscInt k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
             PetscCall(MatSeqBAIJGetArray(A, &a_ptr));
             PetscCallMKLSparse(mkl_sparse_d_create_bsr, &spr, SPARSE_INDEX_BASE_ONE, SPARSE_LAYOUT_COLUMN_MAJOR, An, An, bs[j], ia_ptr, ia_ptr + 1, ja_ptr, a_ptr);
           } else {
             PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &flg));
             if (flg == PETSC_TRUE) {
-              for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
-              for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
+              for (PetscInt k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
+              for (PetscInt k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
               PetscCall(MatSeqSBAIJGetArray(A, &a_ptr));
               PetscCallMKLSparse(mkl_sparse_d_create_bsr, &spr, SPARSE_INDEX_BASE_ONE, SPARSE_LAYOUT_COLUMN_MAJOR, An, An, bs[j], ia_ptr, ia_ptr + 1, ja_ptr, a_ptr);
 #if PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
@@ -200,9 +200,9 @@ int main(int argc, char **argv)
 
       PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
 
-      for (k = 0; k < nN; ++k) {
+      for (PetscInt k = 0; k < nN; ++k) {
         MatType       Atype, Ctype;
-        PetscInt      AM, AN, CM, CN, t;
+        PetscInt      AM, AN, CM, CN;
         PetscBool     set = PETSC_FALSE;
         PetscLogStage ab_stage, abt_stage, atb_stage;
         char          stage_s[256];
@@ -251,7 +251,7 @@ int main(int argc, char **argv)
               PetscCall(MatProductNumeric(D));
               PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatProduct %s: with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", MatProductTypes[MATPRODUCT_AB], Atype, AM, AN, Ctype, CM, CN));
               PetscCall(PetscLogStagePush(ab_stage));
-              for (t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
+              for (PetscInt t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
               PetscCall(PetscLogStagePop());
             } else {
               Mat                E, Ct, Dt;
@@ -270,7 +270,7 @@ int main(int argc, char **argv)
               PetscCall(MatMult(E, cC, cD));
               PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatMult: with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", MATMAIJ, AM, AN, VECMPI, AM * N[k], 1));
               PetscCall(PetscLogStagePush(ab_stage));
-              for (t = 0; t < trial; ++t) PetscCall(MatMult(E, cC, cD));
+              for (PetscInt t = 0; t < trial; ++t) PetscCall(MatMult(E, cC, cD));
               PetscCall(PetscLogStagePop());
               PetscCall(VecDestroy(&cD));
               PetscCall(VecDestroy(&cC));
@@ -289,7 +289,7 @@ int main(int argc, char **argv)
             PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_COLUMN_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
             PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking mkl_sparse_d_mm (COLUMN_MAJOR): with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", Atype, AM, AN, Ctype, CM, CN));
             PetscCall(PetscLogStagePush(ab_stage));
-            for (t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_COLUMN_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
+            for (PetscInt t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_COLUMN_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
             PetscCall(PetscLogStagePop());
             PetscCall(MatDenseRestoreArrayWrite(D, &d_ptr));
             PetscCall(MatDenseRestoreArrayRead(C, &c_ptr));
@@ -306,7 +306,7 @@ int main(int argc, char **argv)
           PetscCall(MatMult(A, cC, cD));
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatMult: with A %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", Atype, AM, AN));
           PetscCall(PetscLogStagePush(ab_stage));
-          for (t = 0; t < trial; ++t) PetscCall(MatMult(A, cC, cD));
+          for (PetscInt t = 0; t < trial; ++t) PetscCall(MatMult(A, cC, cD));
           PetscCall(PetscLogStagePop());
           PetscCall(MatDenseRestoreColumnVecRead(C, 0, &cC));
           PetscCall(MatDenseRestoreColumnVecWrite(D, 0, &cD));
@@ -319,7 +319,7 @@ int main(int argc, char **argv)
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking mkl_sparse_d_mv: with A %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", Atype, AM, AN));
           PetscCallMKLSparse(mkl_sparse_d_mv, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, c_ptr, 0.0, d_ptr);
           PetscCall(PetscLogStagePush(ab_stage));
-          for (t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mv, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, c_ptr, 0.0, d_ptr);
+          for (PetscInt t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mv, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, c_ptr, 0.0, d_ptr);
           PetscCall(PetscLogStagePop());
           PetscCall(MatDenseRestoreArrayWrite(D, &d_ptr));
           PetscCall(MatDenseRestoreArrayRead(C, &c_ptr));
@@ -350,7 +350,7 @@ int main(int argc, char **argv)
               PetscCall(MatProductNumeric(D));
               PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatProduct %s: with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and Bt %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", MatProductTypes[MATPRODUCT_ABt], Atype, AM, AN, Ctype, CM, CN));
               PetscCall(PetscLogStagePush(abt_stage));
-              for (t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
+              for (PetscInt t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
               PetscCall(PetscLogStagePop());
             } else {
               const PetscScalar *c_ptr;
@@ -363,7 +363,7 @@ int main(int argc, char **argv)
               PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking mkl_sparse_d_mm (ROW_MAJOR): with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", Atype, AM, AN, Ctype, CM, CN));
               PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_ROW_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
               PetscCall(PetscLogStagePush(ab_stage));
-              for (t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_ROW_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
+              for (PetscInt t = 0; t < trial; ++t) PetscCallMKLSparse(mkl_sparse_d_mm, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, spr, descr, SPARSE_LAYOUT_ROW_MAJOR, c_ptr, CN, CM, 0.0, d_ptr, CM);
               PetscCall(PetscLogStagePop());
               PetscCall(MatDenseRestoreArrayWrite(D, &d_ptr));
               PetscCall(MatDenseRestoreArrayRead(C, &c_ptr));
@@ -393,7 +393,7 @@ int main(int argc, char **argv)
             PetscCall(MatProductNumeric(D));
             PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatProduct %s: with At %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", MatProductTypes[MATPRODUCT_AtB], Atype, AM, AN, Ctype, CM, CN));
             PetscCall(PetscLogStagePush(atb_stage));
-            for (t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
+            for (PetscInt t = 0; t < trial; ++t) PetscCall(MatProductNumeric(D));
             PetscCall(PetscLogStagePop());
           } else {
             Vec cC, cD;
@@ -403,7 +403,7 @@ int main(int argc, char **argv)
             PetscCall(MatMultTranspose(A, cC, cD));
             PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatMultTranspose: with A %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", Atype, AM, AN));
             PetscCall(PetscLogStagePush(atb_stage));
-            for (t = 0; t < trial; ++t) PetscCall(MatMultTranspose(A, cC, cD));
+            for (PetscInt t = 0; t < trial; ++t) PetscCall(MatMultTranspose(A, cC, cD));
             PetscCall(PetscLogStagePop());
             PetscCall(MatDenseRestoreColumnVecRead(C, 0, &cC));
             PetscCall(MatDenseRestoreColumnVecWrite(D, 0, &cD));

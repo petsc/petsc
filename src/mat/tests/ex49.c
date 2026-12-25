@@ -5,9 +5,8 @@ static char help[] = "Tests MatTranspose(), MatNorm(), and MatAXPY().\n\n";
 int main(int argc, char **argv)
 {
   Mat         mat, tmat = NULL;
-  PetscInt    m = 4, n, i, j;
+  PetscInt    m = 4, n, rstart, rend, rect = 0;
   PetscMPIInt size, rank;
-  PetscInt    rstart, rend, rect = 0;
   PetscBool   flg;
   PetscScalar v;
   PetscReal   normf, normi, norm1;
@@ -36,8 +35,8 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(mat));
   PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v = 10 * i + j;
       PetscCall(MatSetValues(mat, 1, &i, 1, &j, &v, INSERT_VALUES));
     }

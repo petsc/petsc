@@ -910,9 +910,7 @@ static PetscErrorCode DMAdaptorComputeErrorIndicator_Gradient(DMAdaptor adaptor,
 
     if (id == PETSCFV_CLASSID) {
       PetscFV            fv = (PetscFV)obj;
-      const PetscScalar *pointSols;
-      const PetscScalar *pointSol;
-      const PetscScalar *pointGrad;
+      const PetscScalar *pointSols, *pointSol, *pointGrad;
       PetscFVCellGeom   *cg;
 
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
@@ -1337,8 +1335,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
 {
   PetscDS   ds;
   PetscReal errorNorm = 0.;
-  PetscInt  numAdapt  = adaptor->numSeq, adaptIter;
-  PetscInt  dim = 0, coordDim = 0, Nf = 0;
+  PetscInt  numAdapt = adaptor->numSeq, dim = 0, coordDim = 0, Nf = 0;
   void     *ctx = NULL;
   MPI_Comm  comm;
 
@@ -1357,12 +1354,11 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
 
   /* Adapt until nothing changes */
   /* Adapt for a specified number of iterates */
-  for (adaptIter = 0; adaptIter < numAdapt - 1; ++adaptIter) PetscCall(PetscViewerASCIIPushTab(PETSC_VIEWER_STDOUT_(comm)));
-  for (adaptIter = 0; adaptIter < numAdapt; ++adaptIter) {
+  for (PetscInt adaptIter = 0; adaptIter < numAdapt - 1; ++adaptIter) PetscCall(PetscViewerASCIIPushTab(PETSC_VIEWER_STDOUT_(comm)));
+  for (PetscInt adaptIter = 0; adaptIter < numAdapt; ++adaptIter) {
     PetscBool adapted = PETSC_FALSE;
     DM        dm = adaptIter ? *adm : adaptor->idm, odm = NULL;
-    Vec       x = adaptIter ? *ax : inx, locX = NULL, ox;
-    Vec       error = NULL;
+    Vec       x = adaptIter ? *ax : inx, locX = NULL, ox, error = NULL;
 
     if (adaptor->adaptCriterion != DM_ADAPTATION_REFINE) {
       PetscCall(DMGetLocalVector(dm, &locX));
@@ -1468,7 +1464,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       PetscReal N;
       DMLabel   bdLabel = NULL, rgLabel = NULL;
       PetscBool higherOrder = PETSC_FALSE;
-      PetscInt  Nd          = coordDim * coordDim, f, vStart, vEnd;
+      PetscInt  Nd          = coordDim * coordDim, vStart, vEnd;
       void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]);
 
       PetscCall(PetscMalloc(1, &funcs));
@@ -1478,7 +1474,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
       PetscCall(DMClone(dm, &dmGrad));
       PetscCall(DMClone(dm, &dmHess));
       PetscCheck(Nf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Adaptation with multiple fields not yet considered"); // TODO
-      for (f = 0; f < Nf; ++f) {
+      for (PetscInt f = 0; f < Nf; ++f) {
         PetscFE         fe, feGrad, feHess;
         PetscDualSpace  Q;
         PetscSpace      space;

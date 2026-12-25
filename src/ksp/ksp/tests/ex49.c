@@ -9,7 +9,7 @@ int main(int argc, char **args)
   KSP         ksp;
   PetscRandom rctx;
   PetscReal   norm;
-  PetscInt    i, j, k, l, n = 27, its, bs = 2, Ii, J;
+  PetscInt    n = 27, its, bs = 2, Ii, J;
   PetscBool   test_hermitian = PETSC_FALSE, convert = PETSC_FALSE;
   PetscScalar v;
 
@@ -31,12 +31,12 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(A, n * bs, NULL, n * bs, NULL));
 
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rctx));
-  for (i = 0; i < n; i++) {
-    for (j = i; j < n; j++) {
+  for (PetscInt i = 0; i < n; i++) {
+    for (PetscInt j = i; j < n; j++) {
       PetscCall(PetscRandomGetValue(rctx, &v));
       if (PetscRealPart(v) < .1 || i == j) {
-        for (k = 0; k < bs; k++) {
-          for (l = 0; l < bs; l++) {
+        for (PetscInt k = 0; k < bs; k++) {
+          for (PetscInt l = 0; l < bs; l++) {
             Ii = i * bs + k;
             J  = j * bs + l;
             PetscCall(PetscRandomGetValue(rctx, &v));

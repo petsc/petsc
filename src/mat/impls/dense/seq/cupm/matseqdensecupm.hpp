@@ -908,9 +908,8 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_Dispatch_(Mat M, MatType typ
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX || reuse == MAT_INITIAL_MATRIX) {
     const auto         m = M->rmap->n, n = M->cmap->n;
-    const bool         from_device = to_host && M->offloadmask == PETSC_OFFLOAD_GPU;
-    const bool         to_device   = !to_host && (reuse == MAT_INITIAL_MATRIX || (*newmat)->boundtocpu == PETSC_FALSE);
-    const auto         kind        = from_device ? cupmMemcpyDeviceToHost : to_device ? cupmMemcpyHostToDevice : cupmMemcpyHostToHost;
+    const bool         from_device = to_host && M->offloadmask == PETSC_OFFLOAD_GPU, to_device = !to_host && (reuse == MAT_INITIAL_MATRIX || (*newmat)->boundtocpu == PETSC_FALSE);
+    const auto         kind = from_device ? cupmMemcpyDeviceToHost : to_device ? cupmMemcpyHostToDevice : cupmMemcpyHostToHost;
     const PetscScalar *src;
     PetscScalar       *dst;
     cupmStream_t       stream;
@@ -1879,8 +1878,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Duplicate(Mat A, MatDuplicateOption 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::SetRandom(Mat A, PetscRandom rng) noexcept
 {
-  PetscBool device_rand_is_rander48;
-  PetscBool device = PETSC_FALSE;
+  PetscBool device_rand_is_rander48, device = PETSC_FALSE;
 
   PetscFunctionBegin;
   // CUPMObject<hip>::PETSCDEVICERAD() is PETSCRANDER48 until PetscRandom is implemented for hiprand

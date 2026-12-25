@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 {
   Mat         block[4], H, R, C, M;
   PetscScalar a, b, c, d;
-  PetscInt    n = 13, Istart, Iend, i;
+  PetscInt    n = 13, Istart, Iend;
   PetscBool   flg;
 
   PetscFunctionBeginUser;
@@ -43,7 +43,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(C));
 
   PetscCall(MatGetOwnershipRange(R, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 1) PetscCall(MatSetValue(R, i, i - 2, a, INSERT_VALUES));
     if (i > 0) PetscCall(MatSetValue(R, i, i - 1, b, INSERT_VALUES));
     PetscCall(MatSetValue(R, i, i, c, INSERT_VALUES));
@@ -52,7 +52,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(MatGetOwnershipRange(C, &Istart, &Iend));
-  for (i = Istart; i < Iend; i++) {
+  for (PetscInt i = Istart; i < Iend; i++) {
     if (i > 0) PetscCall(MatSetValue(C, i, i - 1, b, INSERT_VALUES));
     PetscCall(MatSetValue(C, i, i, d, INSERT_VALUES));
     if (i < n - 1) PetscCall(MatSetValue(C, i, i + 1, b, INSERT_VALUES));

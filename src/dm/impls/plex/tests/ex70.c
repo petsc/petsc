@@ -28,8 +28,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   }
   {
     PetscPartitioner part;
-    PetscInt        *sizes  = NULL;
-    PetscInt        *points = NULL;
+    PetscInt        *sizes = NULL, *points = NULL;
     PetscMPIInt      rank, size;
 
     PetscCallMPI(MPI_Comm_rank(comm, &rank));

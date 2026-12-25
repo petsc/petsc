@@ -7,8 +7,8 @@ int main(int argc, char **args)
 {
   Mat         A;
   Vec         x, rhs, y;
-  PetscInt    i, j, k, b, m = 3, n, nlocal = 2, bs = 1, Ii, J;
-  PetscInt   *boundary_nodes, nboundary_nodes, *boundary_indices;
+  PetscInt    k, m = 3, n, nlocal = 2, bs = 1, Ii, J, nboundary_nodes;
+  PetscInt   *boundary_nodes, *boundary_indices;
   PetscMPIInt rank, size;
   PetscScalar v, v0, v1, v2, a0 = 0.1, a, rhsval, *boundary_values, diag = 1.0;
   PetscReal   norm;
@@ -38,10 +38,10 @@ int main(int argc, char **args)
   PetscCall(VecSetUp(rhs));
 
   rhsval = 0.0;
-  for (i = 0; i < m; i++) {
-    for (j = nlocal * rank; j < nlocal * (rank + 1); j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = nlocal * rank; j < nlocal * (rank + 1); j++) {
       a = a0;
-      for (b = 0; b < bs; b++) {
+      for (PetscInt b = 0; b < bs; b++) {
         /* let's start with a 5-point stencil diffusion term */
         v  = -1.0;
         Ii = (j + n * i) * bs + b;
@@ -124,7 +124,7 @@ int main(int argc, char **args)
       nboundary_nodes = size > m ? nlocal : m - size + nlocal;
       PetscCall(PetscMalloc1(nboundary_nodes, &boundary_nodes));
       k = 0;
-      for (i = size; i < m; i++, k++) boundary_nodes[k] = n * i;
+      for (PetscInt i = size; i < m; i++, k++) boundary_nodes[k] = n * i;
     } else if (rank < m) {
       nboundary_nodes = nlocal + 1;
       PetscCall(PetscMalloc1(nboundary_nodes, &boundary_nodes));
@@ -135,16 +135,16 @@ int main(int argc, char **args)
       PetscCall(PetscMalloc1(nboundary_nodes, &boundary_nodes));
       k = 0;
     }
-    for (j = nlocal * rank; j < nlocal * (rank + 1); j++, k++) boundary_nodes[k] = j;
+    for (PetscInt j = nlocal * rank; j < nlocal * (rank + 1); j++, k++) boundary_nodes[k] = j;
   } else {
     /*version where boundary conditions are set by the node owners only */
     PetscCall(PetscMalloc1(m * n, &boundary_nodes));
     k = 0;
-    for (j = 0; j < n; j++) {
+    for (PetscInt j = 0; j < n; j++) {
       Ii = j;
       if (Ii >= rank * m * nlocal && Ii < (rank + 1) * m * nlocal) boundary_nodes[k++] = Ii;
     }
-    for (i = 1; i < m; i++) {
+    for (PetscInt i = 1; i < m; i++) {
       Ii = n * i;
       if (Ii >= rank * m * nlocal && Ii < (rank + 1) * m * nlocal) boundary_nodes[k++] = Ii;
     }
@@ -156,7 +156,7 @@ int main(int argc, char **args)
   for (k = 0; k < nboundary_nodes; k++) {
     Ii = boundary_nodes[k] * bs;
     v  = 1.0 * boundary_nodes[k];
-    for (b = 0; b < bs; b++, Ii++) {
+    for (PetscInt b = 0; b < bs; b++, Ii++) {
       boundary_indices[k * bs + b] = Ii;
       boundary_values[k * bs + b]  = v;
       PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%d %" PetscInt_FMT " %f\n", rank, Ii, (double)PetscRealPart(v)));

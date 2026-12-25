@@ -8,7 +8,7 @@ int main(int argc, char **args)
   Vec                    x[4];
   IS                     is;
   ISLocalToGlobalMapping rmap, cmap;
-  PetscInt               bs[4], l2gbs[4], rbs, cbs, l2grbs, l2gcbs, i;
+  PetscInt               bs[4], l2gbs[4], rbs, cbs, l2grbs, l2gcbs;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -30,7 +30,7 @@ int main(int argc, char **args)
   PetscCall(MatCreateVecs(A, &x[1], &x[0]));
   PetscCall(MatSetBlockSizes(A, 6, 3));
   PetscCall(MatCreateVecs(A, &x[3], &x[2]));
-  for (i = 0; i < 4; i++) {
+  for (PetscInt i = 0; i < 4; i++) {
     ISLocalToGlobalMapping l2g;
 
     PetscCall(VecGetBlockSize(x[i], &bs[i]));

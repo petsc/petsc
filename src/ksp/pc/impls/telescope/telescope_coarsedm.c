@@ -114,9 +114,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
   /* if no permutation is provided, we must rely on KSPSetComputeOperators */
   {
     PetscErrorCode (*dmfine_kspfunc)(KSP, Mat, Mat, void *) = NULL;
-    void *dmfine_kspctx = NULL, *dmcoarse_kspctx = NULL;
-    void *dmfine_appctx = NULL, *dmcoarse_appctx = NULL;
-    void *dmfine_shellctx = NULL, *dmcoarse_shellctx = NULL;
+    void *dmfine_kspctx = NULL, *dmcoarse_kspctx = NULL, *dmfine_appctx = NULL, *dmcoarse_appctx = NULL, *dmfine_shellctx = NULL, *dmcoarse_shellctx = NULL;
 
     PetscCall(DMKSPGetComputeOperators(dm, &dmfine_kspfunc, &dmfine_kspctx));
     if (dmfine_kspfunc != NULL) has_kspcomputeoperators = PETSC_TRUE;
@@ -240,7 +238,7 @@ PetscErrorCode PCApply_Telescope_CoarseDM(PC pc, Vec x, Vec y)
 static PetscErrorCode PCTelescopeSubNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, MatNullSpace nullspace, MatNullSpace *sub_nullspace)
 {
   PetscBool                 has_const;
-  PetscInt                  k, n = 0;
+  PetscInt                  n = 0;
   const Vec                *vecs;
   Vec                      *sub_vecs = NULL;
   MPI_Comm                  subcomm;
@@ -257,7 +255,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_CoarseDM(PC pc, PC_Telescope
   }
 
   /* copy entries */
-  for (k = 0; k < n; k++) PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, vecs[k], SCATTER_FORWARD, ctx->dm_coarse, sub_vecs[k]));
+  for (PetscInt k = 0; k < n; k++) PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, vecs[k], SCATTER_FORWARD, ctx->dm_coarse, sub_vecs[k]));
 
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new (near) nullspace for redundant object */

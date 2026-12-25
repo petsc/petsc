@@ -80,12 +80,10 @@ alldone:
 @*/
 PetscErrorCode DMRestoreLocalVector(DM dm, Vec *g)
 {
-  PetscInt i, j;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(g, 2);
-  for (j = 0; j < DM_MAX_WORK_VECTORS; j++) {
+  for (PetscInt j = 0; j < DM_MAX_WORK_VECTORS; j++) {
     if (*g == dm->localout[j]) {
       DM vdm;
 
@@ -93,7 +91,7 @@ PetscErrorCode DMRestoreLocalVector(DM dm, Vec *g)
       PetscCheck(vdm == dm, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Invalid vector");
       PetscCall(VecSetDM(*g, NULL));
       dm->localout[j] = NULL;
-      for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
+      for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
         if (dm->localin[i] == NULL) {
           dm->localin[i] = *g;
           goto alldone;
@@ -140,12 +138,10 @@ alldone:
 @*/
 PetscErrorCode DMGetGlobalVector(DM dm, Vec *g)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(g, 2);
-  for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
+  for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
     if (dm->globalin[i] != NULL) {
       DM vdm;
 
@@ -161,7 +157,7 @@ PetscErrorCode DMGetGlobalVector(DM dm, Vec *g)
   PetscCall(DMCreateGlobalVector(dm, g));
 
 alldone:
-  for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
+  for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
     if (dm->globalout[i] == NULL) {
       dm->globalout[i] = *g;
       break;
@@ -187,11 +183,9 @@ alldone:
 @*/
 PetscErrorCode DMClearGlobalVectors(DM dm)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  for (i = 0; i < DM_MAX_WORK_VECTORS; i++) {
+  for (PetscInt i = 0; i < DM_MAX_WORK_VECTORS; i++) {
     Vec g;
 
     PetscCheck(dm->globalout[i] == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Clearing DM of global vectors that has a global vector obtained with DMGetGlobalVector()");

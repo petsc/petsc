@@ -33,20 +33,20 @@ typedef struct {
  */
 static inline void LagrangeBasisVals(PetscInt n, PetscReal t, const PetscReal T[], PetscScalar L[])
 {
-  PetscInt k, j;
-  for (k = 0; k < n; k++)
+  PetscInt j;
+  for (PetscInt k = 0; k < n; k++)
     for (L[k] = 1, j = 0; j < n; j++)
       if (j != k) L[k] *= (t - T[j]) / (T[k] - T[j]);
 }
 
 static inline void LagrangeBasisDers(PetscInt n, PetscReal t, const PetscReal T[], PetscScalar dL[])
 {
-  PetscInt k, j, i;
-  for (k = 0; k < n; k++)
+  PetscInt j;
+  for (PetscInt k = 0; k < n; k++)
     for (dL[k] = 0, j = 0; j < n; j++)
       if (j != k) {
         PetscReal L = 1 / (T[k] - T[j]);
-        for (i = 0; i < n; i++)
+        for (PetscInt i = 0; i < n; i++)
           if (i != j && i != k) L *= (t - T[i]) / (T[k] - T[i]);
         dL[k] += L;
       }
@@ -93,8 +93,7 @@ static PetscErrorCode DMCoarsenHook_TSBDF(DM fine, DM coarse, PetscCtx ctx)
 static PetscErrorCode DMRestrictHook_TSBDF(DM fine, Mat restrct, Vec rscale, Mat inject, DM coarse, PetscCtx ctx)
 {
   TS  ts = (TS)ctx;
-  Vec Ydot, Ydot_c;
-  Vec Xdot, Xdot_c;
+  Vec Ydot, Ydot_c, Xdot, Xdot_c;
 
   PetscFunctionBegin;
   PetscCall(TSBDF_GetVecs(ts, fine, &Xdot, &Ydot));
@@ -110,12 +109,12 @@ static PetscErrorCode DMRestrictHook_TSBDF(DM fine, Mat restrct, Vec rscale, Mat
 
 static PetscErrorCode TSBDF_Advance(TS ts, PetscReal t, Vec X)
 {
-  TS_BDF  *bdf = (TS_BDF *)ts->data;
-  PetscInt i, n = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
+  TS_BDF  *bdf  = (TS_BDF *)ts->data;
+  PetscInt n    = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
   Vec      tail = bdf->work[n - 1], tvtail = bdf->tvwork[n - 1];
 
   PetscFunctionBegin;
-  for (i = n - 1; i >= 2; i--) {
+  for (PetscInt i = n - 1; i >= 2; i--) {
     bdf->time[i]   = bdf->time[i - 1];
     bdf->work[i]   = bdf->work[i - 1];
     bdf->tvwork[i] = bdf->tvwork[i - 1];
@@ -131,8 +130,8 @@ static PetscErrorCode TSBDF_Advance(TS ts, PetscReal t, Vec X)
 
 static PetscErrorCode TSBDF_VecLTE(TS ts, PetscInt order, Vec lte)
 {
-  TS_BDF     *bdf = (TS_BDF *)ts->data;
-  PetscInt    i, n = order + 1;
+  TS_BDF     *bdf  = (TS_BDF *)ts->data;
+  PetscInt    n    = order + 1;
   PetscReal  *time = bdf->time;
   Vec        *vecs = bdf->work;
   PetscScalar a[8], b[8], alpha[8];
@@ -141,7 +140,7 @@ static PetscErrorCode TSBDF_VecLTE(TS ts, PetscInt order, Vec lte)
   LagrangeBasisDers(n + 0, time[0], time, a);
   a[n] = 0;
   LagrangeBasisDers(n + 1, time[0], time, b);
-  for (i = 0; i < n + 1; i++) alpha[i] = (a[i] - b[i]) / a[0];
+  for (PetscInt i = 0; i < n + 1; i++) alpha[i] = (a[i] - b[i]) / a[0];
   PetscCall(VecZeroEntries(lte));
   PetscCall(VecMAXPY(lte, n + 1, alpha, vecs));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -185,7 +184,7 @@ static PetscErrorCode TSBDF_Interpolate(TS ts, PetscInt order, PetscReal t, Vec 
 static PetscErrorCode TSBDF_PreSolve(TS ts)
 {
   TS_BDF     *bdf = (TS_BDF *)ts->data;
-  PetscInt    i, n = PetscMax(bdf->k, 1) + 1;
+  PetscInt    n   = PetscMax(bdf->k, 1) + 1;
   Vec         V, V0;
   Vec         vecs[7];
   PetscScalar alpha[7];
@@ -193,7 +192,7 @@ static PetscErrorCode TSBDF_PreSolve(TS ts)
   PetscFunctionBegin;
   PetscCall(TSBDF_GetVecs(ts, NULL, &V, &V0));
   LagrangeBasisDers(n, bdf->time[0], bdf->time, alpha);
-  for (i = 1; i < n; i++) vecs[i] = bdf->transientvar == PETSC_TRUE ? bdf->tvwork[i] : bdf->work[i];
+  for (PetscInt i = 1; i < n; i++) vecs[i] = bdf->transientvar == PETSC_TRUE ? bdf->tvwork[i] : bdf->work[i];
   PetscCall(VecZeroEntries(V0));
   PetscCall(VecMAXPY(V0, n - 1, alpha + 1, vecs + 1));
   bdf->shift = PetscRealPart(alpha[0]);
@@ -335,14 +334,14 @@ static PetscErrorCode TSResizeRegister_BDF(TS ts, PetscBool reg)
 {
   TS_BDF     *bdf     = (TS_BDF *)ts->data;
   const char *names[] = {"", "ts:bdf:1", "ts:bdf:2", "ts:bdf:3", "ts:bdf:4", "ts:bdf:5", "ts:bdf:6", "ts:bdf:7"};
-  PetscInt    i, maxn = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
+  PetscInt    maxn    = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
 
   PetscFunctionBegin;
   PetscAssert(maxn == 8, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "names need to be redefined");
   if (reg == PETSC_TRUE)
-    for (i = 1; i < PetscMin(bdf->n + 1, maxn); i++) PetscCall(TSResizeRegisterVec(ts, names[i], bdf->work[i]));
+    for (PetscInt i = 1; i < PetscMin(bdf->n + 1, maxn); i++) PetscCall(TSResizeRegisterVec(ts, names[i], bdf->work[i]));
   else {
-    for (i = 1; i < maxn; i++) {
+    for (PetscInt i = 1; i < maxn; i++) {
       PetscCall(TSResizeRetrieveVec(ts, names[i], &bdf->work[i]));
       if (bdf->work[i] == NULL) break;
       PetscCall(PetscObjectReference((PetscObject)bdf->work[i]));
@@ -359,8 +358,7 @@ static PetscErrorCode SNESTSFormFunction_BDF(SNES snes, Vec X, Vec F, TS ts)
 {
   TS_BDF   *bdf = (TS_BDF *)ts->data;
   DM        dm, dmsave = ts->dm;
-  PetscReal t     = bdf->time[0];
-  PetscReal shift = bdf->shift;
+  PetscReal t = bdf->time[0], shift = bdf->shift;
   Vec       V, V0;
 
   PetscFunctionBegin;
@@ -386,8 +384,7 @@ static PetscErrorCode SNESTSFormJacobian_BDF(SNES snes, Vec X, Mat J, Mat P, TS 
 {
   TS_BDF   *bdf = (TS_BDF *)ts->data;
   DM        dm, dmsave = ts->dm;
-  PetscReal t     = bdf->time[0];
-  PetscReal shift = bdf->shift;
+  PetscReal t = bdf->time[0], shift = bdf->shift;
   Vec       V, V0;
 
   PetscFunctionBegin;
@@ -406,10 +403,10 @@ static PetscErrorCode SNESTSFormJacobian_BDF(SNES snes, Vec X, Mat J, Mat P, TS 
 static PetscErrorCode TSReset_BDF(TS ts)
 {
   TS_BDF *bdf = (TS_BDF *)ts->data;
-  size_t  i, n = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
+  size_t  n   = PETSC_STATIC_ARRAY_LENGTH(bdf->work);
 
   PetscFunctionBegin;
-  for (i = 0; i < n; i++) {
+  for (size_t i = 0; i < n; i++) {
     PetscCall(VecDestroy(&bdf->work[i]));
     PetscCall(VecDestroy(&bdf->tvwork[i]));
   }

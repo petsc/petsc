@@ -35,7 +35,7 @@
 @*/
 PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
 {
-  int       n, i, j, *lens, cnt = 0;
+  int       n, i, *lens, cnt = 0;
   PetscBool flg = PETSC_FALSE;
 
   if (s == NULL) n = 0;
@@ -79,7 +79,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     (*args)[i] = (char *)malloc((lens[i] + 1) * sizeof(char));
     if ((*args)[i] == NULL) {
       free(lens);
-      for (j = 0; j < i; j++) free((*args)[j]);
+      for (int j = 0; j < i; j++) free((*args)[j]);
       free(*args);
       return PETSC_ERR_MEM;
     }

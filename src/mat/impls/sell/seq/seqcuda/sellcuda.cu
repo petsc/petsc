@@ -90,7 +90,7 @@ static PetscErrorCode MatSeqSELLCUDACopyToGPU(Mat A)
 
 static __global__ void matmult_seqsell_basic_kernel(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
-  PetscInt  i, row, slice_id, row_in_slice;
+  PetscInt  row, slice_id, row_in_slice;
   MatScalar sum;
   /* one thread per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
@@ -98,14 +98,14 @@ static __global__ void matmult_seqsell_basic_kernel(PetscInt nrows, PetscInt sli
     slice_id     = row / sliceheight;
     row_in_slice = row % sliceheight;
     sum          = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice; i < sliidx[slice_id + 1]; i += sliceheight) sum += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice; i < sliidx[slice_id + 1]; i += sliceheight) sum += aval[i] * x[acolidx[i]];
     y[row] = sum;
   }
 }
 
 static __global__ void matmultadd_seqsell_basic_kernel(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
-  PetscInt  i, row, slice_id, row_in_slice;
+  PetscInt  row, slice_id, row_in_slice;
   MatScalar sum;
   /* one thread per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
@@ -113,7 +113,7 @@ static __global__ void matmultadd_seqsell_basic_kernel(PetscInt nrows, PetscInt 
     slice_id     = row / sliceheight;
     row_in_slice = row % sliceheight;
     sum          = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice; i < sliidx[slice_id + 1]; i += sliceheight) sum += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice; i < sliidx[slice_id + 1]; i += sliceheight) sum += aval[i] * x[acolidx[i]];
     z[row] = y[row] + sum;
   }
 }
@@ -124,16 +124,15 @@ template <int BLOCKY>
 __global__ void matmult_seqsell_tiled_kernel9(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[32][BLOCKY];
-  PetscInt             i, row, slice_id = blockIdx.x;
+  PetscInt             row, slice_id = blockIdx.x;
   int                  tid = threadIdx.x + threadIdx.y * 32;
   /* transposed index */
-  int         tidx = tid % BLOCKY;
-  int         tidy = tid / BLOCKY;
-  PetscScalar t    = 0.0;
+  int         tidx = tid % BLOCKY, tidy = tid / BLOCKY;
+  PetscScalar t = 0.0;
 
   row = slice_id * sliceheight + threadIdx.x % sliceheight;
   if (row < nrows)
-    for (i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   /* transpose layout to reduce each row using warp shfl */
@@ -152,16 +151,15 @@ template <int BLOCKY>
 __global__ void matmultadd_seqsell_tiled_kernel9(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[32][BLOCKY];
-  PetscInt             i, row, slice_id = blockIdx.x;
+  PetscInt             row, slice_id = blockIdx.x;
   int                  tid = threadIdx.x + threadIdx.y * 32;
   /* transposed index */
-  int         tidx = tid % BLOCKY;
-  int         tidy = tid / BLOCKY;
-  PetscScalar t    = 0.0;
+  int         tidx = tid % BLOCKY, tidy = tid / BLOCKY;
+  PetscScalar t = 0.0;
 
   row = slice_id * sliceheight + threadIdx.x % sliceheight;
   if (row < nrows)
-    for (i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   /* transpose layout to reduce each row using warp shfl */
@@ -307,12 +305,12 @@ __global__ void matmultadd_seqsell_tiled_kernel8(PetscInt nrows, PetscInt sliceh
 /* use 1 warp per slice, suitable for small slice width */
 static __global__ void matmult_seqsell_tiled_kernel7(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
-  PetscInt i, row, slice_id;
+  PetscInt row, slice_id;
   slice_id = blockIdx.x * blockDim.y + threadIdx.y;
   row      = slice_id * sliceheight + threadIdx.x % sliceheight;
   double t = 0.0;
   if (row < nrows)
-    for (i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   if (row < nrows && threadIdx.x < sliceheight) y[row] = t;
@@ -321,12 +319,12 @@ static __global__ void matmult_seqsell_tiled_kernel7(PetscInt nrows, PetscInt sl
 /* use 1 warp per slice, suitable for small slice width */
 static __global__ void matmultadd_seqsell_tiled_kernel7(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
-  PetscInt i, row, slice_id;
+  PetscInt row, slice_id;
   slice_id = blockIdx.x * blockDim.y + threadIdx.y;
   row      = slice_id * sliceheight + threadIdx.x % sliceheight;
   double t = 0.0;
   if (row < nrows)
-    for (i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   if (row < nrows && threadIdx.x < sliceheight) z[row] = y[row] + t;
@@ -338,7 +336,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel7(PetscInt nrows, PetscInt
 static __global__ void matmult_seqsell_tiled_kernel6(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -346,7 +344,7 @@ static __global__ void matmult_seqsell_tiled_kernel6(PetscInt nrows, const Petsc
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 16) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 16) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -366,7 +364,7 @@ static __global__ void matmult_seqsell_tiled_kernel6(PetscInt nrows, const Petsc
 static __global__ void matmult_seqsell_tiled_kernel5(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -374,7 +372,7 @@ static __global__ void matmult_seqsell_tiled_kernel5(PetscInt nrows, const Petsc
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 8) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 8) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -392,7 +390,7 @@ static __global__ void matmult_seqsell_tiled_kernel5(PetscInt nrows, const Petsc
 static __global__ void matmult_seqsell_tiled_kernel4(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -400,7 +398,7 @@ static __global__ void matmult_seqsell_tiled_kernel4(PetscInt nrows, const Petsc
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 4) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 4) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -416,7 +414,7 @@ static __global__ void matmult_seqsell_tiled_kernel4(PetscInt nrows, const Petsc
 static __global__ void matmult_seqsell_tiled_kernel3(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -424,7 +422,7 @@ static __global__ void matmult_seqsell_tiled_kernel3(PetscInt nrows, const Petsc
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 2) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 2) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -438,7 +436,7 @@ static __global__ void matmult_seqsell_tiled_kernel3(PetscInt nrows, const Petsc
 static __global__ void matmult_seqsell_tiled_kernel2(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -446,7 +444,7 @@ static __global__ void matmult_seqsell_tiled_kernel2(PetscInt nrows, const Petsc
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 1) {
       shared[threadIdx.x] += shared[blockDim.x + threadIdx.x];
@@ -458,7 +456,7 @@ static __global__ void matmult_seqsell_tiled_kernel2(PetscInt nrows, const Petsc
 static __global__ void matmultadd_seqsell_tiled_kernel6(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -466,7 +464,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel6(PetscInt nrows, const Pe
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 16) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 16) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -486,7 +484,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel6(PetscInt nrows, const Pe
 static __global__ void matmultadd_seqsell_tiled_kernel5(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -494,7 +492,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel5(PetscInt nrows, const Pe
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 8) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 8) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -512,7 +510,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel5(PetscInt nrows, const Pe
 static __global__ void matmultadd_seqsell_tiled_kernel4(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -520,7 +518,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel4(PetscInt nrows, const Pe
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 4) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 4) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -536,7 +534,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel4(PetscInt nrows, const Pe
 static __global__ void matmultadd_seqsell_tiled_kernel3(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -544,7 +542,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel3(PetscInt nrows, const Pe
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 2) shared[threadIdx.y * blockDim.x + threadIdx.x] += shared[(threadIdx.y + 2) * blockDim.x + threadIdx.x];
     __syncthreads();
@@ -558,7 +556,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel3(PetscInt nrows, const Pe
 static __global__ void matmultadd_seqsell_tiled_kernel2(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, const PetscScalar *y, PetscScalar *z)
 {
   __shared__ MatScalar shared[512];
-  PetscInt             i, row, slice_id, row_in_slice;
+  PetscInt             row, slice_id, row_in_slice;
   /* multiple threads per row. */
   row = blockIdx.x * blockDim.x + threadIdx.x;
   if (row < nrows) {
@@ -566,7 +564,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel2(PetscInt nrows, const Pe
     row_in_slice = row % SLICE_HEIGHT;
 
     shared[threadIdx.y * blockDim.x + threadIdx.x] = 0.0;
-    for (i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
+    for (PetscInt i = sliidx[slice_id] + row_in_slice + SLICE_HEIGHT * threadIdx.y; i < sliidx[slice_id + 1]; i += SLICE_HEIGHT * blockDim.y) shared[threadIdx.y * blockDim.x + threadIdx.x] += aval[i] * x[acolidx[i]];
     __syncthreads();
     if (threadIdx.y < 1) {
       shared[threadIdx.x] += shared[blockDim.x + threadIdx.x];
@@ -583,8 +581,7 @@ static PetscErrorCode MatMult_SeqSELLCUDA(Mat A, Vec xx, Vec yy)
   const PetscScalar *x;
   PetscInt           nrows = A->rmap->n, sliceheight = a->sliceheight;
   MatScalar         *aval;
-  PetscInt          *acolidx;
-  PetscInt          *sliidx;
+  PetscInt          *acolidx, *sliidx;
   PetscInt           nblocks, blocksize = 512; /* blocksize must be multiple of SLICE_HEIGHT*32 */
   dim3               block2(256, 2), block4(128, 4), block8(64, 8), block16(32, 16), block32(16, 32);
 #if !PetscDefined(USE_COMPLEX)
@@ -709,12 +706,11 @@ static PetscErrorCode MatMultAdd_SeqSELLCUDA(Mat A, Vec xx, Vec yy, Vec zz)
   const PetscScalar *y, *x;
   PetscInt           nrows = A->rmap->n, sliceheight = a->sliceheight;
   MatScalar         *aval;
-  PetscInt          *acolidx;
-  PetscInt          *sliidx;
+  PetscInt          *acolidx, *sliidx;
 #if !PetscDefined(USE_COMPLEX)
   PetscReal maxoveravg;
-  PetscInt  chunksperblock, nchunks, *chunk_slice_map;
-  PetscInt  blocky = cudastruct->blocky;
+  PetscInt  chunksperblock, nchunks, blocky = cudastruct->blocky;
+  PetscInt *chunk_slice_map;
 #endif
   PetscDeviceContext dctx;
   cudaStream_t       stream;

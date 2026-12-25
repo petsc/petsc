@@ -849,7 +849,7 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqaij(Mat A, PetscInt shift, M
 
 static PetscErrorCode MatConvertToTriples_seqsell_seqaij(Mat A, PetscInt shift, MatReuse reuse, Mat_MUMPS *mumps)
 {
-  PetscCount     nz, i, j, k, r;
+  PetscCount     nz, k;
   Mat_SeqSELL   *a = (Mat_SeqSELL *)A->data;
   PetscMUMPSInt *row, *col;
 
@@ -857,10 +857,10 @@ static PetscErrorCode MatConvertToTriples_seqsell_seqaij(Mat A, PetscInt shift, 
   nz = a->sliidx[a->totalslices];
   if (reuse == MAT_INITIAL_MATRIX) {
     PetscCall(PetscMalloc2(nz, &row, nz, &col));
-    for (i = k = 0; i < a->totalslices; i++) {
-      for (j = a->sliidx[i], r = 0; j < a->sliidx[i + 1]; j++, r = ((r + 1) & 0x07)) PetscCall(PetscMUMPSIntCast(8 * i + r + shift, &row[k++]));
+    for (PetscCount i = k = 0; i < a->totalslices; i++) {
+      for (PetscCount j = a->sliidx[i], r = 0; j < a->sliidx[i + 1]; j++, r = ((r + 1) & 0x07)) PetscCall(PetscMUMPSIntCast(8 * i + r + shift, &row[k++]));
     }
-    for (i = 0; i < nz; i++) PetscCall(PetscMUMPSIntCast(a->colidx[i] + shift, &col[i]));
+    for (PetscCount i = 0; i < nz; i++) PetscCall(PetscMUMPSIntCast(a->colidx[i] + shift, &col[i]));
     mumps->irn = row;
     mumps->jcn = col;
     mumps->nnz = nz;
@@ -874,7 +874,7 @@ static PetscErrorCode MatConvertToTriples_seqbaij_seqaij(Mat A, PetscInt shift, 
 {
   Mat_SeqBAIJ    *aa = (Mat_SeqBAIJ *)A->data;
   const PetscInt *ai, *aj, *ajj, bs2 = aa->bs2;
-  PetscCount      M, nz = bs2 * aa->nz, idx = 0, rnz, i, j, k, m;
+  PetscCount      M, nz = bs2 * aa->nz, idx = 0, rnz;
   PetscInt        bs;
   PetscMUMPSInt  *row, *col;
 
@@ -885,12 +885,12 @@ static PetscErrorCode MatConvertToTriples_seqbaij_seqaij(Mat A, PetscInt shift, 
     ai = aa->i;
     aj = aa->j;
     PetscCall(PetscMalloc2(nz, &row, nz, &col));
-    for (i = 0; i < M; i++) {
+    for (PetscCount i = 0; i < M; i++) {
       ajj = aj + ai[i];
       rnz = ai[i + 1] - ai[i];
-      for (k = 0; k < rnz; k++) {
-        for (j = 0; j < bs; j++) {
-          for (m = 0; m < bs; m++) {
+      for (PetscCount k = 0; k < rnz; k++) {
+        for (PetscCount j = 0; j < bs; j++) {
+          for (PetscCount m = 0; m < bs; m++) {
             PetscCall(PetscMUMPSIntCast(i * bs + m + shift, &row[idx]));
             PetscCall(PetscMUMPSIntCast(bs * ajj[k] + j + shift, &col[idx]));
             idx++;
@@ -911,7 +911,7 @@ static PetscErrorCode MatConvertToTriples_seqsbaij_seqsbaij(Mat A, PetscInt shif
 {
   const PetscInt *ai, *aj, *ajj;
   PetscInt        bs;
-  PetscCount      nz, rnz, i, j, k, m;
+  PetscCount      nz, rnz;
   PetscMUMPSInt  *row, *col;
   PetscScalar    *val;
   Mat_SeqSBAIJ   *aa  = (Mat_SeqSBAIJ *)A->data;
@@ -944,12 +944,12 @@ static PetscErrorCode MatConvertToTriples_seqsbaij_seqsbaij(Mat A, PetscInt shif
 
   nz = 0;
   if (bs > 1) {
-    for (i = 0; i < mbs; i++) {
+    for (PetscCount i = 0; i < mbs; i++) {
       rnz = ai[i + 1] - ai[i];
       ajj = aj + ai[i];
-      for (j = 0; j < rnz; j++) {
-        for (k = 0; k < bs; k++) {
-          for (m = 0; m < bs; m++) {
+      for (PetscCount j = 0; j < rnz; j++) {
+        for (PetscCount k = 0; k < bs; k++) {
+          for (PetscCount m = 0; m < bs; m++) {
             if (ajj[j] > i || k >= m) {
               if (reuse == MAT_INITIAL_MATRIX) {
                 PetscCall(PetscMUMPSIntCast(i * bs + m + shift, &row[nz]));
@@ -962,10 +962,10 @@ static PetscErrorCode MatConvertToTriples_seqsbaij_seqsbaij(Mat A, PetscInt shif
       }
     }
   } else if (reuse == MAT_INITIAL_MATRIX) {
-    for (i = 0; i < mbs; i++) {
+    for (PetscCount i = 0; i < mbs; i++) {
       rnz = ai[i + 1] - ai[i];
       ajj = aj + ai[i];
-      for (j = 0; j < rnz; j++) {
+      for (PetscCount j = 0; j < rnz; j++) {
         PetscCall(PetscMUMPSIntCast(i + shift, &row[nz]));
         PetscCall(PetscMUMPSIntCast(ajj[j] + shift, &col[nz]));
         nz++;
@@ -982,13 +982,12 @@ static PetscErrorCode MatConvertToTriples_seqsbaij_seqsbaij(Mat A, PetscInt shif
 static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift, MatReuse reuse, Mat_MUMPS *mumps)
 {
   const PetscInt    *ai, *aj, *ajj, *adiag, M = A->rmap->n;
-  PetscCount         nz, rnz, i, j;
+  PetscCount         nz, rnz;
   const PetscScalar *av, *v1;
   PetscScalar       *val;
   PetscMUMPSInt     *row, *col;
   Mat_SeqAIJ        *aa = (Mat_SeqAIJ *)A->data;
-  PetscBool          diagDense;
-  PetscBool          hermitian, isset;
+  PetscBool          diagDense, hermitian, isset;
 
   PetscFunctionBegin;
   if (PetscDefined(USE_COMPLEX)) {
@@ -1003,16 +1002,16 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift,
     /* count nz in the upper triangular part of A */
     nz = 0;
     if (diagDense == PETSC_FALSE) {
-      for (i = 0; i < M; i++) {
+      for (PetscCount i = 0; i < M; i++) {
         if (PetscUnlikely(adiag[i] >= ai[i + 1])) {
-          for (j = ai[i]; j < ai[i + 1]; j++) {
+          for (PetscCount j = ai[i]; j < ai[i + 1]; j++) {
             if (aj[j] < i) continue;
             nz++;
           }
         } else nz += ai[i + 1] - adiag[i];
       }
     } else
-      for (i = 0; i < M; i++) nz += ai[i + 1] - adiag[i];
+      for (PetscCount i = 0; i < M; i++) nz += ai[i + 1] - adiag[i];
     PetscCall(PetscMalloc2(nz, &row, nz, &col));
     PetscCall(PetscMalloc1(nz, &val));
     mumps->nnz = nz;
@@ -1022,9 +1021,9 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift,
 
     nz = 0;
     if (diagDense == PETSC_FALSE) {
-      for (i = 0; i < M; i++) {
+      for (PetscCount i = 0; i < M; i++) {
         if (PetscUnlikely(adiag[i] >= ai[i + 1])) {
-          for (j = ai[i]; j < ai[i + 1]; j++) {
+          for (PetscCount j = ai[i]; j < ai[i + 1]; j++) {
             if (aj[j] < i) continue;
             PetscCall(PetscMUMPSIntCast(i + shift, &row[nz]));
             PetscCall(PetscMUMPSIntCast(aj[j] + shift, &col[nz]));
@@ -1035,7 +1034,7 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift,
           rnz = ai[i + 1] - adiag[i];
           ajj = aj + adiag[i];
           v1  = av + adiag[i];
-          for (j = 0; j < rnz; j++) {
+          for (PetscCount j = 0; j < rnz; j++) {
             PetscCall(PetscMUMPSIntCast(i + shift, &row[nz]));
             PetscCall(PetscMUMPSIntCast(ajj[j] + shift, &col[nz]));
             val[nz++] = v1[j];
@@ -1043,11 +1042,11 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift,
         }
       }
     } else {
-      for (i = 0; i < M; i++) {
+      for (PetscCount i = 0; i < M; i++) {
         rnz = ai[i + 1] - adiag[i];
         ajj = aj + adiag[i];
         v1  = av + adiag[i];
-        for (j = 0; j < rnz; j++) {
+        for (PetscCount j = 0; j < rnz; j++) {
           PetscCall(PetscMUMPSIntCast(i + shift, &row[nz]));
           PetscCall(PetscMUMPSIntCast(ajj[j] + shift, &col[nz]));
           val[nz++] = v1[j];
@@ -1058,23 +1057,23 @@ static PetscErrorCode MatConvertToTriples_seqaij_seqsbaij(Mat A, PetscInt shift,
     nz  = 0;
     val = mumps->val;
     if (diagDense == PETSC_FALSE) {
-      for (i = 0; i < M; i++) {
+      for (PetscCount i = 0; i < M; i++) {
         if (PetscUnlikely(adiag[i] >= ai[i + 1])) {
-          for (j = ai[i]; j < ai[i + 1]; j++) {
+          for (PetscCount j = ai[i]; j < ai[i + 1]; j++) {
             if (aj[j] < i) continue;
             val[nz++] = av[j];
           }
         } else {
           rnz = ai[i + 1] - adiag[i];
           v1  = av + adiag[i];
-          for (j = 0; j < rnz; j++) val[nz++] = v1[j];
+          for (PetscCount j = 0; j < rnz; j++) val[nz++] = v1[j];
         }
       }
     } else {
-      for (i = 0; i < M; i++) {
+      for (PetscCount i = 0; i < M; i++) {
         rnz = ai[i + 1] - adiag[i];
         v1  = av + adiag[i];
-        for (j = 0; j < rnz; j++) val[nz++] = v1[j];
+        for (PetscCount j = 0; j < rnz; j++) val[nz++] = v1[j];
       }
     }
   }
@@ -1086,7 +1085,7 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
 {
   const PetscInt    *ai, *aj, *bi, *bj, *garray, *ajj, *bjj;
   PetscInt           bs;
-  PetscCount         rstart, nz, i, j, k, m, jj, irow, countA, countB;
+  PetscCount         rstart, nz, jj, irow, countA, countB;
   PetscMUMPSInt     *row, *col;
   const PetscScalar *av, *bv, *v1, *v2;
   PetscScalar       *val;
@@ -1124,7 +1123,7 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
 
   jj   = 0;
   irow = rstart;
-  for (i = 0; i < mbs; i++) {
+  for (PetscCount i = 0; i < mbs; i++) {
     ajj    = PetscSafePointerPlusOffset(aj, ai[i]); /* ptr to the beginning of this row */
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
@@ -1134,9 +1133,9 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
 
     if (bs > 1) {
       /* A-part */
-      for (j = 0; j < countA; j++) {
-        for (k = 0; k < bs; k++) {
-          for (m = 0; m < bs; m++) {
+      for (PetscCount j = 0; j < countA; j++) {
+        for (PetscCount k = 0; k < bs; k++) {
+          for (PetscCount m = 0; m < bs; m++) {
             if (rstart + ajj[j] * bs > irow || k >= m) {
               if (reuse == MAT_INITIAL_MATRIX) {
                 PetscCall(PetscMUMPSIntCast(irow + m + shift, &row[jj]));
@@ -1149,9 +1148,9 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
       }
 
       /* B-part */
-      for (j = 0; j < countB; j++) {
-        for (k = 0; k < bs; k++) {
-          for (m = 0; m < bs; m++) {
+      for (PetscCount j = 0; j < countB; j++) {
+        for (PetscCount k = 0; k < bs; k++) {
+          for (PetscCount m = 0; m < bs; m++) {
             if (reuse == MAT_INITIAL_MATRIX) {
               PetscCall(PetscMUMPSIntCast(irow + m + shift, &row[jj]));
               PetscCall(PetscMUMPSIntCast(garray[bjj[j]] * bs + k + shift, &col[jj]));
@@ -1162,7 +1161,7 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
       }
     } else {
       /* A-part */
-      for (j = 0; j < countA; j++) {
+      for (PetscCount j = 0; j < countA; j++) {
         if (reuse == MAT_INITIAL_MATRIX) {
           PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
           PetscCall(PetscMUMPSIntCast(rstart + ajj[j] + shift, &col[jj]));
@@ -1171,7 +1170,7 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
       }
 
       /* B-part */
-      for (j = 0; j < countB; j++) {
+      for (PetscCount j = 0; j < countB; j++) {
         if (reuse == MAT_INITIAL_MATRIX) {
           PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
           PetscCall(PetscMUMPSIntCast(garray[bjj[j]] + shift, &col[jj]));
@@ -1188,13 +1187,12 @@ static PetscErrorCode MatConvertToTriples_mpisbaij_mpisbaij(Mat A, PetscInt shif
 static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij(Mat A, PetscInt shift, MatReuse reuse, Mat_MUMPS *mumps)
 {
   const PetscInt    *ai, *aj, *bi, *bj, *garray, m = A->rmap->n, *ajj, *bjj;
-  PetscCount         rstart, cstart, nz, i, j, jj, irow, countA, countB;
+  PetscCount         rstart, cstart, nz, jj, irow, countA, countB;
   PetscMUMPSInt     *row, *col;
   const PetscScalar *av, *bv, *v1, *v2;
   PetscScalar       *val;
   Mat                Ad, Ao;
-  Mat_SeqAIJ        *aa;
-  Mat_SeqAIJ        *bb;
+  Mat_SeqAIJ        *aa, *bb;
 
   PetscFunctionBegin;
   PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &garray));
@@ -1223,7 +1221,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij(Mat A, PetscInt shift, M
 
   jj   = 0;
   irow = rstart;
-  for (i = 0; i < m; i++) {
+  for (PetscCount i = 0; i < m; i++) {
     ajj    = PetscSafePointerPlusOffset(aj, ai[i]); /* ptr to the beginning of this row */
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
@@ -1232,7 +1230,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij(Mat A, PetscInt shift, M
     v2     = PetscSafePointerPlusOffset(bv, bi[i]);
 
     /* A-part */
-    for (j = 0; j < countA; j++) {
+    for (PetscCount j = 0; j < countA; j++) {
       if (reuse == MAT_INITIAL_MATRIX) {
         PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
         PetscCall(PetscMUMPSIntCast(cstart + ajj[j] + shift, &col[jj]));
@@ -1241,7 +1239,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij(Mat A, PetscInt shift, M
     }
 
     /* B-part */
-    for (j = 0; j < countB; j++) {
+    for (PetscCount j = 0; j < countB; j++) {
       if (reuse == MAT_INITIAL_MATRIX) {
         PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
         PetscCall(PetscMUMPSIntCast(garray[bjj[j]] + shift, &col[jj]));
@@ -1258,13 +1256,11 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpiaij(Mat A, PetscInt shift, M
 static PetscErrorCode MatConvertToTriples_mpibaij_mpiaij(Mat A, PetscInt shift, MatReuse reuse, Mat_MUMPS *mumps)
 {
   Mat_MPIBAIJ       *mat = (Mat_MPIBAIJ *)A->data;
-  Mat_SeqBAIJ       *aa  = (Mat_SeqBAIJ *)mat->A->data;
-  Mat_SeqBAIJ       *bb  = (Mat_SeqBAIJ *)mat->B->data;
-  const PetscInt    *ai = aa->i, *bi = bb->i, *aj = aa->j, *bj = bb->j, *ajj, *bjj;
-  const PetscInt    *garray = mat->garray, mbs = mat->mbs, rstart = A->rmap->rstart, cstart = A->cmap->rstart;
-  const PetscInt     bs2 = mat->bs2;
+  Mat_SeqBAIJ       *aa = (Mat_SeqBAIJ *)mat->A->data, *bb = (Mat_SeqBAIJ *)mat->B->data;
+  const PetscInt    *ai = aa->i, *bi = bb->i, *aj = aa->j, *bj = bb->j, *ajj, *bjj, *garray = mat->garray;
+  const PetscInt     mbs = mat->mbs, rstart = A->rmap->rstart, cstart = A->cmap->rstart, bs2 = mat->bs2;
   PetscInt           bs;
-  PetscCount         nz, i, j, k, n, jj, irow, countA, countB, idx;
+  PetscCount         nz, jj, irow, countA, countB, idx;
   PetscMUMPSInt     *row, *col;
   const PetscScalar *av = aa->a, *bv = bb->a, *v1, *v2;
   PetscScalar       *val;
@@ -1283,7 +1279,7 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpiaij(Mat A, PetscInt shift, 
 
   jj   = 0;
   irow = rstart;
-  for (i = 0; i < mbs; i++) {
+  for (PetscCount i = 0; i < mbs; i++) {
     countA = ai[i + 1] - ai[i];
     countB = bi[i + 1] - bi[i];
     ajj    = aj + ai[i];
@@ -1293,9 +1289,9 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpiaij(Mat A, PetscInt shift, 
 
     idx = 0;
     /* A-part */
-    for (k = 0; k < countA; k++) {
-      for (j = 0; j < bs; j++) {
-        for (n = 0; n < bs; n++) {
+    for (PetscCount k = 0; k < countA; k++) {
+      for (PetscCount j = 0; j < bs; j++) {
+        for (PetscCount n = 0; n < bs; n++) {
           if (reuse == MAT_INITIAL_MATRIX) {
             PetscCall(PetscMUMPSIntCast(irow + n + shift, &row[jj]));
             PetscCall(PetscMUMPSIntCast(cstart + bs * ajj[k] + j + shift, &col[jj]));
@@ -1307,9 +1303,9 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpiaij(Mat A, PetscInt shift, 
 
     idx = 0;
     /* B-part */
-    for (k = 0; k < countB; k++) {
-      for (j = 0; j < bs; j++) {
-        for (n = 0; n < bs; n++) {
+    for (PetscCount k = 0; k < countB; k++) {
+      for (PetscCount j = 0; j < bs; j++) {
+        for (PetscCount n = 0; n < bs; n++) {
           if (reuse == MAT_INITIAL_MATRIX) {
             PetscCall(PetscMUMPSIntCast(irow + n + shift, &row[jj]));
             PetscCall(PetscMUMPSIntCast(bs * garray[bjj[k]] + j + shift, &col[jj]));
@@ -1326,13 +1322,12 @@ static PetscErrorCode MatConvertToTriples_mpibaij_mpiaij(Mat A, PetscInt shift, 
 static PetscErrorCode MatConvertToTriples_mpiaij_mpisbaij(Mat A, PetscInt shift, MatReuse reuse, Mat_MUMPS *mumps)
 {
   const PetscInt    *ai, *aj, *adiag, *bi, *bj, *garray, m = A->rmap->n, *ajj, *bjj;
-  PetscCount         rstart, nz, nza, nzb, i, j, jj, irow, countA, countB;
+  PetscCount         rstart, nz, nza, nzb, jj, irow, countA, countB;
   PetscMUMPSInt     *row, *col;
   const PetscScalar *av, *bv, *v1, *v2;
   PetscScalar       *val;
   Mat                Ad, Ao;
-  Mat_SeqAIJ        *aa;
-  Mat_SeqAIJ        *bb;
+  Mat_SeqAIJ        *aa, *bb;
   PetscBool          hermitian, isset;
 
   PetscFunctionBegin;
@@ -1356,11 +1351,11 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpisbaij(Mat A, PetscInt shift,
   if (reuse == MAT_INITIAL_MATRIX) {
     nza = 0; /* num of upper triangular entries in mat->A, including diagonals */
     nzb = 0; /* num of upper triangular entries in mat->B */
-    for (i = 0; i < m; i++) {
+    for (PetscCount i = 0; i < m; i++) {
       nza += (ai[i + 1] - adiag[i]);
       countB = bi[i + 1] - bi[i];
       bjj    = PetscSafePointerPlusOffset(bj, bi[i]);
-      for (j = 0; j < countB; j++) {
+      for (PetscCount j = 0; j < countB; j++) {
         if (garray[bjj[j]] > rstart) nzb++;
       }
     }
@@ -1376,7 +1371,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpisbaij(Mat A, PetscInt shift,
 
   jj   = 0;
   irow = rstart;
-  for (i = 0; i < m; i++) {
+  for (PetscCount i = 0; i < m; i++) {
     ajj    = PetscSafePointerPlusOffset(aj, adiag[i]); /* ptr to the beginning of the diagonal of this row */
     v1     = PetscSafePointerPlusOffset(av, adiag[i]);
     countA = ai[i + 1] - adiag[i];
@@ -1385,7 +1380,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpisbaij(Mat A, PetscInt shift,
     v2     = PetscSafePointerPlusOffset(bv, bi[i]);
 
     /* A-part */
-    for (j = 0; j < countA; j++) {
+    for (PetscCount j = 0; j < countA; j++) {
       if (reuse == MAT_INITIAL_MATRIX) {
         PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
         PetscCall(PetscMUMPSIntCast(rstart + ajj[j] + shift, &col[jj]));
@@ -1394,7 +1389,7 @@ static PetscErrorCode MatConvertToTriples_mpiaij_mpisbaij(Mat A, PetscInt shift,
     }
 
     /* B-part */
-    for (j = 0; j < countB; j++) {
+    for (PetscCount j = 0; j < countB; j++) {
       if (garray[bjj[j]] > rstart) {
         if (reuse == MAT_INITIAL_MATRIX) {
           PetscCall(PetscMUMPSIntCast(irow + shift, &row[jj]));
@@ -1414,7 +1409,6 @@ static PetscErrorCode MatConvertToTriples_diagonal_xaij(Mat A, PETSC_UNUSED Pets
 {
   const PetscScalar *av;
   const PetscInt     M = A->rmap->n;
-  PetscCount         i;
   PetscMUMPSInt     *row, *col;
   Vec                v;
 
@@ -1423,7 +1417,7 @@ static PetscErrorCode MatConvertToTriples_diagonal_xaij(Mat A, PETSC_UNUSED Pets
   PetscCall(VecGetArrayRead(v, &av));
   if (reuse == MAT_INITIAL_MATRIX) {
     PetscCall(PetscMalloc2(M, &row, M, &col));
-    for (i = 0; i < M; i++) {
+    for (PetscCount i = 0; i < M; i++) {
       PetscCall(PetscMUMPSIntCast(i + A->rmap->rstart, &row[i]));
       col[i] = row[i];
     }
@@ -1442,7 +1436,6 @@ static PetscErrorCode MatConvertToTriples_dense_xaij(Mat A, PETSC_UNUSED PetscIn
   PetscScalar   *v;
   const PetscInt m = A->rmap->n, N = A->cmap->N;
   PetscInt       lda;
-  PetscCount     i, j;
   PetscMUMPSInt *row, *col;
 
   PetscFunctionBegin;
@@ -1450,19 +1443,19 @@ static PetscErrorCode MatConvertToTriples_dense_xaij(Mat A, PETSC_UNUSED PetscIn
   PetscCall(MatDenseGetLDA(A, &lda));
   if (reuse == MAT_INITIAL_MATRIX) {
     PetscCall(PetscMalloc2(m * N, &row, m * N, &col));
-    for (i = 0; i < m; i++) {
+    for (PetscCount i = 0; i < m; i++) {
       col[i] = 0;
       PetscCall(PetscMUMPSIntCast(i + A->rmap->rstart, &row[i]));
     }
-    for (j = 1; j < N; j++) {
-      for (i = 0; i < m; i++) PetscCall(PetscMUMPSIntCast(j, col + i + m * j));
+    for (PetscCount j = 1; j < N; j++) {
+      for (PetscCount i = 0; i < m; i++) PetscCall(PetscMUMPSIntCast(j, col + i + m * j));
       PetscCall(PetscArraycpy(row + m * j, row + m * (j - 1), m));
     }
     if (lda == m) mumps->val = v;
     else {
       PetscCall(PetscMalloc1(m * N, &mumps->val));
       mumps->val_alloc = mumps->val;
-      for (j = 0; j < N; j++) PetscCall(PetscArraycpy(mumps->val + m * j, v + lda * j, m));
+      for (PetscCount j = 0; j < N; j++) PetscCall(PetscArraycpy(mumps->val + m * j, v + lda * j, m));
     }
     mumps->irn = row;
     mumps->jcn = col;
@@ -1470,7 +1463,7 @@ static PetscErrorCode MatConvertToTriples_dense_xaij(Mat A, PETSC_UNUSED PetscIn
   } else {
     if (lda == m && mumps->nest_vals == NULL) mumps->val = v;
     else
-      for (j = 0; j < N; j++) PetscCall(PetscArraycpy(mumps->val + m * j, v + lda * j, m));
+      for (PetscCount j = 0; j < N; j++) PetscCall(PetscArraycpy(mumps->val + m * j, v + lda * j, m));
   }
   PetscCall(MatDenseRestoreArray(A, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1606,15 +1599,13 @@ static PetscErrorCode MatConvertToTriples_nest_xaij(Mat A, PetscInt shift, MatRe
     cumnnz = 0;
     for (PetscInt r = 0; r < nr; r++) {
       for (PetscInt c = 0; c < nc; c++) {
-        Mat             sub    = mats[r][c];
-        const PetscInt *ridx   = rows_idx[r];
-        const PetscInt *cidx   = cols_idx[c];
+        Mat             sub  = mats[r][c];
+        const PetscInt *ridx = rows_idx[r], *cidx = cols_idx[c];
         PetscScalar     vscale = 1.0, vshift = 0.0;
-        PetscInt        rst, size, bs;
+        PetscInt        rst, size, bs, innz;
         PetscSF         csf;
         PetscBool       conjugate = PETSC_FALSE, swap = PETSC_FALSE;
         PetscLayout     cmap;
-        PetscInt        innz;
 
         mumps->nest_vals_start[r * nc + c] = cumnnz;
         if (c == r) {
@@ -1834,7 +1825,7 @@ static PetscErrorCode MatMumpsSetUpDistRHSInfo(Mat A, PetscInt nrhs, const Petsc
 {
   Mat_MUMPS        *mumps   = (Mat_MUMPS *)A->data;
   const PetscMPIInt ompsize = mumps->omp_comm_size;
-  PetscInt          i, m, M, rstart;
+  PetscInt          m, M, rstart;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(A, &M, NULL));
@@ -1845,13 +1836,13 @@ static PetscErrorCode MatMumpsSetUpDistRHSInfo(Mat A, PetscInt nrhs, const Petsc
       mumps->nloc_rhs = (PetscMUMPSInt)m;
       PetscCall(PetscMalloc1(m, &mumps->irhs_loc));
       PetscCall(MatGetOwnershipRange(A, &rstart, NULL));
-      for (i = 0; i < m; i++) PetscCall(PetscMUMPSIntCast(rstart + i + 1, &mumps->irhs_loc[i])); /* use 1-based indices */
+      for (PetscInt i = 0; i < m; i++) PetscCall(PetscMUMPSIntCast(rstart + i + 1, &mumps->irhs_loc[i])); /* use 1-based indices */
     }
     PetscCall(MatMumpsMakeMumpsScalarArray(PETSC_TRUE, m * nrhs, array, mumps->id.precision, &mumps->id.rhs_loc_len, &mumps->id.rhs_loc));
   } else {
 #if PetscDefined(HAVE_OPENMP_SUPPORT)
     const PetscInt *ranges;
-    PetscMPIInt     j, k, sendcount, *petsc_ranks, *omp_ranks;
+    PetscMPIInt     k, sendcount, *petsc_ranks, *omp_ranks;
     MPI_Group       petsc_group, omp_group;
     PetscScalar    *recvbuf = NULL;
 
@@ -1862,19 +1853,19 @@ static PetscErrorCode MatMumpsSetUpDistRHSInfo(Mat A, PetscInt nrhs, const Petsc
         PetscCall(PetscMalloc3(ompsize, &mumps->rhs_nrow, ompsize, &mumps->rhs_recvcounts, ompsize, &mumps->rhs_disps));
         PetscCallMPI(MPI_Comm_group(mumps->petsc_comm, &petsc_group));
         PetscCallMPI(MPI_Comm_group(mumps->omp_comm, &omp_group));
-        for (j = 0; j < ompsize; j++) omp_ranks[j] = j;
+        for (PetscMPIInt j = 0; j < ompsize; j++) omp_ranks[j] = j;
         PetscCallMPI(MPI_Group_translate_ranks(omp_group, ompsize, omp_ranks, petsc_group, petsc_ranks));
 
         /* Populate mumps->irhs_loc[], rhs_nrow[] */
         mumps->nloc_rhs = 0;
         PetscCall(MatGetOwnershipRanges(A, &ranges));
-        for (j = 0; j < ompsize; j++) {
+        for (PetscMPIInt j = 0; j < ompsize; j++) {
           mumps->rhs_nrow[j] = ranges[petsc_ranks[j] + 1] - ranges[petsc_ranks[j]];
           mumps->nloc_rhs += mumps->rhs_nrow[j];
         }
         PetscCall(PetscMalloc1(mumps->nloc_rhs, &mumps->irhs_loc));
-        for (j = k = 0; j < ompsize; j++) {
-          for (i = ranges[petsc_ranks[j]]; i < ranges[petsc_ranks[j] + 1]; i++, k++) PetscCall(PetscMUMPSIntCast(i + 1, &mumps->irhs_loc[k])); /* uses 1-based indices */
+        for (PetscMPIInt j = k = 0; j < ompsize; j++) {
+          for (PetscInt i = ranges[petsc_ranks[j]]; i < ranges[petsc_ranks[j] + 1]; i++, k++) PetscCall(PetscMUMPSIntCast(i + 1, &mumps->irhs_loc[k])); /* uses 1-based indices */
         }
 
         PetscCall(PetscFree2(omp_ranks, petsc_ranks));
@@ -1890,9 +1881,9 @@ static PetscErrorCode MatMumpsSetUpDistRHSInfo(Mat A, PetscInt nrhs, const Petsc
       }
 
       /* Setup recvcounts[], disps[], recvbuf on omp rank 0 for the upcoming MPI_Gatherv */
-      for (j = 0; j < ompsize; j++) PetscCall(PetscMPIIntCast(mumps->rhs_nrow[j] * nrhs, &mumps->rhs_recvcounts[j]));
+      for (PetscMPIInt j = 0; j < ompsize; j++) PetscCall(PetscMPIIntCast(mumps->rhs_nrow[j] * nrhs, &mumps->rhs_recvcounts[j]));
       mumps->rhs_disps[0] = 0;
-      for (j = 1; j < ompsize; j++) {
+      for (PetscMPIInt j = 1; j < ompsize; j++) {
         mumps->rhs_disps[j] = mumps->rhs_disps[j - 1] + mumps->rhs_recvcounts[j - 1];
         PetscCheck(mumps->rhs_disps[j] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "PetscMPIInt overflow!");
       }
@@ -1905,10 +1896,10 @@ static PetscErrorCode MatMumpsSetUpDistRHSInfo(Mat A, PetscInt nrhs, const Petsc
     if (mumps->is_omp_master == PETSC_TRUE) {
       if (nrhs > 1) { /* Copy & re-arrange data from rhs_recvbuf[] to mumps->rhs_loc[] only when there are multiple rhs */
         PetscScalar *dst, *dstbase = mumps->rhs_loc;
-        for (j = 0; j < ompsize; j++) {
+        for (PetscMPIInt j = 0; j < ompsize; j++) {
           const PetscScalar *src = mumps->rhs_recvbuf + mumps->rhs_disps[j];
           dst                    = dstbase;
-          for (i = 0; i < nrhs; i++) {
+          for (PetscInt i = 0; i < nrhs; i++) {
             PetscCall(PetscArraycpy(dst, src, mumps->rhs_nrow[j]));
             src += mumps->rhs_nrow[j];
             dst += mumps->nloc_rhs;
@@ -2071,22 +2062,17 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
   Mat                Bt = NULL, solution;
   PetscBool          denseX, denseB, flg, flgT;
   Mat_MUMPS         *mumps = (Mat_MUMPS *)A->data;
-  PetscInt           i, nrhs, M, nrhsM, ldb = 0, ldx;
-  PetscScalar       *array, *rhsalloc = NULL, *solalloc = NULL;
+  PetscInt           nrhs, M, nrhsM, ldb = 0, ldx, lsol_loc, nlsol_loc, m, spnr;
+  PetscScalar       *array, *rhsalloc = NULL, *solalloc = NULL, *sol_loc, *aa;
   const PetscScalar *barray, *rhsarray;
-  PetscInt           lsol_loc, nlsol_loc;
   PetscMUMPSInt     *isol_loc, *isol_loc_save;
-  PetscScalar       *sol_loc;
   void              *sol_loc_save;
   PetscCount         sol_loc_len_save;
   IS                 is_to, is_from;
-  PetscInt           k, proc, j, m;
   const PetscInt    *rstart;
-  Vec                v_mpi = NULL;
-  Vec                b_seq;
+  Vec                v_mpi = NULL, b_seq;
   VecScatter         scat_rhs, scat_sol;
-  PetscScalar       *aa;
-  PetscInt           spnr, *ia, *ja;
+  PetscInt          *ia, *ja;
   Mat_MPIAIJ        *b = NULL;
 
   PetscFunctionBegin;
@@ -2134,7 +2120,7 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
       else PetscCall(MatDenseGetArrayRead(B, &barray));
       if (ldb == M && ldrhs == M) PetscCall(PetscArraycpy(xarray, barray, nrhsM));
       else
-        for (j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(xarray + (size_t)j * ldrhs, barray + (size_t)j * ldb, M));
+        for (PetscInt j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(xarray + (size_t)j * ldrhs, barray + (size_t)j * ldb, M));
       if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &barray));
     } else if (denseB == PETSC_FALSE) { /* sparse B */
       PetscCall(MatSeqAIJGetArray(Bt, &aa));
@@ -2162,8 +2148,8 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
     if (second_solve == PETSC_TRUE) PetscCall(MatMumpsHandleSchur_Private(A, PETSC_TRUE));
     else if (mumps->id.ICNTL(26) == 1) { // condense the right hand side
       PetscCall(MatMumpsSolveSchur_Private(A));
-      for (j = 0; j < nrhs; ++j)
-        for (i = 0; i < mumps->id.size_schur; ++i) xarray[mumps->id.listvar_schur[i] - 1 + (size_t)j * ldrhs] = ID_FIELD_GET(mumps->id, redrhs, i + j * mumps->id.lredrhs);
+      for (PetscInt j = 0; j < nrhs; ++j)
+        for (PetscInt i = 0; i < mumps->id.size_schur; ++i) xarray[mumps->id.listvar_schur[i] - 1 + (size_t)j * ldrhs] = ID_FIELD_GET(mumps->id, redrhs, i + j * mumps->id.lredrhs);
     }
 
     if (denseB == PETSC_FALSE) { /* sparse B, restore ia, ja */
@@ -2175,7 +2161,7 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
     // no matter dense B or sparse B, solution is in id.rhs; convert it to array of X.
     PetscCall(MatMumpsCastMumpsScalarArray(nrhsM, mumps->id.precision, mumps->id.rhs, xarray));
     if (solalloc != NULL) {
-      for (j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(array + (size_t)j * ldx, solalloc + j * M, M));
+      for (PetscInt j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(array + (size_t)j * ldx, solalloc + j * M, M));
       PetscCall(PetscFree(solalloc));
     }
     if (B == X) PetscCall(MatDenseRestoreArray(X, &array));
@@ -2206,7 +2192,7 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
     PetscCall(MatDenseGetArrayRead(B, &barray));
     if (ldb != m && m) {
       PetscCall(PetscMalloc1((size_t)nrhs * m, &rhsalloc));
-      for (j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(rhsalloc + j * m, barray + (size_t)j * ldb, m));
+      for (PetscInt j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(rhsalloc + j * m, barray + (size_t)j * ldb, m));
     }
     rhsarray = rhsalloc != NULL ? rhsalloc : barray;
     if (mumps->ICNTL20 == 10) {
@@ -2226,7 +2212,7 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
       /* wrap dense rhs matrix B into a vector v_mpi */
       PetscCall(MatGetOwnershipRanges(B, &rstart));
       PetscCall(PetscMalloc1(mumps->petsc_size + 1, &ranges));
-      for (i = 0; i <= mumps->petsc_size; ++i) ranges[i] = nrhs * rstart[i];
+      for (PetscInt i = 0; i <= mumps->petsc_size; ++i) ranges[i] = nrhs * rstart[i];
       PetscCall(PetscLayoutCreateFromRanges(PetscObjectComm((PetscObject)B), ranges, PETSC_OWN_POINTER, 1, &layout));
       PetscCall(VecCreateMPIWithLayoutAndArray_Private(layout, rhsarray, &v_mpi));
       PetscCall(PetscLayoutDestroy(&layout));
@@ -2236,9 +2222,9 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
         PetscInt *idx;
         /* idx: maps from k-th index of v_mpi to (i,j)-th global entry of B */
         PetscCall(PetscMalloc1(nrhsM, &idx));
-        for (proc = 0, k = 0; proc < mumps->petsc_size; proc++) {
-          for (j = 0; j < nrhs; j++) {
-            for (i = rstart[proc]; i < rstart[proc + 1]; i++) idx[k++] = j * M + i;
+        for (PetscInt proc = 0, k = 0; proc < mumps->petsc_size; proc++) {
+          for (PetscInt j = 0; j < nrhs; j++) {
+            for (PetscInt i = rstart[proc]; i < rstart[proc + 1]; i++) idx[k++] = j * M + i;
           }
         }
 
@@ -2388,9 +2374,8 @@ static PetscErrorCode MatGetInertia_SBAIJMUMPS(Mat F, PetscInt *nneg, PetscInt *
 
 static PetscErrorCode MatMumpsGatherNonzerosOnMaster(MatReuse reuse, Mat_MUMPS *mumps)
 {
-  PetscMPIInt    nreqs;
+  PetscMPIInt    nreqs, count;
   PetscMUMPSInt *irn, *jcn;
-  PetscMPIInt    count;
   PetscCount     totnnz, remain;
   const PetscInt osize = mumps->omp_comm_size;
   PetscScalar   *val;
@@ -2603,18 +2588,15 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
   Mat_MUMPS    *mumps = (Mat_MUMPS *)F->data;
   PetscReal     cntl;
   PetscMUMPSInt icntl = 0, size, *listvar_schur;
-  PetscInt      info[80], i, ninfo = 80, rbs, cbs;
-  PetscBool     flg   = PETSC_FALSE;
-  PetscBool     schur = mumps->id.icntl != NULL ? (PetscBool)(mumps->id.ICNTL(26) == -1) : (PetscBool)(mumps->ICNTL26 == -1);
+  PetscInt      info[80], ninfo = 80, rbs, cbs;
+  PetscBool     flg = PETSC_FALSE, schur = mumps->id.icntl != NULL ? (PetscBool)(mumps->id.ICNTL(26) == -1) : (PetscBool)(mumps->ICNTL26 == -1);
   void         *arr;
 
   PetscFunctionBegin;
   PetscOptionsBegin(PetscObjectComm((PetscObject)F), ((PetscObject)F)->prefix, "MUMPS Options", "Mat");
   if (mumps->id.job == JOB_NULL) { /* MatSetFromOptions_MUMPS() has never been called before */
-    PetscPrecision precision  = PetscDefined(USE_REAL_SINGLE) ? PETSC_PRECISION_SINGLE : PETSC_PRECISION_DOUBLE;
-    PetscInt       nthreads   = 0;
-    PetscInt       nCNTL_pre  = mumps->CNTL_pre != NULL ? mumps->CNTL_pre[0] : 0;
-    PetscInt       nICNTL_pre = mumps->ICNTL_pre != NULL ? mumps->ICNTL_pre[0] : 0;
+    PetscPrecision precision = PetscDefined(USE_REAL_SINGLE) ? PETSC_PRECISION_SINGLE : PETSC_PRECISION_DOUBLE;
+    PetscInt       nthreads = 0, nCNTL_pre = mumps->CNTL_pre != NULL ? mumps->CNTL_pre[0] : 0, nICNTL_pre = mumps->ICNTL_pre != NULL ? mumps->ICNTL_pre[0] : 0;
     PetscMUMPSInt  nblk, *blkvar, *blkptr;
 
     mumps->petsc_comm = PetscObjectComm((PetscObject)A);
@@ -2764,8 +2746,8 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
     else if (mumps->id.ICNTL(15) > 0) {
       const PetscInt *bsizes;
       PetscInt        nblocks, p, *blkptr = NULL;
-      PetscMPIInt    *recvcounts, *displs, n;
-      PetscMPIInt     rank, size = 0;
+      PetscMPIInt    *recvcounts, *displs;
+      PetscMPIInt     n, rank, size = 0;
 
       PetscCall(MatGetVariableBlockSizes(A, &nblocks, &bsizes));
       flg = PETSC_TRUE;
@@ -2866,7 +2848,7 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
     PetscCheck(ninfo <= 80, PETSC_COMM_SELF, PETSC_ERR_USER, "number of INFO %" PetscInt_FMT " must <= 80", ninfo);
     PetscCall(PetscMalloc1(ninfo, &mumps->info));
     mumps->ninfo = ninfo;
-    for (i = 0; i < ninfo; i++) {
+    for (PetscInt i = 0; i < ninfo; i++) {
       PetscCheck(info[i] >= 0 && info[i] <= 80, PETSC_COMM_SELF, PETSC_ERR_USER, "index of INFO %" PetscInt_FMT " must between 1 and 80", ninfo);
       mumps->info[i] = info[i];
     }
@@ -3295,7 +3277,7 @@ static PetscErrorCode MatFactorSetSchurIS_MUMPS(Mat F, IS is)
 {
   Mat_MUMPS      *mumps = (Mat_MUMPS *)F->data;
   const PetscInt *idxs;
-  PetscInt        size, i;
+  PetscInt        size;
 
   PetscFunctionBegin;
   PetscCall(MatMumpsResetSchur_Private(F));
@@ -3311,7 +3293,7 @@ static PetscErrorCode MatFactorSetSchurIS_MUMPS(Mat F, IS is)
   /* MUMPS expects Fortran style indices */
   PetscCall(PetscMalloc1(size, &mumps->id.listvar_schur));
   PetscCall(ISGetIndices(is, &idxs));
-  for (i = 0; i < size; i++) PetscCall(PetscMUMPSIntCast(idxs[i] + 1, &mumps->id.listvar_schur[i]));
+  for (PetscInt i = 0; i < size; i++) PetscCall(PetscMUMPSIntCast(idxs[i] + 1, &mumps->id.listvar_schur[i]));
   PetscCall(ISRestoreIndices(is, &idxs));
   /* set a special value of ICNTL (not handled my MUMPS) to be used in the solve phase by PETSc */
   if (mumps->id.icntl != NULL) mumps->id.ICNTL(26) = -1;
@@ -3324,7 +3306,7 @@ static PetscErrorCode MatFactorCreateSchurComplement_MUMPS(Mat F, Mat *S)
   Mat          St;
   Mat_MUMPS   *mumps = (Mat_MUMPS *)F->data;
   PetscScalar *array;
-  PetscInt     i, j, N = mumps->id.size_schur;
+  PetscInt     N = mumps->id.size_schur;
 
   PetscFunctionBegin;
   PetscCheck(mumps->id.ICNTL(19), PetscObjectComm((PetscObject)F), PETSC_ERR_ORDER, "Schur complement mode not selected! Call MatFactorSetSchurIS() to enable it");
@@ -3336,22 +3318,22 @@ static PetscErrorCode MatFactorCreateSchurComplement_MUMPS(Mat F, Mat *S)
   PetscCall(MatMumpsEnsureSchurArray_Private(F));
   if (!mumps->sym) {                /* MUMPS always returns a full matrix */
     if (mumps->id.ICNTL(19) == 1) { /* stored by rows */
-      for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++) array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
+      for (PetscInt i = 0; i < N; i++) {
+        for (PetscInt j = 0; j < N; j++) array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
       }
     } else { /* stored by columns */
       PetscCall(MatMumpsCastMumpsScalarArray(N * N, mumps->id.precision, mumps->id.schur, array));
     }
   } else {                          /* either full or lower-triangular (not packed) */
     if (mumps->id.ICNTL(19) == 2) { /* lower triangular stored by columns */
-      for (i = 0; i < N; i++) {
-        for (j = i; j < N; j++) array[i * N + j] = array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
+      for (PetscInt i = 0; i < N; i++) {
+        for (PetscInt j = i; j < N; j++) array[i * N + j] = array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
       }
     } else if (mumps->id.ICNTL(19) == 3) { /* full matrix */
       PetscCall(MatMumpsCastMumpsScalarArray(N * N, mumps->id.precision, mumps->id.schur, array));
     } else { /* ICNTL(19) == 1 lower triangular stored by rows */
-      for (i = 0; i < N; i++) {
-        for (j = 0; j < i + 1; j++) array[i * N + j] = array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
+      for (PetscInt i = 0; i < N; i++) {
+        for (PetscInt j = 0; j < i + 1; j++) array[i * N + j] = array[j * N + i] = ID_FIELD_GET(mumps->id, schur, i * N + j);
       }
     }
   }
@@ -3388,9 +3370,9 @@ static PetscErrorCode MatMumpsGetIcntl_MUMPS(Mat F, PetscInt icntl, PetscInt *iv
   PetscFunctionBegin;
   PetscCheck((icntl >= 1 && icntl <= 38) || icntl == 40 || icntl == 47 || icntl == 48 || icntl == 49 || icntl == 56 || icntl == 58, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_WRONG, "Unsupported ICNTL value %" PetscInt_FMT, icntl);
   if (mumps->id.job == JOB_NULL) {
-    PetscInt i, nICNTL_pre = mumps->ICNTL_pre != NULL ? mumps->ICNTL_pre[0] : 0;
-    *ival = 0;
-    for (i = 0; i < nICNTL_pre; ++i) {
+    PetscInt nICNTL_pre = mumps->ICNTL_pre != NULL ? mumps->ICNTL_pre[0] : 0;
+    *ival               = 0;
+    for (PetscInt i = 0; i < nICNTL_pre; ++i) {
       if (mumps->ICNTL_pre[1 + 2 * i] == icntl) *ival = mumps->ICNTL_pre[2 + 2 * i];
     }
   } else *ival = mumps->id.ICNTL(icntl);
@@ -3425,9 +3407,9 @@ static PetscErrorCode MatMumpsGetCntl_MUMPS(Mat F, PetscInt icntl, PetscReal *va
   PetscFunctionBegin;
   PetscCheck(icntl >= 1 && icntl <= 7, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_WRONG, "Unsupported CNTL value %" PetscInt_FMT, icntl);
   if (mumps->id.job == JOB_NULL) {
-    PetscInt i, nCNTL_pre = mumps->CNTL_pre != NULL ? mumps->CNTL_pre[0] : 0;
-    *val = 0.0;
-    for (i = 0; i < nCNTL_pre; ++i) {
+    PetscInt nCNTL_pre = mumps->CNTL_pre != NULL ? mumps->CNTL_pre[0] : 0;
+    *val               = 0.0;
+    for (PetscInt i = 0; i < nCNTL_pre; ++i) {
       if (mumps->CNTL_pre[1 + 2 * i] == icntl) *val = mumps->CNTL_pre[2 + 2 * i];
     }
   } else *val = ID_CNTL_GET(mumps->id, icntl);

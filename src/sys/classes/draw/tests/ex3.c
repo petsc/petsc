@@ -14,7 +14,7 @@ int main(int argc, char **argv)
   PetscDraw           draw;
   PetscDrawLG         lg;
   PetscDrawAxis       axis;
-  PetscInt            n = 15, i, nports = 1;
+  PetscInt            n = 15, nports = 1;
   int                 x = 0, y = 0, width = 400, height = 300;
   PetscBool           useports, flg;
   const char         *xlabel, *ylabel, *toplabel, *legend;
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawLGSetLegend(lg, &legend));
   PetscCall(PetscDrawLGSetFromOptions(lg));
 
-  for (i = 0; i <= n; i++) {
+  for (PetscInt i = 0; i <= n; i++) {
     xd = (PetscReal)(i - 5);
     yd = xd * xd;
     PetscCall(PetscDrawLGAddPoint(lg, &xd, &yd));

@@ -5,8 +5,8 @@ static char help[] = "Tests the use of MatZeroRows() for uniprocessor matrices.\
 int main(int argc, char **args)
 {
   Mat         C;
-  PetscInt    i, j, m = 5, n = 5, Ii, J;
-  PetscScalar v, five = 5.0;
+  PetscInt    m = 5, n = 5, Ii, J;
+  PetscScalar v, five  = 5.0;
   IS          isrow;
   PetscBool   keepnonzeropattern;
 
@@ -17,8 +17,8 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(C, PETSC_DECIDE, PETSC_DECIDE, m * n, m * n));
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

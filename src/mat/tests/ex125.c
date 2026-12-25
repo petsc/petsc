@@ -48,7 +48,7 @@ int main(int argc, char **args)
   Mat           A, Ae, RHS = NULL, RHS1 = NULL, C, F, X;
   Vec           u, x, b;
   PetscMPIInt   size;
-  PetscInt      m, n, nfact, nsolve, nrhs;
+  PetscInt      m, n, nrhs;
   PetscReal     norm, tol = 10 * PETSC_SQRT_MACHINE_EPSILON;
   IS            perm = NULL, iperm = NULL, ford = NULL;
   MatFactorInfo info;
@@ -346,7 +346,7 @@ int main(int argc, char **args)
   } else PetscCheck(ford == NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned an ordering for a factorization that does not provide one");
   PetscCall(ISDestroy(&ford));
 
-  for (nfact = 0; nfact < 2; nfact++) {
+  for (PetscInt nfact = 0; nfact < 2; nfact++) {
     if (chol == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT "-the CHOLESKY numfactorization \n", nfact));
       PetscCall(MatCholeskyFactorNumeric(F, A, &info));
@@ -404,7 +404,7 @@ int main(int argc, char **args)
     if (testMatMatSolve == PETSC_TRUE) {
       if (!nfact) PetscCall(MatMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
       else PetscCall(MatMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS));
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the MatMatSolve \n", nsolve));
         PetscCall(MatMatSolve(F, RHS, X));
 
@@ -431,7 +431,7 @@ int main(int argc, char **args)
         PetscCall(MatTranspose(RHS, MAT_INITIAL_MATRIX, &RHST));
         PetscCall(MatConvert(RHST, MATAIJ, MAT_INITIAL_MATRIX, &spRHST));
         PetscCall(MatCreateTranspose(spRHST, &spRHS));
-        for (nsolve = 0; nsolve < 2; nsolve++) {
+        for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the sparse MatMatSolve \n", nsolve));
           PetscCall(MatMatSolve(F, spRHS, X));
 
@@ -451,7 +451,7 @@ int main(int argc, char **args)
       if (!nfact) PetscCall(MatTransposeMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS1));
       else PetscCall(MatTransposeMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS1));
 
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the MatMatSolveTranspose\n", nsolve));
         PetscCall(MatMatSolveTranspose(F, RHS1, X));
 
@@ -468,7 +468,7 @@ int main(int argc, char **args)
         PetscCall(MatTranspose(RHS1, MAT_INITIAL_MATRIX, &RHST));
         PetscCall(MatConvert(RHST, MATAIJ, MAT_INITIAL_MATRIX, &spRHST));
         PetscCall(MatCreateTranspose(spRHST, &spRHS));
-        for (nsolve = 0; nsolve < 2; nsolve++) {
+        for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
           PetscCall(MatMatSolveTranspose(F, spRHS, X));
 
           /* Check the error */
@@ -484,7 +484,7 @@ int main(int argc, char **args)
 
     /* Test MatSolve() */
     if (testMatSolve == PETSC_TRUE) {
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(VecSetRandom(x, rand));
         PetscCall(VecCopy(x, u));
         PetscCall(MatMult(Ae, x, b));
@@ -507,7 +507,7 @@ int main(int argc, char **args)
 
     /* Test MatSolveTranspose() */
     if (testMatSolveTranspose == PETSC_TRUE) {
-      for (nsolve = 0; nsolve < 2; nsolve++) {
+      for (PetscInt nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(VecSetRandom(x, rand));
         PetscCall(VecCopy(x, u));
         PetscCall(MatMultTranspose(Ae, x, b));

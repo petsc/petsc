@@ -44,19 +44,11 @@ static PetscErrorCode TaoSolve_NLS(Tao tao)
   PC                           pc;
   TaoLineSearchConvergedReason ls_reason;
 
-  PetscReal fmin, ftrial, f_full, prered, actred, kappa, sigma;
-  PetscReal tau, tau_1, tau_2, tau_max, tau_min, max_radius;
-  PetscReal f, fold, gdx, gnorm, pert;
-  PetscReal step   = 1.0;
-  PetscReal norm_d = 0.0, e_min;
+  PetscReal fmin, ftrial, f_full, prered, actred, kappa, sigma, tau, tau_1, tau_2, tau_max, tau_min, max_radius, f, fold, gdx, gnorm, pert, step = 1.0, norm_d = 0.0, e_min;
 
-  PetscInt stepType;
-  PetscInt bfgsUpdates = 0;
-  PetscInt n, N, kspits;
-  PetscInt needH = 1;
+  PetscInt stepType, bfgsUpdates = 0, n, N, kspits, needH = 1;
 
-  PetscInt i_max = 5;
-  PetscInt j_max = 1;
+  PetscInt i_max = 5, j_max = 1;
 
   PetscFunctionBegin;
   if (tao->XL != NULL || tao->XU != NULL || tao->ops->computebounds != NULL) PetscCall(PetscInfo(tao, "WARNING: Variable bounds have been set but will be ignored by nls algorithm\n"));

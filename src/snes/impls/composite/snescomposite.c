@@ -174,10 +174,9 @@ static PetscErrorCode SNESCompositeApply_AdditiveOptimal(SNES snes, Vec X, Vec B
   SNES_Composite     *jac  = (SNES_Composite *)snes->data;
   SNES_CompositeLink  next = jac->head;
   Vec                *Xes = jac->Xes, *Fes = jac->Fes;
-  PetscInt            i;
+  PetscInt            i, min_i;
   PetscScalar         tot, total, ftf;
   PetscReal           min_fnorm;
-  PetscInt            min_i;
   SNESConvergedReason reason;
 
   PetscFunctionBegin;
@@ -392,7 +391,7 @@ static PetscErrorCode SNESDestroy_Composite(SNES snes)
 static PetscErrorCode SNESSetFromOptions_Composite(SNES snes, PetscOptionItems PetscOptionsObject)
 {
   SNES_Composite    *jac  = (SNES_Composite *)snes->data;
-  PetscInt           nmax = 8, i;
+  PetscInt           nmax = 8;
   SNES_CompositeLink next;
   char              *sneses[8];
   PetscReal          dmps[8];
@@ -404,14 +403,14 @@ static PetscErrorCode SNESSetFromOptions_Composite(SNES snes, PetscOptionItems P
   if (flg == PETSC_TRUE) PetscCall(SNESCompositeSetType(snes, jac->type));
   PetscCall(PetscOptionsStringArray("-snes_composite_sneses", "List of composite solvers", "SNESCompositeAddSNES", sneses, &nmax, &flg));
   if (flg == PETSC_TRUE) {
-    for (i = 0; i < nmax; i++) {
+    for (PetscInt i = 0; i < nmax; i++) {
       PetscCall(SNESCompositeAddSNES(snes, sneses[i]));
       PetscCall(PetscFree(sneses[i])); /* deallocate string sneses[i], which is allocated in PetscOptionsStringArray() */
     }
   }
   PetscCall(PetscOptionsRealArray("-snes_composite_damping", "Damping of the additive composite solvers", "SNESCompositeSetDamping", dmps, &nmax, &flg));
   if (flg == PETSC_TRUE)
-    for (i = 0; i < nmax; i++) PetscCall(SNESCompositeSetDamping(snes, i, dmps[i]));
+    for (PetscInt i = 0; i < nmax; i++) PetscCall(SNESCompositeSetDamping(snes, i, dmps[i]));
   PetscCall(PetscOptionsReal("-snes_composite_stol", "Step tolerance for restart on the additive composite solvers", "", jac->stol, &jac->stol, NULL));
   PetscCall(PetscOptionsReal("-snes_composite_rtol", "Residual tolerance for the additive composite solvers", "", jac->rtol, &jac->rtol, NULL));
   PetscOptionsHeadEnd();

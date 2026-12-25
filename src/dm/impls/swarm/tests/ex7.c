@@ -161,13 +161,13 @@ PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt Np, const Pets
   PetscDataType dtype;
   Mat           M_p;
   Vec           ff;
-  PetscInt      bs, p, zero = 0;
+  PetscInt      bs, zero = 0;
 
   PetscFunctionBeginUser;
   PetscCall(DMSwarmSetLocalSizes(sw, Np, zero));
   PetscCall(DMSwarmGetField(sw, "w_q", &bs, &dtype, (void **)&wq));
   PetscCall(DMSwarmGetField(sw, "DMSwarmPIC_coor", &bs, &dtype, (void **)&coords));
-  for (p = 0; p < Np; p++) {
+  for (PetscInt p = 0; p < Np; p++) {
     coords[p * 2 + 0] = xx[p];
     coords[p * 2 + 1] = yy[p];
     wq[p]             = a_wp[p];
@@ -197,12 +197,11 @@ PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt Np, const Pets
 
 static PetscErrorCode maxwellian(PetscInt dim, const PetscReal x[], PetscReal kt_m, PetscReal n, PetscScalar *u)
 {
-  PetscInt  i;
   PetscReal v2 = 0, theta = 2 * kt_m; /* theta = 2kT/mc^2 */
 
   PetscFunctionBegin;
   /* compute the exponents, v^2 */
-  for (i = 0; i < dim; ++i) v2 += x[i] * x[i];
+  for (PetscInt i = 0; i < dim; ++i) v2 += x[i] * x[i];
   /* evaluate the Maxwellian */
   u[0] = n * PetscPowReal(PETSC_PI * theta, -1.5) * (PetscExpReal(-v2 / theta)) * 2. * PETSC_PI * x[1]; // radial term for 2D axi-sym.
   PetscFunctionReturn(PETSC_SUCCESS);

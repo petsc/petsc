@@ -113,10 +113,7 @@ static void quadratic_u_field_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 
 static PetscErrorCode ball_u_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha   = 500.;
-  const PetscReal radius2 = PetscSqr(0.15);
-  const PetscReal r2      = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5);
-  const PetscReal xi      = alpha * (radius2 - r2);
+  const PetscReal alpha = 500., radius2 = PetscSqr(0.15), r2 = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5), xi = alpha * (radius2 - r2);
 
   *u = PetscTanhScalar(xi) + 1.0;
   return PETSC_SUCCESS;
@@ -124,8 +121,7 @@ static PetscErrorCode ball_u_2d(PetscInt dim, PetscReal time, const PetscReal x[
 
 static PetscErrorCode cross_u_2d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xy    = (x[0] - 0.5) * (x[1] - 0.5);
+  const PetscReal alpha = 50 * 4, xy = (x[0] - 0.5) * (x[1] - 0.5);
 
   *u = PetscSinReal(alpha * xy) * (alpha * PetscAbsReal(xy) < 2 * PETSC_PI ? 1 : 0.01);
   return PETSC_SUCCESS;
@@ -149,8 +145,7 @@ static void f0_ball_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
 static void f0_cross_u_2d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xy    = (x[0] - 0.5) * (x[1] - 0.5);
+  const PetscReal alpha = 50 * 4, xy = (x[0] - 0.5) * (x[1] - 0.5);
 
   f0[0] = PetscSinReal(alpha * xy) * (alpha * PetscAbsReal(xy) < 2 * PETSC_PI ? 1 : 0.01);
 }
@@ -169,16 +164,14 @@ static void f0_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 /* gradU[comp*dim+d] = {u_x, u_y} or {u_x, u_y, u_z} */
 static void f1_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = u_x[d];
 }
 
 /* < \nabla v, \nabla u + {\nabla u}^T >
    This just gives \nabla u, give the perdiagonal for the transpose */
 static void g3_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = 1.0;
 }
 
 /*
@@ -243,14 +236,12 @@ static PetscErrorCode nu_2d(PetscInt dim, PetscReal time, const PetscReal x[], P
 static PetscErrorCode checkerboardCoeff(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx;
-  PetscInt div  = user->div;
-  PetscInt k    = user->k;
-  PetscInt mask = 0, ind = 0, d;
+  PetscInt div = user->div, k = user->k, mask = 0, ind = 0;
 
   PetscFunctionBeginUser;
-  for (d = 0; d < dim; ++d) mask = (mask + (PetscInt)(x[d] * div)) % 2;
+  for (PetscInt d = 0; d < dim; ++d) mask = (mask + (PetscInt)(x[d] * div)) % 2;
   if (user->kgrid != NULL) {
-    for (d = 0; d < dim; ++d) {
+    for (PetscInt d = 0; d < dim; ++d) {
       if (d > 0) ind *= dim;
       ind += (PetscInt)(x[d] * div);
     }
@@ -268,22 +259,19 @@ void f0_analytic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 /* gradU[comp*dim+d] = {u_x, u_y} or {u_x, u_y, u_z} */
 void f1_analytic_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = (x[0] + x[1]) * u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = (x[0] + x[1]) * u_x[d];
 }
 
 void f1_field_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) f1[d] = a[0] * u_x[d];
+  for (PetscInt d = 0; d < dim; ++d) f1[d] = a[0] * u_x[d];
 }
 
 /* < \nabla v, \nabla u + {\nabla u}^T >
    This just gives \nabla u, give the perdiagonal for the transpose */
 void g3_analytic_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
 {
-  PetscInt d;
-  for (d = 0; d < dim; ++d) g3[d * dim + d] = x[0] + x[1];
+  for (PetscInt d = 0; d < dim; ++d) g3[d * dim + d] = x[0] + x[1];
 }
 
 void g3_field_uu(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar g3[])
@@ -364,10 +352,7 @@ static PetscErrorCode quadratic_u_3d(PetscInt dim, PetscReal time, const PetscRe
 
 static PetscErrorCode ball_u_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha   = 500.;
-  const PetscReal radius2 = PetscSqr(0.15);
-  const PetscReal r2      = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5) + PetscSqr(x[2] - 0.5);
-  const PetscReal xi      = alpha * (radius2 - r2);
+  const PetscReal alpha = 500., radius2 = PetscSqr(0.15), r2 = PetscSqr(x[0] - 0.5) + PetscSqr(x[1] - 0.5) + PetscSqr(x[2] - 0.5), xi = alpha * (radius2 - r2);
 
   *u = PetscTanhScalar(xi) + 1.0;
   return PETSC_SUCCESS;
@@ -380,8 +365,7 @@ static void quadratic_u_field_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, cons
 
 static PetscErrorCode cross_u_3d(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xyz   = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
+  const PetscReal alpha = 50 * 4, xyz = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
 
   *u = PetscSinReal(alpha * xyz) * (alpha * PetscAbsReal(xyz) < 2 * PETSC_PI ? (alpha * PetscAbsReal(xyz) > -2 * PETSC_PI ? 1.0 : 0.01) : 0.01);
   return PETSC_SUCCESS;
@@ -389,8 +373,7 @@ static PetscErrorCode cross_u_3d(PetscInt dim, PetscReal time, const PetscReal x
 
 static void f0_cross_u_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal alpha = 50 * 4;
-  const PetscReal xyz   = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
+  const PetscReal alpha = 50 * 4, xyz = (x[0] - 0.5) * (x[1] - 0.5) * (x[2] - 0.5);
 
   f0[0] = PetscSinReal(alpha * xyz) * (alpha * PetscAbsReal(xyz) < 2 * PETSC_PI ? (alpha * PetscAbsReal(xyz) > -2 * PETSC_PI ? 1.0 : 0.01) : 0.01);
 }
@@ -495,7 +478,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   if (user->rand == PETSC_TRUE) {
     PetscRandom r;
     PetscReal   val;
-    PetscInt    dim, N, i;
+    PetscInt    dim, N;
 
     PetscCall(DMGetDimension(*dm, &dim));
     N = PetscPowInt(user->div, dim);
@@ -505,7 +488,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(PetscRandomSetInterval(r, 0.0, user->k));
     PetscCall(PetscRandomSetSeed(r, 1973));
     PetscCall(PetscRandomSeed(r));
-    for (i = 0; i < N; ++i) {
+    for (PetscInt i = 0; i < N; ++i) {
       PetscCall(PetscRandomGetValueReal(r, &val));
       user->kgrid[i] = 1 + (PetscInt)val;
     }

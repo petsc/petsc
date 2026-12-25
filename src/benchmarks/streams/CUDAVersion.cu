@@ -217,13 +217,10 @@ __global__ void STREAM_Triad_Optimized_double(double *a, double *b, double *c, d
 /* Host side verification routines */
 bool STREAM_Copy_verify(float *a, float *b, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx];
-    float diffResultExpected = (b[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -233,13 +230,10 @@ bool STREAM_Copy_verify(float *a, float *b, size_t len)
 
 bool STREAM_Copy_verify_double(double *a, double *b, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx];
-    double diffResultExpected = (b[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / dbl_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / dbl_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -249,13 +243,10 @@ bool STREAM_Copy_verify_double(double *a, double *b, size_t len)
 
 bool STREAM_Scale_verify(float *a, float *b, float scale, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = scale * a[idx];
-    float diffResultExpected = (b[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = scale * a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -265,13 +256,10 @@ bool STREAM_Scale_verify(float *a, float *b, float scale, size_t len)
 
 bool STREAM_Scale_verify_double(double *a, double *b, double scale, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = scale * a[idx];
-    double diffResultExpected = (b[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = scale * a[idx], diffResultExpected = (b[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -281,13 +269,10 @@ bool STREAM_Scale_verify_double(double *a, double *b, double scale, size_t len)
 
 bool STREAM_Add_verify(float *a, float *b, float *c, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx] + b[idx];
-    float diffResultExpected = (c[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx] + b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.f);
   }
@@ -297,13 +282,10 @@ bool STREAM_Add_verify(float *a, float *b, float *c, size_t len)
 
 bool STREAM_Add_verify_double(double *a, double *b, double *c, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx] + b[idx];
-    double diffResultExpected = (c[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx] + b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 2.);
   }
@@ -313,13 +295,10 @@ bool STREAM_Add_verify_double(double *a, double *b, double *c, size_t len)
 
 bool STREAM_Triad_verify(float *a, float *b, float *c, float scalar, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    float expectedResult     = a[idx] + scalar * b[idx];
-    float diffResultExpected = (c[idx] - expectedResult);
-    float relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    float expectedResult = a[idx] + scalar * b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 3.f);
   }
@@ -329,13 +308,10 @@ bool STREAM_Triad_verify(float *a, float *b, float *c, float scalar, size_t len)
 
 bool STREAM_Triad_verify_double(double *a, double *b, double *c, double scalar, size_t len)
 {
-  size_t idx;
-  bool   bDifferent = false;
+  bool bDifferent = false;
 
-  for (idx = 0; idx < len && !bDifferent; idx++) {
-    double expectedResult     = a[idx] + scalar * b[idx];
-    double diffResultExpected = (c[idx] - expectedResult);
-    double relErrorULPS       = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
+  for (size_t idx = 0; idx < len && !bDifferent; idx++) {
+    double expectedResult = a[idx] + scalar * b[idx], diffResultExpected = (c[idx] - expectedResult), relErrorULPS = (fabsf(diffResultExpected) / fabsf(expectedResult)) / flt_eps;
     /* element-wise relative error determination */
     bDifferent = (relErrorULPS > 3.);
   }
@@ -421,7 +397,6 @@ PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cp
 PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   float *d_a, *d_b, *d_c;
-  int    k;
   float  times[8][NTIMES];
   float  scalar;
 
@@ -446,7 +421,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
   PetscLogDouble cpuTimer = 0.0;
 
   scalar = 3.0f;
-  for (k = 0; k < NTIMES; ++k) {
+  for (int k = 0; k < NTIMES; ++k) {
     PetscTimeSubtract(&cpuTimer);
     STREAM_Copy<<<dimGrid, dimBlock>>>(d_a, d_c, N);
     cudaStreamSynchronize(NULL);
@@ -636,7 +611,6 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
 PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   double *d_a, *d_b, *d_c;
-  int     k;
   float   times[8][NTIMES];
   double  scalar;
 
@@ -661,7 +635,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
   PetscLogDouble cpuTimer = 0.0;
 
   scalar = 3.0;
-  for (k = 0; k < NTIMES; ++k) {
+  for (int k = 0; k < NTIMES; ++k) {
     PetscTimeSubtract(&cpuTimer);
     STREAM_Copy_double<<<dimGrid, dimBlock>>>(d_a, d_c, N);
     cudaStreamSynchronize(NULL);
@@ -852,10 +826,8 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
 PetscErrorCode printResultsReadable(float times[][NTIMES], const size_t bsize)
 {
   PetscErrorCode ierr;
-  PetscInt       j, k;
-  float          avgtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.};
-  float          maxtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.};
-  float          mintime[8] = {1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30};
+  PetscInt       j;
+  float          avgtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.}, maxtime[8] = {0., 0., 0., 0., 0., 0., 0., 0.}, mintime[8] = {1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30};
   // char           *label[8]           = {"Copy:      ", "Copy Opt.: ", "Scale:     ", "Scale Opt: ", "Add:       ", "Add Opt:   ", "Triad:     ", "Triad Opt: "};
   const float bytes_per_kernel[8] = {2. * bsize * N, 2. * bsize * N, 2. * bsize * N, 2. * bsize * N, 3. * bsize * N, 3. * bsize * N, 3. * bsize * N, 3. * bsize * N};
   double      rate, irate;
@@ -865,7 +837,7 @@ PetscErrorCode printResultsReadable(float times[][NTIMES], const size_t bsize)
   PetscCallMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(MPI_COMM_WORLD, &size));
   /* --- SUMMARY --- */
-  for (k = 0; k < NTIMES; ++k) {
+  for (PetscInt k = 0; k < NTIMES; ++k) {
     for (j = 0; j < (PetscInt)PETSC_STATIC_ARRAY_LENGTH(avgtime); ++j) {
       avgtime[j] = avgtime[j] + (1.e-03f * times[j][k]); // millisec --> sec
       mintime[j] = MIN(mintime[j], 1.e-03f * times[j][k]);

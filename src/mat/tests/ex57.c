@@ -15,8 +15,7 @@ int main(int argc, char **args)
   Vec         b;
   MatType     mtype = MATSEQBAIJ;
   Mat         A, *B;
-  PetscInt    start = 0;
-  PetscInt    m;
+  PetscInt    start = 0, m;
   IS          isrow, iscol;
   PetscBool   flg;
 

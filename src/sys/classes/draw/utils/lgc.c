@@ -96,19 +96,19 @@ PetscErrorCode PetscDrawLGSPDraw(PetscDrawLG lg, PetscDrawSP spin)
 
   PetscDrawCollectiveBegin(draw);
   if (rank == 0) {
-    int i, j, dim, nopts;
+    int dim, nopts;
     dim   = lg->dim;
     nopts = lg->nopts;
-    for (i = 0; i < dim; i++) {
-      for (j = 1; j < nopts; j++) {
+    for (int i = 0; i < dim; i++) {
+      for (int j = 1; j < nopts; j++) {
         PetscCall(PetscDrawLine(draw, lg->x[(j - 1) * dim + i], lg->y[(j - 1) * dim + i], lg->x[j * dim + i], lg->y[j * dim + i], PETSC_DRAW_BLACK + i));
         if (lg->use_markers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], PETSC_DRAW_RED));
       }
     }
     dim   = sp->dim;
     nopts = sp->nopts;
-    for (i = 0; i < dim; i++) {
-      for (j = 0; j < nopts; j++) PetscCall(PetscDrawMarker(draw, sp->x[j * dim + i], sp->y[j * dim + i], PETSC_DRAW_RED));
+    for (int i = 0; i < dim; i++) {
+      for (int j = 0; j < nopts; j++) PetscCall(PetscDrawMarker(draw, sp->x[j * dim + i], sp->y[j * dim + i], PETSC_DRAW_RED));
     }
   }
   PetscDrawCollectiveEnd(draw);
@@ -220,19 +220,17 @@ PetscErrorCode PetscDrawLGSetColors(PetscDrawLG lg, const int colors[])
 @*/
 PetscErrorCode PetscDrawLGSetLegend(PetscDrawLG lg, const char *const names[])
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
   if (names != NULL) PetscAssertPointer(names, 2);
 
   if (lg->legend != NULL) {
-    for (i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
+    for (PetscInt i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
     PetscCall(PetscFree(lg->legend));
   }
   if (names != NULL) {
     PetscCall(PetscMalloc1(lg->dim, &lg->legend));
-    for (i = 0; i < lg->dim; i++) PetscCall(PetscStrallocpy(names[i], &lg->legend[i]));
+    for (PetscInt i = 0; i < lg->dim; i++) PetscCall(PetscStrallocpy(names[i], &lg->legend[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -276,8 +274,6 @@ PetscErrorCode PetscDrawLGGetDimension(PetscDrawLG lg, PetscInt *dim)
 @*/
 PetscErrorCode PetscDrawLGSetDimension(PetscDrawLG lg, PetscInt dim)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
   PetscValidLogicalCollectiveInt(lg, dim, 2);
@@ -285,7 +281,7 @@ PetscErrorCode PetscDrawLGSetDimension(PetscDrawLG lg, PetscInt dim)
 
   PetscCall(PetscFree2(lg->x, lg->y));
   if (lg->legend != NULL) {
-    for (i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
+    for (PetscInt i = 0; i < lg->dim; i++) PetscCall(PetscFree(lg->legend[i]));
     PetscCall(PetscFree(lg->legend));
   }
   PetscCall(PetscFree(lg->colors));
@@ -405,8 +401,6 @@ PetscErrorCode PetscDrawLGReset(PetscDrawLG lg)
 @*/
 PetscErrorCode PetscDrawLGDestroy(PetscDrawLG *lg)
 {
-  PetscInt i;
-
   PetscFunctionBegin;
   if (*lg == NULL) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(*lg, PETSC_DRAWLG_CLASSID, 1);
@@ -416,7 +410,7 @@ PetscErrorCode PetscDrawLGDestroy(PetscDrawLG *lg)
   }
 
   if ((*lg)->legend != NULL) {
-    for (i = 0; i < (*lg)->dim; i++) PetscCall(PetscFree((*lg)->legend[i]));
+    for (PetscInt i = 0; i < (*lg)->dim; i++) PetscCall(PetscFree((*lg)->legend[i]));
     PetscCall(PetscFree((*lg)->legend));
   }
   PetscCall(PetscFree((*lg)->colors));
@@ -494,9 +488,9 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
 
   PetscDrawCollectiveBegin(draw);
   if (rank == 0) {
-    int i, j, dim = lg->dim, nopts = lg->nopts, cl;
-    for (i = 0; i < dim; i++) {
-      for (j = 1; j < nopts; j++) {
+    int dim = lg->dim, nopts = lg->nopts, cl;
+    for (int i = 0; i < dim; i++) {
+      for (int j = 1; j < nopts; j++) {
         cl = lg->colors != NULL ? lg->colors[i] : ((PETSC_DRAW_BLACK + i) % PETSC_DRAW_MAXCOLOR);
         PetscCall(PetscDrawLine(draw, lg->x[(j - 1) * dim + i], lg->y[(j - 1) * dim + i], lg->x[j * dim + i], lg->y[j * dim + i], cl));
         if (lg->use_markers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], cl));
@@ -505,13 +499,13 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
   }
   if (rank == 0 && lg->legend != NULL) {
     PetscBool right = PETSC_FALSE;
-    int       i, dim = lg->dim, cl;
+    int       dim   = lg->dim, cl;
     PetscReal xl, yl, xr, yr, tw, th;
     size_t    slen, len = 0;
 
     PetscCall(PetscDrawAxisGetLimits(lg->axis, &xl, &xr, &yl, &yr));
     PetscCall(PetscDrawStringGetSize(draw, &tw, &th));
-    for (i = 0; i < dim; i++) {
+    for (int i = 0; i < dim; i++) {
       PetscCall(PetscStrlen(lg->legend[i], &slen));
       len = PetscMax(len, slen);
     }
@@ -528,7 +522,7 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
     PetscCall(PetscDrawLine(draw, xr, yl, xr, yr, PETSC_DRAW_BLACK));
     PetscCall(PetscDrawLine(draw, xr, yr, xl, yr, PETSC_DRAW_BLACK));
     PetscCall(PetscDrawLine(draw, xl, yr, xl, yl, PETSC_DRAW_BLACK));
-    for (i = 0; i < dim; i++) {
+    for (int i = 0; i < dim; i++) {
       cl = lg->colors != NULL ? lg->colors[i] : (PETSC_DRAW_BLACK + i);
       PetscCall(PetscDrawLine(draw, xl + 1 * tw, yr - (i + 1) * th, xl + 5 * tw, yr - (i + 1) * th, cl));
       PetscCall(PetscDrawString(draw, xl + 6 * tw, yr - (i + 1.5) * th, PETSC_DRAW_BLACK, lg->legend[i]));
@@ -577,7 +571,7 @@ PetscErrorCode PetscDrawLGSave(PetscDrawLG lg)
 PetscErrorCode PetscDrawLGView(PetscDrawLG lg, PetscViewer viewer)
 {
   PetscReal xmin = lg->xmin, xmax = lg->xmax, ymin = lg->ymin, ymax = lg->ymax;
-  PetscInt  i, j, dim = lg->dim, nopts = lg->nopts;
+  PetscInt  dim = lg->dim, nopts = lg->nopts;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
@@ -587,9 +581,9 @@ PetscErrorCode PetscDrawLGView(PetscDrawLG lg, PetscViewer viewer)
 
   if (viewer == NULL) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)lg), &viewer));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)lg, viewer));
-  for (i = 0; i < dim; i++) {
+  for (PetscInt i = 0; i < dim; i++) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Line %" PetscInt_FMT ">\n", i));
-    for (j = 0; j < nopts; j++) PetscCall(PetscViewerASCIIPrintf(viewer, "  X: %g Y: %g\n", (double)lg->x[j * dim + i], (double)lg->y[j * dim + i]));
+    for (PetscInt j = 0; j < nopts; j++) PetscCall(PetscViewerASCIIPrintf(viewer, "  X: %g Y: %g\n", (double)lg->x[j * dim + i], (double)lg->y[j * dim + i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

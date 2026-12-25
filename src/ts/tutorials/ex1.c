@@ -46,8 +46,7 @@ int main(int argc, char **argv)
   Mat         J;      /* Jacobian matrix */
   AppCtx      user;   /* user-defined work context */
   PetscInt    its, N; /* iterations for convergence */
-  PetscReal   param_max = 6.81, param_min = 0., dt;
-  PetscReal   ftime;
+  PetscReal   param_max = 6.81, param_min = 0., dt, ftime;
   PetscMPIInt size;
 
   PetscFunctionBeginUser;
@@ -178,9 +177,8 @@ int main(int argc, char **argv)
 
 PetscErrorCode FormInitialGuess(Vec X, AppCtx *user)
 {
-  PetscInt     i, j, row, mx, my;
-  PetscReal    one = 1.0, lambda;
-  PetscReal    temp1, temp, hx, hy;
+  PetscInt     row, mx, my;
+  PetscReal    one = 1.0, lambda, temp1, temp, hx, hy;
   PetscScalar *x;
 
   PetscFunctionBeginUser;
@@ -193,9 +191,9 @@ PetscErrorCode FormInitialGuess(Vec X, AppCtx *user)
 
   PetscCall(VecGetArray(X, &x));
   temp1 = lambda / (lambda + one);
-  for (j = 0; j < my; j++) {
+  for (PetscInt j = 0; j < my; j++) {
     temp = (PetscReal)(PetscMin(j, my - j - 1)) * hy;
-    for (i = 0; i < mx; i++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         x[row] = 0.0;
@@ -212,10 +210,10 @@ PetscErrorCode FormInitialGuess(Vec X, AppCtx *user)
 PetscErrorCode FormFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, j, row, mx, my;
-  PetscReal          two = 2.0, one = 1.0, lambda;
-  PetscReal          hx, hy, hxdhy, hydhx;
-  PetscScalar        ut, ub, ul, ur, u, uxx, uyy, sc, *f;
+  PetscInt           row, mx, my;
+  PetscReal          two = 2.0, one = 1.0, lambda, hx, hy, hxdhy, hydhx;
+  PetscScalar        ut, ub, ul, ur, u, uxx, uyy, sc;
+  PetscScalar       *f;
   const PetscScalar *x;
 
   PetscFunctionBeginUser;
@@ -231,8 +229,8 @@ PetscErrorCode FormFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(F, &f));
-  for (j = 0; j < my; j++) {
-    for (i = 0; i < mx; i++) {
+  for (PetscInt j = 0; j < my; j++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         f[row] = x[row];
@@ -265,7 +263,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
 PetscErrorCode FormJacobian(TS ts, PetscReal t, Vec X, Mat J, Mat B, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, j, row, mx, my, col[5];
+  PetscInt           row, mx, my, col[5];
   PetscScalar        two = 2.0, one = 1.0, lambda, v[5], sc;
   const PetscScalar *x;
   PetscReal          hx, hy, hxdhy, hydhx;
@@ -282,8 +280,8 @@ PetscErrorCode FormJacobian(TS ts, PetscReal t, Vec X, Mat J, Mat B, void *ptr)
   hydhx = hy / hx;
 
   PetscCall(VecGetArrayRead(X, &x));
-  for (j = 0; j < my; j++) {
-    for (i = 0; i < mx; i++) {
+  for (PetscInt j = 0; j < my; j++) {
+    for (PetscInt i = 0; i < mx; i++) {
       row = i + j * mx;
       if (i == 0 || j == 0 || i == mx - 1 || j == my - 1) {
         PetscCall(MatSetValues(B, 1, &row, 1, &row, &one, INSERT_VALUES));

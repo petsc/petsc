@@ -5,7 +5,7 @@ static char help[] = "Test MatMatMult() for AIJ and Dense matrices.\n\n";
 int main(int argc, char **argv)
 {
   Mat         A, B, C, D, AT;
-  PetscInt    i, M, N, Istart, Iend, n = 7, j, J, Ii, m = 8, am, an;
+  PetscInt    i, M, N, Istart, Iend, n = 7, j, J, m = 8, am, an;
   PetscScalar v;
   PetscRandom r;
   PetscBool   equal = PETSC_FALSE, flg;
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
   am = Iend - Istart;
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

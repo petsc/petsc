@@ -60,7 +60,7 @@ static PetscErrorCode MyRHSMatMultTranspose(Mat A_shell, Vec X, Vec Y)
   MCtx       *mctx;
   AppCtx     *appctx;
   DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy, ucb, vcb;
   Field     **u, **x, **y;
@@ -93,8 +93,8 @@ static PetscErrorCode MyRHSMatMultTranspose(Mat A_shell, Vec X, Vec Y)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       ucb       = x[j][i].u;
       uxx       = (-2.0 * ucb + x[j][i - 1].u + x[j][i + 1].u) * sx;
@@ -119,7 +119,7 @@ static PetscErrorCode MyIMatMultTranspose(Mat A_shell, Vec X, Vec Y)
   MCtx       *mctx;
   AppCtx     *appctx;
   DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy, ucb, vcb;
   Field     **u, **x, **y;
@@ -152,8 +152,8 @@ static PetscErrorCode MyIMatMultTranspose(Mat A_shell, Vec X, Vec Y)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       ucb       = x[j][i].u;
       uxx       = (-2.0 * ucb + x[j][i - 1].u + x[j][i + 1].u) * sx;
@@ -180,7 +180,7 @@ static PetscErrorCode MyIMatMult(Mat A_shell, Vec X, Vec Y)
   MCtx       *mctx;
   AppCtx     *appctx;
   DM          da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar uc, uxx, uyy, vc, vxx, vyy, ucb, vcb;
   Field     **u, **x, **y;
@@ -213,8 +213,8 @@ static PetscErrorCode MyIMatMult(Mat A_shell, Vec X, Vec Y)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       uc        = u[j][i].u;
       ucb       = x[j][i].u;
       uxx       = (-2.0 * ucb + x[j][i - 1].u + x[j][i + 1].u) * sx;
@@ -408,7 +408,7 @@ PetscErrorCode IJacobianShell(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, 
 /* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
-  PetscInt  i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt  xs, ys, xm, ym, Mx, My;
   Field   **u;
   PetscReal hx, hy, x, y;
 
@@ -431,9 +431,9 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   /*
      Compute function over the locally owned part of the grid
   */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       if ((1.0 <= x) && (x <= 1.5) && (1.0 <= y) && (y <= 1.5)) u[j][i].v = .25 * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * x), 2.0) * PetscPowReal(PetscSinReal(4.0 * PETSC_PI * y), 2.0);
       else u[j][i].v = 0.0;

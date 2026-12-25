@@ -56,10 +56,8 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
   if (sp->Nc != 1) {
     PetscInt    Nc     = sp->Nc;
     PetscBool   tensor = poly->tensor;
-    PetscInt    Nv     = sp->Nv;
-    PetscInt    degree = sp->degree;
-    const char *prefix;
-    const char *name;
+    PetscInt    Nv = sp->Nv, degree = sp->degree;
+    const char *prefix, *name;
     char        subname[PETSC_MAX_PATH_LEN];
     PetscSpace  subsp;
 
@@ -100,8 +98,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
 
 static PetscErrorCode PetscSpaceGetDimension_Polynomial(PetscSpace sp, PetscInt *dim)
 {
-  PetscInt deg = sp->degree;
-  PetscInt n   = sp->Nv;
+  PetscInt deg = sp->degree, n = sp->Nv;
 
   PetscFunctionBegin;
   PetscCall(PetscDTBinomialInt(n + deg, n, dim));
@@ -133,8 +130,7 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
 {
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
   DM               dm   = sp->dm;
-  PetscInt         dim  = sp->Nv;
-  PetscInt         Nb, jet, Njet;
+  PetscInt         dim  = sp->Nv, Nb, jet, Njet;
   PetscReal       *pScalar;
 
   PetscFunctionBegin;
@@ -156,11 +152,9 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
   if (sp->degree == 1) PetscCall(CoordinateBasis(dim, npoints, points, jet, Njet, pScalar));
   else PetscCall(PetscDTPKDEvalJet(dim, npoints, points, sp->degree, jet, pScalar));
   if (B != NULL) {
-    PetscInt p_strl = Nb;
-    PetscInt b_strl = 1;
+    PetscInt p_strl = Nb, b_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, p_strr = 1;
 
     PetscCall(PetscArrayzero(B, npoints * Nb));
     for (PetscInt b = 0; b < Nb; b++) {
@@ -168,13 +162,9 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
     }
   }
   if (D != NULL) {
-    PetscInt p_strl = dim * Nb;
-    PetscInt b_strl = dim;
-    PetscInt d_strl = 1;
+    PetscInt p_strl = dim * Nb, b_strl = dim, d_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt d_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, d_strr = npoints, p_strr = 1;
 
     PetscCall(PetscArrayzero(D, npoints * Nb * dim));
     for (PetscInt d = 0; d < dim; d++) {
@@ -184,14 +174,9 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
     }
   }
   if (H != NULL) {
-    PetscInt p_strl  = dim * dim * Nb;
-    PetscInt b_strl  = dim * dim;
-    PetscInt d1_strl = dim;
-    PetscInt d2_strl = 1;
+    PetscInt p_strl = dim * dim * Nb, b_strl = dim * dim, d1_strl = dim, d2_strl = 1;
 
-    PetscInt b_strr = Njet * npoints;
-    PetscInt j_strr = npoints;
-    PetscInt p_strr = 1;
+    PetscInt b_strr = Njet * npoints, j_strr = npoints, p_strr = 1;
 
     PetscInt *derivs;
     PetscCall(PetscCalloc1(dim, &derivs));

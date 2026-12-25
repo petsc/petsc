@@ -31,12 +31,10 @@ PetscInt       divWork(PetscMPIInt, PetscInt, PetscMPIInt);
 
 int main(int argc, char *argv[])
 {
-  PetscReal   r, dt;
-  PetscInt    n;
-  PetscInt    i, myNumSim, totalNumSim, numdim;
-  PetscReal  *vol, *St0, x, totalx;
+  PetscReal   r, dt, x, totalx;
+  PetscReal  *vol, *St0, *eps;
+  PetscInt    n, myNumSim, totalNumSim, numdim;
   PetscMPIInt size, rank;
-  PetscReal  *eps;
   himaInfo    hinfo;
   PetscRandom ran;
 
@@ -75,7 +73,7 @@ int main(int argc, char *argv[])
   myNumSim = divWork(rank, totalNumSim, size);
 
   x = 0;
-  for (i = 0; i < myNumSim; i++) {
+  for (PetscInt i = 0; i < myNumSim; i++) {
     PetscCall(stdNormalArray(eps, numdim, ran));
     x += basketPayoff(vol, St0, n, r, dt, eps);
   }
@@ -94,12 +92,11 @@ int main(int argc, char *argv[])
 
 PetscErrorCode stdNormalArray(PetscReal *eps, PetscInt numdim, PetscRandom ran)
 {
-  PetscInt    i;
   PetscScalar u1, u2;
   PetscReal   t;
 
   PetscFunctionBeginUser;
-  for (i = 0; i < numdim; i += 2) {
+  for (PetscInt i = 0; i < numdim; i += 2) {
     PetscCall(PetscRandomGetValue(ran, &u1));
     PetscCall(PetscRandomGetValue(ran, &u2));
 
@@ -112,14 +109,13 @@ PetscErrorCode stdNormalArray(PetscReal *eps, PetscInt numdim, PetscRandom ran)
 
 PetscReal basketPayoff(PetscReal vol[], PetscReal St0[], PetscInt n, PetscReal r, PetscReal dt, PetscReal eps[])
 {
-  PetscReal Stk[PETSC_MAXBSIZE], temp;
-  PetscReal payoff;
-  PetscInt  maxk, i, j;
-  PetscInt  pointcount = 0;
+  PetscReal Stk[PETSC_MAXBSIZE];
+  PetscReal temp, payoff;
+  PetscInt  maxk, j, pointcount = 0;
 
-  for (i = 0; i < n; i++) Stk[i] = St0[i];
+  for (PetscInt i = 0; i < n; i++) Stk[i] = St0[i];
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     maxk = 0;
     for (j = 0; j < (n - i); j++) {
       Stk[j] = mcVal(Stk[j], r, vol[j], dt, eps[pointcount++]);
@@ -131,7 +127,7 @@ PetscReal basketPayoff(PetscReal vol[], PetscReal St0[], PetscInt n, PetscReal r
   }
 
   payoff = 0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     temp = (Stk[i] / St0[i]) - 1;
     if (temp > 0) payoff += temp;
   }

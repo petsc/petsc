@@ -53,9 +53,8 @@ static PetscErrorCode AppCtxFinalize(AppCtx *usr, Tao tao)
     KSP       ksp;
     PC        pc;
     Mat       M;
-    Vec       in, out, out2;
+    Vec       in, out, out2, x;
     PetscReal mult_solve_dist;
-    Vec       x;
 
     PetscCall(TaoGetSolution(tao, &x));
     PetscCall(TaoGetKSP(tao, &ksp));

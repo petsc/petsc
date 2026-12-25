@@ -85,8 +85,7 @@ static PetscErrorCode PetscSFReduceBegin_Allgather(PetscSF sf, MPI_Datatype unit
 static PetscErrorCode PetscSFBcastToZero_Allgather(PetscSF sf, MPI_Datatype unit, PetscMemType rootmtype, const void *rootdata, PetscMemType leafmtype, void *leafdata)
 {
   PetscSFLink  link;
-  PetscMPIInt  rank;
-  PetscMPIInt  sendcount;
+  PetscMPIInt  rank, sendcount;
   MPI_Comm     comm;
   void        *rootbuf = NULL, *leafbuf = NULL;
   MPI_Request *req = NULL;

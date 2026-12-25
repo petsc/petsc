@@ -121,9 +121,8 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
 {
   int        maxblock, err = 0, retv = 0;
   char      *pp   = (char *)p;
-  PetscCount ntmp = n;
+  PetscCount ntmp = n, wsize;
   void      *ptmp = (void *)p;
-  PetscCount wsize;
 
   maxblock = 65536;
   if (type == PETSC_INT) n *= sizeof(int);

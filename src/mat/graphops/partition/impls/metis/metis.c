@@ -20,8 +20,7 @@ PETSC_EXTERN PetscErrorCode MatMeshToCellGraph_METIS(Mat mesh, PetscInt ncommonn
   PetscCheck(size == 1, comm, PETSC_ERR_WRONG_MPI_SIZE, "MatMeshToCellGraph_METIS() requires a sequential matrix (communicator size must be 1)");
 
   {
-    idx_t ne = mesh->rmap->N;
-    idx_t nn = mesh->cmap->N;
+    idx_t ne = mesh->rmap->N, nn = mesh->cmap->N;
 
     PetscCallMETIS(METIS_MeshToDual, &ne, &nn, (idx_t *)adj->i, (idx_t *)adj->j, (idx_t *)&ncommonnodes, (idx_t *)&numflag, (idx_t **)&newxadj, (idx_t **)&newadjncy);
   }

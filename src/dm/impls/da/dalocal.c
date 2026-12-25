@@ -82,9 +82,7 @@ PetscErrorCode DMCreateLocalVector_DA(DM da, Vec *g)
 PetscErrorCode DMDAGetNumCells(DM dm, PeOp PetscInt *numCellsX, PeOp PetscInt *numCellsY, PeOp PetscInt *numCellsZ, PeOp PetscInt *numCells)
 {
   DM_DA         *da  = (DM_DA *)dm->data;
-  const PetscInt dim = dm->dim;
-  const PetscInt mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs;
-  const PetscInt nC = mx * (dim > 1 ? my * (dim > 2 ? mz : 1) : 1);
+  const PetscInt dim = dm->dim, mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs, nC = mx * (dim > 1 ? my * (dim > 2 ? mz : 1) : 1);
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
@@ -160,12 +158,7 @@ PetscErrorCode DMDAGetCellPoint(DM dm, PetscInt i, PetscInt j, PetscInt k, Petsc
 PetscErrorCode DMDAGetNumVertices(DM dm, PetscInt *numVerticesX, PetscInt *numVerticesY, PetscInt *numVerticesZ, PetscInt *numVertices)
 {
   DM_DA         *da  = (DM_DA *)dm->data;
-  const PetscInt dim = dm->dim;
-  const PetscInt mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs;
-  const PetscInt nVx = mx + 1;
-  const PetscInt nVy = dim > 1 ? (my + 1) : 1;
-  const PetscInt nVz = dim > 2 ? (mz + 1) : 1;
-  const PetscInt nV  = nVx * nVy * nVz;
+  const PetscInt dim = dm->dim, mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs, nVx = mx + 1, nVy = dim > 1 ? (my + 1) : 1, nVz = dim > 2 ? (mz + 1) : 1, nV = nVx * nVy * nVz;
 
   PetscFunctionBegin;
   if (numVerticesX != NULL) {
@@ -210,14 +203,8 @@ PetscErrorCode DMDAGetNumVertices(DM dm, PetscInt *numVerticesX, PetscInt *numVe
 PetscErrorCode DMDAGetNumFaces(DM dm, PetscInt *numXFacesX, PetscInt *numXFaces, PetscInt *numYFacesY, PetscInt *numYFaces, PetscInt *numZFacesZ, PetscInt *numZFaces)
 {
   DM_DA         *da  = (DM_DA *)dm->data;
-  const PetscInt dim = dm->dim;
-  const PetscInt mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs;
-  const PetscInt nxF = (dim > 1 ? my * (dim > 2 ? mz : 1) : 1);
-  const PetscInt nXF = (mx + 1) * nxF;
-  const PetscInt nyF = mx * (dim > 2 ? mz : 1);
-  const PetscInt nYF = dim > 1 ? (my + 1) * nyF : 0;
-  const PetscInt nzF = mx * (dim > 1 ? my : 0);
-  const PetscInt nZF = dim > 2 ? (mz + 1) * nzF : 0;
+  const PetscInt dim = dm->dim, mx = (da->Xe - da->Xs) / da->w, my = da->Ye - da->Ys, mz = da->Ze - da->Zs, nxF = (dim > 1 ? my * (dim > 2 ? mz : 1) : 1), nXF = (mx + 1) * nxF, nyF = mx * (dim > 2 ? mz : 1), nYF = dim > 1 ? (my + 1) * nyF : 0;
+  const PetscInt nzF = mx * (dim > 1 ? my : 0), nZF = dim > 2 ? (mz + 1) * nzF : 0;
 
   PetscFunctionBegin;
   if (numXFacesX != NULL) {
@@ -378,7 +365,7 @@ PetscErrorCode DMDASetVertexCoordinates(DM dm, PetscReal xl, PetscReal xu, Petsc
   PetscSection section;
   PetscScalar *coords;
   PetscReal    h[3];
-  PetscInt     dim, size, M, N, P, nVx, nVy, nVz, nV, vStart, vEnd, v, i, j, k;
+  PetscInt     dim, size, M, N, P, nVx, nVy, nVz, nV, vStart, vEnd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
@@ -393,26 +380,26 @@ PetscErrorCode DMDASetVertexCoordinates(DM dm, PetscReal xl, PetscReal xu, Petsc
   PetscCall(PetscSectionSetNumFields(section, 1));
   PetscCall(PetscSectionSetFieldComponents(section, 0, dim));
   PetscCall(PetscSectionSetChart(section, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) PetscCall(PetscSectionSetDof(section, v, dim));
+  for (PetscInt v = vStart; v < vEnd; ++v) PetscCall(PetscSectionSetDof(section, v, dim));
   PetscCall(PetscSectionSetUp(section));
   PetscCall(PetscSectionGetStorageSize(section, &size));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, size, &coordinates));
   PetscCall(PetscObjectSetName((PetscObject)coordinates, "coordinates"));
   PetscCall(VecGetArray(coordinates, &coords));
-  for (k = 0; k < nVz; ++k) {
-    PetscInt ind[3], d, off;
+  for (PetscInt k = 0; k < nVz; ++k) {
+    PetscInt ind[3], off;
 
     ind[0] = 0;
     ind[1] = 0;
     ind[2] = k + da->zs;
-    for (j = 0; j < nVy; ++j) {
+    for (PetscInt j = 0; j < nVy; ++j) {
       ind[1] = j + da->ys;
-      for (i = 0; i < nVx; ++i) {
+      for (PetscInt i = 0; i < nVx; ++i) {
         const PetscInt vertex = (k * nVy + j) * nVx + i + vStart;
 
         PetscCall(PetscSectionGetOffset(section, vertex, &off));
         ind[0] = i + da->xs;
-        for (d = 0; d < dim; ++d) coords[off + d] = h[d] * ind[d];
+        for (PetscInt d = 0; d < dim; ++d) coords[off + d] = h[d] * ind[d];
       }
     }
   }
@@ -446,7 +433,7 @@ PetscErrorCode DMDASetVertexCoordinates(DM dm, PetscReal xl, PetscReal xu, Petsc
 @*/
 PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
 {
-  PetscInt j, i, xs, ys, xm, ym, zs, zm;
+  PetscInt xs, ys, xm, ym, zs, zm;
   char    *iarray_start;
   void   **iptr = (void **)vptr;
   DM_DA   *dd   = (DM_DA *)da->data;
@@ -454,7 +441,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   if (ghosted == PETSC_TRUE) {
-    for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
+    for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayghostedin[i] != NULL) {
         *iptr                 = dd->arrayghostedin[i];
         iarray_start          = (char *)dd->startghostedin[i];
@@ -471,7 +458,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
     ym = dd->Ye - dd->Ys;
     zm = dd->Ze - dd->Zs;
   } else {
-    for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
+    for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayin[i] != NULL) {
         *iptr          = dd->arrayin[i];
         iarray_start   = (char *)dd->startin[i];
@@ -505,7 +492,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
     PetscCall(PetscMalloc((ym + 1) * sizeof(void *) + xm * ym * sizeof(PetscScalar), &iarray_start));
 
     ptr = (void **)(iarray_start + xm * ym * sizeof(PetscScalar) - ys * sizeof(void *));
-    for (j = ys; j < ys + ym; j++) ptr[j] = iarray_start + sizeof(PetscScalar) * (xm * (j - ys) - xs);
+    for (PetscInt j = ys; j < ys + ym; j++) ptr[j] = iarray_start + sizeof(PetscScalar) * (xm * (j - ys) - xs);
     *iptr = (void *)ptr;
     break;
   }
@@ -516,9 +503,9 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
 
     ptr  = (void ***)(iarray_start + xm * ym * zm * sizeof(PetscScalar) - zs * sizeof(void *));
     bptr = (void **)(iarray_start + xm * ym * zm * sizeof(PetscScalar) + zm * sizeof(void **));
-    for (i = zs; i < zs + zm; i++) ptr[i] = bptr + ((i - zs) * ym - ys);
-    for (i = zs; i < zs + zm; i++) {
-      for (j = ys; j < ys + ym; j++) ptr[i][j] = iarray_start + sizeof(PetscScalar) * (xm * ym * (i - zs) + xm * (j - ys) - xs);
+    for (PetscInt i = zs; i < zs + zm; i++) ptr[i] = bptr + ((i - zs) * ym - ys);
+    for (PetscInt i = zs; i < zs + zm; i++) {
+      for (PetscInt j = ys; j < ys + ym; j++) ptr[i][j] = iarray_start + sizeof(PetscScalar) * (xm * ym * (i - zs) + xm * (j - ys) - xs);
     }
     *iptr = (void *)ptr;
     break;
@@ -530,7 +517,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
 done:
   /* add arrays to the checked out list */
   if (ghosted == PETSC_TRUE) {
-    for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
+    for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayghostedout[i] == NULL) {
         dd->arrayghostedout[i] = *iptr;
         dd->startghostedout[i] = iarray_start;
@@ -538,7 +525,7 @@ done:
       }
     }
   } else {
-    for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
+    for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayout[i] == NULL) {
         dd->arrayout[i] = *iptr;
         dd->startout[i] = iarray_start;

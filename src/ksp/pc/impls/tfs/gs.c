@@ -215,12 +215,11 @@ static PCTFS_gs_id *gsi_new(void)
 /******************************************************************************/
 static PCTFS_gs_id *gsi_check_args(PetscInt *in_elms, PetscInt nel, PetscInt level)
 {
-  PetscInt     i, j, k, t2;
-  PetscInt    *companion, *elms, *unique, *iptr;
-  PetscInt     num_local = 0, *num_to_reduce, **local_reduce;
-  PetscInt     oprs[]    = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_MIN, GL_B_AND};
-  PetscInt     vals[PETSC_STATIC_ARRAY_LENGTH(oprs) - 1];
-  PetscInt     work[PETSC_STATIC_ARRAY_LENGTH(oprs) - 1];
+  PetscInt     i, j, k, t2, num_local = 0;
+  PetscInt    *companion, *elms, *unique, *iptr, *num_to_reduce;
+  PetscInt   **local_reduce;
+  PetscInt     oprs[] = {NON_UNIFORM, GL_MIN, GL_MAX, GL_ADD, GL_MIN, GL_MAX, GL_MIN, GL_B_AND};
+  PetscInt     vals[PETSC_STATIC_ARRAY_LENGTH(oprs) - 1], work[PETSC_STATIC_ARRAY_LENGTH(oprs) - 1];
   PCTFS_gs_id *gs;
 
   if (in_elms == NULL) SETERRABORT(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "elms point to nothing!!!\n");
@@ -380,10 +379,9 @@ static PCTFS_gs_id *gsi_check_args(PetscInt *in_elms, PetscInt nel, PetscInt lev
 /******************************************************************************/
 static PetscErrorCode gsi_via_bit_mask(PCTFS_gs_id *gs)
 {
-  PetscInt   i, nel, *elms;
-  PetscInt   t1;
+  PetscInt   i, nel, t1;
+  PetscInt  *elms, *map;
   PetscInt **reduce;
-  PetscInt  *map;
 
   PetscFunctionBegin;
   /* totally local removes ... PCTFS_ct_bits == 0 */
@@ -486,14 +484,8 @@ static PetscErrorCode place_in_tree(PetscInt elm)
 /******************************************************************************/
 static PetscErrorCode get_ngh_buf(PCTFS_gs_id *gs)
 {
-  PetscInt  i, j, npw = 0, ntree_map = 0;
-  PetscInt  p_mask_size, ngh_buf_size, buf_size;
-  PetscInt *p_mask, *sh_proc_mask, *pw_sh_proc_mask;
-  PetscInt *ngh_buf, *buf1, *buf2;
-  PetscInt  offset, per_load, num_loads, or_ct, start, end;
-  PetscInt *ptr1, *ptr2, i_start, negl, nel, *elms;
-  PetscInt  oper = GL_B_OR;
-  PetscInt *ptr3, *t_mask, level, ct1, ct2;
+  PetscInt  i, j, npw = 0, ntree_map = 0, p_mask_size, ngh_buf_size, buf_size, offset, per_load, num_loads, or_ct, start, end, i_start, negl, nel, oper = GL_B_OR, level, ct1, ct2;
+  PetscInt *p_mask, *sh_proc_mask, *pw_sh_proc_mask, *ngh_buf, *buf1, *buf2, *ptr1, *ptr2, *elms, *ptr3, *t_mask;
 
   PetscFunctionBegin;
   /* to make life easier */
@@ -653,15 +645,9 @@ static PetscErrorCode get_ngh_buf(PCTFS_gs_id *gs)
 /******************************************************************************/
 static PetscErrorCode set_pairwise(PCTFS_gs_id *gs)
 {
-  PetscInt  i, j;
-  PetscInt  p_mask_size;
-  PetscInt *p_mask, *sh_proc_mask, *tmp_proc_mask;
-  PetscInt *ngh_buf, *buf2;
-  PetscInt  offset;
-  PetscInt *msg_list, *msg_size, **msg_nodes, nprs;
-  PetscInt *pairwise_elm_list, len_pair_list = 0;
-  PetscInt *iptr, t1, i_start, nel, *elms;
-  PetscInt  ct;
+  PetscInt   i, j, p_mask_size, offset, nprs, len_pair_list = 0, t1, i_start, nel, ct;
+  PetscInt  *p_mask, *sh_proc_mask, *tmp_proc_mask, *ngh_buf, *buf2, *msg_list, *msg_size, *pairwise_elm_list, *iptr, *elms;
+  PetscInt **msg_nodes;
 
   PetscFunctionBegin;
   /* to make life easier */
@@ -773,7 +759,7 @@ static PetscErrorCode set_pairwise(PCTFS_gs_id *gs)
 ******************************************************************************/
 static PetscErrorCode set_tree(PCTFS_gs_id *gs)
 {
-  PetscInt  i, j, n, nel;
+  PetscInt  j, n, nel;
   PetscInt *iptr_in, *iptr_out, *tree_elms, *elms;
 
   PetscFunctionBegin;
@@ -794,14 +780,14 @@ static PetscErrorCode set_tree(PCTFS_gs_id *gs)
   /* note ... could save this info in get_ngh_buf and save searches */
   if (n <= nel) {
     /* bijective fct w/remap - search elm list */
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if ((j = PCTFS_ivec_binary_search(*tree_elms++, elms, nel)) >= 0) {
         *iptr_in++  = j;
         *iptr_out++ = i;
       }
     }
   } else {
-    for (i = 0; i < nel; i++) {
+    for (PetscInt i = 0; i < nel; i++) {
       if ((j = PCTFS_ivec_binary_search(*elms++, tree_elms, n)) >= 0) {
         *iptr_in++  = i;
         *iptr_out++ = j;
@@ -1129,8 +1115,8 @@ static PetscErrorCode PCTFS_gs_gop_vec_local_out(PCTFS_gs_id *gs, PetscScalar *v
 static PetscErrorCode PCTFS_gs_gop_vec_pairwise_plus(PCTFS_gs_id *gs, PetscScalar *in_vals, PetscInt step)
 {
   PetscScalar *dptr1, *dptr2, *dptr3, *in1, *in2;
-  PetscInt    *iptr, *msg_list, *msg_size, **msg_nodes;
-  PetscInt    *pw, *list, *size, **nodes;
+  PetscInt    *iptr, *msg_list, *msg_size, *pw, *list, *size;
+  PetscInt   **msg_nodes, **nodes;
   MPI_Request *msg_ids_in, *msg_ids_out, *ids_in, *ids_out;
   MPI_Status   status;
   PetscBLASInt i1 = 1, dstep;
@@ -1225,8 +1211,7 @@ static PetscErrorCode PCTFS_gs_gop_vec_tree_plus(PCTFS_gs_id *gs, PetscScalar *v
   PetscInt     size, *in, *out;
   PetscScalar *buf, *work;
   PetscInt     op[] = {GL_ADD, 0};
-  PetscBLASInt i1   = 1;
-  PetscBLASInt dstep;
+  PetscBLASInt i1   = 1, dstep;
 
   PetscFunctionBegin;
   /* copy over to local variables */
@@ -1312,14 +1297,14 @@ static PetscErrorCode PCTFS_gs_gop_plus_hc(PCTFS_gs_id *gs, PetscScalar *vals, P
 static PetscErrorCode PCTFS_gs_gop_pairwise_plus_hc(PCTFS_gs_id *gs, PetscScalar *in_vals, PetscInt dim)
 {
   PetscScalar *dptr1, *dptr2, *dptr3, *in1, *in2;
-  PetscInt    *iptr, *msg_list, *msg_size, **msg_nodes;
-  PetscInt    *pw, *list, *size, **nodes;
+  PetscInt    *iptr, *msg_list, *msg_size, *pw, *list, *size;
+  PetscInt   **msg_nodes, **nodes;
   MPI_Request *msg_ids_in, *msg_ids_out, *ids_in, *ids_out;
   MPI_Status   status;
-  PetscInt     i, mask = 1;
+  PetscInt     mask = 1;
 
   PetscFunctionBegin;
-  for (i = 1; i < dim; i++) {
+  for (PetscInt i = 1; i < dim; i++) {
     mask <<= 1;
     mask++;
   }

@@ -420,11 +420,9 @@ PetscErrorCode SNESNewtonTRPostCheck(SNES snes, Vec X, Vec Y, Vec W, PetscBool *
 /* stable implementation of roots of a*x^2 + b*x + c = 0 */
 static inline void PetscQuadraticRoots(PetscReal a, PetscReal b, PetscReal c, PetscReal *xm, PetscReal *xp)
 {
-  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c));
-  PetscReal x1   = temp / a;
-  PetscReal x2   = c / temp;
-  *xm            = PetscMin(x1, x2);
-  *xp            = PetscMax(x1, x2);
+  PetscReal temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(b * b - 4 * a * c)), x1 = temp / a, x2 = c / temp;
+  *xm = PetscMin(x1, x2);
+  *xp = PetscMax(x1, x2);
 }
 
 /* Computes the quadratic model difference */
@@ -521,13 +519,10 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
   SNES_NEWTONTR            *neP = (SNES_NEWTONTR *)snes->data;
   Vec                       X, F, Y, G, W, GradF, YU, Yc;
   PetscInt                  maxits, lits;
-  PetscReal                 rho, fnorm, gnorm = 0.0, xnorm = 0.0, delta, ynorm;
-  PetscReal                 fk, fkp1, deltaqm = 0.0, gTy = 0.0, yTHy = 0.0;
-  PetscReal                 auk, tauk, gfnorm, gfnorm_k, ycnorm, gTBg, objmin = 0.0, beta_k = 1.0;
+  PetscReal                 rho, fnorm, gnorm = 0.0, xnorm = 0.0, delta, ynorm, fk, fkp1, deltaqm = 0.0, gTy = 0.0, yTHy = 0.0, auk, tauk, gfnorm, gfnorm_k, ycnorm, gTBg, objmin = 0.0, beta_k = 1.0;
   PC                        pc;
   Mat                       J, Jp;
-  PetscBool                 already_done = PETSC_FALSE, on_boundary = PETSC_FALSE, use_cauchy;
-  PetscBool                 clear_converged_test, step_ok           = PETSC_FALSE, has_objective;
+  PetscBool                 already_done = PETSC_FALSE, on_boundary = PETSC_FALSE, use_cauchy, clear_converged_test, step_ok = PETSC_FALSE, has_objective;
   SNES_TR_KSPConverged_Ctx *ctx;
   void                     *convctx;
   SNESObjectiveFn          *objective;

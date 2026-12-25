@@ -270,8 +270,7 @@ PetscErrorCode PetscObjectSetFortranCallback(PetscObject obj, PetscFortranCallba
   if (cbtype == PETSC_FORTRAN_CALLBACK_SUBTYPE) subtype = obj->type_name;
   if (!*cid) PetscCall(PetscFortranCallbackRegister(obj->classid, subtype, cid));
   if (*cid >= PETSC_SMALLEST_FORTRAN_CALLBACK + obj->num_fortrancallback[cbtype]) {
-    PetscFortranCallbackId oldnum = obj->num_fortrancallback[cbtype];
-    PetscFortranCallbackId newnum = PetscMax(*cid - PETSC_SMALLEST_FORTRAN_CALLBACK + 1, 2 * oldnum);
+    PetscFortranCallbackId oldnum = obj->num_fortrancallback[cbtype], newnum = PetscMax(*cid - PETSC_SMALLEST_FORTRAN_CALLBACK + 1, 2 * oldnum);
     PetscFortranCallback  *callback;
     PetscCall(PetscMalloc1(newnum, &callback));
     PetscCall(PetscArraycpy(callback, obj->fortrancallback[cbtype], oldnum));
@@ -340,14 +339,14 @@ PetscErrorCode PetscObjectGetFortranCallback(PetscObject obj, PetscFortranCallba
 @*/
 PetscErrorCode PetscObjectsDump(FILE *fd, PetscBool all)
 {
-  PetscInt    i, j, k = 0;
+  PetscInt    k = 0;
   PetscObject h;
 
   PetscFunctionBegin;
   if (PetscObjectsCounts) {
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "The following objects were never freed\n"));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "-----------------------------------------\n"));
-    for (i = 0; i < PetscObjectsMaxCounts; i++) {
+    for (PetscInt i = 0; i < PetscObjectsMaxCounts; i++) {
       if ((h = PetscObjects[i]) != NULL) {
         PetscCall(PetscObjectName(h));
         {
@@ -374,7 +373,7 @@ PetscErrorCode PetscObjectsDump(FILE *fd, PetscBool all)
 
           PetscCall(PetscMallocGetStack(h, &stack));
           if (stack != NULL)
-            for (j = k; j >= 0; j--) fprintf(fd, "      [%d]  %s() in %s\n", PetscGlobalRank, stack->function[j], stack->file[j]);
+            for (PetscInt j = k; j >= 0; j--) fprintf(fd, "      [%d]  %s() in %s\n", PetscGlobalRank, stack->function[j], stack->file[j]);
         }
       }
     }

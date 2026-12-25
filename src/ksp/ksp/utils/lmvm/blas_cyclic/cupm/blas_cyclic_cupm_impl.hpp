@@ -176,9 +176,7 @@ PetscErrorCode BLASCyclic<T>::dsv(PetscDeviceContext dctx, PetscBool hermitian_t
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::trsv(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -220,9 +218,7 @@ PetscErrorCode BLASCyclic<T>::trsv(PetscDeviceContext dctx, PetscBool hermitian_
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::hemv(PetscDeviceContext dctx, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;
@@ -263,9 +259,7 @@ PetscErrorCode BLASCyclic<T>::hemv(PetscDeviceContext dctx, PetscInt m, PetscInt
 template <DeviceType T>
 PetscErrorCode BLASCyclic<T>::gemv(PetscDeviceContext dctx, PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[]) noexcept
 {
-  PetscInt              N        = next - oldest;
-  PetscInt              i_oldest = oldest % m;
-  PetscInt              i_next   = ((next - 1) % m) + 1;
+  PetscInt              N = next - oldest, i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
   cupmBlasInt_t         n, n_old, n_new;
   cupmBlasPointerMode_t pointer_mode;
   cupmBlasHandle_t      handle;

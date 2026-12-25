@@ -22,9 +22,8 @@ static void func3(const PetscReal a[], void *unused, PetscReal *val)
 
 static void func4(const PetscReal a[], void *unused, PetscReal *val)
 {
-  const PetscReal x = a[0];
-  const PetscReal u = PetscSqrtReal(2.0 + x * x);
-  *val              = PetscAtanReal(u) / ((1.0 + x * x) * u);
+  const PetscReal x = a[0], u = PetscSqrtReal(2.0 + x * x);
+  *val = PetscAtanReal(u) / ((1.0 + x * x) * u);
 }
 
 static void func5(const PetscReal a[], void *unused, PetscReal *val)

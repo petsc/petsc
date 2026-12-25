@@ -6,19 +6,18 @@ const char help[] = "Tests PetscDTBaryToIndex(), PetscDTIndexToBary(), PetscDTIn
 
 int main(int argc, char **argv)
 {
-  PetscInt  d, n, maxdim = 4;
-  PetscInt *btupprev, *btup;
-  PetscInt *gtup;
+  PetscInt  maxdim = 4;
+  PetscInt *btupprev, *btup, *gtup;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscMalloc3(maxdim + 1, &btup, maxdim + 1, &btupprev, maxdim, &gtup));
-  for (d = 0; d <= maxdim; d++) {
-    for (n = 0; n <= d + 2; n++) {
-      PetscInt j, k, Nk, kchk;
+  for (PetscInt d = 0; d <= maxdim; d++) {
+    for (PetscInt n = 0; n <= d + 2; n++) {
+      PetscInt j, Nk, kchk;
 
       PetscCall(PetscDTBinomialInt(d + n, d, &Nk));
-      for (k = 0; k < Nk; k++) {
+      for (PetscInt k = 0; k < Nk; k++) {
         PetscInt sum;
 
         PetscCall(PetscDTIndexToBary(d + 1, n, k, btup));

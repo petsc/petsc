@@ -33,8 +33,7 @@ static PetscErrorCode QPIPComputeResidual(TAO_BQPIP *qp, Tao tao)
 
 static PetscErrorCode QPIPSetInitialPoint(TAO_BQPIP *qp, Tao tao)
 {
-  PetscReal two = 2.0, p01 = 1;
-  PetscReal gap1, gap2, fff, mu;
+  PetscReal two = 2.0, p01 = 1, gap1, gap2, fff, mu;
 
   PetscFunctionBegin;
   /* Compute function, Gradient R=Hx+b, and Hessian */
@@ -235,8 +234,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
 {
   TAO_BQPIP *qp = (TAO_BQPIP *)tao->data;
   PetscInt   its;
-  PetscReal  d1, d2, ksptol, sigmamu;
-  PetscReal  gnorm, dstep, pstep, step = 0;
+  PetscReal  d1, d2, ksptol, sigmamu, gnorm, dstep, pstep, step = 0;
   PetscReal  gap[4];
   PetscBool  getdiagop;
 

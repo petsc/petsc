@@ -6,7 +6,7 @@
 */
 PETSC_INTERN PetscErrorCode MatGetOrdering_1WD(Mat mat, MatOrderingType type, IS *row, IS *col)
 {
-  PetscInt        i, *mask, *xls, nblks, *xblk, *ls, nrow, *perm;
+  PetscInt       *mask, *xls, nblks, *xblk, *ls, nrow, *perm;
   const PetscInt *ia, *ja;
   PetscBool       done;
 
@@ -18,7 +18,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_1WD(Mat mat, MatOrderingType type, IS
   PetscCall(SPARSEPACKgen1wd(&nrow, ia, ja, mask, &nblks, xblk, perm, xls, ls));
   PetscCall(MatRestoreRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
 
-  for (i = 0; i < nrow; i++) perm[i]--;
+  for (PetscInt i = 0; i < nrow; i++) perm[i]--;
 
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, row));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nrow, perm, PETSC_COPY_VALUES, col));

@@ -84,9 +84,7 @@ static PetscErrorCode PetscSFCheckEqual_Private(PetscSF sf0, PetscSF sf1)
 
 PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
 {
-  PetscInt     j;
-  PetscInt     nLeaves = ctx->nLeavesPerRank * ctx->size;
-  PetscInt     nroots  = ctx->nLeavesPerRank;
+  PetscInt     j, nLeaves = ctx->nLeavesPerRank * ctx->size, nroots = ctx->nLeavesPerRank;
   PetscSF      sf;
   PetscInt    *ilocal;
   PetscSFNode *iremote;
@@ -124,11 +122,9 @@ PetscErrorCode CreateSF0(AppCtx *ctx, PetscSF *sf0)
 
 PetscErrorCode CreateSF1(AppCtx *ctx, PetscSF *sf1)
 {
-  PetscInt     j;
   PetscInt    *ilocal = NULL;
   PetscSFNode *iremote;
-  PetscInt     nLeaves = ctx->nLeavesPerRank * ctx->size;
-  PetscInt     nroots  = ctx->nLeavesPerRank;
+  PetscInt     j, nLeaves = ctx->nLeavesPerRank * ctx->size, nroots = ctx->nLeavesPerRank;
   PetscSF      sf;
 
   PetscFunctionBegin;

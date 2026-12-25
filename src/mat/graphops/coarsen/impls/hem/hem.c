@@ -201,10 +201,9 @@ PetscErrorCode PetscCDRemoveNextNode(PetscCoarsenData *ail, PetscInt a_idx, Pets
 PetscErrorCode PetscCDPrint(const PetscCoarsenData *ail, PetscInt Istart, MPI_Comm comm)
 {
   PetscCDIntNd *n, *n2;
-  PetscInt      ii;
 
   PetscFunctionBegin;
-  for (ii = 0; ii < ail->size; ii++) {
+  for (PetscInt ii = 0; ii < ail->size; ii++) {
     n2 = n = ail->array[ii];
     if (n != NULL) PetscCall(PetscSynchronizedPrintf(comm, "list %" PetscInt_FMT ":", ii + Istart));
     while (n != NULL) {
@@ -312,16 +311,16 @@ PetscErrorCode PetscCDIsEmptyAt(const PetscCoarsenData *ail, PetscInt a_idx, Pet
 PetscErrorCode PetscCDGetNonemptyIS(PetscCoarsenData *ail, IS *a_mis)
 {
   PetscCDIntNd *n;
-  PetscInt      ii, kk;
+  PetscInt      kk;
   PetscInt     *permute;
 
   PetscFunctionBegin;
-  for (ii = kk = 0; ii < ail->size; ii++) {
+  for (PetscInt ii = kk = 0; ii < ail->size; ii++) {
     n = ail->array[ii];
     if (n != NULL) kk++;
   }
   PetscCall(PetscMalloc1(kk, &permute));
-  for (ii = kk = 0; ii < ail->size; ii++) {
+  for (PetscInt ii = kk = 0; ii < ail->size; ii++) {
     n = ail->array[ii];
     if (n != NULL) permute[kk++] = ii;
   }
@@ -362,23 +361,23 @@ PetscErrorCode PetscCDClearMat(PetscCoarsenData *ail)
 PetscErrorCode PetscCDGetASMBlocks(const PetscCoarsenData *ail, const PetscInt a_bs, PetscInt *a_sz, IS **a_local_is)
 {
   PetscCDIntNd *n;
-  PetscInt      lsz, ii, kk, *idxs, jj, gid;
+  PetscInt      lsz, kk, *idxs, gid;
   IS           *is_loc = NULL;
 
   PetscFunctionBegin;
-  for (ii = kk = 0; ii < ail->size; ii++) {
+  for (PetscInt ii = kk = 0; ii < ail->size; ii++) {
     if (ail->array[ii] != NULL) kk++;
   }
   *a_sz = kk;
   PetscCall(PetscMalloc1(kk, &is_loc));
-  for (ii = kk = 0; ii < ail->size; ii++) {
+  for (PetscInt ii = kk = 0; ii < ail->size; ii++) {
     for (lsz = 0, n = ail->array[ii]; n != NULL; lsz++, n = n->next) /* void */
       ;
     if (lsz) {
       PetscCall(PetscMalloc1(a_bs * lsz, &idxs));
       for (lsz = 0, n = ail->array[ii]; n != NULL; n = n->next) {
         PetscCall(PetscCDIntNdGetID(n, &gid));
-        for (jj = 0; jj < a_bs; lsz++, jj++) idxs[lsz] = a_bs * gid + jj;
+        for (PetscInt jj = 0; jj < a_bs; lsz++, jj++) idxs[lsz] = a_bs * gid + jj;
       }
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, lsz, idxs, PETSC_OWN_POINTER, &is_loc[kk++]));
     }
@@ -806,8 +805,8 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
       /* deal with deleted ghost */
       if (isMPI == PETSC_TRUE) {
         PetscCDIntNd *pos;
-        PetscInt     *sbuffs1[REQ_BF_SIZE], ndel;
-        PetscInt     *sbuffs2[REQ_BF_SIZE];
+        PetscInt     *sbuffs1[REQ_BF_SIZE], *sbuffs2[REQ_BF_SIZE];
+        PetscInt      ndel;
         MPI_Status    status;
 
         /* send deleted ghosts */

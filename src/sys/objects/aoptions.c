@@ -159,8 +159,7 @@ static PetscErrorCode PetscOptionsSAWsInput(PetscOptionItems PetscOptionsObject)
   PetscOptionItem next     = PetscOptionsObject->next;
   static int      mancount = 0;
   char            options[16];
-  PetscBool       changedmethod = PETSC_FALSE;
-  PetscBool       stopasking    = PETSC_FALSE;
+  PetscBool       changedmethod = PETSC_FALSE, stopasking = PETSC_FALSE;
   char            manname[16], textname[16];
   char            dir[1024];
 
@@ -638,8 +637,7 @@ static PetscErrorCode GetListLength(const char *const *list, PetscInt *len)
 
 PetscErrorCode PetscOptionsEnum_Private(PetscOptionItems PetscOptionsObject, const char opt[], const char text[], const char man[], const char *const *list, PetscEnum currentvalue, PetscEnum *value, PetscBool *set)
 {
-  PetscInt  ntext = 0;
-  PetscInt  tval;
+  PetscInt  ntext = 0, tval;
   PetscBool tflg;
 
   PetscFunctionBegin;

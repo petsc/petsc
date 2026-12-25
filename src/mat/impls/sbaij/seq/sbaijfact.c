@@ -7,7 +7,7 @@ PetscErrorCode MatGetInertia_SeqSBAIJ(Mat F, PetscInt *nneg, PetscInt *nzero, Pe
 {
   Mat_SeqSBAIJ *fact = (Mat_SeqSBAIJ *)F->data;
   MatScalar    *dd   = fact->a;
-  PetscInt      mbs = fact->mbs, bs = F->rmap->bs, i, nneg_tmp, npos_tmp, *fi = fact->diag;
+  PetscInt      mbs = fact->mbs, bs = F->rmap->bs, nneg_tmp, npos_tmp, *fi = fact->diag;
 
   PetscFunctionBegin;
   PetscCheck(bs == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for bs: %" PetscInt_FMT " >1 yet", bs);
@@ -15,13 +15,13 @@ PetscErrorCode MatGetInertia_SeqSBAIJ(Mat F, PetscInt *nneg, PetscInt *nzero, Pe
   nneg_tmp = 0;
   npos_tmp = 0;
   if (fi != NULL) {
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       if (PetscRealPart(dd[*fi]) > 0.0) npos_tmp++;
       else if (PetscRealPart(dd[*fi]) < 0.0) nneg_tmp++;
       fi++;
     }
   } else {
-    for (i = 0; i < mbs; i++) {
+    for (PetscInt i = 0; i < mbs; i++) {
       if (PetscRealPart(dd[fact->i[i]]) > 0.0) npos_tmp++;
       else if (PetscRealPart(dd[fact->i[i]]) < 0.0) nneg_tmp++;
     }
@@ -40,9 +40,8 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
 {
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b;
   const PetscInt *rip, *ai, *aj;
-  PetscInt        i, mbs = a->mbs, *jutmp, bs = A->rmap->bs, bs2 = a->bs2;
-  PetscInt        m, reallocs = 0, prow;
-  PetscInt       *jl, *q, jmin, jmax, juidx, nzk, qm, *iu, *ju, k, j, vj, umax, maxadd;
+  PetscInt        i, mbs = a->mbs, bs = A->rmap->bs, bs2 = a->bs2, m, reallocs = 0, prow, jmin, jmax, juidx, nzk, qm, vj, umax, maxadd;
+  PetscInt       *jutmp, *jl, *q, *iu, *ju;
   PetscReal       f = info->fill;
   PetscBool       perm_identity;
 
@@ -80,14 +79,14 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
   }
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     for (i = 0; i < mbs; i++) q[i] = 0; /* to be removed! */
     nzk  = 0;                           /* num. of nz blocks in k-th block row with diagonal block excluded */
     q[k] = mbs;
     /* initialize nonzero structure of k-th row to row rip[k] of A */
     jmin = ai[rip[k]] + 1; /* exclude diag[k] */
     jmax = ai[rip[k] + 1];
-    for (j = jmin; j < jmax; j++) {
+    for (PetscInt j = jmin; j < jmax; j++) {
       vj = rip[aj[j]]; /* col. value */
       if (vj > k) {
         qm = k;
@@ -112,7 +111,7 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
       jmin = iu[prow] + 1;
       jmax = iu[prow + 1];
       qm   = k;
-      for (j = jmin; j < jmax; j++) {
+      for (PetscInt j = jmin; j < jmax; j++) {
         vj = ju[j];
         do {
           m  = qm;
@@ -213,17 +212,15 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
 #include <../src/mat/utils/freespace.h>
 PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const MatFactorInfo *info)
 {
-  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data;
-  Mat_SeqSBAIJ      *b;
-  PetscBool          perm_identity;
+  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data, *b;
+  PetscBool          perm_identity, diagDense;
   PetscReal          fill = info->fill;
   const PetscInt    *rip, *ai = a->i, *aj = a->j;
-  PetscInt           i, mbs = a->mbs, bs = A->rmap->bs, reallocs = 0, prow;
-  PetscInt          *jl, jmin, jmax, nzk, *ui, k, j, *il, nextprow;
-  PetscInt           nlnk, *lnk, ncols, *cols, *uj, **ui_ptr, *uj_ptr, *udiag;
+  PetscInt           i, mbs = a->mbs, bs = A->rmap->bs, reallocs = 0, prow, jmin, jmax, nzk, j, nextprow, nlnk, ncols;
+  PetscInt          *jl, *ui, *il, *lnk, *cols, *uj, *uj_ptr, *udiag;
+  PetscInt         **ui_ptr;
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   PetscBT            lnkbt;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
@@ -261,7 +258,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, cons
   PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, ai[mbs] + 1), &free_space));
   current_space = free_space;
 
-  for (k = 0; k < mbs; k++) { /* for each active row k */
+  for (PetscInt k = 0; k < mbs; k++) { /* for each active row k */
     /* initialize lnk by the column indices of row rip[k] of A */
     nzk   = 0;
     ncols = ai[k + 1] - ai[k];
@@ -373,17 +370,15 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, cons
 
 PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, const MatFactorInfo *info)
 {
-  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data;
-  Mat_SeqSBAIJ      *b;
-  PetscBool          perm_identity;
+  Mat_SeqSBAIJ      *a = (Mat_SeqSBAIJ *)A->data, *b;
+  PetscBool          perm_identity, diagDense;
   PetscReal          fill = info->fill;
   const PetscInt    *rip, *ai, *aj;
-  PetscInt           i, mbs = a->mbs, bs = A->rmap->bs, reallocs = 0, prow;
-  PetscInt          *jl, jmin, jmax, nzk, *ui, k, j, *il, nextprow;
-  PetscInt           nlnk, *lnk, ncols, *cols, *uj, **ui_ptr, *uj_ptr;
+  PetscInt           i, mbs = a->mbs, bs = A->rmap->bs, reallocs = 0, prow, jmin, jmax, nzk, j, nextprow, nlnk, ncols;
+  PetscInt          *jl, *ui, *il, *lnk, *cols, *uj, *uj_ptr;
+  PetscInt         **ui_ptr;
   PetscFreeSpaceList free_space = NULL, current_space = NULL;
   PetscBT            lnkbt;
-  PetscBool          diagDense;
 
   PetscFunctionBegin;
   PetscCall(MatGetDiagonalMarkers_SeqSBAIJ(A, NULL, &diagDense));
@@ -431,7 +426,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS pe
   PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, ai[mbs] + 1), &free_space));
   current_space = free_space;
 
-  for (k = 0; k < mbs; k++) { /* for each active row k */
+  for (PetscInt k = 0; k < mbs; k++) { /* for each active row k */
     /* initialize lnk by the column indices of row rip[k] of A */
     nzk   = 0;
     ncols = ai[rip[k] + 1] - ai[rip[k]];
@@ -544,13 +539,9 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
   IS              perm = b->row;
   const PetscInt *ai, *aj, *perm_ptr, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt        i, j;
-  PetscInt       *a2anew, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
-  PetscInt        bs = A->rmap->bs, bs2 = a->bs2;
-  MatScalar      *ba = b->a, *aa, *ap, *dk, *uik;
-  MatScalar      *u, *diag, *rtmp, *rtmp_ptr;
-  MatScalar      *work;
-  PetscInt       *pivots;
+  PetscInt        i, j, k, jmin, jmax, vj, nexti, ili, bs = A->rmap->bs, bs2 = a->bs2;
+  PetscInt       *a2anew, *jl, *il, *pivots;
+  MatScalar      *ba = b->a, *aa, *ap, *dk, *uik, *u, *diag, *rtmp, *rtmp_ptr, *work;
   PetscBool       allowzeropivot, zeropivotdetected;
 
   PetscFunctionBegin;
@@ -588,7 +579,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
           k         = a2anew[j];
           a2anew[j] = a2anew[k];
           a2anew[k] = k;
-          for (k1 = 0; k1 < bs2; k1++) {
+          for (PetscInt k1 = 0; k1 < bs2; k1++) {
             dk[k1]           = aa[k * bs2 + k1];
             aa[k * bs2 + k1] = aa[j * bs2 + k1];
             aa[j * bs2 + k1] = dk[k1];
@@ -599,7 +590,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
           ap = aa + j * bs2;                       /* ptr to the beginning of j-th block of aa */
           for (k = 0; k < bs2; k++) dk[k] = ap[k]; /* dk <- j-th block of aa */
           for (k = 0; k < bs; k++) {               /* j-th block of aa <- dk^T */
-            for (k1 = 0; k1 < bs; k1++) *ap++ = dk[k + bs * k1];
+            for (PetscInt k1 = 0; k1 < bs; k1++) *ap++ = dk[k + bs * k1];
           }
         }
       }
@@ -680,7 +671,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
         vj       = bj[j]; /* block col. index of U */
         u        = ba + j * bs2;
         rtmp_ptr = rtmp + vj * bs2;
-        for (k1 = 0; k1 < bs2; k1++) {
+        for (PetscInt k1 = 0; k1 < bs2; k1++) {
           *u++        = *rtmp_ptr;
           *rtmp_ptr++ = 0.0;
         }
@@ -717,13 +708,10 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N_NaturalOrdering(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
-  PetscInt      i, j, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt     *ai, *aj, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
+  PetscInt      i, j, mbs = a->mbs, jmin, jmax, vj, nexti, ili;
+  PetscInt     *bi = b->i, *bj = b->j, *ai, *aj, *jl, *il, *pivots;
   PetscInt      bs = A->rmap->bs, bs2 = a->bs2;
-  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik;
-  MatScalar    *u, *diag, *rtmp, *rtmp_ptr;
-  MatScalar    *work;
-  PetscInt     *pivots;
+  MatScalar    *ba = b->a, *aa, *ap, *dk, *uik, *u, *diag, *rtmp, *rtmp_ptr, *work;
   PetscBool     allowzeropivot, zeropivotdetected;
 
   PetscFunctionBegin;
@@ -741,7 +729,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N_NaturalOrdering(Mat C, Mat A,
   aa = a->a;
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     /*initialize k-th row with elements nonzero in row k of A */
     jmin = ai[k];
     jmax = ai[k + 1];
@@ -812,7 +800,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N_NaturalOrdering(Mat C, Mat A,
         vj       = bj[j]; /* block col. index of U */
         u        = ba + j * bs2;
         rtmp_ptr = rtmp + vj * bs2;
-        for (k1 = 0; k1 < bs2; k1++) {
+        for (PetscInt k1 = 0; k1 < bs2; k1++) {
           *u++        = *rtmp_ptr;
           *rtmp_ptr++ = 0.0;
         }
@@ -851,10 +839,10 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
   IS              perm = b->row;
   const PetscInt *ai, *aj, *perm_ptr;
-  PetscInt        i, j, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt       *a2anew, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
-  MatScalar      *ba = b->a, *aa, *ap;
-  MatScalar      *u, *diag, *rtmp, *rtmp_ptr, dk[4], uik[4];
+  PetscInt        i, j, mbs = a->mbs, k, jmin, jmax, vj, nexti, ili;
+  PetscInt       *bi = b->i, *bj = b->j, *a2anew, *jl, *il;
+  MatScalar      *ba = b->a, *aa, *ap, *u, *diag, *rtmp, *rtmp_ptr;
+  MatScalar       dk[4], uik[4];
   PetscReal       shift = info->shiftamount;
   PetscBool       allowzeropivot, zeropivotdetected;
 
@@ -898,7 +886,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
           k         = a2anew[j];
           a2anew[j] = a2anew[k];
           a2anew[k] = k;
-          for (k1 = 0; k1 < 4; k1++) {
+          for (PetscInt k1 = 0; k1 < 4; k1++) {
             dk[k1]         = aa[k * 4 + k1];
             aa[k * 4 + k1] = aa[j * 4 + k1];
             aa[j * 4 + k1] = dk[k1];
@@ -996,7 +984,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
         vj       = bj[j]; /* block col. index of U */
         u        = ba + j * 4;
         rtmp_ptr = rtmp + vj * 4;
-        for (k1 = 0; k1 < 4; k1++) {
+        for (PetscInt k1 = 0; k1 < 4; k1++) {
           *u++        = *rtmp_ptr;
           *rtmp_ptr++ = 0.0;
         }
@@ -1030,10 +1018,10 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2_NaturalOrdering(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
-  PetscInt      i, j, mbs = a->mbs, *bi = b->i, *bj = b->j;
-  PetscInt     *ai, *aj, k, k1, jmin, jmax, *jl, *il, vj, nexti, ili;
-  MatScalar    *ba = b->a, *aa, *ap, dk[8], uik[8];
-  MatScalar    *u, *diag, *rtmp, *rtmp_ptr;
+  PetscInt      i, j, mbs = a->mbs, jmin, jmax, vj, nexti, ili;
+  PetscInt     *bi = b->i, *bj = b->j, *ai, *aj, *jl, *il;
+  MatScalar    *ba = b->a, *aa, *ap, *u, *diag, *rtmp, *rtmp_ptr;
+  MatScalar     dk[8], uik[8];
   PetscReal     shift = info->shiftamount;
   PetscBool     allowzeropivot, zeropivotdetected;
 
@@ -1059,7 +1047,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2_NaturalOrdering(Mat C, Mat A,
   aa = a->a;
 
   /* for each row k */
-  for (k = 0; k < mbs; k++) {
+  for (PetscInt k = 0; k < mbs; k++) {
     /*initialize k-th row with elements nonzero in row k of A */
     jmin = ai[k];
     jmax = ai[k + 1];
@@ -1138,7 +1126,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2_NaturalOrdering(Mat C, Mat A,
         vj       = bj[j]; /* block col. index of U */
         u        = ba + j * 4;
         rtmp_ptr = rtmp + vj * 4;
-        for (k1 = 0; k1 < 4; k1++) {
+        for (PetscInt k1 = 0; k1 < 4; k1++) {
           *u++        = *rtmp_ptr;
           *rtmp_ptr++ = 0.0;
         }
@@ -1175,8 +1163,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
   Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
   IS              ip = b->row;
   const PetscInt *ai, *aj, *rip;
-  PetscInt       *a2anew, i, j, mbs = a->mbs, *bi = b->i, *bj = b->j, *bcol;
-  PetscInt        k, jmin, jmax, *jl, *il, col, nexti, ili, nz;
+  PetscInt        i, j, mbs = a->mbs, jmin, jmax, col, nexti, ili, nz;
+  PetscInt       *a2anew, *bi = b->i, *bj = b->j, *bcol, *jl, *il;
   MatScalar      *rtmp, *ba = b->a, *bval, *aa, dk, uikdi;
   PetscReal       rs;
   FactorShiftCtx  sctx;
@@ -1219,7 +1207,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
       jl[i]   = mbs;
     }
 
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       /*initialize k-th row by the perm[k]-th row of A */
       jmin = ai[rip[k]];
       jmax = ai[rip[k] + 1];
@@ -1326,15 +1314,13 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
 */
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering(Mat B, Mat A, const MatFactorInfo *info)
 {
-  Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data;
-  Mat_SeqSBAIJ   *b = (Mat_SeqSBAIJ *)B->data;
-  PetscInt        i, j, mbs = A->rmap->n, *bi = b->i, *bj = b->j, *bdiag = b->diag, *bjtmp;
-  PetscInt       *ai = a->i, *aj = a->j, *ajtmp;
-  PetscInt        k, jmin, jmax, *c2r, *il, col, nexti, ili, nz;
-  MatScalar      *rtmp, *ba = b->a, *bval, *aa = a->a, dk, uikdi;
+  Mat_SeqSBAIJ   *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)B->data;
+  PetscInt        i, j, mbs = A->rmap->n, jmin, jmax, col, nexti, ili, nz;
+  PetscInt       *bi = b->i, *bj = b->j, *bdiag = b->diag, *bjtmp, *ai = a->i, *aj = a->j, *ajtmp, *c2r, *il;
+  MatScalar      *rtmp, *ba = b->a, *bval, *aa = a->a, *v;
+  MatScalar       dk, uikdi, d;
   FactorShiftCtx  sctx;
   PetscReal       rs;
-  MatScalar       d, *v;
   const PetscInt *adiag;
 
   PetscFunctionBegin;
@@ -1378,7 +1364,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering(Mat B, Mat A,
     for (i = 0; i < mbs; i++) c2r[i] = mbs;
     if (mbs) il[0] = 0;
 
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       /* zero rtmp */
       nz    = bi[k + 1] - bi[k];
       bjtmp = bj + bi[k];
@@ -1478,9 +1464,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering(Mat B, Mat A,
 PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace(Mat C, Mat A, const MatFactorInfo *info)
 {
   Mat_SeqSBAIJ  *a = (Mat_SeqSBAIJ *)A->data, *b = (Mat_SeqSBAIJ *)C->data;
-  PetscInt       i, j, mbs = a->mbs;
-  PetscInt      *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j;
-  PetscInt       k, jmin, *jl, *il, nexti, ili, *acol, *bcol, nz;
+  PetscInt       i, j, mbs = a->mbs, jmin, nexti, ili, nz;
+  PetscInt      *ai = a->i, *aj = a->j, *bi = b->i, *bj = b->j, *jl, *il, *acol, *bcol;
   MatScalar     *rtmp, *ba = b->a, *aa = a->a, dk, uikdi, *aval, *bval;
   PetscReal      rs;
   FactorShiftCtx sctx;
@@ -1509,7 +1494,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace(Mat C
       jl[i]   = mbs;
     }
 
-    for (k = 0; k < mbs; k++) {
+    for (PetscInt k = 0; k < mbs; k++) {
       /*initialize k-th row with elements nonzero in row perm(k) of A */
       nz   = ai[k + 1] - ai[k];
       acol = aj + ai[k];

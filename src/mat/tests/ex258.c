@@ -5,7 +5,7 @@ Modified from the code contributed by Pierre Jolivet \n\n";
 
 int main(int argc, char **args)
 {
-  PetscInt  n = 2, convert;
+  PetscInt  n = 2;
   Mat       A, B, Bdense, Conjugate;
   PetscBool conjugate = PETSC_FALSE, equal, flg;
 
@@ -22,7 +22,7 @@ int main(int argc, char **args)
   PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-conjugate", &conjugate, NULL));
 
-  for (convert = 0; convert < 2; convert++) {
+  for (PetscInt convert = 0; convert < 2; convert++) {
     /* convert dense matrix A to aij format */
     if (convert) PetscCall(MatConvert(A, MATAIJ, MAT_INPLACE_MATRIX, &A));
 

@@ -19,7 +19,7 @@ static PetscErrorCode TestConvergence(KSP ksp, PetscInt it, PetscReal rnorm, KSP
 int main(int argc, char **args)
 {
   Mat         C;
-  PetscInt    n = 1, m0, m1, i;
+  PetscInt    n = 1, m0, m1;
   Vec         b, x;
   KSP         ksp;
   PetscScalar one = 1;
@@ -37,7 +37,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
   PetscCall(MatGetOwnershipRange(C, &m0, &m1));
-  for (i = m0; i < m1; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, &one, INSERT_VALUES));
+  for (PetscInt i = m0; i < m1; i++) PetscCall(MatSetValues(C, 1, &i, 1, &i, &one, INSERT_VALUES));
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 

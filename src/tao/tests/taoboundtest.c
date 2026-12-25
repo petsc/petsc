@@ -5,12 +5,12 @@ static char help[] = "Tests TAO utilities with one-sided variable bounds.\n";
 static PetscErrorCode SetSolution(Vec x)
 {
   PetscScalar *values;
-  PetscInt     i, rstart, rend;
+  PetscInt     rstart, rend;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetOwnershipRange(x, &rstart, &rend));
   PetscCall(VecGetArray(x, &values));
-  for (i = rstart; i < rend; ++i) values[i - rstart] = i == 0 ? -2.0 : (i == 3 ? 2.0 : 0.0);
+  for (PetscInt i = rstart; i < rend; ++i) values[i - rstart] = i == 0 ? -2.0 : (i == 3 ? 2.0 : 0.0);
   PetscCall(VecRestoreArray(x, &values));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -18,12 +18,12 @@ static PetscErrorCode SetSolution(Vec x)
 static PetscErrorCode CheckSolution(Vec x, PetscBool lower)
 {
   const PetscScalar *values;
-  PetscInt           i, rstart, rend;
+  PetscInt           rstart, rend;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetOwnershipRange(x, &rstart, &rend));
   PetscCall(VecGetArrayRead(x, &values));
-  for (i = rstart; i < rend; ++i) {
+  for (PetscInt i = rstart; i < rend; ++i) {
     PetscScalar expected = i == 0 ? (lower == PETSC_TRUE ? -1.0 : -2.0) : (i == 3 ? (lower == PETSC_TRUE ? 2.0 : 1.0) : 0.0);
 
     PetscCheck(values[i - rstart] == expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected value at index %" PetscInt_FMT, i);
@@ -34,8 +34,7 @@ static PetscErrorCode CheckSolution(Vec x, PetscBool lower)
 
 static PetscErrorCode TestActiveBounds(Vec x, Vec bound, Vec g, Vec s, Vec work, PetscBool lower)
 {
-  IS        active_lower = NULL, active_upper = NULL, active_fixed = NULL, active = NULL, inactive = NULL;
-  IS        active_bound;
+  IS        active_lower = NULL, active_upper = NULL, active_fixed = NULL, active = NULL, inactive = NULL, active_bound;
   PetscReal bound_tol = 0.0;
   PetscInt  n;
 

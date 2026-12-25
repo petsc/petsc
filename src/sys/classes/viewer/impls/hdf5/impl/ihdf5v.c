@@ -315,8 +315,7 @@ static PetscErrorCode PetscViewerHDF5GetCollective_HDF5(PetscViewer viewer, Pets
 static PetscErrorCode PetscViewerFileSetName_HDF5(PetscViewer viewer, const char name[])
 {
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
-  hid_t             plist_access_id;
-  hid_t             plist_create_id;
+  hid_t             plist_access_id, plist_create_id;
 
   PetscFunctionBegin;
   if (hdf5->file_id) PetscCallHDF5(H5Fclose, hdf5->file_id);
@@ -447,7 +446,7 @@ static PetscErrorCode PetscViewerHDF5PushGroup_HDF5(PetscViewer viewer, const ch
 {
   PetscViewer_HDF5         *hdf5 = (PetscViewer_HDF5 *)viewer->data;
   PetscViewerHDF5GroupList *groupNode;
-  size_t                    i, len;
+  size_t                    len;
   char                      buf[PETSC_MAX_PATH_LEN];
   const char               *gname;
 
@@ -460,7 +459,7 @@ static PetscErrorCode PetscViewerHDF5PushGroup_HDF5(PetscViewer viewer, const ch
       gname = (hdf5->groups != NULL && hdf5->groups->name != NULL) ? hdf5->groups->name : NULL;
     } else if (name[0] == '/') {
       /* absolute */
-      for (i = 1; i < len; i++) {
+      for (size_t i = 1; i < len; i++) {
         if (name[i] != '/') {
           gname = name;
           break;
@@ -523,8 +522,7 @@ PetscErrorCode PetscViewerHDF5OpenGroup(PetscViewer viewer, const char path[], h
 {
   hid_t       file_id;
   H5O_type_t  type;
-  const char *fileName  = NULL;
-  const char *groupName = NULL;
+  const char *fileName = NULL, *groupName = NULL;
   PetscBool   writable, has;
 
   PetscFunctionBegin;

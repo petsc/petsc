@@ -62,15 +62,11 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
 {
   MPI_Comm             comm;
   DM_Plex             *mesh             = (DM_Plex *)boundary->data;
-  PetscInt             dim              = 2;
-  const PetscBool      createConvexHull = PETSC_FALSE;
-  const PetscBool      constrained      = PETSC_FALSE;
-  const char          *labelName        = "marker";
-  const char          *labelName2       = "Face Sets";
-  struct triangulateio in;
-  struct triangulateio out;
+  PetscInt             dim              = 2, vStart, vEnd, eStart, eEnd;
+  const PetscBool      createConvexHull = PETSC_FALSE, constrained = PETSC_FALSE;
+  const char          *labelName = "marker", *labelName2 = "Face Sets";
+  struct triangulateio in, out;
   DMLabel              label, label2;
-  PetscInt             vStart, vEnd, v, eStart, eEnd, e;
   PetscMPIInt          rank;
   PetscBool            flg;
   char                 opts[64];
@@ -97,12 +93,12 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     PetscCall(DMGetCoordinatesLocal(boundary, &coordinates));
     PetscCall(DMGetCoordinateSection(boundary, &coordSection));
     PetscCall(VecGetArray(coordinates, &array));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       const PetscInt idx = v - vStart;
-      PetscInt       val, off, d;
+      PetscInt       val, off;
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
-      for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
+      for (PetscInt d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
       if (label != NULL) {
         PetscCall(DMLabelGetValue(label, v, &val));
         PetscCall(PetscCIntCast(val, &in.pointmarkerlist[idx]));
@@ -115,7 +111,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
   if (in.numberofsegments > 0) {
     PetscCall(PetscMalloc1(in.numberofsegments * 2, &in.segmentlist));
     PetscCall(PetscMalloc1(in.numberofsegments, &in.segmentmarkerlist));
-    for (e = eStart; e < eEnd; ++e) {
+    for (PetscInt e = eStart; e < eEnd; ++e) {
       const PetscInt  idx = e - eStart;
       const PetscInt *cone;
       PetscInt        val;
@@ -149,20 +145,15 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
   PetscCall(PetscFree(in.holelist));
 
   {
-    DMLabel        glabel      = NULL;
-    DMLabel        glabel2     = NULL;
-    const PetscInt numCorners  = 3;
-    const PetscInt numCells    = out.numberoftriangles;
-    const PetscInt numVertices = out.numberofpoints;
+    DMLabel        glabel = NULL, glabel2 = NULL;
+    const PetscInt numCorners = 3, numCells = out.numberoftriangles, numVertices = out.numberofpoints;
     PetscInt      *cells;
     PetscReal     *meshCoords;
 
     if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
     else {
-      PetscInt i;
-
       PetscCall(PetscMalloc1(dim * numVertices, &meshCoords));
-      for (i = 0; i < dim * numVertices; i++) meshCoords[i] = (PetscReal)out.pointlist[i];
+      for (PetscInt i = 0; i < dim * numVertices; i++) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
     if (sizeof(PetscInt) == sizeof(out.trianglelist[0])) cells = (PetscInt *)out.trianglelist;
     else {
@@ -181,11 +172,11 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
       PetscCall(DMGetLabel(*dm, labelName2, &glabel2));
     }
     /* Set labels */
-    for (v = 0; v < numVertices; ++v) {
+    for (PetscInt v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v] && glabel != NULL) PetscCall(DMLabelSetValue(glabel, v + numCells, out.pointmarkerlist[v]));
     }
     if (interpolate == PETSC_TRUE) {
-      for (e = 0; e < out.numberofedges; e++) {
+      for (PetscInt e = 0; e < out.numberofedges; e++) {
         if (out.edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out.edgelist[e * 2 + 0] + numCells, out.edgelist[e * 2 + 1] + numCells};
           const PetscInt *edges;
@@ -211,12 +202,10 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
 PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes, DM *dmRefined)
 {
   MPI_Comm             comm;
-  PetscInt             dim       = 2;
+  PetscInt             dim       = 2, vStart, vEnd, gcStart, cStart, cEnd, depth;
   const char          *labelName = "marker";
-  struct triangulateio in;
-  struct triangulateio out;
+  struct triangulateio in, out;
   DMLabel              label;
-  PetscInt             vStart, vEnd, v, gcStart, cStart, cEnd, c, depth;
   PetscMPIInt          rank;
   double              *maxVolumes;
 
@@ -241,12 +230,12 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
     PetscCall(VecGetArray(coordinates, &array));
-    for (v = vStart; v < vEnd; ++v) {
+    for (PetscInt v = vStart; v < vEnd; ++v) {
       const PetscInt idx = v - vStart;
-      PetscInt       off, d, val;
+      PetscInt       off, val;
 
       PetscCall(PetscSectionGetOffset(coordSection, v, &off));
-      for (d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
+      for (PetscInt d = 0; d < dim; ++d) in.pointlist[idx * dim + d] = PetscRealPart(array[off + d]);
       if (label != NULL) {
         PetscCall(DMLabelGetValue(label, v, &val));
         PetscCall(PetscCIntCast(val, &in.pointmarkerlist[idx]));
@@ -263,7 +252,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
 
 #if !PetscDefined(USE_REAL_DOUBLE)
   PetscCall(PetscMalloc1(cEnd - cStart, &maxVolumes));
-  for (c = 0; c < cEnd - cStart; ++c) maxVolumes[c] = (double)inmaxVolumes[c];
+  for (PetscInt c = 0; c < cEnd - cStart; ++c) maxVolumes[c] = (double)inmaxVolumes[c];
 #else
   maxVolumes = inmaxVolumes;
 #endif
@@ -271,14 +260,14 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
   in.trianglearealist = (double *)maxVolumes;
   if (in.numberoftriangles > 0) {
     PetscCall(PetscMalloc1(in.numberoftriangles * in.numberofcorners, &in.trianglelist));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       const PetscInt idx     = c - cStart;
       PetscInt      *closure = NULL;
       PetscInt       closureSize;
 
       PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
       PetscCheck(!(closureSize != 4) || !(closureSize != 7), comm, PETSC_ERR_ARG_WRONG, "Mesh has cell which is not a triangle, %" PetscInt_FMT " vertices in closure", closureSize);
-      for (v = 0; v < 3; ++v) PetscCall(PetscCIntCast(closure[(v + closureSize - 3) * 2] - vStart, &in.trianglelist[idx * in.numberofcorners + v]));
+      for (PetscInt v = 0; v < 3; ++v) PetscCall(PetscCIntCast(closure[(v + closureSize - 3) * 2] - vStart, &in.trianglelist[idx * in.numberofcorners + v]));
       PetscCall(DMPlexRestoreTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
     }
   }
@@ -297,10 +286,8 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
   PetscCall(PetscFree(in.trianglelist));
 
   {
-    DMLabel        rlabel      = NULL;
-    const PetscInt numCorners  = 3;
-    const PetscInt numCells    = out.numberoftriangles;
-    const PetscInt numVertices = out.numberofpoints;
+    DMLabel        rlabel     = NULL;
+    const PetscInt numCorners = 3, numCells = out.numberoftriangles, numVertices = out.numberofpoints;
     PetscInt      *cells;
     PetscReal     *meshCoords;
     PetscBool      interpolate = depth > 1 ? PETSC_TRUE : PETSC_FALSE;
@@ -324,7 +311,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     if (sizeof(PetscReal) != sizeof(out.pointlist[0])) PetscCall(PetscFree(meshCoords));
     if (sizeof(PetscInt) != sizeof(out.trianglelist[0])) PetscCall(PetscFree(cells));
     /* Set labels */
-    for (v = 0; v < numVertices; ++v) {
+    for (PetscInt v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v] && rlabel != NULL) PetscCall(DMLabelSetValue(rlabel, v + numCells, out.pointmarkerlist[v]));
     }
     if (interpolate == PETSC_TRUE) {

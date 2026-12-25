@@ -253,11 +253,8 @@ static PetscErrorCode LMBasisMultCheck(LMBasis A, PetscInt oldest, PetscInt next
 
 PETSC_INTERN PetscErrorCode LMBasisGEMV(LMBasis A, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt lim        = next - oldest;
-  PetscInt next_idx   = ((next - 1) % A->m) + 1;
-  PetscInt oldest_idx = oldest % A->m;
-  Vec      x_work     = NULL;
-  Vec      x_         = x;
+  PetscInt lim = next - oldest, next_idx = ((next - 1) % A->m) + 1, oldest_idx = oldest % A->m;
+  Vec      x_work = NULL, x_ = x;
 
   PetscFunctionBegin;
   if (lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -289,10 +286,8 @@ PETSC_INTERN PetscErrorCode LMBasisGEMV(LMBasis A, PetscInt oldest, PetscInt nex
 
 PETSC_INTERN PetscErrorCode LMBasisGEMVH(LMBasis A, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
-  PetscInt lim        = next - oldest;
-  PetscInt next_idx   = ((next - 1) % A->m) + 1;
-  PetscInt oldest_idx = oldest % A->m;
-  Vec      y_         = y;
+  PetscInt lim = next - oldest, next_idx = ((next - 1) % A->m) + 1, oldest_idx = oldest % A->m;
+  Vec      y_ = y;
 
   PetscFunctionBegin;
   if (lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -362,8 +357,7 @@ static PetscErrorCode LMBasisGEMMH_Internal(Mat A, Mat B, PetscScalar alpha, Pet
 
 PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt a_next, LMBasis B, PetscInt b_oldest, PetscInt b_next, PetscScalar alpha, PetscScalar beta, Mat G)
 {
-  PetscInt a_lim = a_next - a_oldest;
-  PetscInt b_lim = b_next - b_oldest;
+  PetscInt a_lim = a_next - a_oldest, b_lim = b_next - b_oldest;
 
   PetscFunctionBegin;
   if (a_lim <= 0 || b_lim <= 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -371,8 +365,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
   PetscCall(LMBasisMultCheck(A, a_oldest, a_next));
   PetscCall(LMBasisMultCheck(B, b_oldest, b_next));
   if (b_lim == 1) {
-    Vec b;
-    Vec g;
+    Vec b, g;
 
     PetscCall(LMBasisGetVecRead(B, b_oldest, &b));
     PetscCall(MatDenseGetColumnVec(G, b_oldest % B->m, &g));
@@ -380,8 +373,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
     PetscCall(MatDenseRestoreColumnVec(G, b_oldest % B->m, &g));
     PetscCall(LMBasisRestoreVecRead(B, b_oldest, &b));
   } else if (a_lim == 1) {
-    Vec a;
-    Vec g;
+    Vec a, g;
 
     PetscCall(LMBasisGetVecRead(A, a_oldest, &a));
     PetscCall(LMBasisGetWorkRow(B, &g));
@@ -391,10 +383,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
     PetscCall(LMBasisRestoreWorkRow(B, &g));
     PetscCall(LMBasisRestoreVecRead(A, a_oldest, &a));
   } else {
-    PetscInt a_next_idx        = ((a_next - 1) % A->m) + 1;
-    PetscInt a_oldest_idx      = a_oldest % A->m;
-    PetscInt b_next_idx        = ((b_next - 1) % B->m) + 1;
-    PetscInt b_oldest_idx      = b_oldest % B->m;
+    PetscInt a_next_idx = ((a_next - 1) % A->m) + 1, a_oldest_idx = a_oldest % A->m, b_next_idx = ((b_next - 1) % B->m) + 1, b_oldest_idx = b_oldest % B->m;
     PetscInt a_intervals[2][2] = {
       {0,            a_next_idx},
       {a_oldest_idx, A->m      }
@@ -403,8 +392,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
       {0,            b_next_idx},
       {b_oldest_idx, B->m      }
     };
-    PetscInt a_num_intervals = 2;
-    PetscInt b_num_intervals = 2;
+    PetscInt a_num_intervals = 2, b_num_intervals = 2;
 
     if (a_lim == A->m || a_oldest_idx < a_next_idx) {
       a_num_intervals = 1;
@@ -427,15 +415,13 @@ PETSC_INTERN PetscErrorCode LMBasisGEMMH(LMBasis A, PetscInt a_oldest, PetscInt 
       }
     }
     for (PetscInt i = 0; i < a_num_intervals; i++) {
-      Mat sub_A = A->vecs;
-      Mat sub_A_;
+      Mat sub_A = A->vecs, sub_A_;
 
       if (a_intervals[i][0] != 0 || a_intervals[i][1] != A->m) PetscCall(MatDenseGetSubMatrix(A->vecs, PETSC_DECIDE, PETSC_DECIDE, a_intervals[i][0], a_intervals[i][1], &sub_A));
       sub_A_ = sub_A;
 
       for (PetscInt j = 0; j < b_num_intervals; j++) {
-        Mat sub_B = B->vecs;
-        Mat sub_G = G;
+        Mat sub_B = B->vecs, sub_G = G;
 
         if (b_intervals[j][0] != 0 || b_intervals[j][1] != B->m) {
           if (sub_A_ == sub_A && sub_A != A->vecs && B->vecs == A->vecs) {

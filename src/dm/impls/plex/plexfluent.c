@@ -247,8 +247,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadSection(PetscViewer viewer, FluentS
     else --numClosingParens;
     PetscCheck(!numClosingParens, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "File is not a valid Fluent file");
   } else if (s->index == 39) { /* Label information */
-    char labelName[PETSC_MAX_PATH_LEN];
-    char caseName[PETSC_MAX_PATH_LEN];
+    char labelName[PETSC_MAX_PATH_LEN], caseName[PETSC_MAX_PATH_LEN];
 
     PetscCall(DMPlexCreateFluent_ReadString(viewer, buffer, ')'));
     snum = sscanf(buffer, "(%u %s %s %d)", &s->zoneID, caseName, labelName, &s->nd);
@@ -463,8 +462,7 @@ static PetscErrorCode ReorderHexahedron(DM dm, PetscInt cell)
       PetscCall(DMPlexGetOrientedCone(dm, cone[c], &fcone2, &fornt2));
       farr2 = DMPolytopeTypeGetArrangement(DM_POLYTOPE_QUADRILATERAL, ornt[c]);
 
-      const PetscInt e    = 2;
-      const PetscInt edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
+      const PetscInt e = 2, edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
       // Trying to match edge `edge` with final orientation `eornt` of face `newCone[2]` to some edge of face `cone[c]` with orientation `ornt[c]`
       for (c2 = 0; c2 < 4; ++c2) {
         const PetscInt edge2 = fcone2[farr2[c2 * 2 + 0]], eornt2 = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr2[c2 * 2 + 1], fornt2[farr2[c2 * 2 + 0]]);
@@ -568,8 +566,7 @@ static PetscErrorCode ReorderWedge(DM dm, PetscInt cell)
       PetscCall(DMPlexGetOrientedCone(dm, cone[c], &fcone2, &fornt2));
       farr2 = DMPolytopeTypeGetArrangement(DM_POLYTOPE_TRIANGLE, ornt[c]);
 
-      const PetscInt e    = 2;
-      const PetscInt edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
+      const PetscInt e = 2, edge = fcone[farr[e * 2 + 0]], eornt = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr[e * 2 + 1], fornt[farr[e * 2 + 0]]);
       // Trying to match edge `edge` with final orientation `eornt` of face `newCone[2]` to some edge of face `cone[c]` with orientation `ornt[c]`
       for (c2 = 0; c2 < 3; ++c2) {
         const PetscInt edge2 = fcone2[farr2[c2 * 2 + 0]], eornt2 = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_SEGMENT, farr2[c2 * 2 + 1], fornt2[farr2[c2 * 2 + 0]]);
@@ -674,26 +671,20 @@ static PetscErrorCode GetNumCellFaces(int nd, PetscInt *numCellFaces, DMPolytope
 @*/
 PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool interpolate, DM *dm)
 {
-  PetscInt        dim          = PETSC_DETERMINE;
-  PetscInt        numCells     = 0;
-  PetscInt        numVertices  = 0;
-  PetscInt       *cellSizes    = NULL;
-  DMPolytopeType *cellTypes    = NULL;
-  PetscInt        numFaces     = 0;
-  PetscInt       *faces        = NULL;
-  PetscInt       *faceSizes    = NULL;
-  PetscInt       *faceAdjCell  = NULL;
-  PetscInt       *cellVertices = NULL;
-  unsigned int   *faceZoneIDs  = NULL;
-  DMLabel         faceSets     = NULL;
-  DMLabel        *zoneLabels   = NULL;
-  const char    **zoneNames    = NULL;
-  unsigned int    maxZoneID    = 0;
-  PetscScalar    *coordsIn     = NULL;
-  PetscScalar    *coords;
+  PetscInt        dim = PETSC_DETERMINE, numCells = 0, numVertices = 0;
+  PetscInt       *cellSizes = NULL;
+  DMPolytopeType *cellTypes = NULL;
+  PetscInt        numFaces  = 0;
+  PetscInt       *faces = NULL, *faceSizes = NULL, *faceAdjCell = NULL, *cellVertices = NULL;
+  unsigned int   *faceZoneIDs = NULL;
+  DMLabel         faceSets    = NULL;
+  DMLabel        *zoneLabels  = NULL;
+  const char    **zoneNames   = NULL;
+  unsigned int    maxZoneID   = 0;
+  PetscScalar    *coordsIn    = NULL, *coords;
   PetscSection    coordSection;
   Vec             coordinates;
-  PetscInt        coordSize, maxFaceSize = 0, totFaceVert = 0, f;
+  PetscInt        coordSize, maxFaceSize = 0, totFaceVert = 0;
   PetscMPIInt     rank;
 
   PetscFunctionBegin;
@@ -762,8 +753,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           // Record face vertices and adjacent faces
           const PetscInt Nfz = s.last - s.first + 1;
           for (PetscInt f = 0; f < Nfz; ++f) {
-            const PetscInt face     = f + s.first - 1;
-            const PetscInt faceSize = faceSizes[face];
+            const PetscInt face = f + s.first - 1, faceSize = faceSizes[face];
 
             for (PetscInt v = 0; v < faceSize; ++v) faces[offset + v] = ((PetscInt *)s.data)[doffset + v];
             faceAdjCell[face * 2 + 0] = ((PetscInt *)s.data)[doffset + faceSize + 0];
@@ -842,9 +832,7 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     PetscCall(PetscSectionGetConstrainedStorageSize(s, &csize));
     for (PetscInt c = 0; c < csize; ++c) cones[c] = -1;
     for (PetscInt f = 0; f < numFaces; f++) {
-      const PetscInt cl   = faceAdjCell[f * 2 + 0] - 1;
-      const PetscInt cr   = faceAdjCell[f * 2 + 1] - 1;
-      const PetscInt face = f + numCells + numVertices;
+      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1, cr = faceAdjCell[f * 2 + 1] - 1, face = f + numCells + numVertices;
       PetscInt       fcone[16];
 
       // How could Fluent define the outward normal differently? Is there no end to the pain?
@@ -878,16 +866,15 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     for (PetscInt c = 0; c < numCells; ++c) PetscCall(ReorderCell(viewer, *dm, c, cellTypes[c]));
 
   if (rank == 0 && faces != NULL) {
-    PetscInt        joinSize, meetSize, *fverts, cells[2];
+    PetscInt       *fverts;
+    PetscInt        cells[2];
     const PetscInt *join, *meet;
-    PetscInt        foffset = 0;
+    PetscInt        joinSize, meetSize, foffset = 0;
 
     PetscCall(PetscMalloc1(maxFaceSize, &fverts));
     /* Mark facets by finding the full join of all adjacent vertices */
-    for (f = 0; f < numFaces; f++) {
-      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1;
-      const PetscInt cr = faceAdjCell[f * 2 + 1] - 1;
-      const PetscInt id = (PetscInt)faceZoneIDs[f];
+    for (PetscInt f = 0; f < numFaces; f++) {
+      const PetscInt cl = faceAdjCell[f * 2 + 0] - 1, cr = faceAdjCell[f * 2 + 1] - 1, id = (PetscInt)faceZoneIDs[f];
 
       if (cl > 0 && cr > 0) {
         /* If we know both adjoining cells we can use a single-level meet */

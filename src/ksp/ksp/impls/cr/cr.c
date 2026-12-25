@@ -11,8 +11,7 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
 {
   PetscInt    i = 0;
   PetscReal   dp;
-  PetscScalar ai, bi;
-  PetscScalar apq, btop, bbot;
+  PetscScalar ai, bi, apq, btop, bbot;
   Vec         X, B, R, RT, P, AP, ART, Q;
   Mat         Amat, Pmat;
 

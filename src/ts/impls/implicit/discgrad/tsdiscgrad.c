@@ -115,8 +115,7 @@ static PetscErrorCode DMCoarsenHook_TSDiscGrad(DM fine, DM coarse, PetscCtx ctx)
     PetscCall(TSSetFromOptions(tsCoarse));
     PetscCall(TSSetUp(tsCoarse));
     {
-      TS_DiscGrad *dgFine   = (TS_DiscGrad *)tsFine->data;
-      TS_DiscGrad *dgCoarse = (TS_DiscGrad *)tsCoarse->data;
+      TS_DiscGrad *dgFine = (TS_DiscGrad *)tsFine->data, *dgCoarse = (TS_DiscGrad *)tsCoarse->data;
 
       tsCoarse->steps               = tsFine->steps;
       tsCoarse->ptime               = tsFine->ptime;
@@ -371,14 +370,12 @@ static PetscErrorCode TSGetStages_DiscGrad(TS ts, PetscInt *ns, Vec **Y)
 static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts)
 {
   TS_DiscGrad *dg = (TS_DiscGrad *)ts->data;
-  PetscReal    norm, shift = 1 / (0.5 * ts->time_step);
+  PetscReal    norm, shift = 1 / (0.5 * ts->time_step), Snorm;
   PetscInt     n, dim;
-  Vec          X0, Xdot, Xp, Xdiff;
+  Vec          X0, Xdot, Xp, Xdiff, G, SgF;
   Mat          S;
   PetscInt    *S_prealloc_arr;
-  PetscReal    Snorm;
   PetscScalar  F = 0, F0 = 0, Gp;
-  Vec          G, SgF;
   DM           dm, dmsave;
   MPI_Comm     comm;
 

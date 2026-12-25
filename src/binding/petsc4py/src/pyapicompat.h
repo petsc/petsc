@@ -75,8 +75,7 @@ static PyObject *PyErr_GetRaisedException(void)
 #define PyErr_SetRaisedException PyErr_SetRaisedException_312
 static void PyErr_SetRaisedException_312(PyObject *v)
 {
-    PyObject *t = (PyObject *)Py_TYPE(v);
-    PyObject *tb = PyException_GetTraceback(v);
+    PyObject *t = (PyObject *)Py_TYPE(v), *tb = PyException_GetTraceback(v);
     Py_XINCREF(t);
     Py_XINCREF(tb);
     PyErr_Restore(t, v, tb);

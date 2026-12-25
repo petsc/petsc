@@ -10,7 +10,8 @@ static char help[] = "Demonstrates using a local ordering to set values into a p
 int main(int argc, char **argv)
 {
   PetscMPIInt rank;
-  PetscInt    i, ng, *gindices, rstart, rend, M;
+  PetscInt    ng, rstart, rend, M;
+  PetscInt   *gindices;
   PetscScalar one = 1.0;
   Vec         x;
 
@@ -43,7 +44,7 @@ int main(int argc, char **argv)
   ng = rend - rstart + 2;
   PetscCall(PetscMalloc1(ng, &gindices));
   gindices[0] = rstart - 1;
-  for (i = 0; i < ng - 1; i++) gindices[i + 1] = gindices[i] + 1;
+  for (PetscInt i = 0; i < ng - 1; i++) gindices[i + 1] = gindices[i] + 1;
   /* map the first and last point as periodic */
   if (gindices[0] == -1) gindices[0] = M - 1;
   if (gindices[ng - 1] == M) gindices[ng - 1] = 0;
@@ -65,7 +66,7 @@ int main(int argc, char **argv)
       - In this example, the flag ADD_VALUES indicates that all
         contributions will be added together.
   */
-  for (i = 0; i < ng; i++) PetscCall(VecSetValuesLocal(x, 1, &i, &one, ADD_VALUES));
+  for (PetscInt i = 0; i < ng; i++) PetscCall(VecSetValuesLocal(x, 1, &i, &one, ADD_VALUES));
 
   /*
      Assemble vector, using the 2-step process:

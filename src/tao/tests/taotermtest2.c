@@ -29,11 +29,9 @@ int main(int argc, char **argv)
   HalfL2Ctx   *ctx;
   MPI_Comm     comm;
   PetscInt     n = 10, m = 10;
-  Mat          A;
-  Vec          target;
+  Mat          A, H2;
+  Vec          target, x_term, x_callback, x2, diff;
   CallbackCtx *cb_ctx;
-  Vec          x_term, x_callback, x2, diff;
-  Mat          H2;
   PetscReal    norm_diff, diag_val = 1.1;
   PetscBool    opt, is_diag, is_cdiag, is_aij, is_dense, fd_notpossible;
   const char  *mtype         = MATAIJ;

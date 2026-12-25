@@ -9,7 +9,7 @@ static PetscErrorCode ProjDirect_OWLQN(Vec d, Vec g)
 {
   const PetscReal *gptr;
   PetscReal       *dptr;
-  PetscInt         low, high, low1, high1, i;
+  PetscInt         low, high, low1, high1;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(d, &low, &high));
@@ -17,7 +17,7 @@ static PetscErrorCode ProjDirect_OWLQN(Vec d, Vec g)
 
   PetscCall(VecGetArrayRead(g, &gptr));
   PetscCall(VecGetArray(d, &dptr));
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (dptr[i] * gptr[i] <= 0.0) dptr[i] = 0.0;
   }
   PetscCall(VecRestoreArray(d, &dptr));
@@ -29,7 +29,7 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 {
   const PetscReal *xptr;
   PetscReal       *gptr;
-  PetscInt         low, high, low1, high1, i;
+  PetscInt         low, high, low1, high1;
 
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(x, &low, &high));
@@ -37,7 +37,7 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 
   PetscCall(VecGetArrayRead(x, &xptr));
   PetscCall(VecGetArray(gv, &gptr));
-  for (i = 0; i < high - low; i++) {
+  for (PetscInt i = 0; i < high - low; i++) {
     if (xptr[i] < 0.0) gptr[i] = gptr[i] - lambda;
     else if (xptr[i] > 0.0) gptr[i] = gptr[i] + lambda;
     else if (gptr[i] + lambda < 0.0) gptr[i] = gptr[i] + lambda;
@@ -52,9 +52,7 @@ static PetscErrorCode ComputePseudoGrad_OWLQN(Vec x, Vec gv, PetscReal lambda)
 static PetscErrorCode TaoSolve_OWLQN(Tao tao)
 {
   TAO_OWLQN                   *lmP = (TAO_OWLQN *)tao->data;
-  PetscReal                    f, fold, gdx, gnorm;
-  PetscReal                    step = 1.0;
-  PetscReal                    delta;
+  PetscReal                    f, fold, gdx, gnorm, step = 1.0, delta;
   PetscInt                     stepType;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
 

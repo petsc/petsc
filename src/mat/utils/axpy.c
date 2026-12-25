@@ -130,8 +130,7 @@ static PetscErrorCode MatAXPY_BasicWithTypeCompare(Mat Y, PetscScalar a, Mat X, 
  @*/
 PetscErrorCode MatAXPY(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
-  PetscInt  M1, M2, N1, N2;
-  PetscInt  m1, m2, n1, n2;
+  PetscInt  M1, M2, N1, N2, m1, m2, n1, n2;
   PetscBool sametype, transpose;
 
   PetscFunctionBegin;
@@ -182,8 +181,7 @@ PetscErrorCode MatAXPY_Basic_Preallocate(Mat Y, Mat X, Mat *B)
   else {
     /* use MatPrellocator, assumes same row-col distribution */
     Mat      preallocator;
-    PetscInt rstart, rend;
-    PetscInt m, n, M, N;
+    PetscInt rstart, rend, m, n, M, N;
 
     PetscCall(MatGetRowUpperTriangular(Y));
     PetscCall(MatGetRowUpperTriangular(X));
@@ -392,13 +390,13 @@ PetscErrorCode MatShift(Mat Y, PetscScalar a)
 
 PetscErrorCode MatDiagonalSet_Default(Mat Y, Vec D, InsertMode is)
 {
-  PetscInt           i, start, end;
+  PetscInt           start, end;
   const PetscScalar *v;
 
   PetscFunctionBegin;
   PetscCall(MatGetOwnershipRange(Y, &start, &end));
   PetscCall(VecGetArrayRead(D, &v));
-  for (i = start; i < end; i++) PetscCall(MatSetValues(Y, 1, &i, 1, &i, v + i - start, is));
+  for (PetscInt i = start; i < end; i++) PetscCall(MatSetValues(Y, 1, &i, 1, &i, v + i - start, is));
   PetscCall(VecRestoreArrayRead(D, &v));
   PetscCall(MatAssemblyBegin(Y, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Y, MAT_FINAL_ASSEMBLY));
@@ -599,11 +597,11 @@ PetscErrorCode MatFilter(Mat A, PetscReal tol, PetscBool compress, PetscBool kee
       if (r < rEnd) {
         const PetscScalar *vals;
         const PetscInt    *cols;
-        PetscInt           ncols, newcols = 0, c;
+        PetscInt           ncols, newcols = 0;
 
         PetscCall(MatGetRow(A, r, &ncols, &cols, &vals));
         nnz0 += ncols - 1;
-        for (c = 0; c < ncols; ++c) {
+        for (PetscInt c = 0; c < ncols; ++c) {
           if (PetscUnlikely(PetscAbsScalar(vals[c]) <= tol)) newCols[newcols++] = cols[c];
         }
         nnz1 += ncols - newcols - 1;

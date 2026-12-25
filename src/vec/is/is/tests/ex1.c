@@ -9,12 +9,10 @@ static char help[] = "Tests IS general routines.\n\n";
 int main(int argc, char **argv)
 {
   PetscMPIInt     rank, size;
-  PetscInt        i, n, *indices;
+  PetscInt        n, *indices;
   const PetscInt *ii;
   IS              is, newis;
-  PetscBool       flg;
-  PetscBool       permanent = PETSC_FALSE;
-  PetscBool       compute   = PETSC_TRUE;
+  PetscBool       flg, permanent = PETSC_FALSE, compute = PETSC_TRUE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -34,10 +32,10 @@ int main(int argc, char **argv)
   */
   n = 10000 + rank;
   PetscCall(PetscMalloc1(n, &indices));
-  for (i = 0; i < n; i++) indices[i] = rank + i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = rank + i;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, indices, PETSC_COPY_VALUES, &is));
   PetscCall(ISGetIndices(is, &ii));
-  for (i = 0; i < n; i++) PetscCheck(ii[i] == indices[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetIndices");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(ii[i] == indices[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetIndices");
   PetscCall(ISRestoreIndices(is, &ii));
 
   /*
@@ -97,13 +95,13 @@ int main(int argc, char **argv)
   /*
      Inverting permutation
   */
-  for (i = 0; i < n; i++) indices[i] = n - i - 1;
+  for (PetscInt i = 0; i < n; i++) indices[i] = n - i - 1;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, indices, PETSC_COPY_VALUES, &is));
   PetscCall(PetscFree(indices));
   PetscCall(ISSetPermutation(is));
   PetscCall(ISInvertPermutation(is, PETSC_DECIDE, &newis));
   PetscCall(ISGetIndices(newis, &ii));
-  for (i = 0; i < n; i++) PetscCheck(ii[i] == n - i - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISInvertPermutation");
+  for (PetscInt i = 0; i < n; i++) PetscCheck(ii[i] == n - i - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISInvertPermutation");
   PetscCall(ISRestoreIndices(newis, &ii));
   PetscCall(ISDestroy(&newis));
   PetscCall(ISDestroy(&is));

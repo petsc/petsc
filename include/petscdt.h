@@ -238,9 +238,8 @@ static inline PetscErrorCode PetscDTFactorialInt(PetscInt n, PetscInt *factorial
   if (n <= 12) *factorial = facLookup[n];
   else {
     PetscInt f = facLookup[12];
-    PetscInt i;
 
-    for (i = 13; i < n + 1; ++i) f *= i;
+    for (PetscInt i = 13; i < n + 1; ++i) f *= i;
     *factorial = f;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -367,7 +366,6 @@ M*/
 static inline PetscErrorCode PetscDTEnumPerm(PetscInt n, PetscInt k, PetscInt *perm, PeOp PetscBool *isOdd)
 {
   PetscInt  odd = 0;
-  PetscInt  i;
   PetscInt  work[PETSC_FACTORIAL_MAX];
   PetscInt *w;
 
@@ -376,15 +374,14 @@ static inline PetscErrorCode PetscDTEnumPerm(PetscInt n, PetscInt k, PetscInt *p
   PetscCheck(n >= 0 && n <= PETSC_FACTORIAL_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of elements %" PetscInt_FMT " is not in supported range [0,%d]", n, PETSC_FACTORIAL_MAX);
   if (n >= 2) {
     w = &work[n - 2];
-    for (i = 2; i <= n; i++) {
+    for (PetscInt i = 2; i <= n; i++) {
       *(w--) = k % i;
       k /= i;
     }
   }
-  for (i = 0; i < n; i++) perm[i] = i;
-  for (i = 0; i < n - 1; i++) {
-    PetscInt s    = work[i];
-    PetscInt swap = perm[i];
+  for (PetscInt i = 0; i < n; i++) perm[i] = i;
+  for (PetscInt i = 0; i < n - 1; i++) {
+    PetscInt s = work[i], swap = perm[i];
 
     perm[i]     = perm[i + s];
     perm[i + s] = swap;
@@ -416,10 +413,8 @@ static inline PetscErrorCode PetscDTEnumPerm(PetscInt n, PetscInt k, PetscInt *p
 M*/
 static inline PetscErrorCode PetscDTPermIndex(PetscInt n, const PetscInt *perm, PetscInt *k, PeOp PetscBool *isOdd)
 {
-  PetscInt odd = 0;
-  PetscInt i, idx;
-  PetscInt work[PETSC_FACTORIAL_MAX];
-  PetscInt iwork[PETSC_FACTORIAL_MAX];
+  PetscInt odd = 0, i, idx;
+  PetscInt work[PETSC_FACTORIAL_MAX], iwork[PETSC_FACTORIAL_MAX];
 
   PetscFunctionBeginHot;
   *k = -1;
@@ -428,10 +423,7 @@ static inline PetscErrorCode PetscDTPermIndex(PetscInt n, const PetscInt *perm, 
   for (i = 0; i < n; i++) work[i] = i;  /* partial permutation */
   for (i = 0; i < n; i++) iwork[i] = i; /* partial permutation inverse */
   for (idx = 0, i = 0; i < n - 1; i++) {
-    PetscInt j    = perm[i];
-    PetscInt icur = work[i];
-    PetscInt jloc = iwork[j];
-    PetscInt diff = jloc - i;
+    PetscInt j = perm[i], icur = work[i], jloc = iwork[j], diff = jloc - i;
 
     idx = idx * (n - i) + diff;
     /* swap (i, jloc) */
@@ -474,8 +466,7 @@ static inline PetscErrorCode PetscDTEnumSubset(PetscInt n, PetscInt k, PetscInt 
   PetscFunctionBeginHot;
   PetscCall(PetscDTBinomialInt(n, k, &Nk));
   for (PetscInt i = 0, l = 0; i < n && l < k; i++) {
-    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i);
-    PetscInt Nminusk      = Nk - Nminuskminus;
+    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i), Nminusk = Nk - Nminuskminus;
 
     if (j < Nminuskminus) {
       subset[l++] = i;
@@ -517,8 +508,7 @@ static inline PetscErrorCode PetscDTSubsetIndex(PetscInt n, PetscInt k, const Pe
   *index = -1;
   PetscCall(PetscDTBinomialInt(n, k, &Nk));
   for (PetscInt i = 0, l = 0; i < n && l < k; i++) {
-    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i);
-    PetscInt Nminusk      = Nk - Nminuskminus;
+    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i), Nminusk = Nk - Nminuskminus;
 
     if (subset[l] == i) {
       l++;
@@ -563,8 +553,7 @@ static inline PetscErrorCode PetscDTEnumSplit(PetscInt n, PetscInt k, PetscInt j
   if (isOdd != NULL) *isOdd = PETSC_FALSE;
   PetscCall(PetscDTBinomialInt(n, k, &Nk));
   for (i = 0, l = 0, m = 0; i < n && l < k; i++) {
-    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i);
-    PetscInt Nminusk      = Nk - Nminuskminus;
+    PetscInt Nminuskminus = (Nk * (k - l)) / (n - i), Nminusk = Nk - Nminuskminus;
 
     if (j < Nminuskminus) {
       perm[l++] = i;

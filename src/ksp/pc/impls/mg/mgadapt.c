@@ -3,53 +3,51 @@
 
 static PetscErrorCode xfunc(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[0], k);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[0], k);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode yfunc(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[1], k);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[1], k);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode zfunc(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[2], k);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscPowRealInt(coords[2], k);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode xsin(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[0]);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[0]);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode ysin(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[1]);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[1]);
   return PETSC_SUCCESS;
 }
 static PetscErrorCode zsin(PetscInt dim, PetscReal time, const PetscReal coords[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt k = *((PetscInt *)ctx), c;
+  PetscInt k = *((PetscInt *)ctx);
 
-  for (c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[2]);
+  for (PetscInt c = 0; c < Nc; ++c) u[c] = PetscSinReal(PETSC_PI * (k + 1) * coords[2]);
   return PETSC_SUCCESS;
 }
 
 PetscErrorCode DMSetBasisFunction_Internal(PetscInt Nf, PetscBool usePoly, PetscInt dir, PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *))
 {
-  PetscInt f;
-
   PetscFunctionBeginUser;
-  for (f = 0; f < Nf; ++f) {
+  for (PetscInt f = 0; f < Nf; ++f) {
     if (usePoly == PETSC_TRUE) {
       switch (dir) {
       case 0:
@@ -88,7 +86,7 @@ static PetscErrorCode PCMGCreateCoarseSpaceDefault_Private(PC pc, PetscInt level
   PetscBool poly = cstype == PCMG_ADAPT_POLYNOMIAL ? PETSC_TRUE : PETSC_FALSE;
   PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *);
   void   **ctxs;
-  PetscInt dim, d, Nf, f, k, m, M;
+  PetscInt dim, Nf, m, M;
   Vec      tmp;
 
   PetscFunctionBegin;
@@ -102,9 +100,9 @@ static PetscErrorCode PCMGCreateCoarseSpaceDefault_Private(PC pc, PetscInt level
   PetscCall(VecGetLocalSize(tmp, &m));
   PetscCall(MatCreateDense(PetscObjectComm((PetscObject)pc), m, PETSC_DECIDE, M, Nc, NULL, coarseSpace));
   PetscCall(DMRestoreGlobalVector(dm, &tmp));
-  for (k = 0; k < Nc / dim; ++k) {
-    for (f = 0; f < Nf; ++f) ctxs[f] = &k;
-    for (d = 0; d < dim; ++d) {
+  for (PetscInt k = 0; k < Nc / dim; ++k) {
+    for (PetscInt f = 0; f < Nf; ++f) ctxs[f] = &k;
+    for (PetscInt d = 0; d < dim; ++d) {
       PetscCall(MatDenseGetColumnVecWrite(*coarseSpace, k * dim + d, &tmp));
       PetscCall(DMSetBasisFunction_Internal(Nf, poly, d, funcs));
       PetscCall(DMProjectFunction(dm, 0.0, funcs, ctxs, INSERT_ALL_VALUES, tmp));

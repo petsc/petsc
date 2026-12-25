@@ -148,11 +148,9 @@ int main(int argc, char **argv)
 {
   MPI_Comm          comm;
   PetscMPIInt       size, rank, mycolor;
-  const char        exampleDMPlexName[]    = "exampleDMPlex";
-  const char        exampleSectionDMName[] = "exampleSectionDM";
-  const char        exampleVecName[]       = "exampleVec";
-  PetscScalar       constraintValue        = 1.5;
-  PetscViewerFormat format                 = PETSC_VIEWER_HDF5_PETSC;
+  const char        exampleDMPlexName[] = "exampleDMPlex", exampleSectionDMName[] = "exampleSectionDM", exampleVecName[] = "exampleVec";
+  PetscScalar       constraintValue = 1.5;
+  PetscViewerFormat format          = PETSC_VIEWER_HDF5_PETSC;
   AppCtx            user;
 
   PetscFunctionBeginUser;
@@ -240,8 +238,7 @@ int main(int argc, char **argv)
       }
       PetscCall(PetscSectionSetUp(section));
       {
-        const PetscInt indices[]  = {2};
-        const PetscInt indices1[] = {0};
+        const PetscInt indices[] = {2}, indices1[] = {0};
 
         switch (rank) {
         case 0:
@@ -393,12 +390,12 @@ int main(int argc, char **argv)
       PetscCall(PetscObjectSetName((PetscObject)sdm, exampleSectionDMName));
       PetscCall(PetscSectionCreate(comm, &section));
       {
-        PetscInt  pStart = -1, pEnd = -1, p = -1;
+        PetscInt  pStart = -1, pEnd = -1;
         PetscInt *pinds = NULL;
 
         PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
         PetscCall(PetscMalloc1(pEnd - pStart, &pinds));
-        for (p = 0; p < pEnd - pStart; ++p) pinds[p] = p;
+        for (PetscInt p = 0; p < pEnd - pStart; ++p) pinds[p] = p;
         if (rank == 2) {
           pinds[10] = 20;
           pinds[20] = 10;

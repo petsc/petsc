@@ -8,12 +8,12 @@ static PetscErrorCode Test_3d_4x4x4_3x3x3(DM dmstag);
 int main(int argc, char **argv)
 {
   DM       dmstag;
-  PetscInt dim, dof[4], i, elx, ely, elz;
+  PetscInt dim, dof[4], elx, ely, elz;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   dim = 3;
-  for (i = 0; i < 4; ++i) dof[i] = 1;
+  for (PetscInt i = 0; i < 4; ++i) dof[i] = 1;
   elx = ely = elz = 4;
   switch (dim) {
   case 3:

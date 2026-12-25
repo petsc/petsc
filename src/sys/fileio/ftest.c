@@ -53,10 +53,7 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
 {
   uid_t  uid;
   gid_t *gid = NULL;
-  int    numGroups;
-  int    rbit = S_IROTH;
-  int    wbit = S_IWOTH;
-  int    ebit = S_IXOTH;
+  int    numGroups, rbit = S_IROTH, wbit = S_IWOTH, ebit = S_IXOTH;
   #if !PetscDefined(MISSING_GETGROUPS)
   int err;
   #endif
@@ -87,9 +84,7 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
     wbit = S_IWUSR;
     ebit = S_IXUSR;
   } else {
-    int g;
-
-    for (g = 0; g <= numGroups; g++) {
+    for (int g = 0; g <= numGroups; g++) {
       if (fgid == gid[g]) {
         rbit = S_IRGRP;
         wbit = S_IWGRP;

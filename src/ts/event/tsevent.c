@@ -309,10 +309,9 @@ PetscErrorCode TSSetEventTolerances(TS ts, PetscReal tol, PetscReal vtol[])
 PetscErrorCode TSSetEventHandler(TS ts, PetscInt nevents, PetscInt direction[], PetscBool terminate[], PetscErrorCode (*indicator)(TS ts, PetscReal t, Vec U, PetscReal fvalue[], PetscCtx ctx), PetscErrorCode (*postevent)(TS ts, PetscInt nevents_zero, PetscInt events_zero[], PetscReal t, Vec U, PetscBool forwardsolve, PetscCtx ctx), PetscCtx ctx)
 {
   TSAdapt   adapt;
-  PetscReal hmin;
   TSEvent   event;
   PetscBool flg;
-  PetscReal tol = PetscDefined(USE_REAL_SINGLE) ? 1e-4 : 1e-6;
+  PetscReal hmin, tol = PetscDefined(USE_REAL_SINGLE) ? 1e-4 : 1e-6;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
@@ -434,10 +433,8 @@ static PetscErrorCode TSEventRecorderResize(TSEvent event)
 */
 static PetscErrorCode TSPostEvent(TS ts, PetscReal t, Vec U)
 {
-  TSEvent   event        = ts->event;
-  PetscBool restart      = PETSC_FALSE;
-  PetscBool terminate    = PETSC_FALSE;
-  PetscBool statechanged = PETSC_FALSE;
+  TSEvent   event   = ts->event;
+  PetscBool restart = PETSC_FALSE, terminate = PETSC_FALSE, statechanged = PETSC_FALSE;
   PetscInt  ctr, stepnum;
   PetscBool outflag[3];
   PetscBool forwardsolve = PETSC_TRUE; // Flag indicating that TS is doing a forward solve
@@ -608,9 +605,8 @@ static inline PetscReal TSEvent_dt_cap(TS ts, PetscReal t, PetscReal dt, PetscBo
     PetscBool cut_made = PETSC_FALSE;
     PetscReal eps      = 10 * PETSC_MACHINE_EPSILON;
     if (ts->eval_times != NULL) {
-      PetscInt   idx = ts->eval_times->time_point_idx;
-      PetscInt   Ns  = ts->eval_times->num_time_points;
-      PetscReal *st  = ts->eval_times->time_points;
+      PetscInt   idx = ts->eval_times->time_point_idx, Ns = ts->eval_times->num_time_points;
+      PetscReal *st = ts->eval_times->time_points;
 
       if (ts->eval_times->worktol == 0) ts->eval_times->worktol = ts->eval_times->reltol * ts->event->timestep_cache + ts->eval_times->abstol; // in case TSAdaptChoose() has not defined it
       if (idx < Ns && PetscIsCloseAtTol(t, st[idx], ts->eval_times->worktol, 0) == PETSC_TRUE) {                                               // just hit a evaluation time point

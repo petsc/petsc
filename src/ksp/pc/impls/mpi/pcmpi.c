@@ -53,14 +53,14 @@ static void *PCMPIServerLocks;
 static PetscErrorCode PCMPICommsCreate(void)
 {
   MPI_Comm    comm = PC_MPI_COMM_WORLD;
-  PetscMPIInt size, rank, i;
+  PetscMPIInt size, rank;
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCheck(size <= PC_MPI_MAX_RANKS, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for using more than PC_MPI_MAX_RANKS MPI ranks in an MPI linear solver server solve");
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   /* comm for size 1 is useful only for debugging */
-  for (i = 0; i < size; i++) {
+  for (PetscMPIInt i = 0; i < size; i++) {
     PetscMPIInt color = rank < i + 1 ? 0 : MPI_UNDEFINED;
     PetscCallMPI(MPI_Comm_split(comm, color, 0, &PCMPIComms[i]));
     PCMPISolveCounts[i] = 0;
@@ -75,13 +75,13 @@ static PetscErrorCode PCMPICommsCreate(void)
 static PetscErrorCode PCMPICommsDestroy(void)
 {
   MPI_Comm    comm = PC_MPI_COMM_WORLD;
-  PetscMPIInt size, rank, i;
+  PetscMPIInt size, rank;
 
   PetscFunctionBegin;
   if (PCMPICommSet == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  for (i = 0; i < size; i++) {
+  for (PetscMPIInt i = 0; i < size; i++) {
     if (PCMPIComms[i] != MPI_COMM_NULL) PetscCallMPI(MPI_Comm_free(&PCMPIComms[i]));
   }
   PCMPICommSet = PETSC_FALSE;
@@ -94,10 +94,9 @@ static PetscErrorCode PCMPICreate(PC pc)
   MPI_Comm    comm = PC_MPI_COMM_WORLD;
   KSP         ksp;
   PetscInt    N[2], mincntperrank = 0;
-  PetscMPIInt size;
   Mat         sA;
   char       *cprefix = NULL;
-  PetscMPIInt len     = 0;
+  PetscMPIInt size, len = 0;
 
   PetscFunctionBegin;
   PCMPIServerInSolve = PETSC_TRUE;
@@ -156,18 +155,18 @@ static PetscErrorCode PCMPICreate(PC pc)
 static PetscErrorCode PCMPISetMat(PC pc)
 {
   PC_MPI            *km = pc != NULL ? (PC_MPI *)pc->data : NULL;
-  Mat                A;
-  PetscInt           m, n, j, bs;
-  Mat                sA;
+  Mat                A, sA;
+  PetscInt           m, n, bs, nz, rstart, rend;
   MPI_Comm           comm = PC_MPI_COMM_WORLD;
   KSP                ksp;
   PetscLayout        layout;
-  const PetscInt    *IA = NULL, *JA = NULL, *ia, *ja;
-  const PetscInt    *range;
-  PetscInt          *NZ = NULL, sendcounti[PC_MPI_MAX_RANKS], displi[PC_MPI_MAX_RANKS], *NZdispl = NULL, nz;
-  PetscMPIInt        size, i;
+  const PetscInt    *IA = NULL, *JA = NULL, *ia, *ja, *range;
+  PetscInt          *NZ = NULL;
+  PetscInt           sendcounti[PC_MPI_MAX_RANKS], displi[PC_MPI_MAX_RANKS];
+  PetscInt          *NZdispl = NULL;
+  PetscMPIInt        size;
   const PetscScalar *a                = NULL, *sa;
-  PetscInt           matproperties[8] = {0}, rstart, rend;
+  PetscInt           matproperties[8] = {0};
   char              *cprefix;
 
   PetscFunctionBegin;
@@ -227,13 +226,13 @@ static PetscErrorCode PCMPISetMat(PC pc)
       NZ      = km->NZ;
       NZdispl = km->NZdispl;
       PetscCall(PetscLayoutGetRanges(layout, &range));
-      for (i = 0; i < size; i++) {
+      for (PetscMPIInt i = 0; i < size; i++) {
         sendcounti[i] = 1 + range[i + 1] - range[i];
         NZ[i]         = IA[range[i + 1]] - IA[range[i]];
       }
       displi[0]  = 0;
       NZdispl[0] = 0;
-      for (j = 1; j < size; j++) {
+      for (PetscInt j = 1; j < size; j++) {
         displi[j]  = displi[j - 1] + sendcounti[j - 1] - 1;
         NZdispl[j] = NZdispl[j - 1] + NZ[j - 1];
       }
@@ -298,7 +297,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
     const PetscInt *range;
 
     PetscCall(VecGetOwnershipRanges(ksp->vec_sol, &range));
-    for (i = 0; i < size; i++) {
+    for (PetscMPIInt i = 0; i < size; i++) {
       km->sendcount[i] = range[i + 1] - range[i];
       km->displ[i]     = range[i];
     }
@@ -317,9 +316,8 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
   Mat                sA, A;
   MPI_Comm           comm = PC_MPI_COMM_WORLD;
   const PetscInt    *ia, *IA;
-  const PetscScalar *a;
+  const PetscScalar *a, *sa = NULL;
   PetscCount         nz;
-  const PetscScalar *sa = NULL;
   PetscMPIInt        size;
   PetscInt           rstart, matproperties[4] = {0, 0, 0, 0};
 
@@ -684,7 +682,6 @@ PetscErrorCode PCMPIServerEnd(void)
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
       if (isascii == PETSC_TRUE) {
         PetscMPIInt size;
-        PetscMPIInt i;
 
         PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
         PetscCall(PetscViewerASCIIPrintf(viewer, "MPI linear solver server statistics:\n"));
@@ -692,7 +689,7 @@ PetscErrorCode PCMPIServerEnd(void)
         if (PCMPIKSPCountsSeq) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "  Sequential         %" PetscInt_FMT "                         %" PetscInt_FMT "            %" PetscInt_FMT "           %" PetscInt_FMT "\n", PCMPISolveCountsSeq, PCMPIKSPCountsSeq, PCMPISizesSeq / PCMPISolveCountsSeq, PCMPIIterationsSeq / PCMPISolveCountsSeq));
         }
-        for (i = 0; i < size; i++) {
+        for (PetscMPIInt i = 0; i < size; i++) {
           if (PCMPIKSPCounts[i]) {
             PetscCall(PetscViewerASCIIPrintf(viewer, "     %d               %" PetscInt_FMT "            %" PetscInt_FMT "           %" PetscInt_FMT "            %" PetscInt_FMT "            %" PetscInt_FMT "\n", i + 1, PCMPISolveCounts[i], PCMPIMatCounts[i], PCMPIKSPCounts[i], PCMPISizes[i] / PCMPISolveCounts[i], PCMPIIterations[i] / PCMPISolveCounts[i]));
           }

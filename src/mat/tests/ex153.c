@@ -4,13 +4,12 @@ static char help[] = "This program illustrates the use of PETSc-fftw interface f
 int main(int argc, char **args)
 {
   PetscMPIInt rank, size;
-  PetscInt    N0 = 10, N1 = 10, N2 = 10, N3 = 10, N4 = 10, N = N0 * N1 * N2 * N3 * N4;
+  PetscInt    N0 = 10, N1 = 10, N2 = 10, N3 = 10, N4 = 10, N = N0 * N1 * N2 * N3 * N4, DIM, vsize;
   PetscRandom rdm;
-  PetscReal   enorm;
+  PetscReal   enorm, fac;
   Vec         x, y, z, input, output;
   Mat         A;
-  PetscInt    DIM, dim[5], vsize;
-  PetscReal   fac;
+  PetscInt    dim[5];
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

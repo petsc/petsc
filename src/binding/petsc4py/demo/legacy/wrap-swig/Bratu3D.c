@@ -21,7 +21,7 @@
 
 PetscErrorCode FormInitGuess(DM da, Vec X, Params *p)
 {
-  PetscInt       i,j,k,Mx,My,Mz,xs,ys,zs,xm,ym,zm;
+  PetscInt       Mx,My,Mz,xs,ys,zs,xm,ym,zm;
   PetscReal      lambda,temp1,hx,hy,hz,tempk,tempj;
   PetscScalar    ***x;
 
@@ -57,11 +57,11 @@ PetscErrorCode FormInitGuess(DM da, Vec X, Params *p)
   /*
     Compute initial guess over the locally owned part of the grid
   */
-  for (k=zs; k<zs+zm; k++) {
+  for (PetscInt k=zs; k<zs+zm; k++) {
     tempk = (PetscReal)(PetscMin(k,Mz-k-1))*hz;
-    for (j=ys; j<ys+ym; j++) {
+    for (PetscInt j=ys; j<ys+ym; j++) {
       tempj = PetscMin((PetscReal)(PetscMin(j,My-j-1))*hy,tempk);
-      for (i=xs; i<xs+xm; i++) {
+      for (PetscInt i=xs; i<xs+xm; i++) {
         if (i == 0 || j == 0 || k == 0 || i == Mx-1 || j == My-1 || k == Mz-1) {
           /* boundary conditions are all zero Dirichlet */
           x[k][j][i] = 0.0;
@@ -79,7 +79,7 @@ PetscErrorCode FormInitGuess(DM da, Vec X, Params *p)
 
 PetscErrorCode FormFunction(DM da, Vec X, Vec F, Params *p)
 {
-  PetscInt       i,j,k,Mx,My,Mz,xs,ys,zs,xm,ym,zm;
+  PetscInt       Mx,My,Mz,xs,ys,zs,xm,ym,zm;
   PetscReal      two = 2.0,lambda,hx,hy,hz,hxhzdhy,hyhzdhx,hxhydhz,sc;
   PetscScalar    u_north,u_south,u_east,u_west,u_up,u_down,u,u_xx,u_yy,u_zz,***x,***f;
   Vec            localX;
@@ -120,9 +120,9 @@ PetscErrorCode FormFunction(DM da, Vec X, Vec F, Params *p)
   /*
     Compute function over the locally owned part of the grid.
   */
-  for (k=zs; k<zs+zm; k++) {
-    for (j=ys; j<ys+ym; j++) {
-      for (i=xs; i<xs+xm; i++) {
+  for (PetscInt k=zs; k<zs+zm; k++) {
+    for (PetscInt j=ys; j<ys+ym; j++) {
+      for (PetscInt i=xs; i<xs+xm; i++) {
         if (i == 0 || j == 0 || k == 0 || i == Mx-1 || j == My-1 || k == Mz-1) {
           /* boundary points */
           f[k][j][i] = x[k][j][i] - 0.0;
@@ -156,7 +156,7 @@ PetscErrorCode FormFunction(DM da, Vec X, Vec F, Params *p)
 
 PetscErrorCode FormJacobian(DM da, Vec X, Mat J, Params *p)
 {
-  PetscInt       i,j,k,Mx,My,Mz,xs,ys,zs,xm,ym,zm;
+  PetscInt       Mx,My,Mz,xs,ys,zs,xm,ym,zm;
   PetscReal      lambda,hx,hy,hz,hxhzdhy,hyhzdhx,hxhydhz,sc;
   PetscScalar    v[7],***x;
   MatStencil     col[7],row;
@@ -209,9 +209,9 @@ PetscErrorCode FormJacobian(DM da, Vec X, Mat J, Params *p)
     - We can set matrix entries either using either
       MatSetValuesLocal() or MatSetValues(), as discussed above.
   */
-  for (k=zs; k<zs+zm; k++) {
-    for (j=ys; j<ys+ym; j++) {
-      for (i=xs; i<xs+xm; i++) {
+  for (PetscInt k=zs; k<zs+zm; k++) {
+    for (PetscInt j=ys; j<ys+ym; j++) {
+      for (PetscInt i=xs; i<xs+xm; i++) {
         row.k = k; row.j = j; row.i = i;
         /* boundary points */
         if (i == 0 || j == 0 || k == 0|| i == Mx-1 || j == My-1 || k == Mz-1) {

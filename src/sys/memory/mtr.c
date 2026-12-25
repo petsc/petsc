@@ -247,9 +247,8 @@ static PetscErrorCode PetscTrMallocDefault(size_t a, PetscBool clear, int lineno
 */
 static PetscErrorCode PetscTrFreeDefault(void *aa, int lineno, const char function[], const char filename[])
 {
-  char     *a = (char *)aa;
+  char     *a = (char *)aa, *ahead;
   TRSPACE  *head;
-  char     *ahead;
   size_t    asize;
   PetscInt *nend;
 
@@ -311,9 +310,8 @@ static PetscErrorCode PetscTrFreeDefault(void *aa, int lineno, const char functi
 */
 static PetscErrorCode PetscTrReallocDefault(size_t len, int lineno, const char function[], const char filename[], void **result)
 {
-  char     *a = (char *)*result;
+  char     *a = (char *)*result, *ahead, *inew;
   TRSPACE  *head;
-  char     *ahead, *inew;
   PetscInt *nend;
   size_t    nsize;
 
@@ -445,8 +443,7 @@ static PetscErrorCode PetscTrReallocDefault(size_t len, int lineno, const char f
  @*/
 PetscErrorCode PetscMemoryView(PetscViewer viewer, const char message[])
 {
-  PetscLogDouble allocated, allocatedmax, resident, residentmax, gallocated, gallocatedmax, gresident, gresidentmax, maxgallocated, maxgallocatedmax;
-  PetscLogDouble mingallocated, mingallocatedmax, mingresident, mingresidentmax, maxgresident, maxgresidentmax;
+  PetscLogDouble allocated, allocatedmax, resident, residentmax, gallocated, gallocatedmax, gresident, gresidentmax, maxgallocated, maxgallocatedmax, mingallocated, mingallocatedmax, mingresident, mingresidentmax, maxgresident, maxgresidentmax;
   MPI_Comm       comm;
 
   PetscFunctionBegin;

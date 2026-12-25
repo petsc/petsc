@@ -12,8 +12,7 @@ int main(int argc, char **args)
   Mat         A, B, F;
   KSP         ksp;
   PC          pc;
-  PetscInt    N, n = 10, m, Istart, Iend, II, J, i, j;
-  PetscInt    nneg, nzero, npos;
+  PetscInt    N, n = 10, m, Istart, Iend, J, i, j, nneg, nzero, npos;
   PetscScalar v, sigma;
   PetscBool   flag, loadA = PETSC_FALSE, loadB = PETSC_FALSE;
   char        file[2][PETSC_MAX_PATH_LEN];
@@ -53,7 +52,7 @@ int main(int argc, char **args)
     PetscCall(MatSetUp(A));
 
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
-    for (II = Istart; II < Iend; II++) {
+    for (PetscInt II = Istart; II < Iend; II++) {
       v = -1.0;
       i = II / n;
       j = II - i * n;
@@ -89,7 +88,7 @@ int main(int argc, char **args)
     PetscCall(MatSetUp(B));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
 
-    for (II = Istart; II < Iend; II++) {
+    for (PetscInt II = Istart; II < Iend; II++) {
       v = 1.0;
       PetscCall(MatSetValues(B, 1, &II, 1, &II, &v, INSERT_VALUES));
     }

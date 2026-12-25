@@ -60,16 +60,10 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
   Vec r, z, p, d;
   PC  pc;
 
-  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp;
-  PetscReal alpha, beta, kappa, rz, rzm1;
-  PetscReal rr, r2, piv, step;
-  PetscReal vl, vu;
-  PetscReal coef1, coef2, coef3, root1, root2, obj1, obj2;
-  PetscReal norm_t, norm_w, pert;
+  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp, alpha, beta, kappa, rz, rzm1, rr, r2, piv, step, vl, vu, coef1, coef2, coef3, root1, root2, obj1, obj2, norm_t, norm_w, pert;
 
-  PetscInt     i, j, max_cg_its, max_lanczos_its, max_newton_its, sigma;
-  PetscBLASInt t_size = 0, l_size = 0, il, iu, info;
-  PetscBLASInt nrhs, nldb;
+  PetscInt     i, max_cg_its, max_lanczos_its, max_newton_its, sigma;
+  PetscBLASInt t_size = 0, l_size = 0, il, iu, info, nrhs, nldb;
 
   PetscBLASInt e_valus = 0, e_splts;
 
@@ -767,12 +761,12 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
 
       /* Modify lambda.                                                      */
       norm_w = 0.;
-      for (j = 0; j < t_size; ++j) norm_w += t_soln[j] * e_rwrk[j];
+      for (PetscInt j = 0; j < t_size; ++j) norm_w += t_soln[j] * e_rwrk[j];
 
       cg->lambda += (norm_t - cg->radius) / cg->radius * (norm_t * norm_t) / norm_w;
 
       /* Factor T + lambda I                                                 */
-      for (j = 0; j < t_size; ++j) {
+      for (PetscInt j = 0; j < t_size; ++j) {
         t_diag[j] = cg->diag[j] + cg->lambda;
         t_offd[j] = cg->offd[j];
       }
@@ -788,7 +782,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
 
       /* Compute the new step and its norm.                                  */
       t_soln[0] = -cg->norm_r[0];
-      for (j = 1; j < t_size; ++j) t_soln[j] = 0.0;
+      for (PetscInt j = 1; j < t_size; ++j) t_soln[j] = 0.0;
 
       PetscCallBLAS("LAPACKpttrs", LAPACKpttrs_(&t_size, &nrhs, t_diag, t_offd + 1, t_soln, &nldb, &info));
       if (0 != info) {
@@ -800,7 +794,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
       }
 
       norm_t = 0.;
-      for (j = 0; j < t_size; ++j) norm_t += t_soln[j] * t_soln[j];
+      for (PetscInt j = 0; j < t_size; ++j) norm_t += t_soln[j] * t_soln[j];
       norm_t = PetscSqrtReal(norm_t);
     }
 

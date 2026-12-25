@@ -5,11 +5,10 @@ static char help[] = "Test MatMatMult() for AIJ and Dense matrices.\n\n";
 int main(int argc, char **argv)
 {
   Mat         A, B, C;
-  PetscInt    M = 10, N = 5;
+  PetscInt    M = 10, N = 5, nza, am, an;
   PetscRandom r;
   PetscBool   equal = PETSC_FALSE;
   PetscReal   fill  = 1.0;
-  PetscInt    nza, am, an;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));

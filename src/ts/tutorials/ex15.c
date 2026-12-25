@@ -158,7 +158,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
 {
   AppCtx     *user = (AppCtx *)ctx;
   DM          da   = user->da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   hx, hy, sx, sy;
   PetscScalar u, uxx, uyy, **uarray, **f, **udot;
   Vec         localU;
@@ -191,8 +191,8 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       /* Boundary conditions */
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         if (user->boundary == 0) { /* Drichlet BC */
@@ -247,7 +247,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
 */
 PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, Mat J, Mat Jpre, PetscCtx ctx)
 {
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym, nc;
+  PetscInt    Mx, My, xs, ys, xm, ym, nc;
   AppCtx     *user = (AppCtx *)ctx;
   DM          da   = user->da;
   MatStencil  col[5], row;
@@ -262,8 +262,8 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
   hy = 1.0 / (PetscReal)(My - 1);
   sy = 1.0 / (hy * hy);
 
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       nc    = 0;
       row.j = j;
       row.i = i;
@@ -339,10 +339,9 @@ PetscErrorCode FormInitialSolution(Vec U, void *ptr)
 {
   AppCtx       *user = (AppCtx *)ptr;
   DM            da   = user->da;
-  PetscReal     c    = user->c;
-  PetscInt      i, j, xs, ys, xm, ym, Mx, My;
+  PetscReal     c    = user->c, hx, hy, x, y, r;
+  PetscInt      xs, ys, xm, ym, Mx, My;
   PetscScalar **u;
-  PetscReal     hx, hy, x, y, r;
 
   PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, &My, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
@@ -357,9 +356,9 @@ PetscErrorCode FormInitialSolution(Vec U, void *ptr)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
 
   /* Compute function over the locally owned part of the grid */
-  for (j = ys; j < ys + ym; j++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
     y = j * hy;
-    for (i = xs; i < xs + xm; i++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       x = i * hx;
       r = PetscSqrtReal((x - .5) * (x - .5) + (y - .5) * (y - .5));
       if (r < .125) u[j][i] = PetscExpReal(c * r * r * r);

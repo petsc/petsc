@@ -13,7 +13,7 @@ static char help[] = "Test if VecLoad_HDF5 can correctly handle FFTW vectors\n\n
 
 int main(int argc, char **args)
 {
-  PetscInt    i, low, high, ldim, iglobal;
+  PetscInt    low, high, ldim, iglobal;
   PetscInt    m = 64, dim[2] = {8, 8}, DIM = 2; /* FFT parameters */
   Vec         u, u_, H;                         /* wave, work and transfer function vectors */
   Vec         slice_rid;                        /* vector to hold the refractive index */
@@ -32,7 +32,7 @@ int main(int argc, char **args)
   PetscCall(VecGetOwnershipRange(u, &low, &high));
   PetscCall(VecGetLocalSize(u, &ldim));
 
-  for (i = 0; i < ldim; i++) {
+  for (PetscInt i = 0; i < ldim; i++) {
     iglobal = i + low;
     v       = (PetscScalar)(i + low);
     PetscCall(VecSetValues(u, 1, &iglobal, &v, INSERT_VALUES));

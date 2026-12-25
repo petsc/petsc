@@ -436,9 +436,7 @@ PetscErrorCode TaoBNCGCheckDynamicRestart(Tao tao, PetscReal stepsize, PetscReal
 PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2, PetscReal step, PetscReal fold, PetscReal gnorm2_old, PetscReal dnorm, PetscBool pcgd_fallback)
 {
   TAO_BNCG *cg    = (TAO_BNCG *)tao->data;
-  PetscReal gamma = 1.0, tau_k, beta;
-  PetscReal tmp = 1.0, ynorm, ynorm2 = 1.0, snorm = 1.0, dk_yk = 1.0, gd;
-  PetscReal gkp1_yk, gd_old, tau_bfgs, tau_dfp, gkp1D_yk, gtDg;
+  PetscReal gamma = 1.0, tau_k, beta, tmp = 1.0, ynorm, ynorm2 = 1.0, snorm = 1.0, dk_yk = 1.0, gd, gkp1_yk, gd_old, tau_bfgs, tau_dfp, gkp1D_yk, gtDg;
   PetscInt  dim;
   PetscBool cg_restart = PETSC_FALSE;
 
@@ -863,8 +861,7 @@ PETSC_INTERN PetscErrorCode TaoBNCGConductIteration(Tao tao, PetscReal gnorm)
 {
   TAO_BNCG                    *cg        = (TAO_BNCG *)tao->data;
   TaoLineSearchConvergedReason ls_status = TAOLINESEARCH_CONTINUE_ITERATING;
-  PetscReal                    step = 1.0, gnorm2, gd, dnorm = 0.0;
-  PetscReal                    gnorm2_old, f_old, resnorm, gnorm_old;
+  PetscReal                    step = 1.0, gnorm2, gd, dnorm = 0.0, gnorm2_old, f_old, resnorm, gnorm_old;
   PetscBool                    pcgd_fallback = PETSC_FALSE;
 
   PetscFunctionBegin;

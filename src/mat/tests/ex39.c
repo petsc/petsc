@@ -6,7 +6,7 @@ int main(int argc, char **args)
 {
   Mat             Cdense, B, C, Ct;
   Vec             d;
-  PetscInt        i, j, m = 5, n, nrows, ncols;
+  PetscInt        m = 5, n, nrows, ncols;
   const PetscInt *rows, *cols;
   IS              isrows, iscols;
   PetscScalar    *v;
@@ -39,16 +39,16 @@ int main(int argc, char **args)
   PetscScalar rval;
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
   }
   PetscCall(PetscRandomDestroy(&rand));
 #else
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(10000 * rank + 100 * rows[i] + cols[j]);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(10000 * rank + 100 * rows[i] + cols[j]);
   }
 #endif
   PetscCall(MatSetValues(C, nrows, rows, ncols, cols, v, INSERT_VALUES));
@@ -107,8 +107,8 @@ int main(int argc, char **args)
   PetscCall(ISGetIndices(isrows, &rows));
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) v[i * ncols + j] = (PetscReal)(1000 * rows[i] + cols[j]);
   }
   PetscCall(MatSetValues(B, nrows, rows, ncols, cols, v, INSERT_VALUES));
   PetscCall(PetscFree(v));

@@ -4,7 +4,7 @@ static char help[] = "Demonstrates creating a blocked index set.\n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt        i, n = 4, inputindices[] = {0, 1, 3, 4}, bs = 3, issize;
+  PetscInt        n = 4, inputindices[] = {0, 1, 3, 4}, bs = 3, issize;
   const PetscInt *indices;
   IS              set;
   PetscBool       isblock;
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(set, &issize));
   PetscCall(ISGetIndices(set, &indices));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Printing indices directly\n"));
-  for (i = 0; i < issize; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "\n", indices[i]));
+  for (PetscInt i = 0; i < issize; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "\n", indices[i]));
   PetscCall(ISRestoreIndices(set, &indices));
 
   /*
@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   */
   PetscCall(ISBlockGetIndices(set, &indices));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Printing block indices directly\n"));
-  for (i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "\n", indices[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "\n", indices[i]));
   PetscCall(ISBlockRestoreIndices(set, &indices));
 
   /*

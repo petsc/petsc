@@ -7,7 +7,7 @@ static PetscErrorCode MatWrapCholmod_seqaij(Mat A, PetscBool values, cholmod_spa
   const PetscScalar *aa;
   PetscScalar       *ca;
   const PetscInt    *ai = aij->i, *aj = aij->j, *adiag;
-  PetscInt           m    = A->rmap->n, i, j, k, nz, *ci, *cj;
+  PetscInt           m    = A->rmap->n, i, k, nz, *ci, *cj;
   PetscBool          vain = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -21,7 +21,7 @@ static PetscErrorCode MatWrapCholmod_seqaij(Mat A, PetscBool values, cholmod_spa
   }
   for (i = 0, k = 0; i < m; i++) {
     ci[i] = k;
-    for (j = adiag[i]; j < ai[i + 1]; j++, k++) {
+    for (PetscInt j = adiag[i]; j < ai[i + 1]; j++, k++) {
       cj[k] = aj[j];
       if (values == PETSC_TRUE) ca[k] = PetscConj(aa[j]);
     }

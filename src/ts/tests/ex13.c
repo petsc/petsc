@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   TSTrajectory tj;
   PetscReal    times[10], tol = PETSC_SMALL;
   PetscReal    TT[10] = {2, 9, 1, 3, 6, 7, 5, 10, 4, 8};
-  PetscInt     i, p = 1, Nt = 10;
+  PetscInt     p = 1, Nt = 10;
   PetscInt     II[10] = {1, 4, 9, 2, 3, 6, 5, 8, 0, 7};
   PetscBool    sort, use1, use2, check = PETSC_FALSE;
 
@@ -55,12 +55,12 @@ int main(int argc, char **argv)
   p = PetscMax(p, -p);
 
   /* populate trajectory */
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(VecSet(W, func(p, TT[i])));
     PetscCall(TSSetStepNumber(ts, II[i]));
     PetscCall(TSTrajectorySet(tj, ts, II[i], TT[i], W));
   }
-  for (i = 0; i < Nt; i++) {
+  for (PetscInt i = 0; i < Nt; i++) {
     PetscReal          testtime = times[i], serr, derr;
     const PetscScalar *aW, *aWdot;
 
@@ -76,7 +76,7 @@ int main(int argc, char **argv)
     PetscCheck(check == PETSC_FALSE || serr <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in state %g > %g", (double)serr, (double)tol);
     PetscCheck(check == PETSC_FALSE || derr <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in state derivative %g > %g", (double)derr, (double)tol);
   }
-  for (i = Nt - 1; i >= 0; i--) {
+  for (PetscInt i = Nt - 1; i >= 0; i--) {
     PetscReal          testtime = times[i], serr;
     const PetscScalar *aW;
 
@@ -87,7 +87,7 @@ int main(int argc, char **argv)
     PetscCall(VecRestoreArrayRead(W, &aW));
     PetscCheck(check == PETSC_FALSE || serr <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in state %g > %g", (double)serr, (double)tol);
   }
-  for (i = Nt - 1; i >= 0; i--) {
+  for (PetscInt i = Nt - 1; i >= 0; i--) {
     PetscReal          testtime = times[i], derr;
     const PetscScalar *aWdot;
 
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     PetscCall(VecRestoreArrayRead(Wdot, &aWdot));
     PetscCheck(check == PETSC_FALSE || derr <= tol, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in state derivative %g > %g", (double)derr, (double)tol);
   }
-  for (i = 0; i < Nt; i++) {
+  for (PetscInt i = 0; i < Nt; i++) {
     PetscReal          testtime = times[i], serr, derr;
     const PetscScalar *aW, *aWdot;
     Vec                hW, hWdot;
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_state", &use1, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_der", &use2, NULL));
   PetscCall(PetscSortReal(10, TT));
-  for (i = 0; i < 10; i++) {
+  for (PetscInt i = 0; i < 10; i++) {
     PetscCall(TSSetStepNumber(ts, i));
     PetscCall(VecSet(W, func(p, TT[i])));
     PetscCall(TSTrajectorySet(tj, ts, i, TT[i], W));

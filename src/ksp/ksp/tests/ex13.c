@@ -27,8 +27,7 @@ int main(int argc, char **args)
   PetscMPIInt rank;
   PCType      pctype;
   PetscBool   flg;
-  PetscReal   radius = 0.0;
-  PetscReal   rtol   = PETSC_DEFAULT;
+  PetscReal   radius = 0.0, rtol = PETSC_DEFAULT;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));

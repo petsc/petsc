@@ -51,7 +51,7 @@ int main(int argc, char **args)
   char           mattype[64];
   PetscBool      flg;
   PetscLogStage  stage;
-  PetscInt       i, n = 500, nskip = 5, M, N;
+  PetscInt       n = 500, nskip = 5, M, N;
   MatInfo        info;
   PetscLogDouble tstart = 0, tend = 0, avgTime;
   PetscRandom    rctx;
@@ -99,7 +99,7 @@ int main(int argc, char **args)
 
   /* Measure y = Ax */
   PetscCall(PetscLogStageRegister("MatMult", &stage));
-  for (i = 0; i < n + nskip; i++) {
+  for (PetscInt i = 0; i < n + nskip; i++) {
     if (i == nskip) {
       SyncDevice();
       PetscCall(PetscLogStagePush(stage));

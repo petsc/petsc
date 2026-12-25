@@ -20,8 +20,7 @@ static inline void AXPBY_Private(PetscInt m, PetscScalar alpha, const PetscScala
 
 static PetscErrorCode AXPBYCylic_Private(PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar x[], PetscScalar beta, PetscScalar y[], PetscInt y_stride)
 {
-  PetscInt i_oldest = oldest % m;
-  PetscInt i_next   = ((next - 1) % m) + 1;
+  PetscInt i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
   if (next - oldest == m) AXPBY_Private(m, alpha, x, beta, y, y_stride);
@@ -85,8 +84,7 @@ static inline void DMV_Private(PetscBool hermitian_transpose, PetscInt m, PetscS
 
 static PetscErrorCode DMVCylic_Private(PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], const PetscScalar x[], PetscScalar beta, PetscScalar y[])
 {
-  PetscInt i_oldest = oldest % m;
-  PetscInt i_next   = ((next - 1) % m) + 1;
+  PetscInt i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
   if (next - oldest == m) DMV_Private(hermitian_transpose, m, alpha, A, x, beta, y);
@@ -100,8 +98,7 @@ static PetscErrorCode DMVCylic_Private(PetscBool hermitian_transpose, PetscInt m
 
 PETSC_INTERN PetscErrorCode VecDMVCyclic(PetscBool hermitian_transpose, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec A, Vec x, PetscScalar beta, Vec y)
 {
-  const PetscScalar *A_;
-  const PetscScalar *x_;
+  const PetscScalar *A_, *x_;
   PetscScalar       *y_;
   PetscInt           m, m_local;
   PetscMemType       A_memtype, x_memtype, y_memtype;
@@ -167,8 +164,7 @@ static inline void DSV_Private(PetscBool hermitian_transpose, PetscInt m, const 
 
 static PetscErrorCode DSVCyclic_Private(PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], const PetscScalar x[], PetscScalar y[])
 {
-  PetscInt i_oldest = oldest % m;
-  PetscInt i_next   = ((next - 1) % m) + 1;
+  PetscInt i_oldest = oldest % m, i_next = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
   if (next - oldest == m) DSV_Private(hermitian_transpose, m, A, x, y);
@@ -182,8 +178,7 @@ static PetscErrorCode DSVCyclic_Private(PetscBool hermitian_transpose, PetscInt 
 
 PETSC_INTERN PetscErrorCode VecDSVCyclic(PetscBool hermitian_transpose, PetscInt oldest, PetscInt next, Vec A, Vec x, Vec y)
 {
-  const PetscScalar *A_;
-  const PetscScalar *x_ = NULL;
+  const PetscScalar *A_, *x_ = NULL;
   PetscScalar       *y_;
   PetscInt           m, m_local;
   PetscMemType       A_memtype, x_memtype, y_memtype;
@@ -236,8 +231,7 @@ PETSC_INTERN PetscErrorCode VecDSVCyclic(PetscBool hermitian_transpose, PetscInt
 
 static PetscErrorCode TRSVCyclic_Private(PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar y[])
 {
-  PetscBLASInt b_one = 1, blda, bm;
-  PetscBLASInt i_oldest, i_next;
+  PetscBLASInt b_one     = 1, blda, bm, i_oldest, i_next;
   PetscScalar  minus_one = -1.0, one = 1.0;
 
   PetscFunctionBegin;
@@ -272,8 +266,7 @@ static PetscErrorCode TRSVCyclic_Private(PetscBool hermitian_transpose, PetscInt
 
 PETSC_INTERN PetscErrorCode MatSeqDenseTRSVCyclic(PetscBool hermitian_transpose, PetscInt oldest, PetscInt next, Mat A, Vec x, Vec y)
 {
-  const PetscScalar *A_;
-  const PetscScalar *x_ = NULL;
+  const PetscScalar *A_, *x_ = NULL;
   PetscScalar       *y_;
   PetscInt           m, m_local, lda;
   PetscMemType       A_memtype, x_memtype, y_memtype;
@@ -326,9 +319,8 @@ PETSC_INTERN PetscErrorCode MatSeqDenseTRSVCyclic(PetscBool hermitian_transpose,
 
 static PetscErrorCode HEMVCyclic_Private(PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[])
 {
-  PetscBLASInt b_one = 1, blda, bm;
-  PetscBLASInt i_oldest, i_next;
-  PetscScalar  one = 1.0;
+  PetscBLASInt b_one = 1, blda, bm, i_oldest, i_next;
+  PetscScalar  one   = 1.0;
 
   PetscFunctionBegin;
   PetscCall(PetscBLASIntCast(lda, &blda));
@@ -353,8 +345,7 @@ static PetscErrorCode HEMVCyclic_Private(PetscInt m, PetscInt oldest, PetscInt n
 
 PETSC_INTERN PetscErrorCode MatSeqDenseHEMVCyclic(PetscInt oldest, PetscInt next, PetscScalar alpha, Mat A, Vec x, PetscScalar beta, Vec y)
 {
-  const PetscScalar *A_;
-  const PetscScalar *x_ = NULL;
+  const PetscScalar *A_, *x_ = NULL;
   PetscScalar       *y_;
   PetscInt           m, m_local, lda;
   PetscMemType       A_memtype, x_memtype, y_memtype;
@@ -403,8 +394,7 @@ PETSC_INTERN PetscErrorCode MatSeqDenseHEMVCyclic(PetscInt oldest, PetscInt next
 
 static PetscErrorCode GEMVCyclic_Private(PetscBool hermitian_transpose, PetscInt m, PetscInt oldest, PetscInt next, PetscScalar alpha, const PetscScalar A[], PetscInt lda, const PetscScalar x[], PetscScalar beta, PetscScalar y[])
 {
-  PetscBLASInt b_one = 1, blda, bm;
-  PetscBLASInt i_oldest, i_next;
+  PetscBLASInt b_one = 1, blda, bm, i_oldest, i_next;
   PetscScalar  one   = 1.0;
   const char  *trans = hermitian_transpose == PETSC_TRUE ? "C" : "N";
 
@@ -437,8 +427,7 @@ static PetscErrorCode GEMVCyclic_Private(PetscBool hermitian_transpose, PetscInt
 
 PETSC_INTERN PetscErrorCode MatSeqDenseGEMVCyclic(PetscBool hermitian_transpose, PetscInt oldest, PetscInt next, PetscScalar alpha, Mat A, Vec x, PetscScalar beta, Vec y)
 {
-  const PetscScalar *A_;
-  const PetscScalar *x_ = NULL;
+  const PetscScalar *A_, *x_ = NULL;
   PetscScalar       *y_;
   PetscInt           m, m_local, lda;
   PetscMemType       A_memtype, x_memtype, y_memtype;

@@ -6,7 +6,7 @@ extern PetscErrorCode MatGetOrdering_myordering(Mat, MatOrderingType, IS *, IS *
 int main(int argc, char **args)
 {
   Mat                C, Cperm;
-  PetscInt           i, j, m = 5, n = 5, Ii, J, ncols;
+  PetscInt           m = 5, n = 5, Ii, J, ncols;
   PetscScalar        v;
   PetscMPIInt        size;
   IS                 rperm, cperm, icperm;
@@ -22,8 +22,8 @@ int main(int argc, char **args)
   /* create the matrix for the five point stencil, YET AGAIN */
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, m * n, m * n, 5, NULL, &C));
   PetscCall(MatSetUp(C));
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {
@@ -74,9 +74,9 @@ int main(int argc, char **args)
     PetscCall(ISGetIndices(rperm, &rperm_ptr));
     PetscCall(ISGetIndices(icperm, &cperm_ptr));
     PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, m * n, m * n, 5, NULL, &Cperm));
-    for (i = 0; i < m * n; i++) {
+    for (PetscInt i = 0; i < m * n; i++) {
       PetscCall(MatGetRow(C, rperm_ptr[i], &ncols, &cols, &vals));
-      for (j = 0; j < ncols; j++) {
+      for (PetscInt j = 0; j < ncols; j++) {
         /* printf(" (%d %d %g)\n",i,cperm_ptr[cols[j]],vals[j]); */
         PetscCall(MatSetValues(Cperm, 1, &i, 1, &cperm_ptr[cols[j]], &vals[j], INSERT_VALUES));
       }
@@ -101,7 +101,7 @@ int main(int argc, char **args)
 /* This is modified from MatGetOrdering_Natural() */
 PetscErrorCode MatGetOrdering_myordering(Mat mat, MatOrderingType type, IS *irow, IS *icol)
 {
-  PetscInt  n, i, *ii;
+  PetscInt  n, *ii;
   PetscBool done;
   MPI_Comm  comm;
 
@@ -112,7 +112,7 @@ PetscErrorCode MatGetOrdering_myordering(Mat mat, MatOrderingType type, IS *irow
   PetscCheck(done == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "MatRestoreRowIJ fails!");
   /* matrix may be "compressed" in symbolic factorization, due to i-nodes or block storage */
   PetscCall(PetscMalloc1(n, &ii));
-  for (i = 0; i < n; i++) ii[i] = n - i - 1; /* replace your index here */
+  for (PetscInt i = 0; i < n; i++) ii[i] = n - i - 1; /* replace your index here */
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_COPY_VALUES, irow));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, ii, PETSC_OWN_POINTER, icol));
   PetscCall(ISSetPermutation(*irow));

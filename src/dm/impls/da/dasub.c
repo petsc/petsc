@@ -35,7 +35,7 @@ PetscErrorCode DMDAGetLogicalCoordinate(DM da, PetscScalar x, PetscScalar y, Pet
   Vec          coors;
   DM           dacoors;
   DMDACoor2d **c;
-  PetscInt     i, j, xs, xm, ys, ym;
+  PetscInt     xs, xm, ys, ym;
   PetscReal    d, D = PETSC_MAX_REAL, Dv;
   PetscMPIInt  root;
 
@@ -50,8 +50,8 @@ PetscErrorCode DMDAGetLogicalCoordinate(DM da, PetscScalar x, PetscScalar y, Pet
   PetscCall(DMDAGetCorners(dacoors, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMGetCoordinates(da, &coors));
   PetscCall(DMDAVecGetArrayRead(dacoors, coors, &c));
-  for (j = ys; j < ys + ym; j++) {
-    for (i = xs; i < xs + xm; i++) {
+  for (PetscInt j = ys; j < ys + ym; j++) {
+    for (PetscInt i = xs; i < xs + xm; i++) {
       d = PetscSqrtReal(PetscRealPart((c[j][i].x - x) * (c[j][i].x - x) + (c[j][i].y - y) * (c[j][i].y - y)));
       if (d < D) {
         D   = d;
@@ -107,7 +107,7 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
   IS          is;
   AO          ao;
   Vec         vec;
-  PetscInt   *indices, i, j;
+  PetscInt   *indices;
 
   PetscFunctionBegin;
   PetscCheck(da->dim != 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot get slice from 3d DMDA");
@@ -118,7 +118,7 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
       if (dir == DM_X) {
         PetscCall(PetscMalloc1(dd->w, &indices));
         indices[0] = dd->w * gp;
-        for (i = 1; i < dd->w; ++i) indices[i] = indices[i - 1] + 1;
+        for (PetscInt i = 1; i < dd->w; ++i) indices[i] = indices[i - 1] + 1;
         PetscCall(AOApplicationToPetsc(ao, dd->w, indices));
         PetscCall(VecCreate(PETSC_COMM_SELF, newvec));
         PetscCall(VecSetBlockSize(*newvec, dd->w));
@@ -133,7 +133,7 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
       if (dir == DM_Y) {
         PetscCall(PetscMalloc1(dd->w * dd->M, &indices));
         indices[0] = gp * dd->M * dd->w;
-        for (i = 1; i < dd->M * dd->w; i++) indices[i] = indices[i - 1] + 1;
+        for (PetscInt i = 1; i < dd->M * dd->w; i++) indices[i] = indices[i - 1] + 1;
 
         PetscCall(AOApplicationToPetsc(ao, dd->M * dd->w, indices));
         PetscCall(VecCreate(PETSC_COMM_SELF, newvec));
@@ -145,10 +145,10 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
         PetscCheck(dir == DM_X, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown DMDirection");
         PetscCall(PetscMalloc1(dd->w * dd->N, &indices));
         indices[0] = dd->w * gp;
-        for (j = 1; j < dd->w; j++) indices[j] = indices[j - 1] + 1;
-        for (i = 1; i < dd->N; i++) {
+        for (PetscInt j = 1; j < dd->w; j++) indices[j] = indices[j - 1] + 1;
+        for (PetscInt i = 1; i < dd->N; i++) {
           indices[i * dd->w] = indices[i * dd->w - 1] + dd->w * dd->M - dd->w + 1;
-          for (j = 1; j < dd->w; j++) indices[i * dd->w + j] = indices[i * dd->w + j - 1] + 1;
+          for (PetscInt j = 1; j < dd->w; j++) indices[i * dd->w + j] = indices[i * dd->w + j - 1] + 1;
         }
         PetscCall(AOApplicationToPetsc(ao, dd->w * dd->N, indices));
         PetscCall(VecCreate(PETSC_COMM_SELF, newvec));
@@ -270,12 +270,12 @@ PetscErrorCode DMDAGetProcessorSubset(DM da, DMDirection dir, PetscInt gp, MPI_C
 @*/
 PetscErrorCode DMDAGetProcessorSubsets(DM da, DMDirection dir, MPI_Comm *subcomm)
 {
-  MPI_Comm    comm;
-  MPI_Group   group, subgroup;
-  PetscMPIInt subgroupSize = 0;
-  PetscInt   *firstPoints;
-  PetscMPIInt size, *subgroupRanks = NULL;
-  PetscInt    xs, xm, ys, ym, zs, zm, firstPoint;
+  MPI_Comm     comm;
+  MPI_Group    group, subgroup;
+  PetscMPIInt  subgroupSize = 0, size;
+  PetscInt    *firstPoints;
+  PetscMPIInt *subgroupRanks = NULL;
+  PetscInt     xs, xm, ys, ym, zs, zm, firstPoint;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);

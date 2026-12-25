@@ -58,9 +58,7 @@ static PetscErrorCode PetscSpaceGetDimension_WXY(PetscSpace sp, PetscInt *dim)
 static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, const PetscReal points[], PetscReal B[], PetscReal D[], PetscReal H[])
 {
   PetscSpace_WXY *wxy = (PetscSpace_WXY *)sp->data;
-  PetscInt        dim = sp->Nv;
-  PetscInt        Nb  = 6;
-  PetscInt        Nc  = 3;
+  PetscInt        dim = sp->Nv, Nb = 6, Nc = 3;
 
   PetscFunctionBegin;
   if (wxy->setupcalled == PETSC_FALSE) {
@@ -70,14 +68,10 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
   }
   PetscCheck((sp->Nc == 3) && (sp->Nv == 3), PETSC_COMM_SELF, PETSC_ERR_PLIB, "WXY space must have 3 variables and 3 components");
   if (B != NULL) {
-    PetscInt p_inc = Nb * Nc;
-    PetscInt b_inc = Nc;
-    PetscInt c_inc = 1;
+    PetscInt p_inc = Nb * Nc, b_inc = Nc, c_inc = 1;
 
     for (PetscInt p = 0; p < npoints; p++) {
-      const PetscReal x = points[p * dim + 0];
-      const PetscReal y = points[p * dim + 1];
-      const PetscReal z = points[p * dim + 2];
+      const PetscReal x = points[p * dim + 0], y = points[p * dim + 1], z = points[p * dim + 2];
 
       /* {2 y z, 0, 0} */
       B[p * p_inc + 0 * b_inc + 0 * c_inc] = 2. * y * z;
@@ -106,14 +100,10 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
     }
   }
   if (D != NULL) {
-    PetscInt p_inc = Nb * Nc * dim;
-    PetscInt b_inc = Nc * dim;
-    PetscInt c_inc = dim;
+    PetscInt p_inc = Nb * Nc * dim, b_inc = Nc * dim, c_inc = dim;
 
     for (PetscInt p = 0; p < npoints; p++) {
-      const PetscReal x = points[p * dim + 0];
-      const PetscReal y = points[p * dim + 1];
-      const PetscReal z = points[p * dim + 2];
+      const PetscReal x = points[p * dim + 0], y = points[p * dim + 1], z = points[p * dim + 2];
 
       /* {2 y z, 0, 0} */
       D[p * p_inc + 0 * b_inc + 0 * c_inc + 0] = 0.;
@@ -178,9 +168,7 @@ static PetscErrorCode PetscSpaceEvaluate_WXY(PetscSpace sp, PetscInt npoints, co
     }
   }
   if (H != NULL) {
-    PetscInt p_inc = Nb * Nc * dim * dim;
-    PetscInt b_inc = Nc * dim * dim;
-    PetscInt c_inc = dim * dim;
+    PetscInt p_inc = Nb * Nc * dim * dim, b_inc = Nc * dim * dim, c_inc = dim * dim;
 
     for (PetscInt p = 0; p < npoints; p++) {
       /* {2 y z, 0, 0} */

@@ -105,7 +105,7 @@ typedef struct {
 static PetscErrorCode MatMKLPardiso_Convert_seqsbaij(Mat A, PetscBool sym, MatReuse reuse, PetscBool *free, INT_TYPE *nnz, INT_TYPE **r, INT_TYPE **c, PetscScalar **v)
 {
   Mat_SeqSBAIJ *aa = (Mat_SeqSBAIJ *)A->data;
-  PetscInt      bs = A->rmap->bs, i;
+  PetscInt      bs = A->rmap->bs;
 
   PetscFunctionBegin;
   PetscCheck(sym == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
@@ -120,8 +120,8 @@ static PetscErrorCode MatMKLPardiso_Convert_seqsbaij(Mat A, PetscBool sym, MatRe
     PetscInt  m = A->rmap->n, nz = aa->nz;
     PetscInt *row, *col;
     PetscCall(PetscMalloc2(m + 1, &row, nz, &col));
-    for (i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
-    for (i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
+    for (PetscInt i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
+    for (PetscInt i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
     *r    = (INT_TYPE *)row;
     *c    = (INT_TYPE *)col;
     *nnz  = (INT_TYPE)nz;
@@ -133,7 +133,7 @@ static PetscErrorCode MatMKLPardiso_Convert_seqsbaij(Mat A, PetscBool sym, MatRe
 static PetscErrorCode MatMKLPardiso_Convert_seqbaij(Mat A, PetscBool sym, MatReuse reuse, PetscBool *free, INT_TYPE *nnz, INT_TYPE **r, INT_TYPE **c, PetscScalar **v)
 {
   Mat_SeqBAIJ *aa = (Mat_SeqBAIJ *)A->data;
-  PetscInt     bs = A->rmap->bs, i;
+  PetscInt     bs = A->rmap->bs;
 
   PetscFunctionBegin;
   PetscCheck(sym == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
@@ -149,8 +149,8 @@ static PetscErrorCode MatMKLPardiso_Convert_seqbaij(Mat A, PetscBool sym, MatReu
     PetscInt  m = A->rmap->n, nz = aa->nz;
     PetscInt *row, *col;
     PetscCall(PetscMalloc2(m + 1, &row, nz, &col));
-    for (i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
-    for (i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
+    for (PetscInt i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
+    for (PetscInt i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
     *r   = (INT_TYPE *)row;
     *c   = (INT_TYPE *)col;
     *nnz = (INT_TYPE)nz;
@@ -175,24 +175,24 @@ static PetscErrorCode MatMKLPardiso_Convert_seqaij(Mat A, PetscBool sym, MatReus
   } else if (reuse == MAT_INITIAL_MATRIX) { /* need to get the triangular part */
     PetscScalar    *vals, *vv;
     PetscInt       *row, *col, *jj;
-    PetscInt        m = A->rmap->n, nz, i;
+    PetscInt        m = A->rmap->n, nz;
     const PetscInt *adiag;
 
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
     nz = 0;
-    for (i = 0; i < m; i++) nz += aa->i[i + 1] - adiag[i];
+    for (PetscInt i = 0; i < m; i++) nz += aa->i[i + 1] - adiag[i];
     PetscCall(PetscMalloc2(m + 1, &row, nz, &col));
     PetscCall(PetscMalloc1(nz, &vals));
     jj = col;
     vv = vals;
 
     row[0] = 0;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscInt    *aj = aa->j + adiag[i];
       PetscScalar *av = aav + adiag[i];
-      PetscInt     rl = aa->i[i + 1] - adiag[i], j;
+      PetscInt     rl = aa->i[i + 1] - adiag[i];
 
-      for (j = 0; j < rl; j++) {
+      for (PetscInt j = 0; j < rl; j++) {
         *jj = *aj;
         jj++;
         aj++;
@@ -209,15 +209,15 @@ static PetscErrorCode MatMKLPardiso_Convert_seqaij(Mat A, PetscBool sym, MatReus
     *free = PETSC_TRUE;
   } else {
     PetscScalar    *vv;
-    PetscInt        m = A->rmap->n, i;
+    PetscInt        m = A->rmap->n;
     const PetscInt *adiag;
 
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
     vv = *v;
-    for (i = 0; i < m; i++) {
+    for (PetscInt i = 0; i < m; i++) {
       PetscScalar *av = aav + adiag[i];
-      PetscInt     rl = aa->i[i + 1] - adiag[i], j;
-      for (j = 0; j < rl; j++) {
+      PetscInt     rl = aa->i[i + 1] - adiag[i];
+      for (PetscInt j = 0; j < rl; j++) {
         *vv = *av;
         vv++;
         av++;
@@ -278,7 +278,7 @@ static PetscErrorCode MatFactorSetSchurIS_MKL_PARDISO(Mat F, IS is)
   Mat_MKL_PARDISO   *mpardiso = (Mat_MKL_PARDISO *)F->data;
   const PetscScalar *arr;
   const PetscInt    *idxs;
-  PetscInt           size, i;
+  PetscInt           size;
   PetscMPIInt        csize;
   PetscBool          sorted;
 
@@ -304,7 +304,7 @@ static PetscErrorCode MatFactorSetSchurIS_MKL_PARDISO(Mat F, IS is)
   PetscCall(PetscArrayzero(mpardiso->perm, mpardiso->n));
   PetscCall(ISGetIndices(is, &idxs));
   PetscCall(PetscArraycpy(mpardiso->schur_idxs, idxs, size));
-  for (i = 0; i < size; i++) mpardiso->perm[idxs[i]] = 1;
+  for (PetscInt i = 0; i < size; i++) mpardiso->perm[idxs[i]] = 1;
   PetscCall(ISRestoreIndices(is, &idxs));
   if (size) { /* turn on Schur switch if the set of indices is not empty */
     mpardiso->iparm[36 - 1] = 2;
@@ -343,15 +343,15 @@ static PetscErrorCode MatMKLPardisoScatterSchur_Private(Mat_MKL_PARDISO *mpardis
 {
   PetscFunctionBegin;
   if (reduce == PETSC_TRUE) { /* data given for the whole matrix */
-    PetscInt i, m = 0, p = 0;
-    for (i = 0; i < mpardiso->nrhs; i++) {
+    PetscInt m = 0, p = 0;
+    for (PetscInt i = 0; i < mpardiso->nrhs; i++) {
       for (PetscInt j = 0; j < mpardiso->schur_size; j++) schur[p + j] = whole[m + mpardiso->schur_idxs[j]];
       m += mpardiso->n;
       p += mpardiso->schur_size;
     }
   } else { /* from Schur to whole */
-    PetscInt i, m = 0, p = 0;
-    for (i = 0; i < mpardiso->nrhs; i++) {
+    PetscInt m = 0, p = 0;
+    for (PetscInt i = 0; i < mpardiso->nrhs; i++) {
       for (PetscInt j = 0; j < mpardiso->schur_size; j++) whole[m + mpardiso->schur_idxs[j]] = schur[p + j];
       m += mpardiso->n;
       p += mpardiso->schur_size;
@@ -517,8 +517,7 @@ static PetscErrorCode MatMatSolve_MKL_PARDISO(Mat A, Mat B, Mat X)
 
       /* solve Schur complement */
       if (mat_mkl_pardiso->solve_interior == PETSC_FALSE) {
-        PetscInt shift = mat_mkl_pardiso->schur_size * mat_mkl_pardiso->nrhs, scale;
-        PetscInt mem   = mat_mkl_pardiso->n * mat_mkl_pardiso->nrhs;
+        PetscInt shift = mat_mkl_pardiso->schur_size * mat_mkl_pardiso->nrhs, scale, mem = mat_mkl_pardiso->n * mat_mkl_pardiso->nrhs;
 
         PetscCall(MatFactorFactorizeSchurComplement(A));
         /* allocate extra memory if it is needed */
@@ -535,9 +534,9 @@ static PetscErrorCode MatMatSolve_MKL_PARDISO(Mat A, Mat B, Mat X)
         PetscCall(MatMKLPardisoSolveSchur_Private(A, mat_mkl_pardiso->schur_work, mat_mkl_pardiso->schur_work + shift));
         PetscCall(MatMKLPardisoScatterSchur_Private(mat_mkl_pardiso, xarray, mat_mkl_pardiso->schur_work + shift, PETSC_FALSE));
       } else { /* if we are solving for the interior problem, any value in barray[schur,n] forward-substituted to xarray[schur,n] will be neglected */
-        PetscInt i, n, m = 0;
-        for (n = 0; n < mat_mkl_pardiso->nrhs; n++) {
-          for (i = 0; i < mat_mkl_pardiso->schur_size; i++) xarray[mat_mkl_pardiso->schur_idxs[i] + m] = 0.;
+        PetscInt m = 0;
+        for (PetscInt n = 0; n < mat_mkl_pardiso->nrhs; n++) {
+          for (PetscInt i = 0; i < mat_mkl_pardiso->schur_size; i++) xarray[mat_mkl_pardiso->schur_idxs[i] + m] = 0.;
           m += mat_mkl_pardiso->n;
         }
       }

@@ -48,8 +48,7 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
 #else
   PetscScalar outsums[7];
 #endif
-  PetscScalar                       sigman_2, sigman_1, sigman, pin_1, pin, phin_1, phin, tmp1, tmp2;
-  PetscScalar                       taun_1, taun, rhon, alphan_1, alphan, omegan_1, omegan;
+  PetscScalar                       sigman_2, sigman_1, sigman, pin_1, pin, phin_1, phin, tmp1, tmp2, taun_1, taun, rhon, alphan_1, alphan, omegan_1, omegan;
   const PetscScalar *PETSC_RESTRICT r0, *PETSC_RESTRICT f0, *PETSC_RESTRICT qn, *PETSC_RESTRICT b, *PETSC_RESTRICT un;
   PetscScalar *PETSC_RESTRICT rn, *PETSC_RESTRICT xn, *PETSC_RESTRICT vn, *PETSC_RESTRICT zn;
   /* the rest do not have to keep n_1 values */

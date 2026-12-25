@@ -6,7 +6,7 @@ int main(int argc, char **argv)
 {
   Mat             A, F, B, X, C, Aher, G;
   Vec             b, x, c, d, e;
-  PetscInt        m = 5, n, p, i, j, nrows, ncols;
+  PetscInt        m = 5, n, p, nrows, ncols;
   PetscScalar    *v, *barray, rval;
   PetscReal       norm, tol = 1.e5 * PETSC_MACHINE_EPSILON;
   PetscMPIInt     size, rank;
@@ -45,8 +45,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
@@ -77,8 +77,8 @@ int main(int argc, char **argv)
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
   PetscCall(PetscMalloc1(nrows * ncols, &v));
-  for (i = 0; i < nrows; i++) {
-    for (j = 0; j < ncols; j++) {
+  for (PetscInt i = 0; i < nrows; i++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       PetscCall(PetscRandomGetValue(rand, &rval));
       v[i * ncols + j] = rval;
     }
@@ -101,7 +101,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetSizes(b, m, PETSC_DECIDE));
   PetscCall(VecSetFromOptions(b));
   PetscCall(VecGetArray(b, &barray));
-  for (j = 0; j < m; j++) {
+  for (PetscInt j = 0; j < m; j++) {
     PetscCall(PetscRandomGetValue(rand, &rval));
     barray[j] = rval;
   }

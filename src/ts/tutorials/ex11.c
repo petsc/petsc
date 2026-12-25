@@ -174,11 +174,10 @@ static void PhysicsRiemann_Advect(PetscInt dim, PetscInt Nf, const PetscReal *qp
     wind[1] = qp[0];
     break;
   case ADVECT_SOL_BUMP_CAVITY: {
-    PetscInt  i;
     PetscReal comp2[3] = {0., 0., 0.}, rad2;
 
     rad2 = 0.;
-    for (i = 0; i < dim; i++) {
+    for (PetscInt i = 0; i < dim; i++) {
       comp2[i] = qp[i] * qp[i];
       rad2 += comp2[i];
     }
@@ -189,7 +188,7 @@ static void PhysicsRiemann_Advect(PetscInt dim, PetscInt Nf, const PetscReal *qp
       PetscInt  maxI     = 0;
       PetscReal maxComp2 = comp2[0];
 
-      for (i = 1; i < dim; i++) {
+      for (PetscInt i = 1; i < dim; i++) {
         if (comp2[i] > maxComp2) {
           maxI     = i;
           maxComp2 = comp2[i];
@@ -386,8 +385,7 @@ static PetscErrorCode SetUpBC_SW(DM dm, PetscDS prob, Physics phys)
 #if PetscDefined(HAVE_LIBCEED)
 static PetscErrorCode CreateQFunctionContext_SW(Physics phys, Ceed ceed, CeedQFunctionContext *qfCtx)
 {
-  Physics_SW *in = (Physics_SW *)phys->data;
-  Physics_SW *sw;
+  Physics_SW *in = (Physics_SW *)phys->data, *sw;
 
   PetscFunctionBeginUser;
   PetscCall(PetscCalloc1(1, &sw));
@@ -471,7 +469,6 @@ static const struct FieldDescription PhysicsFields_Euler[] = {
 int                   initLinearWave(EulerNode *ux, const PetscReal gamma, const PetscReal coord[], const PetscReal Lx);
 static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const PetscReal *x, PetscScalar *u, PetscCtx ctx)
 {
-  PetscInt       i;
   Physics        phys = (Physics)ctx;
   Physics_Euler *eu   = (Physics_Euler *)phys->data;
   EulerNode     *uu   = (EulerNode *)u;
@@ -480,7 +477,7 @@ static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const Pet
   PetscFunctionBeginUser;
   PetscCheck(time == 0.0, mod->comm, PETSC_ERR_SUP, "No solution known for time %g", (double)time);
 
-  for (i = 0; i < DIM; i++) uu->ru[i] = 0.0; /* zero out initial velocity */
+  for (PetscInt i = 0; i < DIM; i++) uu->ru[i] = 0.0; /* zero out initial velocity */
   /* set E and rho */
   gamma = eu->gamma;
 
@@ -534,20 +531,19 @@ static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const Pet
 /* PetscReal* => EulerNode* conversion */
 static PetscErrorCode PhysicsBoundary_Euler_Wall(PetscReal time, const PetscReal *c, const PetscReal *n, const PetscScalar *a_xI, PetscScalar *a_xG, PetscCtx ctx)
 {
-  PetscInt         i;
   const EulerNode *xI   = (const EulerNode *)a_xI;
   EulerNode       *xG   = (EulerNode *)a_xG;
   Physics          phys = (Physics)ctx;
   Physics_Euler   *eu   = (Physics_Euler *)phys->data;
 
   PetscFunctionBeginUser;
-  xG->r = xI->r;                                     /* ghost cell density - same */
-  xG->E = xI->E;                                     /* ghost cell energy - same */
-  if (n[1] != 0.) {                                  /* top and bottom */
-    xG->ru[0] = xI->ru[0];                           /* copy tang to wall */
-    xG->ru[1] = -xI->ru[1];                          /* reflect perp to t/b wall */
-  } else {                                           /* sides */
-    for (i = 0; i < DIM; i++) xG->ru[i] = xI->ru[i]; /* copy */
+  xG->r = xI->r;                                              /* ghost cell density - same */
+  xG->E = xI->E;                                              /* ghost cell energy - same */
+  if (n[1] != 0.) {                                           /* top and bottom */
+    xG->ru[0] = xI->ru[0];                                    /* copy tang to wall */
+    xG->ru[1] = -xI->ru[1];                                   /* reflect perp to t/b wall */
+  } else {                                                    /* sides */
+    for (PetscInt i = 0; i < DIM; i++) xG->ru[i] = xI->ru[i]; /* copy */
   }
   if (eu->type == EULER_LINEAR_WAVE) { /* debug */
 #if 0
@@ -594,8 +590,7 @@ static PetscErrorCode SetUpBC_Euler(DM dm, PetscDS prob, Physics phys)
 #if PetscDefined(HAVE_LIBCEED)
 static PetscErrorCode CreateQFunctionContext_Euler(Physics phys, Ceed ceed, CeedQFunctionContext *qfCtx)
 {
-  Physics_Euler *in = (Physics_Euler *)phys->data;
-  Physics_Euler *eu;
+  Physics_Euler *in = (Physics_Euler *)phys->data, *eu;
 
   PetscFunctionBeginUser;
   PetscCall(PetscCalloc1(1, &eu));
@@ -648,8 +643,7 @@ static PetscErrorCode PhysicsCreate_Euler(Model mod, Physics phys, PetscOptionIt
   {
     void (*PhysicsRiemann_Euler)(PetscInt, PetscInt, const PetscReal *, const PetscReal *, const PetscScalar *, const PetscScalar *, PetscInt, const PetscScalar, PetscScalar *, Physics);
     PetscReal alpha;
-    char      type[64]       = "linear_wave";
-    char      eu_riemann[64] = "godunov";
+    char      type[64] = "linear_wave", eu_riemann[64] = "godunov";
     PetscBool is;
     eu->gamma = 1.4;
     eu->amach = 2.02;
@@ -716,11 +710,10 @@ static PetscErrorCode ErrorIndicator_Simple(PetscInt dim, PetscReal volume, Pets
 PetscErrorCode CreatePartitionVec(DM dm, DM *dmCell, Vec *partition)
 {
   PetscSF      sfPoint;
-  PetscSection coordSection;
+  PetscSection coordSection, sectionCell;
   Vec          coordinates;
-  PetscSection sectionCell;
   PetscScalar *part;
-  PetscInt     cStart, cEnd, c;
+  PetscInt     cStart, cEnd;
   PetscMPIInt  rank;
 
   PetscFunctionBeginUser;
@@ -735,14 +728,14 @@ PetscErrorCode CreatePartitionVec(DM dm, DM *dmCell, Vec *partition)
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), &sectionCell));
   PetscCall(DMPlexGetHeightStratum(*dmCell, 0, &cStart, &cEnd));
   PetscCall(PetscSectionSetChart(sectionCell, cStart, cEnd));
-  for (c = cStart; c < cEnd; ++c) PetscCall(PetscSectionSetDof(sectionCell, c, 1));
+  for (PetscInt c = cStart; c < cEnd; ++c) PetscCall(PetscSectionSetDof(sectionCell, c, 1));
   PetscCall(PetscSectionSetUp(sectionCell));
   PetscCall(DMSetLocalSection(*dmCell, sectionCell));
   PetscCall(PetscSectionDestroy(&sectionCell));
   PetscCall(DMCreateLocalVector(*dmCell, partition));
   PetscCall(PetscObjectSetName((PetscObject)*partition, "partition"));
   PetscCall(VecGetArray(*partition, &part));
-  for (c = cStart; c < cEnd; ++c) {
+  for (PetscInt c = cStart; c < cEnd; ++c) {
     PetscScalar *p;
 
     PetscCall(DMPlexPointLocalRef(*dmCell, c, part, &p));
@@ -755,12 +748,11 @@ PetscErrorCode CreatePartitionVec(DM dm, DM *dmCell, Vec *partition)
 PetscErrorCode CreateMassMatrix(DM dm, Vec *massMatrix, User user)
 {
   DM                 plex, dmMass, dmFace, dmCell, dmCoord;
-  PetscSection       coordSection;
+  PetscSection       coordSection, sectionMass;
   Vec                coordinates, facegeom, cellgeom;
-  PetscSection       sectionMass;
   PetscScalar       *m;
   const PetscScalar *fgeom, *cgeom, *coords;
-  PetscInt           vStart, vEnd, v;
+  PetscInt           vStart, vEnd;
 
   PetscFunctionBeginUser;
   PetscCall(DMConvert(dm, DMPLEX, &plex));
@@ -772,7 +764,7 @@ PetscErrorCode CreateMassMatrix(DM dm, Vec *massMatrix, User user)
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), &sectionMass));
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(PetscSectionSetChart(sectionMass, vStart, vEnd));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     PetscInt numFaces;
 
     PetscCall(DMPlexGetSupportSize(dmMass, v, &numFaces));
@@ -790,19 +782,19 @@ PetscErrorCode CreateMassMatrix(DM dm, Vec *massMatrix, User user)
   PetscCall(VecGetArrayRead(cellgeom, &cgeom));
   PetscCall(DMGetCoordinateDM(dm, &dmCoord));
   PetscCall(VecGetArrayRead(coordinates, &coords));
-  for (v = vStart; v < vEnd; ++v) {
+  for (PetscInt v = vStart; v < vEnd; ++v) {
     const PetscInt  *faces;
     PetscFVFaceGeom *fgA, *fgB, *cg;
     PetscScalar     *vertex;
-    PetscInt         numFaces, sides[2], f, g;
+    PetscInt         numFaces, sides[2];
 
     PetscCall(DMPlexPointLocalRead(dmCoord, v, coords, &vertex));
     PetscCall(DMPlexGetSupportSize(dmMass, v, &numFaces));
     PetscCall(DMPlexGetSupport(dmMass, v, &faces));
-    for (f = 0; f < numFaces; ++f) {
+    for (PetscInt f = 0; f < numFaces; ++f) {
       sides[0] = faces[f];
       PetscCall(DMPlexPointLocalRead(dmFace, faces[f], fgeom, &fgA));
-      for (g = 0; g < numFaces; ++g) {
+      for (PetscInt g = 0; g < numFaces; ++g) {
         const PetscInt *cells = NULL;
         PetscReal       area  = 0.0;
         PetscInt        numCells;
@@ -857,7 +849,6 @@ static PetscErrorCode ModelFunctionalRegister(Model mod, const char *name, Petsc
 
 static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems PetscOptionsObject)
 {
-  PetscInt       i;
   FunctionalLink link;
   char          *names[256];
 
@@ -869,7 +860,7 @@ static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems 
   /* Create index of calls that we will have to make to compute these functionals (over-allocation in general). */
   PetscCall(PetscMalloc1(mod->numMonitored, &mod->functionalCall));
   mod->numCall = 0;
-  for (i = 0; i < mod->numMonitored; i++) {
+  for (PetscInt i = 0; i < mod->numMonitored; i++) {
     for (link = mod->functionalRegistry; link != NULL; link = link->next) {
       PetscBool match;
       PetscCall(PetscStrcasecmp(names[i], link->name, &match));
@@ -888,7 +879,7 @@ static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems 
   /* Find out the maximum index of any functional computed by a function we will be calling (even if we are not using it) */
   mod->maxComputed = -1;
   for (link = mod->functionalRegistry; link != NULL; link = link->next) {
-    for (i = 0; i < mod->numCall; i++) {
+    for (PetscInt i = 0; i < mod->numCall; i++) {
       FunctionalLink call = mod->functionalCall[i];
       if (link->func == call->func && link->ctx == call->ctx) mod->maxComputed = PetscMax(mod->maxComputed, link->offset);
     }
@@ -965,7 +956,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
   if (stepnum >= 0) { /* No summary for final time */
     Model              mod = user->model;
     Vec                cellgeom;
-    PetscInt           c, cStart, cEnd, fcount, i;
+    PetscInt           cStart, cEnd, fcount;
     size_t             ftableused, ftablealloc;
     const PetscScalar *cgeom, *x;
     DM                 dmCell;
@@ -976,7 +967,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
     PetscCall(DMPlexGetGeometryFVM(plex, NULL, &cellgeom, NULL));
     fcount = mod->maxComputed + 1;
     PetscCall(PetscMalloc4(fcount, &fmin, fcount, &fmax, fcount, &fintegral, fcount, &ftmp));
-    for (i = 0; i < fcount; i++) {
+    for (PetscInt i = 0; i < fcount; i++) {
       fmin[i]      = PETSC_MAX_REAL;
       fmax[i]      = PETSC_MIN_REAL;
       fintegral[i] = 0;
@@ -986,7 +977,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
     PetscCall(VecGetArrayRead(cellgeom, &cgeom));
     PetscCall(VecGetArrayRead(X, &x));
     PetscCall(DMGetLabel(dm, "vtk", &vtkLabel));
-    for (c = cStart; c < cEnd; ++c) {
+    for (PetscInt c = cStart; c < cEnd; ++c) {
       PetscFVCellGeom   *cg;
       const PetscScalar *cx     = NULL;
       PetscInt           vtkVal = 0;
@@ -997,11 +988,11 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
       PetscCall(DMPlexPointGlobalRead(dm, c, x, &cx));
       if (vtkLabel != NULL) PetscCall(DMLabelGetValue(vtkLabel, c, &vtkVal));
       if (!vtkVal || cx == NULL) continue; /* ghost, or not a global cell */
-      for (i = 0; i < mod->numCall; i++) {
+      for (PetscInt i = 0; i < mod->numCall; i++) {
         FunctionalLink flink = mod->functionalCall[i];
         PetscCall((*flink->func)(mod, time, cg->centroid, cx, ftmp, flink->ctx));
       }
-      for (i = 0; i < fcount; i++) {
+      for (PetscInt i = 0; i < fcount; i++) {
         fmin[i] = PetscMin(fmin[i], ftmp[i]);
         fmax[i] = PetscMax(fmax[i], ftmp[i]);
         fintegral[i] += cg->volume * ftmp[i];
@@ -1017,7 +1008,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
     ftablealloc = fcount * 100;
     ftableused  = 0;
     PetscCall(PetscMalloc1(ftablealloc, &ftable));
-    for (i = 0; i < mod->numMonitored; i++) {
+    for (PetscInt i = 0; i < mod->numMonitored; i++) {
       size_t         countused;
       char           buffer[256], *p;
       FunctionalLink flink = mod->functionalMonitored[i];
@@ -1099,21 +1090,17 @@ typedef struct {
 
 static PetscErrorCode adaptToleranceFVMSetUp(TS ts, PetscInt nstep, PetscReal time, Vec sol, PetscBool *resize, PetscCtx ctx)
 {
-  TransferCtx       *tctx       = (TransferCtx *)ctx;
-  PetscFV            fvm        = tctx->fvm;
-  VecTagger          refineTag  = tctx->refineTag;
-  VecTagger          coarsenTag = tctx->coarsenTag;
-  User               user       = tctx->user;
+  TransferCtx       *tctx      = (TransferCtx *)ctx;
+  PetscFV            fvm       = tctx->fvm;
+  VecTagger          refineTag = tctx->refineTag, coarsenTag = tctx->coarsenTag;
+  User               user = tctx->user;
   DM                 dm, gradDM, plex, cellDM, adaptedDM = NULL;
-  Vec                cellGeom, faceGeom;
+  Vec                cellGeom, faceGeom, grad, locGrad, locX, errVec;
   PetscBool          computeGradient;
-  Vec                grad, locGrad, locX, errVec;
-  PetscInt           cStart, cEnd, c, dim, nRefine, nCoarsen;
+  PetscInt           cStart, cEnd, dim, nRefine, nCoarsen;
   PetscReal          minMaxInd[2] = {PETSC_MAX_REAL, PETSC_MIN_REAL};
   PetscScalar       *errArray;
-  const PetscScalar *pointVals;
-  const PetscScalar *pointGrads;
-  const PetscScalar *pointGeom;
+  const PetscScalar *pointVals, *pointGrads, *pointGeom;
   DMLabel            adaptLabel = NULL;
   IS                 refineIS, coarsenIS;
 
@@ -1145,10 +1132,9 @@ static PetscErrorCode adaptToleranceFVMSetUp(TS ts, PetscInt nstep, PetscReal ti
   PetscCall(VecCreateFromOptions(PetscObjectComm((PetscObject)plex), NULL, 1, cEnd - cStart, PETSC_DETERMINE, &errVec));
   PetscCall(VecSetUp(errVec));
   PetscCall(VecGetArray(errVec, &errArray));
-  for (c = cStart; c < cEnd; c++) {
+  for (PetscInt c = cStart; c < cEnd; c++) {
     PetscReal        errInd = 0.;
-    PetscScalar     *pointGrad;
-    PetscScalar     *pointVal;
+    PetscScalar     *pointGrad, *pointVal;
     PetscFVCellGeom *cg;
 
     PetscCall(DMPlexPointLocalRead(gradDM, c, pointGrads, &pointGrad));
@@ -1238,13 +1224,12 @@ int main(int argc, char **argv)
   Physics           phys;
   DM                dm, plex;
   PetscReal         ftime, cfl, dt, minRadius;
-  PetscInt          dim, nsteps;
+  PetscInt          dim, nsteps, adaptInterval;
   TS                ts;
   TSConvergedReason reason;
   Vec               X;
   PetscViewer       viewer;
   PetscBool         vtkCellGeom, useAMR;
-  PetscInt          adaptInterval;
   char              physname[256] = "advect";
   VecTagger         refineTag = NULL, coarsenTag = NULL;
   TransferCtx       tctx;
@@ -1323,12 +1308,10 @@ int main(int argc, char **argv)
 
   /* Create mesh */
   {
-    PetscInt i;
-
     PetscCall(DMCreate(comm, &dm));
     PetscCall(DMSetType(dm, DMPLEX));
     PetscCall(DMSetFromOptions(dm));
-    for (i = 0; i < DIM; i++) {
+    for (PetscInt i = 0; i < DIM; i++) {
       mod->bounds[2 * i]     = 0.;
       mod->bounds[2 * i + 1] = 1.;
     }
@@ -1344,8 +1327,7 @@ int main(int argc, char **argv)
       PetscOptionsEnd();
       /* TODO Rewrite this with Mark, and remove grid_bounds at that time */
       if (flg2 == PETSC_TRUE) {
-        PetscInt     dimEmbed;
-        PetscInt     nCoords;
+        PetscInt     dimEmbed, nCoords;
         PetscScalar *coords;
         Vec          coordinates;
 
@@ -1395,8 +1377,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFVSetSpatialDimension(fvm, dim));
   PetscCall(PetscObjectSetName((PetscObject)fvm, ""));
   {
-    PetscInt f, dof;
-    for (f = 0, dof = 0; f < phys->nfields; f++) {
+    for (PetscInt f = 0, dof = 0; f < phys->nfields; f++) {
       PetscInt newDof = phys->field_desc[f].dof;
 
       if (newDof == 1) PetscCall(PetscFVSetComponentName(fvm, dof, phys->field_desc[f].name));
@@ -1556,34 +1537,31 @@ int main(int argc, char **argv)
 /* ----------------------------------------------------------------------- */
 int projecteqstate(PetscReal wc[], const PetscReal ueq[], PetscReal lv[][3])
 {
-  int j, k;
   /*      Wc=matmul(lv,Ueq) 3 vars */
-  for (k = 0; k < 3; ++k) {
+  for (int k = 0; k < 3; ++k) {
     wc[k] = 0.;
-    for (j = 0; j < 3; ++j) wc[k] += lv[k][j] * ueq[j];
+    for (int j = 0; j < 3; ++j) wc[k] += lv[k][j] * ueq[j];
   }
   return 0;
 }
 /* ----------------------------------------------------------------------- */
 int projecttoprim(PetscReal v[], const PetscReal wc[], PetscReal rv[][3])
 {
-  int k, j;
   /*      V=matmul(rv,WC) 3 vars */
-  for (k = 0; k < 3; ++k) {
+  for (int k = 0; k < 3; ++k) {
     v[k] = 0.;
-    for (j = 0; j < 3; ++j) v[k] += rv[k][j] * wc[j];
+    for (int j = 0; j < 3; ++j) v[k] += rv[k][j] * wc[j];
   }
   return 0;
 }
 /* ---------------------------------------------------------------------- */
 int eigenvectors(PetscReal rv[][3], PetscReal lv[][3], const PetscReal ueq[], PetscReal gamma)
 {
-  int       j, k;
   PetscReal rho, csnd, p0;
   /* PetscScalar u; */
 
-  for (k = 0; k < 3; ++k)
-    for (j = 0; j < 3; ++j) {
+  for (int k = 0; k < 3; ++k)
+    for (int j = 0; j < 3; ++j) {
       lv[k][j] = 0.;
       rv[k][j] = 0.;
     }
@@ -1609,11 +1587,12 @@ int eigenvectors(PetscReal rv[][3], PetscReal lv[][3], const PetscReal ueq[], Pe
 
 int initLinearWave(EulerNode *ux, const PetscReal gamma, const PetscReal coord[], const PetscReal Lx)
 {
-  PetscReal p0, u0, wcp[3], wc[3];
+  PetscReal p0, u0, eps, rho0, twopi;
+  PetscReal wcp[3], wc[3];
   PetscReal lv[3][3];
   PetscReal vp[3];
   PetscReal rv[3][3];
-  PetscReal eps, ueq[3], rho0, twopi;
+  PetscReal ueq[3];
 
   /* Function Body */
   twopi  = 2. * PETSC_PI;

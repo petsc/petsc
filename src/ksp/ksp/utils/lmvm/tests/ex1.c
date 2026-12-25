@@ -24,9 +24,7 @@ static PetscErrorCode HermitianTransposeTest(Mat B, PetscRandom rand, PetscBool 
 {
   Vec         x, f, Bx, Bhf;
   PetscScalar dot_a, dot_b;
-  PetscReal   x_norm, Bhf_norm, Bx_norm, f_norm;
-  PetscReal   err;
-  PetscReal   scale;
+  PetscReal   x_norm, Bhf_norm, Bx_norm, f_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &f));
@@ -55,8 +53,7 @@ static PetscErrorCode HermitianTransposeTest(Mat B, PetscRandom rand, PetscBool 
 static PetscErrorCode InverseTest(Mat B, PetscRandom rand)
 {
   Vec       x, Bx, BinvBx;
-  PetscReal x_norm, Bx_norm, err;
-  PetscReal scale;
+  PetscReal x_norm, Bx_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &Bx));
@@ -81,9 +78,7 @@ static PetscErrorCode IsHermitianTest(Mat B, PetscRandom rand, PetscBool inverse
 {
   Vec         x, y, Bx, By;
   PetscScalar dot_a, dot_b;
-  PetscReal   x_norm, By_norm, Bx_norm, y_norm;
-  PetscReal   err;
-  PetscReal   scale;
+  PetscReal   x_norm, By_norm, Bx_norm, y_norm, err, scale;
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(B, &x, &y));
@@ -157,10 +152,9 @@ static PetscErrorCode SecantTest(Mat B, Vec dx, Vec df, PetscBool is_hermitian, 
 static PetscErrorCode RankOneAXPY(Mat C, PetscScalar alpha, Vec x, Vec y)
 {
   PetscInt           m, n, M, N;
-  Mat                col_mat, row_mat;
+  Mat                col_mat, row_mat, outer_product;
   const PetscScalar *x_a, *y_a;
   PetscScalar       *x_mat_a, *y_mat_a;
-  Mat                outer_product;
 
   PetscFunctionBegin;
   PetscCall(MatGetSize(C, &M, &N));
@@ -392,8 +386,7 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
 
   if (B_update != NULL) {
     PetscInt  oldest, next;
-    Mat       B_k_exp;
-    Mat       B_k;
+    Mat       B_k_exp, B_k;
     PetscReal norm, err;
 
     oldest = PetscMax(0, iter + 1 - m);
@@ -414,8 +407,7 @@ static PetscErrorCode TestUpdate(Mat B, PetscInt iter, PetscRandom rand, PetscBo
   }
   if (H_update != NULL) {
     PetscInt  oldest, next;
-    Mat       H_k;
-    Mat       H_k_exp;
+    Mat       H_k, H_k_exp;
     PetscReal norm, err;
 
     oldest = PetscMax(0, iter + 1 - m);
@@ -489,8 +481,7 @@ int main(int argc, char **argv)
   PetscReal   phi = 0.0;
   MPI_Comm    comm;
   Mat         B, B_0, J_0, H_0 = NULL;
-  PetscBool   B_is_h, B_is_h_known, is_hermitian, is_square, has_solve;
-  PetscBool   is_brdn, is_badbrdn, is_dfp, is_bfgs, is_sr1, is_symbrdn, is_symbadbrdn, is_dbfgs, is_ddfp;
+  PetscBool   B_is_h, B_is_h_known, is_hermitian, is_square, has_solve, is_brdn, is_badbrdn, is_dfp, is_bfgs, is_sr1, is_symbrdn, is_symbadbrdn, is_dbfgs, is_ddfp;
   PetscRandom rand;
   Vec         x, f;
   PetscLayout rmap, cmap;

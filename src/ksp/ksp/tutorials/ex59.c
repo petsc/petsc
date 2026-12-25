@@ -66,14 +66,13 @@ typedef struct {
 static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **adjncy)
 {
   PetscInt *xadj_temp, *adjncy_temp;
-  PetscInt  i, j, k, ii, jj, kk, iindex, count_adj;
-  PetscInt  istart_csr, iend_csr, jstart_csr, jend_csr, kstart_csr, kend_csr;
+  PetscInt  iindex, count_adj, istart_csr, iend_csr, jstart_csr, jend_csr, kstart_csr, kend_csr;
   PetscBool internal_node;
 
   /* first count dimension of adjncy */
   PetscFunctionBeginUser;
   count_adj = 0;
-  for (k = 0; k < dd.zm_l; k++) {
+  for (PetscInt k = 0; k < dd.zm_l; k++) {
     internal_node = PETSC_TRUE;
     kstart_csr    = k > 0 ? k - 1 : k;
     kend_csr      = k < dd.zm_l - 1 ? k + 2 : k + 1;
@@ -82,7 +81,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
       kstart_csr    = k;
       kend_csr      = k + 1;
     }
-    for (j = 0; j < dd.ym_l; j++) {
+    for (PetscInt j = 0; j < dd.ym_l; j++) {
       jstart_csr = j > 0 ? j - 1 : j;
       jend_csr   = j < dd.ym_l - 1 ? j + 2 : j + 1;
       if (j == 0 || j == dd.ym_l - 1) {
@@ -90,7 +89,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
         jstart_csr    = j;
         jend_csr      = j + 1;
       }
-      for (i = 0; i < dd.xm_l; i++) {
+      for (PetscInt i = 0; i < dd.xm_l; i++) {
         istart_csr = i > 0 ? i - 1 : i;
         iend_csr   = i < dd.xm_l - 1 ? i + 2 : i + 1;
         if (i == 0 || i == dd.xm_l - 1) {
@@ -106,9 +105,9 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
           kstart_csr = k;
           kend_csr   = k + 1;
         }
-        for (kk = kstart_csr; kk < kend_csr; kk++) {
-          for (jj = jstart_csr; jj < jend_csr; jj++) {
-            for (ii = istart_csr; ii < iend_csr; ii++) count_adj = count_adj + 1;
+        for (PetscInt kk = kstart_csr; kk < kend_csr; kk++) {
+          for (PetscInt jj = jstart_csr; jj < jend_csr; jj++) {
+            for (PetscInt ii = istart_csr; ii < iend_csr; ii++) count_adj = count_adj + 1;
           }
         }
       }
@@ -119,7 +118,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
 
   /* now fill CSR data structure */
   count_adj = 0;
-  for (k = 0; k < dd.zm_l; k++) {
+  for (PetscInt k = 0; k < dd.zm_l; k++) {
     internal_node = PETSC_TRUE;
     kstart_csr    = k > 0 ? k - 1 : k;
     kend_csr      = k < dd.zm_l - 1 ? k + 2 : k + 1;
@@ -128,7 +127,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
       kstart_csr    = k;
       kend_csr      = k + 1;
     }
-    for (j = 0; j < dd.ym_l; j++) {
+    for (PetscInt j = 0; j < dd.ym_l; j++) {
       jstart_csr = j > 0 ? j - 1 : j;
       jend_csr   = j < dd.ym_l - 1 ? j + 2 : j + 1;
       if (j == 0 || j == dd.ym_l - 1) {
@@ -136,7 +135,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
         jstart_csr    = j;
         jend_csr      = j + 1;
       }
-      for (i = 0; i < dd.xm_l; i++) {
+      for (PetscInt i = 0; i < dd.xm_l; i++) {
         istart_csr = i > 0 ? i - 1 : i;
         iend_csr   = i < dd.xm_l - 1 ? i + 2 : i + 1;
         if (i == 0 || i == dd.xm_l - 1) {
@@ -154,9 +153,9 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
           kstart_csr = k;
           kend_csr   = k + 1;
         }
-        for (kk = kstart_csr; kk < kend_csr; kk++) {
-          for (jj = jstart_csr; jj < jend_csr; jj++) {
-            for (ii = istart_csr; ii < iend_csr; ii++) {
+        for (PetscInt kk = kstart_csr; kk < kend_csr; kk++) {
+          for (PetscInt jj = jstart_csr; jj < jend_csr; jj++) {
+            for (PetscInt ii = istart_csr; ii < iend_csr; ii++) {
               iindex = kk * dd.xm_l * dd.ym_l + jj * dd.xm_l + ii;
 
               adjncy_temp[count_adj] = iindex;
@@ -177,7 +176,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
 static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet, IS *neumann)
 {
   IS         temp_dirichlet = NULL, temp_neumann = NULL;
-  PetscInt   localsize, i, j, k, *indices;
+  PetscInt   localsize, i, *indices;
   PetscBool *touched;
 
   PetscFunctionBeginUser;
@@ -191,8 +190,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     i = 0;
     /* west boundary */
     if (dd.ipx == 0) {
-      for (k = 0; k < dd.zm_l; k++) {
-        for (j = 0; j < dd.ym_l; j++) {
+      for (PetscInt k = 0; k < dd.zm_l; k++) {
+        for (PetscInt j = 0; j < dd.ym_l; j++) {
           indices[i]          = k * dd.ym_l * dd.xm_l + j * dd.xm_l;
           touched[indices[i]] = PETSC_TRUE;
           i++;
@@ -205,8 +204,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     i = 0;
     /* west boundary */
     if (dd.ipx == 0) {
-      for (k = 0; k < dd.zm_l; k++) {
-        for (j = 0; j < dd.ym_l; j++) {
+      for (PetscInt k = 0; k < dd.zm_l; k++) {
+        for (PetscInt j = 0; j < dd.ym_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j * dd.xm_l;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -217,8 +216,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     /* east boundary */
     if (dd.ipx == dd.npx - 1) {
-      for (k = 0; k < dd.zm_l; k++) {
-        for (j = 0; j < dd.ym_l; j++) {
+      for (PetscInt k = 0; k < dd.zm_l; k++) {
+        for (PetscInt j = 0; j < dd.ym_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j * dd.xm_l + dd.xm_l - 1;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -229,8 +228,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     /* south boundary */
     if (dd.ipy == 0 && dd.dim > 1) {
-      for (k = 0; k < dd.zm_l; k++) {
-        for (j = 0; j < dd.xm_l; j++) {
+      for (PetscInt k = 0; k < dd.zm_l; k++) {
+        for (PetscInt j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -241,8 +240,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     /* north boundary */
     if (dd.ipy == dd.npy - 1 && dd.dim > 1) {
-      for (k = 0; k < dd.zm_l; k++) {
-        for (j = 0; j < dd.xm_l; j++) {
+      for (PetscInt k = 0; k < dd.zm_l; k++) {
+        for (PetscInt j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + (dd.ym_l - 1) * dd.xm_l + j;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -253,8 +252,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     /* bottom boundary */
     if (dd.ipz == 0 && dd.dim > 2) {
-      for (k = 0; k < dd.ym_l; k++) {
-        for (j = 0; j < dd.xm_l; j++) {
+      for (PetscInt k = 0; k < dd.ym_l; k++) {
+        for (PetscInt j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.xm_l + j;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -265,8 +264,8 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
     }
     /* top boundary */
     if (dd.ipz == dd.npz - 1 && dd.dim > 2) {
-      for (k = 0; k < dd.ym_l; k++) {
-        for (j = 0; j < dd.xm_l; j++) {
+      for (PetscInt k = 0; k < dd.ym_l; k++) {
+        for (PetscInt j = 0; j < dd.xm_l; j++) {
           indices[i] = (dd.zm_l - 1) * dd.ym_l * dd.xm_l + k * dd.xm_l + j;
           if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
@@ -291,7 +290,7 @@ static PetscErrorCode ComputeMapping(DomainData dd, ISLocalToGlobalMapping *isg2
   DMBoundaryType         bx = DM_BOUNDARY_NONE, by = DM_BOUNDARY_NONE, bz = DM_BOUNDARY_NONE;
   DMDAStencilType        stype = DMDA_STENCIL_BOX;
   ISLocalToGlobalMapping temp_isg2lmap;
-  PetscInt               i, j, k, ig, jg, kg, lindex, gindex, localsize;
+  PetscInt               ig, jg, kg, lindex, gindex, localsize;
   PetscInt              *global_indices;
 
   PetscFunctionBeginUser;
@@ -299,11 +298,11 @@ static PetscErrorCode ComputeMapping(DomainData dd, ISLocalToGlobalMapping *isg2
      just to illustrate the creation of a MATIS object */
   localsize = dd.xm_l * dd.ym_l * dd.zm_l;
   PetscCall(PetscMalloc1(localsize, &global_indices));
-  for (k = 0; k < dd.zm_l; k++) {
+  for (PetscInt k = 0; k < dd.zm_l; k++) {
     kg = dd.startz + k;
-    for (j = 0; j < dd.ym_l; j++) {
+    for (PetscInt j = 0; j < dd.ym_l; j++) {
       jg = dd.starty + j;
-      for (i = 0; i < dd.xm_l; i++) {
+      for (PetscInt i = 0; i < dd.xm_l; i++) {
         ig                     = dd.startx + i;
         lindex                 = k * dd.xm_l * dd.ym_l + j * dd.xm_l + i;
         gindex                 = kg * dd.xm * dd.ym + jg * dd.xm + ig;
@@ -326,8 +325,7 @@ static PetscErrorCode ComputeMapping(DomainData dd, ISLocalToGlobalMapping *isg2
 }
 static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat *local_mat)
 {
-  PetscInt     localsize, zloc, yloc, xloc, auxnex, auxney, auxnez;
-  PetscInt     ie, je, ke, i, j, k, ig, jg, kg, ii, ming;
+  PetscInt     localsize, zloc, yloc, xloc, auxnex, auxney, auxnez, i, j, ig, jg, kg, ii, ming;
   PetscInt    *indexg, *cols, *colsg;
   PetscScalar *vals;
   Mat          temp_local_mat, elem_mat_DBC = NULL, *usedmat;
@@ -345,7 +343,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
     if (dd.dim > 1) yloc = dd.p + 1;
     if (dd.dim > 2) zloc = dd.p + 1;
     ii = 0;
-    for (k = 0; k < zloc; k++) {
+    for (PetscInt k = 0; k < zloc; k++) {
       for (j = 0; j < yloc; j++) {
         for (i = 1; i < xloc; i++) {
           indexg[ii] = k * xloc * yloc + j * xloc + i;
@@ -388,9 +386,9 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
   if (dd.dim < 3) auxnez = 1;
   if (dd.dim < 2) auxney = 1;
 
-  for (ke = 0; ke < auxnez; ke++) {
-    for (je = 0; je < auxney; je++) {
-      for (ie = 0; ie < auxnex; ie++) {
+  for (PetscInt ke = 0; ke < auxnez; ke++) {
+    for (PetscInt je = 0; je < auxney; je++) {
+      for (PetscInt ie = 0; ie < auxnex; ie++) {
         /* customize element accounting for BC */
         xloc    = dd.p + 1;
         ming    = 0;
@@ -405,7 +403,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
           }
         }
         /* local to the element/global to the subdomain indexing */
-        for (k = 0; k < zloc; k++) {
+        for (PetscInt k = 0; k < zloc; k++) {
           kg = ke * dd.p + k;
           for (j = 0; j < yloc; j++) {
             jg = je * dd.p + j;
@@ -419,7 +417,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
         /* Set values */
         for (i = 0; i < xloc * yloc * zloc; i++) {
           PetscCall(MatGetRow(*usedmat, i, &j, (const PetscInt **)&cols, (const PetscScalar **)&vals));
-          for (k = 0; k < j; k++) colsg[k] = indexg[cols[k]];
+          for (PetscInt k = 0; k < j; k++) colsg[k] = indexg[cols[k]];
           PetscCall(MatSetValues(temp_local_mat, 1, &indexg[i], j, colsg, vals, ADD_VALUES));
           PetscCall(MatRestoreRow(*usedmat, i, &j, (const PetscInt **)&cols, (const PetscScalar **)&vals));
         }
@@ -452,8 +450,7 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
   PetscReal   *M, si;
   PetscScalar  x, z0, z1, z2, Lpj, Lpr, rhoGLj, rhoGLk;
   PetscBLASInt pm1;
-  PetscInt     i, j, n, k, s, r, q, ii, jj, p = dd.p;
-  PetscInt     xloc, yloc, zloc, xyloc, xyzloc;
+  PetscInt     s, r, q, ii, jj, p = dd.p, xloc, yloc, zloc, xyloc, xyzloc;
 
   PetscFunctionBeginUser;
   /* Gauss-Lobatto-Legendre nodes zGL on [-1,1] */
@@ -465,7 +462,7 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
     if (p == 2) glldata->zGL[1] = 0.0;
     else {
       PetscCall(PetscMalloc1(p - 1, &M));
-      for (i = 0; i < p - 1; i++) {
+      for (PetscInt i = 0; i < p - 1; i++) {
         si   = (PetscReal)(i + 1.0);
         M[i] = 0.5 * PetscSqrtReal(si * (si + 2.0) / ((si + 0.5) * (si + 1.5)));
       }
@@ -483,11 +480,11 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
   glldata->rhoGL[0] = 2.0 / (PetscScalar)(p * (p + 1.0));
   glldata->rhoGL[p] = glldata->rhoGL[0];
   z2                = -1; /* Dummy value to avoid -Wmaybe-initialized */
-  for (i = 1; i < p; i++) {
+  for (PetscInt i = 1; i < p; i++) {
     x  = glldata->zGL[i];
     z0 = 1.0;
     z1 = x;
-    for (n = 1; n < p; n++) {
+    for (PetscInt n = 1; n < p; n++) {
       z2 = x * z1 * (2.0 * n + 1.0) / (n + 1.0) - z0 * (PetscScalar)(n / (n + 1.0));
       z0 = z1;
       z1 = z2;
@@ -498,13 +495,13 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
   /* Auxiliary mat for laplacian */
   PetscCall(PetscMalloc1(p + 1, &glldata->A));
   PetscCall(PetscMalloc1((p + 1) * (p + 1), &glldata->A[0]));
-  for (i = 1; i < p + 1; i++) glldata->A[i] = glldata->A[i - 1] + p + 1;
+  for (PetscInt i = 1; i < p + 1; i++) glldata->A[i] = glldata->A[i - 1] + p + 1;
 
-  for (j = 1; j < p; j++) {
+  for (PetscInt j = 1; j < p; j++) {
     x  = glldata->zGL[j];
     z0 = 1.0;
     z1 = x;
-    for (n = 1; n < p; n++) {
+    for (PetscInt n = 1; n < p; n++) {
       z2 = x * z1 * (2.0 * n + 1.0) / (n + 1.0) - z0 * (PetscScalar)(n / (n + 1.0));
       z0 = z1;
       z1 = z2;
@@ -516,7 +513,7 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
         x  = glldata->zGL[r];
         z0 = 1.0;
         z1 = x;
-        for (n = 1; n < p; n++) {
+        for (PetscInt n = 1; n < p; n++) {
           z2 = x * z1 * (2.0 * n + 1.0) / (n + 1.0) - z0 * (PetscScalar)(n / (n + 1.0));
           z0 = z1;
           z1 = z2;
@@ -526,11 +523,11 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
       }
     }
   }
-  for (j = 1; j < p + 1; j++) {
+  for (PetscInt j = 1; j < p + 1; j++) {
     x  = glldata->zGL[j];
     z0 = 1.0;
     z1 = x;
-    for (n = 1; n < p; n++) {
+    for (PetscInt n = 1; n < p; n++) {
       z2 = x * z1 * (2.0 * n + 1.0) / (n + 1.0) - z0 * (PetscScalar)(n / (n + 1.0));
       z0 = z1;
       z1 = z2;
@@ -539,11 +536,11 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
     glldata->A[j][0] = 4.0 * PetscPowRealInt(-1.0, p) / (p * (p + 1.0) * Lpj * (1.0 + glldata->zGL[j]) * (1.0 + glldata->zGL[j]));
     glldata->A[0][j] = glldata->A[j][0];
   }
-  for (j = 0; j < p; j++) {
+  for (PetscInt j = 0; j < p; j++) {
     x  = glldata->zGL[j];
     z0 = 1.0;
     z1 = x;
-    for (n = 1; n < p; n++) {
+    for (PetscInt n = 1; n < p; n++) {
       z2 = x * z1 * (2.0 * n + 1.0) / (n + 1.0) - z0 * (PetscScalar)(n / (n + 1.0));
       z0 = z1;
       z1 = z2;
@@ -572,15 +569,15 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
   PetscCall(MatZeroEntries(glldata->elem_mat));
   PetscCall(MatSetOption(glldata->elem_mat, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
 
-  for (k = 0; k < zloc; k++) {
+  for (PetscInt k = 0; k < zloc; k++) {
     if (dd.dim > 2) rhoGLk = glldata->rhoGL[k];
     else rhoGLk = 1.0;
 
-    for (j = 0; j < yloc; j++) {
+    for (PetscInt j = 0; j < yloc; j++) {
       if (dd.dim > 1) rhoGLj = glldata->rhoGL[j];
       else rhoGLj = 1.0;
 
-      for (i = 0; i < xloc; i++) {
+      for (PetscInt i = 0; i < xloc; i++) {
         ii = k * xyloc + j * xloc + i;
         s  = k;
         r  = j;
@@ -627,7 +624,7 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
 static PetscErrorCode DomainDecomposition(DomainData *dd)
 {
   PetscMPIInt rank;
-  PetscInt    i, j, k;
+  PetscInt    j, k;
 
   PetscFunctionBeginUser;
   /* Subdomain index in cartesian coordinates */
@@ -663,7 +660,7 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
   /* starting global index for local dofs (simple lexicographic order) */
   dd->startx = 0;
   j          = dd->nex / dd->npx;
-  for (i = 0; i < dd->ipx; i++) {
+  for (PetscInt i = 0; i < dd->ipx; i++) {
     k = j;
     if (i < dd->nex % dd->npx) k++;
     dd->startx = dd->startx + k * dd->p;
@@ -673,7 +670,7 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
   dd->starty = 0;
   if (dd->dim > 1) {
     j = dd->ney / dd->npy;
-    for (i = 0; i < dd->ipy; i++) {
+    for (PetscInt i = 0; i < dd->ipy; i++) {
       k = j;
       if (i < dd->ney % dd->npy) k++;
       dd->starty = dd->starty + k * dd->p;
@@ -682,7 +679,7 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
   dd->startz = 0;
   if (dd->dim > 2) {
     j = dd->nez / dd->npz;
-    for (i = 0; i < dd->ipz; i++) {
+    for (PetscInt i = 0; i < dd->ipz; i++) {
       k = j;
       if (i < dd->nez % dd->npz) k++;
       dd->startz = dd->startz + k * dd->p;

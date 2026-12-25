@@ -9,10 +9,9 @@
 */
 PetscErrorCode MatTransposeSymbolic_SeqAIJ(Mat A, Mat *B)
 {
-  PetscInt    i, j, anzj;
   Mat         At;
-  Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data, *at;
-  PetscInt    an = A->cmap->N, am = A->rmap->N;
+  Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data, *at;
+  PetscInt    anzj, an = A->cmap->N, am = A->rmap->N;
   PetscInt   *ati, *atj, *atfill, *ai = a->i, *aj = a->j;
 
   PetscFunctionBegin;
@@ -22,18 +21,18 @@ PetscErrorCode MatTransposeSymbolic_SeqAIJ(Mat A, Mat *B)
 
   /* Walk through aj and count ## of non-zeros in each row of A^T. */
   /* Note: offset by 1 for fast conversion into csr format. */
-  for (i = 0; i < ai[am]; i++) ati[aj[i] + 1] += 1;
+  for (PetscInt i = 0; i < ai[am]; i++) ati[aj[i] + 1] += 1;
   /* Form ati for csr format of A^T. */
-  for (i = 0; i < an; i++) ati[i + 1] += ati[i];
+  for (PetscInt i = 0; i < an; i++) ati[i + 1] += ati[i];
 
   /* Copy ati into atfill so we have locations of the next free space in atj */
   PetscCall(PetscMalloc1(an, &atfill));
   PetscCall(PetscArraycpy(atfill, ati, an));
 
   /* Walk through A row-wise and mark nonzero entries of A^T. */
-  for (i = 0; i < am; i++) {
+  for (PetscInt i = 0; i < am; i++) {
     anzj = ai[i + 1] - ai[i];
-    for (j = 0; j < anzj; j++) {
+    for (PetscInt j = 0; j < anzj; j++) {
       atj[atfill[*aj]] = i;
       atfill[*aj++] += 1;
     }
@@ -54,10 +53,9 @@ PetscErrorCode MatTransposeSymbolic_SeqAIJ(Mat A, Mat *B)
 
 PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
 {
-  PetscInt         i, j, anzj;
   Mat              At;
-  Mat_SeqAIJ      *a  = (Mat_SeqAIJ *)A->data, *at;
-  PetscInt         an = A->cmap->N, am = A->rmap->N;
+  Mat_SeqAIJ      *a = (Mat_SeqAIJ *)A->data, *at;
+  PetscInt         anzj, an = A->cmap->N, am = A->rmap->N;
   PetscInt        *ati, *atj, *atfill, *ai = a->i, *aj = a->j;
   MatScalar       *ata;
   const MatScalar *aa, *av;
@@ -81,9 +79,9 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
     PetscCall(PetscMalloc1(ai[am], &atj));
     /* Walk through aj and count ## of non-zeros in each row of A^T. */
     /* Note: offset by 1 for fast conversion into csr format. */
-    for (i = 0; i < ai[am]; i++) ati[aj[i] + 1] += 1;
+    for (PetscInt i = 0; i < ai[am]; i++) ati[aj[i] + 1] += 1;
     /* Form ati for csr format of A^T. */
-    for (i = 0; i < an; i++) ati[i + 1] += ati[i];
+    for (PetscInt i = 0; i < an; i++) ati[i + 1] += ati[i];
     PetscCall(PetscMalloc1(ai[am], &ata));
   } else {
     Mat_SeqAIJ *sub_B = (Mat_SeqAIJ *)(*B)->data;
@@ -99,18 +97,18 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
 
   /* Walk through A row-wise and mark nonzero entries of A^T. */
   if (aa != NULL) {
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       anzj = ai[i + 1] - ai[i];
-      for (j = 0; j < anzj; j++) {
+      for (PetscInt j = 0; j < anzj; j++) {
         atj[atfill[*aj]] = i;
         ata[atfill[*aj]] = *aa++;
         atfill[*aj++] += 1;
       }
     }
   } else {
-    for (i = 0; i < am; i++) {
+    for (PetscInt i = 0; i < am; i++) {
       anzj = ai[i + 1] - ai[i];
-      for (j = 0; j < anzj; j++) {
+      for (PetscInt j = 0; j < anzj; j++) {
         atj[atfill[*aj]] = i;
         atfill[*aj++] += 1;
       }
@@ -144,9 +142,8 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
 */
 PetscErrorCode MatGetSymbolicTransposeReduced_SeqAIJ(Mat A, PetscInt rstart, PetscInt rend, PetscInt *Ati[], PetscInt *Atj[])
 {
-  PetscInt    i, j, anzj;
-  Mat_SeqAIJ *a  = (Mat_SeqAIJ *)A->data;
-  PetscInt    an = A->cmap->N;
+  Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
+  PetscInt    anzj, an = A->cmap->N;
   PetscInt   *ati, *atj, *atfill, *ai = a->i, *aj = a->j, am = ai[rend] - ai[rstart];
 
   PetscFunctionBegin;
@@ -158,9 +155,9 @@ PetscErrorCode MatGetSymbolicTransposeReduced_SeqAIJ(Mat A, PetscInt rstart, Pet
 
   /* Walk through aj and count ## of non-zeros in each row of A^T. */
   /* Note: offset by 1 for fast conversion into csr format. */
-  for (i = ai[rstart]; i < ai[rend]; i++) ati[aj[i] + 1] += 1;
+  for (PetscInt i = ai[rstart]; i < ai[rend]; i++) ati[aj[i] + 1] += 1;
   /* Form ati for csr format of A^T. */
-  for (i = 0; i < an; i++) ati[i + 1] += ati[i];
+  for (PetscInt i = 0; i < an; i++) ati[i + 1] += ati[i];
 
   /* Copy ati into atfill so we have locations of the next free space in atj */
   PetscCall(PetscMalloc1(an + 1, &atfill));
@@ -168,9 +165,9 @@ PetscErrorCode MatGetSymbolicTransposeReduced_SeqAIJ(Mat A, PetscInt rstart, Pet
 
   /* Walk through A row-wise and mark nonzero entries of A^T. */
   aj = PetscSafePointerPlusOffset(aj, ai[rstart]);
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     anzj = ai[i + 1] - ai[i];
-    for (j = 0; j < anzj; j++) {
+    for (PetscInt j = 0; j < anzj; j++) {
       atj[atfill[*aj]] = i - rstart;
       atfill[*aj++] += 1;
     }

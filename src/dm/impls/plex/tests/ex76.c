@@ -143,8 +143,7 @@ int main(int argc, char **argv)
 
   /* 2) Two constant metrics M1, M2 via Q^T D Q (aligned eigenbasis) */
   PetscScalar a = 0.3, b = 0.7, g = 1.1; /* Euler angles (z-x-z extrinsic) */
-  PetscScalar lam1[3] = {1.0, 4.0, 9.0};
-  PetscScalar lam2[3] = {2.0, 3.0, 16.0};
+  PetscScalar lam1[3] = {1.0, 4.0, 9.0}, lam2[3] = {2.0, 3.0, 16.0};
 
   PetscScalar M1mat[3][3], M2mat[3][3], Mcap_expected[3][3];
   BuildMetric(a, b, g, lam1, M1mat);
@@ -182,8 +181,7 @@ int main(int argc, char **argv)
         for (PetscInt j = 0; j < 3; j++) Mread[i][j] = arr[off + t++];
 
       /* Loewner checks */
-      PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10);
-      PetscBool ge2 = LoewnerGE(Mread, M2mat, 1e-10);
+      PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10), ge2 = LoewnerGE(Mread, M2mat, 1e-10);
       PetscCheck(ge1 == PETSC_TRUE && ge2 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs in Loewner order");
 
       /* Exact match for aligned eigenbasis */
@@ -220,8 +218,7 @@ int main(int argc, char **argv)
         for (PetscInt i = 0, t = 0; i < 3; i++)
           for (PetscInt j = 0; j < 3; j++) Mread[i][j] = ar2[off + t++];
 
-        PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10);
-        PetscBool ge2 = LoewnerGE(Mread, M2mat, 1e-10);
+        PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10), ge2 = LoewnerGE(Mread, M2mat, 1e-10);
         PetscCheck(ge1 == PETSC_TRUE && ge2 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs (misaligned)");
       }
     }

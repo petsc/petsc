@@ -5,7 +5,7 @@ static char help[] = "Tests MatNorm(), MatLUFactor(), MatSolve() and MatSolveAdd
 int main(int argc, char **args)
 {
   Mat           C;
-  PetscInt      i, j, m = 3, n = 3, Ii, J;
+  PetscInt      m = 3, n = 3, Ii, J;
   PetscBool     flg;
   PetscScalar   v;
   IS            perm, iperm;
@@ -29,8 +29,8 @@ int main(int argc, char **args)
   }
 
   /* Create the matrix for the five point stencil, YET AGAIN */
-  for (i = 0; i < m; i++) {
-    for (j = 0; j < n; j++) {
+  for (PetscInt i = 0; i < m; i++) {
+    for (PetscInt j = 0; j < n; j++) {
       v  = -1.0;
       Ii = j + n * i;
       if (i > 0) {

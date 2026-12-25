@@ -18,7 +18,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   DMPolytopeType   ct;
   DM               dm;
   DMLabel          active;
-  PetscInt         Nc, No, coff, i, ict;
+  PetscInt         Nc, No, coff;
 
   PetscFunctionBegin;
   /* If no label is given, split all tensor cells */
@@ -27,13 +27,13 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   if (active != NULL) {
     IS              refineIS;
     const PetscInt *refineCells;
-    PetscInt        pStart, pEnd, p, c;
+    PetscInt        pStart, pEnd;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Refine Type", &tr->trType));
     PetscCall(DMLabelGetStratumIS(active, DM_ADAPT_REFINE, &refineIS));
     PetscCall(DMLabelGetStratumSize(active, DM_ADAPT_REFINE, &Nc));
     if (refineIS != NULL) PetscCall(ISGetIndices(refineIS, &refineCells));
-    for (c = 0; c < Nc; ++c) {
+    for (PetscInt c = 0; c < Nc; ++c) {
       const PetscInt cell    = refineCells[c];
       PetscInt      *closure = NULL;
       PetscInt       Ncl;
@@ -65,7 +65,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
     if (refineIS != NULL) PetscCall(ISRestoreIndices(refineIS, &refineCells));
     PetscCall(ISDestroy(&refineIS));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt val;
 
       PetscCall(DMLabelGetValue(tr->trType, p, &val));
@@ -90,17 +90,17 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
     PetscReal d = (bl->r - 1.) / (PetscPowRealInt(bl->r, n + 1) - 1.);
 
     bl->h[0] = d;
-    for (i = 1; i < n; ++i) {
+    for (PetscInt i = 1; i < n; ++i) {
       d *= bl->r;
       bl->h[i] = bl->h[i - 1] + d;
     }
   } else {
     /* equal division */
-    for (i = 0; i < n; ++i) bl->h[i] = (i + 1.) / (n + 1);
+    for (PetscInt i = 0; i < n; ++i) bl->h[i] = (i + 1.) / (n + 1);
   }
 
   PetscCall(PetscMalloc5(DM_NUM_POLYTOPES, &bl->Nt, DM_NUM_POLYTOPES, &bl->target, DM_NUM_POLYTOPES, &bl->size, DM_NUM_POLYTOPES, &bl->cone, DM_NUM_POLYTOPES, &bl->ornt));
-  for (ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
+  for (PetscInt ict = 0; ict < DM_NUM_POLYTOPES; ++ict) {
     bl->Nt[ict]     = -1;
     bl->target[ict] = NULL;
     bl->size[ict]   = NULL;
@@ -125,7 +125,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][4] = DM_POLYTOPE_POINT;
   bl->cone[ct][5] = 0;
   bl->cone[ct][6] = 0;
-  for (i = 0; i < n - 1; ++i) {
+  for (PetscInt i = 0; i < n - 1; ++i) {
     bl->cone[ct][7 + 6 * i + 0] = DM_POLYTOPE_POINT;
     bl->cone[ct][7 + 6 * i + 1] = 0;
     bl->cone[ct][7 + 6 * i + 2] = i;
@@ -140,7 +140,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][7 + 6 * (n - 1) + 4] = 1;
   bl->cone[ct][7 + 6 * (n - 1) + 5] = 1;
   bl->cone[ct][7 + 6 * (n - 1) + 6] = 0;
-  for (i = 0; i < No; i++) bl->ornt[ct][i] = 0;
+  for (PetscInt i = 0; i < No; i++) bl->ornt[ct][i] = 0;
   /* DM_POLYTOPE_SEG_PRISM_TENSOR produces n segments and n+1 tensor quads */
   ct         = DM_POLYTOPE_SEG_PRISM_TENSOR;
   bl->Nt[ct] = 2;
@@ -152,7 +152,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->size[ct][0]   = n;
   bl->size[ct][1]   = n + 1;
   /*   cones for segments */
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     bl->cone[ct][8 * i + 0] = DM_POLYTOPE_POINT;
     bl->cone[ct][8 * i + 1] = 1;
     bl->cone[ct][8 * i + 2] = 2;
@@ -179,7 +179,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 12] = 1;
   bl->cone[ct][coff + 13] = 3;
   bl->cone[ct][coff + 14] = 0;
-  for (i = 0; i < n - 1; ++i) {
+  for (PetscInt i = 0; i < n - 1; ++i) {
     bl->cone[ct][coff + 15 + 14 * i + 0]  = DM_POLYTOPE_SEGMENT;
     bl->cone[ct][coff + 15 + 14 * i + 1]  = 0;
     bl->cone[ct][coff + 15 + 14 * i + 2]  = i;
@@ -210,7 +210,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 15 + 14 * (n - 1) + 12] = 1;
   bl->cone[ct][coff + 15 + 14 * (n - 1) + 13] = 3;
   bl->cone[ct][coff + 15 + 14 * (n - 1) + 14] = n;
-  for (i = 0; i < No; i++) bl->ornt[ct][i] = 0;
+  for (PetscInt i = 0; i < No; i++) bl->ornt[ct][i] = 0;
   /* DM_POLYTOPE_TRI_PRISM_TENSOR produces n triangles and n+1 tensor triangular prisms */
   ct         = DM_POLYTOPE_TRI_PRISM_TENSOR;
   bl->Nt[ct] = 2;
@@ -222,7 +222,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->size[ct][0]   = n;
   bl->size[ct][1]   = n + 1;
   /*   cones for triangles */
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     bl->cone[ct][12 * i + 0]  = DM_POLYTOPE_SEGMENT;
     bl->cone[ct][12 * i + 1]  = 1;
     bl->cone[ct][12 * i + 2]  = 2;
@@ -257,7 +257,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 16] = 1;
   bl->cone[ct][coff + 17] = 4;
   bl->cone[ct][coff + 18] = 0;
-  for (i = 0; i < n - 1; ++i) {
+  for (PetscInt i = 0; i < n - 1; ++i) {
     bl->cone[ct][coff + 19 + 18 * i + 0]  = DM_POLYTOPE_TRIANGLE;
     bl->cone[ct][coff + 19 + 18 * i + 1]  = 0;
     bl->cone[ct][coff + 19 + 18 * i + 2]  = i;
@@ -296,7 +296,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 19 + 18 * (n - 1) + 16] = 1;
   bl->cone[ct][coff + 19 + 18 * (n - 1) + 17] = 4;
   bl->cone[ct][coff + 19 + 18 * (n - 1) + 18] = n;
-  for (i = 0; i < No; ++i) bl->ornt[ct][i] = 0;
+  for (PetscInt i = 0; i < No; ++i) bl->ornt[ct][i] = 0;
   /* DM_POLYTOPE_QUAD_PRISM_TENSOR produces n quads and n+1 tensor quad prisms */
   ct         = DM_POLYTOPE_QUAD_PRISM_TENSOR;
   bl->Nt[ct] = 2;
@@ -308,7 +308,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->size[ct][0]   = n;
   bl->size[ct][1]   = n + 1;
   /*  cones for quads */
-  for (i = 0; i < n; ++i) {
+  for (PetscInt i = 0; i < n; ++i) {
     bl->cone[ct][16 * i + 0]  = DM_POLYTOPE_SEGMENT;
     bl->cone[ct][16 * i + 1]  = 1;
     bl->cone[ct][16 * i + 2]  = 2;
@@ -351,7 +351,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 20] = 1;
   bl->cone[ct][coff + 21] = 5;
   bl->cone[ct][coff + 22] = 0;
-  for (i = 0; i < n - 1; ++i) {
+  for (PetscInt i = 0; i < n - 1; ++i) {
     bl->cone[ct][coff + 23 + 22 * i + 0]  = DM_POLYTOPE_QUADRILATERAL;
     bl->cone[ct][coff + 23 + 22 * i + 1]  = 0;
     bl->cone[ct][coff + 23 + 22 * i + 2]  = i;
@@ -398,7 +398,7 @@ static PetscErrorCode DMPlexTransformSetUp_BL(DMPlexTransform tr)
   bl->cone[ct][coff + 23 + 22 * (n - 1) + 20] = 1;
   bl->cone[ct][coff + 23 + 22 * (n - 1) + 21] = 5;
   bl->cone[ct][coff + 23 + 22 * (n - 1) + 22] = n;
-  for (i = 0; i < No; ++i) bl->ornt[ct][i] = 0;
+  for (PetscInt i = 0; i < No; ++i) bl->ornt[ct][i] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -506,7 +506,7 @@ static PetscErrorCode DMPlexTransformMapCoordinates_BL(DMPlexTransform tr, DMPol
 static PetscErrorCode DMPlexTransformSetFromOptions_BL(DMPlexTransform tr, PetscOptionItems PetscOptionsObject)
 {
   DMPlexRefine_BL *bl = (DMPlexRefine_BL *)tr->data;
-  PetscInt         cells[256], n = 256, i;
+  PetscInt         cells[256], n = 256;
   PetscBool        flg;
 
   PetscFunctionBegin;
@@ -518,7 +518,7 @@ static PetscErrorCode DMPlexTransformSetFromOptions_BL(DMPlexTransform tr, Petsc
     DMLabel active;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Adaptation Label", &active));
-    for (i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
+    for (PetscInt i = 0; i < n; ++i) PetscCall(DMLabelSetValue(active, cells[i], DM_ADAPT_REFINE));
     PetscCall(DMPlexTransformSetActive(tr, active));
     PetscCall(DMLabelDestroy(&active));
   }

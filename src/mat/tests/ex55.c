@@ -6,7 +6,7 @@ static char help[] = "Tests converting a matrix to another format with MatConver
 int main(int argc, char **args)
 {
   Mat         C, A, B, D;
-  PetscInt    i, j, ntypes, bs, mbs, m, block, d_nz = 6, o_nz = 3, col[3], row, verbose = 0;
+  PetscInt    i, j, ntypes, bs, mbs, m, d_nz = 6, o_nz = 3, col[3], row, verbose = 0;
   PetscMPIInt size, rank;
   MatType     type[9];
   char        file[PETSC_MAX_PATH_LEN];
@@ -56,7 +56,7 @@ int main(int argc, char **args)
     PetscCheck(bs > 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, " bs must be >1 in this case");
     m = mbs * bs;
     PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, bs, PETSC_DECIDE, PETSC_DECIDE, m, m, d_nz, NULL, o_nz, NULL, &C));
-    for (block = 0; block < mbs; block++) {
+    for (PetscInt block = 0; block < mbs; block++) {
       /* diagonal blocks */
       value[0] = -1.0;
       value[1] = 4.0;

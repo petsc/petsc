@@ -20,7 +20,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
   PetscViewerGLVisStatus sockstatus;
   PetscViewerGLVisType   socktype;
   void                  *ctx;
-  PetscInt               i, nfields, *spacedim;
+  PetscInt               nfields, *spacedim;
   PetscBool              pause = PETSC_FALSE;
 
   PetscFunctionBegin;
@@ -40,7 +40,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
 
   PetscCall(PetscViewerGLVisGetType_Internal(viewer, &socktype));
 
-  for (i = 0; i < nfields; i++) {
+  for (PetscInt i = 0; i < nfields; i++) {
     PetscObject    fdm;
     PetscContainer container;
 
@@ -73,7 +73,7 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
   }
 
   /* TODO callback to user routine to disable/enable subdomains */
-  for (i = 0; i < nfields; i++) {
+  for (PetscInt i = 0; i < nfields; i++) {
     PetscObject dm;
     PetscViewer view;
 

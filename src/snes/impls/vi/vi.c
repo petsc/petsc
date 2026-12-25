@@ -99,7 +99,7 @@ static PetscErrorCode SNESMonitorVI(SNES snes, PetscInt its, PetscReal fgnorm, v
 {
   PetscViewer        viewer = (PetscViewer)dummy;
   const PetscScalar *x, *xl, *xu, *f;
-  PetscInt           i, n, fact[2] = {0, 0}, N;
+  PetscInt           n, fact[2] = {0, 0}, N;
   /* Number of components that actually hit the bounds (c.f. active variables) */
   PetscInt  fact_bound[2] = {0, 0};
   PetscReal fnorm, zerotolerance = snes->vizerotolerance;
@@ -115,7 +115,7 @@ static PetscErrorCode SNESMonitorVI(SNES snes, PetscInt its, PetscReal fgnorm, v
   PetscCall(VecGetArrayRead(snes->vec_func, &f));
 
   fnorm = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if ((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0)) fnorm += PetscRealPart(PetscConj(f[i]) * f[i]);
     else if (PetscRealPart(x[i]) <= PetscRealPart(xl[i]) + zerotolerance && PetscRealPart(f[i]) > 0.0) fact[0]++;
     else {
@@ -124,7 +124,7 @@ static PetscErrorCode SNESMonitorVI(SNES snes, PetscInt its, PetscReal fgnorm, v
     }
   }
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (PetscRealPart(x[i]) <= PetscRealPart(xl[i]) + zerotolerance) fact_bound[0]++;
     else if (PetscRealPart(x[i]) >= PetscRealPart(xu[i]) - zerotolerance) fact_bound[1]++;
   }
@@ -239,7 +239,7 @@ PetscErrorCode SNESVIProjectOntoBounds(SNES snes, Vec X)
 {
   const PetscScalar *xl, *xu;
   PetscScalar       *x;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(X, &n));
@@ -247,7 +247,7 @@ PetscErrorCode SNESVIProjectOntoBounds(SNES snes, Vec X)
   PetscCall(VecGetArrayRead(snes->xl, &xl));
   PetscCall(VecGetArrayRead(snes->xu, &xu));
 
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if (PetscRealPart(x[i]) < PetscRealPart(xl[i])) x[i] = xl[i];
     else if (PetscRealPart(x[i]) > PetscRealPart(xu[i])) x[i] = xu[i];
   }
@@ -279,7 +279,7 @@ PetscErrorCode SNESVIGetActiveSetIS(SNES snes, Vec X, Vec F, IS *ISact)
 {
   Vec                Xl = snes->xl, Xu = snes->xu;
   const PetscScalar *x, *f, *xl, *xu;
-  PetscInt          *idx_act, i, nlocal, nloc_isact = 0, ilow, ihigh, i1 = 0;
+  PetscInt          *idx_act, nlocal, nloc_isact = 0, ilow, ihigh, i1 = 0;
   PetscReal          zerotolerance = snes->vizerotolerance;
 
   PetscFunctionBegin;
@@ -290,14 +290,14 @@ PetscErrorCode SNESVIGetActiveSetIS(SNES snes, Vec X, Vec F, IS *ISact)
   PetscCall(VecGetArrayRead(Xu, &xu));
   PetscCall(VecGetArrayRead(F, &f));
   /* Compute active set size */
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if (!((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0))) nloc_isact++;
   }
 
   PetscCall(PetscMalloc1(nloc_isact, &idx_act));
 
   /* Set active set indices */
-  for (i = 0; i < nlocal; i++) {
+  for (PetscInt i = 0; i < nlocal; i++) {
     if (!((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0))) idx_act[i1++] = ilow + i;
   }
 
@@ -332,7 +332,7 @@ PetscErrorCode SNESVIGetActiveSetIS(SNES snes, Vec X, Vec F, IS *ISact)
 PetscErrorCode SNESVIComputeInactiveSetFnorm(SNES snes, Vec F, Vec X, PetscReal *fnorm)
 {
   const PetscScalar *x, *xl, *xu, *f;
-  PetscInt           i, n;
+  PetscInt           n;
   PetscReal          zerotolerance = snes->vizerotolerance;
 
   PetscFunctionBegin;
@@ -344,7 +344,7 @@ PetscErrorCode SNESVIComputeInactiveSetFnorm(SNES snes, Vec F, Vec X, PetscReal 
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(F, &f));
   *fnorm = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if ((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0)) *fnorm += PetscRealPart(PetscConj(f[i]) * f[i]);
   }
   PetscCall(VecRestoreArrayRead(F, &f));
@@ -379,7 +379,7 @@ PetscErrorCode SNESVIComputeInactiveSetFnorm(SNES snes, Vec F, Vec X, PetscReal 
 PetscErrorCode SNESVIComputeInactiveSetFtY(SNES snes, Vec F, Vec X, Vec Y, PetscScalar *fty)
 {
   const PetscScalar *x, *xl, *xu, *y, *f;
-  PetscInt           i, n;
+  PetscInt           n;
   PetscReal          zerotolerance = snes->vizerotolerance;
 
   PetscFunctionBegin;
@@ -392,7 +392,7 @@ PetscErrorCode SNESVIComputeInactiveSetFtY(SNES snes, Vec F, Vec X, Vec Y, Petsc
   PetscCall(VecGetArrayRead(snes->xu, &xu));
   PetscCall(VecGetArrayRead(Y, &y));
   *fty = 0.0;
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     if ((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0)) *fty += f[i] * PetscConj(y[i]);
   }
   PetscCall(VecRestoreArrayRead(F, &f));
@@ -535,7 +535,7 @@ PetscErrorCode SNESVISetVariableBounds(SNES snes, Vec xl, Vec xu)
 PetscErrorCode SNESVISetVariableBounds_VI(SNES snes, Vec xl, Vec xu)
 {
   const PetscScalar *xxl, *xxu;
-  PetscInt           i, n;
+  PetscInt           n;
 
   PetscFunctionBegin;
   PetscCall(SNESGetFunction(snes, &snes->vec_func, NULL, NULL));
@@ -558,7 +558,7 @@ PetscErrorCode SNESVISetVariableBounds_VI(SNES snes, Vec xl, Vec xu)
   PetscCall(VecGetArrayRead(xl, &xxl));
   PetscCall(VecGetArrayRead(xu, &xxu));
   snes->ntruebounds = 0;
-  for (i = 0; i < n; i++) snes->ntruebounds += ((xxl[i] != PETSC_NINFINITY) || (xxu[i] != PETSC_INFINITY));
+  for (PetscInt i = 0; i < n; i++) snes->ntruebounds += ((xxl[i] != PETSC_NINFINITY) || (xxu[i] != PETSC_INFINITY));
 
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &snes->ntruebounds, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)snes)));
   PetscCall(VecRestoreArrayRead(xl, &xxl));

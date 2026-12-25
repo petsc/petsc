@@ -33,7 +33,8 @@
 @*/
 PetscErrorCode ISEqual(IS is1, IS is2, PetscBool *flg)
 {
-  PetscInt        sz1, sz2, *a1, *a2;
+  PetscInt        sz1, sz2;
+  PetscInt       *a1, *a2;
   const PetscInt *ptr1, *ptr2;
   MPI_Comm        comm;
   PetscMPIInt     mflg;

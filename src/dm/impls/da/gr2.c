@@ -27,7 +27,7 @@ typedef struct {
 static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
 {
   ZoomCtx           *zctx = (ZoomCtx *)ctx;
-  PetscInt           m, n, i, j, k, dof, id;
+  PetscInt           m, n, k, dof, id;
   int                c1, c2, c3, c4;
   PetscReal          min, max, x1, x2, x3, x4, y_1, y2, y3, y4;
   const PetscScalar *xy, *v;
@@ -44,8 +44,8 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
 
   /* PetscDraw the contour plot patch */
   PetscDrawCollectiveBegin(draw);
-  for (j = 0; j < n - 1; j++) {
-    for (i = 0; i < m - 1; i++) {
+  for (PetscInt j = 0; j < n - 1; j++) {
+    for (PetscInt i = 0; i < m - 1; i++) {
       id  = i + j * m;
       x1  = PetscRealPart(xy[2 * id]);
       y_1 = PetscRealPart(xy[2 * id + 1]);
@@ -92,8 +92,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
        but that may require some refactoring.
     */
     {
-      double    xmin = (double)zctx->xmin, ymin = (double)zctx->ymin;
-      double    xmax = (double)zctx->xmax, ymax = (double)zctx->ymax;
+      double    xmin = (double)zctx->xmin, ymin = (double)zctx->ymin, xmax = (double)zctx->xmax, ymax = (double)zctx->ymax;
       char      value[16];
       size_t    len;
       PetscReal w;
@@ -116,7 +115,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
 static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
 {
   DM                  da, dac, dag;
-  PetscInt            N, s, M, w, ncoors = 4;
+  PetscInt            N, s, M, w, ncoors = 4, ndisplayfields, nbounds;
   const PetscInt     *lx, *ly;
   PetscReal           coors[4];
   PetscDraw           draw, popup;
@@ -129,7 +128,6 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
   PetscDrawViewPorts *ports = NULL;
   PetscViewerFormat   format;
   PetscInt           *displayfields;
-  PetscInt            ndisplayfields, i, nbounds;
   const PetscReal    *bounds;
 
   PetscFunctionBegin;
@@ -267,7 +265,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
   /*
       Loop over each field; drawing each in a different window
   */
-  for (i = 0; i < ndisplayfields; i++) {
+  for (PetscInt i = 0; i < ndisplayfields; i++) {
     zctx.k = displayfields[i];
 
     /* determine the min and max value in plot */
@@ -313,9 +311,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
 static PetscErrorCode VecGetHDF5ChunkSize(DM_DA *da, Vec xin, PetscInt dimension, PetscInt timestep, hsize_t *chunkDims)
 {
   PetscMPIInt comm_size;
-  hsize_t     chunk_size, target_size, dim;
-  hsize_t     vec_size = sizeof(PetscScalar) * da->M * da->N * da->P * da->w;
-  hsize_t     avg_local_vec_size, KiB = 1024, MiB = KiB * KiB, GiB = MiB * KiB, min_size = MiB;
+  hsize_t     chunk_size, target_size, dim, vec_size = sizeof(PetscScalar) * da->M * da->N * da->P * da->w, avg_local_vec_size, KiB = 1024, MiB = KiB * KiB, GiB = MiB * KiB, min_size = MiB;
   hsize_t     max_chunks     = 64 * KiB; /* HDF5 internal limitation */
   hsize_t     max_chunk_size = 4 * GiB;  /* HDF5 internal limitation */
   hsize_t     zslices = da->p, yslices = da->n, xslices = da->m;
@@ -338,8 +334,7 @@ static PetscErrorCode VecGetHDF5ChunkSize(DM_DA *da, Vec xin, PetscInt dimension
    reliably find the right number. And even then it may or may not be enough.
    */
   if (avg_local_vec_size > max_chunk_size) {
-    hsize_t zslices_full = da->P;
-    hsize_t yslices_full = da->N;
+    hsize_t zslices_full = da->P, yslices_full = da->N;
 
     /* check if we can just split local z-axis: is that enough? */
     zslices = PetscCeilInt64(vec_size, da->p * max_chunk_size) * zslices;
@@ -415,8 +410,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   hid_t              chunkspace; /* chunk dataset property identifier */
   hid_t              dset_id;    /* dataset identifier */
   hid_t              memspace;   /* memory dataspace identifier */
-  hid_t              file_id;
-  hid_t              group;
+  hid_t              file_id, group;
   hid_t              memscalartype;  /* scalar type for mem (H5T_NATIVE_FLOAT or H5T_NATIVE_DOUBLE) */
   hid_t              filescalartype; /* scalar type for file (H5T_NATIVE_FLOAT or H5T_NATIVE_DOUBLE) */
   hsize_t            dim;
@@ -716,7 +710,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
       FILE       *info;
       const char *fieldname;
       char        fieldbuf[256];
-      PetscInt    dim, ni, nj, nk, pi, pj, pk, dof, n;
+      PetscInt    dim, ni, nj, nk, pi, pj, pk, dof;
 
       /* set the viewer format back into the viewer */
       PetscCall(PetscViewerPopFormat(viewer));
@@ -729,7 +723,7 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
       if (dim == 2) PetscCall(PetscFPrintf(comm, info, "#$$ tmp = reshape(tmp,%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ");\n", dof, ni, nj));
       if (dim == 3) PetscCall(PetscFPrintf(comm, info, "#$$ tmp = reshape(tmp,%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ");\n", dof, ni, nj, nk));
 
-      for (n = 0; n < dof; n++) {
+      for (PetscInt n = 0; n < dof; n++) {
         PetscCall(DMDAGetFieldName(da, n, &fieldname));
         if (fieldname == NULL || !fieldname[0]) {
           PetscCall(PetscSNPrintf(fieldbuf, sizeof(fieldbuf), "field%" PetscInt_FMT, n));

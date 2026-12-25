@@ -23,7 +23,7 @@ int main(int argc, char **args)
   KSP           ksp;     /* linear solver context */
   PetscRandom   rctx;    /* random number generator context */
   PetscReal     norm;    /* norm of solution error */
-  PetscInt      i, j, Ii, J, Istart, Iend, m, n, its;
+  PetscInt      i, j, J, Istart, Iend, m, n, its;
   PetscBool     random_exact_sol, view_exact_sol, permute;
   char          ordering[256] = MATORDERINGRCM;
   IS            rowperm = NULL, colperm = NULL;
@@ -89,7 +89,7 @@ int main(int argc, char **args)
    */
   PetscCall(PetscLogStageRegister("Assembly", &stage));
   PetscCall(PetscLogStagePush(stage));
-  for (Ii = Istart; Ii < Iend; Ii++) {
+  for (PetscInt Ii = Istart; Ii < Iend; Ii++) {
     v = -1.0;
     i = Ii / n;
     j = Ii - i * n;

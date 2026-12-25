@@ -12,7 +12,7 @@ int main(int argc, char **args)
   Mat                F;            /* factored matrix from the preconditioner context */
   PetscScalar       *x, *S = NULL, *T = NULL;
   PetscReal          norm, deflation = -1.0;
-  PetscInt           m, M, N = 5, i;
+  PetscInt           m, M, N = 5;
   PetscMPIInt        rank, size;
   PetscViewer        viewer;
   char               name[PETSC_MAX_PATH_LEN], type[256];
@@ -54,7 +54,7 @@ int main(int argc, char **args)
         PetscCall(MatHeaderReplace(A, &B));
       }
       PetscCall(PetscCalloc2(N * N, &S, N * N, &T));
-      for (i = 0; i < N; i++) { /* really easy problem used for testing */
+      for (PetscInt i = 0; i < N; i++) { /* really easy problem used for testing */
         S[i * (N + 1)] = 1e+6;
         T[i * (N + 1)] = 1e-2;
       }
@@ -103,7 +103,7 @@ int main(int argc, char **args)
       PetscCall(KSPGetConvergedReason(ksp, &reason));
       PetscCheck(reason == KSP_CONVERGED_HAPPY_BREAKDOWN, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "KSPConvergedReason() %s != KSP_CONVERGED_HAPPY_BREAKDOWN", KSPConvergedReasons[reason]);
       PetscCall(MatDenseGetArrayWrite(B, &x));
-      for (i = 0; i < m * N; ++i) x[i] = 1.0;
+      for (PetscInt i = 0; i < m * N; ++i) x[i] = 1.0;
       PetscCall(MatDenseRestoreArrayWrite(B, &x));
       PetscCall(KSPMatSolve(ksp, B, X));
       PetscCall(KSPGetConvergedReason(ksp, &reason));

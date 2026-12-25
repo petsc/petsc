@@ -90,9 +90,7 @@ static PetscErrorCode TSIRKCreate_Gauss(TS ts)
 {
   PetscInt     nstages;
   PetscReal   *gauss_A_real, *gauss_b, *b, *gauss_c;
-  PetscScalar *gauss_A, *gauss_A_inv, *gauss_A_inv_rowsum, *I_s;
-  PetscScalar *G0, *G1;
-  PetscInt     i, j;
+  PetscScalar *gauss_A, *gauss_A_inv, *gauss_A_inv_rowsum, *I_s, *G0, *G1;
   Mat          G0mat, G1mat, Amat;
 
   PetscFunctionBegin;
@@ -101,11 +99,11 @@ static PetscErrorCode TSIRKCreate_Gauss(TS ts)
   PetscCall(PetscMalloc4(PetscSqr(nstages), &gauss_A, PetscSqr(nstages), &gauss_A_inv, nstages, &gauss_A_inv_rowsum, PetscSqr(nstages), &I_s));
   PetscCall(PetscMalloc3(nstages, &b, PetscSqr(nstages), &G0, PetscSqr(nstages), &G1));
   PetscCall(PetscDTGaussQuadrature(nstages, 0., 1., gauss_c, b));
-  for (i = 0; i < nstages; i++) gauss_b[i] = b[i]; /* copy to possibly-complex array */
+  for (PetscInt i = 0; i < nstages; i++) gauss_b[i] = b[i]; /* copy to possibly-complex array */
 
   /* A^T = G0^{-1} G1 */
-  for (i = 0; i < nstages; i++) {
-    for (j = 0; j < nstages; j++) {
+  for (PetscInt i = 0; i < nstages; i++) {
+    for (PetscInt j = 0; j < nstages; j++) {
       G0[i * nstages + j] = PetscPowRealInt(gauss_c[i], j);
       G1[i * nstages + j] = PetscPowRealInt(gauss_c[i], j + 1) / (j + 1);
     }
@@ -117,8 +115,8 @@ static PetscErrorCode TSIRKCreate_Gauss(TS ts)
   PetscCall(MatLUFactor(G0mat, NULL, NULL, NULL));
   PetscCall(MatMatSolve(G0mat, G1mat, Amat));
   PetscCall(MatTranspose(Amat, MAT_INPLACE_MATRIX, &Amat));
-  for (i = 0; i < nstages; i++)
-    for (j = 0; j < nstages; j++) gauss_A_real[i * nstages + j] = PetscRealPart(gauss_A[i * nstages + j]);
+  for (PetscInt i = 0; i < nstages; i++)
+    for (PetscInt j = 0; j < nstages; j++) gauss_A_real[i * nstages + j] = PetscRealPart(gauss_A[i * nstages + j]);
 
   PetscCall(MatDestroy(&G0mat));
   PetscCall(MatDestroy(&G1mat));
@@ -144,9 +142,9 @@ static PetscErrorCode TSIRKCreate_Gauss(TS ts)
   }
 
   /* Compute row sums A_inv_rowsum and identity I_s */
-  for (i = 0; i < nstages; i++) {
+  for (PetscInt i = 0; i < nstages; i++) {
     gauss_A_inv_rowsum[i] = 0;
-    for (j = 0; j < nstages; j++) {
+    for (PetscInt j = 0; j < nstages; j++) {
       gauss_A_inv_rowsum[i] += gauss_A_inv[i + nstages * j];
       I_s[i + nstages * j] = 1. * (i == j);
     }
@@ -274,7 +272,6 @@ static PetscErrorCode TSEvaluateStep_IRK(TS ts, PetscInt order, Vec U, PetscBool
   Vec         *YdotI = irk->YdotI;
   PetscScalar *w     = irk->work;
   PetscReal    h;
-  PetscInt     j;
 
   PetscFunctionBegin;
   switch (irk->status) {
@@ -290,7 +287,7 @@ static PetscErrorCode TSEvaluateStep_IRK(TS ts, PetscInt order, Vec U, PetscBool
   }
 
   PetscCall(VecCopy(ts->vec_sol, U));
-  for (j = 0; j < irk->nstages; j++) w[j] = h * tab->b[j];
+  for (PetscInt j = 0; j < irk->nstages; j++) w[j] = h * tab->b[j];
   PetscCall(VecMAXPY(U, irk->nstages, w, YdotI));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -311,15 +308,14 @@ static PetscErrorCode TSStep_IRK(TS ts)
   PetscScalar   *A_inv = tab->A_inv, *A_inv_rowsum = tab->A_inv_rowsum;
   const PetscInt nstages = irk->nstages;
   SNES           snes;
-  PetscInt       i, j, its, lits;
   TSAdapt        adapt;
-  PetscInt       rejections     = 0;
+  PetscInt       its, lits, rejections = 0;
   PetscBool      accept         = PETSC_TRUE;
   PetscReal      next_time_step = ts->time_step;
 
   PetscFunctionBegin;
   if (ts->steprollback == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, irk->U0));
-  for (i = 0; i < nstages; i++) PetscCall(VecStrideScatter(ts->vec_sol, i, irk->Z, INSERT_VALUES));
+  for (PetscInt i = 0; i < nstages; i++) PetscCall(VecStrideScatter(ts->vec_sol, i, irk->Z, INSERT_VALUES));
 
   irk->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && irk->status != TS_STEP_COMPLETE) {
@@ -330,10 +326,10 @@ static PetscErrorCode TSStep_IRK(TS ts)
     PetscCall(SNESGetLinearSolveIterations(snes, &lits));
     ts->snes_its += its;
     ts->ksp_its += lits;
-    for (i = 0; i < nstages; i++) PetscCall(VecStrideGather(irk->Z, i, irk->Y[i], INSERT_VALUES));
-    for (i = 0; i < nstages; i++) {
+    for (PetscInt i = 0; i < nstages; i++) PetscCall(VecStrideGather(irk->Z, i, irk->Y[i], INSERT_VALUES));
+    for (PetscInt i = 0; i < nstages; i++) {
       PetscCall(VecZeroEntries(irk->YdotI[i]));
-      for (j = 0; j < nstages; j++) PetscCall(VecAXPY(irk->YdotI[i], A_inv[i + j * nstages] / ts->time_step, irk->Y[j]));
+      for (PetscInt j = 0; j < nstages; j++) PetscCall(VecAXPY(irk->YdotI[i], A_inv[i + j * nstages] / ts->time_step, irk->Y[j]));
       PetscCall(VecAXPY(irk->YdotI[i], -A_inv_rowsum[i] / ts->time_step, irk->U));
     }
     irk->status = TS_STEP_INCOMPLETE;
@@ -365,9 +361,8 @@ static PetscErrorCode TSStep_IRK(TS ts)
 static PetscErrorCode TSInterpolate_IRK(TS ts, PetscReal itime, Vec U)
 {
   TS_IRK          *irk     = (TS_IRK *)ts->data;
-  PetscInt         nstages = irk->nstages, pinterp = irk->pinterp, i, j;
-  PetscReal        h;
-  PetscReal        tt, t;
+  PetscInt         nstages = irk->nstages, pinterp = irk->pinterp, j;
+  PetscReal        h, tt, t;
   PetscScalar     *bt;
   const PetscReal *B = irk->tableau->binterp;
 
@@ -387,9 +382,9 @@ static PetscErrorCode TSInterpolate_IRK(TS ts, PetscReal itime, Vec U)
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Invalid TSStepStatus");
   }
   PetscCall(PetscMalloc1(nstages, &bt));
-  for (i = 0; i < nstages; i++) bt[i] = 0;
+  for (PetscInt i = 0; i < nstages; i++) bt[i] = 0;
   for (j = 0, tt = t; j < pinterp; j++, tt *= t) {
-    for (i = 0; i < nstages; i++) bt[i] += h * B[i * pinterp + j] * tt;
+    for (PetscInt i = 0; i < nstages; i++) bt[i] += h * B[i * pinterp + j] * tt;
   }
   PetscCall(VecMAXPY(U, nstages, bt, irk->YdotI));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -464,21 +459,20 @@ static PetscErrorCode SNESTSFormFunction_IRK(SNES snes, Vec ZC, Vec FC, TS ts)
   DM                 dm, dmsave;
   Vec                U, *YdotI = irk->YdotI, Ydot = irk->Ydot, *Y = irk->Y;
   PetscReal          h = ts->time_step;
-  PetscInt           i, j;
 
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(TSIRKGetVecs(ts, dm, &U));
-  for (i = 0; i < nstages; i++) PetscCall(VecStrideGather(ZC, i, Y[i], INSERT_VALUES));
+  for (PetscInt i = 0; i < nstages; i++) PetscCall(VecStrideGather(ZC, i, Y[i], INSERT_VALUES));
   dmsave = ts->dm;
   ts->dm = dm;
-  for (i = 0; i < nstages; i++) {
+  for (PetscInt i = 0; i < nstages; i++) {
     PetscCall(VecZeroEntries(Ydot));
-    for (j = 0; j < nstages; j++) PetscCall(VecAXPY(Ydot, A_inv[j * nstages + i] / h, Y[j]));
+    for (PetscInt j = 0; j < nstages; j++) PetscCall(VecAXPY(Ydot, A_inv[j * nstages + i] / h, Y[j]));
     PetscCall(VecAXPY(Ydot, -A_inv_rowsum[i] / h, U)); /* Ydot = (S \otimes In)*Z - (Se \otimes In) U */
     PetscCall(TSComputeIFunction(ts, ts->ptime + ts->time_step * c[i], Y[i], Ydot, YdotI[i], PETSC_FALSE));
   }
-  for (i = 0; i < nstages; i++) PetscCall(VecStrideScatter(YdotI[i], i, FC, INSERT_VALUES));
+  for (PetscInt i = 0; i < nstages; i++) PetscCall(VecStrideScatter(YdotI[i], i, FC, INSERT_VALUES));
   ts->dm = dmsave;
   PetscCall(TSIRKRestoreVecs(ts, dm, &U));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -502,7 +496,6 @@ static PetscErrorCode SNESTSFormJacobian_IRK(SNES snes, Vec ZC, Mat JC, Mat JCpr
   PetscScalar     *S;
   PetscReal        stagetime = ts->ptime + ts->time_step * c[nstages - 1];
   PetscBool        hasmass, massconstant;
-  PetscInt         i, j;
 
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
@@ -521,8 +514,8 @@ static PetscErrorCode SNESTSFormJacobian_IRK(SNES snes, Vec ZC, Mat JC, Mat JCpr
   PetscCall(MatKAIJGetA(JC, &J));
   PetscCall(TSComputeIJacobian(ts, stagetime, Y[nstages - 1], Ydot, 0, J, J, PETSC_FALSE));
   PetscCall(MatKAIJGetS(JC, NULL, NULL, &S));
-  for (i = 0; i < nstages; i++)
-    for (j = 0; j < nstages; j++) S[i + nstages * j] = tab->A_inv[i + nstages * j] / ts->time_step;
+  for (PetscInt i = 0; i < nstages; i++)
+    for (PetscInt j = 0; j < nstages; j++) S[i + nstages * j] = tab->A_inv[i + nstages * j] / ts->time_step;
   PetscCall(MatKAIJRestoreS(JC, &S));
   ts->dm = dmsave;
   PetscFunctionReturn(PETSC_SUCCESS);

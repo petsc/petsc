@@ -61,20 +61,13 @@ static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a1
 {
   const PetscBool td = (PetscBool)(a13 == 0 && a23 == 0);
   if (td == PETSC_TRUE) { /* two-dimensional case */
-    PetscReal a12_2 = PetscSqr(a12);
-    PetscReal delta = PetscSqr(a11 - a22) + 4 * a12_2;
-    PetscReal b     = -(a11 + a22);
-    PetscReal c     = a11 * a22 - a12_2;
-    PetscReal temp  = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(delta));
+    PetscReal a12_2 = PetscSqr(a12), delta = PetscSqr(a11 - a22) + 4 * a12_2, b = -(a11 + a22), c = a11 * a22 - a12_2, temp = -0.5 * (b + PetscCopysignReal(1.0, b) * PetscSqrtReal(delta));
 
     x[0] = temp;
     x[1] = c / temp;
     x[2] = a33;
   } else {
-    const PetscReal I1  = a11 + a22 + a33;
-    const PetscReal J2  = (PetscSqr(a11 - a22) + PetscSqr(a22 - a33) + PetscSqr(a33 - a11)) / 6 + PetscSqr(a12) + PetscSqr(a23) + PetscSqr(a13);
-    const PetscReal s   = PetscSqrtReal(J2 / 3);
-    const PetscReal tol = PETSC_MACHINE_EPSILON;
+    const PetscReal I1 = a11 + a22 + a33, J2 = (PetscSqr(a11 - a22) + PetscSqr(a22 - a33) + PetscSqr(a33 - a11)) / 6 + PetscSqr(a12) + PetscSqr(a23) + PetscSqr(a13), s = PetscSqrtReal(J2 / 3), tol = PETSC_MACHINE_EPSILON;
 
     if (s < tol) x[0] = x[1] = x[2] = 0.0;
     else {
@@ -94,8 +87,7 @@ static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a1
       T[5] = T[5] - 2.0 * J2 / 3.0;
 
       const PetscReal aa = NORM2C_3d(T[0] - s * S[0], T[1] - s * S[1], T[2] - s * S[2], T[3] - s * S[3], T[4] - s * S[4], T[5] - s * S[5]);
-      const PetscReal bb = NORM2C_3d(T[0] + s * S[0], T[1] + s * S[1], T[2] + s * S[2], T[3] + s * S[3], T[4] + s * S[4], T[5] + s * S[5]);
-      const PetscReal d  = PetscSqrtReal(aa / bb);
+      const PetscReal bb = NORM2C_3d(T[0] + s * S[0], T[1] + s * S[1], T[2] + s * S[2], T[3] + s * S[3], T[4] + s * S[4], T[5] + s * S[5]), d = PetscSqrtReal(aa / bb);
       const PetscBool sj = (PetscBool)(1.0 - d > 0.0);
 
       if (PetscAbsReal(1 - d) < tol) {
@@ -106,10 +98,7 @@ static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a1
         const PetscReal sjn = sj == PETSC_TRUE ? 1.0 : -1.0;
         //const PetscReal atanarg = sj ? d : 1.0 / d;
         //const PetscReal alpha   = 2.0 * PetscAtanReal(atanarg) / 3.0;
-        const PetscReal atanval = d > tol ? 2.0 * PetscAtanReal(sj == PETSC_TRUE ? d : 1.0 / d) : (sj == PETSC_TRUE ? 0.0 : PETSC_PI);
-        const PetscReal alpha   = atanval / 3.0;
-        const PetscReal cd      = s * PetscCosReal(alpha) * sjn;
-        const PetscReal sd      = PetscSqrtReal(J2) * PetscSinReal(alpha);
+        const PetscReal atanval = d > tol ? 2.0 * PetscAtanReal(sj == PETSC_TRUE ? d : 1.0 / d) : (sj == PETSC_TRUE ? 0.0 : PETSC_PI), alpha = atanval / 3.0, cd = s * PetscCosReal(alpha) * sjn, sd = PetscSqrtReal(J2) * PetscSinReal(alpha);
 
         x[0] = 2 * cd;
         x[1] = -cd + sd;
@@ -146,19 +135,13 @@ static inline PetscReal FIX_C(PetscScalar C00, PetscScalar C01, PetscScalar C11)
 /* residual for C when tested against basis functions */
 static void C_0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal    alpha    = PetscRealPart(constants[ALPHA_ID]);
-  const PetscReal    gamma    = PetscRealPart(constants[GAMMA_ID]);
-  const PetscReal    eps      = PetscRealPart(constants[EPS_ID]);
+  const PetscReal    alpha = PetscRealPart(constants[ALPHA_ID]), gamma = PetscRealPart(constants[GAMMA_ID]), eps = PetscRealPart(constants[EPS_ID]);
   const PetscBool    split    = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
   const PetscScalar *gradp    = split == PETSC_TRUE ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
   const PetscScalar  outerp[] = {gradp[0] * gradp[0], gradp[0] * gradp[1], gradp[1] * gradp[1]};
-  const PetscScalar  C00      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar  C01      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C11      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar  norm     = NORM2C(C00, C01, C11) + eps;
-  const PetscScalar  nexp     = (gamma - 2.0) / 2.0;
-  const PetscScalar  fnorm    = PetscPowScalar(norm, nexp);
-  const PetscScalar  eqss[]   = {0.5, 1., 0.5}; /* equations rescaling for a symmetric Jacobian */
+  const PetscScalar  C00 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]], C01 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1], C11 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar  norm = NORM2C(C00, C01, C11) + eps, nexp = (gamma - 2.0) / 2.0, fnorm = PetscPowScalar(norm, nexp);
+  const PetscScalar  eqss[] = {0.5, 1., 0.5}; /* equations rescaling for a symmetric Jacobian */
 
   for (PetscInt k = 0; k < 3; k++) f0[k] = eqss[k] * (u_t[uOff[C_FIELD_ID] + k] - outerp[k] + alpha * fnorm * u[uOff[C_FIELD_ID] + k]);
 }
@@ -166,22 +149,14 @@ static void C_0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
 /* 3D version */
 static void C_0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f0[])
 {
-  const PetscReal    alpha    = PetscRealPart(constants[ALPHA_ID]);
-  const PetscReal    gamma    = PetscRealPart(constants[GAMMA_ID]);
-  const PetscReal    eps      = PetscRealPart(constants[EPS_ID]);
+  const PetscReal    alpha = PetscRealPart(constants[ALPHA_ID]), gamma = PetscRealPart(constants[GAMMA_ID]), eps = PetscRealPart(constants[EPS_ID]);
   const PetscBool    split    = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
   const PetscScalar *gradp    = split == PETSC_TRUE ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
   const PetscScalar  outerp[] = {gradp[0] * gradp[0], gradp[0] * gradp[1], gradp[0] * gradp[2], gradp[1] * gradp[1], gradp[1] * gradp[2], gradp[2] * gradp[2]};
-  const PetscScalar  C00      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar  C01      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C02      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar  C11      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
-  const PetscScalar  C12      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar  C22      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
-  const PetscScalar  norm     = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
-  const PetscScalar  nexp     = (gamma - 2.0) / 2.0;
-  const PetscScalar  fnorm    = PetscPowScalar(norm, nexp);
-  const PetscScalar  eqss[]   = {0.5, 1., 1., 0.5, 1., 0.5};
+  const PetscScalar  C00 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]], C01 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1], C02 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar  C11 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3], C12 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
+  const PetscScalar  C22 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5], norm = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps, nexp = (gamma - 2.0) / 2.0, fnorm = PetscPowScalar(norm, nexp);
+  const PetscScalar  eqss[] = {0.5, 1., 1., 0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 6; k++) f0[k] = eqss[k] * (u_t[uOff[C_FIELD_ID] + k] - outerp[k] + alpha * fnorm * u[uOff[C_FIELD_ID] + k]);
 }
@@ -189,19 +164,11 @@ static void C_0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 /* Jacobian for C against C basis functions */
 static void JC_0_c0c0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   alpha  = PetscRealPart(constants[ALPHA_ID]);
-  const PetscReal   gamma  = PetscRealPart(constants[GAMMA_ID]);
-  const PetscReal   eps    = PetscRealPart(constants[EPS_ID]);
-  const PetscBool   split  = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar C00    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar C01    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C11    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar norm   = NORM2C(C00, C01, C11) + eps;
-  const PetscScalar nexp   = (gamma - 2.0) / 2.0;
-  const PetscScalar fnorm  = PetscPowScalar(norm, nexp);
-  const PetscScalar dfnorm = nexp * PetscPowScalar(norm, nexp - 1.0);
-  const PetscScalar dC[]   = {2 * C00, 4 * C01, 2 * C11};
-  const PetscScalar eqss[] = {0.5, 1., 0.5};
+  const PetscReal   alpha = PetscRealPart(constants[ALPHA_ID]), gamma = PetscRealPart(constants[GAMMA_ID]), eps = PetscRealPart(constants[EPS_ID]);
+  const PetscBool   split = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
+  const PetscScalar C00 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]], C01 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1], C11 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar norm = NORM2C(C00, C01, C11) + eps, nexp = (gamma - 2.0) / 2.0, fnorm = PetscPowScalar(norm, nexp), dfnorm = nexp * PetscPowScalar(norm, nexp - 1.0);
+  const PetscScalar dC[] = {2 * C00, 4 * C01, 2 * C11}, eqss[] = {0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 3; k++) {
     if (split == PETSC_FALSE)
@@ -212,22 +179,13 @@ static void JC_0_c0c0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
 static void JC_0_c0c0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   alpha  = PetscRealPart(constants[ALPHA_ID]);
-  const PetscReal   gamma  = PetscRealPart(constants[GAMMA_ID]);
-  const PetscReal   eps    = PetscRealPart(constants[EPS_ID]);
-  const PetscBool   split  = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar C00    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar C01    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C02    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar C11    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
-  const PetscScalar C12    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar C22    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
-  const PetscScalar norm   = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
-  const PetscScalar nexp   = (gamma - 2.0) / 2.0;
-  const PetscScalar fnorm  = PetscPowScalar(norm, nexp);
+  const PetscReal   alpha = PetscRealPart(constants[ALPHA_ID]), gamma = PetscRealPart(constants[GAMMA_ID]), eps = PetscRealPart(constants[EPS_ID]);
+  const PetscBool   split = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
+  const PetscScalar C00 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]], C01 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1], C02 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar C11 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3], C12 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
+  const PetscScalar C22 = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5], norm = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps, nexp = (gamma - 2.0) / 2.0, fnorm = PetscPowScalar(norm, nexp);
   const PetscScalar dfnorm = nexp * PetscPowScalar(norm, nexp - 1.0);
-  const PetscScalar dC[]   = {2 * C00, 4 * C01, 4 * C02, 2 * C11, 4 * C12, 2 * C22};
-  const PetscScalar eqss[] = {0.5, 1., 1., 0.5, 1., 0.5};
+  const PetscScalar dC[] = {2 * C00, 4 * C01, 4 * C02, 2 * C11, 4 * C12, 2 * C22}, eqss[] = {0.5, 1., 1., 0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 6; k++) {
     if (split == PETSC_FALSE)
@@ -333,11 +291,8 @@ static void P_0_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 /* residual for P when tested against gradients of basis functions */
 static void P_1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal    r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar  C00   = u[uOff[C_FIELD_ID]] + r;
-  const PetscScalar  C01   = u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C10   = C01;
-  const PetscScalar  C11   = u[uOff[C_FIELD_ID] + 2] + r;
+  const PetscReal    r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar  C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 2] + r;
   const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
   const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
@@ -348,16 +303,8 @@ static void P_1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
 
 static void P_1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal    r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar  C00   = u[uOff[C_FIELD_ID]] + r;
-  const PetscScalar  C01   = u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C02   = u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar  C10   = C01;
-  const PetscScalar  C11   = u[uOff[C_FIELD_ID] + 3] + r;
-  const PetscScalar  C12   = u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar  C20   = C02;
-  const PetscScalar  C21   = C12;
-  const PetscScalar  C22   = u[uOff[C_FIELD_ID] + 5] + r;
+  const PetscReal    r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar  C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C02 = u[uOff[C_FIELD_ID] + 2], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 3] + r, C12 = u[uOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = u[uOff[C_FIELD_ID] + 5] + r;
   const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
   const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
@@ -370,11 +317,8 @@ static void P_1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 /* Same as above except that the conductivity values come from the auxiliary vec */
 static void P_1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal    r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar  C00   = a[aOff[C_FIELD_ID]] + r;
-  const PetscScalar  C01   = a[aOff[C_FIELD_ID] + 1];
-  const PetscScalar  C10   = C01;
-  const PetscScalar  C11   = a[aOff[C_FIELD_ID] + 2] + r;
+  const PetscReal    r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar  C00 = a[aOff[C_FIELD_ID]] + r, C01 = a[aOff[C_FIELD_ID] + 1], C10 = C01, C11 = a[aOff[C_FIELD_ID] + 2] + r;
   const PetscScalar *gradp = u_x + uOff_x[Nf > 1 ? P_FIELD_ID : 0];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
   const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
@@ -385,16 +329,8 @@ static void P_1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
 
 static void P_1_aux_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f1[])
 {
-  const PetscReal    r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar  C00   = a[aOff[C_FIELD_ID]] + r;
-  const PetscScalar  C01   = a[aOff[C_FIELD_ID] + 1];
-  const PetscScalar  C02   = a[aOff[C_FIELD_ID] + 2];
-  const PetscScalar  C10   = C01;
-  const PetscScalar  C11   = a[aOff[C_FIELD_ID] + 3] + r;
-  const PetscScalar  C12   = a[aOff[C_FIELD_ID] + 4];
-  const PetscScalar  C20   = C02;
-  const PetscScalar  C21   = C12;
-  const PetscScalar  C22   = a[aOff[C_FIELD_ID] + 5] + r;
+  const PetscReal    r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar  C00 = a[aOff[C_FIELD_ID]] + r, C01 = a[aOff[C_FIELD_ID] + 1], C02 = a[aOff[C_FIELD_ID] + 2], C10 = C01, C11 = a[aOff[C_FIELD_ID] + 3] + r, C12 = a[aOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = a[aOff[C_FIELD_ID] + 5] + r;
   const PetscScalar *gradp = u_x + uOff_x[Nf > 1 ? P_FIELD_ID : 0];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
   const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
@@ -407,11 +343,8 @@ static void P_1_aux_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt
 /* Jacobian for P against gradients of P basis functions */
 static void JP_1_p1p1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar C00   = u[uOff[C_FIELD_ID]] + r;
-  const PetscScalar C01   = u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C10   = C01;
-  const PetscScalar C11   = u[uOff[C_FIELD_ID] + 2] + r;
+  const PetscReal   r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 2] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
   const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
@@ -423,16 +356,8 @@ static void JP_1_p1p1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
 
 static void JP_1_p1p1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar C00   = u[uOff[C_FIELD_ID]] + r;
-  const PetscScalar C01   = u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C02   = u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar C10   = C01;
-  const PetscScalar C11   = u[uOff[C_FIELD_ID] + 3] + r;
-  const PetscScalar C12   = u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar C20   = C02;
-  const PetscScalar C21   = C12;
-  const PetscScalar C22   = u[uOff[C_FIELD_ID] + 5] + r;
+  const PetscReal   r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C02 = u[uOff[C_FIELD_ID] + 2], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 3] + r, C12 = u[uOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = u[uOff[C_FIELD_ID] + 5] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
   const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
@@ -449,11 +374,8 @@ static void JP_1_p1p1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
 
 static void JP_1_p1p1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar C00   = a[aOff[C_FIELD_ID]] + r;
-  const PetscScalar C01   = a[aOff[C_FIELD_ID] + 1];
-  const PetscScalar C10   = C01;
-  const PetscScalar C11   = a[aOff[C_FIELD_ID] + 2] + r;
+  const PetscReal   r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar C00 = a[aOff[C_FIELD_ID]] + r, C01 = a[aOff[C_FIELD_ID] + 1], C10 = C01, C11 = a[aOff[C_FIELD_ID] + 2] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
   const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
@@ -465,16 +387,8 @@ static void JP_1_p1p1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
 
 static void JP_1_p1p1_aux_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, PetscReal u_tShift, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar J[])
 {
-  const PetscReal   r     = PetscRealPart(constants[R_ID]);
-  const PetscScalar C00   = a[aOff[C_FIELD_ID]] + r;
-  const PetscScalar C01   = a[aOff[C_FIELD_ID] + 1];
-  const PetscScalar C02   = a[aOff[C_FIELD_ID] + 2];
-  const PetscScalar C10   = C01;
-  const PetscScalar C11   = a[aOff[C_FIELD_ID] + 3] + r;
-  const PetscScalar C12   = a[aOff[C_FIELD_ID] + 4];
-  const PetscScalar C20   = C02;
-  const PetscScalar C21   = C12;
-  const PetscScalar C22   = a[aOff[C_FIELD_ID] + 5] + r;
+  const PetscReal   r   = PetscRealPart(constants[R_ID]);
+  const PetscScalar C00 = a[aOff[C_FIELD_ID]] + r, C01 = a[aOff[C_FIELD_ID] + 1], C02 = a[aOff[C_FIELD_ID] + 2], C10 = C01, C11 = a[aOff[C_FIELD_ID] + 3] + r, C12 = a[aOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = a[aOff[C_FIELD_ID] + 5] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
   const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
@@ -606,48 +520,21 @@ static void volume(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
 /* functionals to be integrated: energy -> D^2/2 * ||\nabla C||^2 + c^2\nabla p * (r + C) * \nabla p + \alpha/ \gamma * ||C||^\gamma */
 static void energy(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar obj[])
 {
-  const PetscReal D     = PetscRealPart(constants[D_ID]);
-  const PetscReal r     = PetscRealPart(constants[R_ID]);
-  const PetscReal alpha = PetscRealPart(constants[ALPHA_ID]);
-  const PetscReal gamma = PetscRealPart(constants[GAMMA_ID]);
-  const PetscReal eps   = PetscRealPart(constants[EPS_ID]);
+  const PetscReal D = PetscRealPart(constants[D_ID]), r = PetscRealPart(constants[R_ID]), alpha = PetscRealPart(constants[ALPHA_ID]), gamma = PetscRealPart(constants[GAMMA_ID]), eps = PetscRealPart(constants[EPS_ID]);
 
   if (dim == 2) {
-    const PetscScalar  C00       = u[uOff[C_FIELD_ID]];
-    const PetscScalar  C01       = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar  C10       = C01;
-    const PetscScalar  C11       = u[uOff[C_FIELD_ID] + 2];
-    const PetscScalar *gradp     = u_x + uOff_x[P_FIELD_ID];
-    const PetscScalar *gradC00   = u_x + uOff_x[C_FIELD_ID];
-    const PetscScalar *gradC01   = u_x + uOff_x[C_FIELD_ID] + 2;
-    const PetscScalar *gradC11   = u_x + uOff_x[C_FIELD_ID] + 4;
-    const PetscScalar  normC     = NORM2C(C00, C01, C11) + eps;
-    const PetscScalar  normgradC = NORM2C(gradC00[0], gradC01[0], gradC11[0]) + NORM2C(gradC00[1], gradC01[1], gradC11[1]);
-    const PetscScalar  nexp      = gamma / 2.0;
+    const PetscScalar  C00 = u[uOff[C_FIELD_ID]], C01 = u[uOff[C_FIELD_ID] + 1], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 2];
+    const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID], *gradC00 = u_x + uOff_x[C_FIELD_ID], *gradC01 = u_x + uOff_x[C_FIELD_ID] + 2, *gradC11 = u_x + uOff_x[C_FIELD_ID] + 4;
+    const PetscScalar  normC = NORM2C(C00, C01, C11) + eps, normgradC = NORM2C(gradC00[0], gradC01[0], gradC11[0]) + NORM2C(gradC00[1], gradC01[1], gradC11[1]), nexp = gamma / 2.0;
 
-    const PetscScalar t0 = PetscSqr(D) / 2.0 * normgradC;
-    const PetscScalar t1 = gradp[0] * ((C00 + r) * gradp[0] + C01 * gradp[1]) + gradp[1] * (C10 * gradp[0] + (C11 + r) * gradp[1]);
-    const PetscScalar t2 = alpha / gamma * PetscPowScalar(normC, nexp);
+    const PetscScalar t0 = PetscSqr(D) / 2.0 * normgradC, t1 = gradp[0] * ((C00 + r) * gradp[0] + C01 * gradp[1]) + gradp[1] * (C10 * gradp[0] + (C11 + r) * gradp[1]), t2 = alpha / gamma * PetscPowScalar(normC, nexp);
 
     obj[0] = t0 + t1 + t2;
   } else {
-    const PetscScalar  C00     = u[uOff[C_FIELD_ID]];
-    const PetscScalar  C01     = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar  C02     = u[uOff[C_FIELD_ID] + 2];
-    const PetscScalar  C10     = C01;
-    const PetscScalar  C11     = u[uOff[C_FIELD_ID] + 3];
-    const PetscScalar  C12     = u[uOff[C_FIELD_ID] + 4];
-    const PetscScalar  C20     = C02;
-    const PetscScalar  C21     = C12;
-    const PetscScalar  C22     = u[uOff[C_FIELD_ID] + 5];
-    const PetscScalar *gradp   = u_x + uOff_x[P_FIELD_ID];
-    const PetscScalar *gradC00 = u_x + uOff_x[C_FIELD_ID];
-    const PetscScalar *gradC01 = u_x + uOff_x[C_FIELD_ID] + 3;
-    const PetscScalar *gradC02 = u_x + uOff_x[C_FIELD_ID] + 6;
-    const PetscScalar *gradC11 = u_x + uOff_x[C_FIELD_ID] + 9;
-    const PetscScalar *gradC12 = u_x + uOff_x[C_FIELD_ID] + 12;
-    const PetscScalar *gradC22 = u_x + uOff_x[C_FIELD_ID] + 15;
-    const PetscScalar  normC   = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
+    const PetscScalar  C00 = u[uOff[C_FIELD_ID]], C01 = u[uOff[C_FIELD_ID] + 1], C02 = u[uOff[C_FIELD_ID] + 2], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 3], C12 = u[uOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = u[uOff[C_FIELD_ID] + 5];
+    const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID], *gradC00 = u_x + uOff_x[C_FIELD_ID], *gradC01 = u_x + uOff_x[C_FIELD_ID] + 3, *gradC02 = u_x + uOff_x[C_FIELD_ID] + 6, *gradC11 = u_x + uOff_x[C_FIELD_ID] + 9;
+    const PetscScalar *gradC12 = u_x + uOff_x[C_FIELD_ID] + 12, *gradC22 = u_x + uOff_x[C_FIELD_ID] + 15;
+    const PetscScalar  normC = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
     const PetscScalar normgradC = NORM2C_3d(gradC00[0], gradC01[0], gradC02[0], gradC11[0], gradC12[0], gradC22[0]) + NORM2C_3d(gradC00[1], gradC01[1], gradC02[1], gradC11[1], gradC12[1], gradC22[1]) + NORM2C_3d(gradC00[2], gradC01[2], gradC02[2], gradC11[2], gradC12[2], gradC22[2]);
     const PetscScalar nexp = gamma / 2.0;
 
@@ -721,8 +608,7 @@ static PetscErrorCode initial_conditions_C_0(PetscInt dim, PetscReal time, const
 /* initial conditions for C: eq. 17 */
 static PetscErrorCode initial_conditions_C_1(PetscInt dim, PetscReal time, const PetscReal xx[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
 {
-  const PetscReal x = xx[0];
-  const PetscReal y = xx[1];
+  const PetscReal x = xx[0], y = xx[1];
 
   if (dim == 3) return PETSC_ERR_SUP;
   u[0] = (2 - PetscAbsReal(x + y)) * PetscExpReal(-10 * PetscAbsReal(x - y));
@@ -780,23 +666,12 @@ static void flux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
   const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID];
 
   if (dim == 2) {
-    const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r;
-    const PetscScalar C01 = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar C10 = C01;
-    const PetscScalar C11 = u[uOff[C_FIELD_ID] + 2] + r;
+    const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 2] + r;
 
     f[0] = -C00 * gradp[0] - C01 * gradp[1];
     f[1] = -C10 * gradp[0] - C11 * gradp[1];
   } else {
-    const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r;
-    const PetscScalar C01 = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar C02 = u[uOff[C_FIELD_ID] + 2];
-    const PetscScalar C10 = C01;
-    const PetscScalar C11 = u[uOff[C_FIELD_ID] + 3] + r;
-    const PetscScalar C12 = u[uOff[C_FIELD_ID] + 4];
-    const PetscScalar C20 = C02;
-    const PetscScalar C21 = C12;
-    const PetscScalar C22 = u[uOff[C_FIELD_ID] + 5] + r;
+    const PetscScalar C00 = u[uOff[C_FIELD_ID]] + r, C01 = u[uOff[C_FIELD_ID] + 1], C02 = u[uOff[C_FIELD_ID] + 2], C10 = C01, C11 = u[uOff[C_FIELD_ID] + 3] + r, C12 = u[uOff[C_FIELD_ID] + 4], C20 = C02, C21 = C12, C22 = u[uOff[C_FIELD_ID] + 5] + r;
 
     f[0] = -C00 * gradp[0] - C01 * gradp[1] - C02 * gradp[2];
     f[1] = -C10 * gradp[0] - C11 * gradp[1] - C12 * gradp[2];
@@ -808,18 +683,11 @@ static void flux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[
 static void normc(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
 {
   if (dim == 2) {
-    const PetscScalar C00 = u[uOff[C_FIELD_ID]];
-    const PetscScalar C01 = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar C11 = u[uOff[C_FIELD_ID] + 2];
+    const PetscScalar C00 = u[uOff[C_FIELD_ID]], C01 = u[uOff[C_FIELD_ID] + 1], C11 = u[uOff[C_FIELD_ID] + 2];
 
     f[0] = PetscSqrtReal(PetscRealPart(NORM2C(C00, C01, C11)));
   } else {
-    const PetscScalar C00 = u[uOff[C_FIELD_ID]];
-    const PetscScalar C01 = u[uOff[C_FIELD_ID] + 1];
-    const PetscScalar C02 = u[uOff[C_FIELD_ID] + 2];
-    const PetscScalar C11 = u[uOff[C_FIELD_ID] + 3];
-    const PetscScalar C12 = u[uOff[C_FIELD_ID] + 4];
-    const PetscScalar C22 = u[uOff[C_FIELD_ID] + 5];
+    const PetscScalar C00 = u[uOff[C_FIELD_ID]], C01 = u[uOff[C_FIELD_ID] + 1], C02 = u[uOff[C_FIELD_ID] + 2], C11 = u[uOff[C_FIELD_ID] + 3], C12 = u[uOff[C_FIELD_ID] + 4], C22 = u[uOff[C_FIELD_ID] + 5];
 
     f[0] = PetscSqrtReal(PetscRealPart(NORM2C_3d(C00, C01, C02, C11, C12, C22)));
   }
@@ -907,8 +775,7 @@ typedef struct {
 #include <petsc/private/tsimpl.h> /* To access TSMonitorVTKCtx */
 static PetscErrorCode ProcessOptions(AppCtx *options)
 {
-  char      vtkmonfilename[PETSC_MAX_PATH_LEN];
-  char      hdf5monfilename[PETSC_MAX_PATH_LEN];
+  char      vtkmonfilename[PETSC_MAX_PATH_LEN], hdf5monfilename[PETSC_MAX_PATH_LEN];
   PetscInt  tmp;
   PetscBool flg;
 
@@ -1098,9 +965,9 @@ static PetscErrorCode SaveToFile(DM dm, Vec u, const char *filename)
       PetscCall(DMPlexCreatePointNumbering(cdm, &gis));
       PetscCall(ISGetIndices(gis, &gidx));
       for (PetscInt c = ccStart; c < ccEnd; c++) {
-        PetscInt       *rsize, *rcone, *rornt, Nt;
+        PetscInt       *rsize, *rcone, *rornt;
+        PetscInt        Nt, gnum = gidx[c - cpStart] >= 0 ? gidx[c - cpStart] : -(gidx[c - cpStart] + 1);
         DMPolytopeType *rct;
-        PetscInt        gnum = gidx[c - cpStart] >= 0 ? gidx[c - cpStart] : -(gidx[c - cpStart] + 1);
 
         PetscCall(DMPlexGetCellType(cdm, c, &ct));
         PetscCall(DMPlexTransformCellTransform(tr, ct, c, NULL, &Nt, &rct, &rsize, &rcone, &rornt));
@@ -1601,10 +1468,9 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
   PetscFunctionBeginUser;
   if (ctx->load == PETSC_TRUE) {
     PetscInt  refine = 0;
-    PetscBool isHierarchy;
+    PetscBool isHierarchy, flg;
     DM       *dms;
     char      typeName[256];
-    PetscBool flg;
 
     PetscCall(LoadFromFile(comm, ctx->load_filename, dm));
     PetscOptionsBegin(comm, "", "Additional mesh options", "DMPLEX");
@@ -1704,12 +1570,11 @@ static PetscErrorCode ZeroMeanPotential(DM dm, Vec u, PetscScalar domain_volume)
    and solve a static problem with SNES */
 static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec vecs[], PetscBool valid)
 {
-  DM         dm;
+  DM         dm, dmp;
   Vec        u, p, subaux, vatol, vrtol;
   PetscReal  t, atol, rtol;
   PetscInt   fields[NUM_FIELDS] = {C_FIELD_ID, P_FIELD_ID};
   IS         isp;
-  DM         dmp;
   VecScatter sctp = NULL;
   PetscDS    ds;
   SNES       snes;
@@ -2262,10 +2127,7 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
     PetscCall(PetscPrintf(comm, "  snum : %" PetscInt_FMT "\n", ctx->source_ctx->n));
     for (PetscInt i = 0; i < ctx->source_ctx->n; i++) {
       const PetscReal *x0 = ctx->source_ctx->x0 + ctx->dim * i;
-      const PetscReal  w  = ctx->source_ctx->w[i];
-      const PetscReal  k  = ctx->source_ctx->k[i];
-      const PetscReal  p  = ctx->source_ctx->p[i];
-      const PetscReal  r  = ctx->source_ctx->r[i];
+      const PetscReal  w = ctx->source_ctx->w[i], k = ctx->source_ctx->k[i], p = ctx->source_ctx->p[i], r = ctx->source_ctx->r[i];
 
       if (ctx->dim == 2) PetscCall(PetscPrintf(comm, "  x0   : (%g,%g)\n", (double)x0[0], (double)x0[1]));
       else PetscCall(PetscPrintf(comm, "  x0   : (%g,%g,%g)\n", (double)x0[0], (double)x0[1], (double)x0[2]));

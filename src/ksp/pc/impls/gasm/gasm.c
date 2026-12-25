@@ -42,13 +42,12 @@ typedef struct {
 static PetscErrorCode PCGASMComputeGlobalSubdomainNumbering_Private(PC pc, PetscInt **numbering, PetscInt **permutation)
 {
   PC_GASM *osm = (PC_GASM *)pc->data;
-  PetscInt i;
 
   PetscFunctionBegin;
   /* Determine the number of globally-distinct subdomains and compute a global numbering for them. */
   PetscCall(PetscMalloc2(osm->n, numbering, osm->n, permutation));
   PetscCall(PetscObjectsListGetGlobalNumbering(PetscObjectComm((PetscObject)pc), osm->n, (PetscObject *)osm->iis, NULL, *numbering));
-  for (i = 0; i < osm->n; ++i) (*permutation)[i] = i;
+  for (PetscInt i = 0; i < osm->n; ++i) (*permutation)[i] = i;
   PetscCall(PetscSortIntWithPermutation(osm->n, *numbering, *permutation));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -123,7 +122,7 @@ static PetscErrorCode PCGASMPrintSubdomains(PC pc)
   PC_GASM    *osm = (PC_GASM *)pc->data;
   const char *prefix;
   char        fname[PETSC_MAX_PATH_LEN + 1];
-  PetscInt    l, d, count;
+  PetscInt    l, d;
   PetscBool   found;
   PetscViewer viewer;
   PetscInt   *numbering, *permutation; /* global numbering of locally-supported subdomains and the permutation from the local ordering */
@@ -142,7 +141,7 @@ static PetscErrorCode PCGASMPrintSubdomains(PC pc)
   PetscCall(PetscObjectName((PetscObject)viewer));
   l = 0;
   PetscCall(PCGASMComputeGlobalSubdomainNumbering_Private(pc, &numbering, &permutation));
-  for (count = 0; count < osm->N; ++count) {
+  for (PetscInt count = 0; count < osm->N; ++count) {
     /* Now let subdomains go one at a time in the global numbering order and print their subdomain/solver info. */
     if (l < osm->n) {
       d = permutation[l]; /* d is the local number of the l-th smallest (in the global ordering) among the locally supported subdomains */
@@ -161,13 +160,10 @@ static PetscErrorCode PCView_GASM(PC pc, PetscViewer viewer)
   PC_GASM    *osm = (PC_GASM *)pc->data;
   const char *prefix;
   PetscMPIInt rank, size;
-  PetscInt    bsz;
+  PetscInt    bsz, l;
   PetscBool   isascii, view_subdomains = PETSC_FALSE;
   PetscViewer sviewer;
-  PetscInt    l;
-  char        overlap[256]     = "user-defined overlap";
-  char        gsubdomains[256] = "unknown total number of subdomains";
-  char        msubdomains[256] = "unknown max number of local subdomains";
+  char        overlap[256] = "user-defined overlap", gsubdomains[256] = "unknown total number of subdomains", msubdomains[256] = "unknown max number of local subdomains";
   PetscInt   *numbering, *permutation; /* global numbering of locally-supported subdomains and the permutation from the local ordering */
 
   PetscFunctionBegin;
@@ -642,10 +638,9 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
 static PetscErrorCode PCSetUpOnBlocks_GASM(PC pc)
 {
   PC_GASM *osm = (PC_GASM *)pc->data;
-  PetscInt i;
 
   PetscFunctionBegin;
-  for (i = 0; i < osm->n; i++) PetscCall(KSPSetUp(osm->ksp[i]));
+  for (PetscInt i = 0; i < osm->n; i++) PetscCall(KSPSetUp(osm->ksp[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -990,7 +985,7 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
     /* if user does not provide outer indices, we will create the corresponding outer indices using  osm->overlap =1 in PCSetUp_GASM */
   }
   if (PetscDefined(USE_DEBUG)) {
-    PetscInt        j, rstart, rend, *covered, lsize;
+    PetscInt        rstart, rend, *covered, lsize;
     const PetscInt *indices;
 
     if (osm->iis != NULL) {
@@ -1001,7 +996,7 @@ static PetscErrorCode PCGASMSetSubdomains_GASM(PC pc, PetscInt n, IS iis[], IS o
       for (PetscInt i = 0; i < n; i++) {
         PetscCall(ISGetIndices(osm->iis[i], &indices));
         PetscCall(ISGetLocalSize(osm->iis[i], &lsize));
-        for (j = 0; j < lsize; j++) {
+        for (PetscInt j = 0; j < lsize; j++) {
           PetscCheck(indices[j] >= rstart && indices[j] < rend, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "inner subdomains can not own an index %" PetscInt_FMT " from other ranks", indices[j]);
           PetscCheck(covered[indices[j] - rstart] != 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "inner subdomains can not have an overlapping index %" PetscInt_FMT " ", indices[j]);
           covered[indices[j] - rstart] = 1;
@@ -1433,7 +1428,7 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
 {
   MatPartitioning mpart;
   const char     *prefix;
-  PetscInt        i, j, rstart, rend, bs;
+  PetscInt        rstart, rend, bs;
   PetscBool       hasop, isbaij = PETSC_FALSE, foundpart = PETSC_FALSE;
   Mat             Ad = NULL, adj;
   IS              ispart, isnumb, *is;
@@ -1471,13 +1466,13 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
            MatConvert(Ad,MATMPIADJ,MAT_INITIAL_MATRIX,&adj) will
            remove the block-aij structure and we cannot expect
            MatPartitioning to split vertices as we need */
-        PetscInt        i, j, len, nnz, cnt, *iia = NULL, *jja = NULL;
+        PetscInt        len, nnz, cnt, *iia = NULL, *jja = NULL;
         const PetscInt *row;
         nnz = 0;
-        for (i = 0; i < na; i++) { /* count number of nonzeros */
+        for (PetscInt i = 0; i < na; i++) { /* count number of nonzeros */
           len = ia[i + 1] - ia[i];
           row = ja + ia[i];
-          for (j = 0; j < len; j++) {
+          for (PetscInt j = 0; j < len; j++) {
             if (row[j] == i) { /* don't count diagonal */
               len--;
               break;
@@ -1489,11 +1484,11 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
         PetscCall(PetscMalloc1(nnz, &jja));
         nnz    = 0;
         iia[0] = 0;
-        for (i = 0; i < na; i++) { /* fill adjacency */
+        for (PetscInt i = 0; i < na; i++) { /* fill adjacency */
           cnt = 0;
           len = ia[i + 1] - ia[i];
           row = ja + ia[i];
-          for (j = 0; j < len; j++) {
+          for (PetscInt j = 0; j < len; j++) {
             if (row[j] != i) jja[nnz + cnt++] = row[j]; /* if not diagonal */
           }
           nnz += cnt;
@@ -1516,9 +1511,8 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
   if (foundpart == PETSC_FALSE) {
     /* Partitioning by contiguous chunks of rows */
 
-    PetscInt mbs   = (rend - rstart) / bs;
-    PetscInt start = rstart;
-    for (i = 0; i < nloc; i++) {
+    PetscInt mbs = (rend - rstart) / bs, start = rstart;
+    for (PetscInt i = 0; i < nloc; i++) {
       PetscInt count = (mbs / nloc + ((mbs % nloc) > i)) * bs;
       PetscCall(ISCreateStride(PETSC_COMM_SELF, count, start, 1, &is[i]));
       start += count;
@@ -1533,28 +1527,28 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
     PetscCall(PetscMalloc1(nloc, &count));
     PetscCall(ISPartitioningCount(ispart, nloc, count));
     if (isbaij == PETSC_TRUE && bs > 1) /* adjust for the block-aij case */
-      for (i = 0; i < nloc; i++) count[i] *= bs;
+      for (PetscInt i = 0; i < nloc; i++) count[i] *= bs;
     /* Build indices from node numbering */
     PetscCall(ISGetLocalSize(isnumb, &nidx));
     PetscCall(PetscMalloc1(nidx, &indices));
-    for (i = 0; i < nidx; i++) indices[i] = i; /* needs to be initialized */
+    for (PetscInt i = 0; i < nidx; i++) indices[i] = i; /* needs to be initialized */
     PetscCall(ISGetIndices(isnumb, &numbering));
     PetscCall(PetscSortIntWithPermutation(nidx, numbering, indices));
     PetscCall(ISRestoreIndices(isnumb, &numbering));
     if (isbaij == PETSC_TRUE && bs > 1) { /* adjust for the block-aij case */
       PetscCall(PetscMalloc1(nidx * bs, &newidx));
-      for (i = 0; i < nidx; i++) {
-        for (j = 0; j < bs; j++) newidx[i * bs + j] = indices[i] * bs + j;
+      for (PetscInt i = 0; i < nidx; i++) {
+        for (PetscInt j = 0; j < bs; j++) newidx[i * bs + j] = indices[i] * bs + j;
       }
       PetscCall(PetscFree(indices));
       nidx *= bs;
       indices = newidx;
     }
     /* Shift to get global indices */
-    for (i = 0; i < nidx; i++) indices[i] += rstart;
+    for (PetscInt i = 0; i < nidx; i++) indices[i] += rstart;
 
     /* Build the index sets for each block */
-    for (i = 0; i < nloc; i++) {
+    for (PetscInt i = 0; i < nloc; i++) {
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, count[i], &indices[start], PETSC_COPY_VALUES, &is[i]));
       PetscCall(ISSort(is[i]));
       start += count[i];
@@ -1723,14 +1717,10 @@ PetscErrorCode PCGASMDestroySubdomains(PetscInt n, IS *iis[], IS *ois[])
 PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt Mdomains, PetscInt Ndomains, PetscInt dof, PetscInt overlap, PetscInt *nsub, IS *iis[], IS *ois[])
 {
   PetscMPIInt size, rank;
-  PetscInt    maxheight, maxwidth;
-  PetscInt    xstart, xleft, xright, xleft_loc, xright_loc;
-  PetscInt    ystart, ylow, yhigh, ylow_loc, yhigh_loc;
+  PetscInt    maxheight, maxwidth, xstart, xleft, xright, xleft_loc, xright_loc, ystart, ylow, yhigh, ylow_loc, yhigh_loc;
   PetscInt    x[2][2], y[2][2], n[2];
-  PetscInt    first, last;
-  PetscInt    nidx, *idx;
-  PetscInt    ii, jj, s, q, d;
-  PetscInt    k, kk;
+  PetscInt    first, last, nidx, s, k, kk;
+  PetscInt   *idx;
   PetscMPIInt color;
   MPI_Comm    comm, subcomm;
   IS        **xis = NULL, **is = ois, **is_local = iis;
@@ -1801,7 +1791,7 @@ PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt 
          Do this twice: first for the domains with overlaps, and once without.
          During the first pass create the subcommunicators, and use them on the second pass as well.
       */
-      for (q = 0; q < 2; ++q) {
+      for (PetscInt q = 0; q < 2; ++q) {
         PetscBool split = PETSC_FALSE;
         /*
           domain limits, (xleft, xright) and (ylow, yheigh) are adjusted
@@ -1850,19 +1840,18 @@ PetscErrorCode PCGASMCreateSubdomains2D(PC pc, PetscInt M, PetscInt N, PetscInt 
           PetscCall(PetscMalloc1(nidx, &idx));
           if (nidx) {
             k = 0;
-            for (jj = ylow_loc; jj < yhigh_loc; ++jj) {
-              PetscInt x0 = (jj == ylow_loc) ? xleft_loc : xleft;
-              PetscInt x1 = (jj == yhigh_loc - 1) ? xright_loc : xright;
-              kk          = dof * (M * jj + x0);
-              for (ii = x0; ii < x1; ++ii) {
-                for (d = 0; d < dof; ++d) idx[k++] = kk++;
+            for (PetscInt jj = ylow_loc; jj < yhigh_loc; ++jj) {
+              PetscInt x0 = (jj == ylow_loc) ? xleft_loc : xleft, x1 = (jj == yhigh_loc - 1) ? xright_loc : xright;
+              kk = dof * (M * jj + x0);
+              for (PetscInt ii = x0; ii < x1; ++ii) {
+                for (PetscInt d = 0; d < dof; ++d) idx[k++] = kk++;
               }
             }
           }
           PetscCall(ISCreateGeneral(subcomm, nidx, idx, PETSC_OWN_POINTER, (*xis) + s));
           if (split == PETSC_TRUE) PetscCallMPI(MPI_Comm_free(&subcomm));
         } /* if (n[0]) */
-      } /* for (q = 0; q < 2; ++q) */
+      } /* for (PetscInt q = 0; q < 2; ++q) */
       if (n[0]) ++s;
       xstart += maxwidth;
     } /* for (PetscInt i = 0; i < Mdomains; ++i) */

@@ -77,7 +77,6 @@ int main(int argc, char **argv)
   struct _User      user; /* user-defined work context */
   TSConvergedReason reason;
   char            **snames, *names;
-  PetscInt          i;
   TSTrajectory      tj;
   PetscBool         flg = PETSC_FALSE, tflg = PETSC_FALSE, found;
 
@@ -113,7 +112,7 @@ int main(int argc, char **argv)
   PetscCall(PetscStrncpy(names, "Temp", (user.Nspec + 1) * LENGTHOFSPECNAME));
   TC_getSnames(user.Nspec, names + LENGTHOFSPECNAME);
   PetscCall(PetscMalloc1(user.Nspec + 2, &snames));
-  for (i = 0; i < user.Nspec + 1; i++) snames[i] = names + i * LENGTHOFSPECNAME;
+  for (PetscInt i = 0; i < user.Nspec + 1; i++) snames[i] = names + i * LENGTHOFSPECNAME;
   snames[user.Nspec + 1] = NULL;
   PetscCall(PetscStrArrayallocpy((const char *const *)snames, &user.snames));
   PetscCall(PetscFree(snames));
@@ -247,7 +246,7 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
 {
   User               user = (User)ptr;
   const PetscScalar *x;
-  PetscInt           M = user->Nspec + 1, i;
+  PetscInt           M = user->Nspec + 1;
 
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
@@ -256,9 +255,9 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
   user->tchemwork[0] *= user->Tini; /* Dimensionalize temperature (first row) because that is what Tchem wants */
   PetscCall(TC_getJacTYN(user->tchemwork, user->Nspec, user->Jdense, 1));
 
-  for (i = 0; i < M; i++) user->Jdense[i + 0 * M] /= user->Tini; /* Non-dimensionalize first column */
-  for (i = 0; i < M; i++) user->Jdense[0 + i * M] /= user->Tini; /* Non-dimensionalize first row */
-  for (i = 0; i < M; i++) user->rows[i] = i;
+  for (PetscInt i = 0; i < M; i++) user->Jdense[i + 0 * M] /= user->Tini; /* Non-dimensionalize first column */
+  for (PetscInt i = 0; i < M; i++) user->Jdense[0 + i * M] /= user->Tini; /* Non-dimensionalize first row */
+  for (PetscInt i = 0; i < M; i++) user->rows[i] = i;
   PetscCall(MatSetOption(Pmat, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatSetOption(Pmat, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
   PetscCall(MatZeroEntries(Pmat));
@@ -276,7 +275,6 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
 PetscErrorCode FormInitialSolution(TS ts, Vec X, PetscCtx ctx)
 {
   PetscScalar   *x;
-  PetscInt       i;
   Vec            y;
   const PetscInt maxspecies = 10;
   PetscInt       smax = maxspecies, mmax = maxspecies;
@@ -294,15 +292,15 @@ PetscErrorCode FormInitialSolution(TS ts, Vec X, PetscCtx ctx)
   PetscCall(PetscOptionsGetRealArray(NULL, NULL, "-initial_mole", molefracs, &mmax, &flg));
   PetscCheck(smax == mmax, PETSC_COMM_SELF, PETSC_ERR_USER, "Must provide same number of initial species %" PetscInt_FMT " as initial moles %" PetscInt_FMT, smax, mmax);
   sum = 0;
-  for (i = 0; i < smax; i++) sum += molefracs[i];
-  for (i = 0; i < smax; i++) molefracs[i] = molefracs[i] / sum;
-  for (i = 0; i < smax; i++) {
+  for (PetscInt i = 0; i < smax; i++) sum += molefracs[i];
+  for (PetscInt i = 0; i < smax; i++) molefracs[i] = molefracs[i] / sum;
+  for (PetscInt i = 0; i < smax; i++) {
     int ispec = TC_getSpos(names[i], (int)strlen(names[i]));
     PetscCheck(ispec >= 0, PETSC_COMM_SELF, PETSC_ERR_USER, "Could not find species %s", names[i]);
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Species %" PetscInt_FMT ": %s %g\n", i, names[i], (double)molefracs[i]));
     x[1 + ispec] = molefracs[i];
   }
-  for (i = 0; i < smax; i++) PetscCall(PetscFree(names[i]));
+  for (PetscInt i = 0; i < smax; i++) PetscCall(PetscFree(names[i]));
   PetscCall(VecRestoreArray(X, &x));
   /* PetscCall(PrintSpecies((User)ctx,X)); */
   PetscCall(MoleFractionToMassFraction((User)ctx, X, &y));
@@ -388,14 +386,14 @@ PetscErrorCode MonitorTempature(TS ts, PetscInt step, PetscReal time, Vec x, Pet
 PETSC_UNUSED PetscErrorCode PrintSpecies(User user, Vec molef)
 {
   const PetscScalar *mof;
-  PetscInt           i, *idx, n = user->Nspec + 1;
+  PetscInt          *idx, n = user->Nspec + 1;
 
   PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(n, &idx));
-  for (i = 0; i < n; i++) idx[i] = i;
+  for (PetscInt i = 0; i < n; i++) idx[i] = i;
   PetscCall(VecGetArrayRead(molef, &mof));
   PetscCall(PetscSortRealWithPermutation(n, mof, idx));
-  for (i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%6s %g\n", user->snames[idx[n - i - 1]], (double)PetscRealPart(mof[idx[n - i - 1]])));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%6s %g\n", user->snames[idx[n - i - 1]], (double)PetscRealPart(mof[idx[n - i - 1]])));
   PetscCall(PetscFree(idx));
   PetscCall(VecRestoreArrayRead(molef, &mof));
   PetscFunctionReturn(PETSC_SUCCESS);

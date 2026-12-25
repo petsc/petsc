@@ -95,7 +95,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
 {
   PetscSectionSym sym;
   IS              perm;
-  PetscInt        numFields, f, c, pStart, pEnd, p;
+  PetscInt        numFields, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 1);
@@ -103,7 +103,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
   PetscCall(PetscSectionReset(newSection));
   PetscCall(PetscSectionGetNumFields(section, &numFields));
   if (numFields) PetscCall(PetscSectionSetNumFields(newSection, numFields));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     const char *fieldName = NULL, *compName = NULL;
     PetscInt    numComp = 0;
 
@@ -111,7 +111,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
     PetscCall(PetscSectionSetFieldName(newSection, f, fieldName));
     PetscCall(PetscSectionGetFieldComponents(section, f, &numComp));
     PetscCall(PetscSectionSetFieldComponents(newSection, f, numComp));
-    for (c = 0; c < numComp; ++c) {
+    for (PetscInt c = 0; c < numComp; ++c) {
       PetscCall(PetscSectionGetComponentName(section, f, c, &compName));
       PetscCall(PetscSectionSetComponentName(newSection, f, c, compName));
     }
@@ -124,7 +124,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
   PetscCall(PetscSectionSetPermutation(newSection, perm));
   PetscCall(PetscSectionGetSym(section, &sym));
   PetscCall(PetscSectionSetSym(newSection, sym));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt  dof, cdof, fcdof = 0;
     PetscBool force_constrained = (PetscBool)(constrained_dofs != NULL && PetscBTLookup(constrained_dofs, p - pStart));
 
@@ -133,7 +133,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
     if (force_constrained == PETSC_TRUE) cdof = dof;
     else PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
     if (cdof) PetscCall(PetscSectionSetConstraintDof(newSection, p, cdof));
-    for (f = 0; f < numFields; ++f) {
+    for (PetscInt f = 0; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldDof(section, p, f, &dof));
       PetscCall(PetscSectionSetFieldDof(newSection, p, f, dof));
       if (cdof) {
@@ -144,7 +144,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
     }
   }
   PetscCall(PetscSectionSetUp(newSection));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt        off, cdof, fcdof = 0;
     const PetscInt *cInd;
     PetscBool       force_constrained = (PetscBool)(constrained_dofs != NULL && PetscBTLookup(constrained_dofs, p - pStart));
@@ -157,7 +157,7 @@ PetscErrorCode PetscSectionCopy_Internal(PetscSection section, PetscSection newS
       if (force_constrained == PETSC_TRUE) cInd = NULL;
       else PetscCall(PetscSectionGetConstraintIndices(section, p, &cInd));
       PetscCall(PetscSectionSetConstraintIndices(newSection, p, cInd));
-      for (f = 0; f < numFields; ++f) {
+      for (PetscInt f = 0; f < numFields; ++f) {
         PetscCall(PetscSectionGetFieldOffset(section, p, f, &off));
         PetscCall(PetscSectionSetFieldOffset(newSection, p, f, off));
         PetscCall(PetscSectionGetFieldConstraintDof(newSection, p, f, &fcdof));
@@ -249,7 +249,7 @@ PetscErrorCode PetscSectionSetFromOptions(PetscSection s)
 @*/
 PetscErrorCode PetscSectionCompare(PetscSection s1, PetscSection s2, PetscBool *congruent)
 {
-  PetscInt        pStart, pEnd, nfields, ncdof, nfcdof, p, f, n1, n2;
+  PetscInt        pStart, pEnd, nfields, ncdof, nfcdof, n1, n2;
   const PetscInt *idx1, *idx2;
   IS              perm1, perm2;
   PetscMPIInt     mflg;
@@ -277,7 +277,7 @@ PetscErrorCode PetscSectionCompare(PetscSection s1, PetscSection s2, PetscBool *
     if (*congruent == PETSC_FALSE) goto not_congruent;
   } else if (perm1 != perm2) goto not_congruent;
 
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscCall(PetscSectionGetOffset(s1, p, &n1));
     PetscCall(PetscSectionGetOffset(s2, p, &n2));
     if (n1 != n2) goto not_congruent;
@@ -300,12 +300,12 @@ PetscErrorCode PetscSectionCompare(PetscSection s1, PetscSection s2, PetscBool *
   PetscCall(PetscSectionGetNumFields(s2, &n2));
   if (nfields != n2) goto not_congruent;
 
-  for (f = 0; f < nfields; ++f) {
+  for (PetscInt f = 0; f < nfields; ++f) {
     PetscCall(PetscSectionGetFieldComponents(s1, f, &n1));
     PetscCall(PetscSectionGetFieldComponents(s2, f, &n2));
     if (n1 != n2) goto not_congruent;
 
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscCall(PetscSectionGetFieldOffset(s1, p, f, &n1));
       PetscCall(PetscSectionGetFieldOffset(s2, p, f, &n2));
       if (n1 != n2) goto not_congruent;
@@ -1371,14 +1371,12 @@ PetscErrorCode PetscSectionSetUp(PetscSection s)
 @*/
 PetscErrorCode PetscSectionGetMaxDof(PetscSection s, PetscInt *maxDof)
 {
-  PetscInt p;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
   PetscAssertPointer(maxDof, 2);
   if (s->maxDof == PETSC_INT_MIN) {
     s->maxDof = 0;
-    for (p = 0; p < s->pEnd - s->pStart; ++p) s->maxDof = PetscMax(s->maxDof, s->atlasDof[p]);
+    for (PetscInt p = 0; p < s->pEnd - s->pStart; ++p) s->maxDof = PetscMax(s->maxDof, s->atlasDof[p]);
   }
   *maxDof = s->maxDof;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1470,9 +1468,7 @@ PetscErrorCode PetscSectionCreateGlobalSection(PetscSection s, PetscSF sf, Petsc
   PetscSection    gs;
   const PetscInt *pind = NULL;
   PetscInt       *recv = NULL, *neg = NULL;
-  PetscInt        pStart, pEnd, p, dof, cdof, off, globalOff = 0, nroots, nlocal, maxleaf;
-  PetscInt        numFields, f, numComponents;
-  PetscInt        foff;
+  PetscInt        pStart, pEnd, p, dof, cdof, off, globalOff = 0, nroots, nlocal, maxleaf, numFields, numComponents;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -1549,7 +1545,7 @@ PetscErrorCode PetscSectionCreateGlobalSection(PetscSection s, PetscSF sf, Petsc
   }
   PetscCall(PetscFree2(neg, recv));
   /* Set field dofs/offsets/constraints */
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     const char *name;
 
     gs->field[f]->includesConstraints = includeConstraints;
@@ -1560,7 +1556,7 @@ PetscErrorCode PetscSectionCreateGlobalSection(PetscSection s, PetscSF sf, Petsc
   }
   for (p = pStart; p < pEnd; ++p) {
     PetscCall(PetscSectionGetOffset(gs, p, &off));
-    for (f = 0, foff = off; f < numFields; ++f) {
+    for (PetscInt f = 0, foff = off; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &cdof));
       if (includeConstraints == PETSC_FALSE && cdof > 0) PetscCall(PetscSectionSetFieldConstraintDof(gs, p, f, cdof));
       PetscCall(PetscSectionGetFieldDof(s, p, f, &dof));
@@ -1570,7 +1566,7 @@ PetscErrorCode PetscSectionCreateGlobalSection(PetscSection s, PetscSF sf, Petsc
       foff = off < 0 ? foff - (dof - cdof) : foff + (dof - cdof);
     }
   }
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     PetscSection gfs = gs->field[f];
 
     PetscCall(PetscSectionSetUpBC(gfs));
@@ -1615,8 +1611,7 @@ PetscErrorCode PetscSectionCreateGlobalSectionCensored(PetscSection s, PetscSF s
 {
   const PetscInt *pind = NULL;
   PetscInt       *neg = NULL, *tmpOff = NULL;
-  PetscInt        pStart, pEnd, p, e, dof, cdof, globalOff = 0, nroots;
-  PetscInt        off;
+  PetscInt        pStart, pEnd, p, e, dof, cdof, globalOff = 0, nroots, off;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -1724,11 +1719,11 @@ PetscErrorCode PetscSectionCreateGlobalSectionCensored(PetscSection s, PetscSF s
 @*/
 PetscErrorCode PetscSectionGetPointLayout(MPI_Comm comm, PetscSection s, PetscLayout *layout)
 {
-  PetscInt pStart, pEnd, p, localSize = 0;
+  PetscInt pStart, pEnd, localSize = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof;
 
     PetscCall(PetscSectionGetDof(s, p, &dof));
@@ -1771,13 +1766,13 @@ PetscErrorCode PetscSectionGetPointLayout(MPI_Comm comm, PetscSection s, PetscLa
 @*/
 PetscErrorCode PetscSectionGetValueLayout(MPI_Comm comm, PetscSection s, PetscLayout *layout)
 {
-  PetscInt pStart, pEnd, p, localSize = 0;
+  PetscInt pStart, pEnd, localSize = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 2);
   PetscAssertPointer(layout, 3);
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof, cdof;
 
     PetscCall(PetscSectionGetDof(s, p, &dof));
@@ -1970,7 +1965,7 @@ PetscErrorCode PetscSectionGetFieldPointOffset(PetscSection s, PetscInt point, P
 @*/
 PetscErrorCode PetscSectionGetOffsetRange(PetscSection s, PetscInt *start, PetscInt *end)
 {
-  PetscInt os = 0, oe = 0, pStart, pEnd, p;
+  PetscInt os = 0, oe = 0, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -1979,7 +1974,7 @@ PetscErrorCode PetscSectionGetOffsetRange(PetscSection s, PetscInt *start, Petsc
     oe = s->atlasOff[0];
   }
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
-  for (p = 0; p < pEnd - pStart; ++p) {
+  for (PetscInt p = 0; p < pEnd - pStart; ++p) {
     PetscInt dof = s->atlasDof[p], off = s->atlasOff[p];
 
     if (off >= 0) {
@@ -2016,7 +2011,7 @@ PetscErrorCode PetscSectionGetOffsetRange(PetscSection s, PetscInt *start, Petsc
 @*/
 PetscErrorCode PetscSectionCreateSubsection(PetscSection s, PetscInt len, const PetscInt fields[], PetscSection *subs)
 {
-  PetscInt nF, f, c, pStart, pEnd, p, maxCdof = 0;
+  PetscInt nF, pStart, pEnd, maxCdof = 0;
 
   PetscFunctionBegin;
   if (!len) PetscFunctionReturn(PETSC_SUCCESS);
@@ -2027,7 +2022,7 @@ PetscErrorCode PetscSectionCreateSubsection(PetscSection s, PetscInt len, const 
   PetscCheck(len <= nF, PetscObjectComm((PetscObject)s), PETSC_ERR_ARG_WRONG, "Number of requested fields %" PetscInt_FMT " greater than number of fields %" PetscInt_FMT, len, nF);
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)s), subs));
   PetscCall(PetscSectionSetNumFields(*subs, len));
-  for (f = 0; f < len; ++f) {
+  for (PetscInt f = 0; f < len; ++f) {
     const char     *name    = NULL;
     PetscInt        numComp = 0;
     PetscSectionSym sym;
@@ -2036,7 +2031,7 @@ PetscErrorCode PetscSectionCreateSubsection(PetscSection s, PetscInt len, const 
     PetscCall(PetscSectionSetFieldName(*subs, f, name));
     PetscCall(PetscSectionGetFieldComponents(s, fields[f], &numComp));
     PetscCall(PetscSectionSetFieldComponents(*subs, f, numComp));
-    for (c = 0; c < s->numFieldComponents[fields[f]]; ++c) {
+    for (PetscInt c = 0; c < s->numFieldComponents[fields[f]]; ++c) {
       PetscCall(PetscSectionGetComponentName(s, fields[f], c, &name));
       PetscCall(PetscSectionSetComponentName(*subs, f, c, name));
     }
@@ -2045,10 +2040,10 @@ PetscErrorCode PetscSectionCreateSubsection(PetscSection s, PetscInt len, const 
   }
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
   PetscCall(PetscSectionSetChart(*subs, pStart, pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof = 0, cdof = 0, fdof = 0, cfdof = 0;
 
-    for (f = 0; f < len; ++f) {
+    for (PetscInt f = 0; f < len; ++f) {
       PetscCall(PetscSectionGetFieldDof(s, p, fields[f], &fdof));
       PetscCall(PetscSectionSetFieldDof(*subs, p, f, fdof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, fields[f], &cfdof));
@@ -2073,20 +2068,20 @@ PetscErrorCode PetscSectionCreateSubsection(PetscSection s, PetscInt len, const 
     PetscInt *indices;
 
     PetscCall(PetscMalloc1(maxCdof, &indices));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt cdof;
 
       PetscCall(PetscSectionGetConstraintDof(*subs, p, &cdof));
       if (cdof) {
         const PetscInt *oldIndices = NULL;
-        PetscInt        fdof = 0, cfdof = 0, fc, numConst = 0, fOff = 0;
+        PetscInt        fdof = 0, cfdof = 0, numConst = 0, fOff = 0;
 
-        for (f = 0; f < len; ++f) {
+        for (PetscInt f = 0; f < len; ++f) {
           PetscCall(PetscSectionGetFieldDof(s, p, fields[f], &fdof));
           PetscCall(PetscSectionGetFieldConstraintDof(s, p, fields[f], &cfdof));
           PetscCall(PetscSectionGetFieldConstraintIndices(s, p, fields[f], &oldIndices));
           PetscCall(PetscSectionSetFieldConstraintIndices(*subs, p, f, oldIndices));
-          for (fc = 0; fc < cfdof; ++fc) indices[numConst + fc] = oldIndices[fc] + fOff;
+          for (PetscInt fc = 0; fc < cfdof; ++fc) indices[numConst + fc] = oldIndices[fc] + fOff;
           numConst += cfdof;
           fOff += fdof;
         }
@@ -2185,11 +2180,11 @@ PetscErrorCode PetscSectionCreateComponentSubsection(PetscSection s, PetscInt le
 @*/
 PetscErrorCode PetscSectionCreateSupersection(PetscSection s[], PetscInt len, PetscSection *supers)
 {
-  PetscInt Nf = 0, f, pStart = PETSC_INT_MAX, pEnd = 0, p, maxCdof = 0, i;
+  PetscInt Nf = 0, pStart = PETSC_INT_MAX, pEnd = 0, maxCdof = 0;
 
   PetscFunctionBegin;
   if (!len) PetscFunctionReturn(PETSC_SUCCESS);
-  for (i = 0; i < len; ++i) {
+  for (PetscInt i = 0; i < len; ++i) {
     PetscInt nf, pStarti, pEndi;
 
     PetscCall(PetscSectionGetNumFields(s[i], &nf));
@@ -2200,11 +2195,11 @@ PetscErrorCode PetscSectionCreateSupersection(PetscSection s[], PetscInt len, Pe
   }
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)s[0]), supers));
   PetscCall(PetscSectionSetNumFields(*supers, Nf));
-  for (i = 0, f = 0; i < len; ++i) {
-    PetscInt nf, fi, ci;
+  for (PetscInt i = 0, f = 0; i < len; ++i) {
+    PetscInt nf;
 
     PetscCall(PetscSectionGetNumFields(s[i], &nf));
-    for (fi = 0; fi < nf; ++fi, ++f) {
+    for (PetscInt fi = 0; fi < nf; ++fi, ++f) {
       const char *name    = NULL;
       PetscInt    numComp = 0;
 
@@ -2212,24 +2207,23 @@ PetscErrorCode PetscSectionCreateSupersection(PetscSection s[], PetscInt len, Pe
       PetscCall(PetscSectionSetFieldName(*supers, f, name));
       PetscCall(PetscSectionGetFieldComponents(s[i], fi, &numComp));
       PetscCall(PetscSectionSetFieldComponents(*supers, f, numComp));
-      for (ci = 0; ci < s[i]->numFieldComponents[fi]; ++ci) {
+      for (PetscInt ci = 0; ci < s[i]->numFieldComponents[fi]; ++ci) {
         PetscCall(PetscSectionGetComponentName(s[i], fi, ci, &name));
         PetscCall(PetscSectionSetComponentName(*supers, f, ci, name));
       }
     }
   }
   PetscCall(PetscSectionSetChart(*supers, pStart, pEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof = 0, cdof = 0;
 
-    for (i = 0, f = 0; i < len; ++i) {
-      PetscInt nf, fi, pStarti, pEndi;
-      PetscInt fdof = 0, cfdof = 0;
+    for (PetscInt i = 0, f = 0; i < len; ++i) {
+      PetscInt nf, pStarti, pEndi, fdof = 0, cfdof = 0;
 
       PetscCall(PetscSectionGetNumFields(s[i], &nf));
       PetscCall(PetscSectionGetChart(s[i], &pStarti, &pEndi));
       if (p < pStarti || p >= pEndi) continue;
-      for (fi = 0; fi < nf; ++fi, ++f) {
+      for (PetscInt fi = 0; fi < nf; ++fi, ++f) {
         PetscCall(PetscSectionGetFieldDof(s[i], p, fi, &fdof));
         PetscCall(PetscSectionAddFieldDof(*supers, p, f, fdof));
         PetscCall(PetscSectionGetFieldConstraintDof(s[i], p, fi, &cfdof));
@@ -2247,27 +2241,27 @@ PetscErrorCode PetscSectionCreateSupersection(PetscSection s[], PetscInt len, Pe
     PetscInt *indices;
 
     PetscCall(PetscMalloc1(maxCdof, &indices));
-    for (p = pStart; p < pEnd; ++p) {
+    for (PetscInt p = pStart; p < pEnd; ++p) {
       PetscInt cdof;
 
       PetscCall(PetscSectionGetConstraintDof(*supers, p, &cdof));
       if (cdof) {
         PetscInt dof, numConst = 0, fOff = 0;
 
-        for (i = 0, f = 0; i < len; ++i) {
+        for (PetscInt i = 0, f = 0; i < len; ++i) {
           const PetscInt *oldIndices = NULL;
-          PetscInt        nf, fi, pStarti, pEndi, fdof, cfdof, fc;
+          PetscInt        nf, pStarti, pEndi, fdof, cfdof;
 
           PetscCall(PetscSectionGetNumFields(s[i], &nf));
           PetscCall(PetscSectionGetChart(s[i], &pStarti, &pEndi));
           if (p < pStarti || p >= pEndi) continue;
-          for (fi = 0; fi < nf; ++fi, ++f) {
+          for (PetscInt fi = 0; fi < nf; ++fi, ++f) {
             PetscCall(PetscSectionGetFieldDof(s[i], p, fi, &fdof));
             PetscCall(PetscSectionGetFieldConstraintDof(s[i], p, fi, &cfdof));
             PetscCall(PetscSectionGetFieldConstraintIndices(s[i], p, fi, &oldIndices));
-            for (fc = 0; fc < cfdof; ++fc) indices[numConst + fc] = oldIndices[fc];
+            for (PetscInt fc = 0; fc < cfdof; ++fc) indices[numConst + fc] = oldIndices[fc];
             PetscCall(PetscSectionSetFieldConstraintIndices(*supers, p, f, &indices[numConst]));
-            for (fc = 0; fc < cfdof; ++fc) indices[numConst + fc] += fOff;
+            for (PetscInt fc = 0; fc < cfdof; ++fc) indices[numConst + fc] += fOff;
             numConst += cfdof;
           }
           PetscCall(PetscSectionGetDof(s[i], p, &dof));
@@ -2284,8 +2278,8 @@ PetscErrorCode PetscSectionCreateSupersection(PetscSection s[], PetscInt len, Pe
 static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, IS subpointIS, PetscBool renumberPoints, PetscSection *subs)
 {
   const PetscInt *points = NULL, *indices = NULL;
-  PetscInt       *spoints = NULL, *order = NULL;
-  PetscInt        numFields, f, c, numSubpoints = 0, pStart, pEnd, p, spStart, spEnd, subp;
+  PetscInt       *spoints = NULL, *order  = NULL;
+  PetscInt        numFields, numSubpoints = 0, pStart, pEnd, spStart, spEnd, subp;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -2294,7 +2288,7 @@ static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, I
   PetscCall(PetscSectionGetNumFields(s, &numFields));
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)s), subs));
   if (numFields) PetscCall(PetscSectionSetNumFields(*subs, numFields));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     const char *name    = NULL;
     PetscInt    numComp = 0;
 
@@ -2302,7 +2296,7 @@ static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, I
     PetscCall(PetscSectionSetFieldName(*subs, f, name));
     PetscCall(PetscSectionGetFieldComponents(s, f, &numComp));
     PetscCall(PetscSectionSetFieldComponents(*subs, f, numComp));
-    for (c = 0; c < s->numFieldComponents[f]; ++c) {
+    for (PetscInt c = 0; c < s->numFieldComponents[f]; ++c) {
       PetscCall(PetscSectionGetComponentName(s, f, c, &name));
       PetscCall(PetscSectionSetComponentName(*subs, f, c, name));
     }
@@ -2330,14 +2324,14 @@ static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, I
     ++spEnd;
   }
   PetscCall(PetscSectionSetChart(*subs, spStart, spEnd));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof, cdof, fdof = 0, cfdof = 0;
 
     PetscCall(PetscFindInt(p, numSubpoints, spoints != NULL ? spoints : points, &subp));
     if (subp < 0) continue;
     if (renumberPoints == PETSC_FALSE) subp = p;
     else subp = order != NULL ? order[subp] : subp;
-    for (f = 0; f < numFields; ++f) {
+    for (PetscInt f = 0; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldDof(s, p, f, &fdof));
       PetscCall(PetscSectionSetFieldDof(*subs, subp, f, fdof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &cfdof));
@@ -2350,14 +2344,14 @@ static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, I
   }
   PetscCall(PetscSectionSetUp(*subs));
   /* Change offsets to original offsets */
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt off, foff = 0;
 
     PetscCall(PetscFindInt(p, numSubpoints, spoints != NULL ? spoints : points, &subp));
     if (subp < 0) continue;
     if (renumberPoints == PETSC_FALSE) subp = p;
     else subp = order != NULL ? order[subp] : subp;
-    for (f = 0; f < numFields; ++f) {
+    for (PetscInt f = 0; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldOffset(s, p, f, &foff));
       PetscCall(PetscSectionSetFieldOffset(*subs, subp, f, foff));
     }
@@ -2370,7 +2364,7 @@ static PetscErrorCode PetscSectionCreateSubplexSection_Private(PetscSection s, I
 
     PetscCall(PetscSectionGetConstraintDof(*subs, subp, &cdof));
     if (cdof) {
-      for (f = 0; f < numFields; ++f) {
+      for (PetscInt f = 0; f < numFields; ++f) {
         PetscCall(PetscSectionGetFieldConstraintIndices(s, points[subp - spStart], f, &indices));
         PetscCall(PetscSectionSetFieldConstraintIndices(*subs, subp, f, indices));
       }
@@ -2525,7 +2519,6 @@ PetscErrorCode PetscSectionViewFromOptions(PetscSection A, PetscObject obj, cons
 PetscErrorCode PetscSectionView(PetscSection s, PetscViewer viewer)
 {
   PetscBool isascii, ishdf5;
-  PetscInt  f;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -2537,7 +2530,7 @@ PetscErrorCode PetscSectionView(PetscSection s, PetscViewer viewer)
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)s, viewer));
     if (s->numFields) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " fields\n", s->numFields));
-      for (f = 0; f < s->numFields; ++f) {
+      for (PetscInt f = 0; f < s->numFields; ++f) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  field %" PetscInt_FMT " \"%s\" with %" PetscInt_FMT " components\n", f, s->fieldNames[f], s->numFieldComponents[f]));
         PetscCall(PetscSectionView_ASCII(s->field[f], viewer));
       }
@@ -2648,7 +2641,6 @@ static inline PetscErrorCode PrintArrayElement(void *array, PetscDataType data_t
 
 PetscErrorCode PetscSectionArrayView_ASCII_Internal(PetscSection s, void *array, PetscDataType data_type, PetscViewer viewer)
 {
-  PetscInt    i;
   PetscMPIInt rank;
 
   PetscFunctionBegin;
@@ -2658,13 +2650,13 @@ PetscErrorCode PetscSectionArrayView_ASCII_Internal(PetscSection s, void *array,
   for (PetscInt p = 0; p < s->pEnd - s->pStart; ++p) {
     if (s->bc != NULL && (s->bc->atlasDof[p] > 0)) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  (%4" PetscInt_FMT ") dof %2" PetscInt_FMT " offset %3" PetscInt_FMT, p + s->pStart, s->atlasDof[p], s->atlasOff[p]));
-      for (i = s->atlasOff[p]; i < s->atlasOff[p] + s->atlasDof[p]; ++i) PetscCall(PrintArrayElement(array, data_type, i, viewer));
+      for (PetscInt i = s->atlasOff[p]; i < s->atlasOff[p] + s->atlasDof[p]; ++i) PetscCall(PrintArrayElement(array, data_type, i, viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " constrained"));
       for (PetscInt b = 0; b < s->bc->atlasDof[p]; ++b) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, s->bcIndices[s->bc->atlasOff[p] + b]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     } else {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  (%4" PetscInt_FMT ") dof %2" PetscInt_FMT " offset %3" PetscInt_FMT, p + s->pStart, s->atlasDof[p], s->atlasOff[p]));
-      for (i = s->atlasOff[p]; i < s->atlasOff[p] + s->atlasDof[p]; ++i) PetscCall(PrintArrayElement(array, data_type, i, viewer));
+      for (PetscInt i = s->atlasOff[p]; i < s->atlasOff[p] + s->atlasDof[p]; ++i) PetscCall(PrintArrayElement(array, data_type, i, viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
   }
@@ -2691,7 +2683,6 @@ PetscErrorCode PetscSectionArrayView_ASCII_Internal(PetscSection s, void *array,
 PetscErrorCode PetscSectionArrayView(PetscSection s, void *array, PetscDataType data_type, PetscViewer viewer)
 {
   PetscBool isascii;
-  PetscInt  f;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
@@ -2706,7 +2697,7 @@ PetscErrorCode PetscSectionArrayView(PetscSection s, void *array, PetscDataType 
   if (isascii == PETSC_TRUE) {
     if (s->numFields) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Array with %" PetscInt_FMT " fields\n", s->numFields));
-      for (f = 0; f < s->numFields; ++f) {
+      for (PetscInt f = 0; f < s->numFields; ++f) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  field %" PetscInt_FMT " with %" PetscInt_FMT " components\n", f, s->numFieldComponents[f]));
         PetscCall(PetscSectionArrayView_ASCII_Internal(s->field[f], array, data_type, viewer));
       }
@@ -2754,14 +2745,12 @@ PetscErrorCode PetscSectionResetClosurePermutation(PetscSection section)
 @*/
 PetscErrorCode PetscSectionReset(PetscSection s)
 {
-  PetscInt f, c;
-
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
-  for (f = 0; f < s->numFields; ++f) {
+  for (PetscInt f = 0; f < s->numFields; ++f) {
     PetscCall(PetscSectionDestroy(&s->field[f]));
     PetscCall(PetscFree(s->fieldNames[f]));
-    for (c = 0; c < s->numFieldComponents[f]; ++c) PetscCall(PetscFree(s->compNames[f][c]));
+    for (PetscInt c = 0; c < s->numFieldComponents[f]; ++c) PetscCall(PetscFree(s->compNames[f][c]));
     PetscCall(PetscFree(s->compNames[f]));
   }
   PetscCall(PetscFree(s->numFieldComponents));
@@ -2839,32 +2828,30 @@ static PetscErrorCode VecIntSetValuesSection_Private(PetscInt *baseArray, PetscS
   if (!cDim) {
     if (orientation >= 0) {
       const PetscInt dim = s->atlasDof[p];
-      PetscInt       i;
 
       if (mode == INSERT_VALUES)
-        for (i = 0; i < dim; ++i) array[i] = values != NULL ? values[i] : i;
+        for (PetscInt i = 0; i < dim; ++i) array[i] = values != NULL ? values[i] : i;
       else
-        for (i = 0; i < dim; ++i) array[i] += values[i];
+        for (PetscInt i = 0; i < dim; ++i) array[i] += values[i];
     } else {
-      PetscInt offset = 0;
-      PetscInt j      = -1, field, i;
+      PetscInt offset = 0, j = -1;
 
-      for (field = 0; field < s->numFields; ++field) {
+      for (PetscInt field = 0; field < s->numFields; ++field) {
         const PetscInt dim = s->field[field]->atlasDof[p];
 
-        for (i = dim - 1; i >= 0; --i) array[++j] = values != NULL ? values[i + offset] : i + offset;
+        for (PetscInt i = dim - 1; i >= 0; --i) array[++j] = values != NULL ? values[i + offset] : i + offset;
         offset += dim;
       }
     }
   } else {
     if (orientation >= 0) {
       const PetscInt  dim  = s->atlasDof[p];
-      PetscInt        cInd = 0, i;
+      PetscInt        cInd = 0;
       const PetscInt *cDof;
 
       PetscCall(PetscSectionGetConstraintIndices(s, point, &cDof));
       if (mode == INSERT_VALUES) {
-        for (i = 0; i < dim; ++i) {
+        for (PetscInt i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
             ++cInd;
             continue;
@@ -2872,7 +2859,7 @@ static PetscErrorCode VecIntSetValuesSection_Private(PetscInt *baseArray, PetscS
           array[i] = values != NULL ? values[i] : i;
         }
       } else {
-        for (i = 0; i < dim; ++i) {
+        for (PetscInt i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
             ++cInd;
             continue;
@@ -2882,18 +2869,16 @@ static PetscErrorCode VecIntSetValuesSection_Private(PetscInt *baseArray, PetscS
       }
     } else {
       const PetscInt *cDof;
-      PetscInt        offset  = 0;
-      PetscInt        cOffset = 0;
-      PetscInt        j       = 0, field;
+      PetscInt        offset = 0, cOffset = 0, j = 0;
 
       PetscCall(PetscSectionGetConstraintIndices(s, point, &cDof));
-      for (field = 0; field < s->numFields; ++field) {
+      for (PetscInt field = 0; field < s->numFields; ++field) {
         const PetscInt dim  = s->field[field]->atlasDof[p];     /* PetscSectionGetFieldDof() */
         const PetscInt tDim = s->field[field]->bc->atlasDof[p]; /* PetscSectionGetFieldConstraintDof() */
         const PetscInt sDim = dim - tDim;
-        PetscInt       cInd = 0, i, k;
+        PetscInt       cInd = 0;
 
-        for (i = 0, k = dim + offset - 1; i < dim; ++i, ++j, --k) {
+        for (PetscInt i = 0, k = dim + offset - 1; i < dim; ++i, ++j, --k) {
           if (cInd < sDim && j == cDof[cInd + cOffset]) {
             ++cInd;
             continue;
@@ -2979,8 +2964,7 @@ PetscErrorCode PetscSectionSetConstraintIndices(PetscSection s, PetscInt point, 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(s, PETSC_SECTION_CLASSID, 1);
   if (s->bc != NULL) {
-    const PetscInt dof  = s->atlasDof[point];
-    const PetscInt cdof = s->bc->atlasDof[point];
+    const PetscInt dof = s->atlasDof[point], cdof = s->bc->atlasDof[point];
     if (indices != NULL)
       for (PetscInt d = 0; d < cdof; ++d)
         PetscCheck(indices[d] < dof, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Point %" PetscInt_FMT " dof %" PetscInt_FMT ", invalid constraint index[%" PetscInt_FMT "]: %" PetscInt_FMT, point, dof, d, indices[d]);
@@ -3068,7 +3052,7 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
 {
   PetscSection    s = section, sNew;
   const PetscInt *perm;
-  PetscInt        numFields, f, c, numPoints, pStart, pEnd, p;
+  PetscInt        numFields, numPoints, pStart, pEnd;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(section, PETSC_SECTION_CLASSID, 1);
@@ -3077,7 +3061,7 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)s), &sNew));
   PetscCall(PetscSectionGetNumFields(s, &numFields));
   if (numFields) PetscCall(PetscSectionSetNumFields(sNew, numFields));
-  for (f = 0; f < numFields; ++f) {
+  for (PetscInt f = 0; f < numFields; ++f) {
     const char *name;
     PetscInt    numComp;
 
@@ -3085,7 +3069,7 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
     PetscCall(PetscSectionSetFieldName(sNew, f, name));
     PetscCall(PetscSectionGetFieldComponents(s, f, &numComp));
     PetscCall(PetscSectionSetFieldComponents(sNew, f, numComp));
-    for (c = 0; c < s->numFieldComponents[f]; ++c) {
+    for (PetscInt c = 0; c < s->numFieldComponents[f]; ++c) {
       PetscCall(PetscSectionGetComponentName(s, f, c, &name));
       PetscCall(PetscSectionSetComponentName(sNew, f, c, name));
     }
@@ -3095,14 +3079,14 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
   PetscCall(PetscSectionGetChart(s, &pStart, &pEnd));
   PetscCall(PetscSectionSetChart(sNew, pStart, pEnd));
   PetscCheck(numPoints >= pEnd, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Permutation size %" PetscInt_FMT " is less than largest Section point %" PetscInt_FMT, numPoints, pEnd);
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     PetscInt dof, cdof;
 
     PetscCall(PetscSectionGetDof(s, p, &dof));
     PetscCall(PetscSectionSetDof(sNew, perm[p], dof));
     PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
     if (cdof) PetscCall(PetscSectionSetConstraintDof(sNew, perm[p], cdof));
-    for (f = 0; f < numFields; ++f) {
+    for (PetscInt f = 0; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldDof(s, p, f, &dof));
       PetscCall(PetscSectionSetFieldDof(sNew, perm[p], f, dof));
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &cdof));
@@ -3110,7 +3094,7 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
     }
   }
   PetscCall(PetscSectionSetUp(sNew));
-  for (p = pStart; p < pEnd; ++p) {
+  for (PetscInt p = pStart; p < pEnd; ++p) {
     const PetscInt *cind;
     PetscInt        cdof;
 
@@ -3119,7 +3103,7 @@ PetscErrorCode PetscSectionPermute(PetscSection section, IS permutation, PetscSe
       PetscCall(PetscSectionGetConstraintIndices(s, p, &cind));
       PetscCall(PetscSectionSetConstraintIndices(sNew, perm[p], cind));
     }
-    for (f = 0; f < numFields; ++f) {
+    for (PetscInt f = 0; f < numFields; ++f) {
       PetscCall(PetscSectionGetFieldConstraintDof(s, p, f, &cdof));
       if (cdof) {
         PetscCall(PetscSectionGetFieldConstraintIndices(s, p, f, &cind));
@@ -3963,11 +3947,11 @@ PetscErrorCode PetscSectionSetUseFieldOffsets(PetscSection s, PetscBool flg)
 
 #define PetscSectionExpandPoints_Loop(TYPE) \
   do { \
-    PetscInt i, n, o0, o1, size; \
+    PetscInt n, o0, o1, size; \
     TYPE    *a0 = (TYPE *)origArray, *a1; \
     PetscCall(PetscSectionGetStorageSize(s, &size)); \
     PetscCall(PetscMalloc1(size, &a1)); \
-    for (i = 0; i < npoints; i++) { \
+    for (PetscInt i = 0; i < npoints; i++) { \
       PetscCall(PetscSectionGetOffset(origSection, points_[i], &o0)); \
       PetscCall(PetscSectionGetOffset(s, i, &o1)); \
       PetscCall(PetscSectionGetDof(s, i, &n)); \
@@ -3999,7 +3983,7 @@ PetscErrorCode PetscSectionExtractDofsFromArray(PetscSection origSection, MPI_Da
 {
   PetscSection    s;
   const PetscInt *points_;
-  PetscInt        i, n, npoints, pStart, pEnd;
+  PetscInt        n, npoints, pStart, pEnd;
   PetscMPIInt     unitsize;
 
   PetscFunctionBegin;
@@ -4014,7 +3998,7 @@ PetscErrorCode PetscSectionExtractDofsFromArray(PetscSection origSection, MPI_Da
   PetscCall(PetscSectionGetChart(origSection, &pStart, &pEnd));
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &s));
   PetscCall(PetscSectionSetChart(s, 0, npoints));
-  for (i = 0; i < npoints; i++) {
+  for (PetscInt i = 0; i < npoints; i++) {
     PetscCheck(points_[i] >= pStart && points_[i] < pEnd, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " (index %" PetscInt_FMT ") in input IS out of input section's chart", points_[i], i);
     PetscCall(PetscSectionGetDof(origSection, points_[i], &n));
     PetscCall(PetscSectionSetDof(s, i, n));

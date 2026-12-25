@@ -254,8 +254,8 @@ static PetscErrorCode PetscPartitionerMultistage_CreateStages(MPI_Comm comm, con
         for (i = 1; i < l; i++) {
           PetscMPIInt inc = (PetscMPIInt)PetscPowInt(m, l - i - 1);
           if (rank % inc == 0) {
-            PetscMPIInt anch = (rank - rank % (inc * m)), r;
-            for (r = 0; r < m; r++) ranks[r] = anch + r * inc;
+            PetscMPIInt anch = (rank - rank % (inc * m));
+            for (PetscMPIInt r = 0; r < m; r++) ranks[r] = anch + r * inc;
             PetscCallMPI(MPI_Group_incl(ggroup, m, ranks, &lgroup[i]));
           }
         }
@@ -452,9 +452,8 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
     for (PetscInt l = p->levels - 1; l >= 0; l--) {
       MPI_Comm    pcomm;
       MPI_Group   igroup;
-      PetscMPIInt isizer = 0;
+      PetscMPIInt isizer = 0, gsize;
       PetscInt    b, wgtr;
-      PetscMPIInt gsize;
       PetscBool   usep = PETSC_FALSE;
 
       if (p->ppart[l] != NULL) PetscCall(PetscObjectGetComm((PetscObject)p->ppart[l], &pcomm));
@@ -766,8 +765,8 @@ static PetscErrorCode PetscPartitionerSetFromOptions_Multistage(PetscPartitioner
   }
 
   {
-    PetscInt nstages = p->levels, l;
-    for (l = 0; l < nstages; l++) {
+    PetscInt nstages = p->levels;
+    for (PetscInt l = 0; l < nstages; l++) {
       if (p->ppart[l] != NULL) PetscCall(PetscPartitionerSetFromOptions(p->ppart[l]));
     }
   }

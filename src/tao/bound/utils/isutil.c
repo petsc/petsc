@@ -24,8 +24,7 @@
 @*/
 PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, PetscReal maskvalue, Vec *vreduced)
 {
-  PetscInt        nfull, nreduced, nreduced_local, rlow, rhigh, flow, fhigh;
-  PetscInt        i, nlocal;
+  PetscInt        nfull, nreduced, nreduced_local, rlow, rhigh, flow, fhigh, nlocal;
   PetscReal      *fv, *rv;
   const PetscInt *s;
   IS              ident;
@@ -78,7 +77,7 @@ PetscErrorCode TaoVecGetSubVec(Vec vfull, IS is, TaoSubsetType reduced_type, Pet
       PetscCall(VecGetArray(*vreduced, &rv));
       PetscCall(ISGetIndices(is, &s));
       PetscCheck(nlocal <= (fhigh - flow), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "IS local size %" PetscInt_FMT " > Vec local size %" PetscInt_FMT, nlocal, fhigh - flow);
-      for (i = 0; i < nlocal; ++i) rv[s[i] - flow] = fv[s[i] - flow];
+      for (PetscInt i = 0; i < nlocal; ++i) rv[s[i] - flow] = fv[s[i] - flow];
       PetscCall(ISRestoreIndices(is, &s));
       PetscCall(VecRestoreArray(vfull, &fv));
       PetscCall(VecRestoreArray(*vreduced, &rv));
@@ -182,11 +181,8 @@ PetscErrorCode TaoMatGetSubMat(Mat M, IS is, Vec v1, TaoSubsetType subset_type, 
 @*/
 PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec W, PetscReal steplen, PetscReal *bound_tol, IS *active_lower, IS *active_upper, IS *active_fixed, IS *active, IS *inactive)
 {
-  PetscReal          wnorm;
-  PetscReal          zero = PetscPowReal(PETSC_MACHINE_EPSILON, 2.0 / 3.0);
-  PetscInt           i, n_isl = 0, n_isu = 0, n_isf = 0, n_isa = 0, n_isi = 0;
-  PetscInt           N_isl, N_isu, N_isf, N_isa, N_isi;
-  PetscInt           n, low, high, nDiff;
+  PetscReal          wnorm, zero = PetscPowReal(PETSC_MACHINE_EPSILON, 2.0 / 3.0);
+  PetscInt           n_isl = 0, n_isu = 0, n_isf = 0, n_isa = 0, n_isi = 0, N_isl, N_isu, N_isf, N_isa, N_isi, n, low, high, nDiff;
   PetscInt          *isl = NULL, *isu = NULL, *isf = NULL, *isa = NULL, *isi = NULL;
   const PetscScalar *xl = NULL, *xu = NULL, *x, *g;
   MPI_Comm           comm = PetscObjectComm((PetscObject)X);
@@ -243,7 +239,7 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
     PetscCall(PetscMalloc1(n, &isf));
     PetscCall(PetscMalloc1(n, &isa));
     PetscCall(PetscMalloc1(n, &isi));
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (XL != NULL && XU != NULL && xl[i] == xu[i]) {
         /* Fixed variables */
         isf[n_isf] = low + i;
@@ -322,9 +318,7 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
 @*/
 PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_upper, IS active_fixed, PetscReal scale, Vec S)
 {
-  Vec step_lower, step_upper, step_fixed;
-  Vec x_lower, x_upper;
-  Vec bound_lower, bound_upper;
+  Vec step_lower, step_upper, step_fixed, x_lower, x_upper, bound_lower, bound_upper;
 
   PetscFunctionBegin;
   /* Adjust step for variables at the estimated lower bound */
@@ -383,7 +377,7 @@ PetscErrorCode TaoBoundStep(Vec X, Vec XL, Vec XU, IS active_lower, IS active_up
 @*/
 PetscErrorCode TaoBoundSolution(Vec X, Vec XL, Vec XU, PetscReal bound_tol, PetscInt *nDiff, Vec Xout)
 {
-  PetscInt           i, n, low, high;
+  PetscInt           n, low, high;
   PetscScalar       *xout;
   const PetscScalar *x, *xl = NULL, *xu = NULL;
 
@@ -413,7 +407,7 @@ PetscErrorCode TaoBoundSolution(Vec X, Vec XL, Vec XU, PetscReal bound_tol, Pets
     if (XU != NULL) PetscCall(VecGetArrayRead(XU, &xu));
     PetscCall(VecGetArray(Xout, &xout));
 
-    for (i = 0; i < n; ++i) {
+    for (PetscInt i = 0; i < n; ++i) {
       if (XL != NULL && xl[i] > PETSC_NINFINITY && x[i] <= xl[i] + bound_tol) {
         xout[i] = xl[i];
         ++(*nDiff);

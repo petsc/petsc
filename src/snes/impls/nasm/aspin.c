@@ -4,7 +4,7 @@
 static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
 {
   void       *ctx;
-  SNES        snes;
+  SNES        snes, npc;
   PetscInt    n;
   VecScatter *oscatter;
   SNES       *subsnes;
@@ -13,7 +13,6 @@ static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
   KSP         ksp;
   Vec        *x, *b;
   Vec         W;
-  SNES        npc;
   Mat         subJ, subpJ;
 
   PetscFunctionBegin;

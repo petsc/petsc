@@ -4,7 +4,7 @@ static char help[] = "Tests ISView() and ISLoad() \n\n";
 
 int main(int argc, char **argv)
 {
-  PetscInt n           = 3, *izero, j, i;
+  PetscInt n           = 3, *izero;
   PetscInt ix[3][3][3] = {
     {{3, 5, 4}, {1, 7, 9}, {0, 2, 8}},
     {{0, 2, 8}, {3, 5, 4}, {1, 7, 9}},
@@ -22,9 +22,9 @@ int main(int argc, char **argv)
   PetscCheck(size < 4, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Example only works with up to three processes");
 
   PetscCall(PetscCalloc1(size * n, &izero));
-  for (i = 0; i < 3; i++) PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, ix[i][rank], PETSC_COPY_VALUES, &isx[i]));
+  for (PetscInt i = 0; i < 3; i++) PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, ix[i][rank], PETSC_COPY_VALUES, &isx[i]));
 
-  for (j = 0; j < 3; j++) {
+  for (PetscInt j = 0; j < 3; j++) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "testfile", FILE_MODE_WRITE, &vx));
     PetscCall(ISView(isx[0], vx));
     PetscCall(PetscViewerDestroy(&vx));
@@ -43,7 +43,7 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&vx));
 
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "testfile", FILE_MODE_READ, &vl));
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       PetscCall(ISCreate(PETSC_COMM_WORLD, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
@@ -53,7 +53,7 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&vl));
 
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "testfile", FILE_MODE_READ, &vl));
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
@@ -63,15 +63,15 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&vl));
   }
 
-  for (j = 0; j < 3; j++) {
+  for (PetscInt j = 0; j < 3; j++) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "testfile_noheader", FILE_MODE_WRITE, &vx));
     PetscCall(PetscViewerBinarySetSkipHeader(vx, PETSC_TRUE));
-    for (i = 0; i < 3; i++) PetscCall(ISView(isx[i], vx));
+    for (PetscInt i = 0; i < 3; i++) PetscCall(ISView(isx[i], vx));
     PetscCall(PetscViewerDestroy(&vx));
 
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "testfile_noheader", FILE_MODE_READ, &vl));
     PetscCall(PetscViewerBinarySetSkipHeader(vl, PETSC_TRUE));
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
@@ -81,13 +81,13 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&vl));
   }
 
-  for (i = 0; i < 3; i++) PetscCall(ISDestroy(&isx[i]));
+  for (PetscInt i = 0; i < 3; i++) PetscCall(ISDestroy(&isx[i]));
 
-  for (j = 0; j < 2; j++) {
+  for (PetscInt j = 0; j < 2; j++) {
     const char *filename  = (j == 0) ? "testfile_isstride" : "testfile_isblock";
     PetscInt    blocksize = (j == 0) ? 1 : size;
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_WRITE, &vx));
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       if (j == 0) PetscCall(ISCreateStride(PETSC_COMM_WORLD, n, rank, rank + 1, &isx[i]));
       else PetscCall(ISCreateBlock(PETSC_COMM_WORLD, blocksize, n, ix[i][rank], PETSC_COPY_VALUES, &isx[i]));
       PetscCall(ISView(isx[i], vx));
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     }
     PetscCall(PetscViewerDestroy(&vx));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &vl));
-    for (i = 0; i < 3; i++) {
+    for (PetscInt i = 0; i < 3; i++) {
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, blocksize * n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
@@ -103,7 +103,7 @@ int main(int argc, char **argv)
       PetscCall(ISDestroy(&il));
     }
     PetscCall(PetscViewerDestroy(&vl));
-    for (i = 0; i < 3; i++) PetscCall(ISDestroy(&isx[i]));
+    for (PetscInt i = 0; i < 3; i++) PetscCall(ISDestroy(&isx[i]));
   }
   PetscCall(PetscFree(izero));
 

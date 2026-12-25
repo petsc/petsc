@@ -5,14 +5,13 @@ static char help[] = "Test PetscSFCompose() when the ilocal array is not the ide
 int main(int argc, char **argv)
 {
   PetscSF            sfA, sfB, sfBA;
-  PetscInt           nrootsA, nleavesA, nrootsB, nleavesB;
+  PetscInt           nrootsA, nleavesA, nrootsB, nleavesB, maxleafB;
   PetscInt          *ilocalA, *ilocalB;
   PetscSFNode       *iremoteA, *iremoteB;
   Vec                a, b, ba;
   const PetscScalar *arrayR;
   PetscScalar       *arrayW;
   PetscMPIInt        size;
-  PetscInt           maxleafB;
   PetscBool          flag = PETSC_FALSE;
 
   PetscFunctionBeginUser;

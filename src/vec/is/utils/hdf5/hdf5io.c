@@ -187,7 +187,6 @@ static PetscErrorCode PetscViewerHDF5ReadSelectHyperslab_Private(PetscViewer vie
   PetscViewer_HDF5 *hdf5 = (PetscViewer_HDF5 *)viewer->data;
   hsize_t          *count, *offset;
   PetscInt          bs, n, low;
-  int               i;
 
   PetscFunctionBegin;
   /* Compute local size and ownership range */
@@ -198,7 +197,7 @@ static PetscErrorCode PetscViewerHDF5ReadSelectHyperslab_Private(PetscViewer vie
 
   /* Each process defines a dataset and reads it from the hyperslab in the file */
   PetscCall(PetscMalloc2(ctx->rdim, &count, ctx->rdim, &offset));
-  for (i = 0; i < ctx->rdim; i++) {
+  for (int i = 0; i < ctx->rdim; i++) {
     /* By default, select all entries with no offset */
     offset[i] = 0;
     count[i]  = ctx->dims[i];

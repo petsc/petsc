@@ -46,10 +46,8 @@ static PetscErrorCode MatSolveHermitianTranspose_LMVMBrdn_CompactDense(Mat B, Ve
 
 PETSC_INTERN PetscErrorCode BroydenKernel_Recursive(Mat B, MatLMVMMode mode, Vec X, Vec BX)
 {
-  Vec              G   = X;
-  Vec              W   = BX;
-  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+  Vec              G = X, W = BX;
+  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
   LMBasis          S = NULL, Y = NULL;
   PetscInt         oldest, next;
 
@@ -112,8 +110,7 @@ PETSC_INTERN PetscErrorCode BroydenKernelHermitianTranspose_Recursive(Mat B, Mat
   PetscCall(MatLMVMApplyJ0HermitianTransposeMode(mode)(B, X, BHX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
     LMBasis          S, Y;
     LMProducts       StS;
 
@@ -158,8 +155,7 @@ PETSC_INTERN PetscErrorCode BroydenKernel_CompactDense(Mat B, MatLMVMMode mode, 
   PetscCall(MatLMVMApplyJ0Mode(mode)(B, X, BX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t           = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_minus_B0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_minus_B0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
     LMBasis          S;
     LMProducts       StS;
     Vec              StX;
@@ -189,8 +185,7 @@ PETSC_INTERN PetscErrorCode BroydenKernelHermitianTranspose_CompactDense(Mat B, 
   PetscCall(MatLMVMApplyJ0HermitianTransposeMode(mode)(B, X, BHX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t           = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_minus_B0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_minus_B0S_t = LMVMModeMap(LMBASIS_Y_MINUS_B0S, mode);
     LMProducts       StS;
     LMBasis          S;
     Vec              YmB0StX;
@@ -218,10 +213,8 @@ PETSC_INTERN PetscErrorCode BroydenKernelHermitianTranspose_CompactDense(Mat B, 
 
 PETSC_INTERN PetscErrorCode BroydenKernel_Dense(Mat B, MatLMVMMode mode, Vec X, Vec BX)
 {
-  Vec              G   = X;
-  Vec              W   = BX;
-  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-  MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+  Vec              G = X, W = BX;
+  MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
   LMBasis          S = NULL, Y = NULL;
   PetscInt         oldest, next;
 
@@ -269,8 +262,7 @@ PETSC_INTERN PetscErrorCode BroydenKernelHermitianTranspose_Dense(Mat B, MatLMVM
   PetscCall(MatLMVMApplyJ0HermitianTransposeMode(mode)(B, X, BHX));
   PetscCall(MatLMVMGetRange(B, &oldest, &next));
   if (next > oldest) {
-    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode);
-    MatLMVMBasisType Y_t = LMVMModeMap(LMBASIS_Y, mode);
+    MatLMVMBasisType S_t = LMVMModeMap(LMBASIS_S, mode), Y_t = LMVMModeMap(LMBASIS_Y, mode);
     LMBasis          S, Y;
     LMProducts       StS;
     Vec              YtX, StBHX;
@@ -344,9 +336,8 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
   if (lmvm->prev_set == PETSC_TRUE) {
     LMBasis    Y;
     PetscInt   oldest, next;
-    Vec        Fprev_old   = NULL;
-    Vec        YtFprev_old = NULL;
-    LMProducts YtY         = NULL;
+    Vec        Fprev_old = NULL, YtFprev_old = NULL;
+    LMProducts YtY = NULL;
 
     PetscCall(MatLMVMGetRange(B, &oldest, &next));
     PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));

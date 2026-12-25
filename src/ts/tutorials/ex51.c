@@ -57,8 +57,7 @@ int main(int argc, char **argv)
   PetscMPIInt  size;
   PetscInt     n = 2;
   PetscScalar *u;
-  PetscReal    t, final_time = 1.0, dt = 0.25;
-  PetscReal    error;
+  PetscReal    t, final_time = 1.0, dt = 0.25, error;
   TSAdapt      adapt;
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

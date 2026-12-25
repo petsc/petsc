@@ -70,8 +70,7 @@ int main(int argc, char **argv)
     PetscReal   scale;
     TaoTerm     term;
     Vec         params;
-    Mat         map;
-    Mat         quad_mat;
+    Mat         map, quad_mat;
     TaoTermType term_type;
     PetscBool   is_quad, mat_equal;
 

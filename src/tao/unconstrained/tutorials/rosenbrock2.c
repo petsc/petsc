@@ -128,7 +128,7 @@ int main(int argc, char **argv)
 PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, nn = user->n / 2;
+  PetscInt           nn   = user->n / 2;
   PetscReal          ff = 0, t1, t2, alpha = user->alpha;
   PetscScalar       *g;
   const PetscScalar *x;
@@ -141,14 +141,14 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   /* Compute G(X) */
   if (user->chained == PETSC_TRUE) {
     g[0] = 0;
-    for (i = 0; i < user->n - 1; i++) {
+    for (PetscInt i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
       ff += PetscSqr(1 - x[i]) + alpha * t1 * t1;
       g[i] += -2 * (1 - x[i]) + 2 * alpha * t1 * (-2 * x[i]);
       g[i + 1] = 2 * alpha * t1;
     }
   } else {
-    for (i = 0; i < nn; i++) {
+    for (PetscInt i = 0; i < nn; i++) {
       t1 = x[2 * i + 1] - x[2 * i] * x[2 * i];
       t2 = 1 - x[2 * i];
       ff += alpha * t1 * t1 + t2 * t2;
@@ -184,7 +184,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
 PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 {
   AppCtx            *user = (AppCtx *)ptr;
-  PetscInt           i, ind[2];
+  PetscInt           ind[2];
   PetscReal          alpha = user->alpha;
   PetscReal          v[2][2];
   const PetscScalar *x;
@@ -201,7 +201,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   /* Compute H(X) entries */
   if (user->chained == PETSC_TRUE) {
     PetscCall(MatZeroEntries(H));
-    for (i = 0; i < user->n - 1; i++) {
+    for (PetscInt i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];
       v[0][0]        = 2 + 2 * alpha * (t1 * (-2) - 2 * x[i]);
       v[0][1]        = 2 * alpha * (-2 * x[i]);
@@ -212,7 +212,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
       PetscCall(MatSetValues(H, 2, ind, 2, ind, v[0], ADD_VALUES));
     }
   } else {
-    for (i = 0; i < user->n / 2; i++) {
+    for (PetscInt i = 0; i < user->n / 2; i++) {
       v[1][1] = 2 * alpha;
       v[0][0] = -4 * alpha * (x[2 * i + 1] - 3 * x[2 * i] * x[2 * i]) + 2;
       v[1][0] = v[0][1] = -4.0 * alpha * x[2 * i];

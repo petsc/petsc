@@ -144,9 +144,8 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
   Vec                 XA, FA, XM, FM;        /* candidate linear combination answers */
   PetscReal           fnorm, fMnorm, fAnorm; /* coefficients and RHS to the minimization problem */
   PetscReal           fnormold, ratio;       /* residual reduction for the adaptive window */
-  PetscReal           xnorm, xMnorm, xAnorm;
-  PetscReal           ynorm, yMnorm, yAnorm;
-  PetscInt            k, k_restart, l, ivec, restart_count = 0;
+  PetscReal           xnorm, xMnorm, xAnorm, ynorm, yMnorm, yAnorm;
+  PetscInt            k_restart, l, ivec, restart_count = 0;
   PetscReal           objmin, objM, objA, obj; /* support for objective functions minimization */
   PetscBool           selectRestart;           /* solution selection data */
   SNESConvergedReason reason;
@@ -217,7 +216,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
   l                   = 1;
   ivec                = 0;
   ngmres->window_size = ngmres->adaptive == PETSC_TRUE ? PetscMin(ngmres->window_size_initial, ngmres->msize) : ngmres->msize;
-  for (k = 1; k < snes->max_its + 1; k++) {
+  for (PetscInt k = 1; k < snes->max_its + 1; k++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
     fnormold = fnorm;

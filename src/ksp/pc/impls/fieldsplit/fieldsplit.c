@@ -107,7 +107,6 @@ static PetscErrorCode PCView_FieldSplit(PC pc, PetscViewer viewer)
 {
   PC_FieldSplit    *jac = (PC_FieldSplit *)pc->data;
   PetscBool         isascii, isdraw;
-  PetscInt          i, j;
   PC_FieldSplitLink ilink = jac->head;
 
   PetscFunctionBegin;
@@ -120,11 +119,11 @@ static PetscErrorCode PCView_FieldSplit(PC pc, PetscViewer viewer)
     if (jac->diag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for diagonal blocks\n"));
     if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for off-diagonal blocks\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Solver info for each split is in the following KSP objects:\n"));
-    for (i = 0; i < jac->nsplits; i++) {
+    for (PetscInt i = 0; i < jac->nsplits; i++) {
       if (ilink->fields != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Fields ", i));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-        for (j = 0; j < ilink->nfields; j++) {
+        for (PetscInt j = 0; j < ilink->nfields; j++) {
           if (j > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ","));
           PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, ilink->fields[j]));
         }
@@ -145,7 +144,7 @@ static PetscErrorCode PCView_FieldSplit(PC pc, PetscViewer viewer)
     w  = 2 * PetscMin(1.0 - x, x);
     wd = w / (jac->nsplits + 1);
     x  = x - wd * (jac->nsplits - 1) / 2.0;
-    for (i = 0; i < jac->nsplits; i++) {
+    for (PetscInt i = 0; i < jac->nsplits; i++) {
       PetscCall(PetscDrawPushCurrentPoint(draw, x, y));
       PetscCall(KSPView(ilink->ksp, viewer));
       PetscCall(PetscDrawPopCurrentPoint(draw));
@@ -160,7 +159,6 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
 {
   PC_FieldSplit             *jac = (PC_FieldSplit *)pc->data;
   PetscBool                  isascii, isdraw;
-  PetscInt                   i, j;
   PC_FieldSplitLink          ilink = jac->head;
   MatSchurComplementAinvType atype;
 
@@ -196,11 +194,11 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Split info:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    for (i = 0; i < jac->nsplits; i++) {
+    for (PetscInt i = 0; i < jac->nsplits; i++) {
       if (ilink->fields != NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Fields ", i));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-        for (j = 0; j < ilink->nfields; j++) {
+        for (PetscInt j = 0; j < ilink->nfields; j++) {
           if (j > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ","));
           PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, ilink->fields[j]));
         }
@@ -269,7 +267,6 @@ static PetscErrorCode PCView_FieldSplit_GKB(PC pc, PetscViewer viewer)
 {
   PC_FieldSplit    *jac = (PC_FieldSplit *)pc->data;
   PetscBool         isascii, isdraw;
-  PetscInt          i, j;
   PC_FieldSplitLink ilink = jac->head;
 
   PetscFunctionBegin;
@@ -289,7 +286,7 @@ static PetscErrorCode PCView_FieldSplit_GKB(PC pc, PetscViewer viewer)
     if (ilink->fields != NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Split number 0 Fields "));
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-      for (j = 0; j < ilink->nfields; j++) {
+      for (PetscInt j = 0; j < ilink->nfields; j++) {
         if (j > 0) PetscCall(PetscViewerASCIIPrintf(viewer, ","));
         PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT, ilink->fields[j]));
       }
@@ -310,7 +307,7 @@ static PetscErrorCode PCView_FieldSplit_GKB(PC pc, PetscViewer viewer)
     w  = 2 * PetscMin(1.0 - x, x);
     wd = w / (jac->nsplits + 1);
     x  = x - wd * (jac->nsplits - 1) / 2.0;
-    for (i = 0; i < jac->nsplits; i++) {
+    for (PetscInt i = 0; i < jac->nsplits; i++) {
       PetscCall(PetscDrawPushCurrentPoint(draw, x, y));
       PetscCall(KSPView(ilink->ksp, viewer));
       PetscCall(PetscDrawPopCurrentPoint(draw));
@@ -367,7 +364,6 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
   PC_FieldSplit    *jac                = (PC_FieldSplit *)pc->data;
   PC_FieldSplitLink ilink              = jac->head;
   PetscBool         fieldsplit_default = PETSC_FALSE, coupling = PETSC_FALSE;
-  PetscInt          i;
 
   PetscFunctionBegin;
   /*
@@ -377,7 +373,7 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
   if (ilink == NULL) {
     PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_fieldsplit_detect_coupling", &coupling, NULL));
     if (pc->dm != NULL && jac->dm_splits == PETSC_TRUE && jac->detect == PETSC_FALSE && coupling == PETSC_FALSE) {
-      PetscInt  numFields, f, i, j;
+      PetscInt  numFields, f, i;
       char    **fieldNames;
       IS       *fields;
       DM       *dms;
@@ -403,7 +399,7 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
           PetscCall(PCFieldSplitSetIS(pc, splitname, compField));
         }
         PetscCall(ISDestroy(&compField));
-        for (j = 0; j < nfields; ++j) {
+        for (PetscInt j = 0; j < nfields; ++j) {
           f = ifields[j];
           PetscCall(PetscFree(fieldNames[f]));
           PetscCall(ISDestroy(&fields[f]));
@@ -416,10 +412,10 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
           PetscCall(ISDestroy(&fields[f]));
         }
       } else {
-        for (j = 0; j < numFields; j++) PetscCall(DMDestroy(dms + j));
+        for (PetscInt j = 0; j < numFields; j++) PetscCall(DMDestroy(dms + j));
         PetscCall(PetscFree(dms));
         PetscCall(PetscMalloc1(i, &dms));
-        for (j = 0; j < i; ++j) dms[j] = subdm[j];
+        for (PetscInt j = 0; j < i; ++j) dms[j] = subdm[j];
       }
       PetscCall(PetscFree(fieldNames));
       PetscCall(PetscFree(fields));
@@ -488,7 +484,7 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
           }
           if (isnest == PETSC_FALSE) nf = jac->bs;
           else PetscCall(MatNestGetSize(M, &nf, NULL));
-          for (i = 0; i < nf; i++) {
+          for (PetscInt i = 0; i < nf; i++) {
             char splitname[8];
 
             PetscCall(PetscSNPrintf(splitname, sizeof(splitname), "%" PetscInt_FMT, i));
@@ -589,12 +585,12 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
           }
 
           if (ilink->nfields > 1) {
-            PetscInt *ii, *jj, j, k, nfields = ilink->nfields, *fields = ilink->fields, *fields_col = ilink->fields_col;
+            PetscInt *ii, *jj, nfields = ilink->nfields, *fields = ilink->fields, *fields_col = ilink->fields_col;
 
             PetscCall(PetscMalloc1(ilink->nfields * nslots, &ii));
             if (same_fields == PETSC_FALSE) PetscCall(PetscMalloc1(ilink->nfields * nslots, &jj));
-            for (j = 0; j < nslots; j++) {
-              for (k = 0; k < nfields; k++) {
+            for (PetscInt j = 0; j < nslots; j++) {
+              for (PetscInt k = 0; k < nfields; k++) {
                 ii[nfields * j + k] = rstart + bs * j + fields[k];
                 if (same_fields == PETSC_FALSE) jj[nfields * j + k] = rstart + bs * j + fields_col[k];
               }
@@ -837,8 +833,7 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
       PetscCall(KSPSetOperators(jac->kspschur, jac->schur, FieldSplitSchurPre(jac)));
     } else {
       const char  *Dprefix;
-      char         schurprefix[256], schurmatprefix[256];
-      char         schurtestoption[256];
+      char         schurprefix[256], schurmatprefix[256], schurtestoption[256];
       MatNullSpace sp;
       KSP          kspt;
 
@@ -2127,7 +2122,6 @@ static PetscErrorCode PCFieldSplitSetFields_FieldSplit(PC pc, const char splitna
   PC_FieldSplit    *jac = (PC_FieldSplit *)pc->data;
   PC_FieldSplitLink ilink, next = jac->head;
   char              prefix[128];
-  PetscInt          i;
   PetscLogEvent     nse;
 
   PetscFunctionBegin;
@@ -2135,7 +2129,7 @@ static PetscErrorCode PCFieldSplitSetFields_FieldSplit(PC pc, const char splitna
     PetscCall(PetscInfo(pc, "Ignoring new split \"%s\" because the splits have already been defined\n", splitname));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  for (i = 0; i < n; i++) PetscCheck(fields[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative field %" PetscInt_FMT " requested", fields[i]);
+  for (PetscInt i = 0; i < n; i++) PetscCheck(fields[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative field %" PetscInt_FMT " requested", fields[i]);
   PetscCall(PetscNew(&ilink));
   if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &ilink->splitname));
   else {
@@ -2253,7 +2247,7 @@ static PetscErrorCode PCFieldSplitRestrictIS_FieldSplit(PC pc, IS isy)
 {
   PC_FieldSplit    *jac   = (PC_FieldSplit *)pc->data;
   PC_FieldSplitLink ilink = jac->head, next;
-  PetscInt          localsize, size, sizez, i;
+  PetscInt          localsize, size, sizez;
   const PetscInt   *ind, *indz;
   PetscInt         *indc, *indcz;
   PetscBool         flg;
@@ -2272,7 +2266,7 @@ static PetscErrorCode PCFieldSplitRestrictIS_FieldSplit(PC pc, IS isy)
     PetscCall(PetscArraycpy(indc, ind, localsize));
     PetscCall(ISRestoreIndices(isrl, &ind));
     PetscCall(ISDestroy(&isrl));
-    for (i = 0; i < localsize; i++) *(indc + i) += size;
+    for (PetscInt i = 0; i < localsize; i++) *(indc + i) += size;
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)isy), localsize, indc, PETSC_OWN_POINTER, &isr));
     PetscCall(PetscObjectReference((PetscObject)isr));
     PetscCall(ISDestroy(&ilink->is));
@@ -2297,7 +2291,7 @@ static PetscErrorCode PCFieldSplitRestrictIS_FieldSplit(PC pc, IS isy)
       PetscCall(PetscArraycpy(indcz, indz, localsize));
       PetscCall(ISRestoreIndices(iszl, &indz));
       PetscCall(ISDestroy(&iszl));
-      for (i = 0; i < localsize; i++) *(indcz + i) += sizez;
+      for (PetscInt i = 0; i < localsize; i++) *(indcz + i) += sizez;
       PetscCall(ISCreateGeneral(comm, localsize, indcz, PETSC_OWN_POINTER, &isz));
       PetscCall(PCFieldSplitRestrictIS(subpc, isz));
       PetscCall(ISDestroy(&isz));

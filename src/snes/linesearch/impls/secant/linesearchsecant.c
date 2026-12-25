@@ -5,19 +5,10 @@
 static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
 {
   PetscBool        changed_y, changed_w;
-  Vec              X;
-  Vec              F;
-  Vec              Y;
-  Vec              W;
+  Vec              X, F, Y, W;
   SNES             snes;
-  PetscReal        gnorm;
-  PetscReal        ynorm;
-  PetscReal        xnorm;
-  PetscReal        minlambda, maxlambda, atol, ltol;
+  PetscReal        gnorm, ynorm, xnorm, minlambda, maxlambda, atol, ltol, lambda, lambda_old, lambda_mid, lambda_update, delLambda, fnrm, fnrm_old, fnrm_mid, delFnrm, delFnrm_old, del2Fnrm;
   PetscViewer      monitor;
-  PetscReal        lambda, lambda_old, lambda_mid, lambda_update, delLambda;
-  PetscReal        fnrm, fnrm_old, fnrm_mid;
-  PetscReal        delFnrm, delFnrm_old, del2Fnrm;
   PetscInt         max_it;
   SNESObjectiveFn *objective;
 

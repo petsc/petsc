@@ -72,16 +72,15 @@ PETSC_EXTERN void MPIAPI PetscSplitReduction_Local(void *in, void *out, PetscMPI
     PetscScalar v;
     PetscInt    i;
   };
-  struct PetscScalarInt *xin  = (struct PetscScalarInt *)in;
-  struct PetscScalarInt *xout = (struct PetscScalarInt *)out;
-  PetscInt               i, count = *cnt;
+  struct PetscScalarInt *xin = (struct PetscScalarInt *)in, *xout = (struct PetscScalarInt *)out;
+  PetscInt               count = *cnt;
 
   PetscFunctionBegin;
   if (*datatype != MPIU_SCALAR_INT) {
     PetscCallAbort(MPI_COMM_SELF, (*PetscErrorPrintf)("Can only handle MPIU_SCALAR_INT data types"));
     PETSCABORT(MPI_COMM_SELF, PETSC_ERR_ARG_WRONG);
   }
-  for (i = 0; i < count; i++) {
+  for (PetscInt i = 0; i < count; i++) {
     if (xin[i].i == PETSC_SR_REDUCE_SUM) xout[i].v += xin[i].v;
     else if (xin[i].i == PETSC_SR_REDUCE_MAX) xout[i].v = PetscMax(PetscRealPart(xout[i].v), PetscRealPart(xin[i].v));
     else if (xin[i].i == PETSC_SR_REDUCE_MIN) xout[i].v = PetscMin(PetscRealPart(xout[i].v), PetscRealPart(xin[i].v));
@@ -241,9 +240,8 @@ PetscErrorCode PetscSplitReductionExtend(PetscSplitReduction *sr)
   PetscMPIInt            maxops     = sr->maxops;
   PetscSRReductionType  *reducetype = sr->reducetype;
   PetscScalar           *lvalues = sr->lvalues, *gvalues = sr->gvalues;
-  struct PetscScalarInt *lvalues_mix = (struct PetscScalarInt *)sr->lvalues_mix;
-  struct PetscScalarInt *gvalues_mix = (struct PetscScalarInt *)sr->gvalues_mix;
-  void                 **invecs      = sr->invecs;
+  struct PetscScalarInt *lvalues_mix = (struct PetscScalarInt *)sr->lvalues_mix, *gvalues_mix = (struct PetscScalarInt *)sr->gvalues_mix;
+  void                 **invecs = sr->invecs;
 
   PetscFunctionBegin;
   sr->maxops = 2 * maxops;

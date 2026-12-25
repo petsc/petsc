@@ -100,8 +100,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJSELL_build_shadow(Mat A)
 
 static PetscErrorCode MatDuplicate_SeqAIJSELL(Mat A, MatDuplicateOption op, Mat *M)
 {
-  Mat_SeqAIJSELL *aijsell;
-  Mat_SeqAIJSELL *aijsell_dest;
+  Mat_SeqAIJSELL *aijsell, *aijsell_dest;
 
   PetscFunctionBegin;
   PetscCall(MatDuplicate_SeqAIJ(A, op, M));
@@ -200,8 +199,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJSELL(Mat A, MatType type, Ma
   Mat             B = *newmat;
   Mat_SeqAIJ     *b;
   Mat_SeqAIJSELL *aijsell;
-  PetscBool       set;
-  PetscBool       sametype;
+  PetscBool       set, sametype;
 
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));

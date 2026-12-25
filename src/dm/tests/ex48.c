@@ -7,10 +7,8 @@ static char help[] = "Test VTK structured (.vts)  and rectilinear (.vtr) viewer 
 /* Helper function to name DMDA fields */
 PetscErrorCode NameFields(DM da, PetscInt dof)
 {
-  PetscInt c;
-
   PetscFunctionBeginUser;
-  for (c = 0; c < dof; ++c) {
+  for (PetscInt c = 0; c < dof; ++c) {
     char fieldname[256];
     PetscCall(PetscSNPrintf(fieldname, sizeof(fieldname), "field_%" PetscInt_FMT, c));
     PetscCall(DMDASetFieldName(da, c, fieldname));
@@ -31,7 +29,6 @@ PetscErrorCode test_3d(const char filename[], PetscInt dof, PetscBool namefields
   PetscViewer       view;
   DMDALocalInfo     info;
   PetscScalar   ****va;
-  PetscInt          i, j, k, c;
 
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -42,13 +39,11 @@ PetscErrorCode test_3d(const char filename[], PetscInt dof, PetscBool namefields
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMCreateGlobalVector(da, &v));
   PetscCall(DMDAVecGetArrayDOF(da, v, &va));
-  for (k = info.zs; k < info.zs + info.zm; k++) {
-    for (j = info.ys; j < info.ys + info.ym; j++) {
-      for (i = info.xs; i < info.xs + info.xm; i++) {
-        const PetscScalar x = (Lx * i) / M;
-        const PetscScalar y = (Ly * j) / N;
-        const PetscScalar z = (Lz * k) / P;
-        for (c = 0; c < dof; ++c) va[k][j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2) + 10.0 * c;
+  for (PetscInt k = info.zs; k < info.zs + info.zm; k++) {
+    for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+      for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
+        const PetscScalar x = (Lx * i) / M, y = (Ly * j) / N, z = (Lz * k) / P;
+        for (PetscInt c = 0; c < dof; ++c) va[k][j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2) + 10.0 * c;
       }
     }
   }
@@ -74,7 +69,6 @@ PetscErrorCode test_2d(const char filename[], PetscInt dof, PetscBool namefields
   PetscViewer       view;
   DMDALocalInfo     info;
   PetscScalar    ***va;
-  PetscInt          i, j, c;
 
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -84,11 +78,10 @@ PetscErrorCode test_2d(const char filename[], PetscInt dof, PetscBool namefields
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMCreateGlobalVector(da, &v));
   PetscCall(DMDAVecGetArrayDOF(da, v, &va));
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
-      const PetscScalar x = (Lx * i) / M;
-      const PetscScalar y = (Ly * j) / N;
-      for (c = 0; c < dof; ++c) va[j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + 10.0 * c;
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
+      const PetscScalar x = (Lx * i) / M, y = (Ly * j) / N;
+      for (PetscInt c = 0; c < dof; ++c) va[j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + 10.0 * c;
     }
   }
   PetscCall(DMDAVecRestoreArrayDOF(da, v, &va));
@@ -113,7 +106,6 @@ PetscErrorCode test_3d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscViewer       view;
   DMDALocalInfo     info;
   PetscScalar    ***va, ****vVectora;
-  PetscInt          i, j, k, c;
 
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, /* dof:*/ 1, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -128,14 +120,12 @@ PetscErrorCode test_3d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscCall(DMCreateGlobalVector(daVector, &vVector));
   PetscCall(DMDAVecGetArray(da, v, &va));
   PetscCall(DMDAVecGetArrayDOF(daVector, vVector, &vVectora));
-  for (k = info.zs; k < info.zs + info.zm; k++) {
-    for (j = info.ys; j < info.ys + info.ym; j++) {
-      for (i = info.xs; i < info.xs + info.xm; i++) {
-        const PetscScalar x = (Lx * i) / M;
-        const PetscScalar y = (Ly * j) / N;
-        const PetscScalar z = (Lz * k) / P;
-        va[k][j][i]         = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2);
-        for (c = 0; c < dof; ++c) vVectora[k][j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2) + 10.0 * c;
+  for (PetscInt k = info.zs; k < info.zs + info.zm; k++) {
+    for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+      for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
+        const PetscScalar x = (Lx * i) / M, y = (Ly * j) / N, z = (Lz * k) / P;
+        va[k][j][i] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2);
+        for (PetscInt c = 0; c < dof; ++c) vVectora[k][j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + PetscPowScalarInt(z - 0.5 * Lz, 2) + 10.0 * c;
       }
     }
   }
@@ -165,7 +155,6 @@ PetscErrorCode test_2d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscViewer       view;
   DMDALocalInfo     info;
   PetscScalar     **va, ***vVectora;
-  PetscInt          i, j, c;
 
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, /* dof:*/ 1, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -179,12 +168,11 @@ PetscErrorCode test_2d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscCall(DMCreateGlobalVector(daVector, &vVector));
   PetscCall(DMDAVecGetArray(da, v, &va));
   PetscCall(DMDAVecGetArrayDOF(daVector, vVector, &vVectora));
-  for (j = info.ys; j < info.ys + info.ym; j++) {
-    for (i = info.xs; i < info.xs + info.xm; i++) {
-      const PetscScalar x = (Lx * i) / M;
-      const PetscScalar y = (Ly * j) / N;
-      va[j][i]            = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2);
-      for (c = 0; c < dof; ++c) vVectora[j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + 10.0 * c;
+  for (PetscInt j = info.ys; j < info.ys + info.ym; j++) {
+    for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
+      const PetscScalar x = (Lx * i) / M, y = (Ly * j) / N;
+      va[j][i] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2);
+      for (PetscInt c = 0; c < dof; ++c) vVectora[j][i][c] = PetscPowScalarInt(x - 0.5 * Lx, 2) + PetscPowScalarInt(y - 0.5 * Ly, 2) + 10.0 * c;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, v, &va));

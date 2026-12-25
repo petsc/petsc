@@ -320,14 +320,14 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &cmap));
     PetscCall(Policy::MergeMats(Ad, Ao, scall, A_loc));
     if (glob != nullptr) {
-      PetscInt cst, i, dn, on, *gidx;
+      PetscInt cst, dn, on, *gidx;
 
       PetscCall(MatGetLocalSize(Ad, NULL, &dn));
       PetscCall(MatGetLocalSize(Ao, NULL, &on));
       PetscCall(MatGetOwnershipRangeColumn(A, &cst, NULL));
       PetscCall(PetscMalloc1(dn + on, &gidx));
-      for (i = 0; i < dn; i++) gidx[i] = cst + i;
-      for (i = 0; i < on; i++) gidx[i + dn] = cmap[i];
+      for (PetscInt i = 0; i < dn; i++) gidx[i] = cst + i;
+      for (PetscInt i = 0; i < on; i++) gidx[i + dn] = cmap[i];
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)Ad), dn + on, gidx, PETSC_OWN_POINTER, glob));
     }
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -338,7 +338,6 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
   {
     Mat_MPIAIJ    *b     = (Mat_MPIAIJ *)B->data;
     MatStructType *spptr = (MatStructType *)b->spptr;
-    PetscInt       i;
 
     PetscFunctionBegin;
     if (B->hash_active == PETSC_TRUE) {
@@ -348,9 +347,9 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(PetscLayoutSetUp(B->rmap));
     PetscCall(PetscLayoutSetUp(B->cmap));
     if (PetscDefined(USE_DEBUG) && d_nnz != nullptr)
-      for (i = 0; i < B->rmap->n; i++) PetscCheck(d_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "d_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, d_nnz[i]);
+      for (PetscInt i = 0; i < B->rmap->n; i++) PetscCheck(d_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "d_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, d_nnz[i]);
     if (PetscDefined(USE_DEBUG) && o_nnz != nullptr)
-      for (i = 0; i < B->rmap->n; i++) PetscCheck(o_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "o_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, o_nnz[i]);
+      for (PetscInt i = 0; i < B->rmap->n; i++) PetscCheck(o_nnz[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "o_nnz cannot be less than 0: local row %" PetscInt_FMT " value %" PetscInt_FMT, i, o_nnz[i]);
 #if PetscDefined(USE_CTABLE)
     PetscCall(PetscHMapIDestroy(&b->colmap));
 #else

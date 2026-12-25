@@ -26,7 +26,7 @@
 PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt idx[], PetscViewer viewer)
 {
   PetscMPIInt rank, size;
-  PetscInt    j, i, n = N / Ncol, p = N % Ncol;
+  PetscInt    n = N / Ncol, p = N % Ncol;
   PetscBool   isascii, isbinary;
   MPI_Comm    comm;
 
@@ -42,16 +42,16 @@ PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * i));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * i));
-      for (j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, idx[i * Ncol + j]));
+      for (PetscInt j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, idx[i * Ncol + j]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     if (p) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * n));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * n));
-      for (i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, idx[Ncol * n + i]));
+      for (PetscInt i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, idx[Ncol * n + i]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     PetscCall(PetscViewerFlush(viewer));
@@ -72,7 +72,7 @@ PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt 
         Ntotal = sizes[0];
         PetscCall(PetscMalloc1(size, &displs));
         displs[0] = 0;
-        for (i = 1; i < size; i++) {
+        for (PetscInt i = 1; i < size; i++) {
           Ntotal += sizes[i];
           displs[i] = displs[i - 1] + sizes[i - 1];
         }
@@ -118,7 +118,7 @@ PetscErrorCode PetscIntViewNumColumns(PetscInt N, PetscInt Ncol, const PetscInt 
 PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscReal idx[], PetscViewer viewer)
 {
   PetscMPIInt rank, size;
-  PetscInt    j, i, n = N / Ncol, p = N % Ncol;
+  PetscInt    n = N / Ncol, p = N % Ncol;
   PetscBool   isascii, isbinary;
   MPI_Comm    comm;
 
@@ -137,12 +137,12 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
 
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     PetscCall(PetscViewerASCIIGetTab(viewer, &tab));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscViewerASCIISetTab(viewer, tab));
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %2" PetscInt_FMT ":", rank, Ncol * i));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%2" PetscInt_FMT ":", Ncol * i));
       PetscCall(PetscViewerASCIISetTab(viewer, 0));
-      for (j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %12.4e", (double)idx[i * Ncol + j]));
+      for (PetscInt j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %12.4e", (double)idx[i * Ncol + j]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     if (p) {
@@ -150,7 +150,7 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %2" PetscInt_FMT ":", rank, Ncol * n));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%2" PetscInt_FMT ":", Ncol * n));
       PetscCall(PetscViewerASCIISetTab(viewer, 0));
-      for (i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %12.4e", (double)idx[Ncol * n + i]));
+      for (PetscInt i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %12.4e", (double)idx[Ncol * n + i]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     PetscCall(PetscViewerFlush(viewer));
@@ -172,7 +172,7 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
         Ntotal = sizes[0];
         PetscCall(PetscMalloc1(size, &displs));
         displs[0] = 0;
-        for (i = 1; i < size; i++) {
+        for (PetscInt i = 1; i < size; i++) {
           Ntotal += sizes[i];
           displs[i] = displs[i - 1] + sizes[i - 1];
         }
@@ -218,7 +218,7 @@ PetscErrorCode PetscRealViewNumColumns(PetscInt N, PetscInt Ncol, const PetscRea
 PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscScalar idx[], PetscViewer viewer)
 {
   PetscMPIInt rank, size;
-  PetscInt    j, i, n = N / Ncol, p = N % Ncol;
+  PetscInt    n = N / Ncol, p = N % Ncol;
   PetscBool   isascii, isbinary;
   MPI_Comm    comm;
 
@@ -234,10 +234,10 @@ PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscS
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %2" PetscInt_FMT ":", rank, Ncol * i));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%2" PetscInt_FMT ":", Ncol * i));
-      for (j = 0; j < Ncol; j++) {
+      for (PetscInt j = 0; j < Ncol; j++) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%12.4e,%12.4e)", (double)PetscRealPart(idx[i * Ncol + j]), (double)PetscImaginaryPart(idx[i * Ncol + j])));
 #else
@@ -249,7 +249,7 @@ PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscS
     if (p) {
       if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %2" PetscInt_FMT ":", rank, Ncol * n));
       else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%2" PetscInt_FMT ":", Ncol * n));
-      for (i = 0; i < p; i++) {
+      for (PetscInt i = 0; i < p; i++) {
 #if PetscDefined(USE_COMPLEX)
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%12.4e,%12.4e)", (double)PetscRealPart(idx[n * Ncol + i]), (double)PetscImaginaryPart(idx[n * Ncol + i])));
 #else
@@ -276,7 +276,7 @@ PetscErrorCode PetscScalarViewNumColumns(PetscInt N, PetscInt Ncol, const PetscS
         Ntotal = sizes[0];
         PetscCall(PetscMalloc1(size, &displs));
         displs[0] = 0;
-        for (i = 1; i < size; i++) {
+        for (PetscInt i = 1; i < size; i++) {
           Ntotal += sizes[i];
           displs[i] = displs[i - 1] + sizes[i - 1];
         }

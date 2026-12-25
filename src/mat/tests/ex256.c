@@ -6,7 +6,7 @@ int main(int argc, char **argv)
 {
   Mat          A, B;
   PetscScalar *a, *b;
-  PetscInt     n = 4, lda = 5, i;
+  PetscInt     n = 4, lda = 5;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, 0, help));
@@ -18,7 +18,7 @@ int main(int argc, char **argv)
    * Create two identical matrices (MatDuplicate does not preserve lda)
    */
   PetscCall(PetscCalloc2(lda * n, &a, lda * n, &b));
-  for (i = 0; i < n; i++) {
+  for (PetscInt i = 0; i < n; i++) {
     a[i + i * lda] = 1.0 + 2.0 * PETSC_i;
     if (i > 0) a[i + (i - 1) * lda] = 3.0 - 0.5 * PETSC_i;
     b[i + i * lda] = 1.0 + 2.0 * PETSC_i;

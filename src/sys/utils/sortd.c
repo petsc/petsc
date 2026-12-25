@@ -39,7 +39,7 @@ PetscErrorCode PetscSortedReal(PetscCount n, const PetscReal X[], PetscBool *sor
 /* A simple version of quicksort; taken from Kernighan and Ritchie, page 87 */
 static PetscErrorCode PetscSortReal_Private(PetscReal *v, PetscCount right)
 {
-  PetscCount i, last;
+  PetscCount last;
   PetscReal  vl, tmp;
 
   PetscFunctionBegin;
@@ -52,7 +52,7 @@ static PetscErrorCode PetscSortReal_Private(PetscReal *v, PetscCount right)
   SWAP(v[0], v[right / 2], tmp);
   vl   = v[0];
   last = 0;
-  for (i = 1; i <= right; i++) {
+  for (PetscCount i = 1; i <= right; i++) {
     if (v[i] < vl) {
       last++;
       SWAP(v[last], v[i], tmp);
@@ -119,7 +119,7 @@ PetscErrorCode PetscSortReal(PetscCount n, PetscReal v[])
 /* modified from PetscSortIntWithArray_Private */
 static PetscErrorCode PetscSortRealWithArrayInt_Private(PetscReal *v, PetscInt *V, PetscCount right)
 {
-  PetscCount i, last;
+  PetscCount last;
   PetscInt   itmp;
   PetscReal  rvl, rtmp;
 
@@ -133,7 +133,7 @@ static PetscErrorCode PetscSortRealWithArrayInt_Private(PetscReal *v, PetscInt *
   SWAP2ri(v[0], v[right / 2], V[0], V[right / 2], rtmp, itmp);
   rvl  = v[0];
   last = 0;
-  for (i = 1; i <= right; i++) {
+  for (PetscCount i = 1; i <= right; i++) {
     if (v[i] < rvl) {
       last++;
       SWAP2ri(v[last], v[i], V[last], V[i], rtmp, itmp);
@@ -161,17 +161,16 @@ static PetscErrorCode PetscSortRealWithArrayInt_Private(PetscReal *v, PetscInt *
 @*/
 PetscErrorCode PetscSortRealWithArrayInt(PetscCount n, PetscReal r[], PetscInt Ii[])
 {
-  PetscCount j, k;
-  PetscInt   itmp;
-  PetscReal  rk, rtmp;
+  PetscInt  itmp;
+  PetscReal rk, rtmp;
 
   PetscFunctionBegin;
   PetscAssertPointer(r, 2);
   PetscAssertPointer(Ii, 3);
   if (n < 8) {
-    for (k = 0; k < n; k++) {
+    for (PetscCount k = 0; k < n; k++) {
       rk = r[k];
-      for (j = k + 1; j < n; j++) {
+      for (PetscCount j = k + 1; j < n; j++) {
         if (rk > r[j]) {
           SWAP2ri(r[k], r[j], Ii[k], Ii[j], rtmp, itmp);
           rk = r[k];
@@ -240,11 +239,11 @@ PetscErrorCode PetscFindReal(PetscReal key, PetscCount n, const PetscReal t[], P
 @*/
 PetscErrorCode PetscSortRemoveDupsReal(PetscInt *n, PetscReal v[])
 {
-  PetscInt i, s = 0, N = *n, b = 0;
+  PetscInt s = 0, N = *n, b = 0;
 
   PetscFunctionBegin;
   PetscCall(PetscSortReal(N, v));
-  for (i = 0; i < N - 1; i++) {
+  for (PetscInt i = 0; i < N - 1; i++) {
     if (v[b + s + 1] != v[b]) {
       v[b + 1] = v[b + s + 1];
       b++;
@@ -275,7 +274,7 @@ PetscErrorCode PetscSortRemoveDupsReal(PetscInt *n, PetscReal v[])
 @*/
 PetscErrorCode PetscSortSplit(PetscInt ncut, PetscInt n, PetscScalar a[], PetscInt idx[])
 {
-  PetscInt    i, mid, last, itmp, j, first;
+  PetscInt    i, mid, last, itmp, first;
   PetscScalar d, tmp;
   PetscReal   abskey;
 
@@ -289,7 +288,7 @@ PetscErrorCode PetscSortSplit(PetscInt ncut, PetscInt n, PetscScalar a[], PetscI
     d      = a[mid];
     abskey = PetscAbsScalar(d);
     i      = last;
-    for (j = first + 1; j <= i; ++j) {
+    for (PetscInt j = first + 1; j <= i; ++j) {
       d = a[j];
       if (PetscAbsScalar(d) >= abskey) {
         ++mid;
@@ -340,9 +339,8 @@ PetscErrorCode PetscSortSplit(PetscInt ncut, PetscInt n, PetscScalar a[], PetscI
 @*/
 PetscErrorCode PetscSortSplitReal(PetscInt ncut, PetscInt n, PetscReal a[], PetscInt idx[])
 {
-  PetscInt  i, mid, last, itmp, j, first;
-  PetscReal d, tmp;
-  PetscReal abskey;
+  PetscInt  i, mid, last, itmp, first;
+  PetscReal d, tmp, abskey;
 
   PetscFunctionBegin;
   first = 0;
@@ -354,7 +352,7 @@ PetscErrorCode PetscSortSplitReal(PetscInt ncut, PetscInt n, PetscReal a[], Pets
     d      = a[mid];
     abskey = PetscAbsReal(d);
     i      = last;
-    for (j = first + 1; j <= i; ++j) {
+    for (PetscInt j = first + 1; j <= i; ++j) {
       d = a[j];
       if (PetscAbsReal(d) >= abskey) {
         ++mid;

@@ -17,8 +17,7 @@ static PetscErrorCode TestVector(PetscSF sf, const char *sfname)
       for (PetscInt l = 0; l < 2; l++) {
         PetscSF   vsf;
         PetscInt *rdata, *ldata, *rdatav, *ldatav;
-        PetscInt  ldr = PETSC_DECIDE;
-        PetscInt  ldl = PETSC_DECIDE;
+        PetscInt  ldr = PETSC_DECIDE, ldl = PETSC_DECIDE;
         PetscBool flg;
 
         if (r == 1) ldr = mr;
@@ -78,12 +77,10 @@ static PetscErrorCode TestVector(PetscSF sf, const char *sfname)
 int main(int argc, char **argv)
 {
   PetscSF      sfA, sfB, sfBA, sfAAm, sfBBm, sfAm, sfBm;
-  PetscInt     nrootsA, nleavesA, nrootsB, nleavesB;
-  PetscInt    *ilocalA, *ilocalB;
+  PetscInt     nrootsA, nleavesA, nrootsB, nleavesB, m, n, k, nl = 2, mA, mB, nldataA, nldataB;
+  PetscInt    *ilocalA, *ilocalB, *rdA, *rdB, *ldA, *ldB;
   PetscSFNode *iremoteA, *iremoteB;
   PetscMPIInt  rank, size;
-  PetscInt     i, m, n, k, nl = 2, mA, mB, nldataA, nldataB;
-  PetscInt    *rdA, *rdB, *ldA, *ldB;
   PetscBool    inverse = PETSC_FALSE, test_vector = PETSC_TRUE;
 
   PetscFunctionBeginUser;
@@ -128,7 +125,7 @@ int main(int argc, char **argv)
 
   /* sf A bcast is equivalent to a sparse gather on process 0
      process 0 receives data in the middle [nl,3*nl] of the leaf data array for A */
-  for (i = 0; i < nleavesA; i++) {
+  for (PetscInt i = 0; i < nleavesA; i++) {
     iremoteA[i].rank  = i / m;
     iremoteA[i].index = i % m;
     ilocalA[i]        = nl + i / m * 4 * nl + i % m;
@@ -137,7 +134,7 @@ int main(int argc, char **argv)
   /* sf B bcast is equivalent to a sparse scatter from process 0
      process 0 sends data from [nl,2*nl] of the leaf data array for A
      each process receives, in reverse order, in the middle [nl,2*nl] of the leaf data array for B */
-  for (i = 0; i < nleavesB; i++) {
+  for (PetscInt i = 0; i < nleavesB; i++) {
     iremoteB[i].rank  = 0;
     iremoteB[i].index = rank * 4 * nl + nl + i % m;
     ilocalB[i]        = 2 * nl - i - 1;
@@ -158,9 +155,9 @@ int main(int argc, char **argv)
   PetscCall(PetscSFGetLeafRange(sfB, NULL, &mB));
   PetscCall(PetscMalloc2(nrootsA, &rdA, nldataA, &ldA));
   PetscCall(PetscMalloc2(nrootsB, &rdB, nldataB, &ldB));
-  for (i = 0; i < nrootsA; i++) rdA[i] = m * rank + i;
-  for (i = 0; i < nldataA; i++) ldA[i] = -1;
-  for (i = 0; i < nldataB; i++) ldB[i] = -1;
+  for (PetscInt i = 0; i < nrootsA; i++) rdA[i] = m * rank + i;
+  for (PetscInt i = 0; i < nldataA; i++) ldA[i] = -1;
+  for (PetscInt i = 0; i < nldataB; i++) ldB[i] = -1;
 
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "BcastB(BcastA)\n"));
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "A: root data\n"));
@@ -181,7 +178,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSFViewFromOptions(sfBA, NULL, "-view"));
   if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfBA, "sfBA"));
 
-  for (i = 0; i < nldataB; i++) ldB[i] = -1;
+  for (PetscInt i = 0; i < nldataB; i++) ldB[i] = -1;
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "BcastBA\n"));
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "BA: root data\n"));
   PetscCall(PetscIntView(nrootsA, rdA, PETSC_VIEWER_STDOUT_WORLD));

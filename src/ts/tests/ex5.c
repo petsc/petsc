@@ -169,8 +169,7 @@ int main(int argc, char **argv)
   PetscInt      steps, dof = 5;
   PetscBool     use_coloring  = PETSC_TRUE;
   MatFDColoring matfdcoloring = NULL;
-  PetscBool     monitor_off   = PETSC_FALSE;
-  PetscBool     prunejacobian = PETSC_FALSE;
+  PetscBool     monitor_off = PETSC_FALSE, prunejacobian = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -492,7 +491,6 @@ extern PetscScalar cel_to_fahr(PetscScalar temp)
 }
 PetscErrorCode readinput(struct in *put)
 {
-  int    i;
   char   x;
   FILE  *ifp;
   double tmp;
@@ -500,43 +498,43 @@ PetscErrorCode readinput(struct in *put)
   PetscFunctionBeginUser;
   ifp = fopen("ex5_control.txt", "r");
   PetscCheck(ifp != NULL, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open input file");
-  for (i = 0; i < 110; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 110; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Ts = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Td = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Ta = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->Tc = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->fr = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->wnd = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->pwt = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->wndDir = tmp;
 
-  for (i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 43; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->time = tmp;
 
-  for (i = 0; i < 63; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
+  for (int i = 0; i < 63; i++) PetscCheck(fscanf(ifp, "%c", &x) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   PetscCheck(fscanf(ifp, "%lf", &tmp) == 1, PETSC_COMM_SELF, PETSC_ERR_FILE_READ, "Unable to read file");
   put->init = tmp;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -546,7 +544,7 @@ PetscErrorCode readinput(struct in *put)
 PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt i, j, xs, ys, xm, ym, Mx, My;
+  PetscInt xs, ys, xm, ym, Mx, My;
   Field  **X;
 
   PetscFunctionBeginUser;
@@ -561,8 +559,8 @@ PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
   /* Compute function over the locally owned part of the grid */
 
   if (user->init == 1) {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         X[j][i].Ts = user->Ts - i * 0.0001;
         X[j][i].Ta = X[j][i].Ts - 5;
         X[j][i].u  = 0;
@@ -573,8 +571,8 @@ PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
       }
     }
   } else {
-    for (j = ys; j < ys + ym; j++) {
-      for (i = xs; i < xs + xm; i++) {
+    for (PetscInt j = ys; j < ys + ym; j++) {
+      for (PetscInt i = xs; i < xs + xm; i++) {
         X[j][i].Ts = user->Ts;
         X[j][i].Ta = X[j][i].Ts - 5;
         X[j][i].u  = 0;
@@ -606,7 +604,7 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
 {
   AppCtx     *user = (AppCtx *)ctx; /* user-defined application context */
   DM          da   = user->da;
-  PetscInt    i, j, Mx, My, xs, ys, xm, ym;
+  PetscInt    Mx, My, xs, ys, xm, ym;
   PetscReal   dhx, dhy;
   Vec         localT;
   Field     **X, **Frhs;                                            /* structures that contain variables of interest and left hand side of governing equations respectively */
@@ -625,8 +623,7 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
   PetscScalar diffconst      = 1000;                                /* diffusion coefficient */
   PetscScalar f              = 2 * 0.0000727 * PetscSinScalar(lat); /* coriolis force */
   PetscScalar deep_grnd_temp = user->deep_grnd_temp;                /* temp in lowest ground layer */
-  PetscScalar Ts, u, v, p;
-  PetscScalar u_abs, u_plus, u_minus, v_abs, v_plus, v_minus;
+  PetscScalar Ts, u, v, p, u_abs, u_plus, u_minus, v_abs, v_plus, v_minus;
 
   PetscScalar sfctemp1, fsfc1, Ra;
   PetscScalar sheat;      /* sensible heat flux */
@@ -661,8 +658,8 @@ PetscErrorCode RhsFunc(TS ts, PetscReal t, Vec Xglobal, Vec F, PetscCtx ctx)
   /* the interior points */
   xend = xs + xm;
   yend = ys + ym;
-  for (j = ys; j < yend; j++) {
-    for (i = xs; i < xend; i++) {
+  for (PetscInt j = ys; j < yend; j++) {
+    for (PetscInt i = xs; i < xend; i++) {
       Ts = X[j][i].Ts;
       u  = X[j][i].u;
       v  = X[j][i].v;

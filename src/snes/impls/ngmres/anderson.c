@@ -27,11 +27,8 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
   Vec XA, FA, XM, FM;
 
   /* coefficients and RHS to the minimization problem */
-  PetscReal           fnorm, fMnorm, fAnorm;
-  PetscReal           xnorm, ynorm;
-  PetscReal           dnorm, dminnorm = 0.0, fminnorm;
-  PetscInt            restart_count = 0;
-  PetscInt            k, k_restart, l, ivec;
+  PetscReal           fnorm, fMnorm, fAnorm, xnorm, ynorm, dnorm, dminnorm = 0.0, fminnorm;
+  PetscInt            restart_count = 0, k_restart, l, ivec;
   PetscBool           selectRestart;
   SNESConvergedReason reason;
 
@@ -90,7 +87,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
   k_restart = 0;
   l         = 0;
   ivec      = 0;
-  for (k = 1; k < snes->max_its + 1; k++) {
+  for (PetscInt k = 1; k < snes->max_its + 1; k++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 

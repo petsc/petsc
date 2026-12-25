@@ -813,13 +813,13 @@ PetscErrorCode PetscDualSpaceSectionCreate_Internal(PetscDualSpace sp, PetscSect
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   for (c = cStart, count = 0; c < cEnd; c++) {
-    PetscInt  closureSize = -1, e;
+    PetscInt  closureSize = -1;
     PetscInt *closure     = NULL;
 
     perm[count++]    = c;
     seen[c - pStart] = 1;
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-    for (e = 0; e < closureSize; e++) {
+    for (PetscInt e = 0; e < closureSize; e++) {
       PetscInt point = closure[2 * e];
 
       if (seen[point - pStart]) continue;
@@ -849,7 +849,7 @@ PetscErrorCode PetscDualSpaceSectionSetUp_Internal(PetscDualSpace sp, PetscSecti
 {
   DM       dm;
   DMLabel  boundary;
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   dm = sp->dm;
@@ -858,7 +858,7 @@ PetscErrorCode PetscDualSpaceSectionSetUp_Internal(PetscDualSpace sp, PetscSecti
   PetscCall(DMPlexMarkBoundaryFaces(dm, 1, boundary));
   PetscCall(DMPlexLabelComplete(dm, boundary));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-  for (p = pStart; p < pEnd; p++) {
+  for (PetscInt p = pStart; p < pEnd; p++) {
     PetscInt bval;
 
     PetscCall(DMLabelGetValue(boundary, p, &bval));
@@ -891,7 +891,7 @@ PetscErrorCode PetscDualSpaceSectionSetUp_Internal(PetscDualSpace sp, PetscSecti
 @*/
 PetscErrorCode PetscDualSpaceGetSection(PetscDualSpace sp, PetscSection *section)
 {
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   if (sp->dm == NULL) {
@@ -902,7 +902,7 @@ PetscErrorCode PetscDualSpaceGetSection(PetscDualSpace sp, PetscSection *section
     /* mark the boundary */
     PetscCall(PetscDualSpaceSectionCreate_Internal(sp, &sp->pointSection));
     PetscCall(DMPlexGetChart(sp->dm, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscDualSpace psp;
 
       PetscCall(PetscDualSpaceGetPointSubspace(sp, p, &psp));
@@ -943,7 +943,7 @@ PetscErrorCode PetscDualSpaceGetSection(PetscDualSpace sp, PetscSection *section
 @*/
 PetscErrorCode PetscDualSpaceGetInteriorSection(PetscDualSpace sp, PetscSection *section)
 {
-  PetscInt pStart, pEnd, p;
+  PetscInt pStart, pEnd;
 
   PetscFunctionBegin;
   if (sp->dm == NULL) {
@@ -956,7 +956,7 @@ PetscErrorCode PetscDualSpaceGetInteriorSection(PetscDualSpace sp, PetscSection 
     PetscCall(PetscDualSpaceGetSection(sp, &full_section));
     PetscCall(PetscDualSpaceSectionCreate_Internal(sp, &sp->intPointSection));
     PetscCall(PetscSectionGetChart(full_section, &pStart, &pEnd));
-    for (p = pStart; p < pEnd; p++) {
+    for (PetscInt p = pStart; p < pEnd; p++) {
       PetscInt dof, cdof;
 
       PetscCall(PetscSectionGetDof(full_section, p, &dof));
@@ -975,7 +975,7 @@ PetscErrorCode PetscDualSpacePushForwardSubspaces_Internal(PetscDualSpace sp, Pe
 {
   PetscReal   *sv0, *v0, *J;
   PetscSection section;
-  PetscInt     dim, s, k;
+  PetscInt     dim, k;
   DM           dm;
 
   PetscFunctionBegin;
@@ -984,11 +984,10 @@ PetscErrorCode PetscDualSpacePushForwardSubspaces_Internal(PetscDualSpace sp, Pe
   PetscCall(PetscDualSpaceGetSection(sp, &section));
   PetscCall(PetscMalloc3(dim, &v0, dim, &sv0, dim * dim, &J));
   PetscCall(PetscDualSpaceGetFormDegree(sp, &k));
-  for (s = sStart; s < sEnd; s++) {
+  for (PetscInt s = sStart; s < sEnd; s++) {
     PetscReal      detJ, hdetJ;
     PetscDualSpace ssp;
-    PetscInt       dof, off, f, sdim;
-    PetscInt       i;
+    PetscInt       dof, off, sdim;
     DM             sdm;
 
     PetscCall(PetscDualSpaceGetPointSubspace(sp, s, &ssp));
@@ -1001,9 +1000,9 @@ PetscErrorCode PetscDualSpacePushForwardSubspaces_Internal(PetscDualSpace sp, Pe
     PetscCall(DMPlexComputeCellGeometryAffineFEM(sdm, 0, sv0, NULL, NULL, &hdetJ));
     PetscCall(DMPlexComputeCellGeometryAffineFEM(dm, s, v0, J, NULL, &detJ));
     /* compactify Jacobian */
-    for (i = 0; i < dim; i++)
+    for (PetscInt i = 0; i < dim; i++)
       for (PetscInt j = 0; j < sdim; j++) J[i * sdim + j] = J[i * dim + j];
-    for (f = 0; f < dof; f++) {
+    for (PetscInt f = 0; f < dof; f++) {
       PetscQuadrature fn;
 
       PetscCall(PetscDualSpaceGetFunctional(ssp, f, &fn));
@@ -1126,7 +1125,7 @@ PetscErrorCode PetscDualSpaceApplyDefault(PetscDualSpace sp, PetscInt f, PetscRe
   const PetscReal *points, *weights;
   PetscReal        x[3];
   PetscScalar     *val;
-  PetscInt         dim, dE, qNc, c, Nq, q;
+  PetscInt         dim, dE, qNc, Nq;
   PetscBool        isAffine;
 
   PetscFunctionBegin;
@@ -1141,12 +1140,12 @@ PetscErrorCode PetscDualSpaceApplyDefault(PetscDualSpace sp, PetscInt f, PetscRe
   *value   = 0.0;
   isAffine = cgeom->isAffine;
   dE       = cgeom->dimEmbed;
-  for (q = 0; q < Nq; ++q) {
+  for (PetscInt q = 0; q < Nq; ++q) {
     if (isAffine == PETSC_TRUE) {
       CoordinatesRefToReal(dE, cgeom->dim, cgeom->xi, cgeom->v, cgeom->J, &points[q * dim], x);
       PetscCall((*func)(dE, time, x, Nc, val, ctx));
     } else PetscCall((*func)(dE, time, &cgeom->v[dE * q], Nc, val, ctx));
-    for (c = 0; c < Nc; ++c) *value += val[c] * weights[q * Nc + c];
+    for (PetscInt c = 0; c < Nc; ++c) *value += val[c] * weights[q * Nc + c];
   }
   PetscCall(DMRestoreWorkArray(dm, Nc, MPIU_SCALAR, &val));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1275,12 +1274,8 @@ PetscErrorCode PetscDualSpaceGetAllData(PetscDualSpace sp, PeOp PetscQuadrature 
 @*/
 PetscErrorCode PetscDualSpaceCreateAllDataDefault(PetscDualSpace sp, PetscQuadrature *allNodes, Mat *allMat)
 {
-  PetscInt        spdim;
-  PetscInt        numPoints, offset;
+  PetscInt        spdim, numPoints, dim, Nc, nrows, ncols, maxNumPoints;
   PetscReal      *points;
-  PetscInt        f, dim;
-  PetscInt        Nc, nrows, ncols;
-  PetscInt        maxNumPoints;
   PetscQuadrature q;
   Mat             A;
 
@@ -1295,7 +1290,7 @@ PetscErrorCode PetscDualSpaceCreateAllDataDefault(PetscDualSpace sp, PetscQuadra
   PetscCall(PetscDualSpaceGetFunctional(sp, 0, &q));
   PetscCall(PetscQuadratureGetData(q, &dim, NULL, &numPoints, NULL, NULL));
   maxNumPoints = numPoints;
-  for (f = 1; f < spdim; f++) {
+  for (PetscInt f = 1; f < spdim; f++) {
     PetscInt Np;
 
     PetscCall(PetscDualSpaceGetFunctional(sp, f, &q));
@@ -1306,10 +1301,9 @@ PetscErrorCode PetscDualSpaceCreateAllDataDefault(PetscDualSpace sp, PetscQuadra
   ncols = numPoints * Nc;
   PetscCall(PetscMalloc1(dim * numPoints, &points));
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, nrows, ncols, maxNumPoints * Nc, NULL, &A));
-  for (f = 0, offset = 0; f < spdim; f++) {
+  for (PetscInt f = 0, offset = 0; f < spdim; f++) {
     const PetscReal *p, *w;
-    PetscInt         Np;
-    PetscInt         fnc;
+    PetscInt         Np, fnc;
 
     PetscCall(PetscDualSpaceGetFunctional(sp, f, &q));
     PetscCall(PetscQuadratureGetData(q, NULL, &fnc, &Np, &p, &w));
@@ -1392,13 +1386,9 @@ PetscErrorCode PetscDualSpaceGetInteriorData(PetscDualSpace sp, PeOp PetscQuadra
 PetscErrorCode PetscDualSpaceCreateInteriorDataDefault(PetscDualSpace sp, PetscQuadrature *intNodes, Mat *intMat)
 {
   DM              dm;
-  PetscInt        spdim0;
-  PetscInt        Nc;
-  PetscInt        pStart, pEnd, p, f;
+  PetscInt        spdim0, Nc, pStart, pEnd, p, f, numPoints, offset, matoffset, dim;
   PetscSection    section;
-  PetscInt        numPoints, offset, matoffset;
   PetscReal      *points;
-  PetscInt        dim;
   PetscInt       *nnz;
   PetscQuadrature q;
   Mat             imat;
@@ -1418,13 +1408,13 @@ PetscErrorCode PetscDualSpaceCreateInteriorDataDefault(PetscDualSpace sp, PetscQ
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscMalloc1(spdim0, &nnz));
   for (p = pStart, f = 0, numPoints = 0; p < pEnd; p++) {
-    PetscInt dof, cdof, off, d;
+    PetscInt dof, cdof, off;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
     if (!(dof - cdof)) continue;
     PetscCall(PetscSectionGetOffset(section, p, &off));
-    for (d = 0; d < dof; d++, off++, f++) {
+    for (PetscInt d = 0; d < dof; d++, off++, f++) {
       PetscInt Np;
 
       PetscCall(PetscDualSpaceGetFunctional(sp, off, &q));
@@ -1437,15 +1427,14 @@ PetscErrorCode PetscDualSpaceCreateInteriorDataDefault(PetscDualSpace sp, PetscQ
   PetscCall(PetscFree(nnz));
   PetscCall(PetscMalloc1(dim * numPoints, &points));
   for (p = pStart, f = 0, offset = 0, matoffset = 0; p < pEnd; p++) {
-    PetscInt dof, cdof, off, d;
+    PetscInt dof, cdof, off;
 
     PetscCall(PetscSectionGetDof(section, p, &dof));
     PetscCall(PetscSectionGetConstraintDof(section, p, &cdof));
     if (!(dof - cdof)) continue;
     PetscCall(PetscSectionGetOffset(section, p, &off));
-    for (d = 0; d < dof; d++, off++, f++) {
-      const PetscReal *p;
-      const PetscReal *w;
+    for (PetscInt d = 0; d < dof; d++, off++, f++) {
+      const PetscReal *p, *w;
       PetscInt         Np;
 
       PetscCall(PetscDualSpaceGetFunctional(sp, off, &q));
@@ -1549,7 +1538,7 @@ PetscErrorCode PetscDualSpaceApplyFVM(PetscDualSpace sp, PetscInt f, PetscReal t
   PetscQuadrature  n;
   const PetscReal *points, *weights;
   PetscScalar     *val;
-  PetscInt         dimEmbed, qNc, c, Nq, q;
+  PetscInt         dimEmbed, qNc, Nq;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
@@ -1561,9 +1550,9 @@ PetscErrorCode PetscDualSpaceApplyFVM(PetscDualSpace sp, PetscInt f, PetscReal t
   PetscCheck(qNc == Nc, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_SIZ, "The quadrature components %" PetscInt_FMT " != function components %" PetscInt_FMT, qNc, Nc);
   PetscCall(DMGetWorkArray(dm, Nc, MPIU_SCALAR, &val));
   *value = 0.;
-  for (q = 0; q < Nq; ++q) {
+  for (PetscInt q = 0; q < Nq; ++q) {
     PetscCall((*func)(dimEmbed, time, cgeom->centroid, Nc, val, ctx));
-    for (c = 0; c < Nc; ++c) *value += val[c] * weights[q * Nc + c];
+    for (PetscInt c = 0; c < Nc; ++c) *value += val[c] * weights[q * Nc + c];
   }
   PetscCall(DMRestoreWorkArray(dm, Nc, MPIU_SCALAR, &val));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1866,7 +1855,7 @@ PetscErrorCode PetscDualSpaceGetDeRahm(PetscDualSpace dsp, PetscInt *k)
 PetscErrorCode PetscDualSpaceTransform(PetscDualSpace dsp, PetscDualSpaceTransformType trans, PetscBool isInverse, PetscFEGeom *fegeom, PetscInt Nv, PetscInt Nc, PetscScalar vals[])
 {
   PetscReal Jstar[9] = {0};
-  PetscInt  dim, v, c, Nk;
+  PetscInt  dim, Nk;
 
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(dsp, PETSCDUALSPACE_CLASSID, 1);
@@ -1879,16 +1868,16 @@ PetscErrorCode PetscDualSpaceTransform(PetscDualSpace dsp, PetscDualSpaceTransfo
   PetscCall(PetscDTBinomialInt(dim, PetscAbsInt(dsp->k), &Nk));
   /* TODO: use fegeom->isAffine */
   PetscCall(PetscDTAltVPullbackMatrix(dim, dim, isInverse == PETSC_TRUE ? fegeom->J : fegeom->invJ, dsp->k, Jstar));
-  for (v = 0; v < Nv; ++v) {
+  for (PetscInt v = 0; v < Nv; ++v) {
     switch (Nk) {
     case 1:
-      for (c = 0; c < Nc; c++) vals[v * Nc + c] *= Jstar[0];
+      for (PetscInt c = 0; c < Nc; c++) vals[v * Nc + c] *= Jstar[0];
       break;
     case 2:
-      for (c = 0; c < Nc; c += 2) DMPlex_Mult2DReal_Internal(Jstar, 1, &vals[v * Nc + c], &vals[v * Nc + c]);
+      for (PetscInt c = 0; c < Nc; c += 2) DMPlex_Mult2DReal_Internal(Jstar, 1, &vals[v * Nc + c], &vals[v * Nc + c]);
       break;
     case 3:
-      for (c = 0; c < Nc; c += 3) DMPlex_Mult3DReal_Internal(Jstar, 1, &vals[v * Nc + c], &vals[v * Nc + c]);
+      for (PetscInt c = 0; c < Nc; c += 3) DMPlex_Mult3DReal_Internal(Jstar, 1, &vals[v * Nc + c], &vals[v * Nc + c]);
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)dsp), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported form size %" PetscInt_FMT " for transformation", Nk);
@@ -1922,7 +1911,6 @@ PetscErrorCode PetscDualSpaceTransform(PetscDualSpace dsp, PetscDualSpaceTransfo
 PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpaceTransformType trans, PetscBool isInverse, PetscFEGeom *fegeom, PetscInt Nv, PetscInt Nc, PetscScalar vals[])
 {
   const PetscInt dim = dsp->dm->dim, dE = fegeom->dimEmbed;
-  PetscInt       v, c, d;
 
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(dsp, PETSCDUALSPACE_CLASSID, 1);
@@ -1931,8 +1919,8 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
   PetscAssert(dE > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid embedding dimension %" PetscInt_FMT, dE);
   /* Transform gradient */
   if (dim == dE) {
-    for (v = 0; v < Nv; ++v) {
-      for (c = 0; c < Nc; ++c) {
+    for (PetscInt v = 0; v < Nv; ++v) {
+      for (PetscInt c = 0; c < Nc; ++c) {
         switch (dim) {
         case 1:
           vals[(v * Nc + c) * dim] *= fegeom->invJ[0];
@@ -1949,8 +1937,8 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
       }
     }
   } else {
-    for (v = 0; v < Nv; ++v) {
-      for (c = 0; c < Nc; ++c) DMPlex_MultTransposeReal_Internal(fegeom->invJ, dim, dE, 1, &vals[(v * Nc + c) * dE], &vals[(v * Nc + c) * dE]);
+    for (PetscInt v = 0; v < Nv; ++v) {
+      for (PetscInt c = 0; c < Nc; ++c) DMPlex_MultTransposeReal_Internal(fegeom->invJ, dim, dE, 1, &vals[(v * Nc + c) * dE], &vals[(v * Nc + c) * dE]);
     }
   }
   /* Assume its a vector, otherwise assume its a bunch of scalars */
@@ -1960,8 +1948,8 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
     break;
   case COVARIANT_PIOLA_TRANSFORM: /* Covariant Piola mapping $\sigma^*(F) = J^{-T} F \circ \phi^{-1)$ */
     if (isInverse == PETSC_TRUE) {
-      for (v = 0; v < Nv; ++v) {
-        for (d = 0; d < dim; ++d) {
+      for (PetscInt v = 0; v < Nv; ++v) {
+        for (PetscInt d = 0; d < dim; ++d) {
           switch (dim) {
           case 2:
             DMPlex_MultTranspose2DReal_Internal(fegeom->J, dim, &vals[v * Nc * dim + d], &vals[v * Nc * dim + d]);
@@ -1975,8 +1963,8 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
         }
       }
     } else {
-      for (v = 0; v < Nv; ++v) {
-        for (d = 0; d < dim; ++d) {
+      for (PetscInt v = 0; v < Nv; ++v) {
+        for (PetscInt d = 0; d < dim; ++d) {
           switch (dim) {
           case 2:
             DMPlex_MultTranspose2DReal_Internal(fegeom->invJ, dim, &vals[v * Nc * dim + d], &vals[v * Nc * dim + d]);
@@ -1993,8 +1981,8 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
     break;
   case CONTRAVARIANT_PIOLA_TRANSFORM: /* Contravariant Piola mapping $\sigma^*(F) = \frac{1}{|\det J|} J F \circ \phi^{-1}$ */
     if (isInverse == PETSC_TRUE) {
-      for (v = 0; v < Nv; ++v) {
-        for (d = 0; d < dim; ++d) {
+      for (PetscInt v = 0; v < Nv; ++v) {
+        for (PetscInt d = 0; d < dim; ++d) {
           switch (dim) {
           case 2:
             DMPlex_Mult2DReal_Internal(fegeom->invJ, dim, &vals[v * Nc * dim + d], &vals[v * Nc * dim + d]);
@@ -2005,12 +1993,12 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
           default:
             SETERRQ(PetscObjectComm((PetscObject)dsp), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dim %" PetscInt_FMT " for transformation", dim);
           }
-          for (c = 0; c < Nc; ++c) vals[(v * Nc + c) * dim + d] *= fegeom->detJ[0];
+          for (PetscInt c = 0; c < Nc; ++c) vals[(v * Nc + c) * dim + d] *= fegeom->detJ[0];
         }
       }
     } else {
-      for (v = 0; v < Nv; ++v) {
-        for (d = 0; d < dim; ++d) {
+      for (PetscInt v = 0; v < Nv; ++v) {
+        for (PetscInt d = 0; d < dim; ++d) {
           switch (dim) {
           case 2:
             DMPlex_Mult2DReal_Internal(fegeom->J, dim, &vals[v * Nc * dim + d], &vals[v * Nc * dim + d]);
@@ -2021,7 +2009,7 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
           default:
             SETERRQ(PetscObjectComm((PetscObject)dsp), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dim %" PetscInt_FMT " for transformation", dim);
           }
-          for (c = 0; c < Nc; ++c) vals[(v * Nc + c) * dim + d] /= fegeom->detJ[0];
+          for (PetscInt c = 0; c < Nc; ++c) vals[(v * Nc + c) * dim + d] /= fegeom->detJ[0];
         }
       }
     }

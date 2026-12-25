@@ -4392,8 +4392,7 @@ PetscErrorCode TSSolve(TS ts, Vec u)
 
   /* make sure initial time step does not overshoot final time or the next point in evaluation times */
   if (ts->exact_final_time == TS_EXACTFINALTIME_MATCHSTEP) {
-    PetscReal maxdt;
-    PetscReal dt = ts->time_step;
+    PetscReal maxdt, dt = ts->time_step;
 
     if (ts->eval_times != NULL) maxdt = ts->eval_times->time_points[ts->eval_times->time_point_idx] - ts->ptime;
     else maxdt = ts->max_time - ts->ptime;

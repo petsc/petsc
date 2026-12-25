@@ -13,10 +13,11 @@
  * */
 PetscErrorCode MatIncreaseOverlapSplit_Single(Mat mat, IS *is, PetscInt ov)
 {
-  PetscInt        nindx, *indices_sc, *indices_ov, localsize, *localsizes_sc, localsize_tmp;
-  PetscInt       *indices_ov_rd, nroots, nleaves, *localoffsets, *indices_recv;
+  PetscInt        nindx, localsize, localsize_tmp, nroots, nleaves;
+  PetscInt       *indices_sc, *indices_ov, *localsizes_sc, *indices_ov_rd, *localoffsets, *indices_recv;
   const PetscInt *indices;
-  PetscMPIInt     srank, size, issamecomm, grank, *sources_sc, *sources_sc_rd;
+  PetscMPIInt     srank, size, issamecomm, grank;
+  PetscMPIInt    *sources_sc, *sources_sc_rd;
   IS              is_sc, allis_sc, partitioning;
   MPI_Comm        gcomm, dcomm, scomm;
   PetscSF         sf;

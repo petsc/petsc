@@ -153,9 +153,8 @@ PetscErrorCode SetInitialGuess(Vec X, Userctx *user)
 {
   Vec          Xgen, Xnet;
   PetscScalar *xgen, *xnet;
-  PetscInt     i, idx = 0;
-  PetscScalar  Vr, Vi, IGr, IGi, Vm, Vm2;
-  PetscScalar  Eqp, Edp, delta;
+  PetscInt     idx = 0;
+  PetscScalar  Vr, Vi, IGr, IGi, Vm, Vm2, Eqp, Edp, delta;
   PetscScalar  Efd, RF, VR; /* Exciter variables */
   PetscScalar  Id, Iq;      /* Generator dq axis currents */
   PetscScalar  theta, Vd, Vq, SE;
@@ -177,7 +176,7 @@ PetscErrorCode SetInitialGuess(Vec X, Userctx *user)
   PetscCall(VecGetArray(Xgen, &xgen));
   PetscCall(VecGetArray(Xnet, &xnet));
 
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     Vr  = xnet[2 * gbus[i]];     /* Real part of generator terminal voltage */
     Vi  = xnet[2 * gbus[i] + 1]; /* Imaginary part of the generator terminal voltage */
     Vm  = PetscSqrtScalar(Vr * Vr + Vi * Vi);
@@ -241,9 +240,8 @@ PetscErrorCode InitialGuess(Vec X, Userctx *user, const PetscScalar PGv[])
 {
   Vec          Xgen, Xnet;
   PetscScalar *xgen, *xnet;
-  PetscInt     i, idx = 0;
-  PetscScalar  Vr, Vi, IGr, IGi, Vm, Vm2;
-  PetscScalar  Eqp, Edp, delta;
+  PetscInt     idx = 0;
+  PetscScalar  Vr, Vi, IGr, IGi, Vm, Vm2, Eqp, Edp, delta;
   PetscScalar  Efd, RF, VR; /* Exciter variables */
   PetscScalar  Id, Iq;      /* Generator dq axis currents */
   PetscScalar  theta, Vd, Vq, SE;
@@ -265,7 +263,7 @@ PetscErrorCode InitialGuess(Vec X, Userctx *user, const PetscScalar PGv[])
   PetscCall(VecGetArray(Xgen, &xgen));
   PetscCall(VecGetArray(Xnet, &xnet));
 
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     Vr  = xnet[2 * gbus[i]];     /* Real part of generator terminal voltage */
     Vi  = xnet[2 * gbus[i] + 1]; /* Imaginary part of the generator terminal voltage */
     Vm  = PetscSqrtScalar(Vr * Vr + Vi * Vi);
@@ -325,13 +323,12 @@ PetscErrorCode DICDPFiniteDifference(Vec X, Vec *DICDP, Userctx *user)
 {
   Vec         Y;
   PetscScalar PGv[3], eps;
-  PetscInt    i;
 
   PetscFunctionBegin;
   eps = 1.e-7;
   PetscCall(VecDuplicate(X, &Y));
 
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     for (PetscInt j = 0; j < 3; j++) PGv[j] = PG[j];
     PGv[i] = PG[i] + eps;
     PetscCall(InitialGuess(Y, user, PGv));
@@ -350,15 +347,14 @@ PetscErrorCode ResidualFunction(SNES snes, Vec X, Vec F, Userctx *user)
 {
   Vec          Xgen, Xnet, Fgen, Fnet;
   PetscScalar *xgen, *xnet, *fgen, *fnet;
-  PetscInt     i, idx = 0;
+  PetscInt     idx = 0;
   PetscScalar  Vr, Vi, Vm, Vm2;
   PetscScalar  Eqp, Edp, delta, w; /* Generator variables */
   PetscScalar  Efd, RF, VR;        /* Exciter variables */
   PetscScalar  Id, Iq;             /* Generator dq axis currents */
-  PetscScalar  Vd, Vq, SE;
-  PetscScalar  IGr, IGi, IDr, IDi;
-  PetscScalar  Zdq_inv[4], det;
-  PetscScalar  PD, QD, Vm0, *v0;
+  PetscScalar  Vd, Vq, SE, IGr, IGi, IDr, IDi, det, PD, QD, Vm0;
+  PetscScalar  Zdq_inv[4];
+  PetscScalar *v0;
 
   PetscFunctionBegin;
   PetscCall(VecZeroEntries(F));
@@ -383,7 +379,7 @@ PetscErrorCode ResidualFunction(SNES snes, Vec X, Vec F, Userctx *user)
   PetscCall(VecGetArray(Fnet, &fnet));
 
   /* Generator subsystem */
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     Eqp   = xgen[idx];
     Edp   = xgen[idx + 1];
     delta = xgen[idx + 2];
@@ -434,7 +430,7 @@ PetscErrorCode ResidualFunction(SNES snes, Vec X, Vec F, Userctx *user)
   }
 
   PetscCall(VecGetArray(user->V0, &v0));
-  for (i = 0; i < nload; i++) {
+  for (PetscInt i = 0; i < nload; i++) {
     Vr  = xnet[2 * lbus[i]];     /* Real part of load bus voltage */
     Vi  = xnet[2 * lbus[i] + 1]; /* Imaginary part of the load bus voltage */
     Vm  = PetscSqrtScalar(Vr * Vr + Vi * Vi);
@@ -472,7 +468,6 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx *us
   SNES               snes;
   PetscScalar       *f;
   const PetscScalar *xdot;
-  PetscInt           i;
 
   PetscFunctionBegin;
   user->t = t;
@@ -481,7 +476,7 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx *us
   PetscCall(ResidualFunction(snes, X, F, user));
   PetscCall(VecGetArray(F, &f));
   PetscCall(VecGetArrayRead(Xdot, &xdot));
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     f[9 * i] += xdot[9 * i];
     f[9 * i + 1] += xdot[9 * i + 1];
     f[9 * i + 2] += xdot[9 * i + 2];
@@ -504,12 +499,11 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
 {
   Userctx     *user = (Userctx *)ctx;
   PetscScalar *f;
-  PetscInt     i;
 
   PetscFunctionBegin;
   PetscCall(ResidualFunction(snes, X, F, user));
   PetscCall(VecGetArray(F, &f));
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     f[9 * i]     = 0;
     f[9 * i + 1] = 0;
     f[9 * i + 2] = 0;
@@ -525,14 +519,13 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
 PetscErrorCode PreallocateJacobian(Mat J, Userctx *user)
 {
   PetscInt *d_nnz;
-  PetscInt  i, idx = 0, start = 0;
-  PetscInt  ncols;
+  PetscInt  idx = 0, start = 0, ncols;
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(user->neqs_pgrid, &d_nnz));
-  for (i = 0; i < user->neqs_pgrid; i++) d_nnz[i] = 0;
+  for (PetscInt i = 0; i < user->neqs_pgrid; i++) d_nnz[i] = 0;
   /* Generator subsystem */
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     d_nnz[idx] += 3;
     d_nnz[idx + 1] += 2;
     d_nnz[idx + 2] += 2;
@@ -551,7 +544,7 @@ PetscErrorCode PreallocateJacobian(Mat J, Userctx *user)
   }
 
   start = user->neqs_gen;
-  for (i = 0; i < nbus; i++) {
+  for (PetscInt i = 0; i < nbus; i++) {
     PetscCall(MatGetRow(user->Ybus, 2 * i, &ncols, NULL, NULL));
     d_nnz[start + 2 * i] += ncols;
     d_nnz[start + 2 * i + 1] += ncols;
@@ -572,7 +565,7 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
   Userctx           *user = (Userctx *)ctx;
   Vec                Xgen, Xnet;
   PetscScalar       *xgen, *xnet;
-  PetscInt           i, idx = 0;
+  PetscInt           idx = 0;
   PetscScalar        Vr, Vi, Vm, Vm2;
   PetscScalar        Eqp, Edp, delta; /* Generator variables */
   PetscScalar        Efd;             /* Exciter variables */
@@ -580,18 +573,13 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
   PetscScalar        Vd, Vq;
   PetscScalar        val[10];
   PetscInt           row[2], col[10];
-  PetscInt           net_start = user->neqs_gen;
-  PetscInt           ncols;
+  PetscInt           net_start = user->neqs_gen, ncols;
   const PetscInt    *cols;
   const PetscScalar *yvals;
-  PetscScalar        Zdq_inv[4], det;
-  PetscScalar        dVd_dVr, dVd_dVi, dVq_dVr, dVq_dVi, dVd_ddelta, dVq_ddelta;
-  PetscScalar        dIGr_ddelta, dIGi_ddelta, dIGr_dId, dIGr_dIq, dIGi_dId, dIGi_dIq;
-  PetscScalar        dSE_dEfd;
-  PetscScalar        dVm_dVd, dVm_dVq, dVm_dVr, dVm_dVi;
-  PetscScalar        PD, QD, Vm0, *v0, Vm4;
-  PetscScalar        dPD_dVr, dPD_dVi, dQD_dVr, dQD_dVi;
-  PetscScalar        dIDr_dVr, dIDr_dVi, dIDi_dVr, dIDi_dVi;
+  PetscScalar        Zdq_inv[4];
+  PetscScalar  det, dVd_dVr, dVd_dVi, dVq_dVr, dVq_dVi, dVd_ddelta, dVq_ddelta, dIGr_ddelta, dIGi_ddelta, dIGr_dId, dIGr_dIq, dIGi_dId, dIGi_dIq, dSE_dEfd, dVm_dVd, dVm_dVq, dVm_dVr, dVm_dVi, PD, QD, Vm0, Vm4, dPD_dVr, dPD_dVi, dQD_dVr, dQD_dVi;
+  PetscScalar *v0;
+  PetscScalar  dIDr_dVr, dIDr_dVi, dIDi_dVr, dIDi_dVi;
 
   PetscFunctionBegin;
   PetscCall(MatZeroEntries(B));
@@ -602,7 +590,7 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
   PetscCall(VecGetArray(Xnet, &xnet));
 
   /* Generator subsystem */
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     Eqp   = xgen[idx];
     Edp   = xgen[idx + 1];
     delta = xgen[idx + 2];
@@ -772,7 +760,7 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
     idx = idx + 9;
   }
 
-  for (i = 0; i < nbus; i++) {
+  for (PetscInt i = 0; i < nbus; i++) {
     PetscCall(MatGetRow(user->Ybus, 2 * i, &ncols, &cols, &yvals));
     row[0] = net_start + 2 * i;
     for (PetscInt k = 0; k < ncols; k++) {
@@ -796,7 +784,7 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
   PetscCall(MatAssemblyEnd(J, MAT_FLUSH_ASSEMBLY));
 
   PetscCall(VecGetArray(user->V0, &v0));
-  for (i = 0; i < nload; i++) {
+  for (PetscInt i = 0; i < nload; i++) {
     Vr  = xnet[2 * lbus[i]];     /* Real part of load bus voltage */
     Vi  = xnet[2 * lbus[i] + 1]; /* Imaginary part of the load bus voltage */
     Vm  = PetscSqrtScalar(Vr * Vr + Vi * Vi);
@@ -876,14 +864,14 @@ PetscErrorCode IJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal a, Mat A
 {
   SNES        snes;
   PetscScalar atmp = (PetscScalar)a;
-  PetscInt    i, row;
+  PetscInt    row;
 
   PetscFunctionBegin;
   user->t = t;
 
   PetscCall(TSGetSNES(ts, &snes));
   PetscCall(ResidualJacobian(snes, X, A, B, user));
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     row = 9 * i;
     PetscCall(MatSetValues(A, 1, &row, 1, &row, &atmp, ADD_VALUES));
     row = 9 * i + 1;
@@ -935,7 +923,6 @@ static PetscErrorCode CostIntegrand(TS ts, PetscReal t, Vec U, Vec R, Userctx *u
   PetscInt           idx;
   Vec                Xgen, Xnet;
   PetscScalar       *r, *xgen;
-  PetscInt           i;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetLocalVectors(user->dmpgrid, &Xgen, &Xnet));
@@ -947,7 +934,7 @@ static PetscErrorCode CostIntegrand(TS ts, PetscReal t, Vec U, Vec R, Userctx *u
   PetscCall(VecGetArray(R, &r));
   r[0] = 0.;
   idx  = 0;
-  for (i = 0; i < ngen; i++) {
+  for (PetscInt i = 0; i < ngen; i++) {
     r[0] += PetscPowScalarInt(PetscMax(0., PetscMax(xgen[idx + 3] / (2. * PETSC_PI) - user->freq_u, user->freq_l - xgen[idx + 3] / (2. * PETSC_PI))), user->pow);
     idx += 9;
   }
@@ -959,11 +946,9 @@ static PetscErrorCode CostIntegrand(TS ts, PetscReal t, Vec U, Vec R, Userctx *u
 
 static PetscErrorCode DRDUJacobianTranspose(TS ts, PetscReal t, Vec U, Mat DRDU, Mat B, Userctx *user)
 {
-  Vec          Xgen, Xnet, Dgen, Dnet;
-  PetscScalar *xgen, *dgen;
+  Vec          Xgen, Xnet, Dgen, Dnet, drdu_col;
+  PetscScalar *xgen, *dgen, *xarr;
   PetscInt     idx;
-  Vec          drdu_col;
-  PetscScalar *xarr;
 
   PetscFunctionBegin;
   PetscCall(VecDuplicate(U, &drdu_col));
@@ -1023,7 +1008,7 @@ PetscErrorCode ComputeSensiP(Vec lambda, Vec mu, Vec *DICDP, Userctx *user)
 int main(int argc, char **argv)
 {
   Userctx      user;
-  Vec          p;
+  Vec          p, lowerb, upperb;
   PetscScalar *x_ptr;
   PetscMPIInt  size;
   PetscViewer  Xview, Ybusview;
@@ -1031,7 +1016,6 @@ int main(int argc, char **argv)
   Tao          tao;
   KSP          ksp;
   PC           pc;
-  Vec          lowerb, upperb;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, "petscoptions", help));
@@ -1219,14 +1203,11 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCt
   Vec      X;
   /* sensitivity context */
   PetscScalar *x_ptr;
-  Vec          lambda[1], q;
-  Vec          mu[1];
-  PetscInt     steps1, steps2, steps3;
+  Vec          lambda[1], mu[1];
+  Vec          q, F_alg, Xdot;
+  PetscInt     steps1, steps2, steps3, row_loc, col_loc;
   Vec          DICDP[3];
-  Vec          F_alg;
-  PetscInt     row_loc, col_loc;
   PetscScalar  val;
-  Vec          Xdot;
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(P, (const PetscScalar **)&x_ptr));

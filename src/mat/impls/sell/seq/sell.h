@@ -104,7 +104,7 @@ static inline PetscErrorCode MatSeqXSELLFreeSELL(Mat AA, MatScalar **val, PetscI
       PetscCall(PetscArraycpy(new_val + (SIDX)[(SID) + 1] + (SH) * (MUL), (VAL) + (SIDX)[(SID) + 1], (SIDX)[Ain->totalslices] - (SIDX)[(SID) + 1])); \
       PetscCall(PetscArraycpy(new_colidx + (SIDX)[(SID) + 1] + (SH) * (MUL), (COLIDX) + (SIDX)[(SID) + 1], (SIDX)[Ain->totalslices] - (SIDX)[(SID) + 1])); \
       /* update slice_idx */ \
-      for (ii = (SID) + 1; ii <= Ain->totalslices; ii++) (SIDX)[ii] += (SH) * (MUL); \
+      for (PetscInt ii = (SID) + 1; ii <= Ain->totalslices; ii++) (SIDX)[ii] += (SH) * (MUL); \
       /* update pointers. Notice that they point to the FIRST position of the row */ \
       CP = new_colidx + (SIDX)[SID] + ((ROW) % (SH)); \
       VP = new_val + (SIDX)[SID] + ((ROW) % (SH)); \
@@ -178,12 +178,12 @@ static inline PetscErrorCode MatSeqXSELLFreeSELL(Mat AA, MatScalar **val, PetscI
           PetscCall(PetscArraymove(a->colidx + a->sliidx[(row) / a->sliceheight + 1] + a->sliceheight, a->colidx + a->sliidx[(row) / a->sliceheight + 1], a->sliidx[a->totalslices] - a->sliidx[(row) / a->sliceheight + 1])); \
         } \
         /* update slice_idx */ \
-        for (ii = (row) / a->sliceheight + 1; ii <= a->totalslices; ii++) a->sliidx[ii] += a->sliceheight; \
+        for (PetscInt ii = (row) / a->sliceheight + 1; ii <= a->totalslices; ii++) a->sliidx[ii] += a->sliceheight; \
         if (a->rlen[row] >= a->maxallocrow) a->maxallocrow++; \
         if (a->rlen[row] >= a->rlenmax) a->rlenmax++; \
       } \
       /* shift up all the later entries in this row */ \
-      for (ii = a->rlen[row] - 1; ii >= _i; ii--) { \
+      for (PetscInt ii = a->rlen[row] - 1; ii >= _i; ii--) { \
         *((cp) + a->sliceheight * (ii + 1)) = *((cp) + a->sliceheight * ii); \
         *((vp) + a->sliceheight * (ii + 1)) = *((vp) + a->sliceheight * ii); \
       } \

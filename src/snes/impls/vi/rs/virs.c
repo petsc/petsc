@@ -99,7 +99,7 @@ static PetscErrorCode DMCoarsen_SNESVI(DM dm1, MPI_Comm comm, DM *dm2)
   IS              inactive;
   Mat             inject;
   const PetscInt *index;
-  PetscInt        n, k, cnt = 0, rstart, *coarseindex;
+  PetscInt        n, cnt = 0, rstart, *coarseindex;
   PetscScalar    *marked;
 
   PetscFunctionBegin;
@@ -127,7 +127,7 @@ static PetscErrorCode DMCoarsen_SNESVI(DM dm1, MPI_Comm comm, DM *dm2)
   */
   PetscCall(ISGetIndices(dmsnesvi1->inactive, &index));
   PetscCall(ISGetLocalSize(dmsnesvi1->inactive, &n));
-  for (k = 0; k < n; k++) PetscCall(VecSetValue(finemarked, index[k], 1.0, INSERT_VALUES));
+  for (PetscInt k = 0; k < n; k++) PetscCall(VecSetValue(finemarked, index[k], 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(finemarked));
   PetscCall(VecAssemblyEnd(finemarked));
 
@@ -141,12 +141,12 @@ static PetscErrorCode DMCoarsen_SNESVI(DM dm1, MPI_Comm comm, DM *dm2)
   PetscCall(VecGetLocalSize(coarsemarked, &n));
   PetscCall(VecGetOwnershipRange(coarsemarked, &rstart, NULL));
   PetscCall(VecGetArray(coarsemarked, &marked));
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     if (marked[k] != 0.0) cnt++;
   }
   PetscCall(PetscMalloc1(cnt, &coarseindex));
   cnt = 0;
-  for (k = 0; k < n; k++) {
+  for (PetscInt k = 0; k < n; k++) {
     if (marked[k] != 0.0) coarseindex[cnt++] = k + rstart;
   }
   PetscCall(VecRestoreArray(coarsemarked, &marked));
@@ -306,7 +306,7 @@ static PetscErrorCode SNESVIResetPCandKSP(SNES snes, Mat Amat, Mat Pmat)
 static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
 {
   SNES_VINEWTONRSLS   *vi = (SNES_VINEWTONRSLS *)snes->data;
-  PetscInt             maxits, i, lits;
+  PetscInt             maxits, lits;
   SNESLineSearchReason lsreason;
   PetscReal            fnorm, gnorm, xnorm = 0, ynorm;
   Vec                  Y, X, F;
@@ -358,7 +358,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
   PetscCall(SNESMonitor(snes, 0, fnorm));
   if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
-  for (i = 0; i < maxits; i++) {
+  for (PetscInt i = 0; i < maxits; i++) {
     IS         IS_act;    /* _act -> active set _inact -> inactive set */
     IS         IS_redact; /* redundant active set */
     VecScatter scat_act, scat_inact;
@@ -395,9 +395,9 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
       IS keptrows;
       PetscCall(MatFindNonzeroRows(jac_inact_inact, &keptrows));
       if (keptrows != NULL) {
-        PetscInt        cnt, *nrows, k;
+        PetscInt        cnt, rstart;
+        PetscInt       *nrows;
         const PetscInt *krows, *inact;
-        PetscInt        rstart;
 
         PetscCall(MatGetOwnershipRange(jac_inact_inact, &rstart, NULL));
         PetscCall(MatDestroy(&jac_inact_inact));
@@ -407,7 +407,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
         PetscCall(ISGetIndices(keptrows, &krows));
         PetscCall(ISGetIndices(vi->IS_inact, &inact));
         PetscCall(PetscMalloc1(cnt, &nrows));
-        for (k = 0; k < cnt; k++) nrows[k] = inact[krows[k] - rstart];
+        for (PetscInt k = 0; k < cnt; k++) nrows[k] = inact[krows[k] - rstart];
         PetscCall(ISRestoreIndices(keptrows, &krows));
         PetscCall(ISRestoreIndices(vi->IS_inact, &inact));
         PetscCall(ISDestroy(&keptrows));
@@ -481,12 +481,12 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
         PetscCall(PetscFree(subksps));
         PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &flg));
         if (flg == PETSC_TRUE) {
-          PetscInt        n, N = 101 * 101, j, cnts[3] = {0, 0, 0};
+          PetscInt        n, N = 101 * 101, cnts[3] = {0, 0, 0};
           const PetscInt *ii;
 
           PetscCall(ISGetSize(vi->IS_inact, &n));
           PetscCall(ISGetIndices(vi->IS_inact, &ii));
-          for (j = 0; j < n; j++) {
+          for (PetscInt j = 0; j < n; j++) {
             if (ii[j] < N) cnts[0]++;
             else if (ii[j] < 2 * N) cnts[1]++;
             else if (ii[j] < 3 * N) cnts[2]++;
@@ -697,7 +697,7 @@ static PetscErrorCode SNESSetUp_VINEWTONRSLS(SNES snes)
 {
   SNES_VINEWTONRSLS *vi = (SNES_VINEWTONRSLS *)snes->data;
   PetscInt          *indices;
-  PetscInt           i, n, rstart, rend;
+  PetscInt           n, rstart, rend;
   SNESLineSearch     linesearch;
 
   PetscFunctionBegin;
@@ -709,7 +709,7 @@ static PetscErrorCode SNESSetUp_VINEWTONRSLS(SNES snes)
   PetscCall(VecGetOwnershipRange(snes->work[0], &rstart, &rend));
   PetscCall(VecGetLocalSize(snes->work[0], &n));
   PetscCall(PetscMalloc1(n, &indices));
-  for (i = 0; i < n; i++) indices[i] = rstart + i;
+  for (PetscInt i = 0; i < n; i++) indices[i] = rstart + i;
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)snes), n, indices, PETSC_OWN_POINTER, &vi->IS_inact_prev));
 
   /* set the line search functions */

@@ -5,14 +5,13 @@ static char help[] = "Tests MatCreateSubmatrix() in parallel.";
 
 PetscErrorCode ISGetSeqIS_SameColDist_Private(Mat mat, IS isrow, IS iscol, IS *isrow_d, IS *iscol_d, IS *iscol_o, const PetscInt *garray[])
 {
-  Vec             x, cmap;
   const PetscInt *is_idx;
   PetscScalar    *xarray, *cmaparray;
-  PetscInt        ncols, isstart, *idx, m, rstart, count;
-  Mat_MPIAIJ     *a    = (Mat_MPIAIJ *)mat->data;
-  Mat             B    = a->B;
-  Vec             lvec = a->lvec, lcmap;
-  PetscInt        i, cstart, cend, Bn = B->cmap->N;
+  PetscInt       *idx;
+  Mat_MPIAIJ     *a = (Mat_MPIAIJ *)mat->data;
+  Mat             B = a->B;
+  Vec             x, cmap, lvec = a->lvec, lcmap;
+  PetscInt        ncols, isstart, m, rstart, count, i, cstart, cend, Bn = B->cmap->N;
   MPI_Comm        comm;
   PetscMPIInt     rank;
   VecScatter      Mvctx;
@@ -125,7 +124,7 @@ PetscErrorCode ISGetSeqIS_SameColDist_Private(Mat mat, IS isrow, IS iscol, IS *i
 int main(int argc, char **args)
 {
   Mat         C, A;
-  PetscInt    i, j, m = 3, n = 2, rstart, rend;
+  PetscInt    m = 3, n = 2, rstart, rend;
   PetscMPIInt size, rank;
   PetscScalar v;
   IS          isrow, iscol;
@@ -146,8 +145,8 @@ int main(int argc, char **args)
     the entire matrix. This is not something one would ever do in practice.
   */
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
-  for (i = rstart; i < rend; i++) {
-    for (j = 0; j < m * n; j++) {
+  for (PetscInt i = rstart; i < rend; i++) {
+    for (PetscInt j = 0; j < m * n; j++) {
       v = i + j + 1;
       PetscCall(MatSetValues(C, 1, &i, 1, &j, &v, INSERT_VALUES));
     }

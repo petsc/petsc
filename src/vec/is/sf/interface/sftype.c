@@ -106,8 +106,7 @@ PetscErrorCode MPIPetsc_Type_unwrap(MPI_Datatype a, MPI_Datatype *atype, PetscBo
 PetscErrorCode MPIPetsc_Type_compare(MPI_Datatype a, MPI_Datatype b, PetscBool *match)
 {
   MPI_Datatype atype, btype;
-  MPIU_Count   aintcount, aaddrcount, acountcount, atypecount;
-  MPIU_Count   bintcount, baddrcount, bcountcount, btypecount;
+  MPIU_Count   aintcount, aaddrcount, acountcount, atypecount, bintcount, baddrcount, bcountcount, btypecount;
   PetscMPIInt  acombiner, bcombiner;
   PetscBool    freeatype, freebtype;
 

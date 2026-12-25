@@ -37,7 +37,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
   Vec          x, b;
   PetscScalar *array;
   PetscReal    norm = 20;
-  PetscInt     i, *ind_row, first_iteration = 1, its = 0, total = 0, col = 0;
+  PetscInt    *ind_row, first_iteration = 1, its = 0, total = 0;
   KSP          ksp_min; /* KSP for minimization */
   PC           pc_min;  /* PC for minimization */
   PetscBool    isksp;
@@ -48,7 +48,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
 
   /* Row indexes (these indexes are global) */
   PetscCall(PetscMalloc1(tsirm->Iend - tsirm->Istart, &ind_row));
-  for (i = 0; i < tsirm->Iend - tsirm->Istart; i++) ind_row[i] = i + tsirm->Istart;
+  for (PetscInt i = 0; i < tsirm->Iend - tsirm->Istart; i++) ind_row[i] = i + tsirm->Istart;
 
   /* Inner solver */
   PetscCall(KSPGetPC(ksp, &pc));
@@ -66,7 +66,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
   PetscCall(KSPMonitor(ksp, ksp->its, norm));
   PetscCall(KSPSetInitialGuessNonzero(sub_ksp, PETSC_TRUE));
   do {
-    for (col = 0; col < tsirm->size_ls && ksp->reason == KSP_CONVERGED_ITERATING; col++) {
+    for (PetscInt col = 0; col < tsirm->size_ls && ksp->reason == KSP_CONVERGED_ITERATING; col++) {
       /* Solve (inner iteration) */
       PetscCall(KSPSolve(sub_ksp, b, x));
       PetscCall(KSPGetIterationNumber(sub_ksp, &its));

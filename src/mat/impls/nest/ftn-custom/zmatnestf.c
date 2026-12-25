@@ -13,15 +13,14 @@
 
 PETSC_EXTERN void matcreatenest_(MPI_Fint *comm, PetscInt *nr, IS is_row[], PetscInt *nc, IS is_col[], Mat a[], Mat *B, PetscErrorCode *ierr)
 {
-  Mat     *m, *tmp;
-  PetscInt i;
+  Mat *m, *tmp;
 
   CHKFORTRANNULLOBJECT(is_row);
   CHKFORTRANNULLOBJECT(is_col);
 
   *ierr = PetscMalloc1((*nr) * (*nc), &m);
   if (*ierr) return;
-  for (i = 0; i < (*nr) * (*nc); i++) {
+  for (PetscInt i = 0; i < (*nr) * (*nc); i++) {
     tmp = &a[i];
     CHKFORTRANNULLOBJECT(tmp);
     if (a[i] == (Mat)-2 || a[i] == (Mat)-3) {
@@ -39,7 +38,6 @@ PETSC_EXTERN void matcreatenest_(MPI_Fint *comm, PetscInt *nr, IS is_row[], Pets
 PETSC_EXTERN void matnestsetsubmats_(Mat *A, PetscInt *nr, IS is_row[], PetscInt *nc, IS is_col[], Mat a[], PetscErrorCode *ierr)
 {
   Mat     *m, *tmp;
-  PetscInt i;
   MPI_Comm comm;
 
   CHKFORTRANNULLOBJECT(is_row);
@@ -47,7 +45,7 @@ PETSC_EXTERN void matnestsetsubmats_(Mat *A, PetscInt *nr, IS is_row[], PetscInt
 
   *ierr = PetscMalloc1((*nr) * (*nc), &m);
   if (*ierr) return;
-  for (i = 0; i < (*nr) * (*nc); i++) {
+  for (PetscInt i = 0; i < (*nr) * (*nc); i++) {
     tmp = &a[i];
     CHKFORTRANNULLOBJECT(tmp);
     if (a[i] == (Mat)-2 || a[i] == (Mat)-3) {
@@ -66,7 +64,7 @@ PETSC_EXTERN void matnestsetsubmats_(Mat *A, PetscInt *nr, IS is_row[], PetscInt
 
 PETSC_EXTERN void matnestgetsubmats_(Mat *A, PetscInt *M, PetscInt *N, Mat *sub, PetscErrorCode *ierr)
 {
-  PetscInt i, j, m, n;
+  PetscInt m, n;
   Mat    **mat;
 
   CHKFORTRANNULLINTEGER(M);
@@ -78,8 +76,8 @@ PETSC_EXTERN void matnestgetsubmats_(Mat *A, PetscInt *M, PetscInt *N, Mat *sub,
   if (M != NULL) *M = m;
   if (N != NULL) *N = n;
   if (sub != NULL) {
-    for (i = 0; i < m; i++) {
-      for (j = 0; j < n; j++) {
+    for (PetscInt i = 0; i < m; i++) {
+      for (PetscInt j = 0; j < n; j++) {
         if (mat[i][j] != NULL) sub[j + n * i] = mat[i][j];
         else sub[j + n * i] = (Mat)-1;
       }

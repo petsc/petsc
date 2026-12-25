@@ -7,7 +7,7 @@ int main(int argc, char **args)
   Vec         *x, x_test, y, y_test;
   IS          *x_is;
   VecScatter   y_to_x, x_to_y;
-  PetscInt     i, j, nx, shift, x_size, y_size, *idx;
+  PetscInt     nx, shift, x_size, y_size, *idx;
   PetscScalar *vals;
   PetscBool    flg, x_equal, y_equal;
 
@@ -19,7 +19,7 @@ int main(int argc, char **args)
   y_size = 0;
   shift  = 0;
   PetscCall(PetscMalloc1(nx, &x));
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     x_size = 2 * (i + 1);
     y_size += x_size;
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x[i]));
@@ -27,7 +27,7 @@ int main(int argc, char **args)
     PetscCall(VecSetFromOptions(x[i]));
     PetscCall(VecSetUp(x[i]));
     PetscCall(PetscMalloc2(x_size, &idx, x_size, &vals));
-    for (j = 0; j < x_size; j++) {
+    for (PetscInt j = 0; j < x_size; j++) {
       idx[j]  = j;
       vals[j] = (PetscScalar)(shift + j + 1);
     }
@@ -44,7 +44,7 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(y));
   PetscCall(VecSetUp(y));
   PetscCall(PetscMalloc2(y_size, &idx, y_size, &vals));
-  for (j = 0; j < y_size; j++) {
+  for (PetscInt j = 0; j < y_size; j++) {
     idx[j]  = j;
     vals[j] = (PetscScalar)(j + 1);
   }
@@ -78,7 +78,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
 
   /* ---------- using index sets on expected Y instead of concatenated Y ----------- */
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscCall(VecGetSubVector(y, x_is[i], &x_test));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Testing index set for X[%" PetscInt_FMT "] component\n", i));
     PetscCall(VecView(x_test, PETSC_VIEWER_STDOUT_WORLD));
@@ -91,7 +91,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
 
   /* ---------- using VecScatter to communicate data from Y to X[i] for all i ----------- */
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscCall(VecDuplicate(x[i], &x_test));
     PetscCall(VecScatterCreate(y, x_is[i], x[i], NULL, &y_to_x));
     PetscCall(VecScatterBegin(y_to_x, y, x_test, INSERT_VALUES, SCATTER_FORWARD));
@@ -109,7 +109,7 @@ int main(int argc, char **args)
 
   /* ---------- using VecScatter to communicate data from X[i] to Y for all i ----------- */
   PetscCall(VecZeroEntries(y_test));
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscCall(VecScatterCreate(x[i], NULL, y, x_is[i], &x_to_y));
     PetscCall(VecScatterBegin(x_to_y, x[i], y_test, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(x_to_y, x[i], y_test, INSERT_VALUES, SCATTER_FORWARD));
@@ -124,7 +124,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&y_test));
 
   PetscCall(VecDestroy(&y));
-  for (i = 0; i < nx; i++) {
+  for (PetscInt i = 0; i < nx; i++) {
     PetscCall(VecDestroy(&x[i]));
     PetscCall(ISDestroy(&x_is[i]));
   }

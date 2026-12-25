@@ -101,7 +101,7 @@ PetscErrorCode PetscBagRegisterIntArray(PetscBag bag, void *addr, PetscInt msize
   char         nname[PETSC_BAG_NAME_LENGTH + 1];
   PetscBool    printhelp;
   PetscInt    *values = (PetscInt *)addr;
-  PetscInt     i, tmp = msize;
+  PetscInt     tmp    = msize;
 
   PetscFunctionBegin;
   PetscAssertPointer(bag, 1);
@@ -114,7 +114,7 @@ PetscErrorCode PetscBagRegisterIntArray(PetscBag bag, void *addr, PetscInt msize
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
-    for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", values[i]));
+    for (PetscInt i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
   PetscCall(PetscOptionsGetIntArray(NULL, bag->bagprefix, nname, values, &tmp, NULL));
@@ -153,7 +153,7 @@ PetscErrorCode PetscBagRegisterRealArray(PetscBag bag, void *addr, PetscInt msiz
   char         nname[PETSC_BAG_NAME_LENGTH + 1];
   PetscReal   *values = (PetscReal *)addr;
   PetscBool    printhelp;
-  PetscInt     i, tmp = msize;
+  PetscInt     tmp = msize;
 
   PetscFunctionBegin;
   PetscAssertPointer(bag, 1);
@@ -166,7 +166,7 @@ PetscErrorCode PetscBagRegisterRealArray(PetscBag bag, void *addr, PetscInt msiz
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
-    for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%g ", (double)values[i]));
+    for (PetscInt i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%g ", (double)values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
   PetscCall(PetscOptionsGetRealArray(NULL, bag->bagprefix, nname, values, &tmp, NULL));
@@ -250,9 +250,8 @@ PetscErrorCode PetscBagRegisterInt64(PetscBag bag, void *addr, PetscInt64 mdefau
 {
   PetscBagItem item;
   char         nname[PETSC_BAG_NAME_LENGTH + 1];
-  PetscBool    printhelp;
+  PetscBool    printhelp, flg;
   PetscInt     odefault;
-  PetscBool    flg;
 
   PetscFunctionBegin;
   nname[0] = '-';
@@ -300,7 +299,7 @@ PetscErrorCode PetscBagRegisterBoolArray(PetscBag bag, void *addr, PetscInt msiz
   char         nname[PETSC_BAG_NAME_LENGTH + 1];
   PetscBool   *values = (PetscBool *)addr;
   PetscBool    printhelp;
-  PetscInt     i, tmp = msize;
+  PetscInt     tmp = msize;
 
   PetscFunctionBegin;
   PetscAssertPointer(bag, 1);
@@ -313,7 +312,7 @@ PetscErrorCode PetscBagRegisterBoolArray(PetscBag bag, void *addr, PetscInt msiz
   PetscCall(PetscOptionsHelpPrintable_Internal(NULL, "Bag", &printhelp));
   if (printhelp == PETSC_TRUE) {
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, "  -%s%s <", bag->bagprefix != NULL ? bag->bagprefix : "", name));
-    for (i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", (PetscInt)values[i]));
+    for (PetscInt i = 0; i < msize; i++) PetscCall((*PetscHelpPrintf)(bag->bagcomm, "%" PetscInt_FMT " ", (PetscInt)values[i]));
     PetscCall((*PetscHelpPrintf)(bag->bagcomm, ">: %s \n", help));
   }
   PetscCall(PetscOptionsGetBoolArray(NULL, bag->bagprefix, nname, values, &tmp, NULL));
@@ -668,24 +667,22 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
         value[nitem->msize - 1] = tmp;
       } else if (nitem->dtype == PETSC_REAL) {
         PetscReal *value = (PetscReal *)(((char *)bag) + nitem->offset);
-        PetscInt   i;
         PetscCall(PetscViewerASCIIPrintf(view, "  %s = ", nitem->name));
-        for (i = 0; i < nitem->msize; i++) PetscCall(PetscViewerASCIIPrintf(view, "%g ", (double)value[i]));
+        for (PetscInt i = 0; i < nitem->msize; i++) PetscCall(PetscViewerASCIIPrintf(view, "%g ", (double)value[i]));
         PetscCall(PetscViewerASCIIPrintf(view, "; %s\n", nitem->help));
       } else if (nitem->dtype == PETSC_SCALAR) {
         PetscScalar value = *(PetscScalar *)(((char *)bag) + nitem->offset);
         if ((double)PetscImaginaryPart(value)) PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g + %gi; %s\n", nitem->name, (double)PetscRealPart(value), (double)PetscImaginaryPart(value), nitem->help));
         else PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g; %s\n", nitem->name, (double)PetscRealPart(value), nitem->help));
       } else if (nitem->dtype == PETSC_INT) {
-        PetscInt i, *value = (PetscInt *)(((char *)bag) + nitem->offset);
+        PetscInt *value = (PetscInt *)(((char *)bag) + nitem->offset);
         PetscCall(PetscViewerASCIIPrintf(view, "  %s = ", nitem->name));
-        for (i = 0; i < nitem->msize; i++) PetscCall(PetscViewerASCIIPrintf(view, "%" PetscInt_FMT " ", value[i]));
+        for (PetscInt i = 0; i < nitem->msize; i++) PetscCall(PetscViewerASCIIPrintf(view, "%" PetscInt_FMT " ", value[i]));
         PetscCall(PetscViewerASCIIPrintf(view, "; %s\n", nitem->help));
       } else if (nitem->dtype == PETSC_BOOL) {
         PetscBool *value = (PetscBool *)(((char *)bag) + nitem->offset);
-        PetscInt   i;
         PetscCall(PetscViewerASCIIPrintf(view, "  %s = ", nitem->name));
-        for (i = 0; i < nitem->msize; i++) {
+        for (PetscInt i = 0; i < nitem->msize; i++) {
           /* stdbool.h defines true=1 and false=0, but non-conformant Fortran compilers define .true.=0xff (-1 if signed, 255 if unsigned).
              with the checks for either PETSC_FALSE or PETSC_TRUE we truly demand that the value be 0 or 1 */
           PetscCheck(value[i] == PETSC_FALSE || value[i] == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Boolean value for %s %s is corrupt; integer value %" PetscInt_FMT, nitem->name, nitem->help, (PetscInt)value[i]);
@@ -701,8 +698,7 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
       nitem = nitem->next;
     }
   } else if (isbinary == PETSC_TRUE) {
-    PetscInt          classid           = PETSC_BAG_FILE_CLASSID, dtype;
-    PetscInt          deprecatedbagsize = 0;
+    PetscInt          classid = PETSC_BAG_FILE_CLASSID, dtype, deprecatedbagsize = 0;
     PetscViewerFormat format;
     PetscCall(PetscViewerBinaryWrite(view, &classid, 1, PETSC_INT));
     PetscCall(PetscViewerBinaryWrite(view, &deprecatedbagsize, 1, PETSC_INT));

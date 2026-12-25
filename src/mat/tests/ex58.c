@@ -5,7 +5,7 @@ static char help[] = "Tests MatTranspose() and MatEqual() for MPIAIJ matrices.\n
 int main(int argc, char **argv)
 {
   Mat         A, B;
-  PetscInt    m = 7, n, i, rstart, rend, cols[3];
+  PetscInt    m = 7, n, rstart, rend, cols[3];
   PetscScalar v[3];
   PetscBool   equal;
   const char *eq[2];
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
   v[0] = -1.0;
   v[1] = 2.0;
   v[2] = -1.0;
-  for (i = rstart; i < rend; i++) {
+  for (PetscInt i = rstart; i < rend; i++) {
     cols[0] = i - 1;
     cols[1] = i;
     cols[2] = i + 1;

@@ -35,20 +35,17 @@ extern PetscErrorCode PostStep(TS);
 
 int main(int argc, char **argv)
 {
-  PetscInt      time_steps = 100, iout, NOUT = 1;
-  Vec           global;
+  PetscInt      time_steps = 100, NOUT = 1, mn;
+  Vec           global, x;
   PetscReal     dt, ftime, ftime_original;
   TS            ts;
   PetscViewer   viewfile;
   Mat           J = NULL;
-  Vec           x;
   Data          data;
-  PetscInt      mn;
-  PetscBool     flg;
   MatColoring   mc;
   ISColoring    iscoloring;
-  MatFDColoring matfdcoloring        = NULL;
-  PetscBool     fd_jacobian_coloring = PETSC_FALSE;
+  MatFDColoring matfdcoloring = NULL;
+  PetscBool     flg, fd_jacobian_coloring = PETSC_FALSE;
   SNES          snes;
   KSP           ksp;
   PC            pc;
@@ -104,10 +101,10 @@ int main(int argc, char **argv)
       PetscBool pc_diagonal;
       PetscCall(PetscOptionsHasName(NULL, NULL, "-pc_diagonal", &pc_diagonal));
       if (pc_diagonal == PETSC_TRUE) { /* the preconditioner of J is a diagonal matrix */
-        PetscInt    rstart, rend, i;
+        PetscInt    rstart, rend;
         PetscScalar zero = 0.0;
         PetscCall(MatGetOwnershipRange(J, &rstart, &rend));
-        for (i = rstart; i < rend; i++) PetscCall(MatSetValues(J, 1, &i, 1, &i, &zero, INSERT_VALUES));
+        for (PetscInt i = rstart; i < rend; i++) PetscCall(MatSetValues(J, 1, &i, 1, &i, &zero, INSERT_VALUES));
         PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
         PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
       } else {
@@ -150,7 +147,7 @@ int main(int argc, char **argv)
   if (flg == PETSC_TRUE) PetscCall(TSSetPostStep(ts, PostStep));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-NOUT", &NOUT, NULL));
-  for (iout = 1; iout <= NOUT; iout++) {
+  for (PetscInt iout = 1; iout <= NOUT; iout++) {
     PetscCall(TSSetMaxSteps(ts, time_steps));
     PetscCall(TSSetMaxTime(ts, iout * ftime_original / NOUT));
     PetscCall(TSSolve(ts, global));
@@ -194,10 +191,9 @@ PetscReal f_ini(PetscReal x, PetscReal y)
 PetscErrorCode Initial(Vec global, PetscCtx ctx)
 {
   Data        *data = (Data *)ctx;
-  PetscInt     m, row, col;
+  PetscInt     m, row, col, mybase, myend, locsize;
   PetscReal    x, y, dx, dy;
   PetscScalar *localptr;
-  PetscInt     i, mybase, myend, locsize;
 
   PetscFunctionBeginUser;
   /* make the local  copies of parameters */
@@ -212,7 +208,7 @@ PetscErrorCode Initial(Vec global, PetscCtx ctx)
   /* Initialize the array */
   PetscCall(VecGetArrayWrite(global, &localptr));
 
-  for (i = 0; i < locsize; i++) {
+  for (PetscInt i = 0; i < locsize; i++) {
     row         = 1 + (mybase + i) - ((mybase + i) / m) * m;
     col         = (mybase + i) / m + 1;
     x           = dx * row;
@@ -228,7 +224,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec global, PetscCt
 {
   VecScatter         scatter;
   IS                 from, to;
-  PetscInt           i, n, *idx, nsteps, maxsteps;
+  PetscInt           n, *idx, nsteps, maxsteps;
   Vec                tmp_vec;
   const PetscScalar *tmp;
 
@@ -243,7 +239,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec global, PetscCt
 
   /* Set the index sets */
   PetscCall(PetscMalloc1(n, &idx));
-  for (i = 0; i < n; i++) idx[i] = i;
+  for (PetscInt i = 0; i < n; i++) idx[i] = i;
 
   /* Create local sequential vectors */
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &tmp_vec));
@@ -271,8 +267,8 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec x, Mat A, Mat BB, void *ptr)
 {
   Data       *data = (Data *)ptr;
   PetscScalar v[5];
-  PetscInt    idx[5], i, j, row;
-  PetscInt    m, n, mn;
+  PetscInt    idx[5];
+  PetscInt    i, row, m, n, mn;
   PetscReal   dx, dy, a, epsilon, xc, xl, xr, yl, yr;
 
   PetscFunctionBeginUser;
@@ -321,7 +317,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec x, Mat A, Mat BB, void *ptr)
     PetscCall(MatSetValues(A, 1, &row, 4, idx, v, INSERT_VALUES));
   }
 
-  for (j = 1; j < n - 1; j++) {
+  for (PetscInt j = 1; j < n - 1; j++) {
     row    = j * m;
     v[0]   = xc;
     v[1]   = xr;
@@ -400,13 +396,10 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec x, Mat A, Mat BB, void *ptr)
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, PetscCtx ctx)
 {
   Data              *data = (Data *)ctx;
-  PetscInt           m, n, mn;
-  PetscReal          dx, dy;
-  PetscReal          xc, xl, xr, yl, yr;
-  PetscReal          a, epsilon;
+  PetscInt           m, n, mn, len;
+  PetscReal          dx, dy, xc, xl, xr, yl, yr, a, epsilon;
   PetscScalar       *outptr;
   const PetscScalar *inptr;
-  PetscInt           i, j, len;
   IS                 from, to;
   PetscInt          *idx;
   VecScatter         scatter;
@@ -432,7 +425,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
 
   /* Set the index sets */
   PetscCall(PetscMalloc1(len, &idx));
-  for (i = 0; i < len; i++) idx[i] = i;
+  for (PetscInt i = 0; i < len; i++) idx[i] = i;
 
   /* Create local sequential vectors */
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, len, &tmp_in));
@@ -454,17 +447,17 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
 
   outptr[0]     = xc * inptr[0] + xr * inptr[1] + yr * inptr[m];
   outptr[m - 1] = 2.0 * xl * inptr[m - 2] + xc * inptr[m - 1] + yr * inptr[m - 1 + m];
-  for (i = 1; i < m - 1; i++) outptr[i] = xc * inptr[i] + xl * inptr[i - 1] + xr * inptr[i + 1] + yr * inptr[i + m];
+  for (PetscInt i = 1; i < m - 1; i++) outptr[i] = xc * inptr[i] + xl * inptr[i - 1] + xr * inptr[i + 1] + yr * inptr[i + m];
 
-  for (j = 1; j < n - 1; j++) {
+  for (PetscInt j = 1; j < n - 1; j++) {
     outptr[j * m]         = xc * inptr[j * m] + xr * inptr[j * m + 1] + yl * inptr[j * m - m] + yr * inptr[j * m + m];
     outptr[j * m + m - 1] = xc * inptr[j * m + m - 1] + 2.0 * xl * inptr[j * m + m - 1 - 1] + yl * inptr[j * m + m - 1 - m] + yr * inptr[j * m + m - 1 + m];
-    for (i = 1; i < m - 1; i++) outptr[j * m + i] = xc * inptr[j * m + i] + xl * inptr[j * m + i - 1] + xr * inptr[j * m + i + 1] + yl * inptr[j * m + i - m] + yr * inptr[j * m + i + m];
+    for (PetscInt i = 1; i < m - 1; i++) outptr[j * m + i] = xc * inptr[j * m + i] + xl * inptr[j * m + i - 1] + xr * inptr[j * m + i + 1] + yl * inptr[j * m + i - m] + yr * inptr[j * m + i + m];
   }
 
   outptr[mn - m] = xc * inptr[mn - m] + xr * inptr[mn - m + 1] + 2.0 * yl * inptr[mn - m - m];
   outptr[mn - 1] = 2.0 * xl * inptr[mn - 2] + xc * inptr[mn - 1] + 2.0 * yl * inptr[mn - 1 - m];
-  for (i = 1; i < m - 1; i++) outptr[mn - m + i] = xc * inptr[mn - m + i] + xl * inptr[mn - m + i - 1] + xr * inptr[mn - m + i + 1] + 2 * yl * inptr[mn - m + i - m];
+  for (PetscInt i = 1; i < m - 1; i++) outptr[mn - m + i] = xc * inptr[mn - m + i] + xl * inptr[mn - m + i - 1] + xr * inptr[mn - m + i + 1] + 2 * yl * inptr[mn - m + i - m];
 
   PetscCall(VecRestoreArrayRead(tmp_in, &inptr));
   PetscCall(VecRestoreArrayWrite(tmp_out, &outptr));

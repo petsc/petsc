@@ -85,8 +85,7 @@ int main(int argc, char **argv)
   PetscDraw   draw;                   /* drawing context */
   PetscInt    steps, m;
   PetscMPIInt size;
-  PetscReal   dt;
-  PetscReal   ftime;
+  PetscReal   dt, ftime;
   PetscBool   flg;
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Initialize program and set problem parameters
@@ -254,7 +253,6 @@ int main(int argc, char **argv)
 PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 {
   PetscScalar *u_localptr;
-  PetscInt     i;
 
   PetscFunctionBeginUser;
   /*
@@ -273,7 +271,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
      directly into the array locations.  Alternatively, we could use
      VecSetValues() or VecSetValuesLocal().
   */
-  for (i = 0; i < appctx->m; i++) u_localptr[i] = PetscSinReal(PETSC_PI * i * 6. * appctx->h) + 3. * PetscSinReal(PETSC_PI * i * 2. * appctx->h);
+  for (PetscInt i = 0; i < appctx->m; i++) u_localptr[i] = PetscSinReal(PETSC_PI * i * 6. * appctx->h) + 3. * PetscSinReal(PETSC_PI * i * 2. * appctx->h);
 
   /*
      Restore vector
@@ -301,7 +299,6 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
 PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
 {
   PetscScalar *s_localptr, h = appctx->h, ex1, ex2, sc1, sc2;
-  PetscInt     i;
 
   PetscFunctionBeginUser;
   /*
@@ -317,7 +314,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   ex2 = PetscExpReal(-4. * PETSC_PI * PETSC_PI * t);
   sc1 = PETSC_PI * 6. * h;
   sc2 = PETSC_PI * 2. * h;
-  for (i = 0; i < appctx->m; i++) s_localptr[i] = PetscSinReal(PetscRealPart(sc1) * (PetscReal)i) * ex1 + 3. * PetscSinReal(PetscRealPart(sc2) * (PetscReal)i) * ex2;
+  for (PetscInt i = 0; i < appctx->m; i++) s_localptr[i] = PetscSinReal(PetscRealPart(sc1) * (PetscReal)i) * ex1 + 3. * PetscSinReal(PetscRealPart(sc2) * (PetscReal)i) * ex2;
 
   /*
      Restore vector
@@ -428,9 +425,8 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
 {
   Mat         A      = AA;            /* Jacobian matrix */
   AppCtx     *appctx = (AppCtx *)ctx; /* user-defined application context */
-  PetscInt    mstart = 0;
-  PetscInt    mend   = appctx->m;
-  PetscInt    i, idx[3];
+  PetscInt    mstart = 0, mend = appctx->m;
+  PetscInt    idx[3];
   PetscScalar v[3], stwo = -2. / (appctx->h * appctx->h), sone = -.5 * stwo;
 
   PetscFunctionBeginUser;
@@ -457,7 +453,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
   v[0] = sone;
   v[1] = stwo;
   v[2] = sone;
-  for (i = mstart; i < mend; i++) {
+  for (PetscInt i = mstart; i < mend; i++) {
     idx[0] = i - 1;
     idx[1] = i;
     idx[2] = i + 1;

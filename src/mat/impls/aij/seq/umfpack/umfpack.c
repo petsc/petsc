@@ -202,14 +202,13 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
 {
   Mat_SeqAIJ  *a  = (Mat_SeqAIJ *)A->data;
   Mat_UMFPACK *lu = (Mat_UMFPACK *)F->data;
-  PetscInt     i, *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n, idx;
+  PetscInt    *ai = a->i, *aj = a->j, m = A->rmap->n, n = A->cmap->n, idx;
   int          status;
 #if !PetscDefined(USE_COMPLEX)
   PetscScalar *av = a->a;
 #endif
   const PetscInt *ra;
-  const char     *strategy[] = {"AUTO", "UNSYMMETRIC", "SYMMETRIC"};
-  const char     *scale[]    = {"NONE", "SUM", "MAX"};
+  const char     *strategy[] = {"AUTO", "UNSYMMETRIC", "SYMMETRIC"}, *scale[] = {"NONE", "SUM", "MAX"};
   PetscBool       flg;
 
   PetscFunctionBegin;
@@ -274,7 +273,7 @@ static PetscErrorCode MatLUFactorSymbolic_UMFPACK(Mat F, Mat A, IS r, IS c, cons
     PetscCall(ISGetIndices(r, &ra));
     PetscCall(PetscMalloc1(m, &lu->perm_c));
     /* we cannot simply memcpy on 64-bit archs */
-    for (i = 0; i < m; i++) lu->perm_c[i] = ra[i];
+    for (PetscInt i = 0; i < m; i++) lu->perm_c[i] = ra[i];
     PetscCall(ISRestoreIndices(r, &ra));
   }
 

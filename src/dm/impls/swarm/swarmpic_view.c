@@ -85,15 +85,15 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
 {
   DMSwarmCellDM  celldm;
   PetscBool      isswarm = PETSC_FALSE;
-  const char    *viewername;
+  const char    *viewername, *dmname;
   char           datafile[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
-  PetscInt       k, ng, dim, Nfc;
+  PetscInt       ng, dim, Nfc;
   Vec            dvec;
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *dmname, **coordFields;
+  const char   **coordFields;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
@@ -140,7 +140,7 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPopTab(viewer));
 
   /* write topology data */
-  for (k = 0; k < ng; k++) {
+  for (PetscInt k = 0; k < ng; k++) {
     PetscInt pvertex[3];
 
     pvertex[0] = 1;
@@ -191,13 +191,11 @@ static PetscErrorCode private_VecView_Swarm_XDMF(Vec x, PetscViewer viewer)
 {
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *viewername;
-  char           datafile[PETSC_MAX_PATH_LEN];
+  const char    *viewername, *vecname;
+  char           datafile[PETSC_MAX_PATH_LEN], fieldname[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
   PetscInt       N, bs;
-  const char    *vecname;
-  char           fieldname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));
@@ -249,13 +247,11 @@ static PetscErrorCode private_ISView_Swarm_XDMF(IS is, PetscViewer viewer)
 {
   long int      *bytes     = NULL;
   PetscContainer container = NULL;
-  const char    *viewername;
-  char           datafile[PETSC_MAX_PATH_LEN];
+  const char    *viewername, *vecname;
+  char           datafile[PETSC_MAX_PATH_LEN], fieldname[PETSC_MAX_PATH_LEN];
   char          *datafilename;
   PetscViewer    fviewer;
   PetscInt       N, bs;
-  const char    *vecname;
-  char           fieldname[PETSC_MAX_PATH_LEN];
 
   PetscFunctionBegin;
   PetscCall(PetscObjectQuery((PetscObject)viewer, "XDMFViewerContext", (PetscObject *)&container));

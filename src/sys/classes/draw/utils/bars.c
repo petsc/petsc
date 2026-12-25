@@ -133,7 +133,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
   PetscDraw   draw;
   PetscBool   isnull;
   PetscReal   xmin, xmax, ymin, ymax, *values, binLeft, binRight;
-  PetscInt    numValues, i, idx, *perm, nplot;
+  PetscInt    numValues, idx, *perm, nplot;
   PetscMPIInt rank;
   char      **labels;
   int         bcolor, color;
@@ -156,7 +156,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
     /* user has not set bounds on bars so set them based on the data */
     ymin = PETSC_MAX_REAL;
     ymax = PETSC_MIN_REAL;
-    for (i = 0; i < numValues; i++) {
+    for (PetscInt i = 0; i < numValues; i++) {
       ymin = PetscMin(ymin, values[i]);
       ymax = PetscMax(ymax, values[i]);
     }
@@ -171,10 +171,10 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
 
   if (bar->sort == PETSC_TRUE) {
     PetscCall(PetscMalloc1(numValues, &perm));
-    for (i = 0; i < numValues; i++) perm[i] = i;
+    for (PetscInt i = 0; i < numValues; i++) perm[i] = i;
     PetscCall(PetscSortRealWithPermutation(numValues, values, perm));
     if (bar->sorttolerance) {
-      for (i = 0; i < numValues; i++) {
+      for (PetscInt i = 0; i < numValues; i++) {
         if (values[perm[numValues - i - 1]] < bar->sorttolerance) {
           nplot = i;
           break;
@@ -192,7 +192,7 @@ PetscErrorCode PetscDrawBarDraw(PetscDrawBar bar)
 
   PetscDrawCollectiveBegin(draw);
   if (rank == 0) { /* Draw bins */
-    for (i = 0; i < nplot; i++) {
+    for (PetscInt i = 0; i < nplot; i++) {
       idx      = (bar->sort == PETSC_TRUE ? perm[numValues - i - 1] : i);
       binLeft  = xmin + (PetscReal)i;
       binRight = xmin + (PetscReal)i + 1;

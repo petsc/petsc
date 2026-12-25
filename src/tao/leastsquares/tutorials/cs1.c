@@ -207,7 +207,6 @@ int main(int argc, char **argv)
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
-  PetscInt         n;
   const PetscReal *x;
   PetscReal       *b = user->b, *f;
 
@@ -218,7 +217,7 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   /* Even for linear least square, we do not direct use matrix operation f = A*x - b now, just for future modification and compatibility for nonlinear least square */
   for (PetscInt m = 0; m < M; m++) {
     f[m] = -b[m];
-    for (n = 0; n < N; n++) f[m] += user->A[m][n] * x[n];
+    for (PetscInt n = 0; n < N; n++) f[m] += user->A[m][n] * x[n];
   }
   PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(VecRestoreArray(F, &f));
@@ -231,7 +230,6 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
-  PetscInt         n;
   const PetscReal *x;
 
   PetscFunctionBegin;
@@ -239,7 +237,7 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   /* XH: TODO:  For linear least square, we can just set J=A fixed once, instead of keep update it! Maybe just create a function getFixedJacobian?
     For nonlinear least square, we require x to compute J, keep codes here for future nonlinear least square*/
   for (PetscInt m = 0; m < M; ++m) {
-    for (n = 0; n < N; ++n) user->J[m][n] = user->A[m][n];
+    for (PetscInt n = 0; n < N; ++n) user->J[m][n] = user->A[m][n];
   }
 
   PetscCall(MatSetValues(J, M, user->idm, N, user->idn, (PetscReal *)user->J, INSERT_VALUES));
@@ -276,7 +274,7 @@ PetscErrorCode FormStartingPoint(Vec X)
 PetscErrorCode InitializeUserData(AppCtx *user)
 {
   PetscReal *b = user->b; /* **A=user->A, but we don't know the dimension of A in this way, how to fix? */
-  PetscInt   m, n, k;     /* loop index for M,N,K dimension. */
+  PetscInt   m, n;
 
   PetscFunctionBegin;
   /* b = A*x while x = [0;0;1;0;0] here*/
@@ -313,13 +311,13 @@ PetscErrorCode InitializeUserData(AppCtx *user)
   user->A[m][n++] = 0.80;
 
   /* initialize to 0 */
-  for (k = 0; k < K; k++) {
+  for (PetscInt k = 0; k < K; k++) {
     for (n = 0; n < N; n++) user->D[k][n] = 0.0;
   }
   /* Choice I: set D to identity matrix of size N*N for testing */
   /* for (k=0; k<K; k++) user->D[k][k] = 1.0; */
   /* Choice II: set D to Backward difference matrix of size (N-1)*N, with zero extended boundary assumption */
-  for (k = 0; k < K; k++) {
+  for (PetscInt k = 0; k < K; k++) {
     user->D[k][k]     = -1.0;
     user->D[k][k + 1] = 1.0;
   }

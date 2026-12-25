@@ -10,9 +10,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
   Vec         r, z, p, d;
   PC          pc;
 
-  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp;
-  PetscReal alpha, beta, kappa, rz, rzm1;
-  PetscReal rr, r2, step;
+  PetscReal norm_r, norm_d, norm_dp1, norm_p, dMp, alpha, beta, kappa, rz, rzm1, rr, r2, step;
 
   PetscInt max_cg_its;
 

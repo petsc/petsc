@@ -80,14 +80,13 @@ static PetscErrorCode KSPGuessDestroy_Fischer(KSPGuess guess)
 static PetscErrorCode KSPGuessFormGuess_Fischer_1(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i;
 
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->btilde, itg->alpha));
   if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-    for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+    for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
   }
   PetscCall(VecMAXPY(x, itg->curl, itg->alpha, itg->xtilde));
@@ -99,7 +98,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
   PetscReal        norm;
-  PetscInt         curl = itg->curl, i;
+  PetscInt         curl = itg->curl;
 
   PetscFunctionBegin;
   if (curl == itg->maxl) {
@@ -114,7 +113,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
     else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->btilde[curl]));
     PetscCall(VecMDot(itg->btilde[curl], curl, itg->btilde, itg->alpha));
-    for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
+    for (PetscInt i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
     PetscCall(VecMAXPY(itg->btilde[curl], curl, itg->alpha, itg->btilde));
     PetscCall(VecMAXPY(itg->xtilde[curl], curl, itg->alpha, itg->xtilde));
     PetscCall(VecNormalize(itg->btilde[curl], &norm));
@@ -134,14 +133,13 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
 static PetscErrorCode KSPGuessFormGuess_Fischer_2(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i;
 
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->xtilde, itg->alpha));
   if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-    for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+    for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
   }
   PetscCall(VecMAXPY(x, itg->curl, itg->alpha, itg->xtilde));
@@ -153,7 +151,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
   PetscScalar      norm;
-  PetscInt         curl = itg->curl, i;
+  PetscInt         curl = itg->curl;
 
   PetscFunctionBegin;
   if (curl == itg->maxl) {
@@ -167,7 +165,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
     else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->Ax));
     PetscCall(VecMDot(itg->Ax, curl, itg->xtilde, itg->alpha));
-    for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
+    for (PetscInt i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
     PetscCall(VecMAXPY(itg->xtilde[curl], curl, itg->alpha, itg->xtilde));
 
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->Ax)); /* norm = sqrt(xtilde[curl]'Axtilde[curl]) */
@@ -186,7 +184,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
 static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
 {
   KSPGuessFischer *itg = (KSPGuessFischer *)guess->data;
-  PetscInt         i, j, m;
+  PetscInt         m;
   PetscReal       *s_values;
   PetscScalar     *corr, *work, *scratch_vec, zero = 0.0, one = 1.0;
   PetscBLASInt     blas_m, blas_rank = 0, blas_lwork, blas_one = 1, info;
@@ -209,8 +207,8 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
     PetscCall(PetscCalloc4(m * m, &corr, m, &s_values, blas_lwork, &work, m, &scratch_vec));
 #endif
     PetscCall(VecMDot(b, itg->curl, itg->btilde, itg->last_b_coefs));
-    for (j = 0; j < m; ++j) {
-      for (i = 0; i < m; ++i) corr[m * j + i] = itg->corr[itg->maxl * j + i];
+    for (PetscInt j = 0; j < m; ++j) {
+      for (PetscInt i = 0; i < m; ++i) corr[m * j + i] = itg->corr[itg->maxl * j + i];
     }
     PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
     PetscReal max_s_value = 0.0;
@@ -222,17 +220,17 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
 
     if (info == 0) {
       /* make corr store singular vectors and s_values store singular values */
-      for (j = 0; j < m; ++j) {
+      for (PetscInt j = 0; j < m; ++j) {
         if (s_values[j] < 0.0) {
           s_values[j] = PetscAbsReal(s_values[j]);
-          for (i = 0; i < m; ++i) corr[m * j + i] *= -1.0;
+          for (PetscInt i = 0; i < m; ++i) corr[m * j + i] *= -1.0;
         }
         max_s_value = PetscMax(max_s_value, s_values[j]);
       }
 
       /* manually apply the action of the pseudoinverse */
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &blas_m, &blas_m, &one, corr, &blas_m, itg->last_b_coefs, &blas_one, &zero, scratch_vec, &blas_one));
-      for (j = 0; j < m; ++j) {
+      for (PetscInt j = 0; j < m; ++j) {
         if (s_values[j] > itg->tol * max_s_value) {
           scratch_vec[j] /= s_values[j];
           blas_rank += 1;
@@ -249,11 +247,11 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
     if (itg->monitor == PETSC_TRUE && info == 0) {
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess correlation rank = %" PetscBLASInt_FMT "\n", blas_rank));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess singular values = "));
-      for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)s_values[i]));
+      for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)s_values[i]));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
 
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
-      for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
+      for (PetscInt i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
     }
     /* Form the initial guess by using b's projection coefficients with the xs */

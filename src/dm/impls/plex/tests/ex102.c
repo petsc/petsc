@@ -19,8 +19,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm)
 static PetscErrorCode SetupBoundaries(DM dm)
 {
   DMLabel  label;
-  PetscInt id;
-  PetscInt dim;
+  PetscInt id, dim;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetCoordinateDim(dm, &dim));
@@ -39,8 +38,7 @@ static PetscErrorCode SetupBoundaries(DM dm)
     id = 1;
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "bottom", label, 1, &id, 0, 2, cmps_y, NULL, NULL, NULL, NULL));
   } else if (dim == 3) {
-    PetscInt cmps_xy[] = {0, 1};
-    PetscInt cmps_z[]  = {0, 1, 2};
+    PetscInt cmps_xy[] = {0, 1}, cmps_z[] = {0, 1, 2};
 
     id = 6;
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "left", label, 1, &id, 0, 2, cmps_xy, NULL, NULL, NULL, NULL));

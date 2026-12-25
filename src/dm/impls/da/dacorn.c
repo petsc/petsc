@@ -304,13 +304,11 @@ PetscErrorCode DMDAGetReducedDMDA(DM da, PetscInt nfields, DM *nda)
 PetscErrorCode DMDACreateCompatibleDMDA(DM da, PetscInt nfields, DM *nda)
 {
   DM_DA          *dd = (DM_DA *)da->data;
-  PetscInt        s, m, n, p, M, N, P, dim, Mo, No, Po;
+  PetscInt        s, m, n, p, M, N, P, dim, Mo, No, Po, ox, oy, oz, cl, rl;
   const PetscInt *lx, *ly, *lz;
   DMBoundaryType  bx, by, bz;
   DMDAStencilType stencil_type;
   Vec             coords;
-  PetscInt        ox, oy, oz;
-  PetscInt        cl, rl;
 
   PetscFunctionBegin;
   dim = da->dim;

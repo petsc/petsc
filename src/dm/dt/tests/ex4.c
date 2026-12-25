@@ -7,7 +7,7 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
 {
   DM                   dm;
   PetscDualSpace       sp;
-  PetscInt             nFunc, *ids, *idsCopy, *idsCopy2, i, closureSize, *closure = NULL, offset, depth;
+  PetscInt             nFunc, *ids, *idsCopy, *idsCopy2, closureSize, *closure = NULL, depth;
   DMLabel              depthLabel;
   PetscBool            printed = PETSC_FALSE;
   PetscScalar         *vals, *valsCopy, *valsCopy2;
@@ -33,24 +33,23 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscMalloc6(nFunc, &ids, nFunc, &idsCopy, nFunc, &idsCopy2, nFunc * dim, &vals, nFunc * dim, &valsCopy, nFunc * dim, &valsCopy2));
-  for (i = 0; i < nFunc; i++) ids[i] = idsCopy2[i] = i;
-  for (i = 0; i < nFunc; i++) {
+  for (PetscInt i = 0; i < nFunc; i++) ids[i] = idsCopy2[i] = i;
+  for (PetscInt i = 0; i < nFunc; i++) {
     PetscQuadrature  q;
-    PetscInt         numPoints, Nc, j;
-    const PetscReal *points;
-    const PetscReal *weights;
+    PetscInt         numPoints, Nc;
+    const PetscReal *points, *weights;
 
     PetscCall(PetscDualSpaceGetFunctional(sp, i, &q));
     PetscCall(PetscQuadratureGetData(q, NULL, &Nc, &numPoints, &points, &weights));
     PetscCheck(Nc == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support scalar quadrature, not %" PetscInt_FMT " components", Nc);
-    for (j = 0; j < dim; j++) vals[dim * i + j] = valsCopy2[dim * i + j] = (PetscScalar)points[j];
+    for (PetscInt j = 0; j < dim; j++) vals[dim * i + j] = valsCopy2[dim * i + j] = (PetscScalar)points[j];
   }
   PetscCall(PetscDualSpaceGetNumDof(sp, &numDofs));
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetTransitiveClosure(dm, 0, PETSC_TRUE, &closureSize, &closure));
   PetscCall(DMPlexGetDepthLabel(dm, &depthLabel));
-  for (i = 0, offset = 0; i < closureSize; i++, offset += numDofs[depth]) {
-    PetscInt            point      = closure[2 * i], numFaces, j;
+  for (PetscInt i = 0, offset = 0; i < closureSize; i++, offset += numDofs[depth]) {
+    PetscInt            point      = closure[2 * i], numFaces;
     const PetscInt    **pointPerms = perms != NULL ? perms[i] : NULL;
     const PetscScalar **pointFlips = flips != NULL ? flips[i] : NULL;
     PetscBool           anyPrinted = PETSC_FALSE;
@@ -63,7 +62,7 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
       PetscCall(DMPlexGetCellType(dm, point, &ct));
       numFaces = DMPolytopeTypeGetNumArrangements(ct) / 2;
     }
-    for (j = -numFaces; j < numFaces; j++) {
+    for (PetscInt j = -numFaces; j < numFaces; j++) {
       const PetscInt    *perm = pointPerms != NULL ? pointPerms[j] : NULL;
       const PetscScalar *flip = pointFlips != NULL ? pointFlips[j] : NULL;
 
@@ -113,14 +112,12 @@ static PetscErrorCode CheckSymmetry(PetscInt dim, PetscInt order, PetscBool tens
 
 int main(int argc, char **argv)
 {
-  PetscInt dim, order, tensor;
-
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
-  for (tensor = 0; tensor < 2; tensor++) {
-    for (dim = 1; dim <= 3; dim++) {
+  for (PetscInt tensor = 0; tensor < 2; tensor++) {
+    for (PetscInt dim = 1; dim <= 3; dim++) {
       if (dim == 1 && tensor) continue;
-      for (order = 0; order <= (tensor ? 5 : 6); order++) PetscCall(CheckSymmetry(dim, order, tensor ? PETSC_TRUE : PETSC_FALSE));
+      for (PetscInt order = 0; order <= (tensor ? 5 : 6); order++) PetscCall(CheckSymmetry(dim, order, tensor ? PETSC_TRUE : PETSC_FALSE));
     }
   }
   PetscCall(PetscFinalize());

@@ -34,7 +34,7 @@ int main(int argc, char **argv)
 {
   PetscSF        sf[64];
   PetscLogDouble t_start = 0, t_end = 0, time[64];
-  PetscInt       i, j, n, nroots, nleaves, niter = 100, nskip = 10;
+  PetscInt       nroots, nleaves, niter = 100, nskip = 10;
   PetscInt       maxn = 512 * 1024; /* max 4M bytes messages */
   PetscSFNode   *iremote;
   PetscMPIInt    rank, size;
@@ -78,12 +78,12 @@ int main(int argc, char **argv)
     PetscCallCXX(leafdata = (PetscScalar *)Kokkos::kokkos_malloc(sizeof(PetscScalar) * maxn));
   }
   PetscCall(PetscMalloc2(maxn, &pbuf, maxn, &ebuf));
-  for (i = 0; i < maxn; i++) {
+  for (PetscInt i = 0; i < maxn; i++) {
     pbuf[i] = 123.0;
     ebuf[i] = 456.0;
   }
 
-  for (n = 1, i = 0; n <= maxn; n *= 2, i++) {
+  for (PetscInt n = 1, i = 0; n <= maxn; n *= 2, i++) {
     PetscCall(PetscSFCreate(PETSC_COMM_WORLD, &sf[i]));
     PetscCall(PetscSFSetFromOptions(sf[i]));
     if (rank == 0) {
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     } else {
       nroots  = 0;
       nleaves = n;
-      for (j = 0; j < nleaves; j++) {
+      for (PetscInt j = 0; j < nleaves; j++) {
         iremote[j].rank  = 0;
         iremote[j].index = j;
       }
@@ -109,7 +109,7 @@ int main(int argc, char **argv)
     niter = LAT_LOOP_SMALL;
   }
 
-  for (n = 1, j = 0; n <= maxn; n *= 2, j++) {
+  for (PetscInt n = 1, j = 0; n <= maxn; n *= 2, j++) {
     msgsize = sizeof(PetscScalar) * n;
     if (mtype == PETSC_MEMTYPE_HOST) {
       PetscCall(PetscArraycpy(rootdata, pbuf, n));
@@ -129,7 +129,7 @@ int main(int argc, char **argv)
     }
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
 
-    for (i = 0; i < niter + nskip; i++) {
+    for (PetscInt i = 0; i < niter + nskip; i++) {
       if (i == nskip) {
         PetscCallCXX(Kokkos::fence());
         PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t##  PetscSF Ping-pong test on %s ##\n  Message(Bytes) \t\tLatency(us)\n", mtype == PETSC_MEMTYPE_HOST ? "Host" : "Device"));
-  for (n = 1, j = 0; n <= maxn; n *= 2, j++) {
+  for (PetscInt n = 1, j = 0; n <= maxn; n *= 2, j++) {
     PetscCall(PetscSFDestroy(&sf[j]));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%16" PetscInt_FMT " \t %16.4f\n", ((PetscInt)sizeof(PetscScalar)) * n, time[j]));
   }

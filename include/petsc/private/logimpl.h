@@ -54,8 +54,7 @@
     PetscErrorCode (*constructor)(Entry *) = Constructor; \
     PetscFunctionBegin; \
     if (new_size > a->max_entries) { \
-      int    new_max_entries = 2; \
-      int    rem_size        = PetscMax(0, new_size - 1); \
+      int    new_max_entries = 2, rem_size = PetscMax(0, new_size - 1); \
       Entry *new_array; \
       while (rem_size >>= 1) new_max_entries *= 2; \
       if (constructor != NULL) PetscCall(PetscMalloc1(new_max_entries, &new_array)); \

@@ -11,15 +11,13 @@ int main(int argc, char **args)
   Mat                A, Asp;
   PetscViewer        fd;                       /* viewer */
   char               file[PETSC_MAX_PATH_LEN]; /* input file name */
-  PetscInt           m, n, rstart, rend;
+  PetscInt           m, n, rstart, rend, ncols, nrows, nnzA = 0, nnzAsp = 0, Dnnz, Onnz;
   PetscBool          flg;
-  PetscInt           row, ncols, j, nrows, nnzA = 0, nnzAsp = 0;
   const PetscInt    *cols;
   const PetscScalar *vals;
   PetscReal          norm, percent, val, dtol = 1.e-16;
   PetscMPIInt        rank;
   MatInfo            matinfo;
-  PetscInt           Dnnz, Onnz;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -60,11 +58,11 @@ int main(int argc, char **args)
   /* Check zero rows */
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   nrows = 0;
-  for (row = rstart; row < rend; row++) {
+  for (PetscInt row = rstart; row < rend; row++) {
     PetscCall(MatGetRow(A, row, &ncols, &cols, &vals));
     nnzA += ncols;
     norm = 0.0;
-    for (j = 0; j < ncols; j++) {
+    for (PetscInt j = 0; j < ncols; j++) {
       val = PetscAbsScalar(vals[j]);
       if (norm < val) norm = norm;
       if (val > dtol) {

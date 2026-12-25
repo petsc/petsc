@@ -6,10 +6,7 @@ static PetscErrorCode TSAdaptChoose_Basic(TSAdapt adapt, TS ts, PetscReal h, Pet
   Vec       Y;
   DM        dm;
   PetscInt  order = PETSC_DECIDE;
-  PetscReal enorm = -1;
-  PetscReal enorma, enormr;
-  PetscReal safety = adapt->safety;
-  PetscReal hfac_lte, h_lte;
+  PetscReal enorm = -1, enorma, enormr, safety = adapt->safety, hfac_lte, h_lte;
 
   PetscFunctionBegin;
   *next_sc = 0;  /* Reuse the same order scheme */

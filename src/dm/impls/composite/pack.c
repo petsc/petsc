@@ -80,12 +80,11 @@ static PetscErrorCode DMView_Composite(DM dm, PetscViewer v)
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     struct DMCompositeLink *lnk = com->next;
-    PetscInt                i;
 
     PetscCall(PetscViewerASCIIPrintf(v, "DM (%s)\n", ((PetscObject)dm)->prefix != NULL ? ((PetscObject)dm)->prefix : "no prefix"));
     PetscCall(PetscViewerASCIIPrintf(v, "  contains %" PetscInt_FMT " DMs\n", com->nDM));
     PetscCall(PetscViewerASCIIPushTab(v));
-    for (i = 0; lnk != NULL; lnk = lnk->next, i++) {
+    for (PetscInt i = 0; lnk != NULL; lnk = lnk->next, i++) {
       PetscCall(PetscViewerASCIIPrintf(v, "Link %" PetscInt_FMT ": DM of type %s\n", i, ((PetscObject)lnk->dm)->type_name));
       PetscCall(PetscViewerASCIIPushTab(v));
       PetscCall(DMView(lnk->dm, v));
@@ -247,9 +246,8 @@ PetscErrorCode DMCompositeGetAccess(DM dm, Vec gvec, ...)
 PetscErrorCode DMCompositeGetAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
@@ -309,10 +307,8 @@ PetscErrorCode DMCompositeGetAccessArray(DM dm, Vec pvec, PetscInt nwanted, cons
 PetscErrorCode DMCompositeGetLocalAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
-  PetscInt                nlocal = 0;
+  PetscInt                i, wnum, readonly, nlocal = 0;
   PetscBool               flg;
 
   PetscFunctionBegin;
@@ -417,9 +413,8 @@ PetscErrorCode DMCompositeRestoreAccess(DM dm, Vec gvec, ...)
 PetscErrorCode DMCompositeRestoreAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec vecs[])
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
@@ -466,9 +461,8 @@ PetscErrorCode DMCompositeRestoreAccessArray(DM dm, Vec pvec, PetscInt nwanted, 
 PetscErrorCode DMCompositeRestoreLocalAccessArray(DM dm, Vec pvec, PetscInt nwanted, const PetscInt wanted[], Vec *vecs)
 {
   struct DMCompositeLink *link;
-  PetscInt                i, wnum;
+  PetscInt                i, wnum, readonly;
   DM_Composite           *com = (DM_Composite *)dm->data;
-  PetscInt                readonly;
   PetscBool               flg;
 
   PetscFunctionBegin;
@@ -874,7 +868,7 @@ static PetscErrorCode DMCreateLocalVector_Composite(DM dm, Vec *lvec)
 @*/
 PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMapping *ltogs[])
 {
-  PetscInt                i, *idx, n, cnt;
+  PetscInt               *idx, n, cnt;
   struct DMCompositeLink *next;
   PetscMPIInt             rank;
   DM_Composite           *com = (DM_Composite *)dm->data;
@@ -909,7 +903,7 @@ PetscErrorCode DMCompositeGetISLocalToGlobalMappings(DM dm, ISLocalToGlobalMappi
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)global), &size));
 
     /* Shift the sub-DM definition of the global space to the composite global space */
-    for (i = 0; i < n; i++) {
+    for (PetscInt i = 0; i < n; i++) {
       PetscInt subi = indices[i], lo = 0, hi = size, t;
       /* There's no consensus on what a negative index means,
          except for skipping when setting the values in vectors and matrices */
@@ -1065,7 +1059,6 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 {
   PetscInt nDM;
   DM      *dms;
-  PetscInt i;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(dm, &nDM));
@@ -1075,7 +1068,7 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
     PetscCall(PetscMalloc1(nDM, &dms));
     PetscCall(PetscMalloc1(nDM, fieldNames));
     PetscCall(DMCompositeGetEntriesArray(dm, dms));
-    for (i = 0; i < nDM; i++) {
+    for (PetscInt i = 0; i < nDM; i++) {
       char        buf[256];
       const char *splitname;
 
@@ -1111,7 +1104,6 @@ static PetscErrorCode DMCreateFieldIS_Composite(DM dm, PetscInt *numFields, char
 static PetscErrorCode DMCreateFieldDecomposition_Composite(DM dm, PetscInt *len, char ***namelist, IS **islist, DM **dmlist)
 {
   PetscInt nDM;
-  PetscInt i;
 
   PetscFunctionBegin;
   PetscCall(DMCreateFieldIS_Composite(dm, len, namelist, islist));
@@ -1119,7 +1111,7 @@ static PetscErrorCode DMCreateFieldDecomposition_Composite(DM dm, PetscInt *len,
     PetscCall(DMCompositeGetNumberDM(dm, &nDM));
     PetscCall(PetscMalloc1(nDM, dmlist));
     PetscCall(DMCompositeGetEntriesArray(dm, *dmlist));
-    for (i = 0; i < nDM; i++) PetscCall(PetscObjectReference((PetscObject)((*dmlist)[i])));
+    for (PetscInt i = 0; i < nDM; i++) PetscCall(PetscObjectReference((PetscObject)((*dmlist)[i])));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1293,11 +1285,11 @@ typedef struct {
 static PetscErrorCode DestroyGLVisViewerCtx_Private(PetscCtxRt vctx)
 {
   GLVisViewerCtx *ctx = *(GLVisViewerCtx **)vctx;
-  PetscInt        i, n;
+  PetscInt        n;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(ctx->dm, &n));
-  for (i = 0; i < n; i++) PetscCall(PetscViewerDestroy(&ctx->subv[i]));
+  for (PetscInt i = 0; i < n; i++) PetscCall(PetscViewerDestroy(&ctx->subv[i]));
   PetscCall(PetscFree2(ctx->subv, ctx->vecs));
   PetscCall(DMDestroy(&ctx->dm));
   PetscCall(PetscFree(ctx));
@@ -1308,12 +1300,12 @@ static PetscErrorCode DMCompositeSampleGLVisFields_Private(PetscObject oX, Petsc
 {
   Vec             X   = (Vec)oX;
   GLVisViewerCtx *ctx = (GLVisViewerCtx *)vctx;
-  PetscInt        i, n, cumf;
+  PetscInt        n;
 
   PetscFunctionBegin;
   PetscCall(DMCompositeGetNumberDM(ctx->dm, &n));
   PetscCall(DMCompositeGetAccessArray(ctx->dm, X, n, NULL, ctx->vecs));
-  for (i = 0, cumf = 0; i < n; i++) {
+  for (PetscInt i = 0, cumf = 0; i < n; i++) {
     PetscErrorCode (*g2l)(PetscObject, PetscInt, PetscObject[], void *);
     void    *fctx;
     PetscInt nfi;
@@ -1356,12 +1348,12 @@ static PetscErrorCode DMSetUpGLVisViewer_Composite(PetscObject odm, PetscViewer 
   PetscCall(PetscFree(dms));
   PetscCall(PetscMalloc3(tnf, &fecs, tnf, &sdim, tnf, &Ufds));
   for (i = 0, tnf = 0; i < n; i++) {
-    PetscInt    *sd, nf, f;
+    PetscInt    *sd, nf;
     const char **fec;
     Vec         *Uf;
 
     PetscCall(PetscViewerGLVisGetFields_Internal(ctx->subv[i], &nf, &fec, &sd, NULL, (PetscObject **)&Uf, NULL));
-    for (f = 0; f < nf; f++) {
+    for (PetscInt f = 0; f < nf; f++) {
       PetscCall(PetscStrallocpy(fec[f], &fecs[tnf + f]));
       Ufds[tnf + f] = Uf[f];
       sdim[tnf + f] = sd[f];
@@ -1423,11 +1415,9 @@ static PetscErrorCode DMCoarsen_Composite(DM dmi, MPI_Comm comm, DM *fine)
 static PetscErrorCode DMCreateInterpolation_Composite(DM coarse, DM fine, Mat *A, Vec *v)
 {
   PetscInt                m, n, M, N, nDM, i;
-  struct DMCompositeLink *nextc;
-  struct DMCompositeLink *nextf;
+  struct DMCompositeLink *nextc, *nextf;
   Vec                     gcoarse, gfine, *vecs;
-  DM_Composite           *comcoarse = (DM_Composite *)coarse->data;
-  DM_Composite           *comfine   = (DM_Composite *)fine->data;
+  DM_Composite           *comcoarse = (DM_Composite *)coarse->data, *comfine = (DM_Composite *)fine->data;
   Mat                    *mats;
 
   PetscFunctionBegin;
@@ -1470,20 +1460,19 @@ static PetscErrorCode DMGetLocalToGlobalMapping_Composite(DM dm)
 {
   DM_Composite           *com = (DM_Composite *)dm->data;
   ISLocalToGlobalMapping *ltogs;
-  PetscInt                i;
 
   PetscFunctionBegin;
   /* Set the ISLocalToGlobalMapping on the new matrix */
   PetscCall(DMCompositeGetISLocalToGlobalMappings(dm, &ltogs));
   PetscCall(ISLocalToGlobalMappingConcatenate(PetscObjectComm((PetscObject)dm), com->nDM, ltogs, &dm->ltogmap));
-  for (i = 0; i < com->nDM; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltogs[i]));
+  for (PetscInt i = 0; i < com->nDM; i++) PetscCall(ISLocalToGlobalMappingDestroy(&ltogs[i]));
   PetscCall(PetscFree(ltogs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, ISColoring *coloring)
 {
-  PetscInt         n, i, cnt;
+  PetscInt         n, cnt;
   ISColoringValue *colors;
   PetscBool        dense  = PETSC_FALSE;
   ISColoringValue  maxcol = 0;
@@ -1499,7 +1488,7 @@ static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, IS
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dmcomposite_dense_jacobian", &dense, NULL));
   if (dense == PETSC_TRUE) {
     PetscCall(ISColoringValueCast(com->N, &maxcol));
-    for (i = 0; i < n; i++) PetscCall(ISColoringValueCast(com->rstart + i, colors + i));
+    for (PetscInt i = 0; i < n; i++) PetscCall(ISColoringValueCast(com->rstart + i, colors + i));
   } else {
     struct DMCompositeLink *next = com->next;
     PetscMPIInt             rank;
@@ -1510,7 +1499,7 @@ static PetscErrorCode DMCreateColoring_Composite(DM dm, ISColoringType ctype, IS
       ISColoring lcoloring;
 
       PetscCall(DMCreateColoring(next->dm, IS_COLORING_GLOBAL, &lcoloring));
-      for (i = 0; i < lcoloring->N; i++) PetscCall(ISColoringValueCast(maxcol + lcoloring->colors[i], colors + cnt++));
+      for (PetscInt i = 0; i < lcoloring->N; i++) PetscCall(ISColoringValueCast(maxcol + lcoloring->colors[i], colors + cnt++));
       maxcol += lcoloring->n;
       PetscCall(ISColoringDestroy(&lcoloring));
       next = next->next;

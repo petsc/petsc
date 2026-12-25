@@ -73,9 +73,8 @@ extern PetscErrorCode DMCreateMatrix_MF(DM, Mat *);
 int main(int argc, char **argv)
 {
   UserCtx   user;
-  DM        red, da;
+  DM        red, da, packer;
   SNES      snes;
-  DM        packer;
   PetscBool use_monitor = PETSC_FALSE;
 
   PetscFunctionBeginUser;
@@ -146,7 +145,7 @@ typedef struct {
 */
 PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
 {
-  PetscInt    xs, xm, i, N;
+  PetscInt    xs, xm, N;
   ULambda    *u_lambda, *fu_lambda;
   PetscScalar d, h, *w, *fw;
   Vec         vw, vfw, vu_lambda, vfu_lambda;
@@ -174,7 +173,7 @@ PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
   }
 
   /* derivative of L() w.r.t. u */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0) fu_lambda[0].lambda = h * u_lambda[0].u + 2. * d * u_lambda[0].lambda - d * u_lambda[1].lambda;
     else if (i == 1) fu_lambda[1].lambda = 2. * h * u_lambda[1].u + 2. * d * u_lambda[1].lambda - d * u_lambda[2].lambda;
     else if (i == N - 1) fu_lambda[N - 1].lambda = h * u_lambda[N - 1].u + 2. * d * u_lambda[N - 1].lambda - d * u_lambda[N - 2].lambda;
@@ -183,7 +182,7 @@ PetscErrorCode ComputeFunction(SNES snes, Vec U, Vec FU, PetscCtx ctx)
   }
 
   /* derivative of L() w.r.t. lambda */
-  for (i = xs; i < xs + xm; i++) {
+  for (PetscInt i = xs; i < xs + xm; i++) {
     if (i == 0) fu_lambda[0].u = 2.0 * d * (u_lambda[0].u - w[0]);
     else if (i == N - 1) fu_lambda[N - 1].u = 2.0 * d * u_lambda[N - 1].u;
     else fu_lambda[i].u = -(d * (u_lambda[i + 1].u - 2.0 * u_lambda[i].u + u_lambda[i - 1].u) - 2.0 * h);
@@ -242,9 +241,8 @@ PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal rnorm, void *dummy)
   PetscInt     m, N;
   PetscScalar *w, *dw;
   Vec          u_lambda, U, F, Uexact;
-  DM           packer;
+  DM           packer, da;
   PetscReal    norm;
-  DM           da;
 
   PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &packer));
