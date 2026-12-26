@@ -180,7 +180,6 @@ int main(int argc, char **args)
   } else if (TestShift == 2) factinfo.shifttype = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
 
   /* Test MatCholeskyFactor(), MatICCFactor() */
-  /*------------------------------------------*/
   /* Test aij matrix A */
   if (TestAIJ == PETSC_TRUE) {
     if (displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "AIJ: \n"));

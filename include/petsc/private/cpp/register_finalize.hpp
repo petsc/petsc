@@ -27,7 +27,6 @@ inline PetscErrorCode PetscCxxObjectRegisterFinalize(T *obj, MPI_Comm comm = PET
 namespace Petsc
 {
 
-// ==========================================================================================
 // RegisterFinalizeable
 //
 // A mixin class that enables registering a finalizer for a class instance to run during
@@ -37,7 +36,6 @@ namespace Petsc
 //    finalize_() during PetscFinalize(). It only registers the class once.
 // 2. finalize() - Run the member function finalize_() immediately.
 // 3. registered() - Query whether you are registered.
-// ==========================================================================================
 template <typename Derived>
 class RegisterFinalizeable : public util::crtp<RegisterFinalizeable, Derived> {
 public:

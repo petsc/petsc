@@ -11,7 +11,7 @@ minimize the extended Rosenbrock function: \n\
 or the chained Rosenbrock function:\n\
    sum_{i=0}^{n-1} alpha*(x_{i+1} - x_i^2)^2 + (1 - x_i)^2\n";
 
-/* -------------- User-defined routines ---------- */
+// User-defined routines
 static PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);
 static PetscErrorCode FormHessian(Tao, Vec, Mat, Mat, void *);
 

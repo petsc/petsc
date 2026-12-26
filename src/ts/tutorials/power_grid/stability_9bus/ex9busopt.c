@@ -1182,7 +1182,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunction - Evaluates the function and corresponding gradient.
 
@@ -1222,9 +1221,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCt
 
   /* Create matrix to save solutions at each time step */
   /* PetscCall(MatCreateSeqDense(PETSC_COMM_SELF,ctx->neqs_pgrid+1,1002,NULL,&ctx->Sol)); */
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSCN));
@@ -1239,9 +1236,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCt
   PetscCall(TSSetRHSJacobian(quadts, ctx->DRDU, ctx->DRDU, (TSRHSJacobianFn *)DRDUJacobianTranspose, ctx));
   PetscCall(TSSetRHSJacobianP(quadts, ctx->DRDP, (TSRHSJacobianPFn *)DRDPJacobianTranspose, ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(SetInitialGuess(X, ctx));
 
   /* Approximate DICDP with finite difference, we want to zero out network variables */
@@ -1351,9 +1346,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec P, PetscReal *f, Vec G, PetscCt
   steps3 -= steps2;
   steps3 -= steps1;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here
   PetscCall(TSSetPostStep(ts, NULL));
   PetscCall(MatCreateVecs(ctx->J, &lambda[0], NULL));
   /*   Set initial conditions for the adjoint integration */

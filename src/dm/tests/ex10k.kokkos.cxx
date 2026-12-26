@@ -36,9 +36,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, nullptr, help));
 
-  /* ===========================================================================
-    Show how to manage a multi-component DMDA with DMDAVecGetKokkosOffsetViewDOF
-   ============================================================================*/
+  // Show how to manage a multi-component DMDA with DMDAVecGetKokkosOffsetViewDOF
   PetscScalar                     ***garray; /* arrays of g, ll */
   const PetscScalar               ***larray;
   PetscScalarKokkosOffsetView3D      gview; /* views of gg, ll */
@@ -106,10 +104,10 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&ll));
   PetscCall(VecDestroy(&gg));
 
-  /* =============================================================================
-    Show how to manage a multi-component DMDA using DMDAVecGetKokkosOffsetView and
-    a customized struct type
-   ==============================================================================*/
+  /*
+     Show how to manage a multi-component DMDA using DMDAVecGetKokkosOffsetView and
+     a customized struct type
+  */
   Node                             **garray2; /* Node arrays of g, l */
   const Node                       **larray2;
   PetscScalarKokkosOffsetView2D      gview2; /* PetscScalar views of gg, ll */

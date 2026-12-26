@@ -2213,9 +2213,6 @@ static void evaluate_solCx(PetscReal pos[], PetscReal _eta_A, PetscReal _eta_B, 
 
   u4 = (t57 + t95 + t135 + t164) / (0.4e1 * t24 * t15 + 0.8e1 * t127 * t15 * t18 + 0.4e1 * t131 * t15 * t19);
 
-  /****************************************************************************************/
-  /****************************************************************************************/
-
   u5 = (PetscReal)(-2 * Z * n * PETSC_PI * u2 - u3 * 2 * n * PETSC_PI) * PetscCosReal(n * PETSC_PI * z); /* pressure */
 
   u6 = (PetscReal)(u3 * 2 * n * PETSC_PI + 4 * Z * n * PETSC_PI * u2) * PetscCosReal(n * PETSC_PI * z); /* zz stress */

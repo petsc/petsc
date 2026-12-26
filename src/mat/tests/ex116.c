@@ -57,7 +57,6 @@ int main(int argc, char **args)
   }
 
   /* Solve eigenvalue problem: A_dense*x = lambda*B*x */
-  /*==================================================*/
   /* Convert aij matrix to MatSeqDense for LAPACK */
   PetscCall(MatConvert(A, MATSEQDENSE, MAT_INITIAL_MATRIX, &A_dense));
 
@@ -120,7 +119,6 @@ int main(int argc, char **args)
 
   /* Compute SVD: A_dense = U*SIGMA*transpose(V),
      JOBU=JOBV='S':  the first min(m,n) columns of U and V are returned in the arrayU and arrayV; */
-  /*==============================================================================================*/
   {
     /* Convert aij matrix to MatSeqDense for LAPACK */
     PetscScalar *arrayU, *arrayVT, *arrayErr, alpha = 1.0, beta = -1.0;
@@ -175,9 +173,7 @@ int main(int argc, char **args)
   PetscCall(PetscFinalize());
   return 0;
 }
-/*------------------------------------------------
-  Check the accuracy of the eigen solution
-  ----------------------------------------------- */
+// Check the accuracy of the eigen solution
 /*
   input:
      cklvl      - check level:

@@ -29,13 +29,11 @@ PETSC_EXTERN PetscFortranCallbackFn *PETSC_NULL_FUNCTION_Fortran;
 
 PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *, PetscInt);
 
-/*  ----------------------------------------------------------------------*/
 /*
    PETSc object C pointers are stored directly as
    Fortran integer*4 or *8 depending on the size of pointers.
 */
 
-/* --------------------------------------------------------------------*/
 /*
     Since Fortran does not null terminate strings we need to insure the string is null terminated before passing it
     to C. This may require a memory allocation which is then freed with FREECHAR().

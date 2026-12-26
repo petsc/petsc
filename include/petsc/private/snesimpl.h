@@ -44,7 +44,7 @@ struct _p_SNES {
   PCSide    npcside;
   PetscBool usesnpc; /* type can use a nonlinear preconditioner */
 
-  /*  ------------------------ User-provided stuff -------------------------------*/
+  // User-provided stuff
   PetscCtx ctx; /* user-defined context */
 
   Vec vec_rhs; /* If non-null, solve F(x) = rhs */
@@ -68,9 +68,9 @@ struct _p_SNES {
 
   PetscReal precheck_picard_angle; /* For use with SNESLineSearchPreCheckPicard */
 
-  /* ------------------------Time stepping hooks-----------------------------------*/
+  // Time stepping hooks
 
-  /* ---------------- PETSc-provided (or user-provided) stuff ---------------------*/
+  // PETSc-provided (or user-provided) stuff
 
   PetscErrorCode (*monitor[MAXSNESMONITORS])(SNES, PetscInt, PetscReal, void *); /* monitor routine */
   PetscCtxDestroyFn  *monitordestroy[MAXSNESMONITORS];                           /* monitor context destroy routine */
@@ -88,12 +88,12 @@ struct _p_SNES {
   PetscInt           numberreasonviews;                           /* number of reason views */
   PetscBool          errorifnotconverged;
 
-  /* --- Routines and data that are unique to each particular solver --- */
+  // Routines and data that are unique to each particular solver
 
   PetscBool setupcalled; /* true if setup has been called */
   void     *data;        /* implementation-specific data */
 
-  /* --------------------------  Parameters -------------------------------------- */
+  // Parameters
 
   PetscInt  nfuncs;                                 /* number of function evaluations */
   PetscInt  iter;                                   /* global iteration number */
@@ -121,16 +121,16 @@ struct _p_SNES {
   SNESNormSchedule normschedule; /* Norm computation type for SNES instance */
   SNESFunctionType functype;     /* Function type for the SNES instance */
 
-  /* ------------------------ Default work-area management ---------------------- */
+  // Default work-area management
 
   PetscInt nwork;
   Vec     *work;
 
-  /* ---------------------------------- Testing --------------------------------- */
+  // Testing
   PetscBool testFunc; // Test the function routine
   PetscBool testJac;  // Test the Jacobian routine
 
-  /* ------------------------- Miscellaneous Information ------------------------ */
+  // Miscellaneous Information
 
   PetscInt   setfromoptionscalled;
   PetscReal *conv_hist;       /* If !0, stores function norm (or

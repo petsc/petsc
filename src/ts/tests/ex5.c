@@ -12,8 +12,6 @@ static char help[] = "Nonlinear, time-dependent. Developed from radiative_surfac
 */
 
 /*
-   -----------------------------------------------------------------------
-
    Governing equations:
 
         R      = s*(Ea*Ta^4 - Es*Ts^4)
@@ -34,8 +32,6 @@ static char help[] = "Nonlinear, time-dependent. Developed from radiative_surfac
    Equation of State:
 
         P = p*R*Ts
-
-   -----------------------------------------------------------------------
 
    Program considers the evolution of a two dimensional atmosphere from
    sunset to sunrise. There are two components:
@@ -212,7 +208,6 @@ int main(int argc, char **argv)
   time = 3600 * put.time; /* sets amount of timesteps to run model */
 
   /* Configure PETSc TS solver */
-  /*------------------------------------------*/
 
   /* Create grid */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 20, 20, PETSC_DECIDE, PETSC_DECIDE, dof, 1, NULL, NULL, &da));
@@ -254,9 +249,7 @@ int main(int argc, char **argv)
   usermonitor.interval = 1;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-monitor_interval", &usermonitor.interval, NULL));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DA;
   PetscCall(DMCreateGlobalVector(da, &T));
   PetscCall(VecDuplicate(T, &rhs)); /* r: vector to put the computed right-hand side */
 
@@ -299,9 +292,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetSolution(ts, T));
   PetscCall(TSSetDM(ts, da));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prune_jacobian", &prunejacobian, NULL));
   PetscCall(TSSetFromOptions(ts));
   if (prunejacobian == PETSC_TRUE && matfdcoloring != NULL) {
@@ -320,9 +311,7 @@ int main(int argc, char **argv)
     PetscCall(MatFDColoringDestroy(&matfdcoloring));
     PetscCall(TSPruneIJacobianColor(ts, J, J));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(FormInitialSolution(da, T, &user));
   PetscCall(TSSolve(ts, T));
   PetscCall(TSGetSolveTime(ts, &ftime));
@@ -340,10 +329,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/*****************************end main program********************************/
-/*****************************************************************************/
-/*****************************************************************************/
-/*****************************************************************************/
+// end main program
 PetscErrorCode calcfluxs(PetscScalar sfctemp, PetscScalar airtemp, PetscScalar emma, PetscScalar fract, PetscScalar cloudTemp, PetscScalar *flux)
 {
   PetscFunctionBeginUser;
@@ -540,7 +526,6 @@ PetscErrorCode readinput(struct in *put)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(DM da, Vec Xglobal, PetscCtx ctx)
 {
   AppCtx  *user = (AppCtx *)ctx; /* user-defined application context */

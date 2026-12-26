@@ -63,10 +63,10 @@ struct PetscIntToCInt {
   PETSC_HOSTDEVICE_INLINE_DECL int operator()(PetscInt i) const { return static_cast<int>(i); }
 };
 
-/* --------------------------------------------------------------------------
+/*
    Shared device functor: left-scale CSR rows.
    cprow[i] gives the logical row index for compressed row i; NULL = identity.
-   -------------------------------------------------------------------------- */
+*/
 struct DiagonalScaleLeft_CSR_Functor {
   const PetscInt    *row_ptr;
   PetscScalar       *val_ptr;
@@ -81,10 +81,10 @@ struct DiagonalScaleLeft_CSR_Functor {
   }
 };
 
-/* --------------------------------------------------------------------------
+/*
    Shared __global__ kernel: accumulate COO values into a CSR array.
    __global__ is valid for both nvcc and hipcc; the body is identical.
-   -------------------------------------------------------------------------- */
+*/
 __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, const PetscCount jmap[], const PetscCount perm[], InsertMode imode, PetscScalar a[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -96,9 +96,7 @@ __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, c
   }
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: extract the CSR diagonal.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: extract the CSR diagonal.
 __global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, PetscInt len, PetscScalar *diag)
 {
   const size_t x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -117,10 +115,10 @@ __global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const 
   }
 }
 
-/* --------------------------------------------------------------------------
+/*
    Shared __global__ kernel: sum the absolute values of each CSR row.
    With compressed rows, cprow maps CSR row i to its row in the matrix.
-   -------------------------------------------------------------------------- */
+*/
 __global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val, const PetscInt *cprow, PetscInt m, PetscScalar *sum)
 {
   const size_t i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -133,7 +131,7 @@ __global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val,
   }
 }
 
-/* ==========================================================================
+/*
    MatSeqAIJCUSPARSE_CUPM<T, Policy>
 
    Policy (C++11 traits class) requirements - all static methods:
@@ -171,7 +169,7 @@ __global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val,
      static PetscErrorCode VecRestoreArrayRead(Vec, const PetscScalar **);
      static PetscErrorCode VecGetArrayWrite (Vec, PetscScalar **);
      static PetscErrorCode VecRestoreArrayWrite(Vec, PetscScalar **);
-   ========================================================================== */
+*/
 
 template <device::cupm::DeviceType T, typename Policy>
 struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
@@ -180,9 +178,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
   typedef typename Policy::mat_struct_type  MatStructType;
   typedef typename Policy::mult_struct_type MultStructType;
 
-  /* -------------------------------------------------------------------
-     Tier 1 - Trivial
-     ------------------------------------------------------------------- */
+  // Tier 1 - Trivial
 
   /* MatAssemblyEnd: delegation to SeqAIJ */
   static PetscErrorCode AssemblyEnd(Mat A, MatAssemblyType mode) noexcept
@@ -221,9 +217,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
-     Tier 2 - Straightforward
-     ------------------------------------------------------------------- */
+  // Tier 2 - Straightforward
 
   /* MatZeroEntries: fill device CSR values with zero */
   static PetscErrorCode ZeroEntries(Mat A) noexcept
@@ -516,10 +510,10 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
+  /*
      Tier 3 - AXPY shared branches (SAME_NZ and DIFFERENT_NZ only).
      The SUBSET_NZ branch calls cuSPARSE/hipSPARSE and stays in the caller.
-     ------------------------------------------------------------------- */
+  */
 
   /* AXPY SAME_NONZERO_PATTERN branch: cupmBlasXaxpy */
   static PetscErrorCode AXPY_SameNZ(Mat Y, PetscScalar a, Mat X) noexcept
@@ -612,10 +606,10 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /* -------------------------------------------------------------------
+  /*
      Tier 4 - Device array access (moved here from vendor files so both
      SeqAIJCUSPARSE and SeqAIJHIPSPARSE share one implementation).
-     ------------------------------------------------------------------- */
+  */
 
   /* GetArrayRead: read-only access to device CSR value array */
   static PetscErrorCode GetArrayRead(Mat A, const PetscScalar **a) noexcept

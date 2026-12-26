@@ -11,7 +11,7 @@
   #include <unistd.h>
 #endif
 
-/* ------------------------Nasty global variables -------------------------------*/
+// Nasty global variables
 /*
      Indicates if PETSc started up MPI, or it was
    already started before PETSc was initialized.

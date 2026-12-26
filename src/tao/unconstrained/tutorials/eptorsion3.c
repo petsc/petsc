@@ -1,7 +1,6 @@
 /* Program usage: mpiexec -n 1 eptorsion1 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-
+/*
   Elastic-plastic torsion problem.
 
   The elastic plastic torsion problem arises from the determination
@@ -13,8 +12,7 @@
   where C is the torsion angle per unit length.
 
   The multiprocessor version of this code is eptorsion2.c.
-
----------------------------------------------------------------------- */
+*/
 
 /*
   Include "petsctao.h" so that we can use TAO solvers.  Note that this
@@ -53,7 +51,7 @@ typedef struct {
   PetscReal hx, hy;     /* mesh spacing in x- and y-directions */
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 PetscErrorCode FormInitialGuess(AppCtx *, Vec);
 PetscErrorCode FormFunction(Tao, Vec, PetscReal *, void *);
@@ -190,7 +188,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 /*
     FormInitialGuess - Computes an initial approximation to the solution.
 
@@ -221,7 +218,6 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -242,7 +238,6 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormFunction - Evaluates the function, f(X).
 
@@ -310,7 +305,6 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *f, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
     FormGradient - Evaluates the gradient, G(X).
 
@@ -409,7 +403,6 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Forms the Hessian matrix.
 
@@ -467,7 +460,6 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MatrixFreeHessian - Sets a pointer for use in computing Hessian-vector
    products.
@@ -491,7 +483,6 @@ PetscErrorCode MatrixFreeHessian(Tao tao, Vec X, Mat H, Mat PrecH, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    HessianProductMat - Computes the matrix-vector product
    y = mat*svec.
@@ -513,7 +504,6 @@ PetscErrorCode HessianProductMat(Mat mat, Vec svec, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    Hessian Product - Computes the matrix-vector product:
    y = f''(x)*svec.

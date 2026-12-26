@@ -100,7 +100,7 @@ static int FreeContextPetsc(void *data)
 }
 #endif
 
-/******************* Advect ********************/
+// Advect
 typedef enum {
   ADVECT_SOL_TILTED,
   ADVECT_SOL_BUMP,
@@ -322,7 +322,7 @@ static PetscErrorCode PhysicsCreate_Advect(Model mod, Physics phys, PetscOptionI
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/******************* Shallow Water ********************/
+// Shallow Water
 static const struct FieldDescription PhysicsFields_SW[] = {
   {"Height",   1  },
   {"Momentum", DIM},
@@ -454,7 +454,7 @@ static PetscErrorCode PhysicsCreate_SW(Model mod, Physics phys, PetscOptionItems
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/******************* Euler Density Shock (EULER_IV_SHOCK,EULER_SS_SHOCK) ********************/
+// Euler Density Shock (EULER_IV_SHOCK,EULER_SS_SHOCK)
 /* An initial-value and self-similar solutions of the compressible Euler equations */
 /* Ravi Samtaney and D. I. Pullin */
 /* Phys. Fluids 8, 2650 (1996); http://dx.doi.org/10.1063/1.869050 */
@@ -482,7 +482,7 @@ static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const Pet
   gamma = eu->gamma;
 
   if (eu->type == EULER_IV_SHOCK || eu->type == EULER_SS_SHOCK) {
-    /******************* Euler Density Shock ********************/
+    // Euler Density Shock
     /* On initial-value and self-similar solutions of the compressible Euler equations */
     /* Ravi Samtaney and D. I. Pullin */
     /* Phys. Fluids 8, 2650 (1996); http://dx.doi.org/10.1063/1.869050 */
@@ -1534,7 +1534,6 @@ int main(int argc, char **argv)
 
 /* Subroutine to set up the initial conditions for the */
 /* Shock Interface interaction or linear wave (Ravi Samtaney,Mark Adams). */
-/* ----------------------------------------------------------------------- */
 int projecteqstate(PetscReal wc[], const PetscReal ueq[], PetscReal lv[][3])
 {
   /*      Wc=matmul(lv,Ueq) 3 vars */
@@ -1544,7 +1543,7 @@ int projecteqstate(PetscReal wc[], const PetscReal ueq[], PetscReal lv[][3])
   }
   return 0;
 }
-/* ----------------------------------------------------------------------- */
+
 int projecttoprim(PetscReal v[], const PetscReal wc[], PetscReal rv[][3])
 {
   /*      V=matmul(rv,WC) 3 vars */
@@ -1554,7 +1553,7 @@ int projecttoprim(PetscReal v[], const PetscReal wc[], PetscReal rv[][3])
   }
   return 0;
 }
-/* ---------------------------------------------------------------------- */
+
 int eigenvectors(PetscReal rv[][3], PetscReal lv[][3], const PetscReal ueq[], PetscReal gamma)
 {
   PetscReal rho, csnd, p0;

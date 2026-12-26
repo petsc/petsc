@@ -48,7 +48,7 @@ static inline PetscReal MaxAbs(PetscReal a, PetscReal b)
 {
   return (PetscAbs(a) > PetscAbs(b)) ? a : b;
 }
-/* --------------------------------- Advection ----------------------------------- */
+// Advection
 typedef struct {
   PetscReal a; /* advective velocity */
 } AdvectCtx;
@@ -143,7 +143,7 @@ static PetscErrorCode PhysicsCreate_Advect(FVCtx *ctx)
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------- Shallow Water ----------------------------------- */
+// Shallow Water
 
 typedef struct {
   PetscReal gravity;
@@ -708,7 +708,7 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for slow components ----------------------------------- */
+// Finite Volume Solver for slow components
 PetscErrorCode FVRHSFunctionslow_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
@@ -1024,7 +1024,7 @@ PetscErrorCode FVRHSFunctionslowbuffer_2WaySplit(TS ts, PetscReal time, Vec X, V
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for fast  parts ----------------------------------- */
+// Finite Volume Solver for fast  parts
 PetscErrorCode FVRHSFunctionfast_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;

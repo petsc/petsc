@@ -67,9 +67,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-boundary", &user.boundary, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-viewJacobian", &user.viewJacobian));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   if (user.nstencilpts == 5) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
   else {
     PetscCheck(user.nstencilpts == 9, PETSC_COMM_WORLD, PETSC_ERR_SUP, "nstencilpts %" PetscInt_FMT " is not supported", user.nstencilpts);
@@ -79,15 +77,11 @@ int main(int argc, char **argv)
   PetscCall(DMSetUp(da));
   user.da = da;
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Extract global vectors from DMDA;
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Extract global vectors from DMDA;
   PetscCall(DMCreateGlobalVector(da, &u));
   PetscCall(VecDuplicate(u, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSBEULER));
@@ -96,17 +90,13 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(u, &user));
   PetscCall(TSSetSolution(ts, u));
   dt = .01;
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Set Jacobian evaluation routine
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set Jacobian evaluation routine
   PetscCall(DMSetMatType(da, MATAIJ));
   PetscCall(DMCreateMatrix(da, &J));
   Jtype = 0;
@@ -126,19 +116,13 @@ int main(int argc, char **argv)
     }
   }
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Sets various TS parameters from user options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Sets various TS parameters from user options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(MatDestroy(&J));
   PetscCall(MatDestroy(&Jmf));
   PetscCall(VecDestroy(&u));
@@ -150,7 +134,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
 /*
   FormIFunction = Udot - RHSFunction
 */
@@ -240,7 +223,6 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
   FormIJacobian() - Compute IJacobian = dF/dU + a dF/dUdot
   This routine is not used with option '-use_coloring'
@@ -334,7 +316,6 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormInitialSolution(Vec U, void *ptr)
 {
   AppCtx       *user = (AppCtx *)ptr;

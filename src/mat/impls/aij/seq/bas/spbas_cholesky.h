@@ -55,9 +55,10 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
   const PetscReal xtra_perc      = 20;
 
   PetscFunctionBegin;
-  /*********************************************************
-  1. Choose appropriate array size
-  Count number of rows and memory usage which is already final */
+  /*
+     1. Choose appropriate array size
+     Count number of rows and memory usage which is already final
+  */
   for (i = 0; i < i_row; i++) {
     n_alloc_ok += result->row_nnz[i];
     n_alloc_ok_max += max_row_nnz[i];
@@ -91,10 +92,11 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
   else if (n_alloc_max < n_alloc_est * (1 + xtra_perc / 100.0)) PetscCall(PetscInfo(NULL, "the maximum estimate\n"));
   else PetscCall(PetscInfo(NULL, "%6.2f %% more than the estimate\n", (double)xtra_perc));
 
-  /**********************************************************
-  2. Rescue arrays which would be lost
-  Count how many rows and nonzeros will have to be rescued
-  when moving all arrays in place */
+  /*
+     2. Rescue arrays which would be lost
+     Count how many rows and nonzeros will have to be rescued
+     when moving all arrays in place
+  */
   n_rescue = 0;
   if (*n_row_alloc_ok == 0) *n_alloc_used = 0;
   else {
@@ -141,8 +143,7 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
     }
   }
 
-  /**********************************************************
-  3. Reallocate and correct administration */
+  // 3. Reallocate and correct administration
 
   if (n_alloc != result->n_alloc_icol) {
     n_copy = PetscMin(n_alloc, result->n_alloc_icol);
@@ -175,8 +176,7 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
     PetscCall(PetscFree(alloc_val_old));
   }
 
-  /*********************************************************
-  4. Copy all the arrays to their proper places */
+  // 4. Copy all the arrays to their proper places
   n_rescue = 0;
   if (*n_row_alloc_ok == 0) *n_alloc_used = 0;
   else {

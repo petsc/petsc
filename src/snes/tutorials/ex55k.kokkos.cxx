@@ -192,9 +192,7 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
   hydhx = hy / hx;
   sc    = hx * hy * lambda;
 
-  /* ----------------------------------------- */
-  /*  MatSetPreallocationCOO()                 */
-  /* ----------------------------------------- */
+  // MatSetPreallocationCOO()
   if (!user->ncoo) {
     PetscCount ncoo = ((PetscCount)xm) * ((PetscCount)ym) * 5;
     PetscInt  *coo_i, *coo_j, *ip, *jp;
@@ -248,9 +246,7 @@ PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jac
     user->ncoo = ncoo;
   }
 
-  /* ----------------------------------------- */
-  /*  MatSetValuesCOO()                        */
-  /* ----------------------------------------- */
+  // MatSetValuesCOO()
   PetscScalarKokkosView              coo_v("coo_v", user->ncoo);
   ConstPetscScalarKokkosOffsetView2D xv;
   Kokkos::DefaultExecutionSpace      exec = PetscGetKokkosExecutionSpace();

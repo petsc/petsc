@@ -173,7 +173,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    dwork = Qy - d
    lwork = L*(u-ur)
@@ -196,7 +196,6 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *f, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
     state: g_s = Q' *(Qy - d)
     design: g_d = alpha*L'*L*(u-ur)
@@ -240,7 +239,6 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* A
 MatShell object
 */
@@ -267,7 +265,7 @@ PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /* B */
 PetscErrorCode FormJacobianDesign(Tao tao, Vec X, Mat J, void *ptr)
 {
@@ -563,9 +561,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
   PetscCall(VecSetFromOptions(user->c));
 
   /*
-     *******************************
      Create scatters for x <-> y,u
-     *******************************
 
      If the state vector y and design vector u are partitioned as
      [y_1; y_2; ...; y_np] and [u_1; u_2; ...; u_np] (with np = # of processors),
@@ -591,11 +587,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
   PetscCall(VecScatterCreate(user->x, user->d_is, user->u, is_alldesign, &user->design_scatter));
   PetscCall(ISDestroy(&is_alldesign));
   PetscCall(ISDestroy(&is_allstate));
-  /*
-     *******************************
-     Create scatter from y to y_1,y_2,...,y_ns
-     *******************************
-  */
+  // Create scatter from y to y_1,y_2,...,y_ns
   PetscCall(PetscMalloc1(user->ns, &user->yi_scatter));
   PetscCall(VecDuplicate(user->u, &user->suby));
   PetscCall(VecDuplicate(user->u, &user->subq));
@@ -609,11 +601,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
     istart = istart + hi - lo;
     PetscCall(ISDestroy(&is_from_y));
   }
-  /*
-     *******************************
-     Create scatter from d to d_1,d_2,...,d_ns
-     *******************************
-  */
+  // Create scatter from d to d_1,d_2,...,d_ns
   PetscCall(VecCreate(PETSC_COMM_WORLD, &user->subd));
   PetscCall(VecSetSizes(user->subd, PETSC_DECIDE, user->ndata));
   PetscCall(VecSetFromOptions(user->subd));

@@ -349,7 +349,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel7(PetscInt nrows, PetscInt
 PETSC_PRAGMA_DIAGNOSTIC_IGNORED_END()
 #endif
 
-/***********  Kernel 2-6 require a slice height smaller than 512, 256, 128, 64, 32, espectively. They are kept only for performance comparison  **********/
+// Kernel 2-6 require a slice height smaller than 512, 256, 128, 64, 32, espectively. They are kept only for performance comparison
 
 static __global__ void matmult_seqsell_tiled_kernel6(PetscInt nrows, PetscInt sliceheight, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {

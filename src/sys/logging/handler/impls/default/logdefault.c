@@ -161,7 +161,7 @@ static PetscErrorCode PetscEventPerfInfoAdd_Internal(const PetscEventPerfInfo *e
 
 PETSC_LOG_RESIZABLE_ARRAY(EventPerfArray, PetscEventPerfInfo, PetscLogEvent, PetscEventPerfInfoInit, NULL, NULL)
 
-/* --- PetscClassPerf --- */
+// PetscClassPerf
 
 typedef struct {
   int            creations;    /* The number of objects of this class created */
@@ -179,7 +179,7 @@ static PetscErrorCode PetscClassPerfInit(PetscClassPerf *classInfo)
 
 PETSC_LOG_RESIZABLE_ARRAY(ClassPerfArray, PetscClassPerf, PetscLogClass, PetscClassPerfInit, NULL, NULL)
 
-/* --- PetscStagePerf --- */
+// PetscStagePerf
 
 typedef struct _PetscStagePerf {
   PetscBool              used;     /* The stage was pushed on this processor */
@@ -208,7 +208,7 @@ static PetscErrorCode PetscStageInfoReset(PetscStagePerf *stageInfo)
 
 PETSC_LOG_RESIZABLE_ARRAY(StageInfoArray, PetscStagePerf, PetscLogStage, PetscStageInfoInit, PetscStageInfoReset, NULL)
 
-/* --- Action --- */
+// Action
 
 /* The structure for action logging */
 typedef enum {
@@ -231,7 +231,7 @@ typedef struct _Action {
 
 PETSC_LOG_RESIZABLE_ARRAY(ActionArray, Action, PetscLogEvent, NULL, NULL, NULL)
 
-/* --- Object --- */
+// Object
 
 /* The structure for object logging */
 typedef struct _Object {
@@ -264,7 +264,7 @@ struct _n_PetscLogHandler_Default {
   PetscBool              use_threadsafe;
 };
 
-/* --- PetscLogHandler_Default --- */
+// PetscLogHandler_Default
 
 static PetscErrorCode PetscLogHandlerContextCreate_Default(PetscLogHandler_Default *def_p)
 {

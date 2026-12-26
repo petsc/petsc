@@ -41,7 +41,6 @@ F*/
 #include <petscdm.h>
 #include <petscdmda.h>
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode InitialConditions(DM da, Vec U)
 {
   PetscInt  xs, ys, xm, ym, Mx, My;
@@ -93,9 +92,7 @@ int main(int argc, char **argv)
   DM     da;
   AppCtx appctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   appctx.D1    = 8.0e-5;
@@ -104,23 +101,17 @@ int main(int argc, char **argv)
   appctx.kappa = .06;
   appctx.aijpc = PETSC_FALSE;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 65, 65, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "u"));
   PetscCall(DMDASetFieldName(da, 1, "v"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create global vector from DMDA; this will be used to store the solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create global vector from DMDA; this will be used to store the solution
   PetscCall(DMCreateGlobalVector(da, &x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSARKIMEX));
   PetscCall(TSARKIMEXSetFullyImplicit(ts, PETSC_TRUE));
@@ -129,28 +120,20 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &appctx));
   PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobian, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, x));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ts, 2000.0));
   PetscCall(TSSetTimeStep(ts, .0001));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE system
   PetscCall(TSSolve(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(VecDestroy(&x));
   PetscCall(TSDestroy(&ts));
   PetscCall(DMDestroy(&da));

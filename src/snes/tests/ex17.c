@@ -64,15 +64,11 @@ static PetscErrorCode assembled_system(void)
   PetscFunctionBeginUser;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n\n========================= Assembled system =========================\n\n"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Create nonlinear solver context
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Create matrix and vector data structures; set corresponding routines
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix and vector data structures; set corresponding routines
 
   /*
   Create vectors for solution and nonlinear function
@@ -104,9 +100,7 @@ static PetscErrorCode assembled_system(void)
     PetscCall(SNESSetJacobian(snes, J, J, FormJacobian2, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Customize nonlinear solver; set runtime options
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
   Set linear solver defaults for this problem. By extracting the
@@ -127,9 +121,7 @@ static PetscErrorCode assembled_system(void)
   */
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Evaluate initial guess; then solve nonlinear system
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     PetscCall(VecGetArray(x, &xx));
@@ -154,10 +146,10 @@ static PetscErrorCode assembled_system(void)
   }
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Free work space.  All PETSc objects should be destroyed when they
-  are no longer needed.
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Free work space.  All PETSc objects should be destroyed when they
+     are no longer needed.
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
@@ -343,9 +335,7 @@ static PetscErrorCode block_system(void)
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Create matrix and vector data structures; set corresponding routines
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix and vector data structures; set corresponding routines
 
   /*
   Create sub vectors for solution and nonlinear function
@@ -432,9 +422,7 @@ static PetscErrorCode block_system(void)
     PetscCall(SNESSetJacobian(snes, J, J, FormJacobian2_block, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Customize nonlinear solver; set runtime options
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   /*
   Set linear solver defaults for this problem. By extracting the
@@ -455,9 +443,7 @@ static PetscErrorCode block_system(void)
   */
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Evaluate initial guess; then solve nonlinear system
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     Vec *vecs;
@@ -491,10 +477,10 @@ static PetscErrorCode block_system(void)
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  Free work space.  All PETSc objects should be destroyed when they
-  are no longer needed.
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Free work space.  All PETSc objects should be destroyed when they
+     are no longer needed.
+  */
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
   PetscCall(MatDestroy(&J));

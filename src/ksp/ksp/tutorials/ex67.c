@@ -47,15 +47,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-M", &M, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-symmetric", &symmetric, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create linear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create linear solver context
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures; set function evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures; set function evaluation routine
 
   /*
      Create distributed array (DMDA) to manage parallel grid and vectors
@@ -81,9 +77,7 @@ int main(int argc, char **argv)
   */
   PetscCall(FormRightHandSide(r, da));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure;
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure;
   PetscCall(DMCreateMatrix(da, &J));
   PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, &constants));
   if (symmetric == PETSC_TRUE) {

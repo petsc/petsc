@@ -53,17 +53,13 @@ int main(int argc, char **argv)
   Mat          qgrad; /* Forward sesivitiy */
   Mat          sp;    /* Forward sensitivity matrix */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Swing equation options", "");
   {
     ctx.beta    = 2;
@@ -94,9 +90,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &ctx.Jac));
   PetscCall(MatSetSizes(ctx.Jac, 2, 2, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetType(ctx.Jac, MATDENSE));
@@ -112,9 +106,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, &ctx.DRDU));
   PetscCall(MatSetUp(ctx.DRDU));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ctx.ts));
   PetscCall(TSSetProblemType(ctx.ts, TS_NONLINEAR));
   PetscCall(TSSetType(ctx.ts, TSCN));
@@ -143,9 +135,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetRHSJacobianP(ctx.quadts, ctx.DRDP, DRDPJacobianTranspose, &ctx));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetMaxTime(ctx.ts, 1.0));
   PetscCall(TSSetExactFinalTime(ctx.ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetTimeStep(ctx.ts, 0.03125));
@@ -196,9 +186,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecView(p, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(MatDestroy(&ctx.Jac));
   PetscCall(MatDestroy(&ctx.Jacp));
   PetscCall(MatDestroy(&ctx.DRDU));
@@ -221,7 +209,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 

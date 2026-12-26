@@ -43,10 +43,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   dim = n * n;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -141,9 +141,7 @@ int main(int argc, char **args)
   } else PetscCall(VecSet(u, pfive));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -162,15 +160,11 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
       Print the first 3 entries of x; this demonstrates extraction of the

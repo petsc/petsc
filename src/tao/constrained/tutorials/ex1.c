@@ -1,7 +1,7 @@
 /* Program usage: mpiexec -n 2 ./ex1 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-min f(x) = (x0 - 2)^2 + (x1 - 2)^2 - 2*(x0 + x1)
+/*
+   min f(x) = (x0 - 2)^2 + (x1 - 2)^2 - 2*(x0 + x1)
 s.t.  x0^2 + x1 - 2 = 0
       0  <= x0^2 - x1 <= 1
       -1 <= x0, x1 <= 2
@@ -13,7 +13,7 @@ where
       g(x) = x0^2 + x1 - 2
       h(x) = [x0^2 - x1
               1 -(x0^2 - x1)]
----------------------------------------------------------------------- */
+*/
 
 #include <petsctao.h>
 
@@ -43,7 +43,7 @@ typedef struct {
   VecScatter scat;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 PetscErrorCode InitializeProblem(AppCtx *);
 PetscErrorCode DestroyProblem(AppCtx *);
 PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);

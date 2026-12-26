@@ -80,7 +80,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetResize(ts, PETSC_TRUE, TransferSetUp, Transfer, ntransfer));
   PetscCall(TSSetFromOptions(ts));
 
-  /* --- First Solve --- */
+  // First Solve
 
   PetscCall(TSSetStepNumber(ts, 0));
   PetscCall(TSSetTimeStep(ts, 1));
@@ -103,7 +103,7 @@ int main(int argc, char **argv)
   PetscCall(TSSolve(ts, NULL));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "TSSolve: End\n\n"));
 
-  /* --- Second Solve --- */
+  // Second Solve
 
   PetscCall(TSSetStepNumber(ts, 0));
   PetscCall(TSSetTimeStep(ts, 1));
@@ -132,8 +132,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* -------------------------------------------------------------------*/
 
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec x, Vec f, PetscCtx ctx)
 {

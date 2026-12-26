@@ -118,9 +118,7 @@ int main(int argc, char **args)
     if (flg == PETSC_FALSE) preload = PETSC_FALSE; /* don't bother with second system */
   }
 
-  /* -----------------------------------------------------------
-                  Beginning of linear solver loop
-     ----------------------------------------------------------- */
+  // Beginning of linear solver loop
   /*
      Loop through the linear solve 2 times.
       - The intention here is to preload and solve a small system;
@@ -132,9 +130,7 @@ int main(int argc, char **args)
   */
   PetscPreLoadBegin(preload, "Load system");
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Load system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Load system
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -309,9 +305,7 @@ int main(int argc, char **args)
   }
 
   /*  PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                    Setup solve for system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Setup solve for system
   /*
      Conclude profiling last stage; begin profiling next stage.
   */
@@ -386,9 +380,7 @@ int main(int argc, char **args)
       if (test_save_load == PETSC_TRUE) PetscCall(TestBDDCCustomization(pc, b));
     }
 
-    /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Solve system
-      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // New Stage: Solve system
 
     /*
      Solve linear system;
@@ -416,9 +408,7 @@ int main(int argc, char **args)
       }
     } /* while (num_rhs--) */
 
-    /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-          Check error, print output, free data structures.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // New Stage: Check error, print output, free data structures.
 
     /*
        Check error
@@ -492,9 +482,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&x));
   PetscCall(KSPDestroy(&ksp));
   PetscPreLoadEnd();
-  /* -----------------------------------------------------------
-                      End of linear solver loop
-     ----------------------------------------------------------- */
+  // End of linear solver loop
 
   PetscCall(PetscFinalize());
   return 0;

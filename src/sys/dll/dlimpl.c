@@ -52,9 +52,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   dlhandle = (dlhandle_t)0;
   *handle  = (PetscDLHandle)0;
 
-  /*
-     --- LoadLibrary ---
-  */
+  // LoadLibrary
 #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   dlhandle = LoadLibrary(name);
   if (dlhandle == NULL) {
@@ -72,9 +70,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   #endif
   }
 
-  /*
-     --- dlopen ---
-  */
+  // dlopen
 #elif PetscDefined(USE_DLOPEN_POSIX)
   /*
       Mode indicates symbols required by symbol loaded with dlsym()
@@ -106,9 +102,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   #endif
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open dynamic library:\n  %s\n  Error message from dlopen() %s", name, errmsg);
   }
-  /*
-     --- unimplemented ---
-  */
+  // unimplemented
 #else
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot use dynamic libraries on this platform");
 #endif
@@ -134,9 +128,7 @@ PetscErrorCode PetscDLClose(PetscDLHandle *handle)
   PetscFunctionBegin;
   PetscAssertPointer(handle, 1);
 
-  /*
-     --- FreeLibrary ---
-  */
+  // FreeLibrary
 #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   if (FreeLibrary((dlhandle_t)*handle) == 0) {
   #if PetscDefined(HAVE_GETLASTERROR)
@@ -150,9 +142,7 @@ PetscErrorCode PetscDLClose(PetscDLHandle *handle)
   #endif
   }
 
-  /*
-     --- dclose ---
-  */
+  // dclose
 #elif PetscDefined(USE_DLOPEN_POSIX)
   #if PetscDefined(HAVE_DLERROR)
   dlerror(); /* clear any previous error */
@@ -166,9 +156,7 @@ PetscErrorCode PetscDLClose(PetscDLHandle *handle)
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "Error closing dynamic library:\n  Error message from dlclose() %s", errmsg);
   }
 
-  /*
-     --- unimplemented ---
-  */
+  // unimplemented
 #else
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot use dynamic libraries on this platform");
 #endif
@@ -213,9 +201,7 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
   dlsymbol = (dlsymbol_t)0;
   *value   = NULL;
 
-  /*
-     --- GetProcAddress ---
-  */
+  // GetProcAddress
   #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
     if (handle != NULL) dlhandle = (dlhandle_t)handle;
     else dlhandle = (dlhandle_t)GetCurrentProcess();
@@ -224,9 +210,7 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
       SetLastError((DWORD)0); /* clear any previous error */
     #endif /* PETSC_HAVE_SETLASTERROR */
 
-  /*
-     --- dlsym ---
-  */
+  // dlsym
   #elif PetscDefined(USE_DLOPEN_POSIX) /* PETSC_USE_LOADLIBRARY_WINDOWS */
     if (handle != NULL) dlhandle = (dlhandle_t)handle;
     else {

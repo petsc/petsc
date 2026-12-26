@@ -15,15 +15,11 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
   PetscInt max_cg_its;
 
   PetscFunctionBegin;
-  /***************************************************************************/
-  /* Check the arguments and parameters.                                     */
-  /***************************************************************************/
+  // Check the arguments and parameters.
 
   PetscCheck(cg->radius >= 0.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Input error: radius < 0");
 
-  /***************************************************************************/
-  /* Get the workspace vectors and initialize variables                      */
-  /***************************************************************************/
+  // Get the workspace vectors and initialize variables
 
   r2 = cg->radius * cg->radius;
   r  = ksp->work[0];
@@ -38,38 +34,36 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
   max_cg_its = PetscMin(max_cg_its, ksp->max_it);
   ksp->its   = 0;
 
-  /***************************************************************************/
-  /* Initialize objective function and direction.                            */
-  /***************************************************************************/
+  // Initialize objective function and direction.
 
   cg->o_fcn = 0.0;
 
   PetscCall(VecSet(d, 0.0)); /* d = 0             */
   cg->norm_d = 0.0;
 
-  /***************************************************************************/
-  /* Begin the conjugate gradient method.  Check the right-hand side for     */
-  /* numerical problems.  The check for not-a-number and infinite values     */
-  /* need be performed only once.                                            */
-  /***************************************************************************/
+  /*
+     Begin the conjugate gradient method.  Check the right-hand side for
+     numerical problems.  The check for not-a-number and infinite values
+     need be performed only once.
+  */
 
   PetscCall(VecCopy(ksp->vec_rhs, r)); /* r = -grad         */
   PetscCall(VecDot(r, r, &rr));        /* rr = r^T r        */
   KSPCheckDot(ksp, rr);
 
-  /***************************************************************************/
-  /* Check the preconditioner for numerical problems and for positive        */
-  /* definiteness.  The check for not-a-number and infinite values need be   */
-  /* performed only once.                                                    */
-  /***************************************************************************/
+  /*
+     Check the preconditioner for numerical problems and for positive
+     definiteness.  The check for not-a-number and infinite values need be
+     performed only once.
+  */
 
   PetscCall(KSP_PCApply(ksp, r, z)); /* z = inv(M) r      */
   PetscCall(VecDot(r, z, &rz));      /* rz = r^T inv(M) r */
   if (PetscIsInfOrNanScalar(rz) == PETSC_TRUE) {
-    /*************************************************************************/
-    /* The preconditioner contains not-a-number or an infinite value.        */
-    /* Return the gradient direction intersected with the trust region.      */
-    /*************************************************************************/
+    /*
+       The preconditioner contains not-a-number or an infinite value.
+       Return the gradient direction intersected with the trust region.
+    */
 
     ksp->reason = KSP_DIVERGED_NANORINF;
     PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: bad preconditioner: rz=%g\n", (double)rz));
@@ -85,9 +79,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
       PetscCall(VecAXPY(d, alpha, r)); /* d = d + alpha r   */
 
-      /***********************************************************************/
-      /* Compute objective function.                                         */
-      /***********************************************************************/
+      // Compute objective function.
 
       PetscCall(KSP_MatMult(ksp, Qmat, d, z));
       PetscCall(VecAYPX(z, -0.5, ksp->vec_rhs));
@@ -99,12 +91,12 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
   }
 
   if (rz < 0.0) {
-    /*************************************************************************/
-    /* The preconditioner is indefinite.  Because this is the first          */
-    /* and we do not have a direction yet, we use the gradient step.  Note   */
-    /* that we cannot use the preconditioned norm when computing the step    */
-    /* because the matrix is indefinite.                                     */
-    /*************************************************************************/
+    /*
+       The preconditioner is indefinite.  Because this is the first
+       and we do not have a direction yet, we use the gradient step.  Note
+       that we cannot use the preconditioned norm when computing the step
+       because the matrix is indefinite.
+    */
 
     ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
     PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: indefinite preconditioner: rz=%g\n", (double)rz));
@@ -120,9 +112,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
       PetscCall(VecAXPY(d, alpha, r)); /* d = d + alpha r   */
 
-      /***********************************************************************/
-      /* Compute objective function.                                         */
-      /***********************************************************************/
+      // Compute objective function.
 
       PetscCall(KSP_MatMult(ksp, Qmat, d, z));
       PetscCall(VecAYPX(z, -0.5, ksp->vec_rhs));
@@ -133,12 +123,12 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /***************************************************************************/
-  /* As far as we know, the preconditioner is positive semidefinite.         */
-  /* Compute and log the residual.  Check convergence because this           */
-  /* initializes things, but do not terminate until at least one conjugate   */
-  /* gradient iteration has been performed.                                  */
-  /***************************************************************************/
+  /*
+     As far as we know, the preconditioner is positive semidefinite.
+     Compute and log the residual.  Check convergence because this
+     initializes things, but do not terminate until at least one conjugate
+     gradient iteration has been performed.
+  */
 
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
@@ -164,25 +154,21 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
   PetscCall((*ksp->converged)(ksp, ksp->its, norm_r, &ksp->reason, ksp->cnvP));
 
-  /***************************************************************************/
-  /* Compute the first direction and update the iteration.                   */
-  /***************************************************************************/
+  // Compute the first direction and update the iteration.
 
   PetscCall(VecCopy(z, p));                /* p = z             */
   PetscCall(KSP_MatMult(ksp, Qmat, p, z)); /* z = Q * p         */
   ++ksp->its;
 
-  /***************************************************************************/
-  /* Check the matrix for numerical problems.                                */
-  /***************************************************************************/
+  // Check the matrix for numerical problems.
 
   PetscCall(VecDot(p, z, &kappa)); /* kappa = p^T Q p   */
   if (PetscIsInfOrNanScalar(kappa) == PETSC_TRUE) {
-    /*************************************************************************/
-    /* The matrix produced not-a-number or an infinite value.  In this case, */
-    /* we must stop and use the gradient direction.  This condition need     */
-    /* only be checked once.                                                 */
-    /*************************************************************************/
+    /*
+       The matrix produced not-a-number or an infinite value.  In this case,
+       we must stop and use the gradient direction.  This condition need
+       only be checked once.
+    */
 
     ksp->reason = KSP_DIVERGED_NANORINF;
     PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: bad matrix: kappa=%g\n", (double)kappa));
@@ -198,9 +184,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
       PetscCall(VecAXPY(d, alpha, r)); /* d = d + alpha r   */
 
-      /***********************************************************************/
-      /* Compute objective function.                                         */
-      /***********************************************************************/
+      // Compute objective function.
 
       PetscCall(KSP_MatMult(ksp, Qmat, d, z));
       PetscCall(VecAYPX(z, -0.5, ksp->vec_rhs));
@@ -211,9 +195,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /***************************************************************************/
-  /* Initialize variables for calculating the norm of the direction.         */
-  /***************************************************************************/
+  // Initialize variables for calculating the norm of the direction.
 
   dMp    = 0.0;
   norm_d = 0.0;
@@ -227,41 +209,37 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     break;
   }
 
-  /***************************************************************************/
-  /* Check for negative curvature.                                           */
-  /***************************************************************************/
+  // Check for negative curvature.
 
   if (kappa <= 0.0) {
-    /*************************************************************************/
-    /* In this case, the matrix is indefinite and we have encountered a      */
-    /* direction of negative curvature.  Because negative curvature occurs   */
-    /* during the first step, we must follow a direction.                    */
-    /*************************************************************************/
+    /*
+       In this case, the matrix is indefinite and we have encountered a
+       direction of negative curvature.  Because negative curvature occurs
+       during the first step, we must follow a direction.
+    */
 
     ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
     PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: negative curvature: kappa=%g\n", (double)kappa));
 
     if (cg->radius && norm_p > 0.0) {
-      /***********************************************************************/
-      /* Follow direction of negative curvature to the boundary of the       */
-      /* trust region.                                                       */
-      /***********************************************************************/
+      /*
+         Follow direction of negative curvature to the boundary of the
+         trust region.
+      */
 
       step       = PetscSqrtReal(r2 / norm_p);
       cg->norm_d = cg->radius;
 
       PetscCall(VecAXPY(d, step, p)); /* d = d + step p    */
 
-      /***********************************************************************/
-      /* Update objective function.                                          */
-      /***********************************************************************/
+      // Update objective function.
 
       cg->o_fcn += step * (0.5 * step * kappa - rz);
     } else if (cg->radius) {
-      /***********************************************************************/
-      /* The norm of the preconditioned direction is zero; use the gradient  */
-      /* step.                                                               */
-      /***********************************************************************/
+      /*
+         The norm of the preconditioned direction is zero; use the gradient
+         step.
+      */
 
       if (r2 >= rr) {
         alpha      = 1.0;
@@ -273,9 +251,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
       PetscCall(VecAXPY(d, alpha, r)); /* d = d + alpha r   */
 
-      /***********************************************************************/
-      /* Compute objective function.                                         */
-      /***********************************************************************/
+      // Compute objective function.
 
       PetscCall(KSP_MatMult(ksp, Qmat, d, z));
       PetscCall(VecAYPX(z, -0.5, ksp->vec_rhs));
@@ -286,61 +262,53 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  /***************************************************************************/
-  /* Run the conjugate gradient method until either the problem is solved,   */
-  /* we encounter the boundary of the trust region, or the conjugate         */
-  /* gradient method breaks down.                                            */
-  /***************************************************************************/
+  /*
+     Run the conjugate gradient method until either the problem is solved,
+     we encounter the boundary of the trust region, or the conjugate
+     gradient method breaks down.
+  */
 
   while (1) {
-    /*************************************************************************/
-    /* Know that kappa is nonzero, because we have not broken down, so we    */
-    /* can compute the steplength.                                           */
-    /*************************************************************************/
+    /*
+       Know that kappa is nonzero, because we have not broken down, so we
+       can compute the steplength.
+    */
 
     alpha = rz / kappa;
 
-    /*************************************************************************/
-    /* Compute the steplength and check for intersection with the trust      */
-    /* region.                                                               */
-    /*************************************************************************/
+    /*
+       Compute the steplength and check for intersection with the trust
+       region.
+    */
 
     norm_dp1 = norm_d + alpha * (2.0 * dMp + alpha * norm_p);
     if (cg->radius && norm_dp1 >= r2) {
-      /***********************************************************************/
-      /* In this case, the matrix is positive definite as far as we know.    */
-      /* However, the full step goes beyond the trust region.                */
-      /***********************************************************************/
+      /*
+         In this case, the matrix is positive definite as far as we know.
+         However, the full step goes beyond the trust region.
+      */
 
       ksp->reason = KSP_CONVERGED_STEP_LENGTH;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: constrained step: radius=%g\n", (double)cg->radius));
 
       if (norm_p > 0.0) {
-        /*********************************************************************/
-        /* Follow the direction to the boundary of the trust region.         */
-        /*********************************************************************/
+        // Follow the direction to the boundary of the trust region.
 
         step       = (PetscSqrtReal(dMp * dMp + norm_p * (r2 - norm_d)) - dMp) / norm_p;
         cg->norm_d = cg->radius;
 
         PetscCall(VecAXPY(d, step, p)); /* d = d + step p    */
 
-        /*********************************************************************/
-        /* Update objective function.                                        */
-        /*********************************************************************/
+        // Update objective function.
 
         cg->o_fcn += step * (0.5 * step * kappa - rz);
       } else {
-        /*********************************************************************/
-        /* The norm of the direction is zero; there is nothing to follow.    */
-        /*********************************************************************/
+        // The norm of the direction is zero; there is nothing to follow.
       }
       break;
     }
 
-    /*************************************************************************/
-    /* Now we can update the direction and residual.                         */
-    /*************************************************************************/
+    // Now we can update the direction and residual.
 
     PetscCall(VecAXPY(d, alpha, p));   /* d = d + alpha p   */
     PetscCall(VecAXPY(r, -alpha, z));  /* r = r - alpha Q p */
@@ -357,32 +325,26 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     }
     cg->norm_d = PetscSqrtReal(norm_d);
 
-    /*************************************************************************/
-    /* Update objective function.                                            */
-    /*************************************************************************/
+    // Update objective function.
 
     cg->o_fcn -= 0.5 * alpha * rz;
 
-    /*************************************************************************/
-    /* Check that the preconditioner appears positive semidefinite.          */
-    /*************************************************************************/
+    // Check that the preconditioner appears positive semidefinite.
 
     rzm1 = rz;
     PetscCall(VecDot(r, z, &rz)); /* rz = r^T z        */
     if (rz < 0.0) {
-      /***********************************************************************/
-      /* The preconditioner is indefinite.                                   */
-      /***********************************************************************/
+      // The preconditioner is indefinite.
 
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: cg indefinite preconditioner: rz=%g\n", (double)rz));
       break;
     }
 
-    /*************************************************************************/
-    /* As far as we know, the preconditioner is positive semidefinite.       */
-    /* Compute the residual and check for convergence.                       */
-    /*************************************************************************/
+    /*
+       As far as we know, the preconditioner is positive semidefinite.
+       Compute the residual and check for convergence.
+    */
 
     switch (ksp->normtype) {
     case KSP_NORM_PRECONDITIONED:
@@ -408,32 +370,24 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
     PetscCall((*ksp->converged)(ksp, ksp->its, norm_r, &ksp->reason, ksp->cnvP));
     if (ksp->reason) {
-      /***********************************************************************/
-      /* The method has converged.                                           */
-      /***********************************************************************/
+      // The method has converged.
 
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: truncated step: rnorm=%g, radius=%g\n", (double)norm_r, (double)cg->radius));
       break;
     }
 
-    /*************************************************************************/
-    /* We have not converged yet.  Check for breakdown.                      */
-    /*************************************************************************/
+    // We have not converged yet.  Check for breakdown.
 
     beta = rz / rzm1;
     if (PetscAbsReal(beta) <= 0.0) {
-      /***********************************************************************/
-      /* Conjugate gradients has broken down.                                */
-      /***********************************************************************/
+      // Conjugate gradients has broken down.
 
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: breakdown: beta=%g\n", (double)beta));
       break;
     }
 
-    /*************************************************************************/
-    /* Check iteration limit.                                                */
-    /*************************************************************************/
+    // Check iteration limit.
 
     if (ksp->its >= max_cg_its) {
       ksp->reason = KSP_DIVERGED_ITS;
@@ -441,9 +395,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
       break;
     }
 
-    /*************************************************************************/
-    /* Update p and the norms.                                               */
-    /*************************************************************************/
+    // Update p and the norms.
 
     PetscCall(VecAYPX(p, beta, z)); /* p = z + beta p    */
 
@@ -459,23 +411,19 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
       break;
     }
 
-    /*************************************************************************/
-    /* Compute the new direction and update the iteration.                   */
-    /*************************************************************************/
+    // Compute the new direction and update the iteration.
 
     PetscCall(KSP_MatMult(ksp, Qmat, p, z)); /* z = Q * p         */
     PetscCall(VecDot(p, z, &kappa));         /* kappa = p^T Q p   */
     ++ksp->its;
 
-    /*************************************************************************/
-    /* Check for negative curvature.                                         */
-    /*************************************************************************/
+    // Check for negative curvature.
 
     if (kappa <= 0.0) {
-      /***********************************************************************/
-      /* In this case, the matrix is indefinite and we have encountered      */
-      /* a direction of negative curvature.  Stop at the base.               */
-      /***********************************************************************/
+      /*
+         In this case, the matrix is indefinite and we have encountered
+         a direction of negative curvature.  Stop at the base.
+      */
 
       ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: negative curvature: kappa=%g\n", (double)kappa));
@@ -488,9 +436,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
 static PetscErrorCode KSPCGSetUp_NASH(KSP ksp)
 {
-  /***************************************************************************/
-  /* Set work vectors needed by conjugate gradient method and allocate       */
-  /***************************************************************************/
+  // Set work vectors needed by conjugate gradient method and allocate
 
   PetscFunctionBegin;
   PetscCall(KSPSetWorkVecs(ksp, 3));
@@ -500,9 +446,7 @@ static PetscErrorCode KSPCGSetUp_NASH(KSP ksp)
 static PetscErrorCode KSPCGDestroy_NASH(KSP ksp)
 {
   PetscFunctionBegin;
-  /***************************************************************************/
-  /* Clear composed functions                                                */
-  /***************************************************************************/
+  // Clear composed functions
 
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGSetTRNormType_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGGetTRNormType_C", NULL));
@@ -510,9 +454,7 @@ static PetscErrorCode KSPCGDestroy_NASH(KSP ksp)
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGGetTRSolutionNorm_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGGetObjFcn_C", NULL));
 
-  /***************************************************************************/
-  /* Destroy KSP object.                                                     */
-  /***************************************************************************/
+  // Destroy KSP object.
 
   PetscCall(KSPDestroyDefault(ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -639,10 +581,10 @@ PETSC_EXTERN PetscErrorCode KSPCreate_NASH(KSP ksp)
   PetscCall(KSPSetSupportedNorm(ksp, KSP_NORM_NONE, PC_LEFT, 1));
   PetscCall(KSPSetConvergedNegativeCurvature(ksp, PETSC_TRUE));
 
-  /***************************************************************************/
-  /* Sets the functions that are associated with this data structure         */
-  /* (in C++ this is the same as defining virtual functions).                */
-  /***************************************************************************/
+  /*
+     Sets the functions that are associated with this data structure
+     (in C++ this is the same as defining virtual functions).
+  */
 
   ksp->ops->setup          = KSPCGSetUp_NASH;
   ksp->ops->solve          = KSPCGSolve_NASH;

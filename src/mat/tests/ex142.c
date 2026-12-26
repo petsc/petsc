@@ -47,7 +47,6 @@ int main(int argc, char **args)
 
   for (int DIM = 1; DIM < 5; DIM++) {
     /* create vectors of length N=dim[0]*dim[1]* ...*dim[DIM-1] */
-    /*----------------------------------------------------------*/
     N = Ny = 1;
     for (int i = 0; i < DIM - 1; i++) N *= dim[i];
     Ny = N;
@@ -65,7 +64,6 @@ int main(int argc, char **args)
     PetscCall(PetscObjectSetName((PetscObject)z, "Reconstructed vector"));
 
     /* Set fftw plan                    */
-    /*----------------------------------*/
     PetscCall(VecGetArray(x, &x_array));
     PetscCall(VecGetArray(y, &y_array));
     PetscCall(VecGetArray(z, &z_array));
@@ -98,10 +96,11 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArray(y, &y_array));
     PetscCall(VecRestoreArray(z, &z_array));
 
-    /* Initialize Real space vector x:
-       The data in the in/out arrays is overwritten during FFTW_MEASURE planning, so planning
-       should be done before the input is initialized by the user.
-    --------------------------------------------------------*/
+    /*
+       Initialize Real space vector x:
+             The data in the in/out arrays is overwritten during FFTW_MEASURE planning, so planning
+             should be done before the input is initialized by the user.
+    */
     if (function == RANDOM) PetscCall(VecSetRandom(x, rdm));
     else if (function == CONSTANT) PetscCall(VecSet(x, 1.0));
     else if (function == TANH) {
@@ -112,7 +111,6 @@ int main(int argc, char **args)
     if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
     /* FFT - also test repeated transformation   */
-    /*-------------------------------------------*/
     PetscCall(VecGetArray(x, &x_array));
     PetscCall(VecGetArray(y, &y_array));
     PetscCall(VecGetArray(z, &z_array));
@@ -128,7 +126,6 @@ int main(int argc, char **args)
     PetscCall(VecRestoreArray(z, &z_array));
 
     /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
-    /*------------------------------------------------------------------*/
     s = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z, s));
     if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));

@@ -210,7 +210,7 @@ PetscErrorCode DMProjectField(DM dm, PetscReal time, Vec U, PetscPointFn **funcs
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/********************* Adaptive Interpolation **************************/
+// Adaptive Interpolation
 
 /* See the discussion of Adaptive Interpolation in manual/high_level_mg.rst */
 /*@

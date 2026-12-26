@@ -30,10 +30,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-num_local_blocks", &nblocks, NULL));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, n * m, n * m));
   PetscCall(MatSetFromOptions(A));
@@ -73,9 +73,7 @@ int main(int argc, char **args)
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Setup ASM solver and batched KSP solver data
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Setup ASM solver and batched KSP solver data
   /* make explicit block matrix for batch solver */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpi));
   if (ismpi == PETSC_FALSE) Aseq = A;
@@ -132,15 +130,11 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
   if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, Pmat));
   PetscCall(KSPSetFromOptions(ksp));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Setup ASM solver
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Setup ASM solver
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
   if (flg == PETSC_TRUE && nblocks > 0) {
@@ -155,13 +149,9 @@ int main(int argc, char **args)
     }
     PetscCall(PCASMSetLocalSubdomains(pc, nblocks, loc_blocks, NULL));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   PetscCall(KSPSolve(ksp, b, x));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check the solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check the solution and clean up
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(VecNorm(b, NORM_2, &norm0));

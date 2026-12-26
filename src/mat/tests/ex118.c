@@ -105,9 +105,7 @@ int main(int argc, char **args)
   return 0;
 #endif
 }
-/*------------------------------------------------
-  Check the accuracy of the eigen solution
-  ----------------------------------------------- */
+// Check the accuracy of the eigen solution
 /*
   input:
      cklvl      - check level:

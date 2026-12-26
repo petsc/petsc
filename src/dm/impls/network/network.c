@@ -263,11 +263,11 @@ PetscErrorCode DMNetworkAddSubnetwork(DM dm, const char *name, PetscInt ne, Pets
   network->cloneshared->subnet[i].Nvtx     = Nvtx;
   network->cloneshared->subnet[i].Nedge    = Nedge;
 
-  /* ----------------------------------------------------------
-   p=v or e;
-   subnet[0].pStart   = 0
-   subnet[i+1].pStart = subnet[i].pEnd = subnet[i].pStart + (nE[i] or NV[i])
-   ----------------------------------------------------------------------- */
+  /*
+     p=v or e;
+     subnet[0].pStart   = 0
+     subnet[i+1].pStart = subnet[i].pEnd = subnet[i].pStart + (nE[i] or NV[i])
+  */
   /* GLOBAL subnet[].vStart and vEnd, used by DMNetworkLayoutSetUp() */
   network->cloneshared->subnet[i].vStart = network->cloneshared->NVertices;
   network->cloneshared->subnet[i].vEnd   = network->cloneshared->subnet[i].vStart + network->cloneshared->subnet[i].Nvtx; /* global vEnd of subnet[i] */

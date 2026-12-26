@@ -1,11 +1,10 @@
 static char help[] = "Copy of ex5.c\n";
 
-/* ------------------------------------------------------------------------
-
-  Copy of ex5.c.
-  Once PETSc test harness supports conditional linking, we can remove this duplicate.
-  See https://gitlab.com/petsc/petsc/-/issues/1173
-  ------------------------------------------------------------------------- */
+/*
+   Copy of ex5.c.
+   Once PETSc test harness supports conditional linking, we can remove this duplicate.
+   See https://gitlab.com/petsc/petsc/-/issues/1173
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -18,7 +17,6 @@ static char help[] = "Copy of ex5.c\n";
 #include <petsc/private/snesimpl.h> /* For SNES_Solve event */
 #include "ex55.h"
 
-/* ------------------------------------------------------------------- */
 /*
    FormInitialGuess - Forms initial approximation.
 
@@ -182,7 +180,6 @@ static PetscErrorCode MMSForcing4(AppCtx *user, const DMDACoor2d *c, PetscScalar
   return PETSC_SUCCESS;
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormFunctionLocal - Evaluates nonlinear function, F(x) on local process patch
 
@@ -445,7 +442,6 @@ static PetscErrorCode FormFunctionMatlab(SNES snes, Vec X, Vec F, void *ptr)
 #endif
 }
 
-/* ------------------------------------------------------------------- */
 /*
       Applies some sweeps on nonlinear Gauss-Seidel on each process
 
@@ -562,18 +558,14 @@ int main(int argc, char **argv)
   KSP       ksp;
   PetscBool flg, setMMS, useKokkos = PETSC_FALSE;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_kokkos", &useKokkos, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize problem parameters
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize problem parameters
   user.ncoo  = 0;
   user.param = 6.0;
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-par", &user.param, NULL));
@@ -587,16 +579,12 @@ int main(int argc, char **argv)
     user.n = PetscPowInt(2, nPar);
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetCountersReset(snes, PETSC_FALSE));
   PetscCall(SNESSetNGS(snes, NonlinearGS, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 4, 4, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
   if (useKokkos == PETSC_TRUE) {
     PetscCall(DMSetVecType(da, VECKOKKOS));
@@ -607,15 +595,13 @@ int main(int argc, char **argv)
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(SNESSetDM(snes, da));
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set local function evaluation routine
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set local function evaluation routine
   switch (MMS) {
   case 0:
     user.mms_solution = ZeroBCSolution;
@@ -669,16 +655,12 @@ int main(int argc, char **argv)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   PetscCall(SNESSetFromOptions(snes));
 
   PetscCall(FormInitialGuess(da, &user, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(SNESSolve(snes, NULL, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
 
@@ -686,12 +668,8 @@ int main(int argc, char **argv)
   PetscCall(SNESGetKSP(snes, &ksp));
   PetscCall(KSPGetTotalIterations(ksp, &lits));
   PetscCheck(lits == slits, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Number of total linear iterations reported by SNES %" PetscInt_FMT " does not match reported by KSP %" PetscInt_FMT, slits, lits);
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     If using MMS, check the l_2 error
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // If using MMS, check the l_2 error
   if (setMMS == PETSC_TRUE) {
     Vec       e;
     PetscReal errorl2, errorinf;
@@ -712,10 +690,10 @@ int main(int argc, char **argv)
     PetscCall(PetscLogEventSetError(SNES_Solve, 0, errorl2 / PetscSqrtReal(N)));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&x));
   PetscCall(SNESDestroy(&snes));

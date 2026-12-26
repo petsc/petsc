@@ -737,7 +737,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
   PetscCall(DMForestGetTopology(dm, &topoName));
   PetscCheck(adaptFrom != NULL || base != NULL || topoName != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "A forest needs a topology, a base DM, or a DM to adapt from");
 
-  /* === Step 1: DMFTopology === */
+  // Step 1: DMFTopology
   if (adaptFrom != NULL) { /* reference already created topology */
     PetscBool          ispforest;
     DM_Forest         *aforest  = (DM_Forest *)adaptFrom->data;
@@ -861,7 +861,7 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
     /* TODO: construct base? */
   }
 
-  /* === Step 2: get the leaves of the forest === */
+  // Step 2: get the leaves of the forest
   if (adaptFrom != NULL) { /* start with the old forest */
     DMLabel            adaptLabel;
     PetscInt           defaultValue, numValuesGlobal, cLocalStart, count;

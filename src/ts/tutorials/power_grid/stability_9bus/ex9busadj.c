@@ -848,9 +848,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(J));
   PetscCall(PreallocateJacobian(J, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSCN));
@@ -858,9 +856,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetIJacobian(ts, J, J, (TSIJacobianFn *)IJacobian, &user));
   PetscCall(TSSetApplicationContext(ts, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(SetInitialGuess(X, &user));
   /* Just to set up the Jacobian structure */
   PetscCall(VecDuplicate(X, &Xdot));
@@ -946,9 +942,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.tmax));
   PetscCall(TSSolve(ts, X));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Adjoint model starts here
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Adjoint model starts here
   PetscCall(TSSetPostStep(ts, NULL));
   PetscCall(MatCreateVecs(J, &lambda[0], NULL));
   /*   Set initial conditions for the adjoint integration */

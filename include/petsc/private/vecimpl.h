@@ -16,8 +16,6 @@ PETSC_INTERN MPI_Op      VecStrideMin_Op;
 PETSC_INTERN void MPIAPI VecStrideMax_Local(void *, void *, PetscMPIInt *, MPI_Datatype *);
 PETSC_INTERN void MPIAPI VecStrideMin_Local(void *, void *, PetscMPIInt *, MPI_Datatype *);
 
-/* ----------------------------------------------------------------------------*/
-
 typedef struct _VecOps *VecOps;
 struct _VecOps {
   PetscErrorCode (*duplicate)(Vec, Vec *);                                          /* get single vector */

@@ -36,12 +36,10 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(B_aij_diag, MAT_FINAL_ASSEMBLY));
   PetscCall(VecDestroy(&diag));
 
-  // ~~~~~~~~~~~~~
   // Do an initial matmatmult
   // A * B_aij_diag
   // and then
   // A * B_diag but just using MatDiagonalScale
-  // ~~~~~~~~~~~~~
 
   // aij * aij
   PetscCall(MatMatMult(A, B_aij_diag, MAT_INITIAL_MATRIX, 1.5, &result));
@@ -57,9 +55,7 @@ int main(int argc, char **args)
   PetscCall(MatEqual(result, result_diag, &equal));
   PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMatMult and MatDiagonalScale do not give the same result");
 
-  // ~~~~~~~~~~~~~
   // Now let's modify the diagonal and do it again with "reuse"
-  // ~~~~~~~~~~~~~
   PetscCall(MatDiagonalGetDiagonal(B_diag, &diag));
   PetscCall(VecSet(diag, 3.0));
   PetscCall(MatDiagonalSet(B_aij_diag, diag, INSERT_VALUES));

@@ -927,9 +927,7 @@ static inline PetscErrorCode PetscSFLinkScatterDataWithMPIReduceLocal(PetscSF sf
 #endif
 }
 
-/*=============================================================================
-              Pack/Unpack/Fetch/Scatter routines
- ============================================================================*/
+// Pack/Unpack/Fetch/Scatter routines
 
 /* Pack rootdata to rootbuf
   Input Parameters:

@@ -11,9 +11,7 @@ static char help[] = "Demonstrates adjoint sensitivity analysis for Reaction-Dif
    For documentation on ColPack, see
      $PETSC_ARCH/externalpackages/git.colpack/README.md
 */
-/* ------------------------------------------------------------------------
-  See ../advection-diffusion-reaction/ex5 for a description of the problem
-  ------------------------------------------------------------------------- */
+// See ../advection-diffusion-reaction/ex5 for a description of the problem
 
 /*
   Runtime options:
@@ -101,26 +99,22 @@ int main(int argc, char **argv)
   appctx.kappa = .06;
   appctx.adctx = adctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 65, 65, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "u"));
   PetscCall(DMDASetFieldName(da, 1, "v"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
   PetscCall(VecDuplicate(x, &xdot));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetDM(ts, da));
@@ -133,19 +127,17 @@ int main(int argc, char **argv)
     adctx->m = dofs * gxm * gym;
     adctx->n = dofs * gxm * gym; /* Number of dependent and independent variables */
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Trace function(s) just once
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Trace function(s) just once
     if (implicitform == PETSC_FALSE) PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
     else PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      In the case where ADOL-C generates the Jacobian in compressed format,
-      seed and recovery matrices are required. Since the sparsity structure
-      of the Jacobian does not change over the course of the time
-      integration, we can save computational effort by only generating
-      these objects once.
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    /*
+       In the case where ADOL-C generates the Jacobian in compressed format,
+       seed and recovery matrices are required. Since the sparsity structure
+       of the Jacobian does not change over the course of the time
+       integration, we can save computational effort by only generating
+       these objects once.
+    */
     if (adctx->sparse == PETSC_TRUE) {
       /*
          Generate sparsity pattern
@@ -198,9 +190,7 @@ int main(int argc, char **argv)
     adctx->Seed = Seed;
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set Jacobian
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set Jacobian
   if (implicitform == PETSC_FALSE) {
     if (byhand == PETSC_FALSE) PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianAdolc, &appctx));
     else PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianByHand, &appctx));
@@ -222,16 +212,14 @@ int main(int argc, char **argv)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, x));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Have the TS save its trajectory so that TSAdjointSolve() may be used
-    and set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Have the TS save its trajectory so that TSAdjointSolve() may be used
+     and set solver options
+  */
   if (forwardonly == PETSC_FALSE) {
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(TSSetMaxTime(ts, 200.0));
@@ -243,14 +231,10 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE system
   PetscCall(TSSolve(ts, x));
   if (forwardonly == PETSC_FALSE) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Start the Adjoint model
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Start the Adjoint model
     PetscCall(VecDuplicate(x, &lambda[0]));
     /*   Reset initial conditions for the adjoint integration */
     PetscCall(InitializeLambda(da, lambda[0], 0.5, 0.5));
@@ -259,9 +243,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&lambda[0]));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(VecDestroy(&xdot));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&x));

@@ -45,8 +45,6 @@ PetscErrorCode PetscMPIFortranDatatypeToC(MPI_Fint unit, MPI_Datatype *dtype)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*************************************************************************/
-
 #if PetscDefined(HAVE_FORTRAN_CAPS)
   #define f90array1dcreatescalar_      F90ARRAY1DCREATESCALAR
   #define f90array1daccessscalar_      F90ARRAY1DACCESSSCALAR

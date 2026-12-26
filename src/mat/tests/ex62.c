@@ -82,7 +82,6 @@ int main(int argc, char **args)
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   /* 1) MatMatMult() */
-  /* ----------------*/
   if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
 
@@ -138,7 +137,6 @@ int main(int argc, char **args)
   }
 
   /* Create P and R = P^T  */
-  /* --------------------- */
   PetscCall(MatGetSize(B, &PM, NULL));
   if (PN < 0) PN = PM / 2;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &P));
@@ -165,7 +163,6 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(R));
 
   /* 2) MatTransposeMatMult() */
-  /* ------------------------ */
   if (Test_MatTrMat == PETSC_TRUE) {
     /* (2.1) Test developer driver C = P^T*B */
     PetscCall(MatProductCreate(P, B, NULL, &C));
@@ -205,7 +202,6 @@ int main(int argc, char **args)
   }
 
   /* 3) MatMatTransposeMult() */
-  /* ------------------------ */
   if (Test_MatMatTr == PETSC_TRUE) {
     /* C = B*R^T */
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATSEQAIJ, &seqaij));
@@ -227,7 +223,6 @@ int main(int argc, char **args)
   }
 
   /* 4) Test MatPtAP() */
-  /*-------------------*/
   if (Test_MatPtAP == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
 
@@ -264,7 +259,6 @@ int main(int argc, char **args)
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP with MAT_REUSE_MATRIX");
 
     /* 5) Test MatRARt() */
-    /* ----------------- */
     if (Test_MatRARt == PETSC_TRUE) {
       Mat RARt;
 

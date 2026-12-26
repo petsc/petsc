@@ -35,7 +35,7 @@ static inline PetscReal MinMod3(PetscReal a, PetscReal b, PetscReal c)
   return (a * b < 0 || a * c < 0) ? 0 : Sgn(a) * PetscMin(PetscAbs(a), PetscMin(PetscAbs(b), PetscAbs(c)));
 }
 
-/* ----------------------- Lots of limiters, these could go in a separate library ------------------------- */
+// Lots of limiters, these could go in a separate library
 void Limit_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscScalar *lmt)
 {
   for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0;
@@ -122,7 +122,7 @@ void Limit_CadaTorrilhon3R100(LimitInfo info, const PetscScalar *jL, const Petsc
   Limit_CadaTorrilhon3R(100, info, jL, jR, lmt);
 }
 
-/* ----------------------- Limiters for split systems ------------------------- */
+// Limiters for split systems
 
 void Limit2_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
@@ -248,7 +248,7 @@ void Limit2_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR,
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], (jL[i] + 2 * jR[i]) / 3, 2 * jR[i]) / info->hxs;
 }
 
-/* ---- Three-way splitting ---- */
+// Three-way splitting
 void Limit3_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0;
@@ -465,7 +465,7 @@ PetscErrorCode ReconstructListFind_2WaySplit(PetscFunctionList flist, const char
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Physics ------- */
+// Physics
 PetscErrorCode PhysicsDestroy_SimpleFree(void *vctx)
 {
   PetscFunctionBeginUser;
@@ -473,7 +473,7 @@ PetscErrorCode PhysicsDestroy_SimpleFree(void *vctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver --------------- */
+// Finite Volume Solver
 PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;

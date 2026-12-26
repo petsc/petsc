@@ -43,7 +43,6 @@ PetscErrorCode EvaluateRegularizerObjectiveAndGradient(Tao, Vec, PetscReal *, Ve
 PetscErrorCode EvaluateRegularizerHessian(Tao, Vec, Mat, void *);
 PetscErrorCode EvaluateRegularizerHessianProd(Mat, Vec, Vec);
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   Vec         x, res; /* solution, function res(x) = A*x-b */
@@ -132,7 +131,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 /* Evaluate residual function A(x)-b in least square problem ||A(x)-b||^2 */
 PetscErrorCode EvaluateResidual(Tao tao, Vec X, Vec F, void *ptr)
 {
@@ -146,7 +144,6 @@ PetscErrorCode EvaluateResidual(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
 PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
   /* Jacobian is not changing here, so use a empty dummy function here.  J[m][n] = df[m]/dx[n] = A[m][n] for linear least square */
@@ -154,7 +151,6 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode EvaluateRegularizerObjectiveAndGradient(Tao tao, Vec X, PetscReal *f_reg, Vec G_reg, void *ptr)
 {
   PetscFunctionBegin;
@@ -173,7 +169,6 @@ PetscErrorCode EvaluateRegularizerHessianProd(Mat Hreg, Vec in, Vec out)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode EvaluateRegularizerHessian(Tao tao, Vec X, Mat Hreg, void *ptr)
 {
   /* Hessian for regularizer objective = 0.5*x'*x is identity matrix, and is not changing*/
@@ -181,7 +176,6 @@ PetscErrorCode EvaluateRegularizerHessian(Tao tao, Vec X, Mat Hreg, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X, AppCtx *user)
 {
   PetscFunctionBegin;
@@ -189,7 +183,6 @@ PetscErrorCode FormStartingPoint(Vec X, AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeUserData(AppCtx *user)
 {
   PetscInt    n;                                                      /* indices for row and columns of D. */

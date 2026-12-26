@@ -60,29 +60,21 @@ int main(int argc, char **argv)
   PetscReal    t, final_time = 1.0, dt = 0.25, error;
   TSAdapt      adapt;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSROSW));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set ODE routines
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set ODE routines
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecCreate(PETSC_COMM_WORLD, &U));
   PetscCall(VecSetSizes(U, n, PETSC_DETERMINE));
   PetscCall(VecSetUp(U));
@@ -92,9 +84,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(U, &u));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetSaveTrajectory(ts));
   PetscCall(TSSetMaxTime(ts, final_time));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
@@ -105,9 +95,7 @@ int main(int argc, char **argv)
 
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver and compute error
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver and compute error
   PetscCall(TSSolve(ts, U));
   PetscCall(TSGetTime(ts, &t));
 
@@ -121,9 +109,7 @@ int main(int argc, char **argv)
   PetscCall(VecNorm(Uex, NORM_2, &error));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error at final time: %.2E\n", (double)error));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&U));
   PetscCall(VecDestroy(&Uex));
   PetscCall(TSDestroy(&ts));

@@ -88,15 +88,12 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
 
@@ -129,9 +126,7 @@ int main(int argc, char **argv)
     PetscCall(PCShellSetApply(pc, PCApply_MyShell));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(FormInitialGuess(&user, da, x));
 
@@ -141,10 +136,10 @@ int main(int argc, char **argv)
   }
   PetscCall(SNESSolve(user.snes, NULL, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&J));
   PetscCall(MatDestroy(&Jmf));
   PetscCall(VecDestroy(&x));

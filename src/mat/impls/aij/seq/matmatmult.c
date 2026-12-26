@@ -879,7 +879,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_RowMerge(Mat A, Mat B, PetscReal
     } \
   } while (0)
 
-      /************** L E V E L  1 ***************/
+      // L E V E L  1
       /* Merge up to 8 rows of B to L1 work array*/
       while (L1_rowsleft) {
         outputi_nnz = 0;
@@ -943,7 +943,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_RowMerge(Mat A, Mat B, PetscReal
         worki_L1[++L1_nrows] = L1_nnz;
       }
 
-      /********************** L E V E L  2 ************************/
+      // L E V E L  2
       /* Merge from L1 work array to either C or to L2 work array */
       if (anzi > 8) {
         inputi      = worki_L1;
@@ -987,7 +987,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_RowMerge(Mat A, Mat B, PetscReal
         L2_nnz += outputi_nnz;
         worki_L2[++L2_nrows] = L2_nnz;
 
-        /************************ L E V E L  3 **********************/
+        // L E V E L  3
         /* Merge from L2 work array to either C or to L2 work array */
         if (anzi > 64 && (L2_nrows == 8 || rowsleft == 0)) {
           inputi      = worki_L2;

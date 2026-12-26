@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   /* Consistency checks */
   PetscCheck(o >= 1 && m > 1 && n >= 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "Dimensions need to be larger than zero!");
 
-  /************ 2D stencils ***************/
+  // 2D stencils
   PetscCall(PetscStrcmp(stencil, "2d5point", &equal));
   if (equal == PETSC_TRUE) { /* 5-point stencil, 2D */
     PetscCall(MatMPIAIJSetPreallocation(A, 5, NULL, 5, NULL));
@@ -220,7 +220,7 @@ int main(int argc, char **argv)
       PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, &v, INSERT_VALUES));
     }
   }
-  /************ 3D stencils ***************/
+  // 3D stencils
   PetscCall(PetscStrcmp(stencil, "3d7point", &equal));
   if (equal == PETSC_TRUE) { /* 7-point stencil, 3D */
     PetscCall(MatMPIAIJSetPreallocation(A, 7, NULL, 7, NULL));

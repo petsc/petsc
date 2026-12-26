@@ -41,8 +41,7 @@ The flow can be driven with the lid or with buoyancy or both:\n\
       See also https://mailman.cels.anl.gov/archives/list/petsc-dev@lists.mcs.anl.gov/message/6YXJJQBZCWRTJSW3E3FWA6YB7SRRCP3A/
 */
 
-/* ------------------------------------------------------------------------
-
+/*
     We thank David E. Keyes for contributing the driven cavity discretization
     within this example code.
 
@@ -74,8 +73,7 @@ The flow can be driven with the lid or with buoyancy or both:\n\
       * applied matrix-free via the option -snes_mf
         (for larger grid problems this variant may not converge
         without a preconditioner due to ill-conditioning).
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -150,14 +148,12 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create time integration context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create time integration context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)FormIFunctionLocal, &user));
   PetscCall(TSSetMaxSteps(ts, 10000));
@@ -168,9 +164,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%" PetscInt_FMT "x%" PetscInt_FMT " grid, lid velocity = %g, prandtl # = %g, grashof # = %g\n", mx, my, (double)user.lidvelocity, (double)user.prandtl, (double)user.grashof));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
 
   PetscCall(DMCreateGlobalVector(da, &X));
   PetscCall(FormInitialSolution(ts, X, &user));
@@ -182,10 +176,10 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s at time %g after %" PetscInt_FMT " steps\n", TSConvergedReasons[reason], (double)ftime, steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&X));
   PetscCall(DMDestroy(&da));
   PetscCall(TSDestroy(&ts));
@@ -193,8 +187,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* ------------------------------------------------------------------- */
 
 /*
    FormInitialSolution - Forms initial approximation.

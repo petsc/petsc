@@ -2,7 +2,7 @@
 
 #include <petsc/private/petscimpl.h>
 
-/* --- Macros for resizable arrays that show up frequently in the implementation of logging --- */
+// Macros for resizable arrays that show up frequently in the implementation of logging
 
 #define PETSC_LOG_RESIZABLE_ARRAY(Container, Entry, Key, Constructor, Destructor, Equal) \
   typedef struct _n_PetscLog##Container    *PetscLog##Container; \
@@ -153,7 +153,7 @@ PETSC_INTERN PetscErrorCode PetscLogRegistryStageGetInfo(PetscLogRegistry, Petsc
 PETSC_INTERN PetscErrorCode PetscLogRegistryClassGetInfo(PetscLogRegistry, PetscLogClass, PetscLogClassInfo *);
 PETSC_INTERN PetscErrorCode PetscLogRegistryEventSetCollective(PetscLogRegistry, PetscLogEvent, PetscBool);
 
-/* --- globally synchronized registry information --- */
+// globally synchronized registry information
 
 typedef struct _n_PetscLogGlobalNames *PetscLogGlobalNames;
 

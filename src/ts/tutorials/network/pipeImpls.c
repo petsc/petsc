@@ -1,12 +1,10 @@
 #include "pipe.h"
 
 /* Initial Function for PIPE       */
-/*-------------------------------- */
 /*
      Q(x) = Q0 (constant)
      H(x) = H0 - (R/gA) Q0*|Q0|* x
  */
-/* ----------------------------------- */
 PetscErrorCode PipeComputeSteadyState(Pipe pipe, PetscScalar Q0, PetscScalar H0)
 {
   DM           cda;
@@ -33,7 +31,6 @@ PetscErrorCode PipeComputeSteadyState(Pipe pipe, PetscScalar Q0, PetscScalar H0)
 }
 
 /* Function evaluations for PIPE    */
-/*-------------------------------- */
 /* consider using a one-sided higher order fd derivative at boundary. */
 static inline PetscScalar dqdx(PipeField *x, PetscInt i, PetscInt ilast, PetscReal dx)
 {

@@ -1,8 +1,6 @@
 /* Program usage: mpiexec -n 1 maros1 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-TODO Explain maros example
----------------------------------------------------------------------- */
+// TODO Explain maros example
 
 #include <petsctao.h>
 
@@ -36,7 +34,7 @@ typedef struct {
   Vec      beq, bin, d;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 PetscErrorCode InitializeProblem(AppCtx *);
 PetscErrorCode DestroyProblem(AppCtx *);

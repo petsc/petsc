@@ -440,7 +440,6 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setup pipesCase %" PetscInt_FMT "\n", pipesCase));
 
   /* Set global number of pipes, edges, and junctions */
-  /*-------------------------------------------------*/
   switch (pipesCase) {
   case 0:
     /* pipeCase 0: */
@@ -467,7 +466,6 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       }
 
       /* Add network components */
-      /*------------------------*/
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
 
       /* vertex */
@@ -509,7 +507,6 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       edgelist[5] = 2; /* edge[2] */
 
       /* Add network components */
-      /*------------------------*/
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
       /* vertex */
       for (PetscInt i = 0; i < numVertices; i++) {
@@ -550,7 +547,6 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
       edgelist[5] = 3; /* edge[2] */
 
       /* Add network components */
-      /*------------------------*/
       PetscCall(PetscCalloc2(numVertices, &junctions, numEdges, &pipes));
       /* vertex */
       for (PetscInt i = 0; i < numVertices; i++) {
@@ -598,7 +594,6 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------- */
 int main(int argc, char **argv)
 {
   Wash              wash;
@@ -630,7 +625,6 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-npipenodes", &nnodes, NULL));
 
   /* Create networkdm */
-  /*------------------*/
   PetscCall(DMNetworkCreate(PETSC_COMM_WORLD, &networkdm));
   PetscCall(PetscObjectGetComm((PetscObject)networkdm, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -723,7 +717,6 @@ int main(int argc, char **argv)
   PetscCall(DMCreateLocalVector(networkdm, &wash->localXdot));
 
   /* PipeSetUp -- each process only sets its own pipes */
-  /*---------------------------------------------------*/
   PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
 
   userJac = PETSC_TRUE;
@@ -760,7 +753,6 @@ int main(int argc, char **argv)
   }
 
   /* Setup solver                                           */
-  /*--------------------------------------------------------*/
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
 
   PetscCall(TSSetDM(ts, (DM)networkdm));
@@ -794,7 +786,6 @@ int main(int argc, char **argv)
   }
 
   /* View solutions */
-  /* -------------- */
   viewpipes = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-pipe_view", &viewpipes, NULL));
   if (viewpipes == PETSC_TRUE) PetscCall(PipesView(networkdm, KeyPipe, X));
@@ -805,7 +796,6 @@ int main(int argc, char **argv)
   if (viewjuncs == PETSC_TRUE) PetscCall(ISJunctionsView(networkdm, KeyJunction));
 
   /* Free spaces */
-  /* ----------- */
   PetscCall(TSDestroy(&ts));
   PetscCall(VecDestroy(&X));
   PetscCall(VecDestroy(&wash->localX));

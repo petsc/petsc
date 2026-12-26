@@ -105,9 +105,7 @@ inline PetscErrorCode MatCreateMPIDenseCUPM(MPI_Comm comm, PetscInt m, PetscInt 
 namespace impl
 {
 
-// ==========================================================================================
 // MatDense_MPI_CUPM -- Private API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr Mat_MPIDense *MatDense_MPI_CUPM<T>::MatIMPLCast_(Mat m) noexcept
@@ -120,8 +118,6 @@ inline constexpr MatType MatDense_MPI_CUPM<T>::MATIMPLCUPM_() noexcept
 {
   return MATMPIDENSECUPM();
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::SetPreallocation_(Mat A, PetscDeviceContext dctx, PetscScalar *device_array) noexcept
@@ -153,9 +149,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
     PetscCall(PetscStrFreeAllocpy(to_host ? VECSTANDARD : VecMPI_CUPM::VECCUPM(), &B->defaultvectype));
     PetscCall(PetscObjectChangeTypeName(pobj, to_host ? MATMPIDENSE : MATMPIDENSECUPM()));
 
-    // ============================================================
     // Composed Ops
-    // ============================================================
     MatComposeOp_CUPM(to_host, pobj, MatConvert_mpidensecupm_mpidense_C(), nullptr, Convert_MPIDenseCUPM_MPIDense);
     MatComposeOp_CUPM(to_host, pobj, MatProductSetFromOptions_mpiaij_mpidensecupm_C(), nullptr, MatProductSetFromOptions_MPIXAIJ_MPIDense);
     MatComposeOp_CUPM(to_host, pobj, MatProductSetFromOptions_mpiaijcupmsparse_mpidensecupm_C(), nullptr, MatProductSetFromOptions_MPIXAIJ_MPIDense);
@@ -187,9 +181,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
       PetscCall(BindToCPU(B, PETSC_FALSE));
     }
 
-    // ============================================================
     // Function Pointer Ops
-    // ============================================================
     MatSetOp_CUPM(to_host, B, getdiagonal, MatGetDiagonal_MPIDense, GetDiagonal);
     MatSetOp_CUPM(to_host, B, bindtocpu, nullptr, BindToCPU);
     MatSetOp_CUPM(to_host, B, getcurrentmemtype, nullptr, GetCurrentMemType);
@@ -197,9 +189,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_MPI_CUPM -- Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr const char *MatDense_MPI_CUPM<T>::MatConvert_mpidensecupm_mpidense_C() noexcept
@@ -231,8 +221,6 @@ inline constexpr const char *MatDense_MPI_CUPM<T>::MatProductSetFromOptions_mpid
   return T == device::cupm::DeviceType::CUDA ? "MatProductSetFromOptions_mpidensecuda_mpiaijcusparse_C" : "MatProductSetFromOptions_mpidensehip_mpiaijhipsparse_C";
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::Create(Mat A) noexcept
 {
@@ -241,8 +229,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Create(Mat A) noexcept
   PetscCall(Convert_MPIDense_MPIDenseCUPM(A, MATMPIDENSECUPM(), MAT_INPLACE_MATRIX, &A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::BindToCPU(Mat A, PetscBool usehost) noexcept
@@ -294,8 +280,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_MPIDense_MPIDenseCUPM(Mat M,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 template <PetscMemType mtype, PetscMemoryAccessMode access>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::GetArray(Mat A, PetscScalar **array, PetscDeviceContext dctx) noexcept
@@ -316,8 +300,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::RestoreArray(Mat A, PetscScalar **ar
   PetscCall(MatSeqDenseCUPMRestoreArray_Private<T, mtype, access>(MatIMPLCast(A)->A, array, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 template <PetscMemoryAccessMode access>
@@ -368,8 +350,6 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::RestoreColumnVec(Mat A, PetscInt, Ve
   if (v != nullptr) *v = nullptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::PlaceArray(Mat A, const PetscScalar *array) noexcept

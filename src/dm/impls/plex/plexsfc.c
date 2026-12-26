@@ -17,7 +17,7 @@ typedef struct {
   ZCode      *zstarts;
 } ZLayout;
 
-// ***** Overview of ZCode *******
+// Overview of ZCode
 // The SFC uses integer indexing for each dimension and encodes them into a single integer by interleaving the bits of each index.
 // This is known as Morton encoding, and is referred to as ZCode in this code.
 // So for index i having bits [i2,i1,i0], and similar for indexes j and k, the ZCode (Morton number) would be:
@@ -1549,7 +1549,7 @@ PetscErrorCode DMPlexSetIsoperiodicFaceTransform(DM dm, PetscInt n, const PetscS
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ***** Space-filling-curve reorder of a distributed cell list *****
+// Space-filling-curve reorder of a distributed cell list
 //
 // `DMPlexCreateFromCellListParallelPetsc()` interpolates in parallel. The cost of that interpolation
 // depends on how spatially compact each rank's cells are. Cells supplied in file order leave each

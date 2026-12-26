@@ -31,9 +31,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - -
-                           Load system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Load system
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatLoad(A, fd));
@@ -50,9 +48,7 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(b, &x));
   PetscCall(VecDuplicate(b, &u));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - -
-                      Test partition
-  - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Test partition
   if (partition == PETSC_TRUE) {
     MatPartitioning mpart;
     IS              mis, nis, is;
@@ -116,9 +112,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - -
-                           Solve system
-        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve system
   PetscCall(KSPSolve(ksp, b, x));
   PetscCall(KSPGetIterationNumber(ksp, &its));
 

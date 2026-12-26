@@ -125,9 +125,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, user.Nspec + 1, user.Nspec + 1, NULL, &J));
   PetscCall(MatSetFromOptions(J));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSARKIMEX));
   PetscCall(TSARKIMEXSetFullyImplicit(ts, PETSC_TRUE));
@@ -142,9 +140,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(ts, X, &user));
   PetscCall(TSSetSolution(ts, X));
   dt = 1e-10; /* Initial time step */
@@ -153,14 +149,10 @@ int main(int argc, char **argv)
   PetscCall(TSAdaptSetStepLimits(adapt, 1e-12, 1e-4)); /* Also available with -ts_adapt_dt_min/-ts_adapt_dt_max */
   PetscCall(TSSetMaxSNESFailures(ts, -1));             /* Retry step an unlimited number of times */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set final conditions for sensitivities
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set final conditions for sensitivities
   PetscCall(VecDuplicate(X, &lambda));
   PetscCall(TSSetCostGradients(ts, 1, &lambda, NULL));
   PetscCall(VecSetValue(lambda, 0, 1.0, INSERT_VALUES));
@@ -173,15 +165,11 @@ int main(int argc, char **argv)
     PetscCall(TSTrajectorySetTransform(tj, (PetscErrorCode (*)(void *, Vec, Vec *))MassFractionToMoleFraction, NULL, &user));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Pass information to graphical monitoring routine
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Pass information to graphical monitoring routine
   PetscCall(TSMonitorLGSetVariableNames(ts, (const char *const *)user.snames));
   PetscCall(TSMonitorLGSetTransform(ts, (PetscErrorCode (*)(void *, Vec, Vec *))MassFractionToMoleFraction, NULL, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE
   PetscCall(TSSolve(ts, X));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
@@ -208,9 +196,7 @@ int main(int argc, char **argv)
   PetscCall(PrintSpecies(&user,y));
   PetscCall(VecDestroy(&y)); */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   TC_reset();
   PetscCall(PetscStrArrayDestroy(&user.snames));
   PetscCall(MatDestroy(&J));

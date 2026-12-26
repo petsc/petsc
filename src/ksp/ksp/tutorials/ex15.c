@@ -50,10 +50,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -131,9 +131,7 @@ int main(int argc, char **args)
   PetscCall(VecSet(u, one));
   PetscCall(MatMult(A, u, b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -192,15 +190,11 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
 
   /*
      Check the error
@@ -224,9 +218,7 @@ int main(int argc, char **args)
   return 0;
 }
 
-/***********************************************************************/
-/*          Routines for a user-defined shell preconditioner           */
-/***********************************************************************/
+// Routines for a user-defined shell preconditioner
 
 /*
    SampleShellPCCreate - This routine creates a user-defined
@@ -245,7 +237,7 @@ PetscErrorCode SampleShellPCCreate(SampleShellPC **shell)
   *shell       = newctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    SampleShellPCSetUp - This routine sets up a user-defined
    preconditioner context.
@@ -278,7 +270,7 @@ PetscErrorCode SampleShellPCSetUp(PC pc, Mat pmat, Vec x)
   shell->diag = diag;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    SampleShellPCApply - This routine demonstrates the use of a
    user-provided preconditioner.
@@ -304,7 +296,7 @@ PetscErrorCode SampleShellPCApply(PC pc, Vec x, Vec y)
   PetscCall(VecPointwiseMult(y, x, shell->diag));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    SampleShellPCDestroy - This routine destroys a user-defined
    preconditioner context.

@@ -38,11 +38,9 @@ struct PointerHash {
   }
 };
 
-// ==========================================================================================
 // PointerAttributes
 //
 // A set of attributes for a pointer
-// ==========================================================================================
 
 struct PointerAttributes {
   PetscMemType  mtype = PETSC_MEMTYPE_HOST; // memtype of allocation
@@ -59,9 +57,7 @@ struct PointerAttributes {
   PETSC_NODISCARD bool contains(const void *, const void *) const noexcept;
 };
 
-// ==========================================================================================
 // PointerAttributes - Public API
-// ==========================================================================================
 
 inline constexpr PointerAttributes::PointerAttributes(PetscMemType mtype_, PetscObjectId id_, std::size_t size_) noexcept : mtype(mtype_), id(id_), size(size_) { }
 
@@ -85,7 +81,6 @@ inline bool PointerAttributes::contains(const void *ptr_begin, const void *ptr) 
   return (ptr >= ptr_begin) && (ptr < (static_cast<const char *>(ptr_begin) + size));
 }
 
-// ==========================================================================================
 // MemoryMap
 //
 // Since the pointers allocated via PetscDeviceAllocate_Private() may be device pointers we
@@ -98,7 +93,6 @@ inline bool PointerAttributes::contains(const void *ptr_begin, const void *ptr) 
 //                   identify the pointer
 //   size          - The size (in bytes) of the allocation
 // }
-// ==========================================================================================
 
 class MemoryMap : public Petsc::RegisterFinalizeable<MemoryMap> {
 public:
@@ -114,9 +108,7 @@ private:
   PetscErrorCode finalize_() noexcept;
 };
 
-// ==========================================================================================
 // MemoryMap - Private API
-// ==========================================================================================
 
 PetscErrorCode MemoryMap::register_finalize_() noexcept
 {
@@ -136,9 +128,7 @@ PetscErrorCode MemoryMap::finalize_() noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MemoryMap - Public API
-// ==========================================================================================
 
 /*
   MemoryMap::search_for - retrieve an iterator to the key-value pair for a pointer in the map
@@ -169,9 +159,7 @@ MemoryMap::map_type::const_iterator MemoryMap::search_for(const void *ptr, bool 
 
 static MemoryMap memory_map;
 
-// ==========================================================================================
 // Utility functions
-// ==========================================================================================
 
 // Memory and object IDs share the dependency map, so keep memory IDs negative.
 static PetscObjectId PetscMemoryNewId_Internal(void)

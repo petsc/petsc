@@ -24,9 +24,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetOwnershipRange(x, &low, &high));
   PetscCall(PetscObjectSetName((PetscObject)x, "x"));
 
-  /*-------------------------------------*/
-  /*       VecScatterCreateToZero        */
-  /*-------------------------------------*/
+  // VecScatterCreateToZero
 
   /* MPI vec x = [0, 1, 2, .., N-1] */
   for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
@@ -60,9 +58,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&y));
   PetscCall(VecScatterDestroy(&vscat));
 
-  /*-------------------------------------*/
-  /*       VecScatterCreateToAll         */
-  /*-------------------------------------*/
+  // VecScatterCreateToAll
   for (PetscInt i = low; i < high; i++) PetscCall(VecSetValue(x, i, (PetscScalar)i, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(x));
   PetscCall(VecAssemblyEnd(x));

@@ -5,13 +5,11 @@
 static char help[] = "Solves the van der Pol equation.\n\
 Input parameters include:\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This code demonstrates how to compute trajectory sensitivities w.r.t. the stiffness parameter mu.
    1) Use two vectors s and sp for sensitivities w.r.t. initial values and parameters respectively. This case requires the original Jacobian matrix and a JacobianP matrix for the only parameter mu.
    2) Consider the initial values to be parameters as well. Then there are three parameters in total. The JacobianP matrix will be combined matrix of the Jacobian matrix and JacobianP matrix in the previous case. This choice can be selected by using command line option '-combined'
-
-  ------------------------------------------------------------------------- */
+*/
 #include <petscts.h>
 #include <petsctao.h>
 
@@ -128,18 +126,14 @@ int main(int argc, char **argv)
   struct _n_User user;
   PetscInt       rows, cols;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   user.next_output = 0.0;
   user.mu          = 1.0e6;
   user.steps       = 0;
@@ -149,9 +143,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-mu", &user.mu, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-combined", &user.combined, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors, solve same ODE on every process
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   rows = 2;
   cols = user.combined == PETSC_TRUE ? 3 : 1;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &user.Jac));
@@ -160,9 +152,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(user.Jac));
   PetscCall(MatCreateVecs(user.Jac, &user.x, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSBEULER));
   PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
@@ -171,9 +161,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.ftime));
   if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(user.x, &x_ptr));
   x_ptr[0] = 2.0;
   x_ptr[1] = -0.66666654321;
@@ -193,9 +181,7 @@ int main(int argc, char **argv)
   PetscCall(TSForwardSetSensitivities(ts, cols, user.sp));
   PetscCall(TSSetRHSJacobianP(ts, user.Jacp, RHSJacobianP, &user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
   PetscCall(TSSolve(ts, user.x));
@@ -209,10 +195,10 @@ int main(int argc, char **argv)
   else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[mu]\n"));
   PetscCall(MatView(user.sp, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&user.Jac));
   PetscCall(MatDestroy(&user.sp));
   PetscCall(MatDestroy(&user.Jacp));

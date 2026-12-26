@@ -182,7 +182,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   if (Ctx->restart == PETSC_TRUE) PetscCall(TSRestartStep(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*---------------------------------------------------------------------------------------------*/
+
 /*
   Note, in the tests below, -ts_event_post_event_step is occasionally set to -1,
   which corresponds to PETSC_DECIDE in the API. It is not a very good practice to

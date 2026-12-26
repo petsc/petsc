@@ -71,24 +71,20 @@ class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL VecSeq_CUPM;
 template <device::cupm::DeviceType>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL VecMPI_CUPM;
 
-// ==========================================================================================
 // Vec_CUPMBase
 //
 // Base class for the VecSeq and VecMPI CUPM implementations. On top of the usual DeviceType
 // template parameter it also uses CRTP to be able to use values/calls specific to either
 // VecSeq or VecMPI. This is in effect "inside-out" polymorphism.
-// ==========================================================================================
 template <device::cupm::DeviceType T, typename Derived>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL Vec_CUPMBase : protected device::cupm::impl::CUPMObject<T> {
 public:
   PETSC_CUPMOBJECT_HEADER(T);
 
-  // ==========================================================================================
   // Vec_CUPMBase::VectorArray
   //
   // RAII versions of the get/restore array routines. Determines constness of the pointer type,
   // holds the pointer itself provides the implicit conversion operator
-  // ==========================================================================================
   template <PetscMemType, PetscMemoryAccessMode>
   class VectorArray;
 
@@ -243,7 +239,6 @@ public:
   static PetscErrorCode Convert_IMPL_IMPLCUPM(Vec) noexcept;
 };
 
-// ==========================================================================================
 // Vec_CUPMBase::VectorArray
 //
 // RAII versions of the get/restore array routines. Determines constness of the pointer type,
@@ -252,7 +247,6 @@ public:
 // On construction this calls the moral equivalent of Vec[CUPM]GetArray[Read|Write]()
 // (depending on PetscMemoryAccessMode) and on destruction automatically restores the array
 // for you
-// ==========================================================================================
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
 class Vec_CUPMBase<T, D>::VectorArray : public device::cupm::impl::RestoreableArray<T, MT, MA> {
@@ -266,9 +260,7 @@ private:
   Vec v_ = nullptr;
 };
 
-// ==========================================================================================
 // Vec_CUPMBase::VectorArray - Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 template <PetscMemType MT, PetscMemoryAccessMode MA>
@@ -288,9 +280,7 @@ inline Vec_CUPMBase<T, D>::VectorArray<MT, MA>::~VectorArray() noexcept
   PetscFunctionReturnVoid();
 }
 
-// ==========================================================================================
 // Vec_CUPMBase - Protected API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::ResetAllocatedDevicePtr_(PetscDeviceContext dctx, Vec v, PetscScalar *new_value) noexcept
@@ -503,9 +493,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::DestroyHost_(Vec v) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // Vec_CUPMBase - Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T, typename D>
 inline typename Vec_CUPMBase<T, D>::Vec_CUPM *Vec_CUPMBase<T, D>::VecCUPMCast(Vec v) noexcept
@@ -897,7 +885,6 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Destroy(Vec v) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ================================================================================== //
 //                      Common core between Seq and MPI                               //
 
 // VecCreate_CUPM()

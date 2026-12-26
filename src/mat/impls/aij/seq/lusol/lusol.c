@@ -225,9 +225,7 @@ static PetscErrorCode MatLUFactorNumeric_LUSOL(Mat F, Mat A, const MatFactorInfo
 
   factorizations = 0;
   do {
-    /*******************************************************************/
-    /* Check the workspace allocation.                                 */
-    /*******************************************************************/
+    // Check the workspace allocation.
 
     nz  = a->nz;
     nnz = PetscMax(lusol->nnz, (int)(lusol->elbowroom * nz));

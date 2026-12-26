@@ -4,8 +4,7 @@ static char help[] = "Solves one dimensional Burger's equation compares with exa
     Not yet tested in parallel
 */
 
-/* ------------------------------------------------------------------------
-
+/*
    This program uses the one-dimensional Burger's equation
        u_t = mu*u_xx - u u_x,
    on the domain 0 <= x <= 1, with periodic boundary conditions
@@ -17,8 +16,7 @@ static char help[] = "Solves one dimensional Burger's equation compares with exa
    used
 
    See src/tao/unconstrained/tutorials/burgers_spectral.c
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscts.h>
 #include <petscdt.h>
@@ -87,9 +85,7 @@ int main(int argc, char **argv)
   MatNullSpace nsp;
   PetscMPIInt  size;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -111,9 +107,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck((appctx.param.E % size) == 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Number of elements must be divisible by number of processes");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create GLL data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create GLL data structures
   PetscCall(PetscMalloc2(appctx.param.N, &appctx.SEMop.gll.nodes, appctx.param.N, &appctx.SEMop.gll.weights));
   PetscCall(PetscDTGaussLobattoLegendreQuadrature(appctx.param.N, PETSCGAUSSLOBATTOLEGENDRE_VIA_LINEAR_ALGEBRA, appctx.SEMop.gll.nodes, appctx.SEMop.gll.weights));
   appctx.SEMop.gll.n = appctx.param.N;
@@ -164,9 +158,7 @@ int main(int argc, char **argv)
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.grid, &wrk_ptr1));
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.mass, &wrk_ptr2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create matrix data structure; set matrix evaluation routine.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
   PetscCall(DMSetMatrixPreallocateOnly(appctx.da, PETSC_TRUE));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.stiff));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.grad));

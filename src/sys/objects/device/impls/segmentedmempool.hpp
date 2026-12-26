@@ -84,12 +84,10 @@ namespace memory
 namespace impl
 {
 
-// ==========================================================================================
 // MemoryChunk
 //
 // Represents a checked-out region of a MemoryBlock. Tracks the offset into the owning
 // MemoryBlock and its size/capacity
-// ==========================================================================================
 
 template <typename EventType>
 class MemoryChunk {
@@ -134,9 +132,7 @@ private:
   PETSC_NODISCARD bool stream_compat_(const device::StreamBase<U> *) const noexcept;
 };
 
-// ==========================================================================================
 // MemoryChunk - Private API
-// ==========================================================================================
 
 // asks and answers the question: can this stream claim this chunk without serializing?
 template <typename E>
@@ -146,9 +142,7 @@ inline bool MemoryChunk<E>::stream_compat_(const device::StreamBase<U> *strm) co
   return (stream_id_ == strm->INVALID_ID) || (stream_id_ == strm->get_id());
 }
 
-// ==========================================================================================
 // MemoryChunk - Public API
-// ==========================================================================================
 
 template <typename E>
 inline MemoryChunk<E>::MemoryChunk(size_type start, size_type size) noexcept : size_(size), start_(start)
@@ -289,12 +283,10 @@ inline bool MemoryChunk<E>::contains(size_type offset) const noexcept
   return (offset >= start()) && (offset < total_offset());
 }
 
-// ==========================================================================================
 // MemoryBlock
 //
 // A "memory block" manager, which owns the pointer to a particular memory range. Retrieving
 // and restoring a block is thread-safe (so may be used by multiple device streams).
-// ==========================================================================================
 
 template <typename T, typename AllocatorType, typename StreamType>
 class MemoryBlock {
@@ -319,7 +311,7 @@ public:
   MemoryBlock(const MemoryBlock &)            = delete;
   MemoryBlock &operator=(const MemoryBlock &) = delete;
 
-  /* --- actual functions --- */
+  // actual functions
   PetscErrorCode       try_allocate_chunk(size_type, T **, const stream_type *, bool *) noexcept;
   PetscErrorCode       try_deallocate_chunk(T **, const stream_type *, bool *) noexcept;
   PetscErrorCode       try_find_chunk(const T *, chunk_type **) noexcept;
@@ -338,9 +330,7 @@ private:
   PetscErrorCode clear_(const stream_type *) noexcept;
 };
 
-// ==========================================================================================
 // MemoryBlock - Private API
-// ==========================================================================================
 
 // clear the memory block, called from destructors and move assignment/construction
 template <typename T, typename A, typename S>
@@ -356,9 +346,7 @@ PetscErrorCode MemoryBlock<T, A, S>::clear_(const stream_type *stream) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MemoryBlock - Public API
-// ==========================================================================================
 
 // default constructor, allocates memory immediately
 template <typename T, typename A, typename S>
@@ -637,7 +625,6 @@ inline PetscErrorCode SegmentedMemoryPoolAllocatorBase<T>::set_canary(value_type
 
 } // namespace impl
 
-// ==========================================================================================
 // SegmentedMemoryPool
 //
 // Stream-aware async memory allocator. Holds a list of memory "blocks" which each control an
@@ -678,7 +665,6 @@ inline PetscErrorCode SegmentedMemoryPoolAllocatorBase<T>::set_canary(value_type
 // | ||             ||
 // | ||     ...     ||
 // | ||             ||
-// ==========================================================================================
 
 template <typename MemType, typename StreamType = device::DefaultStream, typename AllocType = impl::SegmentedMemoryPoolAllocatorBase<MemType>, std::size_t DefaultChunkSize = 256>
 class SegmentedMemoryPool;
@@ -714,9 +700,7 @@ private:
   PetscErrorCode allocate_(size_type, value_type **, const stream_type *) noexcept;
 };
 
-// ==========================================================================================
 // SegmentedMemoryPool - Private API
-// ==========================================================================================
 
 template <typename MemType, typename StreamType, typename AllocType, std::size_t DefaultChunkSize>
 inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, DefaultChunkSize>::make_block_(size_type size, const stream_type *stream) noexcept
@@ -767,9 +751,7 @@ inline PetscErrorCode SegmentedMemoryPool<MemType, StreamType, AllocType, Defaul
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // SegmentedMemoryPool - Public API
-// ==========================================================================================
 
 template <typename MemType, typename StreamType, typename AllocType, std::size_t DefaultChunkSize>
 inline SegmentedMemoryPool<MemType, StreamType, AllocType, DefaultChunkSize>::SegmentedMemoryPool(AllocType alloc, std::size_t size) noexcept(std::is_nothrow_default_constructible<pool_type>::value) : allocator_(std::move(alloc)), chunk_size_(size)

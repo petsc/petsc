@@ -1008,7 +1008,7 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* -------------------------- helpers for boundary conditions -------------------------------- */
+// helpers for boundary conditions
 
 static PetscErrorCode BCApply_EAST(DM da, PetscInt d_idx, PetscScalar bc_val, Mat A, Vec b)
 {

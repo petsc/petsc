@@ -1,7 +1,6 @@
 static char help[] = "Solves the time independent Bratu problem using pseudo-timestepping.";
 
-/* ------------------------------------------------------------------------
-
+/*
     This code demonstrates how one may solve a nonlinear problem
     with pseudo-timestepping. In this simple example, the pseudo-timestep
     is the same for all grid points, i.e., this is equivalent to using
@@ -14,8 +13,7 @@ static char help[] = "Solves the time independent Bratu problem using pseudo-tim
     See snes/tutorials/ex4.c[ex4f.F] and
     snes/tutorials/ex5.c[ex5f.F] where the problem is described
     and solved using Newton's method alone.
-
-  ----------------------------------------------------------------------------- */
+*/
 /*
     Include "petscts.h" to use the PETSc timestepping routines. Note that
     this file automatically includes "petscsys.h" and other lower-level
@@ -169,11 +167,10 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------ */
-/*           Bratu (Solid Fuel Ignition) Test Problem                 */
-/* ------------------------------------------------------------------ */
 
-/* --------------------  Form initial approximation ----------------- */
+// Bratu (Solid Fuel Ignition) Test Problem
+
+// Form initial approximation
 
 PetscErrorCode FormInitialGuess(Vec X, AppCtx *user)
 {
@@ -205,7 +202,7 @@ PetscErrorCode FormInitialGuess(Vec X, AppCtx *user)
   PetscCall(VecRestoreArray(X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Function F(x) --------------------- */
+// Evaluate Function F(x)
 
 PetscErrorCode FormFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
 {
@@ -250,7 +247,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal t, Vec X, Vec F, void *ptr)
   PetscCall(VecRestoreArray(F, &f));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Jacobian F'(x) -------------------- */
+// Evaluate Jacobian F'(x)
 
 /*
    Calculate the Jacobian matrix J(X,t).

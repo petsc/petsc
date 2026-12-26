@@ -331,7 +331,7 @@ static __global__ void matmultadd_seqsell_tiled_kernel7(PetscInt nrows, PetscInt
 }
 #endif
 
-/***********  Kernel 2-6  are tied to slice height 16. They are kept only for performance comparison  **********/
+// Kernel 2-6  are tied to slice height 16. They are kept only for performance comparison
 
 static __global__ void matmult_seqsell_tiled_kernel6(PetscInt nrows, const PetscInt *acolidx, const MatScalar *aval, const PetscInt *sliidx, const PetscScalar *x, PetscScalar *y)
 {

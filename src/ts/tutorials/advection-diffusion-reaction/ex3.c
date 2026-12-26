@@ -56,9 +56,7 @@ int main(int argc, char **argv)
   DM        da;
   PetscInt  M;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -72,18 +70,14 @@ int main(int argc, char **argv)
   PetscCall(DMDACreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, 60, 1, 1, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create vector data structures for approximate and exact solutions
   */
   PetscCall(DMCreateGlobalVector(da, &U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
 
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, da));
@@ -97,14 +91,14 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSMatrixHeat, &appctx));
   PetscCall(TSSetSolutionFunction(ts, (PetscErrorCode (*)(TS, PetscReal, Vec, void *))Solution, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Customize timestepping solver:
        - Set timestepping duration info
      Then set runtime options, which can override these defaults.
      For example,
           -ts_max_steps <maxsteps> -ts_max_time <maxtime>
      to override the defaults set by TSSetMaxSteps()/TSSetMaxTime().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &M, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   dt = .48 / (M * M);
@@ -125,10 +119,10 @@ int main(int argc, char **argv)
   */
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSDestroy(&ts));
   PetscCall(VecDestroy(&U));
@@ -143,7 +137,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -190,7 +184,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
   PetscCall(DMDAVecRestoreArray(da, U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Solution - Computes the exact solution at a given time.
 
@@ -236,7 +230,6 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
    RHSMatrixHeat - User-provided routine to compute the right-hand-side
    matrix for the heat equation.
@@ -270,9 +263,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
   PetscCall(DMDAGetCorners(da, &mstart, NULL, NULL, &xm, NULL, NULL));
   h    = 1.0 / M;
   mend = mstart + xm;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute entries for the locally owned part of the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute entries for the locally owned part of the matrix
   /*
      Set matrix rows corresponding to boundary data
   */
@@ -360,9 +351,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Complete the matrix assembly process and set some options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Complete the matrix assembly process and set some options
   /*
      Assemble matrix, using the 2-step process:
        MatAssemblyBegin(), MatAssemblyEnd()

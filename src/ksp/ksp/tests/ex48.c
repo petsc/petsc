@@ -28,10 +28,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-nonzero_guess", &nonzeroguess, NULL));
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-shift", &shift, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Create vectors.  Note that we form 1 vector from scratch and
@@ -92,9 +92,7 @@ int main(int argc, char **args)
   */
   PetscCall(VecSet(u, one));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
   /*
      Create linear solver context
   */
@@ -134,9 +132,7 @@ int main(int argc, char **args)
     PetscCall(KSPSetInitialGuessNonzero(ksp, PETSC_TRUE));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
   /*
      Solve linear system
   */
@@ -148,9 +144,7 @@ int main(int argc, char **args)
   */
   PetscCall(KSPView(ksp, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Check solution and clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check solution and clean up
   /*
      Check the error
   */

@@ -2,8 +2,7 @@ static char help[] = "Solves the van der Pol equation and demonstrate IMEX.\n\
 Input parameters include:\n\
       -mu : stiffness parameter\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the van der Pol equation
        y'' - \mu ((1-y^2)*y' - y) = 0        (1)
    on the domain 0 <= x <= 1, with the boundary conditions
@@ -61,8 +60,7 @@ Input parameters include:\n\
           [      a             ;          0          ]
    J(F) = [                                          ]
           [ \mu (2*u_1*u_2 + 1); a - \mu (1 - u_1^2) ]
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscts.h>
 
@@ -189,9 +187,7 @@ int main(int argc, char **argv)
   PetscMPIInt    size;
   struct _n_User user;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -199,9 +195,7 @@ int main(int argc, char **argv)
 
   PetscCall(RegisterMyARK2());
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   user.mu          = 1000.0;
   user.imex        = PETSC_TRUE;
   user.next_output = 0.0;
@@ -210,18 +204,14 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-imex", &user.imex, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors, solve same ODE on every process
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors, solve same ODE on every process
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
   PetscCall(MatCreateVecs(A, &x, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSBEULER));
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &user));
@@ -231,33 +221,27 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(VecGetArray(x, &x_ptr));
   x_ptr[0] = 2.0;
   x_ptr[1] = -2.0 / 3.0 + 10.0 / (81.0 * user.mu) - 292.0 / (2187.0 * user.mu * user.mu);
   PetscCall(VecRestoreArray(x, &x_ptr));
   PetscCall(TSSetTimeStep(ts, 0.01));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "mu %g, steps %" PetscInt_FMT ", ftime %g\n", (double)user.mu, steps, (double)ftime));
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&x));
   PetscCall(TSDestroy(&ts));

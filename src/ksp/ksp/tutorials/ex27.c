@@ -82,13 +82,9 @@ int main(int argc, char **args)
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_custom_layout", &test_custom_layout, NULL));
 
-  /* -----------------------------------------------------------
-                  Beginning of linear solver
-     ----------------------------------------------------------- */
+  // Beginning of linear solver
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Load system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Load system
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -185,9 +181,7 @@ int main(int argc, char **args)
 
   PetscCall(VecDuplicate(x, &Ab));
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                    Setup solve for system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Setup solve for system
 
   PetscCall(MatCreateNormalHermitian(A, &N));
   PetscCall(MatMultHermitianTranspose(A, b, Ab));
@@ -263,9 +257,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPSetUpOnBlocks(ksp));
 
-  /*
-                         Solve system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve system
 
   /*
      Solve linear system
@@ -322,9 +314,7 @@ int main(int argc, char **args)
   } else PetscCall(KSPSolve(ksp, b, x));
   PetscCall(PetscObjectSetName((PetscObject)x, "x"));
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-          Check error, print output, free data structures.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Check error, print output, free data structures.
 
   /*
      Check error

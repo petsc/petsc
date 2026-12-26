@@ -298,7 +298,7 @@ PetscErrorCode Fill_mat(PetscReal coeff, PetscInt m, Mat A)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/*---------------------------------------------------------------------------------------------*/
+
 /*
   Note, in the tests below, -ts_event_post_event_step is occasionally set to -1,
   which corresponds to PETSC_DECIDE in the API. It is not a very good practice to

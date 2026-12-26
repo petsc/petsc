@@ -261,9 +261,7 @@ struct _p_PetscDeviceContext {
   PetscBool       usersetdevice;
 };
 
-// ===================================================================================
 //                            PetscDevice Internal Functions
-// ===================================================================================
 PETSC_INTERN PetscErrorCode                PetscDeviceInitializeFromOptions_Internal(MPI_Comm);
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscDeviceGetDefaultForType_Internal(PetscDeviceType, PetscDevice *);
 
@@ -315,9 +313,7 @@ static inline PETSC_CONSTEXPR_14 PetscBool PetscDeviceConfiguredFor_Internal(Pet
   return PETSC_FALSE;
 }
 
-// ===================================================================================
 //                     PetscDeviceContext Internal Functions
-// ===================================================================================
 // Validate a public argument without initializing the default context.
 #if PetscDefined(USE_DEBUG) || PetscDefined(DEVICE_KEEP_ERROR_CHECKING_MACROS) || PetscDefined(CLANG_STATIC_ANALYZER)
   #define PetscValidDeviceContextOrDefault(dctx, argno) \

@@ -3651,7 +3651,7 @@ PetscErrorCode SNESDestroy(SNES *snes)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------- Routines to set solver parameters ---------- */
+// Routines to set solver parameters
 
 /*@
   SNESSetLagPreconditioner - Sets when the preconditioner is rebuilt in the nonlinear solve `SNESSolve()`.
@@ -4292,7 +4292,7 @@ PetscErrorCode SNESMonitor(SNES snes, PetscInt iter, PetscReal rnorm)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------ Routines to set performance monitoring options ----------- */
+// Routines to set performance monitoring options
 
 /*MC
     SNESMonitorFunction - functional form passed to `SNESMonitorSet()` to monitor convergence of nonlinear solver
@@ -5022,7 +5022,7 @@ PetscErrorCode SNESSolve(SNES snes, Vec b, Vec x)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------- Internal routines for SNES Package --------- */
+// Internal routines for SNES Package
 
 /*@
   SNESSetType - Sets the algorithm/method to be used to solve the nonlinear system with the given `SNES`

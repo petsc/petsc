@@ -196,7 +196,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------  Evaluate Function F(x) --------------------- */
+// Evaluate Function F(x)
 
 PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
 {
@@ -256,7 +256,7 @@ PetscErrorCode OtherFunctionForDifferencing(void *dummy, Vec x, Vec f)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 
 PetscErrorCode FormInitialGuess(SNES snes, Vec x)
 {
@@ -264,7 +264,7 @@ PetscErrorCode FormInitialGuess(SNES snes, Vec x)
   PetscCall(VecSet(x, 0.5));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Jacobian F'(x) -------------------- */
+// Evaluate Jacobian F'(x)
 /*  Evaluates a matrix that is used to precondition the matrix-free
     jacobian. In this case, the explicit matrix used to compute the preconditioner is
     also EXACTLY the Jacobian. In general, it would be some lower
@@ -319,7 +319,7 @@ PetscErrorCode FormJacobianNoMatrix(SNES snes, Vec x, Mat jac, Mat B, void *dumm
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  User-defined monitor ----------------------- */
+// User-defined monitor
 
 PetscErrorCode Monitor(SNES snes, PetscInt its, PetscReal fnorm, void *dummy)
 {

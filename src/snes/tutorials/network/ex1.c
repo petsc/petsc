@@ -801,7 +801,6 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePop());
 
   /* Free objects */
-  /* -------------*/
   PetscCall(PetscFree(color));
   PetscCall(VecDestroy(&X));
   PetscCall(VecDestroy(&F));

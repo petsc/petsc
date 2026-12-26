@@ -253,7 +253,7 @@ static inline void SetVtols(PetscMPIInt rank, PetscMPIInt size, PetscReal tol0, 
   if (rank == 0) vtol[n++] = tolsin;              // sin-event -- on rank-0
   if (rank == size - 1) vtol[n++] = tol0;         // cos-event -- on last rank
 }
-/*---------------------------------------------------------------------------------------------*/
+
 /*
   Note, in the tests below, -ts_event_post_event_step is occasionally set to -1,
   which corresponds to PETSC_DECIDE in the API. It is not a very good practice to

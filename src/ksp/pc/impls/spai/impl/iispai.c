@@ -385,7 +385,7 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
     local_indx++;
   }
 
-  /************** Set up the row structure *****************/
+  // Set up the row structure
 
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   for (int i = rstart; i < rend; i++) {
@@ -407,7 +407,7 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
     PetscCall(MatRestoreRow(A, i, &nz, &cols, &vals));
   }
 
-  /************** Set up the column structure *****************/
+  // Set up the column structure
 
   if (AT != NULL) {
     for (int i = rstart; i < rend; i++) {

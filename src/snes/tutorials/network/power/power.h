@@ -70,7 +70,7 @@ typedef struct _n_LOAD *LOAD;
 
 /* 4. Generator data */
 /* 20+ columns */
-/******* 20, USING ONLY 1 OWNER's WORTH OF DATA. COME BACK TO THIS LATER, if necessary ******/
+// 20, USING ONLY 1 OWNER's WORTH OF DATA. COME BACK TO THIS LATER, if necessary
 struct _n_GEN {
   PetscInt    bus_i;
   char        i[20];  /* Bus Number or extended bus name*/

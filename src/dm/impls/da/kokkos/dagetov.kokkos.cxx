@@ -23,7 +23,7 @@
       PetscCheck(N == (gxm) * (gym) * (gzm) * (dof), PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Vector local size %" PetscInt_FMT " is not compatible with DMDA local sizes %" PetscInt_FMT " %" PetscInt_FMT, N, (xm) * (ym) * (zm) * (dof), (gxm) * (gym) * (gzm) * (dof)); \
   } while (0)
 
-/* -------------------- 1D ---------------- */
+// 1D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView1DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -89,7 +89,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView(DM da, Vec vec, ConstPetscScalarKo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 2D ================================= */
+// 2D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView2DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -155,7 +155,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetView(DM da, Vec vec, ConstPetscScalarKo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 3D ================================= */
+// 3D
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetView_Private(DM da, Vec vec, PetscScalarKokkosOffsetView3DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -361,7 +361,7 @@ PETSC_VISIBILITY_PUBLIC PetscErrorCode DMDAVecRestoreKokkosOffsetViewWrite(DM da
 }
 #endif
 
-/* ============================== 2D including DOF ================================= */
+// 2D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView2DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -426,7 +426,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF(DM da, Vec vec, ConstPetscScala
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 3D including DOF ================================= */
+// 3D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView3DType<MemorySpace> *ov, PetscBool overwrite)
 {
@@ -491,7 +491,7 @@ PetscErrorCode DMDAVecRestoreKokkosOffsetViewDOF(DM da, Vec vec, ConstPetscScala
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ============================== 4D including DOF ================================= */
+// 4D including DOF
 template <class MemorySpace>
 PetscErrorCode DMDAVecGetKokkosOffsetViewDOF_Private(DM da, Vec vec, PetscScalarKokkosOffsetView4DType<MemorySpace> *ov, PetscBool overwrite)
 {

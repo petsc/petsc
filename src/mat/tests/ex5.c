@@ -22,7 +22,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectB", &flg));
   if (flg == PETSC_TRUE) n -= 2;
 
-  /* ---------- Assemble matrix and vectors ----------- */
+  // Assemble matrix and vectors
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &C));
   PetscCall(MatSetSizes(C, PETSC_DECIDE, PETSC_DECIDE, m, n));
@@ -93,7 +93,7 @@ int main(int argc, char **args)
   PetscCall(VecNorm(x, NORM_2, &norm));
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error difference = %g\n", (double)norm));
 
-  /* ------- Test MatMultTranspose(), MatMultTransposeAdd() ------- */
+  // Test MatMultTranspose(), MatMultTransposeAdd()
 
   for (PetscInt i = rstart; i < rend; i++) {
     v = one * ((PetscReal)i);
@@ -112,7 +112,7 @@ int main(int argc, char **args)
   PetscCall(VecNorm(y, NORM_2, &norm));
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error difference = %g\n", (double)norm));
 
-  /* -------------------- Test MatGetDiagonal() ------------------ */
+  // Test MatGetDiagonal()
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "testing MatGetDiagonal(), MatDiagonalScale()\n"));
   PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
@@ -124,13 +124,13 @@ int main(int argc, char **args)
     PetscCall(VecSetValues(y, 1, &i, &v, INSERT_VALUES));
   }
 
-  /* -------------------- Test () MatDiagonalScale ------------------ */
+  // Test () MatDiagonalScale
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_diagonalscale", &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(MatDiagonalScale(C, x, y));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
   }
-  /* -------------------- Test () MatZeroEntries() and MatDuplicate() ------------------ */
+  // Test () MatZeroEntries() and MatDuplicate()
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zeroentries", &flg));
   if (flg == PETSC_TRUE) {
     Mat D;

@@ -83,11 +83,7 @@ static PetscErrorCode FormRHSFunction(TS, PetscReal, Vec, Vec, void *);
 static PetscErrorCode FormIFunction(TS, PetscReal, Vec, Vec, Vec, void *);
 static PetscErrorCode FormIJacobian(TS, PetscReal, Vec, Vec, PetscReal, Mat, Mat, void *);
 
-/****************
- *              *
- *     MAIN     *
- *              *
- ****************/
+// MAIN
 int main(int argc, char **argv)
 {
   TS                ts; /* nonlinear solver */
@@ -132,9 +128,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create the solution vector and set the initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the solution vector and set the initial conditions
   PetscCall(DMCreateGlobalVector(dm, &X));
 
   PetscCall(FormInitialSolution(ts, X, user));
@@ -144,14 +138,10 @@ int main(int argc, char **argv)
   dt = 0.4 * PetscSqr(hx) / user->alpha; /* Diffusive stability limit */
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, X));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));

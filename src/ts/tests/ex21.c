@@ -1,7 +1,6 @@
 static char help[] = "Solves a time-dependent nonlinear PDE.\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the two-dimensional time-dependent Bratu problem
        u_t = u_xx +  u_yy + \lambda*exp(u),
    on the domain 0 <= x,y <= 1,
@@ -14,8 +13,7 @@ static char help[] = "Solves a time-dependent nonlinear PDE.\n";
    uniform grid spacings hx,hy:
        u_xx = (u_{i+1} - 2u_{i} + u_{i-1})/(hx^2)
        u_yy = (u_{j+1} - 2u_{j} + u_{j-1})/(hy^2)
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscdmda.h>
 #include <petscts.h>
@@ -141,9 +139,7 @@ int main(int argc, char **argv)
   PetscInt        sw = 1, N = 17, n = PETSC_DECIDE;
   AppCtx          app;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "ex21 options", "");
@@ -154,17 +150,13 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create DM context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create DM context
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bt, bt, st, N, N, n, n, 1, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0.0, 1.0, 0, 1.0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetDM(ts, da));
@@ -174,30 +166,22 @@ int main(int argc, char **argv)
   PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)FormIFunctionLocal, &app));
   PetscCall(DMDATSSetIJacobianLocal(da, (DMDATSIJacobianLocalFn *)FormIJacobianLocal, &app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetType(ts, TSBDF));
   PetscCall(TSSetTimeStep(ts, 1e-4));
   PetscCall(TSSetMaxTime(ts, 1.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSGetDM(ts, &da));
   PetscCall(DMCreateGlobalVector(da, &U));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-      All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&U));
   PetscCall(TSDestroy(&ts));
   PetscCall(PetscFinalize());

@@ -22,7 +22,7 @@ static inline PetscReal RangeMod(PetscReal a, PetscReal xmin, PetscReal xmax)
   return xmin + PetscFmodReal(range + PetscFmodReal(a, range), range);
 }
 
-/* --------------------------------- Advection ----------------------------------- */
+// Advection
 typedef struct {
   PetscReal a; /* advective velocity */
 } AdvectCtx;
@@ -376,7 +376,7 @@ PetscErrorCode FVRHSFunction_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for slow components ----------------------------------- */
+// Finite Volume Solver for slow components
 PetscErrorCode FVRHSFunctionslow_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
@@ -649,7 +649,7 @@ PetscErrorCode FVRHSFunctionslowbuffer_3WaySplit(TS ts, PetscReal time, Vec X, V
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for medium components ----------------------------------- */
+// Finite Volume Solver for medium components
 PetscErrorCode FVRHSFunctionmedium_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;
@@ -938,7 +938,7 @@ PetscErrorCode FVRHSFunctionmediumbuffer_3WaySplit(TS ts, PetscReal time, Vec X,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for fast  parts ----------------------------------- */
+// Finite Volume Solver for fast  parts
 PetscErrorCode FVRHSFunctionfast_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
   FVCtx       *ctx = (FVCtx *)vctx;

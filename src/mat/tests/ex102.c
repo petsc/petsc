@@ -14,9 +14,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &M, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &N, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create the sparse matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the sparse matrix
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
   PetscCall(MatSetOptionsPrefix(A, "A_"));
@@ -26,9 +24,7 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(A));
   PetscCall(MatSetRandom(A, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create the dense matrices
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the dense matrices
   PetscCall(MatCreate(PETSC_COMM_WORLD, &U));
   PetscCall(MatSetSizes(U, PETSC_DECIDE, PETSC_DECIDE, M, 3));
   PetscCall(MatSetType(U, MATDENSE));
@@ -45,21 +41,19 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(V));
   PetscCall(MatSetRandom(V, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create a vector to hold the diagonal of C
-         A sequential vector can be created as well on each process
-         It is user responsibility to ensure the data in the vector
-         is consistent across processors
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Create a vector to hold the diagonal of C
+     A sequential vector can be created as well on each process
+     It is user responsibility to ensure the data in the vector
+     is consistent across processors
+  */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-use_c", &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(VecCreateFromOptions(PETSC_COMM_WORLD, NULL, 1, PETSC_DECIDE, 3, &c));
     PetscCall(VecSetRandom(c, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create low rank correction matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create low rank correction matrix
   PetscCall(PetscOptionsHasName(NULL, NULL, "-low_rank", &flg));
   if (flg == PETSC_TRUE) {
     /* create a low-rank matrix, with no A-matrix */
@@ -67,19 +61,17 @@ int main(int argc, char **args)
     PetscCall(MatDestroy(&A));
   } else PetscCall(MatCreateLRC(A, U, c, V, &LR));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create the low rank correction matrix explicitly to check for
-         correctness
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Create the low rank correction matrix explicitly to check for
+     correctness
+  */
   PetscCall(MatHermitianTranspose(V, MAT_INITIAL_MATRIX, &X));
   PetscCall(MatDiagonalScale(X, c, NULL));
   PetscCall(MatMatMult(U, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &LRe));
   PetscCall(MatDestroy(&X));
   if (A != NULL) PetscCall(MatAYPX(LRe, 1.0, A, DIFFERENT_NONZERO_PATTERN));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Create test vectors
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create test vectors
   PetscCall(MatCreateVecs(LR, &x, &b));
   PetscCall(VecSetRandom(x, NULL));
   PetscCall(MatMult(LR, x, b));
@@ -87,9 +79,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&b));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Check correctness
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Check correctness
   PetscCall(MatMultEqual(LR, LRe, 10, &flg));
   if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error in MatMult\n"));
 #if !PetscDefined(USE_COMPLEX)

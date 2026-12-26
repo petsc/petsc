@@ -7,7 +7,7 @@
 #include <petsc/private/snesimpl.h>
 
 typedef struct {
-  /* ---- Parameters used by the trust region method  ---- */
+  // Parameters used by the trust region method
   PetscReal mu;     /* used to compute trust region parameter */
   PetscReal eta;    /* used to compute trust region parameter */
   PetscReal delta;  /* trust region parameter */

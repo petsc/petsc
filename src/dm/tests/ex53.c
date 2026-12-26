@@ -30,9 +30,7 @@ int main(int argc, char **argv)
   IS             selectis;                      /* IS to select slice and extract subvector */
   PetscBool      patchis_offproc = PETSC_FALSE; /* flag to DMDACreatePatchIS indicating that off-proc values are to be ignored */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -45,9 +43,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-sliceid", &sliceid, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-sliceaxis", &sliceaxis, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create DMDA object.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  // Create DMDA object.
   if (dim == 3) {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, mx, my, mz, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &da));
     PetscCall(DMSetFromOptions(da));
@@ -58,15 +54,11 @@ int main(int argc, char **argv)
     PetscCall(DMSetUp(da));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create the parent vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  // Create the parent vector
   PetscCall(DMCreateGlobalVector(da, &vec_full));
   PetscCall(PetscObjectSetName((PetscObject)vec_full, "full_vector"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Populate the 3D vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Populate the 3D vector
   PetscCall(DMDAGetCorners(da, &ixs, &iys, &izs, &ixm, &iym, &izm));
   if (dim == 3) {
     PetscCall(DMDAVecGetArray(da, vec_full, &vecdata3d));
@@ -84,9 +76,7 @@ int main(int argc, char **argv)
     PetscCall(DMDAVecRestoreArray(da, vec_full, &vecdata2d));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Get an IS corresponding to a 2D slice
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Get an IS corresponding to a 2D slice
   if (sliceaxis == 0) {
     lower.i = sliceid;
     lower.j = 0;
@@ -118,21 +108,15 @@ int main(int argc, char **argv)
   PetscCall(DMDACreatePatchIS(da, &lower, &upper, &selectis, patchis_offproc));
   PetscCall(ISView(selectis, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Use the obtained IS to extract the slice as a subvector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Use the obtained IS to extract the slice as a subvector
   PetscCall(VecGetSubVector(vec_full, selectis, &vec_slice));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     View the extracted subvector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // View the extracted subvector
   PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_DENSE));
   PetscCall(VecView(vec_slice, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Restore subvector, destroy data structures and exit.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Restore subvector, destroy data structures and exit.
   PetscCall(VecRestoreSubVector(vec_full, selectis, &vec_slice));
 
   PetscCall(ISDestroy(&selectis));

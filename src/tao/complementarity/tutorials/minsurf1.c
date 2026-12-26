@@ -26,7 +26,7 @@ typedef struct {
   PetscReal *bottom, *top, *left, *right;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *);
 static PetscErrorCode MSA_InitialPoint(AppCtx *, Vec);
@@ -120,8 +120,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* -------------------------------------------------------------------- */
 
 /*  FormConstraints - Evaluates gradient of f.
 
@@ -230,7 +228,6 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec G, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -387,7 +384,6 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat H, Mat tHPre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_BoundaryConditions -  Calculates the boundary conditions for
    the region.
@@ -466,7 +462,6 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_InitialPoint - Calculates the initial guess in one of three ways.
 

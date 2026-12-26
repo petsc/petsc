@@ -38,9 +38,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-M", &M, NULL));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nBlock-structured matrix, n=%" PetscInt_FMT "\n\n", n));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-               Compute the blocks R and C, and the Nest H
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute the blocks R and C, and the Nest H
 
 #if PetscDefined(USE_COMPLEX)
   a = PetscCMPLX(-0.1, 0.2);
@@ -97,9 +95,7 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&block[2]));
   PetscCall(MatDestroy(&block[3]));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create linear system and solve
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create linear system and solve
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, H, H));

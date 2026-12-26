@@ -104,7 +104,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 PetscErrorCode FormInitialGuess(SNES snes, Vec X, PetscCtx ctx)
 {
   AppCtx       *user;
@@ -128,7 +128,7 @@ PetscErrorCode FormInitialGuess(SNES snes, Vec X, PetscCtx ctx)
   PetscCall(DMDAVecRestoreArray(da, X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Function F(x) --------------------- */
+// Evaluate Function F(x)
 PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
 {
   AppCtx       *user = (AppCtx *)ptr;
@@ -285,7 +285,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
   PetscCall(PetscLogFlops((22.0 + 4.0 * POWFLOP) * ym * xm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------  Evaluate Jacobian F(x) --------------------- */
+// Evaluate Jacobian F(x)
 PetscErrorCode FormJacobian(SNES snes, Vec X, Mat jac, Mat B, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;

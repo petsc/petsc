@@ -42,7 +42,6 @@
   #define PETSC_C_VERSION 0
 #endif
 
-/* ========================================================================== */
 /* This facilitates using the C version of PETSc from C++ and the C++ version from C. */
 #if defined(__cplusplus)
   #define PETSC_FUNCTION_NAME PETSC_FUNCTION_NAME_CXX
@@ -50,7 +49,6 @@
   #define PETSC_FUNCTION_NAME PETSC_FUNCTION_NAME_C
 #endif
 
-/* ========================================================================== */
 /* Since PETSc manages its own extern "C" handling users should never include PETSc include
  * files within extern "C". This will generate a compiler error if a user does put the include
  * file within an extern "C".

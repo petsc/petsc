@@ -73,10 +73,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsInt("-overlap", "Size of tile overlap.", "PCGASMSetSubdomains2D", overlap, &overlap, NULL));
   PetscOptionsEnd();
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Assemble the matrix for the five point stencil, YET AGAIN
@@ -150,14 +150,10 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCGASM));
   PetscCall(KSPSetFromOptions(ksp));
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
-  /* -------------------------------------------------------------------
-                      Compare result to the exact solution
-     ------------------------------------------------------------------- */
+  // Compare result to the exact solution
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_INFINITY, &e));
 

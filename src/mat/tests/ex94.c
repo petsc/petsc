@@ -91,7 +91,6 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-fill", &fill, NULL));
 
   /* Test MatAXPY()    */
-  /*-------------------*/
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_MatAXPY", &Test_MatAXPY));
   if (Test_MatAXPY == PETSC_TRUE) {
     Mat Btmp;
@@ -114,7 +113,6 @@ int main(int argc, char **args)
   }
 
   /* 1) Test MatMatMult() */
-  /* ---------------------*/
   if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A_save, MAT_COPY_VALUES, &A));
     PetscCall(MatCreateTranspose(A, &AT));
@@ -176,7 +174,6 @@ int main(int argc, char **args)
   } /* if (Test_MatMatMult) */
 
   /* 2) Test MatTransposeMatMult() and MatMatTransposeMult() */
-  /* ------------------------------------------------------- */
   if (Test_MatMatTr == PETSC_TRUE) {
     /* Create P */
     PetscInt PN, rstart, rend;
@@ -258,7 +255,6 @@ int main(int argc, char **args)
   }
 
   /* 3) Test MatPtAP() */
-  /*-------------------*/
   if (Test_MatPtAP == PETSC_TRUE) {
     PetscInt PN;
     Mat      Cdup;
@@ -346,7 +342,6 @@ int main(int argc, char **args)
 
     if (size > 1 || seqaij == PETSC_FALSE) Test_MatRARt = PETSC_FALSE;
     /* 4) Test MatRARt() */
-    /* ----------------- */
     if (Test_MatRARt == PETSC_TRUE) {
       Mat R, RARt, Rdense, RARtdense;
       PetscCall(MatTranspose(P, MAT_INITIAL_MATRIX, &R));

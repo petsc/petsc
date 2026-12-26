@@ -35,9 +35,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetSize(x, &N));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &y));
 
-  /*=======================================
-     test VecScatter with bs = 1
-    ======================================*/
+  // test VecScatter with bs = 1
 
   /* the code works as if we are going to do 3-point stencil computations on a 1D domain x,
      which has periodic boundary conditions but the two ghosts are scatterred to beginning of y.
@@ -96,9 +94,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isy));
   PetscCall(VecScatterDestroy(&ctx));
 
-  /*=======================================
-     test VecScatter with bs = 4
-    ======================================*/
+  // test VecScatter with bs = 4
 
   /* similar to the 3-point stencil above, except that this time a ghost is a block */
   bs    = 4;                                /* n needs to be a multiple of bs to make the following code work */

@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   nlocal = PETSC_DECIDE;
   PetscCall(PetscSplitOwnership(PETSC_COMM_WORLD, &nlocal, &n));
 
-  /* ------- Assemble matrix, test MatValid() --------- */
+  // Assemble matrix, test MatValid()
   PetscCall(MatCreate(PETSC_COMM_WORLD, &mat));
   PetscCall(MatSetSizes(mat, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetFromOptions(mat));

@@ -44,10 +44,10 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   n = m + 2;
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Create and assemble parallel matrix
@@ -124,9 +124,7 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCBJACOBI));
 
-  /* -------------------------------------------------------------------
-                   Define the problem decomposition
-     ------------------------------------------------------------------- */
+  // Define the problem decomposition
 
   /*
      Call PCBJacobiSetTotalBlocks() to set individually the size of
@@ -148,13 +146,10 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* -------------------------------------------------------------------
-               Set the linear solvers for the subblocks
-     ------------------------------------------------------------------- */
+  // Set the linear solvers for the subblocks
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of most users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of most users.
 
      By default, the block Jacobi method uses the same solver on each
      block of the problem.  To set the same solver options on all blocks,
@@ -162,9 +157,8 @@ int main(int argc, char **args)
           -sub_pc_type <pc> -sub_ksp_type <ksp> -sub_ksp_rtol 1.e-4
   */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-        Advanced method, setting different solvers for various blocks.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Advanced method, setting different solvers for various blocks.
 
      Note that each block's KSP context is completely independent of
      the others, and the full range of uniprocessor KSP options is
@@ -209,18 +203,14 @@ int main(int argc, char **args)
     }
   }
 
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   /*
      Solve the linear system
   */
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* -------------------------------------------------------------------
-                      Check solution and clean up
-     ------------------------------------------------------------------- */
+  // Check solution and clean up
 
   /*
      Check the error

@@ -6,9 +6,7 @@ static char help[] = "Demonstrates automatic, matrix-free Jacobian generation us
    For documentation on ADOL-C, see
      $PETSC_ARCH/externalpackages/ADOL-C-2.6.0/ADOL-C/doc/adolc-manual.pdf
 */
-/* ------------------------------------------------------------------------
-  See ../advection-diffusion-reaction/ex5 for a description of the problem
-  ------------------------------------------------------------------------- */
+// See ../advection-diffusion-reaction/ex5 for a description of the problem
 
 #include <petscdmda.h>
 #include <petscts.h>
@@ -51,9 +49,7 @@ int main(int argc, char **argv)
   Mat         A; /* (Matrix free) Jacobian matrix */
   PetscInt    gxm, gym;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-forwardonly", &forwardonly, NULL));
@@ -66,25 +62,21 @@ int main(int argc, char **argv)
   PetscCall(PetscLogEventRegister("df/dx reverse", MAT_CLASSID, &matctx.event3));
   PetscCall(PetscLogEventRegister("df/d(xdot) reverse", MAT_CLASSID, &matctx.event4));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create distributed array (DMDA) to manage parallel grid and vectors
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create distributed array (DMDA) to manage parallel grid and vectors
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_STAR, 65, 65, PETSC_DECIDE, PETSC_DECIDE, 2, 1, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetFieldName(da, 0, "u"));
   PetscCall(DMDASetFieldName(da, 1, "v"));
 
-  /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Extract global vectors from DMDA; then duplicate for remaining
      vectors that are the same types
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(VecDuplicate(x, &r));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create matrix-free context and specify usage of PETSc-ADOL-C drivers
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix-free context and specify usage of PETSc-ADOL-C drivers
   PetscCall(DMSetMatType(da, MATSHELL));
   PetscCall(DMCreateMatrix(da, &A));
   PetscCall(MatShellSetContext(A, &matctx));
@@ -94,47 +86,39 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &matctx.Xdot));
   PetscCall(DMGetLocalVector(da, &matctx.localX0));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Some data required for matrix-free context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Some data required for matrix-free context
   PetscCall(DMDAGetGhostCorners(da, NULL, NULL, NULL, &gxm, &gym, NULL));
   matctx.m    = 2 * gxm * gym;
   matctx.n    = 2 * gxm * gym; /* Number of dependent and independent variables */
   matctx.flg  = PETSC_FALSE;   /* Flag for reverse mode */
   matctx.tag1 = 1;             /* Tape identifier */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Trace function just once
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Trace function just once
   PetscCall(PetscNew(&appctx.adctx));
   PetscCall(IFunctionActive(ts, 1., x, matctx.Xdot, r, &appctx));
   PetscCall(PetscFree(appctx.adctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Set Jacobian. In this case, IJacobian simply acts to pass context
      information to the matrix-free Jacobian vector product.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(TSSetIJacobian(ts, A, A, IJacobianMatFree, &appctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(InitialConditions(da, x));
   PetscCall(TSSetSolution(ts, x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Have the TS save its trajectory so that TSAdjointSolve() may be used
-    and set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Have the TS save its trajectory so that TSAdjointSolve() may be used
+     and set solver options
+  */
   if (forwardonly == PETSC_FALSE) {
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(TSSetMaxTime(ts, 200.0));
@@ -146,14 +130,10 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE system
   PetscCall(TSSolve(ts, x));
   if (forwardonly == PETSC_FALSE) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Start the Adjoint model
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Start the Adjoint model
     PetscCall(VecDuplicate(x, &lambda[0]));
     /*   Reset initial conditions for the adjoint integration */
     PetscCall(InitializeLambda(da, lambda[0], 0.5, 0.5));
@@ -162,10 +142,10 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&lambda[0]));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(DMRestoreLocalVector(da, &matctx.localX0));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&matctx.X));

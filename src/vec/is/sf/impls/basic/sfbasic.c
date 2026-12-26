@@ -172,9 +172,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Basic(PetscSF sf, PetscSFLink l
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-/*              SF public interface implementations                                  */
-/*===================================================================================*/
+// SF public interface implementations
 PETSC_INTERN PetscErrorCode PetscSFSetUp_Basic(PetscSF sf)
 {
   PetscSF_Basic *bas = (PetscSF_Basic *)sf->data;

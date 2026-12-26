@@ -66,9 +66,7 @@ int main(int argc, char **args)
     if (flg == PETSC_FALSE) preload = PETSC_FALSE; /* don't bother with second system */
   }
 
-  /* -----------------------------------------------------------
-                  Beginning of linear solver loop
-     ----------------------------------------------------------- */
+  // Beginning of linear solver loop
   /*
      Loop through the linear solve 2 times.
       - The intention here is to preload and solve a small system;
@@ -80,9 +78,7 @@ int main(int argc, char **args)
   */
   PetscPreLoadBegin(preload, "Load system");
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Load system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Load system
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -186,9 +182,7 @@ int main(int argc, char **args)
     PetscCall(MatMult(A, u, b));
   }
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                    Setup solve for system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Setup solve for system
 
   if (partition == PETSC_TRUE) {
     MatPartitioning mpart;
@@ -240,9 +234,7 @@ int main(int argc, char **args)
     PetscCall(KSPSetUp(ksp));
     PetscCall(KSPSetUpOnBlocks(ksp));
 
-    /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Solve system
-      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // New Stage: Solve system
     /*
      Solve linear system;
     */
@@ -340,9 +332,7 @@ int main(int argc, char **args)
   PetscCall(KSPDestroy(&ksp));
   if (flgB == PETSC_TRUE) PetscCall(MatDestroy(&B));
   PetscPreLoadEnd();
-  /* -----------------------------------------------------------
-                      End of linear solver loop
-     ----------------------------------------------------------- */
+  // End of linear solver loop
 
   PetscCall(PetscFinalize());
   return 0;

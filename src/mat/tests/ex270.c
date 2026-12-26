@@ -131,7 +131,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyBegin(M, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(M, MAT_FINAL_ASSEMBLY));
 
-  // --- Verification of MatGetRow ------------------------------------------
+  // Verification of MatGetRow
   {
     const PetscReal tol = 100 * PETSC_MACHINE_EPSILON; // tight but safe
     PetscBool       ok  = PETSC_TRUE;
@@ -199,7 +199,6 @@ int main(int argc, char **argv)
     if (ok == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mass matrix check: OK\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mass matrix check: FAILED\n"));
   }
-  // --------------------------------------------------------------------------
 
   PetscCall(MatDestroy(&M));
 

@@ -46,16 +46,12 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Example is only for sequential runs");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetType(snes, SNESNEWTONLS));
   PetscCall(SNESSetOptionsPrefix(snes, "mysolver_"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix and vector data structures; set corresponding routines
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix and vector data structures; set corresponding routines
   /*
      Create vectors for solution and nonlinear function
   */
@@ -88,9 +84,7 @@ int main(int argc, char **argv)
     PetscCall(SNESSetJacobian(snes, J, J, FormJacobian2, NULL));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
   /*
      Set linear solver defaults for this problem. By extracting the
      KSP and PC contexts from the SNES context, we can then
@@ -110,9 +104,7 @@ int main(int argc, char **argv)
   */
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess; then solve nonlinear system
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess; then solve nonlinear system
   if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     PetscCall(VecGetArray(x, &xx));
@@ -135,10 +127,10 @@ int main(int argc, char **argv)
     PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
@@ -147,7 +139,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormFunction1 - Evaluates nonlinear function, F(x).
 
@@ -184,7 +176,7 @@ PetscErrorCode FormFunction1(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscCall(VecRestoreArray(f, &ff));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormJacobian1 - Evaluates Jacobian matrix.
 
@@ -238,7 +230,6 @@ PetscErrorCode FormJacobian1(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode FormFunction2(SNES snes, Vec x, Vec f, void *dummy)
 {
   const PetscScalar *xx;
@@ -268,7 +259,7 @@ PetscErrorCode FormFunction2(SNES snes, Vec x, Vec f, void *dummy)
   PetscCall(VecRestoreArray(f, &ff));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------- */
+
 PetscErrorCode FormJacobian2(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
 {
   const PetscScalar *xx;

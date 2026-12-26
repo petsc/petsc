@@ -37,9 +37,7 @@ namespace cupm
 namespace impl
 {
 
-// ==========================================================================================
 // VecSeq_CUPM - Private API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline Vec_Seq *VecSeq_CUPM<T>::VecIMPLCast_(Vec v) noexcept
@@ -270,9 +268,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseUnary_(UnaryFuncT &&unary, Vec xi
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Constructors
-// ==========================================================================================
 
 // VecCreateSeqCUPM()
 template <device::cupm::DeviceType T>
@@ -310,9 +306,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Duplicate(Vec v, Vec *y) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Utility
-// ==========================================================================================
 
 // v->ops->bindtocpu
 template <device::cupm::DeviceType T>
@@ -340,9 +334,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::BindToCPU(Vec v, PetscBool usehost) noexce
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Mutators
-// ==========================================================================================
 
 // v->ops->getlocalvector or v->ops->getlocalvectorread
 template <device::cupm::DeviceType T>
@@ -433,9 +425,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::RestoreLocalVector(Vec v, Vec w) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // VecSeq_CUPM - Public API - Compute Methods
-// ==========================================================================================
 
 // VecAYPXAsync_Private
 template <device::cupm::DeviceType T>

@@ -2637,7 +2637,7 @@ PetscErrorCode TSSetTimeError(TS ts, Vec v)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----- Routines to initialize and destroy a timestepper ---- */
+// Routines to initialize and destroy a timestepper
 /*@
   TSSetProblemType - Sets the type of problem to be solved.
 
@@ -3086,7 +3086,7 @@ PetscErrorCode TSGetKSP(TS ts, KSP *ksp)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------- Routines to set solver parameters ---------- */
+// Routines to set solver parameters
 
 /*@
   TSSetMaxSteps - Sets the maximum number of steps to use.

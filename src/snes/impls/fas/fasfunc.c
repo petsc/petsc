@@ -448,7 +448,7 @@ PetscErrorCode SNESFASCycleCreateSmoother_Private(SNES snes, SNES *smooth)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------- Functions called on a particular level ----------------- */
+// Functions called on a particular level
 
 /*@
   SNESFASCycleSetCycles - Sets the number of cycles for all levels in a `SNESFAS`

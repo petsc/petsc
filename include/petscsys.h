@@ -5,7 +5,6 @@
 */
 #pragma once
 
-/* ========================================================================== */
 /*
    petscconf.h is contained in ${PETSC_ARCH}/include/petscconf.h it is
    found automatically by the compiler due to the -I${PETSC_DIR}/${PETSC_ARCH}/include that
@@ -38,8 +37,6 @@
 #endif
 
 #include <petscsystypes.h>
-
-/* ========================================================================== */
 
 /*
     Need to put stdio.h AFTER mpi.h for MPICH2 with C++ compiler

@@ -41,9 +41,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-gamma", &gamma, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-beta", &beta, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix and set right-hand-side vector.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute the matrix and set right-hand-side vector.
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, n1 * n2 * n3, n1 * n2 * n3));
   PetscCall(MatSetFromOptions(A));

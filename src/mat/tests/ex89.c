@@ -38,7 +38,6 @@ int main(int argc, char **argv)
   /* This makes sure the coarse DMDA has the same partition as the fine DMDA */
   PetscCall(DMRefine(coarsedm, PetscObjectComm((PetscObject)coarsedm), &finedm));
 
-  /*------------------------------------------------------------*/
   PetscCall(DMSetMatType(finedm, MATAIJ));
   PetscCall(DMCreateMatrix(finedm, &A));
 
@@ -73,7 +72,6 @@ int main(int argc, char **argv)
   PetscCall(DMCreateInterpolation(coarsedm, finedm, &P, NULL));
 
   /* Test P^T * A * P - MatPtAP() */
-  /*------------------------------*/
   /* (1) Developer API */
   PetscCall(MatProductCreate(A, P, NULL, &C));
   PetscCall(MatProductSetType(C, MATPRODUCT_PtAP));

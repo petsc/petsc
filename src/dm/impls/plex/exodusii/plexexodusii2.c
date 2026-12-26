@@ -834,7 +834,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerFileSetMode() before PetscViewerFileSetName()");
     }
 
-    /* --- Get DM info --- */
+    // Get DM info
     PetscCall(PetscObjectGetName((PetscObject)dm, &dmName));
     PetscCall(DMPlexGetDepth(dm, &depth));
     PetscCall(DMGetDimension(dm, &dim));
@@ -923,7 +923,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISDestroy(&stratumIS));
     }
     if (num_cs) PetscCallExternal(ex_put_init, exo->exoid, dmName, dim, numNodes, numCells, num_cs, num_vs, num_fs);
-    /* --- Connectivity --- */
+    // Connectivity
     for (PetscInt cs = 0; cs < num_cs; ++cs) {
       IS              stratumIS;
       const PetscInt *cells;
@@ -1058,7 +1058,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISDestroy(&stratumIS));
     }
     PetscCall(PetscFree(type));
-    /* --- Coordinates --- */
+    // Coordinates
     PetscCall(PetscSectionSetChart(coordSection, pStart, pEnd));
     if (num_cs) {
       for (PetscInt d = 0; d < depth; ++d) {
@@ -1113,7 +1113,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCallExternal(ex_put_coord_names, exo->exoid, (char **)coordNames);
     }
 
-    /* --- Node Sets/Vertex Sets --- */
+    // Node Sets/Vertex Sets
     PetscCall(DMHasLabel(dm, "Vertex Sets", &hasLabel));
     if (hasLabel == PETSC_TRUE) {
       PetscInt        vsSize;
@@ -1139,7 +1139,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       PetscCall(ISRestoreIndices(vsIS, &vsIdx));
       PetscCall(ISDestroy(&vsIS));
     }
-    /* --- Side Sets/Face Sets --- */
+    // Side Sets/Face Sets
     PetscCall(DMHasLabel(dm, "Face Sets", &hasLabel));
     if (hasLabel == PETSC_TRUE) {
       PetscInt        j, fsSize, numPoints, elem_list_size = 0;

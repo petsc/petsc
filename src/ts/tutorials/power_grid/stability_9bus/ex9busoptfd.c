@@ -941,7 +941,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunction - Evaluates the function and corresponding gradient.
 
@@ -1001,9 +1000,7 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   PetscCall(MatSetFromOptions(J));
   PetscCall(PreallocateJacobian(J, ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSCN));
@@ -1012,9 +1009,7 @@ PetscErrorCode FormFunction(Tao tao, Vec P, PetscReal *f, PetscCtx ctx0)
   PetscCall(TSSetApplicationContext(ts, ctx));
 
   PetscCall(TSMonitorSet(ts, MonitorUpdateQ, ctx, NULL));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(SetInitialGuess(X, ctx));
 
   PetscCall(VecDuplicate(X, &F_alg));

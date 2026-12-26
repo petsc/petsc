@@ -11,7 +11,6 @@ namespace Petsc
 namespace memory
 {
 
-// ==========================================================================================
 // PoolAllocator -- Private API -- AllocationHeader
 //
 // The header inserted for each allocated pointer. It stores:
@@ -20,7 +19,6 @@ namespace memory
 //          the user. i.e. if a user requested 10 bytes but alignment, padding and header
 //          overhead results in the actual allocation being 30 bytes, then size = 10.
 // - align - the alignment (in bytes) of the allocated pointer.
-// ==========================================================================================
 
 struct PoolAllocator::AllocationHeader {
   constexpr AllocationHeader(size_type, align_type) noexcept;
@@ -33,9 +31,7 @@ struct PoolAllocator::AllocationHeader {
   align_type align;
 };
 
-// ==========================================================================================
 // PoolAllocator -- Private API -- AllocationHeader -- Public API
-// ==========================================================================================
 
 /*
   PoolAllocator::AllocationHeader::AllocationHeader
@@ -356,9 +352,7 @@ PetscErrorCode PoolAllocator::allocate_ptr_(size_type size, align_type align, vo
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // PoolAllocator -- Public API
-// ==========================================================================================
 
 PoolAllocator::~PoolAllocator() noexcept
 {
@@ -581,9 +575,7 @@ PoolAllocator::LockGuard PoolAllocator::lock_guard() noexcept
   return LockGuard{this};
 }
 
-// ==========================================================================================
 // PoolAllocated -- Public API
-// ==========================================================================================
 
 void *PoolAllocated::operator new(size_type size) noexcept
 {
@@ -631,9 +623,7 @@ void PoolAllocated::operator delete(void *ptr, std::align_val_t align) noexcept
 }
 #endif
 
-// ==========================================================================================
 // PoolAllocated -- Protected API
-// ==========================================================================================
 
 PoolAllocated::allocator_type &PoolAllocated::pool() noexcept
 {

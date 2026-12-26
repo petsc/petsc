@@ -82,7 +82,7 @@ struct _p_KSP {
   DM          dm;
   PetscBool   dmAuto;   /* DM was created automatically by KSP */
   KSPDMActive dmActive; /* KSP should use DM for computing operators */
-  /*------------------------- User parameters--------------------------*/
+  // User parameters
   PetscObjectParameterDeclare(PetscInt, max_it); /* maximum number of iterations */
   PetscInt  min_it;                              /* minimum number of iterations */
   KSPGuess  guess;
@@ -128,7 +128,7 @@ struct _p_KSP {
 
   PetscInt nmax; /* maximum number of right-hand sides to be handled simultaneously */
 
-  /* --------User (or default) routines (most return -1 on error) --------*/
+  // User (or default) routines (most return -1 on error)
   KSPMonitorFn      *monitor[MAXKSPMONITORS];
   PetscCtxDestroyFn *monitordestroy[MAXKSPMONITORS];
   void              *monitorcontext[MAXKSPMONITORS]; /* residual calculation, allows user */
@@ -156,7 +156,7 @@ struct _p_KSP {
   PetscViewer       viewer, viewerPre, viewerRate, viewerMat, viewerPMat, viewerRhs, viewerSol, viewerMatExp, viewerEV, viewerSV, viewerEVExp, viewerFinalRes, viewerPOpExp;
   PetscViewerFormat format, formatPre, formatRate, formatMat, formatPMat, formatRhs, formatSol, formatMatExp, formatEV, formatSV, formatEVExp, formatFinalRes, formatPOpExp;
 
-  /* ----------------Default work-area management -------------------- */
+  // Default work-area management
   PetscInt nwork;
   Vec     *work;
 

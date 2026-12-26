@@ -82,7 +82,6 @@ int main(int argc, char **argv)
   PetscCall(DMRefine(user.coarse.da, PetscObjectComm((PetscObject)user.coarse.da), &user.fine.da));
 
   /* Test DMCreateMatrix()                                         */
-  /*------------------------------------------------------------*/
   PetscCall(DMSetMatType(user.fine.da, MATAIJ));
   PetscCall(DMCreateMatrix(user.fine.da, &A));
   PetscCall(DMSetMatType(user.fine.da, MATBAIJ));
@@ -93,8 +92,6 @@ int main(int argc, char **argv)
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != C");
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&A_tmp));
-
-  /*------------------------------------------------------------*/
 
   PetscCall(MatGetLocalSize(A, &m, &n));
   PetscCall(MatGetSize(A, &M, &N));
@@ -145,7 +142,6 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomSetFromOptions(rdm));
 
   /* Test MatMatMult(): C = A*P */
-  /*----------------------------*/
   if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A_tmp));
     PetscCall(MatMatMult(A_tmp, P, MAT_INITIAL_MATRIX, fill, &C));
@@ -161,7 +157,6 @@ int main(int argc, char **argv)
     PetscCall(MatProductClear(C));
 
     /* Test MatDuplicate()        */
-    /*----------------------------*/
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
     PetscCall(MatDuplicate(C1, MAT_COPY_VALUES, &C2));
     PetscCall(MatDestroy(&C1));
@@ -193,7 +188,6 @@ int main(int argc, char **argv)
   }
 
   /* Test P^T * A * P - MatPtAP() */
-  /*------------------------------*/
   if (Test_MatPtAP == PETSC_TRUE) {
     PetscCall(MatPtAP(A, P, MAT_INITIAL_MATRIX, fill, &C));
     PetscCall(MatGetLocalSize(C, &m, &n));
@@ -210,7 +204,6 @@ int main(int argc, char **argv)
     PetscCall(MatProductClear(C));
 
     /* Test MatDuplicate()        */
-    /*----------------------------*/
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
     PetscCall(MatDuplicate(C1, MAT_COPY_VALUES, &C2));
     PetscCall(MatDestroy(&C1));

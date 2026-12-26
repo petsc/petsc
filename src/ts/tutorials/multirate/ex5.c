@@ -36,7 +36,7 @@ static inline PetscReal RangeMod(PetscReal a, PetscReal xmin, PetscReal xmax)
   return xmin + PetscFmodReal(range + PetscFmodReal(a, range), range);
 }
 
-/* --------------------------------- Advection ----------------------------------- */
+// Advection
 
 typedef struct {
   PetscReal a[2]; /* advective velocity */
@@ -181,7 +181,7 @@ static PetscErrorCode PhysicsCreate_Advect(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for slow parts ----------------------------------- */
+// Finite Volume Solver for slow parts
 
 PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
@@ -283,7 +283,7 @@ PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, void *vctx
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for fast  parts ----------------------------------- */
+// Finite Volume Solver for fast  parts
 
 PetscErrorCode FVRHSFunctionfast(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
@@ -687,7 +687,7 @@ int main(int argc, char *argv[])
   PetscCall(VecDuplicate(X, &X0));
   PetscCall(VecDuplicate(X, &R));
 
-  /*-------------------------------- create index for slow parts and fast parts ----------------------------------------*/
+  // create index for slow parts and fast parts
   PetscCall(PetscMalloc1(xm * dof, &index_slow));
   PetscCall(PetscMalloc1(xm * dof, &index_fast));
   for (PetscInt i = xs; i < xs + xm; i++) {

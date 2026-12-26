@@ -6,8 +6,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
 
 */
 
-/* ------------------------------------------------------------------------
-
+/*
    This program uses the one-dimensional Burger's equation
        u_t = mu*u_xx - u u_x,
    on the domain 0 <= x <= 1, with periodic boundary conditions
@@ -20,8 +19,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
    See the paper PDE-CONSTRAINED OPTIMIZATION WITH SPECTRAL ELEMENTS USING PETSC AND TAO
    by OANA MARIN, EMIL CONSTANTINESCU, AND BARRY SMITH for details on the exact solution
    used
-
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petsctao.h>
 #include <petscts.h>
@@ -102,9 +100,7 @@ int main(int argc, char **argv)
   MatNullSpace nsp;
   PetscMPIInt  size;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -126,9 +122,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck((appctx.param.E % size) == 0, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Number of elements must be divisible by number of processes");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create GLL data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create GLL data structures
   PetscCall(PetscMalloc2(appctx.param.N, &appctx.SEMop.gll.nodes, appctx.param.N, &appctx.SEMop.gll.weights));
   PetscCall(PetscDTGaussLobattoLegendreQuadrature(appctx.param.N, PETSCGAUSSLOBATTOLEGENDRE_VIA_LINEAR_ALGEBRA, appctx.SEMop.gll.nodes, appctx.SEMop.gll.weights));
   appctx.SEMop.gll.n = appctx.param.N;
@@ -183,9 +177,7 @@ int main(int argc, char **argv)
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.grid, &wrk_ptr1));
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.mass, &wrk_ptr2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create matrix data structure; set matrix evaluation routine.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
   PetscCall(DMSetMatrixPreallocateOnly(appctx.da, PETSC_TRUE));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.stiff));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.grad));
@@ -278,7 +270,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
 /*
    InitialConditions - Computes the initial conditions for the Tao optimization solve (these are also initial conditions for the first TSSolve()
 
@@ -334,7 +325,7 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
   PetscCall(DMDAVecRestoreArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Sets the desired profile for the final end time
 
@@ -404,8 +395,6 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec globalin, Mat A, Mat B, Petsc
   PetscCall(MatAXPY(A, 1.0, appctx->SEMop.keptstiff, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 /*
    RHSMatrixLaplacian - User-provided routine to compute the right-hand-side
@@ -518,7 +507,7 @@ PetscErrorCode RHSMatrixAdvectiongllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscCall(PetscGaussLobattoLegendreElementAdvectionDestroy(appctx->SEMop.gll.n, appctx->SEMop.gll.nodes, appctx->SEMop.gll.weights, &temp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------------ */
+
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 

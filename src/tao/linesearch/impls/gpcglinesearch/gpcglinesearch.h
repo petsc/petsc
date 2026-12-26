@@ -3,7 +3,7 @@
 #include <petscvec.h>
 
 typedef struct {
-  /* --------------- Parameters used by line search method ----------------- */
+  // Parameters used by line search method
   PetscReal maxstep; /* maximum step size */
   PetscInt  bracket;
   PetscInt  infoc;

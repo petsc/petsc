@@ -18,9 +18,7 @@ namespace cupm
 namespace impl
 {
 
-// ==========================================================================================
 // VecSeq_CUPM
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 class VecSeq_CUPM : Vec_CUPMBase<T, VecSeq_CUPM<T>> {
@@ -175,9 +173,7 @@ PETSC_PRAGMA_DIAGNOSTIC_IGNORED_END()
 
 } // namespace impl
 
-// ==========================================================================================
 // VecSeq_CUPM - Implementations
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode VecCreateSeqCUPMAsync(MPI_Comm comm, PetscInt n, Vec *v) noexcept

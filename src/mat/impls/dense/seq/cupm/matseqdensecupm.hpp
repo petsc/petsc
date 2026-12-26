@@ -227,9 +227,7 @@ inline PetscErrorCode MatSeqDenseCUPMRestoreArray_Private(Mat A, PetscScalar **a
 namespace impl
 {
 
-// ==========================================================================================
 // MatDense_Seq_CUPM - Private API - Utility
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::SetPreallocation_(Mat m, PetscDeviceContext dctx, PetscScalar *user_device_array) noexcept
@@ -345,9 +343,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::CheckCUPMSolverInfo_(const cupmBlasI
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_Seq_CUPM - Private API - Solver Dispatch
-// ==========================================================================================
 
 // specific solvers called through the dispatch_() family of functions
 template <device::cupm::DeviceType T>
@@ -897,9 +893,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::MatMultAdd_Dispatch_(Mat A, Vec xx, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_Seq_CUPM - Private API - Conversion Dispatch
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 template <bool to_host>
@@ -981,9 +975,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_Dispatch_(Mat M, MatType typ
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MatDense_Seq_CUPM - Public API
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 inline constexpr MatType MatDense_Seq_CUPM<T>::MATIMPLCUPM_() noexcept
@@ -1014,8 +1006,6 @@ inline constexpr const char *MatDense_Seq_CUPM<T>::MatProductSetFromOptions_seqa
 {
   return T == device::cupm::DeviceType::CUDA ? "MatProductSetFromOptions_seqaij_seqdensecuda_C" : "MatProductSetFromOptions_seqaij_seqdensehip_C";
 }
-
-// ==========================================================================================
 
 // MatCreate_SeqDenseCUPM()
 template <device::cupm::DeviceType T>
@@ -1077,8 +1067,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Reset(Mat A) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::BindToCPU(Mat A, PetscBool to_host) noexcept
 {
@@ -1112,9 +1100,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::BindToCPU(Mat A, PetscBool to_host) 
     }
   }
 
-  // ============================================================
   // Composed ops
-  // ============================================================
   MatComposeOp_CUPM(to_host, pobj, "MatDenseGetArray_C", MatDenseGetArray_SeqDense, GetArrayC_<PETSC_MEMTYPE_HOST, PETSC_MEMORY_ACCESS_READ_WRITE>);
   MatComposeOp_CUPM(to_host, pobj, "MatDenseGetArrayRead_C", MatDenseGetArray_SeqDense, GetArrayC_<PETSC_MEMTYPE_HOST, PETSC_MEMORY_ACCESS_READ>);
   MatComposeOp_CUPM(to_host, pobj, "MatDenseGetArrayWrite_C", MatDenseGetArray_SeqDense, GetArrayC_<PETSC_MEMTYPE_HOST, PETSC_MEMORY_ACCESS_WRITE>);
@@ -1140,9 +1126,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::BindToCPU(Mat A, PetscBool to_host) 
   // always the same
   PetscCall(PetscObjectComposeFunction(pobj, "MatDenseSetLDA_C", MatDenseSetLDA_SeqDense));
 
-  // ============================================================
   // Function pointer ops
-  // ============================================================
   MatSetOp_CUPM(to_host, A, duplicate, MatDuplicate_SeqDense, Duplicate);
   MatSetOp_CUPM(to_host, A, mult, MatMult_SeqDense, [](Mat A, Vec xx, Vec yy) { return MatMultAdd_Dispatch_</* transpose */ false, /* hermitian */ false>(A, xx, nullptr, yy); });
   MatSetOp_CUPM(to_host, A, multtranspose, MatMultTranspose_SeqDense, [](Mat A, Vec xx, Vec yy) { return MatMultAdd_Dispatch_</* transpose */ true, /* hermitian */ false>(A, xx, nullptr, yy); });
@@ -1189,8 +1173,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_SeqDense_SeqDenseCUPM(Mat M,
   PetscCall(Convert_Dispatch_</* to host */ false>(M, type, reuse, newmat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 template <PetscMemType mtype, PetscMemoryAccessMode access>
@@ -1261,8 +1243,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreArrayAndMemType(Mat m, PetscS
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::PlaceArray(Mat A, const PetscScalar *array) noexcept
 {
@@ -1324,8 +1304,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::ResetArray(Mat A) noexcept
   mcu->d_user_alloc = mcu->d_unplaced_user_alloc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 template <device::cupm::DeviceType T>
 template <bool transpose_A, bool transpose_B>
@@ -1430,13 +1408,11 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::ZeroEntries(Mat m) noexcept
 namespace detail
 {
 
-// ==========================================================================================
 // SubMatIndexFunctor
 //
 // Iterator which permutes a linear index range into matrix indices for an nrows x ncols
 // submat with leading dimension lda. Essentially SubMatIndexFunctor(i) returns the index for
 // the i'th sequential entry in the matrix.
-// ==========================================================================================
 template <typename T>
 struct SubMatIndexFunctor {
   PETSC_HOSTDEVICE_INLINE_DECL T operator()(T x) const noexcept { return ((x / nrows) * lda) + (x % nrows); }
@@ -1488,14 +1464,12 @@ struct real_abs_squared {
   PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL PetscReal operator()(const PetscScalar &x) const noexcept { return PetscRealPart(PetscConj(x) * x); }
 };
 
-// ==========================================================================================
 // RowMajorIndexFunctor
 //
 // Iterator which permutes a linear row-major index range into the memory offsets of a matrix
 // with ncols columns which is stored column-major with leading dimension lda. Essentially
 // RowMajorIndexFunctor(k) returns the index of the k'th entry of the matrix when it is
 // traversed one row at a time.
-// ==========================================================================================
 template <typename T>
 struct RowMajorIndexFunctor {
   PETSC_HOSTDEVICE_INLINE_DECL T operator()(T x) const noexcept { return ((x % ncols) * lda) + (x / ncols); }
@@ -1504,13 +1478,11 @@ struct RowMajorIndexFunctor {
   PetscInt lda;
 };
 
-// ==========================================================================================
 // GroupIndexFunctor
 //
 // Maps a linear index range onto the index of the group of group_size consecutive entries
 // that each index belongs to. Used to generate the keys of a segmented reduction, where each
 // group is one column (or one row) of the matrix.
-// ==========================================================================================
 template <typename T>
 struct GroupIndexFunctor {
   PETSC_HOSTDEVICE_INLINE_DECL T operator()(T x) const noexcept { return x / group_size; }
@@ -1908,8 +1880,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::SetRandom(Mat A, PetscRandom rng) no
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::GetColumnVector(Mat A, Vec v, PetscInt col) noexcept
 {
@@ -2032,8 +2002,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreColumnVec(Mat A, PetscInt, Ve
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::GetFactor(Mat A, MatFactorType ftype, Mat *fact_out) noexcept
 {
@@ -2127,8 +2095,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
-
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::GetSubMatrix(Mat A, PetscInt rbegin, PetscInt rend, PetscInt cbegin, PetscInt cend, Mat *mat) noexcept
 {
@@ -2210,8 +2176,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreSubMatrix(Mat A, Mat *m) noex
   *m                = nullptr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-// ==========================================================================================
 
 namespace
 {

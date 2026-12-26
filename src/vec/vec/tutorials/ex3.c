@@ -40,13 +40,13 @@ int main(int argc, char **argv)
   */
   PetscCall(VecGetOwnershipRange(x, &istart, &iend));
 
-  /* --------------------------------------------------------------------
+  /*
      Set the vector elements.
       - Always specify global locations of vector entries.
       - Each processor can insert into any location, even ones it does not own
       - In this case each processor adds values to all the entries,
          this is not practical, but is merely done as an example
-   */
+  */
   for (PetscInt i = 0; i < n; i++) {
     v = (PetscReal)(rank * i);
     PetscCall(VecSetValues(x, 1, &i, &v, ADD_VALUES));
@@ -78,10 +78,10 @@ int main(int argc, char **argv)
   */
   PetscCall(VecView(x, viewer));
 
-  /* --------------------------------------------------------------------
-       Access the vector values directly. Each processor has access only
-    to its portion of the vector. For default PETSc vectors VecGetArray()
-    does NOT involve a copy
+  /*
+        Access the vector values directly. Each processor has access only
+     to its portion of the vector. For default PETSc vectors VecGetArray()
+     does NOT involve a copy
   */
   PetscCall(VecGetLocalSize(x, &nlocal));
   PetscCall(VecGetArray(x, &array));

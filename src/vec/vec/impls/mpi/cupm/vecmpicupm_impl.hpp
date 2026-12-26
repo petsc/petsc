@@ -79,13 +79,10 @@ inline PetscErrorCode VecMPI_CUPM<T>::CreateMPICUPM_(Vec v, PetscDeviceContext d
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ================================================================================== //
 //                                                                                    //
 //                                  public methods                                    //
 //                                                                                    //
-// ================================================================================== //
 
-// ================================================================================== //
 //                             constructors/destructors                               //
 
 // VecCreateMPICUPM()
@@ -167,7 +164,6 @@ inline PetscErrorCode VecMPI_CUPM<T>::BindToCPU(Vec v, PetscBool usehost) noexce
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ================================================================================== //
 //                                   compute methods                                  //
 
 template <device::cupm::DeviceType T>

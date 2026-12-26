@@ -17,8 +17,7 @@ The command line options include:\n\
   -Nx <npx>, where <npx> = number of processors in the x-direction\n\
   -Ny <npy>, where <npy> = number of processors in the y-direction\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
     Solid Fuel Ignition (SFI) problem.  This problem is modeled by
     the partial differential equation
 
@@ -36,8 +35,7 @@ The command line options include:\n\
     We urge users to employ the SNES component for solving nonlinear
     problems whenever possible, as it offers many advantages over coding
     nonlinear solvers independently.
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscdmda.h" so that we can use distributed arrays (DMDAs).
@@ -73,7 +71,7 @@ extern PetscErrorCode ComputeJacobian(AppCtx *, Vec, Mat);
 
 int main(int argc, char **argv)
 {
-  /* -------------- Data to define application problem ---------------- */
+  // Data to define application problem
   MPI_Comm    comm;    /* communicator */
   KSP         ksp;     /* linear solver */
   Vec         X, Y, F; /* solution, update, residual vectors */
@@ -84,7 +82,7 @@ int main(int argc, char **argv)
   PetscReal   bratu_lambda_max = 6.81, bratu_lambda_min = 0.;
   PetscInt    m, N;
 
-  /* --------------- Data to define nonlinear solver -------------- */
+  // Data to define nonlinear solver
   PetscReal rtol = 1.e-8;            /* relative convergence tolerance */
   PetscReal xtol = 1.e-8;            /* step convergence tolerance */
   PetscReal ttol;                    /* convergence tolerance */
@@ -113,15 +111,11 @@ int main(int argc, char **argv)
   PetscCheck(user.param < bratu_lambda_max && user.param > bratu_lambda_min, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Lambda is out of range");
   N = user.mx * user.my;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create linear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create linear solver context
 
   PetscCall(KSPCreate(comm, &ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create distributed array (DMDA) to manage parallel grid and vectors
@@ -145,9 +139,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(X, &F));
   PetscCall(VecDuplicate(X, &Y));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structure for Jacobian
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure for Jacobian
   /*
      Note:  For the parallel case, vectors and matrices MUST be partitioned
      accordingly.  When using distributed arrays (DMDAs) to create vectors,
@@ -163,18 +155,14 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(X, &m));
   PetscCall(MatCreateFromOptions(comm, NULL, 1, m, m, N, N, &J));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize linear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize linear solver; set runtime options
 
   /*
      Set runtime options (e.g.,-ksp_monitor -ksp_rtol <rtol> -ksp_type <type>)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Evaluate initial guess
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Evaluate initial guess
 
   PetscCall(FormInitialGuess(&user, X));
   PetscCall(ComputeFunction(&user, X, F)); /* Compute F(X)    */
@@ -182,9 +170,7 @@ int main(int argc, char **argv)
   ttol = fnorm * rtol;
   if (no_output == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Initial function norm = %g\n", (double)fnorm));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system with a user-defined method
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system with a user-defined method
 
   /*
       This solver is a very simplistic inexact Newton method, with no
@@ -249,10 +235,10 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscPrintf(comm, "Number of nonlinear iterations = %" PetscInt_FMT "\n", i));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&Y));
@@ -264,7 +250,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    FormInitialGuess - Forms initial approximation.
 
@@ -328,7 +314,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscCall(VecRestoreArray(X, &x));
   return PETSC_SUCCESS;
 }
-/* ------------------------------------------------------------------- */
+
 /*
    ComputeFunction - Evaluates nonlinear function, F(x).
 

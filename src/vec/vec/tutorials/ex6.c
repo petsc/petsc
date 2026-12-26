@@ -26,9 +26,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
 
-  /* ---------------------------------------------------------------------- */
-  /*          PART 1: Write some data to a file in binary format            */
-  /* ---------------------------------------------------------------------- */
+  // PART 1: Write some data to a file in binary format
 
   /* Allocate array and set values */
   PetscCall(PetscMalloc1(m, &array));
@@ -46,9 +44,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&view_out));
   PetscCall(PetscFree(array));
 
-  /* ---------------------------------------------------------------------- */
-  /*          PART 2: Read data from file and form a vector                 */
-  /* ---------------------------------------------------------------------- */
+  // PART 2: Read data from file and form a vector
 
   /* Open input binary viewer */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, "input.dat", FILE_MODE_READ, &view_in));

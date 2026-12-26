@@ -24,7 +24,7 @@ typedef struct {
   Mat        H;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *);
 static PetscErrorCode MSA_InitialPoint(AppCtx *, Vec);
@@ -107,8 +107,6 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* -------------------------------------------------------------------- */
 
 /*  FormFunctionGradient - Evaluates function and corresponding gradient.
 
@@ -253,7 +251,6 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates the Hessian matrix.
 
@@ -277,7 +274,6 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    QuadraticH - Evaluates the Hessian matrix.
 
@@ -432,7 +428,6 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_BoundaryConditions -  Calculates the boundary conditions for
    the region.
@@ -511,7 +506,6 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_InitialPoint - Calculates the initial guess in one of three ways.
 

@@ -64,8 +64,6 @@ PetscErrorCode GetSize(const char *p, PetscInt *sz)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/****************************************************************/
-
 /* Problem specific functions */
 
 /* Hull, 1972, Problem A1 */
@@ -1016,8 +1014,6 @@ PetscErrorCode IJacobian_Hull1972C34(TS ts, PetscReal t, Vec Y, Vec Ydot, PetscR
   PetscCall(VecRestoreArrayRead(Y, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/***************************************************************************/
 
 /* Sets the initial solution for the IVP and sets up the function pointers*/
 PetscErrorCode Initialize(Vec Y, void *s)

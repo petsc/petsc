@@ -35,7 +35,6 @@ int main(int argc, char **argv)
   PetscCall(AODestroy(&ao));
 
   /* test MemoryScalable ao */
-  /*-------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nTest AOCreateMemoryScalable: \n"));
   PetscCall(AOCreateMemoryScalableIS(isapp, ispetsc, &ao));
   PetscCall(AOView(ao, PETSC_VIEWER_STDOUT_WORLD));
@@ -50,7 +49,6 @@ int main(int argc, char **argv)
   PetscCall(AODestroy(&ao));
 
   /* test MemoryScalable ao: ispetsc = NULL */
-  /*-----------------------------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nTest AOCreateMemoryScalable with ispetsc=NULL:\n"));
   PetscCall(AOCreateMemoryScalableIS(isapp, NULL, &ao));
 
@@ -78,7 +76,6 @@ int main(int argc, char **argv)
   PetscCall(AODestroy(&ao));
 
   /* test general API */
-  /*------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nTest general API: \n"));
   PetscCall(AOCreate(PETSC_COMM_WORLD, &ao));
   PetscCall(AOSetIS(ao, isapp, ispetsc));

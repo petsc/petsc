@@ -383,10 +383,10 @@ int main(int argc, char **argv)
   /* Free TAO data structures */
   PetscCall(TaoDestroy(&tao));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(TSDestroy(&aircraft.ts));
   PetscCall(MatDestroy(&aircraft.A));
   PetscCall(VecDestroy(&aircraft.U));

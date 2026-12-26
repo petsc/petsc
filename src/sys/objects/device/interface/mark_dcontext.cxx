@@ -13,9 +13,7 @@
 PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wgnu-zero-variadic-macro-arguments")
 #endif
 
-// ==========================================================================================
 // PetscEvent
-// ==========================================================================================
 
 class PetscEventConstructor : public Petsc::ConstructorInterface<_n_PetscEvent, PetscEventConstructor> {
 public:
@@ -123,13 +121,11 @@ static PetscErrorCode PetscDeviceContextWaitForEvent_Private(PetscDeviceContext 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // PetscStackFrame
 //
 // A helper class that (when debugging is enabled) contains the stack frame from which
 // PetscDeviceContextMakrIntentFromID(). It is intended to be derived from, since this enables
 // empty-base-class optimization to kick in when debugging is disabled.
-// ==========================================================================================
 
 template <bool use_debug>
 struct PetscStackFrame;
@@ -198,12 +194,10 @@ struct PetscStackFrame</* use_debug = */ false> {
   }
 };
 
-// ==========================================================================================
 // MarkedObjectMap
 //
 // A mapping from a PetscObjectId to a PetscEvent and (if debugging is enabled) a
 // PetscStackFrame containing the location where PetscDeviceContextMarkIntentFromID was called
-// ==========================================================================================
 
 class MarkedObjectMap : public Petsc::RegisterFinalizeable<MarkedObjectMap> {
 public:
@@ -268,9 +262,7 @@ private:
   PetscErrorCode finalize_() noexcept;
 };
 
-// ==========================================================================================
 // MarkedObjectMap::mapped_type -- Public API
-// ==========================================================================================
 
 // workaround for clang bug that produces the following warning
 //
@@ -282,9 +274,7 @@ private:
 // https://stackoverflow.com/questions/53408962/try-to-understand-compiler-error-message-default-member-initializer-required-be
 MarkedObjectMap::mapped_type::mapped_type() noexcept = default;
 
-// ==========================================================================================
 // MarkedObjectMap Private API
-// ==========================================================================================
 
 inline PetscErrorCode MarkedObjectMap::finalize_() noexcept
 {
@@ -294,9 +284,7 @@ inline PetscErrorCode MarkedObjectMap::finalize_() noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// ==========================================================================================
 // MarkedObjectMap::snapshot_type Private API
-// ==========================================================================================
 
 inline PetscEvent MarkedObjectMap::snapshot_type::init_event_(PetscDeviceContext dctx) noexcept
 {
@@ -308,9 +296,7 @@ inline PetscEvent MarkedObjectMap::snapshot_type::init_event_(PetscDeviceContext
   PetscFunctionReturn(event);
 }
 
-// ==========================================================================================
 // MarkedObjectMap::snapshot_type Public API
-// ==========================================================================================
 
 MarkedObjectMap::snapshot_type::snapshot_type(PetscDeviceContext dctx, frame_type frame) noexcept : frame_type(std::move(frame)), event_(init_event_(dctx)) { }
 
@@ -372,9 +358,7 @@ PetscErrorCode PetscDeviceContextRecordMemoryAccess_Private(PetscDeviceContext d
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing memory access intent for object %" PetscInt64_FMT, id);
 }
 
-// ==========================================================================================
 // Utility Functions
-// ==========================================================================================
 
 PetscErrorCode PetscGetMarkedObjectMap_Internal(std::size_t *nkeys, PetscObjectId **keys, PetscMemoryAccessMode **modes, std::size_t **ndeps, PetscEvent ***dependencies)
 {

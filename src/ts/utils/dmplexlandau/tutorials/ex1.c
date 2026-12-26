@@ -124,7 +124,7 @@ typedef enum {
   NUM_TEMPS
 } TemperatureIDX;
 
-/* --------------------  Evaluate NRL Function F(x) (analytical solutions exist for this) --------------------- */
+// Evaluate NRL Function F(x) (analytical solutions exist for this)
 static PetscReal n_cm3[2] = {0, 0};
 PetscErrorCode   FormFunction(TS ts, PetscReal tdummy, Vec X, Vec F, void *ptr)
 {
@@ -162,7 +162,7 @@ PetscErrorCode   FormFunction(TS ts, PetscReal tdummy, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------  Form initial approximation ----------------- */
+// Form initial approximation
 static PetscReal T0[4] = {300, 390, 200, 260};
 PetscErrorCode   createVec_NRL(LandauCtx *ctx, Vec *vec)
 {

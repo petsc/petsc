@@ -30,7 +30,7 @@ static inline PetscReal RangeMod(PetscReal a, PetscReal xmin, PetscReal xmax)
   return xmin + PetscFmodReal(range + PetscFmodReal(a, range), range);
 }
 
-/* --------------------------------- Finite Volume data structures ----------------------------------- */
+// Finite Volume data structures
 
 typedef enum {
   FVBC_PERIODIC,
@@ -69,7 +69,7 @@ typedef struct {
   PetscInt  sf, fs; /* slow-fast and fast-slow interfaces */
 } FVCtx;
 
-/* --------------------------------- Physics ----------------------------------- */
+// Physics
 static PetscErrorCode PhysicsDestroy_SimpleFree(void *vctx)
 {
   PetscFunctionBeginUser;
@@ -77,7 +77,7 @@ static PetscErrorCode PhysicsDestroy_SimpleFree(void *vctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Advection ----------------------------------- */
+// Advection
 typedef struct {
   PetscReal a; /* advective velocity */
 } AdvectCtx;
@@ -162,7 +162,7 @@ static PetscErrorCode PhysicsCreate_Advect(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver ----------------------------------- */
+// Finite Volume Solver
 
 static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {
@@ -522,7 +522,7 @@ static PetscErrorCode FVRHSFunctionfast(TS ts, PetscReal time, Vec X, Vec F, voi
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver for slow components ----------------------------------- */
+// Finite Volume Solver for slow components
 
 PetscErrorCode FVSample(FVCtx *ctx, DM da, PetscReal time, Vec U)
 {

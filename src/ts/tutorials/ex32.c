@@ -1,7 +1,6 @@
 static char help[] = "Solves a time-dependent linear PDE with discontinuous right-hand side.\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the one-dimensional quench front problem modeling a cooled
    liquid rising on a hot metal rod
        u_t = u_xx + g(u),
@@ -20,7 +19,7 @@ static char help[] = "Solves a time-dependent linear PDE with discontinuous righ
 
 Reference: L. Shampine and S. Thompson, "Event Location for Ordinary Differential Equations",
            http://www.radford.edu/~thompson/webddes/eventsweb.pdf
-  ------------------------------------------------------------------------- */
+*/
 
 #include <petscdmda.h>
 #include <petscts.h>
@@ -188,9 +187,7 @@ int main(int argc, char **argv)
   AppCtx   app;
   DM       da;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -207,31 +204,23 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, 1.0, 0, 0, 0, 0));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(DMCreateMatrix(da, &J));
   PetscCall(DMCreateGlobalVector(da, &U));
 
   PetscCall(InitialConditions(U, da, &app));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSROSW));
   PetscCall(TSSetIFunction(ts, NULL, (TSIFunctionFn *)IFunction, (void *)&app));
   PetscCall(TSSetIJacobian(ts, J, J, (TSIJacobianFn *)IJacobian, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(TSSetSolution(ts, U));
 
   PetscCall(TSSetDM(ts, da));
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetTimeStep(ts, 0.1));
   PetscCall(TSSetMaxTime(ts, 30.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
@@ -249,14 +238,10 @@ int main(int argc, char **argv)
   }
   PetscCall(TSSetEventHandler(ts, lsize, direction, terminate, EventFunction, PostEventFunction, (void *)&app));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Run timestepping solver
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Run timestepping solver
   PetscCall(TSSolve(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
 
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&U));

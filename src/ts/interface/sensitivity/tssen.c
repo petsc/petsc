@@ -5,7 +5,7 @@ PetscLogEvent TS_AdjointStep, TS_ForwardStep, TS_JacobianPEval;
 
 /* #define TSADJOINT_STAGE */
 
-/* ------------------------ Sensitivity Context ---------------------------*/
+// Sensitivity Context
 
 /*@
   TSSetRHSJacobianP - Sets the function that computes the Jacobian of $G$ w.r.t. the parameters $p$ where $U_t = G(U,p,t)$, as well as the location to store the matrix.
@@ -854,7 +854,7 @@ PetscErrorCode TSComputeRHSHessianProductFunctionPP(TS ts, PetscReal t, Vec U, V
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------- Adjoint sensitivity ---------------------------*/
+// Adjoint sensitivity
 
 /*@
   TSSetCostGradients - Sets the initial value of the gradients of the cost function w.r.t. initial values and w.r.t. the problem parameters
@@ -1677,7 +1677,7 @@ PetscErrorCode TSAdjointCostIntegral(TS ts)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ Forward (tangent linear) sensitivity  ------------------*/
+// Forward (tangent linear) sensitivity
 
 /*@
   TSForwardSetUp - Sets up the internal data structures for the later use

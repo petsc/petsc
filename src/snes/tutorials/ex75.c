@@ -61,14 +61,11 @@ PetscErrorCode SolKxSolution(PetscReal x, PetscReal z, PetscReal kn, PetscReal k
   PetscScalar t135, t136, t138, t140, t141, t142, t143, t152, t160, t162;
 
   PetscFunctionBegin;
-  /*************************************************************************/
-  /*************************************************************************/
   /* rho = -sin(km*z)*cos(kn*x) */
   /* viscosity  Z= exp(2*B*z)  */
   /* solution valid for km not zero -- should get trivial solution if km=0 */
   sigma = 1.0;
-  /*************************************************************************/
-  /*************************************************************************/
+
   a  = B * B + km * km;
   b  = 2.0 * km * B;
   r  = sqrt(a * a + b * b);
@@ -77,9 +74,7 @@ PetscErrorCode SolKxSolution(PetscReal x, PetscReal z, PetscReal kn, PetscReal k
   UU = Rp - B;
   VV = Rp + B;
 
-  /*******************************************/
-  /*         calculate the constants         */
-  /*******************************************/
+  // calculate the constants
   t1  = kn * kn;
   t4  = km * km;
   t6  = t4 * t4;
@@ -334,9 +329,7 @@ PetscErrorCode SolKxSolution(PetscReal x, PetscReal z, PetscReal kn, PetscReal k
   _C3 = num3 / den1;
   _C4 = num4 / den1;
 
-  /*******************************************/
-  /*         calculate solution         */
-  /*******************************************/
+  // calculate solution
   t1  = Rm * x;
   t2  = cos(t1);
   t4  = sin(t1);

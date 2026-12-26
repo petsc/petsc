@@ -1008,10 +1008,10 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(Mat fact, Mat A, 
     aij->row = NULL;
     aij->col = NULL;
 
-    /* ====================================================================== */
-    /* Copy A's i, j to fact and also allocate the value array of fact.       */
-    /* We'll do in-place factorization on fact                                */
-    /* ====================================================================== */
+    /*
+       Copy A's i, j to fact and also allocate the value array of fact.
+       We'll do in-place factorization on fact
+    */
     const PetscInt *Ai, *Aj;
 
     m  = fact->rmap->n;
@@ -1026,9 +1026,7 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(Mat fact, Mat A, 
     PetscCallThrust(thrust::transform(thrust::cuda::par.on(stream), Ai, Ai + m + 1, fs->csrRowPtr32, PetscIntToCInt()));
     PetscCallThrust(thrust::transform(thrust::cuda::par.on(stream), Aj, Aj + nz, fs->csrColIdx32, PetscIntToCInt()));
 
-    /* ====================================================================== */
-    /* Create descriptors for M, L, U                                         */
-    /* ====================================================================== */
+    // Create descriptors for M, L, U
     cusparseFillMode_t fillMode;
     cusparseDiagType_t diagType;
 
@@ -1054,9 +1052,7 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(Mat fact, Mat A, 
     PetscCallCUSPARSE(cusparseSpMatSetAttribute(fs->spMatDescr_U, CUSPARSE_SPMAT_FILL_MODE, &fillMode, sizeof(fillMode)));
     PetscCallCUSPARSE(cusparseSpMatSetAttribute(fs->spMatDescr_U, CUSPARSE_SPMAT_DIAG_TYPE, &diagType, sizeof(diagType)));
 
-    /* ========================================================================= */
-    /* Query buffer sizes for csrilu0, SpSV and allocate buffers                 */
-    /* ========================================================================= */
+    // Query buffer sizes for csrilu0, SpSV and allocate buffers
     PetscCallCUSPARSE(cusparseCreateCsrilu02Info(&fs->ilu0Info_M));
     if (m)
       PetscCallCUSPARSE(cusparseXcsrilu02_bufferSize(handle, m, nz, /* cusparseXcsrilu02 errors out with empty matrices (m=0) */
@@ -1089,10 +1085,10 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(Mat fact, Mat A, 
       PetscCallCUDA(cudaMalloc((void **)&fs->spsvBuffer_L, fs->spsvBufferSize_L));
     }
 
-    /* ========================================================================== */
-    /* Perform analysis of ilu0 on M, SpSv on L and U                             */
-    /* The lower(upper) triangular part of M has the same sparsity pattern as L(U)*/
-    /* ========================================================================== */
+    /*
+       Perform analysis of ilu0 on M, SpSv on L and U
+       The lower(upper) triangular part of M has the same sparsity pattern as L(U)
+    */
     int              structural_zero;
     cusparseStatus_t status;
 
@@ -1285,10 +1281,10 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(Mat fact, Mat A, 
     aij->row = NULL;
     aij->col = NULL;
 
-    /* ====================================================================== */
-    /* Copy A's i, j to fact and also allocate the value array of fact.       */
-    /* We'll do in-place factorization on fact                                */
-    /* ====================================================================== */
+    /*
+       Copy A's i, j to fact and also allocate the value array of fact.
+       We'll do in-place factorization on fact
+    */
     const PetscInt *Ai, *Aj;
 
     m  = fact->rmap->n;
@@ -1303,9 +1299,7 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(Mat fact, Mat A, 
     PetscCallThrust(thrust::transform(thrust::cuda::par.on(stream), Ai, Ai + m + 1, fs->csrRowPtr32, PetscIntToCInt()));
     PetscCallThrust(thrust::transform(thrust::cuda::par.on(stream), Aj, Aj + nz, fs->csrColIdx32, PetscIntToCInt()));
 
-    /* ====================================================================== */
-    /* Create mat descriptors for M, L                                        */
-    /* ====================================================================== */
+    // Create mat descriptors for M, L
     cusparseFillMode_t fillMode;
     cusparseDiagType_t diagType;
 
@@ -1325,9 +1319,7 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(Mat fact, Mat A, 
     PetscCallCUSPARSE(cusparseSpMatSetAttribute(fs->spMatDescr_L, CUSPARSE_SPMAT_FILL_MODE, &fillMode, sizeof(fillMode)));
     PetscCallCUSPARSE(cusparseSpMatSetAttribute(fs->spMatDescr_L, CUSPARSE_SPMAT_DIAG_TYPE, &diagType, sizeof(diagType)));
 
-    /* ========================================================================= */
-    /* Query buffer sizes for csric0, SpSV of L and Lt, and allocate buffers     */
-    /* ========================================================================= */
+    // Query buffer sizes for csric0, SpSV of L and Lt, and allocate buffers
     PetscCallCUSPARSE(cusparseCreateCsric02Info(&fs->ic0Info_M));
     if (m) PetscCallCUSPARSE(cusparseXcsric02_bufferSize(handle, m, nz, fs->matDescr_M, fs->csrVal, fs->csrRowPtr32, fs->csrColIdx32, fs->ic0Info_M, &fs->factBufferSize_M));
 
@@ -1356,10 +1348,10 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(Mat fact, Mat A, 
       PetscCallCUDA(cudaMalloc((void **)&fs->spsvBuffer_L, fs->spsvBufferSize_L));
     }
 
-    /* ========================================================================== */
-    /* Perform analysis of ic0 on M                                               */
-    /* The lower triangular part of M has the same sparsity pattern as L          */
-    /* ========================================================================== */
+    /*
+       Perform analysis of ic0 on M
+       The lower triangular part of M has the same sparsity pattern as L
+    */
     int              structural_zero;
     cusparseStatus_t status;
 

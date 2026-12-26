@@ -155,8 +155,6 @@ int main(int argc, char **argv)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
-
 PetscErrorCode FormInitialGuess(DM da, AppCtx *ctx, Vec X)
 {
   PetscInt Mx, My, xs, ys, xm, ym;

@@ -334,7 +334,6 @@ static PetscErrorCode ENone(Vec X, Vec X_t, PetscInt step, PetscReal time, Landa
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormSource - Evaluates source terms F(t).
 

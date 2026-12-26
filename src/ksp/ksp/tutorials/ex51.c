@@ -213,8 +213,6 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* --------------------------------------------------------------------- */
-
 /* 1d element stiffness mass matrix  */
 static PetscErrorCode Form1DElementMass(PetscReal H, PetscInt P, PetscReal *gqn, PetscReal *gqw, PetscScalar *Me1D)
 {
@@ -231,8 +229,6 @@ static PetscErrorCode Form1DElementMass(PetscReal H, PetscInt P, PetscReal *gqn,
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 /* 1d element stiffness matrix for derivative */
 static PetscErrorCode Form1DElementStiffness(PetscReal H, PetscInt P, PetscReal *gqn, PetscReal *gqw, PetscScalar *Ke1D)
 {
@@ -248,8 +244,6 @@ static PetscErrorCode Form1DElementStiffness(PetscReal H, PetscInt P, PetscReal 
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 /* element mass matrix */
 static PetscErrorCode Form2DElementMass(PetscInt P, PetscScalar *Me1D, PetscScalar *Me2D)
@@ -272,8 +266,6 @@ static PetscErrorCode Form2DElementMass(PetscInt P, PetscScalar *Me1D, PetscScal
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 /* element stiffness for Laplacian */
 static PetscErrorCode Form2DElementStiffness(PetscInt P, PetscScalar *Ke1D, PetscScalar *Me1D, PetscScalar *Ke2D)
 {
@@ -295,8 +287,6 @@ static PetscErrorCode Form2DElementStiffness(PetscInt P, PetscScalar *Ke1D, Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscErrorCode FormNodalRhs(PetscInt P, PetscReal x, PetscReal y, PetscReal H, PetscReal *nds, PetscScalar *r)
 {
   PetscInt indx;
@@ -311,8 +301,6 @@ static PetscErrorCode FormNodalRhs(PetscInt P, PetscReal x, PetscReal y, PetscRe
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 static PetscErrorCode FormNodalSoln(PetscInt P, PetscReal x, PetscReal y, PetscReal H, PetscReal *nds, PetscScalar *u)
 {
@@ -329,8 +317,6 @@ static PetscErrorCode FormNodalSoln(PetscInt P, PetscReal x, PetscReal y, PetscR
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscReal polyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVal, PetscReal xval)
 {
   PetscReal denominator = 1., numerator = 1.;
@@ -343,8 +329,6 @@ static PetscReal polyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVa
   }
   return numerator / denominator;
 }
-
-/* --------------------------------------------------------------------- */
 
 static PetscReal derivPolyBasisFunc(PetscInt order, PetscInt basis, PetscReal *xLocVal, PetscReal xval)
 {
@@ -368,8 +352,6 @@ static PetscReal derivPolyBasisFunc(PetscInt order, PetscInt basis, PetscReal *x
   return numerator / denominator;
 }
 
-/* --------------------------------------------------------------------- */
-
 static PetscReal ubdy(PetscReal x, PetscReal y)
 {
   return x * x * y * y;
@@ -379,14 +361,13 @@ static PetscReal src(PetscReal x, PetscReal y)
 {
   return -2. * y * y - 2. * x * x;
 }
-/* --------------------------------------------------------------------- */
 
 static void leggaulob(PetscReal x1, PetscReal x2, PetscReal x[], PetscReal w[], PetscInt n)
-/*******************************************************************************
-Given the lower and upper limits of integration x1 and x2, and given n, this
-routine returns arrays x[0..n-1] and w[0..n-1] of length n, containing the abscissas
-and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
-*******************************************************************************/
+/*
+      Given the lower and upper limits of integration x1 and x2, and given n, this
+   routine returns arrays x[0..n-1] and w[0..n-1] of length n, containing the abscissas
+   and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
+*/
 {
   PetscInt  m;
   PetscReal z1, z, xm, xl, q, qp, Ln, scale;
@@ -429,14 +410,13 @@ and weights of the Gauss-Lobatto-Legendre n-point quadrature formula.
   for (PetscInt j = 0; j <= n; ++j) w[j] = w[j] * scale;
 }
 
-/******************************************************************************/
 static void qAndLEvaluation(PetscInt n, PetscReal x, PetscReal *q, PetscReal *qp, PetscReal *Ln)
-/*******************************************************************************
-Compute the polynomial qn(x) = L_{N+1}(x) - L_{n-1}(x) and its derivative in
-addition to L_N(x) as these are needed for the GLL points.  See the book titled
-"Implementing Spectral Methods for Partial Differential Equations: Algorithms
-for Scientists and Engineers" by David A. Kopriva.
-*******************************************************************************/
+/*
+      Compute the polynomial qn(x) = L_{N+1}(x) - L_{n-1}(x) and its derivative in
+   addition to L_N(x) as these are needed for the GLL points.  See the book titled
+   "Implementing Spectral Methods for Partial Differential Equations: Algorithms
+   for Scientists and Engineers" by David A. Kopriva.
+*/
 {
   PetscInt k;
 

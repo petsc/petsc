@@ -1581,7 +1581,7 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* -------------------------- helpers for boundary conditions -------------------------------- */
+// helpers for boundary conditions
 static PetscErrorCode BCApplyZero_EAST(DM da, PetscInt d_idx, Mat A, Vec b)
 {
   DM                     cda;

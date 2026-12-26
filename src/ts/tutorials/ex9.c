@@ -75,7 +75,7 @@ static inline PetscReal RangeMod(PetscReal a, PetscReal xmin, PetscReal xmax)
   return xmin + PetscFmodReal(range + PetscFmodReal(a, range), range);
 }
 
-/* ----------------------- Lots of limiters, these could go in a separate library ------------------------- */
+// Lots of limiters, these could go in a separate library
 typedef struct _LimitInfo {
   PetscReal hx;
   PetscInt  m;
@@ -166,7 +166,7 @@ static void Limit_CadaTorrilhon3R100(LimitInfo info, const PetscScalar *jL, cons
   Limit_CadaTorrilhon3R(100, info, jL, jR, lmt);
 }
 
-/* --------------------------------- Finite Volume data structures ----------------------------------- */
+// Finite Volume data structures
 
 typedef enum {
   FVBC_PERIODIC,
@@ -238,7 +238,7 @@ PetscErrorCode ReconstructListFind(PetscFunctionList flist, const char *name, Re
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Physics ----------------------------------- */
+// Physics
 /*
   Each physical model consists of Riemann solver and a function to determine the basis to use for reconstruction.  These
   are set with the PhysicsCreate_XXX function which allocates private storage and sets these methods as well as the
@@ -263,7 +263,7 @@ static PetscErrorCode PhysicsDestroy_SimpleFree(void *vctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Advection ----------------------------------- */
+// Advection
 
 typedef struct {
   PetscReal a; /* advective velocity */
@@ -361,7 +361,7 @@ static PetscErrorCode PhysicsCreate_Advect(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Burgers ----------------------------------- */
+// Burgers
 
 typedef struct {
   PetscReal lxf_speed;
@@ -496,7 +496,7 @@ static PetscErrorCode PhysicsCreate_Burgers(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Traffic ----------------------------------- */
+// Traffic
 
 typedef struct {
   PetscReal lxf_speed;
@@ -617,7 +617,7 @@ static PetscErrorCode PhysicsCreate_Traffic(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Linear Acoustics ----------------------------------- */
+// Linear Acoustics
 
 /* Flux: u_t + (A u)_x
  * z = sqrt(rho*bulk), c = sqrt(rho/bulk)
@@ -763,7 +763,7 @@ static PetscErrorCode PhysicsCreate_Acoustics(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Isothermal Gas Dynamics ----------------------------------- */
+// Isothermal Gas Dynamics
 
 typedef struct {
   PetscReal acoustic_speed;
@@ -973,7 +973,7 @@ static PetscErrorCode PhysicsCreate_IsoGas(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Shallow Water ----------------------------------- */
+// Shallow Water
 typedef struct {
   PetscReal gravity;
 } ShallowCtx;
@@ -1130,7 +1130,7 @@ static PetscErrorCode PhysicsCreate_Shallow(FVCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------- Finite Volume Solver ----------------------------------- */
+// Finite Volume Solver
 
 static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *vctx)
 {

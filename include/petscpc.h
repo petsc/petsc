@@ -143,7 +143,7 @@ PETSC_EXTERN PetscErrorCode PCSetCoordinates(PC, PetscInt, PetscInt, PetscReal[]
 PETSC_EXTERN PetscErrorCode PCSetApplicationContext(PC, PetscCtx);
 PETSC_EXTERN PetscErrorCode PCGetApplicationContext(PC, PetscCtxRt);
 
-/* ------------- options specific to particular preconditioners --------- */
+// options specific to particular preconditioners
 
 PETSC_EXTERN PetscErrorCode PCJacobiSetType(PC, PCJacobiType);
 PETSC_EXTERN PetscErrorCode PCJacobiGetType(PC, PCJacobiType *);

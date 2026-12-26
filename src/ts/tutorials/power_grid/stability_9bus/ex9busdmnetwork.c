@@ -1038,7 +1038,6 @@ int main(int argc, char **argv)
   PetscOptionsEnd();
 
   /* Setup TS solver                                           */
-  /*--------------------------------------------------------*/
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, (DM)networkdm));
   PetscCall(TSSetType(ts, TSCN));

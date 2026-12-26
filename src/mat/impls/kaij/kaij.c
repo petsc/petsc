@@ -1428,8 +1428,6 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-
 static PetscErrorCode MatMultAdd_MPIKAIJ(Mat A, Vec xx, Vec yy, Vec zz)
 {
   Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;

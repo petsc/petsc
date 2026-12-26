@@ -50,7 +50,7 @@ int main(int argc, char **args)
   PetscCall(PetscLogStageRegister("Original Solve", &stages[0]));
   PetscCall(PetscLogStageRegister("Second Solve", &stages[1]));
 
-  /* -------------- Stage 0: Solve Original System ---------------------- */
+  // Stage 0: Solve Original System
   /*
      Indicate to PETSc profiling that we're beginning the first stage
   */
@@ -213,7 +213,7 @@ int main(int argc, char **args)
   PetscCall(KSPGetIterationNumber(ksp, &its));
   if (testscaledMat == PETSC_FALSE || (single == PETSC_FALSE && norm / bnorm > 1.e-5)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
 
-  /* -------------- Stage 1: Solve Second System ---------------------- */
+  // Stage 1: Solve Second System
   /*
      Solve another linear system with the same method.  We reuse the KSP
      context, matrix and vector data structures, and hence save the

@@ -34,7 +34,7 @@ struct _AppCtx {
   PetscLogEvent event_f, event_g, event_fg;
 };
 
-/* -------------- User-defined routines ---------- */
+// User-defined routines
 
 static PETSC_HOSTDEVICE_INLINE_DECL PetscReal RosenbrockObjective(PetscScalar alpha, PetscScalar x_1, PetscScalar x_2)
 {
@@ -442,8 +442,6 @@ static PetscErrorCode RosenbrockHessian_Host(Rosenbrock r, const PetscScalar x[]
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* -------------------------------------------------------------------- */
-
 PetscErrorCode FormObjective(Tao tao, Vec X, PetscReal *f, void *ptr)
 {
   AppCtx             user = (AppCtx)ptr;
@@ -625,7 +623,6 @@ static PetscErrorCode FormHessianSingle(Tao tao, Vec X, Mat H, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates Hessian matrix.
 

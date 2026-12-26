@@ -141,9 +141,7 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
   PetscFunctionBegin;
   PetscCall(PetscNew(&ctrl));
 
-  /*=================================================================================
-    Init hwloc
-   ==================================================================================*/
+  // Init hwloc
   PetscCallExternal(hwloc_topology_init, &ctrl->topology);
 #if HWLOC_API_VERSION >= 0x00020000
   /* to filter out unneeded info and have faster hwloc_topology_load */
@@ -152,12 +150,12 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
 #endif
   PetscCallExternal(hwloc_topology_load, ctrl->topology);
 
-  /*=================================================================================
-    Split petsc_comm into multiple omp_comms. Ranks in an omp_comm have access to
-    physically shared memory. Rank 0 of each omp_comm is called an OMP master, and
-    others are called slaves. OMP Masters make up a new comm called omp_master_comm,
-    which is usually passed to third party libraries.
-   ==================================================================================*/
+  /*
+     Split petsc_comm into multiple omp_comms. Ranks in an omp_comm have access to
+     physically shared memory. Rank 0 of each omp_comm is called an OMP master, and
+     others are called slaves. OMP Masters make up a new comm called omp_master_comm,
+     which is usually passed to third party libraries.
+  */
 
   /* fetch the stored shared memory communicator */
   PetscCall(PetscShmCommGet(petsc_comm, &pshmcomm));
@@ -197,17 +195,17 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
   }
   PetscCallMPI(MPI_Comm_split(petsc_comm, color, 0 /*key*/, &ctrl->omp_master_comm));
 
-  /*=================================================================================
-    Each omp_comm has a pthread_barrier_t in its shared memory, which is used to put
-    slave ranks in sleep and idle their CPU, so that the master can fork OMP threads
-    and run them on the idle CPUs.
-   ==================================================================================*/
+  /*
+     Each omp_comm has a pthread_barrier_t in its shared memory, which is used to put
+     slave ranks in sleep and idle their CPU, so that the master can fork OMP threads
+     and run them on the idle CPUs.
+  */
   PetscCall(PetscOmpCtrlCreateBarrier(ctrl));
 
-  /*=================================================================================
-    omp master logs its cpu binding (i.e., cpu set) and computes a new binding that
-    is the union of the bindings of all ranks in the omp_comm
-    =================================================================================*/
+  /*
+     omp master logs its cpu binding (i.e., cpu set) and computes a new binding that
+     is the union of the bindings of all ranks in the omp_comm
+  */
 
   ctrl->cpuset = hwloc_bitmap_alloc();
   PetscCheck(ctrl->cpuset != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "hwloc_bitmap_alloc() failed");

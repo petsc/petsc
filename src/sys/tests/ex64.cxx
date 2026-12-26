@@ -7,9 +7,7 @@ static const char help[] = "Tests UnorderedMap.\n";
 #include <vector>
 #include <algorithm> // std::sort
 
-// ==========================================================================================
 // Setup
-// ==========================================================================================
 
 // see https://stackoverflow.com/questions/2590677/how-do-i-combine-hash-values-in-c0x
 static inline void hash_combine(std::size_t &) noexcept { }

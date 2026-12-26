@@ -155,7 +155,6 @@ int main(int argc, char **args)
   }
 
   /* vectors */
-  /*--------------------*/
   /* i is obtained from MatGetLocalSize() */
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetSizes(x, i, PETSC_DECIDE));

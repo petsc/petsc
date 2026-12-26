@@ -178,7 +178,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx ctx)
 
   PetscCall(PetscFVCreate(PETSC_COMM_WORLD, &fvm));
   PetscCall(PetscFVSetType(fvm, PETSCFVUPWIND));
-  /*....Retrieve precomputed cell geometry....*/
+  // Retrieve precomputed cell geometry
   PetscCall(DMPlexGetDataFVM(da, fvm, &cellGeom, &faceGeom, NULL));
   PetscCall(VecGetDM(faceGeom, &dmFace));
   PetscCall(VecGetArrayRead(faceGeom, &fgeom));

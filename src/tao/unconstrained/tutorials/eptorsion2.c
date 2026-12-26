@@ -1,7 +1,6 @@
 /* Program usage: mpiexec -n <proc> eptorsion2 [-help] [all TAO options] */
 
-/* ----------------------------------------------------------------------
-
+/*
   Elastic-plastic torsion problem.
 
   The elastic plastic torsion problem arises from the determination
@@ -16,7 +15,7 @@
   version of this code is eptorsion2f.F.
 
   This application solves the problem without calculating hessians
----------------------------------------------------------------------- */
+*/
 
 /*
   Include "petsctao.h" so that we can use TAO solvers.  Note that this
@@ -144,7 +143,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------- */
 /*
     FormInitialGuess - Computes an initial approximation to the solution.
 
@@ -181,7 +179,6 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 

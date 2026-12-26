@@ -182,7 +182,6 @@ static PetscErrorCode MatSolve_PaStiX(Mat A, Vec b, Vec x)
   PetscCall(VecGetArrayRead(b, &bptr));
 
   /* solve phase */
-  /*-------------*/
   PetscCheck(pastix->pastix_data != NULL, PETSC_COMM_SELF, PETSC_ERR_SUP, "PaStiX hasn't been initialized");
   PetscCallExternal(pastix_task_solve, pastix->pastix_data, ldrhs, pastix->rhsnbr, pastix->rhs, ldrhs);
   PetscCallExternal(pastix_task_refine, pastix->pastix_data, ldrhs, pastix->rhsnbr, (PetscScalar *)bptr, ldrhs, pastix->rhs, ldrhs);

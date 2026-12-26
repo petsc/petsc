@@ -130,23 +130,18 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "Omega"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create user context, set problem data, create vector data structures.
      Also, compute the initial guess.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
   PetscCall(DMSetApplicationContext(da, &user));
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(PetscPrintf(comm, "lid velocity = %g, prandtl # = %g, grashof # = %g\n", (double)user.lidvelocity, (double)user.prandtl, (double)user.grashof));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the nonlinear system
   PetscCall(DMCreateGlobalVector(da, &x));
   PetscCall(FormInitialGuess(&user, da, x));
 
@@ -160,18 +155,16 @@ int main(int argc, char **argv)
   */
   if (user.draw_contours == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(VecDestroy(&x));
   PetscCall(DMDestroy(&da));
   PetscCall(SNESDestroy(&snes));
   PetscCall(PetscFinalize());
   return 0;
 }
-
-/* ------------------------------------------------------------------- */
 
 /*
    FormInitialGuess - Forms initial approximation.

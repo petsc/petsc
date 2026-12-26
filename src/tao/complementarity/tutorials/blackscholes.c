@@ -108,7 +108,7 @@ typedef struct {
   DM dm;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 PetscErrorCode FormConstraints(Tao, Vec, Vec, void *);
 PetscErrorCode FormJacobian(Tao, Vec, Mat, Mat, void *);
@@ -253,7 +253,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
 {
   AppCtx   *user = (AppCtx *)ctx;
@@ -284,7 +283,6 @@ PetscErrorCode ComputeVariableBounds(Tao tao, Vec xl, Vec xu, PetscCtx ctx)
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* -------------------------------------------------------------------- */
 
 /*
     FormFunction - Evaluates gradient of f.
@@ -350,7 +348,6 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates Jacobian matrix.
 

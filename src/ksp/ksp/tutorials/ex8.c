@@ -59,10 +59,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-overlap", &overlap, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomains", &user_subdomains, NULL));
 
-  /* -------------------------------------------------------------------
-         Compute the matrix and right-hand-side vector that define
-         the linear system, Ax = b.
-     ------------------------------------------------------------------- */
+  /*
+     Compute the matrix and right-hand-side vector that define
+     the linear system, Ax = b.
+  */
 
   /*
      Assemble the matrix for the five point stencil, YET AGAIN
@@ -123,13 +123,10 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCASM));
 
-  /* -------------------------------------------------------------------
-                  Define the problem decomposition
-     ------------------------------------------------------------------- */
+  // Define the problem decomposition
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of many users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of many users.
 
      Set the overlap, using the default PETSc decomposition via
          PCASMSetOverlap(pc,overlap);
@@ -141,9 +138,8 @@ int main(int argc, char **args)
      must specify use of multiple blocks!
   */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       More advanced method, setting user-defined subdomains
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     More advanced method, setting user-defined subdomains
 
      Firstly, create index sets that define the subdomains.  The utility
      routine PCASMCreateSubdomains2D() is a simple example (that currently
@@ -177,22 +173,17 @@ int main(int argc, char **args)
     }
   }
 
-  /* -------------------------------------------------------------------
-                Set the linear solvers for the subblocks
-     ------------------------------------------------------------------- */
+  // Set the linear solvers for the subblocks
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-       Basic method, should be sufficient for the needs of most users.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
+     Basic method, should be sufficient for the needs of most users.
 
      By default, the ASM preconditioner uses the same solver on each
      block of the problem.  To set the same solver options on all blocks,
      use the prefix -sub before the usual PC and KSP options, e.g.,
           -sub_pc_type <pc> -sub_ksp_type <ksp> -sub_ksp_rtol 1.e-4
 
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         Advanced method, setting different solvers for various blocks.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
      Note that each block's KSP context is completely independent of
      the others, and the full range of uniprocessor KSP options is
@@ -302,15 +293,11 @@ int main(int argc, char **args)
     PetscCall(PetscFree(scaling));
   }
 
-  /* -------------------------------------------------------------------
-                      Solve the linear system
-     ------------------------------------------------------------------- */
+  // Solve the linear system
 
   PetscCall(KSPSolve(ksp, b, x));
 
-  /* -------------------------------------------------------------------
-                      Compare result to the exact solution
-     ------------------------------------------------------------------- */
+  // Compare result to the exact solution
   PetscCall(VecAXPY(x, -1.0, u));
   PetscCall(VecNorm(x, NORM_INFINITY, &e));
 

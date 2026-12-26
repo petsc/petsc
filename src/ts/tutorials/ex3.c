@@ -6,8 +6,7 @@ Input parameters include:\n\
   -debug              : Activate debugging printouts\n\
   -nox                : Deactivate x-window graphics\n\n";
 
-/* ------------------------------------------------------------------------
-
+/*
    This program solves the one-dimensional heat equation (also called the
    diffusion equation),
        u_t = u_xx,
@@ -35,8 +34,7 @@ Input parameters include:\n\
      - time-independent f: f(u,t) is simply f(u)
 
     The parallel version of this code is ts/tutorials/ex4.c
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscts.h" so that we can use the TS integrators.  Note that this file
@@ -92,9 +90,7 @@ int main(int argc, char **argv)
   PetscReal   dt;
   PetscBool   flg, flg_string;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -114,9 +110,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving a linear TS problem on 1 processor\n"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures
 
   /*
      Create vector data structures for approximate and exact solutions
@@ -124,9 +118,7 @@ int main(int argc, char **argv)
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, m, &u));
   PetscCall(VecDuplicate(u, &appctx.solution));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up displays to show graphs of the solution and error
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up displays to show graphs of the solution and error
 
   PetscCall(PetscViewerDrawOpen(PETSC_COMM_SELF, NULL, "", 80, 380, 400, 160, &appctx.viewer1));
   PetscCall(PetscViewerDrawGetDraw(appctx.viewer1, 0, &draw));
@@ -135,23 +127,16 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerDrawGetDraw(appctx.viewer2, 0, &draw));
   PetscCall(PetscDrawSetDoubleBuffer(draw));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
 
   PetscCall(TSCreate(PETSC_COMM_SELF, &ts));
   PetscCall(TSSetProblemType(ts, TS_LINEAR));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set optional user-defined monitoring routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set optional user-defined monitoring routine
 
   if (flg_string == PETSC_FALSE) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-     Create matrix data structure; set matrix evaluation routine.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m, m));
@@ -195,14 +180,12 @@ int main(int argc, char **argv)
     appctx.A      = A;
     appctx.oshift = PETSC_MIN_REAL;
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solution vector and initial timestep
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solution vector and initial timestep
 
   dt = appctx.h * appctx.h / 2.0;
   PetscCall(TSSetTimeStep(ts, dt));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Customize timestepping solver:
        - Set the solution method to be the Backward Euler method.
        - Set timestepping duration info
@@ -210,16 +193,14 @@ int main(int argc, char **argv)
      For example,
           -ts_max_steps <maxsteps> -ts_max_time <maxtime>
      to override the defaults set by TSSetMaxSteps()/TSSetMaxTime().
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSSetMaxSteps(ts, time_steps_max));
   PetscCall(TSSetMaxTime(ts, time_total_max));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve the problem
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the problem
 
   /*
      Evaluate initial conditions
@@ -232,9 +213,7 @@ int main(int argc, char **argv)
   PetscCall(TSSolve(ts, u));
   PetscCall(TSGetStepNumber(ts, &steps));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     View timestepping solver info
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // View timestepping solver info
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "avg. error (2 norm) = %g, avg. error (max norm) = %g\n", (double)(appctx.norm_2 / steps), (double)(appctx.norm_max / steps)));
   if (flg_string == PETSC_FALSE) PetscCall(TSView(ts, PETSC_VIEWER_STDOUT_SELF));
@@ -251,10 +230,10 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&stringviewer));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(TSDestroy(&ts));
   PetscCall(MatDestroy(&A));
@@ -273,7 +252,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -321,7 +300,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    ExactSolution - Computes the exact solution at a given time.
 
@@ -359,7 +338,7 @@ PetscErrorCode ExactSolution(PetscReal t, Vec solution, AppCtx *appctx)
   PetscCall(VecRestoreArrayWrite(solution, &s_localptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Monitor - User-provided routine to monitor the solution computed at
    each timestep.  This example plots the solution and computes the
@@ -439,7 +418,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    RHSMatrixHeat - User-provided routine to compute the right-hand-side
    matrix for the heat equation.
@@ -467,9 +446,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
   PetscScalar v[3], stwo = -2. / (appctx->h * appctx->h), sone = -.5 * stwo;
 
   PetscFunctionBeginUser;
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Compute entries for the locally owned part of the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Compute entries for the locally owned part of the matrix
   /*
      Set matrix rows corresponding to boundary data
   */
@@ -497,9 +474,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec X, Mat AA, Mat BB, PetscCtx
     PetscCall(MatSetValues(A, 1, &i, 3, idx, v, INSERT_VALUES));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Complete the matrix assembly process and set some options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Complete the matrix assembly process and set some options
   /*
      Assemble matrix, using the 2-step process:
        MatAssemblyBegin(), MatAssemblyEnd()

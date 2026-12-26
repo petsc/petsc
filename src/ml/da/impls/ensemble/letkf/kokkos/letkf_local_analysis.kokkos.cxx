@@ -34,9 +34,7 @@ using LETKFView1D    = Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, LETKFExec
    single/quad. */
 PETSC_STATIC_CONSTEXPR PetscReal LETKF_EIGEN_EPS = (PetscReal)100.0 * PETSC_MACHINE_EPSILON;
 
-/* ========================================================================== */
-/*                    Batched Eigendecomposition for LETKF                    */
-/* ========================================================================== */
+// Batched Eigendecomposition for LETKF
 
 /* Structure to hold reusable workspace for eigensolvers.
    Lifecycle is manual: allocated in PetscDALETKFLocalAnalysis_Kokkos/GlobalAnalysis_Kokkos when
@@ -587,9 +585,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFDestroyLocalization_Kokkos(PetscDA_LETKF
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ========================================================================== */
-/*                    LETKF Local Analysis (Main Function)                    */
-/* ========================================================================== */
+// LETKF Local Analysis (Main Function)
 
 /*
   PetscDALETKFLocalAnalysis_Kokkos - Performs local LETKF analysis for all grid points (Kokkos version)
@@ -660,9 +656,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   sqrt_m_minus_1 = PetscSqrtReal((PetscReal)(m - 1));
   inflation_inv  = 1.0 / en->inflation; /* (1/rho) for T matrix: T = (1/rho)I + S^T*S */
 
-  /* ===================================================================== */
-  /* Step 2.1.1: Create batched workspace for ALL grid points            */
-  /* ===================================================================== */
+  // Step 2.1.1: Create batched workspace for ALL grid points
   /*
      NOTE ON PARALLELISM STRATEGY:
      We use Kokkos::RangePolicy over grid points (n_vertices) combined with KokkosBatched::Serial kernels.
@@ -679,9 +673,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
      Therefore, RangePolicy + SerialGemm is the optimal strategy for this data layout.
   */
 
-  /* ===================================================================== */
-  /* Step 2.1.2a: Pre-extract Q matrix CSR data for device access        */
-  /* ===================================================================== */
+  // Step 2.1.2a: Pre-extract Q matrix CSR data for device access
   PetscCheck(impl->Q_device_i != nullptr, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Q device views not allocated; PetscDALETKFSetupLocalization_Kokkos must run before LocalAnalysis");
   /* Use pre-allocated device views */
   view_1d_int    *d_Q_i = static_cast<view_1d_int *>(impl->Q_device_i), *d_Q_j = static_cast<view_1d_int *>(impl->Q_device_j);
@@ -822,9 +814,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   }
 #endif
 
-  /* ===================================================================== */
-  /* OPTIMIZATION: Hoist allocations outside the chunk loop                */
-  /* ===================================================================== */
+  // OPTIMIZATION: Hoist allocations outside the chunk loop
   /* Allocate Kokkos Views once for the maximum chunk size */
   max_nnz_copy = max_nnz_per_row;
 
@@ -1012,9 +1002,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
        reads through subviews bounded by the per-row ncols. Stale values in [ncols, max_nnz_per_row)
        carried over from a previous chunk are unreachable. */
 
-    /* ===================================================================== */
-    /* Step 2.1.2: Fused observation extraction and S/Delta computation     */
-    /* ===================================================================== */
+    // Step 2.1.2: Fused observation extraction and S/Delta computation
     /* Extract local observations and immediately compute S and delta       */
     /* This fusion eliminates one kernel launch and improves cache locality */
     Kokkos::parallel_for(
@@ -1063,9 +1051,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscCheck(nan_count == 0, PETSC_COMM_SELF, PETSC_ERR_FP, "Found %" PetscInt_FMT " NaNs in S_batch at chunk_start %" PetscInt_FMT, nan_count, chunk_start);
     }
 
-    /* ===================================================================== */
-    /* Step 2.1.4: Optimized T matrix formation (T = (1/rho)I + S^T * S)    */
-    /* ===================================================================== */
+    // Step 2.1.4: Optimized T matrix formation (T = (1/rho)I + S^T * S)
     /* Compute T_i = (1/rho)I + S_i^T * S_i for current chunk */
     /* Exploit symmetry: only compute upper triangle, then copy to lower */
     /* This reduces operations by ~50% */
@@ -1106,9 +1092,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscCheck(nan_count == 0, PETSC_COMM_SELF, PETSC_ERR_FP, "Found %" PetscInt_FMT " NaNs in T_batch at chunk_start %" PetscInt_FMT, nan_count, chunk_start);
     }
 
-    /* ===================================================================== */
-    /* Step 3.1.1: Batched eigendecomposition for current chunk            */
-    /* ===================================================================== */
+    // Step 3.1.1: Batched eigendecomposition for current chunk
     /* Compute T_i = V_i * Lambda_i * V_i^T for current chunk */
 #if defined(KOKKOS_ENABLE_CUDA) || defined(KOKKOS_ENABLE_HIP) || defined(KOKKOS_ENABLE_SYCL)
     PetscCall(BatchedEigenSolve(T_batch, Lambda_batch, V_batch, n_batch_current, m, device_handle, eigen_work));
@@ -1130,9 +1114,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscCheck(bad_lambda == 0, PETSC_COMM_SELF, PETSC_ERR_FP, "Found %" PetscInt_FMT " bad eigenvalues (NaN or negative) at chunk_start %" PetscInt_FMT, bad_lambda, chunk_start);
     }
 
-    /* ===================================================================== */
-    /* Step 3.1.2: Precompute w and inv_sqrt_lambda for ensemble update    */
-    /* ===================================================================== */
+    // Step 3.1.2: Precompute w and inv_sqrt_lambda for ensemble update
     /* Compute w_i = T_i^{-1} * (S_i^T * delta_i) using eigendecomposition */
     /* Precompute 1/sqrt(Lambda) for use in ensemble update */
     Kokkos::parallel_for(
@@ -1165,9 +1147,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       });
     Kokkos::fence();
 
-    /* ===================================================================== */
-    /* Step 3.1.3: Fused G computation and ensemble update                  */
-    /* ===================================================================== */
+    // Step 3.1.3: Fused G computation and ensemble update
     /* Compute E[i,:] = mean[i] + X[i,:] * G_i on-the-fly */
     /* G_i is computed column-by-column and immediately applied */
     /* This eliminates the need to store G_batch, saving m*m*n_batch memory */
@@ -1271,9 +1251,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ========================================================================== */
-/*                LETKF Global Analysis (LOC_NONE, Kokkos path)               */
-/* ========================================================================== */
+// LETKF Global Analysis (LOC_NONE, Kokkos path)
 
 /*
   PetscDALETKFGlobalAnalysis_Kokkos - LOC_NONE LETKF analysis using device gemm/gemv.

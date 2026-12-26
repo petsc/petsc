@@ -90,7 +90,7 @@ int main(int argc, char **argv)
     rect = 1;
   }
 
-  /* ------- Assemble matrix --------- */
+  // Assemble matrix
   PetscCall(MatCreate(PETSC_COMM_WORLD, &mat));
   PetscCall(MatSetSizes(mat, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetFromOptions(mat));
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
 
-  /* ----------------- Test MatNorm()  ----------------- */
+  // Test MatNorm()
   PetscCall(MatNorm(mat, NORM_FROBENIUS, &normf));
   PetscCall(MatNorm(mat, NORM_1, &norm1));
   PetscCall(MatNorm(mat, NORM_INFINITY, &normi));
@@ -178,7 +178,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&C));
   }
 
-  /* --------------- Test MatTranspose()  -------------- */
+  // Test MatTranspose()
   PetscCall(PetscOptionsHasName(NULL, NULL, "-in_place", &flg));
   if (!rect && flg == PETSC_TRUE) {
     PetscCall(MatTranspose(mat, MAT_REUSE_MATRIX, &mat)); /* in-place transpose */
@@ -188,7 +188,7 @@ int main(int argc, char **argv)
     PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &tmat));
   }
 
-  /* ----------------- Test MatNorm()  ----------------- */
+  // Test MatNorm()
   /* Print info about transpose matrix */
   PetscCall(MatNorm(tmat, NORM_FROBENIUS, &normf));
   PetscCall(MatNorm(tmat, NORM_1, &norm1));
@@ -196,7 +196,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "B = A^T: Frobenius norm = %g, one norm = %g, infinity norm = %g\n", (double)normf, (double)norm1, (double)normi));
   PetscCall(MatView(tmat, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* ----------------- Test MatAXPY(), MatAYPX()  ----------------- */
+  // Test MatAXPY(), MatAYPX()
   if (mat != NULL && !rect) {
     alpha = 1.0;
     PetscCall(PetscOptionsGetScalar(NULL, NULL, "-alpha", &alpha, NULL));

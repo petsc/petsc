@@ -123,7 +123,6 @@ int main(int argc, char **args)
   for (Ii = 0; Ii < dim; Ii++) PetscCall(MatSetValues(B, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
 
   /* Solve standard eigenvalue problem: A*x = lambda*x */
-  /*===================================================*/
   PetscCall(PetscBLASIntCast(2 * n, &lwork));
   PetscCall(PetscBLASIntCast(n, &bn));
   PetscCall(PetscMalloc1(n, &evals));
@@ -223,9 +222,7 @@ int main(int argc, char **args)
   PetscCall(PetscFinalize());
   return 0;
 }
-/*------------------------------------------------
-  Check the accuracy of the eigen solution
-  ----------------------------------------------- */
+// Check the accuracy of the eigen solution
 /*
   input:
      cklvl      - check level:

@@ -46,7 +46,6 @@ PetscErrorCode TaskWorker(AppCtx *user);
 PetscErrorCode StopWorkers(AppCtx *user);
 PetscErrorCode RunSimulation(PetscReal *x, PetscInt i, PetscReal *f, AppCtx *user);
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   Vec    x, f; /* solution, function */
@@ -95,7 +94,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx    *user = (AppCtx *)ptr;
@@ -143,7 +141,6 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscReal *x;
@@ -157,7 +154,6 @@ PetscErrorCode FormStartingPoint(Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeData(AppCtx *user)
 {
   PetscReal *t = user->t, *y = user->y;

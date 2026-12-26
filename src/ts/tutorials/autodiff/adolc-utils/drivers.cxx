@@ -11,9 +11,7 @@
      $PETSC_ARCH/externalpackages/ADOL-C-2.6.0/ADOL-C/doc/adolc-manual.pdf
 */
 
-/* --------------------------------------------------------------------------------
-   Drivers for RHSJacobian and IJacobian
-   ----------------------------------------------------------------------------- */
+// Drivers for RHSJacobian and IJacobian
 
 /*
   Compute Jacobian for explicit TS in compressed format and recover from this, using
@@ -291,9 +289,7 @@ PetscErrorCode PetscAdolcComputeIJacobianLocalIDMass(PetscInt tag, Mat A, const 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------------------
-   Drivers for Jacobian w.r.t. a parameter
-   ----------------------------------------------------------------------------- */
+// Drivers for Jacobian w.r.t. a parameter
 
 /*
   Compute Jacobian w.r.t a parameter for explicit TS.
@@ -383,9 +379,7 @@ PetscErrorCode PetscAdolcComputeRHSJacobianPLocal(PetscInt tag, Mat A, const Pet
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------------------
-   Drivers for Jacobian diagonal
-   ----------------------------------------------------------------------------- */
+// Drivers for Jacobian diagonal
 
 /*
   Compute local portion of Jacobian diagonal for implicit TS in compressed format and recover

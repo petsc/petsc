@@ -21,7 +21,7 @@ typedef struct {
   PetscBool chained;
 } AppCtx;
 
-/* -------------- User-defined routines ---------- */
+// User-defined routines
 PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);
 PetscErrorCode FormHessian(Tao, Vec, Mat, Mat, void *);
 
@@ -107,7 +107,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunctionGradient - Evaluates the function, f(X), and gradient, G(X).
 
@@ -166,7 +165,6 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates Hessian matrix.
 

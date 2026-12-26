@@ -29,9 +29,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
-  /* -----------------------------------------------------------
-                  Beginning of loop
-     ----------------------------------------------------------- */
+  // Beginning of loop
   /*
      Loop through the reordering 2 times.
       - The intention here is to preload and solve a small system;
@@ -42,9 +40,7 @@ int main(int argc, char **args)
         is the system of interest).
   */
 
-  /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -
-                         Load system i
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // New Stage: Load system i
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate

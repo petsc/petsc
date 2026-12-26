@@ -2,8 +2,6 @@
 
 // Keep this driver and the companion Python driver ex100.py in sync.
 
-/* ------------------------------------------------------- */
-
 PetscErrorCode RunTest(void)
 {
   PetscInt  N = 100, its = 0;
@@ -63,8 +61,6 @@ PetscErrorCode RunTest(void)
   PetscCall(KSPDestroy(&ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* ------------------------------------------------------- */
 
 static char help[] = "Python-implemented Mat/KSP/PC.\n"
                      "The companion Python driver ex100.py uses the same implementations in example100.py.\n"

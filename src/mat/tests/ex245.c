@@ -120,7 +120,6 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &X));
 
   /* Cholesky factorization */
-  /*------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Create ScaLAPACK matrix Aher\n"));
   PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, &Aher));
   PetscCall(MatAXPY(Aher, 1.0, A, SAME_NONZERO_PATTERN)); /* Aher = A + A^T */
@@ -131,7 +130,6 @@ int main(int argc, char **argv)
   }
 
   /* Cholesky factorization */
-  /*------------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Test Cholesky Solver \n"));
   /* In-place Cholesky */
   /* Create matrix factor G, with a copy of Aher */
@@ -174,7 +172,6 @@ int main(int argc, char **argv)
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: ||Aher*X - B||=%g for Cholesky\n", (double)norm));
 
   /* LU factorization */
-  /*------------------*/
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Test LU Solver \n"));
   /* In-place LU */
   /* Create matrix factor F, with a copy of A */

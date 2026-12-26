@@ -32,12 +32,10 @@ namespace impl
 namespace
 {
 
-// ==========================================================================================
 // UseCUPMHostAllocGuard
 //
 // A simple RAII helper for PetscMallocSet[CUDA|HIP]Host(). it exists because integrating the
 // regular versions would be an enormous pain to square with the templated types...
-// ==========================================================================================
 template <DeviceType T>
 class PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL UseCUPMHostAllocGuard : Interface<T> {
 public:
@@ -65,9 +63,7 @@ private:
   bool v_;
 };
 
-// ==========================================================================================
 // UseCUPMHostAllocGuard -- Public API
-// ==========================================================================================
 
 template <DeviceType T>
 inline UseCUPMHostAllocGuard<T>::UseCUPMHostAllocGuard(bool useit) noexcept : v_(useit)
@@ -142,9 +138,7 @@ protected:
   PetscDeviceContext dctx_ = nullptr;
 };
 
-// ==========================================================================================
 // RestoreableArray - Static Variables
-// ==========================================================================================
 
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 const PetscMemType RestoreableArray<T, MT, MA>::memory_type;
@@ -152,9 +146,7 @@ const PetscMemType RestoreableArray<T, MT, MA>::memory_type;
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 const PetscMemoryAccessMode RestoreableArray<T, MT, MA>::access_type;
 
-// ==========================================================================================
 // RestoreableArray - Public API
-// ==========================================================================================
 
 template <DeviceType T, PetscMemType MT, PetscMemoryAccessMode MA>
 constexpr inline RestoreableArray<T, MT, MA>::RestoreableArray(PetscDeviceContext dctx) noexcept : dctx_{dctx}

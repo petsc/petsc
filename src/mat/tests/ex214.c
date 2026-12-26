@@ -109,7 +109,6 @@ int main(int argc, char **args)
     }
 
     /* (1) Test MatMatSolve(): dense RHS = A*C, C: true solutions */
-    /* ---------------------------------------------------------- */
     PetscCall(MatMatMult(A, C, MAT_INITIAL_MATRIX, 2.0, &RHS));
     PetscCall(MatMatSolve(F, RHS, X));
     /* Check the error */
@@ -126,7 +125,6 @@ int main(int argc, char **args)
 
     /* (2) Test MatMatSolve() for inv(A) with dense RHS:
      RHS = [e[0],...,e[nrhs-1]], dense X holds first nrhs columns of inv(A) */
-    /* -------------------------------------------------------------------- */
     PetscCall(MatZeroEntries(RHS));
     for (i = 0; i < nrhs; i++) {
       v = 1.0;
@@ -150,7 +148,6 @@ int main(int argc, char **args)
 
     /* (3) Test MatMatTransposeSolve() for inv(A) with sparse RHS stored in the host:
      spRHST = [e[0],...,e[nrhs-1]]^T, dense X holds first nrhs columns of inv(A) */
-    /* --------------------------------------------------------------------------- */
     /* Create spRHST: PETSc does not support compressed column format which is required by MUMPS for sparse RHS matrix,
      thus user must create spRHST=spRHS^T and call MatMatTransposeSolve() */
     PetscCall(MatCreate(PETSC_COMM_WORLD, &spRHST));
@@ -184,7 +181,6 @@ int main(int argc, char **args)
 
     /* (4) Test MatMatSolve() for inv(A) with selected entries:
      input: spRHS gives selected indices; output: spRHS holds selected entries of inv(A) */
-    /* --------------------------------------------------------------------------------- */
     if (nrhs == N) { /* mumps requires nrhs = n */
       /* Create spRHS on proc[0] */
       Mat spRHS = NULL;

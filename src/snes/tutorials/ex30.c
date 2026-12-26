@@ -141,14 +141,10 @@ int main(int argc, char **argv)
 
   comm = PETSC_COMM_WORLD;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up the problem parameters.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up the problem parameters.
   PetscCall(SetParams(&param, &grid));
   PetscCall(ReportParams(&param, &grid));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(SNESCreate(comm, &snes));
   PetscCall(DMDACreate2d(comm, grid.bx, grid.by, grid.stencil, grid.ni, grid.nj, PETSC_DECIDE, PETSC_DECIDE, grid.dof, grid.stencil_width, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
@@ -159,38 +155,28 @@ int main(int argc, char **argv)
   PetscCall(DMDASetFieldName(da, 2, "pressure"));
   PetscCall(DMDASetFieldName(da, 3, "temperature"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create user context, set problem data, create vector data structures.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create user context, set problem data, create vector data structures.
   PetscCall(PetscNew(&user));
   user->param = &param;
   user->grid  = &grid;
   PetscCall(DMSetApplicationContext(da, user));
   PetscCall(DMCreateGlobalVector(da, &user->Xguess));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set up the SNES solver with callback functions.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set up the SNES solver with callback functions.
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, user));
   PetscCall(SNESSetFromOptions(snes));
 
   PetscCall(SNESSetConvergenceTest(snes, SNESConverged_Interactive, user, NULL));
   PetscCall(PetscPushSignalHandler(InteractiveHandler, user));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize and solve the nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize and solve the nonlinear system
   PetscCall(Initialize(da));
   PetscCall(UpdateSolution(snes, user, &nits));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Output variables.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Output variables.
   PetscCall(DoOutput(snes, nits));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   PetscCall(VecDestroy(&user->Xguess));
   PetscCall(VecDestroy(&user->x));
   PetscCall(PetscFree(user));
@@ -201,9 +187,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*=====================================================================
-  PETSc INTERACTION FUNCTIONS (initialize & call SNESSolve)
-  =====================================================================*/
+// PETSc INTERACTION FUNCTIONS (initialize & call SNESSolve)
 
 /*  manages solve: adaptive continuation method  */
 PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
@@ -278,9 +262,7 @@ done:
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*=====================================================================
-  PHYSICS FUNCTIONS (compute the discrete residual)
-  =====================================================================*/
+// PHYSICS FUNCTIONS (compute the discrete residual)
 
 static inline PetscScalar UInterp(Field **x, PetscInt i, PetscInt j)
 {
@@ -736,9 +718,7 @@ static inline PetscScalar ZNormalStress(Field **x, PetscInt i, PetscInt j, Petsc
   return 2.0 * etaC * (wN - wS) / dz - pC;
 }
 
-/*=====================================================================
-  INITIALIZATION, POST-PROCESSING AND OUTPUT FUNCTIONS
-  =====================================================================*/
+// INITIALIZATION, POST-PROCESSING AND OUTPUT FUNCTIONS
 
 /* initializes the problem parameters and checks for
    command line changes */
@@ -936,11 +916,10 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*  generates an initial guess using the analytic solution for isoviscous
     corner flow */
 PetscErrorCode Initialize(DM da)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user;
   Parameter *param;
@@ -1069,10 +1048,9 @@ PetscErrorCode DoOutput(SNES snes, PetscInt its)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* Compute both the second invariant of the strain rate tensor and the viscosity, at both cell centers and cell corners */
 PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user;
   Parameter *param;
@@ -1125,10 +1103,9 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /* post-processing: compute stress everywhere */
 PetscErrorCode StressField(DM da)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx  *user;
   PetscInt is, js, im, jm;
@@ -1164,9 +1141,7 @@ PetscErrorCode StressField(DM da)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*=====================================================================
-  UTILITY FUNCTIONS
-  =====================================================================*/
+// UTILITY FUNCTIONS
 
 /* returns the velocity of the subducting slab and handles fault nodes for BC */
 static inline PetscScalar SlabVel(char c, PetscInt i, PetscInt j, AppCtx *user)
@@ -1201,13 +1176,10 @@ static inline PetscScalar PlateModel(PetscInt j, PetscInt plate, AppCtx *user)
 #endif
 }
 
-/*=====================================================================
-  INTERACTIVE SIGNAL HANDLING
-  =====================================================================*/
+// INTERACTIVE SIGNAL HANDLING
 
-/* ------------------------------------------------------------------- */
 PetscErrorCode SNESConverged_Interactive(SNES snes, PetscInt it, PetscReal xnorm, PetscReal snorm, PetscReal fnorm, SNESConvergedReason *reason, PetscCtx ctx)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user  = (AppCtx *)ctx;
   Parameter *param = user->param;
@@ -1242,10 +1214,9 @@ PetscErrorCode SNESConverged_Interactive(SNES snes, PetscInt it, PetscReal xnorm
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 #include <signal.h>
 PetscErrorCode InteractiveHandler(int signum, PetscCtx ctx)
-/* ------------------------------------------------------------------- */
+
 {
   AppCtx    *user  = (AppCtx *)ctx;
   Parameter *param = user->param;
@@ -1290,7 +1261,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
 
   for (PetscInt j = js; j < je; j++) {
     for (PetscInt i = is; i < ie; i++) {
-      /************* X-MOMENTUM/VELOCITY *************/
+      // X-MOMENTUM/VELOCITY
       if (i < j) f[j][i].u = x[j][i].u - SlabVel('U', i, j, user);
       else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].u = x[j][i].u - 0.0;
       else if (i == ilim) {
@@ -1311,7 +1282,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].u = XMomentumResidual(x, i, j, user);
       }
 
-      /************* Z-MOMENTUM/VELOCITY *************/
+      // Z-MOMENTUM/VELOCITY
       if (i <= j) f[j][i].w = x[j][i].w - SlabVel('W', i, j, user);
       else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].w = x[j][i].w - 0.0;
       else if (j == jlim) {
@@ -1332,7 +1303,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].w = ZMomentumResidual(x, i, j, user);
       }
 
-      /************* CONTINUITY/PRESSURE *************/
+      // CONTINUITY/PRESSURE
       if (i < j || j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
         /* in the lid or slab */
         f[j][i].p = x[j][i].p;
@@ -1346,7 +1317,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
         f[j][i].p = ContinuityResidual(x, i, j, user);
       }
 
-      /************* TEMPERATURE *************/
+      // TEMPERATURE
       if (j == 0) {
         /* on the surface */
         f[j][i].T = x[j][i].T + x[j + 1][i].T + PetscMax(PetscRealPart(x[j][i].T), 0.0);

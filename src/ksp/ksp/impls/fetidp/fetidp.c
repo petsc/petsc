@@ -292,9 +292,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(ISGetLocalSize(isvert, &n_vertices));
   PetscCall(ISGetIndices(isvert, &vertex_indices));
 
-  /******************************************************************/
-  /* TEST A/B: Test numbering of global fetidp dofs                 */
-  /******************************************************************/
+  // TEST A/B: Test numbering of global fetidp dofs
   PetscCall(MatCreateVecs(F, &fetidp_global, NULL));
   PetscCall(VecDuplicate(fetidpmat_ctx->lambda_local, &test_vec));
   PetscCall(VecSet(fetidp_global, 1.0));
@@ -351,10 +349,10 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "B: CHECK loc to glob (p): % 1.14e\n", (double)rval));
   }
 
-  /******************************************************************/
-  /* TEST C: It should hold B_delta*w=0, w\in\widehat{W}            */
-  /* This is the meaning of the B matrix                            */
-  /******************************************************************/
+  /*
+     TEST C: It should hold B_delta*w=0, w\in\widehat{W}
+     This is the meaning of the B matrix
+  */
 
   PetscCall(VecSetRandom(pcis->vec1_N, NULL));
   PetscCall(VecSet(pcis->vec1_global, 0.0));
@@ -372,12 +370,12 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecNorm(fetidp_global, NORM_INFINITY, &val));
   PetscCall(PetscViewerASCIIPrintf(viewer, "C: CHECK infty norm of B_delta*w (w continuous): % 1.14e\n", (double)val));
 
-  /******************************************************************/
-  /* TEST D: It should hold E_Dw = w - P_Dw w\in\widetilde{W}       */
-  /* E_D = R_D^TR                                                   */
-  /* P_D = B_{D,delta}^T B_{delta}                                  */
-  /* eq.44 Mandel Tezaur and Dohrmann 2005                          */
-  /******************************************************************/
+  /*
+     TEST D: It should hold E_Dw = w - P_Dw w\in\widetilde{W}
+     E_D = R_D^TR
+     P_D = B_{D,delta}^T B_{delta}
+     eq.44 Mandel Tezaur and Dohrmann 2005
+  */
 
   /* compute a random vector in \widetilde{W} */
   PetscCall(VecSetRandom(pcis->vec1_N, NULL));
@@ -424,10 +422,10 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCallMPI(MPI_Reduce(&val, &rval, 1, MPIU_REAL, MPIU_MAX, 0, comm));
   PetscCall(PetscViewerASCIIPrintf(viewer, "%d: CHECK infty norm of E_D + P_D - I: %1.14e\n", PetscGlobalRank, (double)val));
 
-  /******************************************************************/
-  /* TEST E: It should hold R_D^TP_Dw=0 w\in\widetilde{W}           */
-  /* eq.48 Mandel Tezaur and Dohrmann 2005                          */
-  /******************************************************************/
+  /*
+     TEST E: It should hold R_D^TP_Dw=0 w\in\widetilde{W}
+     eq.48 Mandel Tezaur and Dohrmann 2005
+  */
 
   PetscCall(VecSetRandom(pcis->vec1_N, NULL));
   /* set zero at vertices and essential dofs */
@@ -463,10 +461,10 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "E: CHECK infty norm of R^T_D P_D: % 1.14e\n", (double)val));
 
   if (fetidp->fully_redundant == PETSC_FALSE) {
-    /******************************************************************/
-    /* TEST F: It should holds B_{delta}B^T_{D,delta}=I               */
-    /* Corollary thm 14 Mandel Tezaur and Dohrmann 2005               */
-    /******************************************************************/
+    /*
+       TEST F: It should holds B_{delta}B^T_{D,delta}=I
+       Corollary thm 14 Mandel Tezaur and Dohrmann 2005
+    */
     PetscCall(VecDuplicate(fetidp_global, &test_vec));
     PetscCall(VecSetRandom(fetidp_global, NULL));
     if (fetidpmat_ctx->l2g_p != NULL) {

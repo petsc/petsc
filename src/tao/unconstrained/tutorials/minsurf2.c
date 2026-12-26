@@ -30,7 +30,7 @@ typedef struct {
   Mat        H;                           /* Hessian */
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode MSA_BoundaryConditions(AppCtx *);
 static PetscErrorCode MSA_InitialPoint(AppCtx *, Vec);
@@ -144,7 +144,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunction - Evaluates the objective function.
 
@@ -264,7 +263,6 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* -------------------------------------------------------------------- */
 /*
     FormFunctionGradient - Evaluates the function and corresponding gradient.
 
@@ -436,7 +434,6 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *userCtx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormHessian - Evaluates Hessian matrix.
 
@@ -460,7 +457,6 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    QuadraticH - Evaluates Hessian matrix.
 
@@ -633,7 +629,6 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_BoundaryConditions -  Calculates the boundary conditions for
    the region.
@@ -738,7 +733,6 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    MSA_InitialPoint - Calculates the initial guess in one of three ways.
 
@@ -789,7 +783,6 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*-----------------------------------------------------------------------*/
 PetscErrorCode My_Monitor(Tao tao, PetscCtx ctx)
 {
   Vec X;

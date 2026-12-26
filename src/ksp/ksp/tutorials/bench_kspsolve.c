@@ -344,9 +344,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\tDoFs = %" PetscInt_FMT "\n", user.dim));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\tNumber of nonzeros = %" PetscInt_FMT "\n", global_nnz));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  /*  Create the Vecs and Mat                                            */
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the Vecs and Mat
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nStep1  - creating Vecs and Mat...\n"));
   PetscCall(PetscLogStageRegister("Step1  - Vecs and Mat", &stage));
   PetscCall(PetscLogStagePush(stage));
@@ -373,9 +371,7 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStagePop());
 
   if (user.matmult == PETSC_TRUE) {
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    /*  MatMult                                                            */
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // MatMult
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step2  - running MatMult() %" PetscInt_FMT " times...\n", user.its));
     PetscCall(PetscLogStageRegister("Step2  - MatMult", &stage));
     PetscCall(PetscLogStagePush(stage));
@@ -383,9 +379,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < user.its; i++) PetscCall(MatMult(A, u, b));
     PetscCall(PetscTime(&time_end));
     PetscCall(PetscLogStagePop());
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    /*  Calculate Performance metrics                                      */
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+    // Calculate Performance metrics
     time_avg = (time_end - time_start) / ((PetscLogDouble)user.its);
     floprate = 2 * global_nnz / time_avg * 1e-9;
     if (printTiming == PETSC_TRUE) {
@@ -395,10 +390,10 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "===========================================\n"));
   } else {
     if (user.splitksp == PETSC_FALSE) {
-      /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-      /*  Solve the linear system of equations                               */
-      /*  Measure only time of PCSetUp() and KSPSolve()                      */
-      /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+      /*
+         Solve the linear system of equations
+         Measure only time of PCSetUp() and KSPSolve()
+      */
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step2  - running KSPSolve()...\n"));
       PetscCall(PetscLogStageRegister("Step2  - KSPSolve", &stage));
       PetscCall(PetscLogStagePush(stage));
@@ -411,10 +406,10 @@ int main(int argc, char **argv)
       PetscCall(PetscTime(&time_end));
       PetscCall(PetscLogStagePop());
     } else {
-      /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-      /*  Solve the linear system of equations                               */
-      /*  Measure only time of PCSetUp() and KSPSolve()                      */
-      /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+      /*
+         Solve the linear system of equations
+         Measure only time of PCSetUp() and KSPSolve()
+      */
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step2a - running PCSetUp()...\n"));
       PetscCall(PetscLogStageRegister("Step2a - PCSetUp", &stage));
       PetscCall(PetscLogStagePush(stage));
@@ -437,9 +432,7 @@ int main(int argc, char **argv)
       PetscCall(PetscLogStagePop());
     }
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    /*  Calculate error norm                                               */
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Calculate error norm
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step3  - calculating error norm...\n"));
     PetscCall(PetscLogStageRegister("Step3  - Error norm", &stage));
     PetscCall(PetscLogStagePush(stage));
@@ -447,9 +440,7 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(x, NORM_2, &norm));
     PetscCall(PetscLogStagePop());
 
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    /*  Summary                                                            */
-    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Summary
     PetscCall(KSPGetIterationNumber(ksp, &ksp_its));
     if (printTiming == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n%-15s%-1.3e\n", "Error norm:", (double)norm));
@@ -463,9 +454,8 @@ int main(int argc, char **argv)
     }
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "===========================================\n"));
   }
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  /*  Free up memory                                                     */
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+  // Free up memory
   if (user.matmult == PETSC_FALSE) {
     PetscCall(KSPDestroy(&ksp));
     PetscCall(VecDestroy(&x));

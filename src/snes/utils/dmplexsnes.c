@@ -282,7 +282,7 @@ PetscErrorCode SNESMonitorFields(SNES snes, PetscInt its, PetscReal fgnorm, Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/********************* SNES callbacks **************************/
+// SNES callbacks
 
 /*@
   DMPlexSNESComputeObjectiveFEM - Sums the local objectives from the local input X using pointwise functions specified by the user

@@ -39,7 +39,6 @@ int main(int argc, char **args)
 
   if (use_interface == PETSC_FALSE) {
     /* Use mpi FFTW without PETSc-FFTW interface, 2D case only */
-    /*---------------------------------------------------------*/
     fftw_plan     fplan, bplan;
     fftw_complex *data_in, *data_out, *data_out2;
     ptrdiff_t     alloc_local, local_n0, local_0_start;
@@ -92,7 +91,6 @@ int main(int argc, char **args)
 
   } else {
     /* Use PETSc-FFTW interface                  */
-    /*-------------------------------------------*/
     PetscInt *dim;
     Mat       A;
 

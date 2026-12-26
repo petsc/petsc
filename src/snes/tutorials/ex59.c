@@ -40,15 +40,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-second_order", &second_order, NULL));
   h = 1.0 / (n - 1);
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create nonlinear solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create nonlinear solver context
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create vector data structures; set function evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create vector data structures; set function evaluation routine
 
   PetscCall(VecCreate(PETSC_COMM_SELF, &x));
   PetscCall(VecSetSizes(x, PETSC_DECIDE, n));
@@ -58,9 +54,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)F));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create matrix data structures; set Jacobian evaluation routine
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structures; set Jacobian evaluation routine
 
   PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, n, n, 3, NULL, &J));
 
@@ -73,16 +67,14 @@ int main(int argc, char **argv)
   PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, NULL));
   /*  PetscCall(SNESSetJacobian(snes,J,JPrec,FormJacobian,0)); */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Customize nonlinear solver; set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Customize nonlinear solver; set runtime options
 
   PetscCall(SNESSetFromOptions(snes));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Initialize application:
      Store right-hand side of PDE and exact solution
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   /* set right-hand side and initial guess to be exact solution of continuum problem */
 #define SQR(x) ((x) * (x))
@@ -107,10 +99,10 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &it));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "SNES iterations = %" PetscInt_FMT "\n\n", it));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));

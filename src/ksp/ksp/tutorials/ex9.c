@@ -55,9 +55,7 @@ int main(int argc, char **args)
   CHECK_ERROR = 0;
   PetscCall(PetscLogEventRegister("Check Error", KSP_CLASSID, &CHECK_ERROR));
 
-  /* - - - - - - - - - - - - Stage 0: - - - - - - - - - - - - - -
-                        Preliminary Setup
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Stage 0: Preliminary Setup
 
   PetscCall(PetscLogStagePush(stages[0]));
 
@@ -146,15 +144,13 @@ int main(int argc, char **args)
   */
   PetscCall(PetscLogStagePop());
 
-  /* --------------------------------------------------------------
-                        Linear solver loop:
-      Solve 2 different linear systems several times in succession
-     -------------------------------------------------------------- */
+  /*
+                       Linear solver loop:
+     Solve 2 different linear systems several times in succession
+  */
 
   for (PetscInt t = 0; t < ntimes; t++) {
-    /* - - - - - - - - - - - - Stage 1: - - - - - - - - - - - - - -
-                 Assemble and solve first linear system
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Stage 1: Assemble and solve first linear system
 
     /*
        Begin profiling stage #1
@@ -259,9 +255,7 @@ int main(int argc, char **args)
     */
     PetscCall(CheckError(u, x1, b1, its, 1.e-4, CHECK_ERROR));
 
-    /* - - - - - - - - - - - - Stage 2: - - - - - - - - - - - - - -
-                 Assemble and solve second linear system
-       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    // Stage 2: Assemble and solve second linear system
 
     /*
        Conclude profiling stage #1; begin profiling stage #2
@@ -358,9 +352,7 @@ int main(int argc, char **args)
     */
     PetscCall(PetscLogStagePop());
   }
-  /* --------------------------------------------------------------
-                       End of linear solver loop
-     -------------------------------------------------------------- */
+  // End of linear solver loop
 
   /*
      Free work space.  All PETSc objects should be destroyed when they
@@ -379,7 +371,7 @@ int main(int argc, char **args)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* ------------------------------------------------------------- */
+
 /*
     CheckError - Checks the error of the solution.
 
@@ -421,7 +413,7 @@ PetscErrorCode CheckError(Vec u, Vec x, Vec b, PetscInt its, PetscReal tol, Pets
   PetscCall(PetscLogEventEnd(CHECK_ERROR, u, x, b, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* ------------------------------------------------------------- */
+
 /*
    MyKSPMonitor - This is a user-defined routine for monitoring
    the KSP iterative solvers.

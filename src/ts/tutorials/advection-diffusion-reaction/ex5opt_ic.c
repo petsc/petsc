@@ -311,7 +311,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------ TAO callbacks ---------------------------- */
+// TAO callbacks
 
 /*
    FormFunctionAndGradient - Evaluates the function and corresponding gradient.

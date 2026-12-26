@@ -31,9 +31,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Alltoall(PetscSF sf, PetscSFLin
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-/*              Implementations of SF public APIs                                    */
-/*===================================================================================*/
+// Implementations of SF public APIs
 static PetscErrorCode PetscSFGetGraph_Alltoall(PetscSF sf, PetscInt *nroots, PetscInt *nleaves, const PetscInt **ilocal, const PetscSFNode **iremote)
 {
   PetscFunctionBegin;

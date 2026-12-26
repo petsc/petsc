@@ -112,9 +112,7 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-              Build the matrices and right-hand side
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Build the matrices and right-hand side
 
   /*
      Create stiffness matrix
@@ -216,9 +214,7 @@ int main(int argc, char **args)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the shifted linear systems
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the shifted linear systems
 
   PetscCall(MatCreateNestFromMultipleShifts(K, nshift, sigma, sigma_imaginary, M, explicitmat, SUBSET_NONZERO_PATTERN, &A));
   PetscCall(MatCreateVecNestFromMultipleShifts(A, b, &b_nest));

@@ -45,9 +45,7 @@ PetscErrorCode PetscSFSynchronizeKokkos_Private(PetscSF sf, PetscBool before)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*====================================================================================*/
-/*                             Regular operations                           */
-/*====================================================================================*/
+// Regular operations
 template <typename Type>
 struct Insert {
   KOKKOS_INLINE_FUNCTION Type operator()(Type &x, Type y) const
@@ -168,9 +166,7 @@ struct Maxloc {
   }
 };
 
-/*====================================================================================*/
-/*                             Atomic operations                            */
-/*====================================================================================*/
+// Atomic operations
 template <typename Type>
 struct AtomicInsert {
   KOKKOS_INLINE_FUNCTION void operator()(Type &x, Type y) const { Kokkos::atomic_store(&x, y); }
@@ -249,9 +245,7 @@ static KOKKOS_INLINE_FUNCTION PetscInt MapTidToIndex(const PetscInt *opt, PetscI
   return start[r] + k * X[r] * Y[r] + j * X[r] + i;
 }
 
-/*====================================================================================*/
-/*  Wrappers for Pack/Unpack/Scatter kernels. Function pointers are stored in 'link'         */
-/*====================================================================================*/
+// Wrappers for Pack/Unpack/Scatter kernels. Function pointers are stored in 'link'
 
 /* Suppose user calls PetscSFReduce(sf,unit,...) and <unit> is an MPI data type made of 16 PetscReals, then
    <Type> is PetscReal, which is the primitive type we operate on.
@@ -423,9 +417,7 @@ static PetscErrorCode FetchAndOpLocal(PetscSFLink link, PetscInt count, PetscInt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*====================================================================================*/
-/*  Init various types and instantiate pack/unpack function pointers                  */
-/*====================================================================================*/
+// Init various types and instantiate pack/unpack function pointers
 template <typename Type, PetscInt BS, PetscInt EQ>
 static void PackInit_RealType(PetscSFLink link)
 {

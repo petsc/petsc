@@ -63,10 +63,8 @@ int main(int argc, char **argv)
   PetscBool       equal, done;
   PetscMPIInt     size, rank;
 
-  // ~~~~~~~~~~~~~~~~~~~~~
   // This test shows the routines needed to build a kokkos matrix without preallocation
   // on the host
-  // ~~~~~~~~~~~~~~~~~~~~~
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -127,10 +125,8 @@ int main(int argc, char **argv)
     PetscCallCXX(i_nonlocal_d = Kokkos::View<PetscInt *>("i_nonlocal_d", m + 1));
     PetscCallCXX(j_nonlocal_d = Kokkos::View<PetscInt *>("j_nonlocal_d", oi[5]));
 
-    // ~~~~~~~~~~~~~~~~~~~~~
     // Could fill the aij on the device - we're just going to test
     // by copying in the existing host values
-    // ~~~~~~~~~~~~~~~~~~~~~
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_local_h;
     Kokkos::View<PetscInt *, HostMirrorMemorySpace>    i_local_h, j_local_h;
     Kokkos::View<PetscScalar *, HostMirrorMemorySpace> a_nonlocal_h;
@@ -158,11 +154,7 @@ int main(int argc, char **argv)
     PetscCall(PetscMalloc1(n_ab, &garray_h));
     for (int i = 0; i < n_ab; i++) garray_h[i] = garray[i];
 
-    // ~~~~~~~~~~~~~~~~~~~~~
-
-    // ~~~~~~~~~~~~~~~~~
     // Test MatCreateSeqAIJKokkosWithKokkosViews
-    // ~~~~~~~~~~~~~~~~~
 
     // We can create our local diagonal block matrix directly on the device
     PetscCall(MatCreateSeqAIJKokkosWithKokkosViews(PETSC_COMM_SELF, m, n, i_local_d, j_local_d, a_local_d, &output_mat_local));
@@ -182,9 +174,7 @@ int main(int argc, char **argv)
     PetscCall(MatSeqAIJRestoreArray(AB, &oa));
     PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateSeqAIJKokkosWithKokkosViews()");
 
-    // ~~~~~~~~~~~~~~~~~
     // Test MatSeqAIJ{Get,Restore}KokkosView{,Write}
-    // ~~~~~~~~~~~~~~~~~
 
     PetscReal   norm_before, norm_after;
     PetscInt    nnz_AA   = 0;

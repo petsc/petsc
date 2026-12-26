@@ -40,9 +40,7 @@ PETSC_NODISCARD static PETSC_DEVICE_INLINE_DECL PetscInt MapTidToIndex(const Pet
   return start[r] + k * X[r] * Y[r] + j * X[r] + i;
 }
 
-/*====================================================================================*/
-/*  Templated CUPM kernels for pack/unpack. The Op can be regular or atomic           */
-/*====================================================================================*/
+// Templated CUPM kernels for pack/unpack. The Op can be regular or atomic
 
 /* Suppose user calls PetscSFReduce(sf,unit,...) and <unit> is an MPI data type made of 16 PetscReals, then
    <Type> is PetscReal, which is the primitive type we operate on.
@@ -128,9 +126,7 @@ PETSC_KERNEL_DECL static void d_FetchAndOpLocal(PetscInt bs, PetscInt count, Pet
   });
 }
 
-/*====================================================================================*/
-/*                             Regular operations on device                           */
-/*====================================================================================*/
+// Regular operations on device
 template <typename Type>
 struct Insert {
   PETSC_DEVICE_DECL Type operator()(Type &x, Type y) const
@@ -256,9 +252,7 @@ struct Maxloc {
 namespace impl
 {
 
-/*====================================================================================*/
-/*  Wrapper functions of cupm kernels. Function pointers are stored in 'link'         */
-/*====================================================================================*/
+// Wrapper functions of cupm kernels. Function pointers are stored in 'link'
 template <device::cupm::DeviceType T>
 template <typename Type, PetscInt BS, PetscInt EQ>
 inline PetscErrorCode SfInterface<T>::Pack(PetscSFLink link, PetscInt count, PetscInt start, PetscSFPackOpt opt, const PetscInt *idx, const void *data, void *buf) noexcept
@@ -364,9 +358,7 @@ inline PetscErrorCode SfInterface<T>::FetchAndOpLocal(PetscSFLink link, PetscInt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*====================================================================================*/
-/*  Init various types and instantiate pack/unpack function pointers                  */
-/*====================================================================================*/
+// Init various types and instantiate pack/unpack function pointers
 template <device::cupm::DeviceType T>
 template <typename Type, PetscInt BS, PetscInt EQ>
 inline void SfInterface<T>::PackInit_RealType(PetscSFLink link) noexcept
@@ -616,9 +608,7 @@ inline PetscErrorCode SfInterface<T>::LinkDestroy_MPI(PetscSF, PetscSFLink link)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*====================================================================================*/
-/*                Main driver to init MPI datatype on device                          */
-/*====================================================================================*/
+// Main driver to init MPI datatype on device
 
 /* Some fields of link are initialized by PetscSFPackSetUp_Host. This routine only does what needed on device */
 template <device::cupm::DeviceType T>

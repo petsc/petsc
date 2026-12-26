@@ -32,7 +32,7 @@ struct _n_User {
 };
 PetscErrorCode Adjoint2(Vec, PetscScalar[], User);
 
-/* ----------------------- Explicit form of the ODE  -------------------- */
+// Explicit form of the ODE
 
 static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
 {
@@ -103,7 +103,7 @@ static PetscErrorCode RHSHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------------------- Implicit form of the ODE  -------------------- */
+// Implicit form of the ODE
 
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
@@ -198,7 +198,7 @@ static PetscErrorCode IHessianProductUU(TS ts, PetscReal t, Vec U, Vec *Vl, Vec 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------ User-defined routines for TAO -------------------------- */
+// User-defined routines for TAO
 
 static PetscErrorCode FormFunctionGradient(Tao tao, Vec IC, PetscReal *f, Vec G, PetscCtx ctx)
 {
@@ -275,7 +275,7 @@ static PetscErrorCode MatrixFreeHessian(Tao tao, Vec U, Mat H, Mat Hpre, PetscCt
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------ Routines calculating second-order derivatives -------------- */
+// Routines calculating second-order derivatives
 
 /*
   Compute the Hessian-vector product for the cost function using Second-order adjoint

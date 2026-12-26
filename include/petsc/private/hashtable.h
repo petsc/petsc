@@ -27,7 +27,7 @@
   #define kfree(P) free(P)
 #endif
 
-/* --- Useful extensions to khash --- */
+// Useful extensions to khash
 
 #if !defined(kh_reset)
   /*! @function
@@ -99,7 +99,7 @@
     } while (0)
 #endif /*kh_foreach_value*/
 
-/* --- Helper macro for error checking --- */
+// Helper macro for error checking
 
 #if PetscDefined(USE_DEBUG)
   #define PetscHashAssert(expr) PetscCheck(expr, PETSC_COMM_SELF, PETSC_ERR_LIB, "[khash] Assertion: `%s' failed.", PetscStringize(expr))
@@ -107,7 +107,7 @@
   #define PetscHashAssert(expr) ((void)(expr))
 #endif
 
-/* --- Low level iterator API --- */
+// Low level iterator API
 
 typedef khiter_t PetscHashIter;
 
@@ -149,7 +149,7 @@ typedef khiter_t PetscHashIter;
 
 #define PetscHashIterSetVal(ht, i, v) (kh_val((ht), (i)) = (v))
 
-/* --- Thomas Wang integer hash functions --- */
+// Thomas Wang integer hash functions
 
 typedef khint32_t PetscHash32_t;
 typedef khint64_t PetscHash64_t;

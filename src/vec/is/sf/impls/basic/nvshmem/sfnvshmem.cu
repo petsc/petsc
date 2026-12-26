@@ -297,8 +297,7 @@ __global__ static void NvshmemWaitSignals(PetscInt n, uint64_t *sig, uint64_t ex
 #endif
 }
 
-/* ===========================================================================================================
-
+/*
    A set of routines to support receiver initiated communication using the get method
 
     The getting protocol is:
@@ -313,7 +312,7 @@ __global__ static void NvshmemWaitSignals(PetscInt n, uint64_t *sig, uint64_t ex
                                             |   2. Get data from remote sbuf to local rbuf
                                             |   3. Put 1 to sender's ssig
                                             |   4. Unpack data from local rbuf
-   ===========================================================================================================*/
+*/
 /* PrePack operation -- since sender will overwrite the send buffer which the receiver might be getting data from.
    Sender waits for signals (from receivers) indicating receivers have finished getting data
 */
@@ -476,8 +475,7 @@ static PetscErrorCode PetscSFLinkGetDataEnd_NVSHMEM(PetscSF sf, PetscSFLink link
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ===========================================================================================================
-
+/*
    A set of routines to support sender initiated communication using the put-based method (the default)
 
     The putting protocol is:
@@ -495,7 +493,7 @@ static PetscErrorCode PetscSFLinkGetDataEnd_NVSHMEM(PetscSF sf, PetscSFLink link
   5.  Put 1 to receiver's rsig              |   1. Wait rsig to be 1, then set it 0
                                             |   2. Unpack data from local rbuf
                                             |   3. Put 0 to sender's ssig
-   ===========================================================================================================*/
+*/
 
 /* n thread blocks. Each takes in charge one remote rank */
 __global__ static void WaitAndPutDataToRemotelyAccessible(PetscInt ndstranks, PetscMPIInt *dstranks, char *dst, PetscInt *dstdisp, const char *src, PetscInt *srcdisp, uint64_t *srcsig, PetscInt unitbytes)

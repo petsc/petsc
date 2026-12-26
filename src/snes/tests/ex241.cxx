@@ -1,10 +1,6 @@
 static char help[] = "Artificial test to check that snes->functiondomainerror is being reset appropriately";
 
-/* ------------------------------------------------------------------------
-
-    Artificial test to check that snes->functiondomainerror is being reset appropriately
-
-  ------------------------------------------------------------------------- */
+// Artificial test to check that snes->functiondomainerror is being reset appropriately
 
 #define PETSC_SKIP_COMPLEX
 #include <petscmacros.h>

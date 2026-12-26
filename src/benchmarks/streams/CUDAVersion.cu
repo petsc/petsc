@@ -347,9 +347,7 @@ int main(int argc, char *argv[])
   return 0;
 }
 
-///////////////////////////////////////////////////////////////////////////////
 //Run the appropriate tests
-///////////////////////////////////////////////////////////////////////////////
 PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cpuTiming)
 {
   PetscInt iNumThreadsPerBlock = 128;
@@ -391,9 +389,7 @@ PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cp
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-///////////////////////////////////////////////////////////////////////////
 // runStream
-///////////////////////////////////////////////////////////////////////////
 PetscErrorCode runStream(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   float *d_a, *d_b, *d_c;
@@ -820,9 +816,7 @@ PetscErrorCode runStreamDouble(PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-///////////////////////////////////////////////////////////////////////////
 //Print Results to Screen and File
-///////////////////////////////////////////////////////////////////////////
 PetscErrorCode printResultsReadable(float times[][NTIMES], size_t bsize)
 {
   PetscErrorCode ierr;

@@ -445,7 +445,7 @@ int MPI_Win_allocate_shared(size_t sz, size_t asz, MPI_Info info, MPI_Comm comm,
   return MPI_SUCCESS;
 }
 
-/* -------------------     Fortran versions of several routines ------------------ */
+// Fortran versions of several routines
 
 #if PetscDefined(HAVE_FORTRAN_CAPS)
   #define mpiunisetmoduleblock_         MPIUNISETMODULEBLOCK

@@ -124,7 +124,6 @@ int main(int argc, char **args)
   return 0;
 }
 
-/* ------------------------------------------------------------------------*/
 PetscErrorCode UserInitializeLinearSolver(PetscInt m, PetscInt n, UserCtx *userctx)
 {
   PetscInt N;
@@ -168,7 +167,6 @@ PetscErrorCode UserInitializeLinearSolver(PetscInt m, PetscInt n, UserCtx *userc
    rho is a 2-dimensional array of size m by n, stored in Fortran
    style by columns. userb is a standard one-dimensional array.
 */
-/* ------------------------------------------------------------------------*/
 PetscErrorCode UserDoLinearSolver(PetscScalar *rho, UserCtx *userctx, PetscScalar *userb, PetscScalar *userx)
 {
   PetscInt    Ii, J, m = userctx->m, n = userctx->n;
@@ -264,9 +262,7 @@ PetscErrorCode UserDoLinearSolver(PetscScalar *rho, UserCtx *userctx, PetscScala
   PetscCall(VecPlaceArray(userctx->x, userx));
   PetscCall(VecPlaceArray(userctx->b, userb));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Solve the linear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve the linear system
 
   PetscCall(KSPSolve(userctx->ksp, userctx->b, userctx->x));
 
@@ -278,7 +274,6 @@ PetscErrorCode UserDoLinearSolver(PetscScalar *rho, UserCtx *userctx, PetscScala
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------------*/
 PetscErrorCode UserFinalizeLinearSolver(UserCtx *userctx)
 {
   /*

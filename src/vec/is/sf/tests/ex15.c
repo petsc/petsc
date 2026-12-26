@@ -25,10 +25,7 @@ int main(int argc, char **argv)
 
   PetscCheck(nproc == 2, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This test must run with exactly two MPI ranks");
 
-  /* ====================================================================
-     (1) test VecScatterRemap on a parallel to parallel (PtoP) vecscatter
-     ====================================================================
-   */
+  // (1) test VecScatterRemap on a parallel to parallel (PtoP) vecscatter
 
   n = 64; /* long enough to trigger memcpy optimizations both in local scatter and remote scatter */
 
@@ -99,10 +96,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFree(tomap));
   PetscCall(VecScatterDestroy(&vscat));
 
-  /* ==========================================================================================
-     (2) test VecScatterRemap on a sequential general to sequential general (SGToSG) vecscatter
-     ==========================================================================================
-   */
+  // (2) test VecScatterRemap on a sequential general to sequential general (SGToSG) vecscatter
   n = 64; /* long enough to trigger memcpy optimizations in local scatter */
 
   /* create two seq vectors x, y of length n */
@@ -157,10 +151,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFree(tomap));
   PetscCall(VecScatterDestroy(&vscat));
 
-  /* ===================================================================================================
-     (3) test VecScatterRemap on a sequential general to sequential stride 1 (SGToSS_Stride1) vecscatter
-     ===================================================================================================
-   */
+  // (3) test VecScatterRemap on a sequential general to sequential stride 1 (SGToSS_Stride1) vecscatter
   n = 64; /* long enough to trigger memcpy optimizations in local scatter */
 
   /* create two seq vectors x of length n, and y of length n/2 */

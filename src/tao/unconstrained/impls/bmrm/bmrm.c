@@ -322,7 +322,7 @@ static PetscErrorCode TaoSolve_BMRM(Tao tao)
   df.tol      = 1e-6;
   tao->reason = TAO_CONTINUE_ITERATING;
 
-  /*-----------------Algorithm Begins------------------------*/
+  // Algorithm Begins
   /* make the scatter */
   PetscCall(VecScatterCreateToZero(W, &bmrm->scatter, &bmrm->local_w));
   PetscCall(VecAssemblyBegin(bmrm->local_w));

@@ -45,7 +45,6 @@ PetscErrorCode FormStartingPoint(Vec);
 PetscErrorCode EvaluateFunction(Tao, Vec, Vec, void *);
 PetscErrorCode EvaluateJacobian(Tao, Vec, Mat, Mat, void *);
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   PetscInt  wtype = 0;
@@ -120,7 +119,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
@@ -138,7 +136,6 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
 /* J[i][j] = df[i]/dt[j] */
 PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
@@ -167,7 +164,6 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscReal *x;
@@ -181,7 +177,6 @@ PetscErrorCode FormStartingPoint(Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeData(AppCtx *user)
 {
   PetscReal *t = user->t, *y = user->y;

@@ -28,7 +28,7 @@ typedef struct {
   PetscScalar *bottom, *top, *left, *right;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 static PetscErrorCode FormBoundaryConditions_Enneper(SNES, AppCtx **);
 static PetscErrorCode FormBoundaryConditions_Sins(SNES, AppCtx **);

@@ -1,7 +1,6 @@
 #include "wash.h"
 
 /* Subroutines for Pipe                                  */
-/* -------------------------------------------------------*/
 
 /*
    PipeCreate - Create Pipe object.

@@ -33,9 +33,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &N, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-        Generate the matrix
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Generate the matrix
 
   alpha  = 2.0;
   beta   = 5.45;
@@ -86,9 +84,7 @@ int main(int argc, char **argv)
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, 2, NULL, 2, NULL, mats, &A));
   if (test_fwd == PETSC_TRUE) PetscCall(MatSetOperation(A, MATOP_MULT_TRANSPOSE, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-        Estimate the norm
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Estimate the norm
 
   PetscCall(MatComputeOperator(A, MATDENSE, &Ae));
   PetscCall(MatViewFromOptions(Ae, NULL, "-view_explicit"));

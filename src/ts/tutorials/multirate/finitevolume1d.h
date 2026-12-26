@@ -28,7 +28,7 @@ void Limit_CadaTorrilhon3R1(LimitInfo, const PetscScalar *, const PetscScalar *,
 void Limit_CadaTorrilhon3R10(LimitInfo, const PetscScalar *, const PetscScalar *, PetscScalar *);
 void Limit_CadaTorrilhon3R100(LimitInfo, const PetscScalar *, const PetscScalar *, PetscScalar *);
 
-/* --------------------------------- Finite Volume data structures ----------------------------------- */
+// Finite Volume data structures
 
 typedef enum {
   FVBC_PERIODIC,
@@ -132,7 +132,7 @@ typedef struct {
   PetscInt    lmbwidth, rmbwidth; /* left medium buffer width and right medium buffer width */
 } FVCtx;
 
-/* --------------------------------- Finite Volume Solver ----------------------------------- */
+// Finite Volume Solver
 PetscErrorCode FVRHSFunction(TS, PetscReal, Vec, Vec, void *);
 PetscErrorCode FVSample(FVCtx *, DM, PetscReal, Vec);
 PetscErrorCode SolutionStatsView(DM, Vec, PetscViewer);

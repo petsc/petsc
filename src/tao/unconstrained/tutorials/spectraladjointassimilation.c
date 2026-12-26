@@ -6,8 +6,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
 
 */
 
-/* ------------------------------------------------------------------------
-
+/*
    This program uses the one-dimensional advection-diffusion equation),
        u_t = mu*u_xx - a u_x,
    on the domain 0 <= x <= 1, with periodic boundary conditions
@@ -16,8 +15,7 @@ static char help[] = "Solves a simple data assimilation problem with one dimensi
    to produce a given solution at a fixed time.
 
    The operators are discretized with the spectral element method
-
-  ------------------------------------------------------------------------- */
+*/
 
 /*
    Include "petscts.h" so that we can use the TS ODE integrators. Note that this file
@@ -114,9 +112,7 @@ int main(int argc, char **argv)
   PetscReal   *wrk_ptr1, *wrk_ptr2;
   MatNullSpace nsp;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
@@ -139,9 +135,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-a", &appctx.param.a, NULL));
   appctx.param.Le = appctx.param.L / appctx.param.E;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create GLL data structures
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create GLL data structures
   PetscCall(PetscMalloc2(appctx.param.N, &appctx.SEMop.gll.nodes, appctx.param.N, &appctx.SEMop.gll.weights));
   PetscCall(PetscDTGaussLobattoLegendreQuadrature(appctx.param.N, PETSCGAUSSLOBATTOLEGENDRE_VIA_LINEAR_ALGEBRA, appctx.SEMop.gll.nodes, appctx.SEMop.gll.weights));
   appctx.SEMop.gll.n = appctx.param.N;
@@ -197,9 +191,7 @@ int main(int argc, char **argv)
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.grid, &wrk_ptr1));
   PetscCall(DMDAVecRestoreArray(appctx.da, appctx.SEMop.mass, &wrk_ptr2));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   Create matrix data structure; set matrix evaluation routine.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create matrix data structure; set matrix evaluation routine.
   PetscCall(DMSetMatrixPreallocateOnly(appctx.da, PETSC_TRUE));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.stiff));
   PetscCall(DMCreateMatrix(appctx.da, &appctx.SEMop.advec));
@@ -305,7 +297,6 @@ PetscErrorCode ComputeSolutionCoefficients(AppCtx *appctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
    InitialConditions - Computes the (random) initial conditions for the Tao optimization solve (these are also initial conditions for the first TSSolve()
 
@@ -380,7 +371,7 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
   PetscCall(VecShift(u, -sum / lenglob));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Sets the desired profile for the final end time
 
@@ -430,8 +421,6 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec globalin, Mat A, Mat B, Petsc
   PetscCall(MatCopy(appctx->SEMop.keptstiff, A, DIFFERENT_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* --------------------------------------------------------------------- */
 
 /*
    RHSLaplacian -   matrix for diffusion
@@ -546,7 +535,6 @@ PetscErrorCode RHSAdvection(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 

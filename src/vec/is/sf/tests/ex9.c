@@ -40,10 +40,10 @@ int main(int argc, char **argv)
   mycolor = grank % 3;
   PetscCallMPI(MPI_Comm_split(PETSC_COMM_WORLD, mycolor, grank, &subcomm));
 
-  /*===========================================================================
-   *  Transfer a vector x defined on PETSC_COMM_WORLD to a vector y defined on
-   *  a subcommunicator of PETSC_COMM_WORLD and vice versa.
-   *===========================================================================*/
+  /*
+          Transfer a vector x defined on PETSC_COMM_WORLD to a vector y defined on
+     a subcommunicator of PETSC_COMM_WORLD and vice versa.
+  */
   if (world2sub == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetSizes(x, PETSC_DECIDE, N));
@@ -137,11 +137,11 @@ int main(int argc, char **argv)
     PetscCall(VecScatterDestroy(&vscat));
   } /* world2sub */
 
-  /*===========================================================================
-   *  Transfer a vector x defined on subcomm0 to a vector y defined on
-   *  subcomm1. The two subcomms are not overlapping and their union is
-   *  not necessarily equal to PETSC_COMM_WORLD.
-   *===========================================================================*/
+  /*
+          Transfer a vector x defined on subcomm0 to a vector y defined on
+     subcomm1. The two subcomms are not overlapping and their union is
+     not necessarily equal to PETSC_COMM_WORLD.
+  */
   if (sub2sub == PETSC_TRUE) {
     if (mycolor == 0) {
       /* Intentionally declare N as a local variable so that processes in subcomm1 do not know its value */
@@ -280,12 +280,12 @@ int main(int argc, char **argv)
     }
   } /* sub2sub */
 
-  /*===========================================================================
-   *  Copy a vector x defined on PETSC_COMM_WORLD to vectors y defined on
-   *  every subcommunicator of PETSC_COMM_WORLD. We could use multiple transfers
-   *  as we did in case 1, but that is not efficient. Instead, we use one vecscatter
-   *  to achieve that.
-   *===========================================================================*/
+  /*
+          Copy a vector x defined on PETSC_COMM_WORLD to vectors y defined on
+     every subcommunicator of PETSC_COMM_WORLD. We could use multiple transfers
+     as we did in case 1, but that is not efficient. Instead, we use one vecscatter
+     to achieve that.
+  */
   if (world2subs == PETSC_TRUE) {
     Vec          y;
     PetscInt     n, N = 15, xstart, ystart, low, high;

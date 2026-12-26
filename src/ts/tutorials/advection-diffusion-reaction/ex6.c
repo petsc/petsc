@@ -98,7 +98,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFinalize());
   return 0;
 }
-/* --------------------------------------------------------------------- */
+
 /*
    InitialConditions - Computes the solution at the initial time.
 
@@ -144,7 +144,7 @@ PetscErrorCode InitialConditions(TS ts, Vec U, AppCtx *appctx)
   PetscCall(DMDAVecRestoreArray(da, U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-/* --------------------------------------------------------------------- */
+
 /*
    Solution - Computes the exact solution at a given time
 
@@ -184,7 +184,6 @@ PetscErrorCode Solution(TS ts, PetscReal t, Vec U, AppCtx *appctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* --------------------------------------------------------------------- */
 /*
  Use Lax-Friedrichs method to evaluate F(u,t) = du/dt + a *  du/dx
 

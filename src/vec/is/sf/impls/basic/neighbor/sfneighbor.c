@@ -27,9 +27,7 @@ typedef struct {
   PetscInt      rootdegree, leafdegree;
 } PetscSF_Neighbor;
 
-/*===================================================================================*/
-/*              Internal utility routines                                            */
-/*===================================================================================*/
+// Internal utility routines
 
 static inline PetscErrorCode PetscLogMPIMessages(PetscInt nsend, PetscSFCount *sendcnts, MPI_Datatype sendtype, PetscInt nrecv, PetscSFCount *recvcnts, MPI_Datatype recvtype)
 {
@@ -168,9 +166,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Neighbor(PetscSF sf, PetscSFLin
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*===================================================================================*/
-/*              Implementations of SF public APIs                                    */
-/*===================================================================================*/
+// Implementations of SF public APIs
 static PetscErrorCode PetscSFSetUp_Neighbor(PetscSF sf)
 {
   PetscSF_Neighbor *dat = (PetscSF_Neighbor *)sf->data;

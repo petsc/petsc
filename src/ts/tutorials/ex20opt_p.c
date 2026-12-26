@@ -1,14 +1,13 @@
 static char help[] = "Solves the van der Pol equation.\n\
 Input parameters include:\n";
 
-/* ------------------------------------------------------------------------
-
-  Notes:
-  This code demonstrates how to solve a DAE-constrained optimization problem with TAO, TSAdjoint and TS.
-  The nonlinear problem is written in a DAE equivalent form.
-  The objective is to minimize the difference between observation and model prediction by finding an optimal value for parameter \mu.
-  The gradient is computed with the discrete adjoint of an implicit theta method, see ex20adj.c for details.
-  ------------------------------------------------------------------------- */
+/*
+   Notes:
+   This code demonstrates how to solve a DAE-constrained optimization problem with TAO, TSAdjoint and TS.
+   The nonlinear problem is written in a DAE equivalent form.
+   The objective is to minimize the difference between observation and model prediction by finding an optimal value for parameter \mu.
+   The gradient is computed with the discrete adjoint of an implicit theta method, see ex20adj.c for details.
+*/
 #include <petsctao.h>
 #include <petscts.h>
 
@@ -38,7 +37,7 @@ PetscErrorCode FormFunctionGradient(Tao, Vec, PetscReal *, Vec, void *);
 PetscErrorCode FormHessian(Tao, Vec, Mat, Mat, void *);
 PetscErrorCode Adjoint2(Vec, PetscScalar[], User);
 
-/* ----------------------- Explicit form of the ODE  -------------------- */
+// Explicit form of the ODE
 
 static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx)
 {
@@ -172,7 +171,7 @@ static PetscErrorCode RHSHessianProductPP(TS ts, PetscReal t, Vec U, Vec *Vl, Ve
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ----------------------- Implicit form of the ODE  -------------------- */
+// Implicit form of the ODE
 
 static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, PetscCtx ctx)
 {
@@ -366,9 +365,7 @@ int main(int argc, char **argv)
   KSP                ksp;
   PC                 pc;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -378,9 +375,7 @@ int main(int argc, char **argv)
   PetscCall(TaoCreate(PETSC_COMM_WORLD, &tao));
   PetscCall(TaoSetType(tao, TAOBQNLS));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   user.next_output  = 0.0;
   user.mu           = PetscRealConstant(1.0e3);
   user.ftime        = PetscRealConstant(0.5);
@@ -480,10 +475,10 @@ int main(int argc, char **argv)
   /* Free TAO data structures */
   PetscCall(TaoDestroy(&tao));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
   PetscCall(MatDestroy(&user.H));
   PetscCall(MatDestroy(&user.A));
   PetscCall(VecDestroy(&user.U));
@@ -503,7 +498,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* ------------------------------------------------------------------ */
 /*
    FormFunctionGradient - Evaluates the function and corresponding gradient.
 

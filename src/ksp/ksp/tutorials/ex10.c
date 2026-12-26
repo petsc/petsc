@@ -199,9 +199,7 @@ int main(int argc, char **args)
     system and the large system.
   */
 
-  /*=========================
-      solve a small system
-    =========================*/
+  // solve a small system
 
   PetscPreLoadBegin(preload, "Load System 0");
   PetscCall(CreateSystem(file[0], rhstype, ordering, permute, &colperm, &A, &b, &x));
@@ -228,9 +226,7 @@ int main(int argc, char **args)
 
   PetscCall(CheckResult(&ksp, &A, &b, &x, &colperm));
 
-  /*=========================
-    solve a large system
-    =========================*/
+  // solve a large system
 
   PetscPreLoadStage("Load System 1");
 

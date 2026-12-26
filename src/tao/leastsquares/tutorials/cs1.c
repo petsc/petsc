@@ -123,7 +123,6 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*--------------------------------------------------------------------*/
 int main(int argc, char **argv)
 {
   Vec       x, f; /* solution, function f(x) = A*x-b */
@@ -203,7 +202,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/*--------------------------------------------------------------------*/
 PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 {
   AppCtx          *user = (AppCtx *)ptr;
@@ -225,7 +223,6 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------------------*/
 /* J[m][n] = df[m]/dx[n] */
 PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
 {
@@ -249,7 +246,6 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 /* Currently fixed matrix, in future may be dynamic for D(x)? */
 PetscErrorCode FormDictionaryMatrix(Mat D, AppCtx *user)
 {
@@ -262,7 +258,6 @@ PetscErrorCode FormDictionaryMatrix(Mat D, AppCtx *user)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------ */
 PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscFunctionBegin;
@@ -270,7 +265,6 @@ PetscErrorCode FormStartingPoint(Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ---------------------------------------------------------------------- */
 PetscErrorCode InitializeUserData(AppCtx *user)
 {
   PetscReal *b = user->b; /* **A=user->A, but we don't know the dimension of A in this way, how to fix? */

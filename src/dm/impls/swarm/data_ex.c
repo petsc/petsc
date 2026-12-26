@@ -176,7 +176,7 @@ PetscErrorCode DMSwarmDataExDestroy(DMSwarmDataEx d)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* === Phase A === */
+// Phase A
 
 PetscErrorCode DMSwarmDataExTopologyInitialize(DMSwarmDataEx d)
 {
@@ -365,7 +365,7 @@ PetscErrorCode DMSwarmDataExTopologyFinalize(DMSwarmDataEx d)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* === Phase B === */
+// Phase B
 static PetscErrorCode _DMSwarmDataExConvertProcIdToLocalIndex(DMSwarmDataEx de, PetscMPIInt proc_id, PetscMPIInt *local)
 {
   PetscMPIInt np;
@@ -420,7 +420,7 @@ PetscErrorCode DMSwarmDataExFinalizeSendCount(DMSwarmDataEx de)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* === Phase C === */
+// Phase C
 /*
   zero out all send counts
   free send and recv buffers

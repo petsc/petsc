@@ -501,7 +501,6 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* =========================================================================== */
 extern PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM, Mat);
 extern PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM, Mat);
 extern PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM, Mat);

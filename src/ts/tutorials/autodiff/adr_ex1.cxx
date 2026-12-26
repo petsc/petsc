@@ -6,9 +6,7 @@ static char help[] = "Demonstrates automatic Jacobian generation using ADOL-C fo
    For documentation on ADOL-C, see
      $PETSC_ARCH/externalpackages/ADOL-C-2.6.0/ADOL-C/doc/adolc-manual.pdf
 */
-/* ------------------------------------------------------------------------
-  See ../advection-diffusion-reaction/ex1 for a description of the problem
-  ------------------------------------------------------------------------- */
+// See ../advection-diffusion-reaction/ex1 for a description of the problem
 #include <petscts.h>
 #include "adolc-utils/drivers.cxx"
 #include <adolc/adolc.h>
@@ -180,9 +178,7 @@ int main(int argc, char **argv)
   PetscScalar      *u;
   const char *const names[] = {"U1", "U2", "U3", NULL};
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -193,9 +189,7 @@ int main(int argc, char **argv)
   adctx->p  = n;
   ctx.adctx = adctx;
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Create necessary matrix and vectors
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create necessary matrix and vectors
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, n, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetFromOptions(A));
@@ -203,9 +197,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatCreateVecs(A, &U, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Set runtime options
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   ctx.k = .9;
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-k", &ctx.k, NULL));
   PetscCall(VecDuplicate(U, &ctx.initialsolution));
@@ -216,23 +208,17 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(ctx.initialsolution, &u));
   PetscCall(PetscOptionsGetVec(NULL, NULL, "-initial", ctx.initialsolution, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetType(ts, TSROSW));
   PetscCall(TSSetIFunction(ts, NULL, (TSIFunctionFn *)IFunctionPassive, &ctx));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(Solution(ts, 0, U, &ctx));
   PetscCall(TSSetSolution(ts, U));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Trace just once for each tape
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Trace just once for each tape
   PetscCall(VecDuplicate(U, &Udot));
   PetscCall(VecDuplicate(U, &R));
   PetscCall(IFunctionActive1(ts, 0., U, Udot, R, &ctx));
@@ -240,9 +226,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&R));
   PetscCall(VecDestroy(&Udot));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set Jacobian
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set Jacobian
   PetscCall(TSSetIJacobian(ts, A, A, (TSIJacobianFn *)IJacobian, &ctx));
   PetscCall(TSSetSolutionFunction(ts, (TSSolutionFn *)Solution, &ctx));
 
@@ -256,9 +240,7 @@ int main(int argc, char **argv)
     PetscCall(DMTSSetIJacobianSerialize(dm, (PetscErrorCode (*)(void *, PetscViewer))IFunctionView, (PetscErrorCode (*)(void **, PetscViewer))IFunctionLoad));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set solver options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set solver options
   PetscCall(TSSetTimeStep(ts, .001));
   PetscCall(TSSetMaxSteps(ts, 1000));
   PetscCall(TSSetMaxTime(ts, 20.0));
@@ -266,16 +248,12 @@ int main(int argc, char **argv)
   PetscCall(TSSetFromOptions(ts));
   PetscCall(TSMonitorLGSetVariableNames(ts, names));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve nonlinear system
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve nonlinear system
   PetscCall(TSSolve(ts, U));
 
   PetscCall(TSView(ts, PETSC_VIEWER_BINARY_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.  All PETSc objects should be destroyed when they are no longer needed.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.  All PETSc objects should be destroyed when they are no longer needed.
   PetscCall(VecDestroy(&ctx.initialsolution));
   PetscCall(MatDestroy(&A));
   PetscCall(VecDestroy(&U));

@@ -47,9 +47,7 @@ int main(int argc, char **argv)
   PetscBool          patchis_offproc = PETSC_FALSE;   /* flag to DMDACreatePatchIS indicating that off-proc values are to be ignored */
   PetscMPIInt        rank, size;                      /* MPI rank and size */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Initialize program and set problem parameters
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Initialize program and set problem parameters
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -68,22 +66,16 @@ int main(int argc, char **argv)
   else if (sliceaxis == DM_Y) PetscCheck(gp <= My, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
   else if (sliceaxis == DM_Z) PetscCheck(gp <= Mz, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create 3D DMDA object.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  // Create 3D DMDA object.
   PetscCall(DMDACreate3d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, Mx, My, Mz, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &da3D));
   PetscCall(DMSetFromOptions(da3D));
   PetscCall(DMSetUp(da3D));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create the parent vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  // Create the parent vector
   PetscCall(DMCreateGlobalVector(da3D, &vec_full));
   PetscCall(PetscObjectSetName((PetscObject)vec_full, "full_vector"));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Populate the 3D vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Populate the 3D vector
   PetscCall(DMDAGetCorners(da3D, &ixs, &iys, &izs, &ixm, &iym, &izm));
   PetscCall(DMDAVecGetArray(da3D, vec_full, &vecdata3d));
   for (PetscInt k = izs; k < izs + izm; k++) {
@@ -93,9 +85,7 @@ int main(int argc, char **argv)
   }
   PetscCall(DMDAVecRestoreArray(da3D, vec_full, &vecdata3d));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Get an IS corresponding to a 2D slice
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Get an IS corresponding to a 2D slice
   if (sliceaxis == DM_X) {
     lower.i = gp;
     lower.j = 0;
@@ -122,22 +112,16 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n IS to select slice from 3D DMDA vector : \n"));
   PetscCall(ISView(patchis_3d, PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Use the obtained IS to extract the slice as a subvector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Use the obtained IS to extract the slice as a subvector
   PetscCall(VecGetSubVector(vec_full, patchis_3d, &vec_extracted));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     View the extracted subvector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // View the extracted subvector
   PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_DENSE));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n Extracted slice vector, in DMDA ordering : \n"));
   PetscCall(VecView(vec_extracted, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Query 3D DMDA layout, get the subset MPI communicator
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  // Query 3D DMDA layout, get the subset MPI communicator
   if (sliceaxis == DM_X) {
     PetscCall(DMDAGetInfo(da3D, NULL, NULL, NULL, NULL, NULL, &m1, &m2, NULL, NULL, NULL, NULL, NULL, NULL));
     PetscCall(DMDAGetOwnershipRanges(da3D, NULL, &l1, &l2));
@@ -158,12 +142,12 @@ int main(int argc, char **argv)
     PetscCall(DMDAGetProcessorSubset(da3D, DM_Z, gp, &subset_mpi_comm));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
      Create 2D DMDA object,
      vector (that will hold the slice as a column major flattened array) &
      index set (that will be used for scattering to the column major
      indexed slice vector)
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+  */
   if (subset_mpi_comm != MPI_COMM_NULL) {
     PetscCallMPI(MPI_Comm_size(subset_mpi_comm, &size));
     PetscCall(PetscSynchronizedPrintf(subset_mpi_comm, "subset MPI subcomm size is : %d, includes global rank : %d \n", size, rank));
@@ -207,35 +191,25 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscBarrier(NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create IS that maps from the extracted slice vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create IS that maps from the extracted slice vector
   PetscCall(VecGetOwnershipRange(vec_extracted, &low, &high));
   PetscCall(ISCreateStride(PETSC_COMM_WORLD, high - low, low, 1, &scatis_extracted_slice));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Scatter extracted subvector -> natural 2D slice vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Scatter extracted subvector -> natural 2D slice vector
   PetscCall(VecScatterCreate(vec_extracted, scatis_extracted_slice, vec_slice_g, scatis_natural_slice_g, &vscat));
   PetscCall(VecScatterBegin(vscat, vec_extracted, vec_slice_g, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(vscat, vec_extracted, vec_slice_g, INSERT_VALUES, SCATTER_FORWARD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     View the natural 2D slice vector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // View the natural 2D slice vector
   PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_DENSE));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n Extracted slice vector, in natural ordering : \n"));
   PetscCall(VecView(vec_slice_g, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Restore subvector
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Restore subvector
   PetscCall(VecRestoreSubVector(vec_full, patchis_3d, &vec_extracted));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Destroy data structures and exit.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Destroy data structures and exit.
   PetscCall(VecDestroy(&vec_full));
   PetscCall(VecScatterDestroy(&vscat));
   PetscCall(ISDestroy(&scatis_extracted_slice));

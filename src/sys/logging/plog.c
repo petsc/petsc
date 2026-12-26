@@ -759,7 +759,7 @@ PetscErrorCode PetscLogObjects(PetscBool flag)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Stage Functions --------------------------------------------------*/
+// Stage Functions
 /*@
   PetscLogStageRegister - Attaches a character string name to a logging stage.
 
@@ -1033,7 +1033,7 @@ PetscErrorCode PetscLogStageGetName(PetscLogStage stage, const char *name[])
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Event Functions --------------------------------------------------*/
+// Event Functions
 
 /*@
   PetscLogEventRegister - Registers an event name for logging operations
@@ -1812,7 +1812,7 @@ PetscErrorCode PetscLogEventsResume(void)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Class Functions --------------------------------------------------*/
+// Class Functions
 
 /*MC
    PetscLogObjectCreate - Log the creation of a `PetscObject`
@@ -1920,7 +1920,7 @@ PetscErrorCode PetscLogClassIdGetName(PetscClassId classid, const char *name[])
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*------------------------------------------------ Output Functions -------------------------------------------------*/
+// Output Functions
 /*@
   PetscLogDump - Dumps logs of objects to a file. There is currently no utility to read the dump file.
 
@@ -2170,7 +2170,7 @@ PetscErrorCode PetscLogSetThreshold(PetscLogDouble newThresh, PetscLogDouble *ol
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*----------------------------------------------- Counter Functions -------------------------------------------------*/
+// Counter Functions
 /*@
   PetscGetFlops - Returns the number of flops used on this processor
   since the program began.

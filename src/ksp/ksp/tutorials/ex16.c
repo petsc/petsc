@@ -32,10 +32,10 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-         Compute the matrix for use in solving a series of
-         linear systems of the form, A x_i = b_i, for i=1,2,...
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  /*
+     Compute the matrix for use in solving a series of
+     linear systems of the form, A x_i = b_i, for i=1,2,...
+  */
   /*
      Create parallel matrix, specifying only its global dimensions.
      When using MatCreate(), the matrix format can be specified at
@@ -111,9 +111,7 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(u, &b));
   PetscCall(VecDuplicate(b, &x));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                Create the linear solver and set various options
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create the linear solver and set various options
 
   /*
      Create linear solver context
@@ -135,7 +133,7 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  /*
        Solve several linear systems of the form  A x_i = b_i
        I.e., we retain the same matrix (A) for all systems, but
        change the right-hand-side vector (b_i) at each step.
@@ -144,7 +142,7 @@ int main(int argc, char **args)
        preconditioner setup operations (e.g., factorization for ILU)
        be done during the first call to KSPSolve() only; such operations
        will NOT be repeated for successive solves.
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  */
 
   ntimes = 2;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-ntimes", &ntimes, NULL));
@@ -178,9 +176,7 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g System %" PetscInt_FMT ": iterations %" PetscInt_FMT "\n", (double)norm, k, its));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-                      Clean up
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Clean up
   /*
      Free work space.  All PETSc objects should be destroyed when they
      are no longer needed.

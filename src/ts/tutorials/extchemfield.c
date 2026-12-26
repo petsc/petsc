@@ -145,9 +145,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscMalloc3(user.Nspec + 1, &user.tchemwork, PetscSqr(user.Nspec + 1), &user.Jdense, user.Nspec + 1, &user.rows));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Create timestepping solver context
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Create timestepping solver context
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetDM(ts, user.dm));
   PetscCall(TSSetType(ts, TSARKIMEX));
@@ -160,9 +158,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set initial conditions
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set initial conditions
   PetscCall(FormInitialSolution(ts, X, &user));
   PetscCall(TSSetSolution(ts, X));
   dt = 1e-10; /* Initial time step */
@@ -171,31 +167,23 @@ int main(int argc, char **argv)
   PetscCall(TSAdaptSetStepLimits(adapt, 1e-12, 1e-4)); /* Also available with -ts_adapt_dt_min/-ts_adapt_dt_max */
   PetscCall(TSSetMaxSNESFailures(ts, -1));             /* Retry step an unlimited number of times */
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Pass information to graphical monitoring routine
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Pass information to graphical monitoring routine
   if (showsolutions == PETSC_TRUE) {
     PetscCall(DMDAGetCorners(user.dm, &xs, NULL, NULL, &xm, NULL, NULL));
     for (PetscInt i = xs; i < xs + xm; i++) PetscCall(MonitorCell(ts, &user, i));
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set runtime options
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set runtime options
   PetscCall(TSSetFromOptions(ts));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Set final conditions for sensitivities
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Set final conditions for sensitivities
   PetscCall(DMCreateGlobalVector(user.dm, &lambda));
   PetscCall(TSSetCostGradients(ts, 1, &lambda, NULL));
   PetscCall(VecSetValue(lambda, 0, 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(lambda));
   PetscCall(VecAssemblyEnd(lambda));
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Solve ODE
-     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Solve ODE
   PetscCall(TSSolve(ts, X));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
@@ -221,9 +209,7 @@ int main(int argc, char **argv)
     }
   }
 
-  /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-     Free work space.
-   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+  // Free work space.
   TC_reset();
   PetscCall(DMDestroy(&user.dm));
   PetscCall(MatDestroy(&J));

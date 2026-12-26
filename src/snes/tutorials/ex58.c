@@ -43,7 +43,7 @@ typedef struct {
   PetscScalar  lb, ub;
 } AppCtx;
 
-/* -------- User-defined Routines --------- */
+// User-defined Routines
 
 extern PetscErrorCode FormBoundaryConditions(SNES, PetscCtxRt);
 extern PetscErrorCode DestroyBoundaryConditions(PetscCtxRt);
@@ -106,8 +106,6 @@ int main(int argc, char **argv)
   return 0;
 }
 
-/* -------------------------------------------------------------------- */
-
 /*  FormBounds - sets the upper and lower bounds
 
     Input Parameters:
@@ -127,8 +125,6 @@ PetscErrorCode FormBounds(SNES snes, Vec xl, Vec xu)
   PetscCall(VecSet(xu, ctx->ub));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-
-/* -------------------------------------------------------------------- */
 
 /*  FormGradient - Evaluates gradient of f.
 
@@ -250,7 +246,6 @@ PetscErrorCode FormGradient(SNES snes, Vec X, Vec G, void *unused)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormJacobian - Evaluates Jacobian matrix.
 
@@ -439,7 +434,6 @@ PetscErrorCode FormJacobian(SNES snes, Vec X, Mat H, Mat tHPre, void *unused)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    FormBoundaryConditions -  Calculates the boundary conditions for
    the region.
@@ -545,7 +539,6 @@ PetscErrorCode DestroyBoundaryConditions(PetscCtxRt Ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* ------------------------------------------------------------------- */
 /*
    ComputeInitialGuess - Calculates the initial guess
 

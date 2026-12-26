@@ -31,9 +31,7 @@ namespace cupm
 namespace impl
 {
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: pack entries to be sent to remote.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: pack entries to be sent to remote.
 __global__ static void MatPackCOOValues_MPI(const PetscScalar kv[], PetscCount nnz, const PetscCount perm[], PetscScalar buf[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -41,9 +39,7 @@ __global__ static void MatPackCOOValues_MPI(const PetscScalar kv[], PetscCount n
   for (; i < nnz; i += grid_size) buf[i] = kv[perm[i]];
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: add local COO values to diagonal and off-diagonal.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: add local COO values to diagonal and off-diagonal.
 __global__ static void MatAddLocalCOOValues_MPI(const PetscScalar kv[], InsertMode imode, PetscCount Annz, const PetscCount Ajmap1[], const PetscCount Aperm1[], PetscScalar Aa[], PetscCount Bnnz, const PetscCount Bjmap1[], const PetscCount Bperm1[], PetscScalar Ba[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -61,9 +57,7 @@ __global__ static void MatAddLocalCOOValues_MPI(const PetscScalar kv[], InsertMo
   }
 }
 
-/* --------------------------------------------------------------------------
-   Shared __global__ kernel: add remote COO values to diagonal and off-diagonal.
-   -------------------------------------------------------------------------- */
+// Shared __global__ kernel: add remote COO values to diagonal and off-diagonal.
 __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCount Annz2, const PetscCount Aimap2[], const PetscCount Ajmap2[], const PetscCount Aperm2[], PetscScalar Aa[], PetscCount Bnnz2, const PetscCount Bimap2[], const PetscCount Bjmap2[], const PetscCount Bperm2[], PetscScalar Ba[])
 {
   PetscCount       i         = blockIdx.x * blockDim.x + threadIdx.x;
@@ -78,7 +72,7 @@ __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCo
   }
 }
 
-/* ==========================================================================
+/*
    MatMPIAIJCUSPARSE_CUPM<T, Policy>
 
    Policy (C++11 traits class) requirements - all static:
@@ -107,7 +101,7 @@ __global__ static void MatAddRemoteCOOValues_MPI(const PetscScalar kv[], PetscCo
      // Compose-function keys that differ between CUDA and HIP
      static const char *set_format_c;          // "MatCUSPARSESetFormat_C"            / "MatHIPSPARSESetFormat_C"
      static const char *mpi_convert_hypre_c;   // "MatConvert_mpiaijcusparse_hypre_C" / "_mpiaijhipsparse_hypre_C"
-   ========================================================================== */
+*/
 
 template <device::cupm::DeviceType T, typename Policy>
 struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
