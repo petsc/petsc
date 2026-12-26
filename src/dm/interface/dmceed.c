@@ -88,7 +88,7 @@ PetscErrorCode VecRestoreCeedVectorRead(Vec X, CeedVector *cx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
+CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
 {
   const CeedScalar *x = in[0], *Jac = in[1], *w = in[2];
   CeedScalar       *qdata = out[0];
@@ -112,7 +112,7 @@ CEED_QFUNCTION(Geometry2D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *cons
   return CEED_ERROR_SUCCESS;
 }
 
-CEED_QFUNCTION(Geometry3D)(PetscCtx ctx, const CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
+CEED_QFUNCTION(Geometry3D)(PetscCtx ctx, CeedInt Q, const CeedScalar *const *in, CeedScalar *const *out)
 {
   const CeedScalar *Jac = in[1], *w = in[2];
   CeedScalar       *qdata = out[0];

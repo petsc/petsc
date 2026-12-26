@@ -47,7 +47,7 @@ static PetscErrorCode PetscDualSpaceDuplicate_Simple(PetscDualSpace sp, PetscDua
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PetscDualSpaceSimpleSetDimension_Simple(PetscDualSpace sp, const PetscInt dim)
+static PetscErrorCode PetscDualSpaceSimpleSetDimension_Simple(PetscDualSpace sp, PetscInt dim)
 {
   PetscDualSpace_Simple *s = (PetscDualSpace_Simple *)sp->data;
   DM                     dm;

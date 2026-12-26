@@ -56,23 +56,23 @@ typedef struct {
   char    *fieldname[16];
 } PhysicsCtx;
 
-void Limit2_Upwind(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_LaxWendroff(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_BeamWarming(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_Fromm(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_Minmod(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_Superbee(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_MC(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit2_Koren3(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
+void Limit2_Upwind(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_LaxWendroff(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_BeamWarming(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_Fromm(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_Minmod(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_Superbee(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_MC(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit2_Koren3(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
 
-void Limit3_Upwind(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_LaxWendroff(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_BeamWarming(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_Fromm(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_Minmod(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_Superbee(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_MC(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
-void Limit3_Koren3(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
+void Limit3_Upwind(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_LaxWendroff(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_BeamWarming(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_Fromm(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_Minmod(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_Superbee(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_MC(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
+void Limit3_Koren3(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
 
 typedef PetscErrorCode (*RiemannFunction_2WaySplit)(void *vctx, PetscInt m, const PetscScalar *uL, const PetscScalar *uR, PetscScalar *flux, PetscReal *maxspeed);
 typedef PetscErrorCode (*ReconstructFunction_2WaySplit)(void *vctx, PetscInt m, const PetscScalar *u, PetscScalar *X, PetscScalar *Xi, PetscReal *speeds);
@@ -120,7 +120,7 @@ typedef struct {
   PetscBool exact;
 
   /* context for partitioned system */
-  void (*limit3)(LimitInfo, const PetscScalar *, const PetscScalar *, const PetscInt, const PetscInt, const PetscInt, const PetscInt, PetscInt, PetscScalar *);
+  void (*limit3)(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar *);
   void (*limit2)(LimitInfo, const PetscScalar *, const PetscScalar *, PetscInt, PetscInt, PetscInt, PetscScalar *);
   PhysicsCtx2 physics2;
   PetscInt    hratio; /* hratio = hslow/hfast */

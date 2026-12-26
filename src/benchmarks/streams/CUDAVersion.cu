@@ -321,8 +321,8 @@ bool STREAM_Triad_verify_double(double *a, double *b, double *c, double scalar, 
 
 /* forward declarations */
 PetscErrorCode setupStream(PetscInt device, PetscBool runDouble, PetscBool cpuTiming);
-PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
-PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
+PetscErrorCode runStream(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
+PetscErrorCode runStreamDouble(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming);
 PetscErrorCode printResultsReadable(float times[][NTIMES], size_t);
 
 int main(int argc, char *argv[])
@@ -394,7 +394,7 @@ PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cp
 ///////////////////////////////////////////////////////////////////////////
 // runStream
 ///////////////////////////////////////////////////////////////////////////
-PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
+PetscErrorCode runStream(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   float *d_a, *d_b, *d_c;
   float  times[8][NTIMES];
@@ -608,7 +608,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
+PetscErrorCode runStreamDouble(PetscInt iNumThreadsPerBlock, PetscBool bDontUseGPUTiming)
 {
   double *d_a, *d_b, *d_c;
   float   times[8][NTIMES];
@@ -823,7 +823,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
 ///////////////////////////////////////////////////////////////////////////
 //Print Results to Screen and File
 ///////////////////////////////////////////////////////////////////////////
-PetscErrorCode printResultsReadable(float times[][NTIMES], const size_t bsize)
+PetscErrorCode printResultsReadable(float times[][NTIMES], size_t bsize)
 {
   PetscErrorCode ierr;
   PetscInt       j;

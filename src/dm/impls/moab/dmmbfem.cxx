@@ -107,7 +107,7 @@ static inline PETSC_UNUSED PetscErrorCode DMatrix_Invert_4x4_Internal(PetscReal 
 
   Level: advanced
 */
-static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, const PetscReal *coords, const PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
+static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(PetscInt nverts, const PetscReal *coords, PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
 {
   PetscFunctionBegin;
   PetscAssertPointer(jacobian, 9);
@@ -217,7 +217,7 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
 
   Level: advanced
 */
-static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, const PetscReal *coords, const PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *dphidy, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
+static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(PetscInt nverts, const PetscReal *coords, PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *dphidy, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
 {
   PetscFunctionBegin;
   PetscAssertPointer(jacobian, 10);
@@ -371,7 +371,7 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
 
   Level: advanced
 */
-static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, const PetscReal *coords, const PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *dphidy, PetscReal *dphidz, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
+static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(PetscInt nverts, const PetscReal *coords, PetscInt npts, const PetscReal *quad, PetscReal *phypts, PetscReal *jxw, PetscReal *phi, PetscReal *dphidx, PetscReal *dphidy, PetscReal *dphidz, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
 {
   PetscFunctionBegin;
   PetscAssertPointer(jacobian, 11);
@@ -550,7 +550,7 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
 
 .seealso: `DMMoabCreate()`
 @*/
-PetscErrorCode DMMoabFEMComputeBasis(const PetscInt dim, const PetscInt nverts, const PetscReal *coordinates, const PetscQuadrature quadrature, PetscReal *phypts, PetscReal *jacobian_quadrature_weight_product, PetscReal *fe_basis, PetscReal **fe_basis_derivatives)
+PetscErrorCode DMMoabFEMComputeBasis(PetscInt dim, PetscInt nverts, const PetscReal *coordinates, const PetscQuadrature quadrature, PetscReal *phypts, PetscReal *jacobian_quadrature_weight_product, PetscReal *fe_basis, PetscReal **fe_basis_derivatives)
 {
   PetscInt         npoints, idim;
   bool             compute_der;
@@ -599,7 +599,7 @@ PetscErrorCode DMMoabFEMComputeBasis(const PetscInt dim, const PetscInt nverts, 
 
 .seealso: `DMMoabCreate()`
 @*/
-PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt dim, const PetscInt nverts, PetscQuadrature *quadrature)
+PetscErrorCode DMMoabFEMCreateQuadratureDefault(PetscInt dim, PetscInt nverts, PetscQuadrature *quadrature)
 {
   PetscReal *w, *x;
   PetscInt   nc = 1;
@@ -676,7 +676,7 @@ PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt dim, const PetscI
 }
 
 /* Compute Jacobians */
-static PetscErrorCode FEMComputeBasis_JandF(const PetscInt dim, const PetscInt nverts, const PetscReal *coordinates, const PetscReal *quadrature, PetscReal *phypts, PetscReal *phibasis, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
+static PetscErrorCode FEMComputeBasis_JandF(PetscInt dim, PetscInt nverts, const PetscReal *coordinates, const PetscReal *quadrature, PetscReal *phypts, PetscReal *phibasis, PetscReal *jacobian, PetscReal *ijacobian, PetscReal *volume)
 {
   PetscFunctionBegin;
   switch (dim) {
@@ -717,7 +717,7 @@ static PetscErrorCode FEMComputeBasis_JandF(const PetscInt dim, const PetscInt n
 
 .seealso: `DMMoabCreate()`
 @*/
-PetscErrorCode DMMoabPToRMapping(const PetscInt dim, const PetscInt nverts, const PetscReal *coordinates, const PetscReal *xphy, PetscReal *natparam, PetscReal *phi)
+PetscErrorCode DMMoabPToRMapping(PetscInt dim, PetscInt nverts, const PetscReal *coordinates, const PetscReal *xphy, PetscReal *natparam, PetscReal *phi)
 {
   /* Perform inverse evaluation for the mapping with use of Newton Raphson iteration */
   const PetscReal tol            = 1.0e-10;

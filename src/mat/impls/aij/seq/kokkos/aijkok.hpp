@@ -201,7 +201,7 @@ struct Mat_SeqAIJKokkos {
     PetscFunctionBegin;
     PetscCallCXX(Kokkos::parallel_reduce(
       Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, m),
-      KOKKOS_LAMBDA(const PetscInt i, PetscInt &lmissing) {
+      KOKKOS_LAMBDA(PetscInt i, PetscInt &lmissing) {
         MatRowMapType d = Ai(i + 1);
 
         for (MatRowMapType k = Ai(i); k < Ai(i + 1); k++) {

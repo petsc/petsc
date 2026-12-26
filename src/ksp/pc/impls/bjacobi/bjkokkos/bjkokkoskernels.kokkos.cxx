@@ -58,13 +58,13 @@ struct Functor_TestBatchedTeamVectorGMRES {
   KrylovHandleType     _handle;
 
   KOKKOS_INLINE_FUNCTION
-  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, const int N_team, const int team_size, const int vector_length, const int N_iteration, const double tol, const int ortho_strategy, const int scratch_pad_level, KrylovHandleType &handle) :
+  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, int N_team, int team_size, int vector_length, int N_iteration, double tol, int ortho_strategy, int scratch_pad_level, KrylovHandleType &handle) :
     _D(D), _r(r), _c(c), _X(X), _B(B), _N_team(N_team), _team_size(team_size), _vector_length(vector_length), _N_iteration(N_iteration), _tol(tol), _ortho_strategy(ortho_strategy), _scratch_pad_level(scratch_pad_level), _handle(handle)
   {
   }
 
   KOKKOS_INLINE_FUNCTION
-  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const ValuesViewType &diag, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, const int N_team, const int team_size, const int vector_length, const int N_iteration, const double tol, int ortho_strategy, const int scratch_pad_level, KrylovHandleType &handle) :
+  Functor_TestBatchedTeamVectorGMRES(const ValuesViewType &D, const ValuesViewType &diag, const IntView &r, const IntView &c, const VectorViewType &X, const VectorViewType &B, int N_team, int team_size, int vector_length, int N_iteration, double tol, int ortho_strategy, int scratch_pad_level, KrylovHandleType &handle) :
     _D(D), _diag(diag), _r(r), _c(c), _X(X), _B(B), _N_team(N_team), _team_size(team_size), _vector_length(vector_length), _N_iteration(N_iteration), _tol(tol), _ortho_strategy(ortho_strategy), _scratch_pad_level(scratch_pad_level), _handle(handle)
   {
   }
@@ -146,7 +146,7 @@ struct Functor_TestBatchedTeamVectorGMRES {
   }
 };
 
-PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *glb_bdata, PetscScalar *glb_xdata, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt team_size, MatInfo info, const PetscInt batch_sz, PCFailedReason *pcreason)
+PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *glb_bdata, PetscScalar *glb_xdata, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, PetscInt team_size, MatInfo info, PetscInt batch_sz, PCFailedReason *pcreason)
 {
   PC_PCBJKOKKOS     *jac   = (PC_PCBJKOKKOS *)pc->data;
   Mat                A     = pc->pmat;
@@ -187,8 +187,8 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
     "rowOffsets+map", Kokkos::TeamPolicy<>(Nsolves, team_size, PCBJKOKKOS_VEC_SIZE), KOKKOS_LAMBDA(const team_member team) {
       const int blkID = team.league_rank(), start = d_bid_eqOffset[blkID], end = d_bid_eqOffset[blkID + 1];
       if (fill_idx) {
-        if (blkID % Nsolves_team == 0) {                                                        // first matrix on this member
-          Kokkos::parallel_for(Kokkos::TeamVectorRange(team, start, end), [=](const int rowb) { // Nloc
+        if (blkID % Nsolves_team == 0) {                                                  // first matrix on this member
+          Kokkos::parallel_for(Kokkos::TeamVectorRange(team, start, end), [=](int rowb) { // Nloc
             int rowa = d_isicol[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
             rowOffsets(blkID / Nsolves_team, rowb + 1 - start) = n; // save sizes
           });
@@ -213,7 +213,7 @@ PETSC_INTERN PetscErrorCode PCApply_BJKOKKOSKERNELS(PC pc, const PetscScalar *gl
   Kokkos::parallel_for(
     "copy matrix", Kokkos::TeamPolicy<>(Nsolves /* /batch_sz */, team_size, PCBJKOKKOS_VEC_SIZE), KOKKOS_LAMBDA(const team_member team) {
       const int blkID = team.league_rank(), start = d_bid_eqOffset[blkID], end = d_bid_eqOffset[blkID + 1], graphID = blkID / Nsolves_team;
-      Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
+      Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](int rowb) {
         int                rowa = d_isicol[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
         const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global index
         const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];

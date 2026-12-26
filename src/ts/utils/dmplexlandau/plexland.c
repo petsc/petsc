@@ -70,7 +70,7 @@ static PetscErrorCode gamma_m1_f(PetscInt dim, PetscReal time, const PetscReal x
 }
 
 /* Evaluates Jacobian matrix; fills JacP, does not create it */
-static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const PetscInt dim, PetscReal shift, void *a_ctx)
+static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, PetscInt dim, PetscReal shift, void *a_ctx)
 {
   LandauCtx         *ctx = (LandauCtx *)a_ctx;
   PetscInt           numCells[LANDAU_MAX_GRIDS], Nq, Nb;
@@ -555,7 +555,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
 }
 
 /* create DMComposite of meshes for each species group */
-static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt dim, const char prefix[], LandauCtx *ctx, DM pack)
+static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, PetscInt dim, const char prefix[], LandauCtx *ctx, DM pack)
 {
   PetscFunctionBegin;
   /* p4est, quads */

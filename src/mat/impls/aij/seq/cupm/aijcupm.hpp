@@ -99,7 +99,7 @@ __global__ static void MatAddCOOValues(const PetscScalar kv[], PetscCount nnz, c
 /* --------------------------------------------------------------------------
    Shared __global__ kernel: extract the CSR diagonal.
    -------------------------------------------------------------------------- */
-__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, const PetscInt len, PetscScalar *diag)
+__global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const PetscScalar *val, PetscInt len, PetscScalar *diag)
 {
   const size_t x = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -121,7 +121,7 @@ __global__ void GetDiagonal_CSR(const PetscInt *row, const PetscInt *col, const 
    Shared __global__ kernel: sum the absolute values of each CSR row.
    With compressed rows, cprow maps CSR row i to its row in the matrix.
    -------------------------------------------------------------------------- */
-__global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val, const PetscInt *cprow, const PetscInt m, PetscScalar *sum)
+__global__ void GetRowSumAbs_CSR(const PetscInt *rowptr, const PetscScalar *val, const PetscInt *cprow, PetscInt m, PetscScalar *sum)
 {
   const size_t i = blockIdx.x * blockDim.x + threadIdx.x;
 

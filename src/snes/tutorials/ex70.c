@@ -83,13 +83,13 @@ PetscErrorCode StokesExactSolution(Stokes *); /* exact solution vector */
 PetscErrorCode StokesWriteSolution(Stokes *); /* write solution to file */
 
 /* exact solution for the velocity (x-component, y-component is zero) */
-PetscScalar StokesExactVelocityX(const PetscScalar y)
+PetscScalar StokesExactVelocityX(PetscScalar y)
 {
   return 4.0 * y * (1.0 - y);
 }
 
 /* exact solution for the pressure */
-PetscScalar StokesExactPressure(const PetscScalar x)
+PetscScalar StokesExactPressure(PetscScalar x)
 {
   return 8.0 * (2.0 - x);
 }

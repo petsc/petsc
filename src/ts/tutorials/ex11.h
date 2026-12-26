@@ -322,7 +322,7 @@ static void PhysicsRiemann_SW_HLL(PetscInt dim, PetscInt Nf, const PetscReal *qp
     for (PetscInt i = 0; i < dim + 1; i++) flux[i] = ((sR * fL.vals[i] - sL * fR.vals[i] + sR * sL * (xR[i] - xL[i])) / (sR - sL)) * Norm2Real(n);
 }
 
-static PetscErrorCode Pressure_PG(const PetscReal gamma, const EulerNode *x, PetscReal *p)
+static PetscErrorCode Pressure_PG(PetscReal gamma, const EulerNode *x, PetscReal *p)
 {
   PetscReal ru2;
 
@@ -332,7 +332,7 @@ static PetscErrorCode Pressure_PG(const PetscReal gamma, const EulerNode *x, Pet
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode SpeedOfSound_PG(const PetscReal gamma, const EulerNode *x, PetscReal *c)
+static PetscErrorCode SpeedOfSound_PG(PetscReal gamma, const EulerNode *x, PetscReal *c)
 {
   PetscReal p;
 

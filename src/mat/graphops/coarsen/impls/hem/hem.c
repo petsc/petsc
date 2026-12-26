@@ -358,7 +358,7 @@ PetscErrorCode PetscCDClearMat(PetscCoarsenData *ail)
 
 /* PetscCDGetASMBlocks - get IS of aggregates for ASM smoothers
  */
-PetscErrorCode PetscCDGetASMBlocks(const PetscCoarsenData *ail, const PetscInt a_bs, PetscInt *a_sz, IS **a_local_is)
+PetscErrorCode PetscCDGetASMBlocks(const PetscCoarsenData *ail, PetscInt a_bs, PetscInt *a_sz, IS **a_local_is)
 {
   PetscCDIntNd *n;
   PetscInt      lsz, kk, *idxs, gid;
@@ -411,7 +411,7 @@ static int gamg_hem_compare(const void *a, const void *b)
   Output Parameter:
    . a_locals_llist - array of list of local nodes rooted at local node
 */
-static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_iter, const PetscReal threshold, PetscCoarsenData **a_locals_llist)
+static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, PetscInt n_iter, PetscReal threshold, PetscCoarsenData **a_locals_llist)
 {
 #define REQ_BF_SIZE 100
   PetscBool         isMPI;

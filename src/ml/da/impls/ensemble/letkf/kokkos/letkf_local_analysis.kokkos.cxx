@@ -160,7 +160,7 @@ static PetscErrorCode BatchedEigenSolve_Host(LETKFView3D T_batch, LETKFView2D La
 
   /* Process each matrix in parallel on host using LAPACK */
   Kokkos::parallel_for(
-    "BatchedEigenSolve_Host", Kokkos::RangePolicy<Kokkos::DefaultHostExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "BatchedEigenSolve_Host", Kokkos::RangePolicy<Kokkos::DefaultHostExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       PetscBLASInt n = n_blas, lda = n, info, lw = lwork;
 
       /* Pointers for this matrix */
@@ -236,7 +236,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
   int             *h_info = nullptr;
   /* Copy T_batch to contiguous layout for cuSOLVER */
   Kokkos::parallel_for(
-    "ReorganizeForCuSOLVER", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "ReorganizeForCuSOLVER", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) d_A_contig[i * n_size * n_size + k * n_size + j] = T_batch(i, j, k);
       }
@@ -259,7 +259,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
 
   /* Copy results back from contiguous layout to V_batch */
   Kokkos::parallel_for(
-    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) V_batch(i, j, k) = d_A_contig[i * n_size * n_size + k * n_size + j];
         /* CUDA-12.6 nvcc compiler hangs if this line is placed before the V_batch loop. */
@@ -287,7 +287,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
 
   /* Copy T_batch to contiguous layout for rocSOLVER */
   Kokkos::parallel_for(
-    "ReorganizeForRocSOLVER", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "ReorganizeForRocSOLVER", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) d_A_contig[i * n_size * n_size + k * n_size + j] = T_batch(i, j, k);
       }
@@ -317,7 +317,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
 
   /* Copy results back from contiguous layout to V_batch */
   Kokkos::parallel_for(
-    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) V_batch(i, j, k) = d_A_contig[i * n_size * n_size + k * n_size + j];
         Lambda_batch(i, j) = d_W_contig[i * n_size + j];
@@ -342,7 +342,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
 
   /* Copy T_batch to contiguous layout for oneMKL */
   Kokkos::parallel_for(
-    "ReorganizeForOneMKL", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "ReorganizeForOneMKL", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) d_A_contig[i * n_size * n_size + k * n_size + j] = T_batch(i, j, k);
       }
@@ -363,7 +363,7 @@ static PetscErrorCode BatchedEigenSolve_Device(LETKFView3D T_batch, LETKFView2D 
 
   /* Copy results back from contiguous layout to V_batch */
   Kokkos::parallel_for(
-    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(const int i) {
+    "CopyResultsBack", Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace>(0, n_batch), KOKKOS_LAMBDA(int i) {
       for (int j = 0; j < n_size; j++) {
         for (int k = 0; k < n_size; k++) V_batch(i, j, k) = d_A_contig[i * n_size * n_size + k * n_size + j];
         Lambda_batch(i, j) = d_W_contig[i * n_size + j];
@@ -1018,7 +1018,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* Extract local observations and immediately compute S and delta       */
     /* This fusion eliminates one kernel launch and improves cache locality */
     Kokkos::parallel_for(
-      "ExtractAndComputeSAndDelta", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i_local) {
+      "ExtractAndComputeSAndDelta", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(int i_local) {
         PetscInt i_global = chunk_start + i_local;
         /* Get Q row for this grid point using CSR format */
         PetscInt row_start = Q_i_view(i_global), row_end = Q_i_view(i_global + 1), ncols = row_end - row_start;
@@ -1051,7 +1051,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscInt nan_count = 0;
       Kokkos::parallel_reduce(
         "CheckS", Kokkos::RangePolicy<exec_space>(0, n_batch_current),
-        KOKKOS_LAMBDA(const int i, PetscInt &l_count) {
+        KOKKOS_LAMBDA(int i, PetscInt &l_count) {
           PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
           for (PetscInt j = 0; j < ncols; j++) {
             for (int k = 0; k < m; k++) {
@@ -1070,7 +1070,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* Exploit symmetry: only compute upper triangle, then copy to lower */
     /* This reduces operations by ~50% */
     Kokkos::parallel_for(
-      "ComputeAllTMatrices", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i) {
+      "ComputeAllTMatrices", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(int i) {
         PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
 
         /* Compute upper triangle of T_i = (1/rho)I + S_i^T * S_i */
@@ -1095,7 +1095,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscInt nan_count = 0;
       Kokkos::parallel_reduce(
         "CheckT", Kokkos::RangePolicy<exec_space>(0, n_batch_current),
-        KOKKOS_LAMBDA(const int i, PetscInt &l_count) {
+        KOKKOS_LAMBDA(int i, PetscInt &l_count) {
           for (int j = 0; j < m; j++) {
             for (int k = 0; k < m; k++) {
               if (T_batch(i, j, k) != T_batch(i, j, k)) l_count++;
@@ -1121,7 +1121,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
       PetscInt bad_lambda = 0;
       Kokkos::parallel_reduce(
         "CheckLambda", Kokkos::RangePolicy<exec_space>(0, n_batch_current),
-        KOKKOS_LAMBDA(const int i, PetscInt &l_count) {
+        KOKKOS_LAMBDA(int i, PetscInt &l_count) {
           for (int k = 0; k < m; k++) {
             if (Lambda_batch(i, k) != Lambda_batch(i, k) || PetscRealPart(Lambda_batch(i, k)) < -1e-8) l_count++;
           }
@@ -1136,7 +1136,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* Compute w_i = T_i^{-1} * (S_i^T * delta_i) using eigendecomposition */
     /* Precompute 1/sqrt(Lambda) for use in ensemble update */
     Kokkos::parallel_for(
-      "ComputeWeightsAndInvSqrtLambda", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i) {
+      "ComputeWeightsAndInvSqrtLambda", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(int i) {
         PetscInt i_global = chunk_start + i, ncols = Q_i_view(i_global + 1) - Q_i_view(i_global);
         auto     S_i               = Kokkos::subview(S_batch, i, Kokkos::make_pair((PetscInt)0, ncols), Kokkos::ALL());
         auto     V_i               = Kokkos::subview(V_batch, i, Kokkos::ALL(), Kokkos::ALL());
@@ -1172,7 +1172,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
     /* G_i is computed column-by-column and immediately applied */
     /* This eliminates the need to store G_batch, saving m*m*n_batch memory */
     Kokkos::parallel_for(
-      "FusedGComputeAndEnsembleUpdate", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(const int i_local) {
+      "FusedGComputeAndEnsembleUpdate", Kokkos::RangePolicy<exec_space>(0, n_batch_current), KOKKOS_LAMBDA(int i_local) {
         PetscInt i_global = chunk_start + i_local;
 
         auto X_i    = Kokkos::subview(X_view, Kokkos::make_pair(i_global * ndof, (i_global + 1) * ndof), Kokkos::ALL());
@@ -1439,7 +1439,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGlobalAnalysis_Kokkos(PetscDA da, PetscD
     PetscCallCXX(XG_dev = view_2d("XG_dev", n_local_ens, m));
     KokkosBlas::gemm("N", "N", (PetscScalar)1.0, X_active, G_dev, (PetscScalar)0.0, XG_dev);
     Kokkos::parallel_for(
-      "EnsembleUpdate_LOC_NONE", Kokkos::RangePolicy<exec_space>(0, n_local_ens), KOKKOS_LAMBDA(const int i) {
+      "EnsembleUpdate_LOC_NONE", Kokkos::RangePolicy<exec_space>(0, n_local_ens), KOKKOS_LAMBDA(int i) {
         PetscScalar mi = mean_full(i);
         for (PetscInt j = 0; j < m_local; j++) E_full(i, j) = mi + XG_dev(i, j);
       });

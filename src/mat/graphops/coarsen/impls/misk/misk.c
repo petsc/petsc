@@ -43,7 +43,7 @@ static PetscErrorCode PetscCoarsenDataView_private(PetscCoarsenData *agg_lists, 
   Output Parameter:
    . a_locals_llist - array of list of local nodes rooted at local node
 */
-static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk, Mat Gmat, PetscCoarsenData **a_locals_llist)
+static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, PetscInt misk, Mat Gmat, PetscCoarsenData **a_locals_llist)
 {
   PetscBool   isMPI;
   MPI_Comm    comm;

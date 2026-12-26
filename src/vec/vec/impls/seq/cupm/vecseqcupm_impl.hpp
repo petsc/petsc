@@ -1017,7 +1017,7 @@ template <std::size_t N>
 using MAXPYCoefficients = device::cupm::kernels::util::Coefficients<PetscScalar[N]>;
 
 template <typename... Args>
-PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
+PETSC_KERNEL_DECL static void MAXPY_kernel(PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
 {
   constexpr int      N        = sizeof...(Args);
   const PetscScalar *yptr_p[] = {yptr...};
@@ -1179,7 +1179,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Dot(Vec xin, Vec yin, PetscScalar *z) noex
 namespace kernels
 {
 
-PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(const PetscInt size) noexcept
+PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(PetscInt size) noexcept
 {
   const auto group_entries = (size - 1) / gridDim.x + 1;
   // for very small vectors, a group should still do some work
@@ -1187,7 +1187,7 @@ PETSC_DEVICE_INLINE_DECL static PetscInt EntriesPerGroup(const PetscInt size) no
 }
 
 template <typename... ConstPetscScalarPointer>
-PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, const PetscInt size, PetscScalar *PETSC_RESTRICT results, ConstPetscScalarPointer... y)
+PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, PetscInt size, PetscScalar *PETSC_RESTRICT results, ConstPetscScalarPointer... y)
 {
   constexpr int      N        = sizeof...(ConstPetscScalarPointer);
   const PetscScalar *ylocal[] = {y...};

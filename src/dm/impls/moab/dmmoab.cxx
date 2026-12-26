@@ -617,7 +617,7 @@ PetscErrorCode DMMoabGetHierarchyLevel(DM dm, PetscInt *nlevel)
 
 .seealso: `DMMOAB`, `DMMoabGetHierarchyLevel()`
 @*/
-PetscErrorCode DMMoabGetMaterialBlock(DM dm, const moab::EntityHandle ehandle, PetscInt *mat)
+PetscErrorCode DMMoabGetMaterialBlock(DM dm, moab::EntityHandle ehandle, PetscInt *mat)
 {
   DM_Moab *dmmoab;
 
@@ -780,7 +780,7 @@ PetscErrorCode DMMoabGetElementConnectivity(DM dm, moab::EntityHandle ehandle, P
 
 .seealso: `DMMOAB`, `DMMoabCheckBoundaryVertices()`
 @*/
-PetscErrorCode DMMoabIsEntityOnBoundary(DM dm, const moab::EntityHandle ent, PetscBool *ent_on_boundary)
+PetscErrorCode DMMoabIsEntityOnBoundary(DM dm, moab::EntityHandle ent, PetscBool *ent_on_boundary)
 {
   moab::EntityType etype;
   DM_Moab         *dmmoab;
@@ -1244,7 +1244,7 @@ PetscErrorCode DMMoabCreateVertices(DM dm, const PetscReal *coords, PetscInt nve
 
 .seealso: `DMMOAB`, `DMMoabCreateSubmesh()`, `DMMoabCreateVertices()`
 @*/
-PetscErrorCode DMMoabCreateElement(DM dm, const moab::EntityType type, const moab::EntityHandle *conn, PetscInt nverts, moab::EntityHandle *oelem)
+PetscErrorCode DMMoabCreateElement(DM dm, moab::EntityType type, const moab::EntityHandle *conn, PetscInt nverts, moab::EntityHandle *oelem)
 {
   DM_Moab           *dmmoab;
   moab::EntityHandle elem;

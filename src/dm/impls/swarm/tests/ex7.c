@@ -154,7 +154,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt Np, const PetscInt a_tid, const PetscInt dim, const PetscInt target, const PetscReal xx[], const PetscReal yy[], const PetscReal a_wp[], Vec rho, Mat *Mp_out)
+PetscErrorCode particlesToGrid(const DM dm, DM sw, PetscInt Np, PetscInt a_tid, PetscInt dim, PetscInt target, const PetscReal xx[], const PetscReal yy[], const PetscReal a_wp[], Vec rho, Mat *Mp_out)
 {
   PetscBool     removePoints = PETSC_TRUE;
   PetscReal    *wq, *coords;

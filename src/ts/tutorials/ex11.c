@@ -437,7 +437,7 @@ static PetscErrorCode PhysicsCreate_SW(Model mod, Physics phys, PetscOptionItems
 
   PetscOptionsHeadBegin(PetscOptionsObject, "SW options");
   {
-    void (*PhysicsRiemann_SW)(PetscInt, PetscInt, const PetscReal *, const PetscReal *, const PetscScalar *, const PetscScalar *, PetscInt, const PetscScalar, PetscScalar *, Physics);
+    void (*PhysicsRiemann_SW)(PetscInt, PetscInt, const PetscReal *, const PetscReal *, const PetscScalar *, const PetscScalar *, PetscInt, PetscScalar, PetscScalar *, Physics);
     sw->gravity = 1.0;
     PetscCall(PetscOptionsReal("-sw_gravity", "Gravitational constant", "", sw->gravity, &sw->gravity, NULL));
     PetscCall(PetscOptionsFList("-sw_riemann", "Riemann solver", "", PhysicsRiemannList_SW, sw_riemann, sw_riemann, sizeof(sw_riemann), NULL));
@@ -466,7 +466,7 @@ static const struct FieldDescription PhysicsFields_Euler[] = {
 };
 
 /* initial condition */
-int                   initLinearWave(EulerNode *ux, const PetscReal gamma, const PetscReal coord[], const PetscReal Lx);
+int                   initLinearWave(EulerNode *ux, PetscReal gamma, const PetscReal coord[], PetscReal Lx);
 static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const PetscReal *x, PetscScalar *u, PetscCtx ctx)
 {
   Physics        phys = (Physics)ctx;
@@ -641,7 +641,7 @@ static PetscErrorCode PhysicsCreate_Euler(Model mod, Physics phys, PetscOptionIt
 
   PetscOptionsHeadBegin(PetscOptionsObject, "Euler options");
   {
-    void (*PhysicsRiemann_Euler)(PetscInt, PetscInt, const PetscReal *, const PetscReal *, const PetscScalar *, const PetscScalar *, PetscInt, const PetscScalar, PetscScalar *, Physics);
+    void (*PhysicsRiemann_Euler)(PetscInt, PetscInt, const PetscReal *, const PetscReal *, const PetscScalar *, const PetscScalar *, PetscInt, PetscScalar, PetscScalar *, Physics);
     PetscReal alpha;
     char      type[64] = "linear_wave", eu_riemann[64] = "godunov";
     PetscBool is;
@@ -1585,7 +1585,7 @@ int eigenvectors(PetscReal rv[][3], PetscReal lv[][3], const PetscReal ueq[], Pe
   return 0;
 }
 
-int initLinearWave(EulerNode *ux, const PetscReal gamma, const PetscReal coord[], const PetscReal Lx)
+int initLinearWave(EulerNode *ux, PetscReal gamma, const PetscReal coord[], PetscReal Lx)
 {
   PetscReal p0, u0, eps, rho0, twopi;
   PetscReal wcp[3], wc[3];

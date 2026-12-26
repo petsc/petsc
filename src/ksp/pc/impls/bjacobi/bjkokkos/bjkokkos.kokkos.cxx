@@ -40,14 +40,14 @@ static PetscErrorCode PCBJKOKKOSCreateKSP_BJKOKKOS(PC pc)
 }
 
 // y <-- Ax
-KOKKOS_INLINE_FUNCTION PetscErrorCode MatMult(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, const PetscInt start, const PetscInt end, const PetscScalar *x_loc, PetscScalar *y_loc)
+KOKKOS_INLINE_FUNCTION PetscErrorCode MatMult(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscInt start, PetscInt end, const PetscScalar *x_loc, PetscScalar *y_loc)
 {
-  Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
+  Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](int rowb) {
     int                rowa = ic[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
     const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global
     const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];
     PetscScalar        sum;
-    Kokkos::parallel_reduce(Kokkos::ThreadVectorRange(team, n), [=](const int i, PetscScalar &lsum) { lsum += aa[i] * x_loc[r[aj[i]] - start]; }, sum);
+    Kokkos::parallel_reduce(Kokkos::ThreadVectorRange(team, n), [=](int i, PetscScalar &lsum) { lsum += aa[i] * x_loc[r[aj[i]] - start]; }, sum);
     Kokkos::single(Kokkos::PerThread(team), [=]() { y_loc[rowb - start] = sum; });
   });
   team.team_barrier();
@@ -55,11 +55,11 @@ KOKKOS_INLINE_FUNCTION PetscErrorCode MatMult(const team_member team, const Pets
 }
 
 // temp buffer per thread with reduction at end?
-KOKKOS_INLINE_FUNCTION PetscErrorCode MatMultTranspose(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, const PetscInt start, const PetscInt end, const PetscScalar *x_loc, PetscScalar *y_loc)
+KOKKOS_INLINE_FUNCTION PetscErrorCode MatMultTranspose(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscInt start, PetscInt end, const PetscScalar *x_loc, PetscScalar *y_loc)
 {
   Kokkos::parallel_for(Kokkos::TeamVectorRange(team, end - start), [=](int i) { y_loc[i] = 0; });
   team.team_barrier();
-  Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](const int rowb) {
+  Kokkos::parallel_for(Kokkos::TeamThreadRange(team, start, end), [=](int rowb) {
     int                rowa = ic[rowb], n = glb_Aai[rowa + 1] - glb_Aai[rowa];
     const PetscInt    *aj = glb_Aaj + glb_Aai[rowa]; // global
     const PetscScalar *aa = glb_Aaa + glb_Aai[rowa];
@@ -80,7 +80,7 @@ typedef struct Batch_MetaData_TAG {
 } Batch_MetaData;
 
 // Solve A(BB^-1)x = y with TFQMR. Right preconditioned to get un-preconditioned residual
-static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscScalar *work_space_global, const int stride_global, const int nShareVec, PetscScalar *work_space_shared, const int stride_shared, PetscReal rtol, PetscReal atol, PetscReal dtol, PetscInt maxit, Batch_MetaData *metad, const PetscInt start, const PetscInt end, const PetscScalar glb_idiag[], const PetscScalar *glb_b, PetscScalar *glb_x, bool monitor)
+static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscScalar *work_space_global, int stride_global, int nShareVec, PetscScalar *work_space_shared, int stride_shared, PetscReal rtol, PetscReal atol, PetscReal dtol, PetscInt maxit, Batch_MetaData *metad, PetscInt start, PetscInt end, const PetscScalar glb_idiag[], const PetscScalar *glb_b, PetscScalar *glb_x, bool monitor)
 {
   using Kokkos::parallel_for;
   using Kokkos::parallel_reduce;
@@ -156,7 +156,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
     XX[rowb - start] = 0;
   });
   team.team_barrier();
-  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += R[idx] * PetscConj(R[idx]); }, dpi);
+  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &lsum) { lsum += R[idx] * PetscConj(R[idx]); }, dpi);
   team.team_barrier();
   r0 = dp = PetscSqrtReal(PetscRealPart(dpi));
   // diagnostics
@@ -184,7 +184,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
   dpold  = dp;
 
   /* rhoold = (r,rp)     */
-  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &dot) { dot += R[idx] * PetscConj(RP[idx]); }, rhoold);
+  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &dot) { dot += R[idx] * PetscConj(RP[idx]); }, rhoold);
   team.team_barrier();
   parallel_for(Kokkos::TeamVectorRange(team, Nblk), [=](int idx) {
     U[idx] = R[idx];
@@ -198,7 +198,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
   it = 0;
   do {
     /* s <- (v,rp)          */
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &dot) { dot += V[idx] * PetscConj(RP[idx]); }, s);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &dot) { dot += V[idx] * PetscConj(RP[idx]); }, s);
     team.team_barrier();
     if (s == 0) {
       metad->reason = KSP_CONVERGED_HAPPY_BREAKDOWN;
@@ -219,7 +219,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
     /* r <- r - a K (u + q) */
     parallel_for(Kokkos::TeamVectorRange(team, Nblk), [=](int idx) { R[idx] = R[idx] - a * AUQ[idx]; });
     team.team_barrier();
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += R[idx] * PetscConj(R[idx]); }, dpi);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &lsum) { lsum += R[idx] * PetscConj(R[idx]); }, dpi);
     team.team_barrier();
     dp = PetscSqrtReal(PetscRealPart(dpi));
     for (int m = 0; m < 2; m++) {
@@ -276,7 +276,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_TFQMR(const team_member tea
     }
 
     /* rho <- (r,rp)       */
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &dot) { dot += R[idx] * PetscConj(RP[idx]); }, rho);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &dot) { dot += R[idx] * PetscConj(RP[idx]); }, rho);
     team.team_barrier();
     if (rho == 0) {
       metad->reason = KSP_CONVERGED_HAPPY_BREAKDOWN;
@@ -313,14 +313,14 @@ done:
   metad->its = it;
   if (1) {
     int nnz = 0;
-    parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](const int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
+    parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
     metad->flops = 2 * (metad->its * (10 * Nblk + 2 * nnz) + 5 * Nblk);
   } else metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
   return PETSC_SUCCESS;
 }
 
 // Solve Ax = y with biCG
-static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscScalar *work_space_global, const int stride_global, const int nShareVec, PetscScalar *work_space_shared, const int stride_shared, PetscReal rtol, PetscReal atol, PetscReal dtol, PetscInt maxit, Batch_MetaData *metad, const PetscInt start, const PetscInt end, const PetscScalar glb_idiag[], const PetscScalar *glb_b, PetscScalar *glb_x, bool monitor)
+static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team, const PetscInt *glb_Aai, const PetscInt *glb_Aaj, const PetscScalar *glb_Aaa, const PetscInt *r, const PetscInt *ic, PetscScalar *work_space_global, int stride_global, int nShareVec, PetscScalar *work_space_shared, int stride_shared, PetscReal rtol, PetscReal atol, PetscReal dtol, PetscInt maxit, Batch_MetaData *metad, PetscInt start, PetscInt end, const PetscScalar glb_idiag[], const PetscScalar *glb_b, PetscScalar *glb_x, bool monitor)
 {
   using Kokkos::parallel_for;
   using Kokkos::parallel_reduce;
@@ -386,7 +386,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team
   });
   team.team_barrier();
   /*    dp <- r'*r       */
-  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += Rr[idx] * PetscConj(Rr[idx]); }, dpi);
+  parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &lsum) { lsum += Rr[idx] * PetscConj(Rr[idx]); }, dpi);
   team.team_barrier();
   r0 = dp = PetscSqrtReal(PetscRealPart(dpi));
 #if PetscDefined(USE_DEBUG) && !PetscDefined(HAVE_SYCL)
@@ -406,7 +406,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team
   it = 0;
   do {
     /*     beta <- r'z     */
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &dot) { dot += Zr[idx] * PetscConj(Rl[idx]); }, beta);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &dot) { dot += Zr[idx] * PetscConj(Rl[idx]); }, beta);
     team.team_barrier();
 #if PCBJKOKKOS_VERBOSE_LEVEL >= 6
   #if PetscDefined(USE_DEBUG) && !PetscDefined(HAVE_SYCL)
@@ -438,7 +438,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team
     static_cast<void>(MatMult(team, glb_Aai, glb_Aaj, glb_Aaa, r, ic, start, end, Pr, Zr));
     static_cast<void>(MatMultTranspose(team, glb_Aai, glb_Aaj, glb_Aaa, r, ic, start, end, Pl, Zl));
     /*     dpi <- z'p      */
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += Zr[idx] * PetscConj(Pl[idx]); }, dpi);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &lsum) { lsum += Zr[idx] * PetscConj(Pl[idx]); }, dpi);
     team.team_barrier();
     if (dpi == 0) {
       metad->reason = KSP_CONVERGED_HAPPY_BREAKDOWN;
@@ -457,7 +457,7 @@ static KOKKOS_INLINE_FUNCTION PetscErrorCode BJSolve_BICG(const team_member team
     team.team_barrier();
     team.team_barrier();
     /*    dp <- r'*r       */
-    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](const int idx, PetscScalar &lsum) { lsum += Rr[idx] * PetscConj(Rr[idx]); }, dpi);
+    parallel_reduce(Kokkos::TeamVectorRange(team, Nblk), [=](int idx, PetscScalar &lsum) { lsum += Rr[idx] * PetscConj(Rr[idx]); }, dpi);
     team.team_barrier();
     dp = PetscSqrtReal(PetscRealPart(dpi));
 #if PetscDefined(USE_DEBUG) && !PetscDefined(HAVE_SYCL)
@@ -507,7 +507,7 @@ done:
   metad->its = it;
   if (1) {
     int nnz = 0;
-    parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](const int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
+    parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
     metad->flops = 2 * (metad->its * (10 * Nblk + 2 * nnz) + 5 * Nblk);
   } else metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
   return PETSC_SUCCESS;
@@ -718,7 +718,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
         int errsum;
         Kokkos::parallel_reduce(
           nBlk,
-          KOKKOS_LAMBDA(const int idx, int &lsum) {
+          KOKKOS_LAMBDA(int idx, int &lsum) {
             if (d_metadata[idx].reason < 0) ++lsum;
           },
           errsum);
@@ -963,7 +963,7 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       Kokkos::parallel_for(
         "Diag", Kokkos::TeamPolicy<>(jac->nBlocks, team_size, PCBJKOKKOS_VEC_SIZE), KOKKOS_LAMBDA(const team_member team) {
           const PetscInt blkID = team.league_rank();
-          Kokkos::parallel_for(Kokkos::TeamThreadRange(team, d_bid_eqOffset[blkID], d_bid_eqOffset[blkID + 1]), [=](const int rowb) {
+          Kokkos::parallel_for(Kokkos::TeamThreadRange(team, d_bid_eqOffset[blkID], d_bid_eqOffset[blkID + 1]), [=](int rowb) {
             const PetscInt     rowa = ic[rowb], ai = d_ai[rowa], *aj = d_aj + ai; // grab original data
             const PetscScalar *aa   = d_aa + ai;
             const PetscInt     nrow = d_ai[rowa + 1] - ai;

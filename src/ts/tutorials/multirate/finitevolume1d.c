@@ -124,11 +124,11 @@ void Limit_CadaTorrilhon3R100(LimitInfo info, const PetscScalar *jL, const Petsc
 
 /* ----------------------- Limiters for split systems ------------------------- */
 
-void Limit2_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0;
 }
-void Limit2_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1) /* slow components */
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jR[i] / info->hxs;
@@ -145,7 +145,7 @@ void Limit2_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar
   else /* slow components */
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jR[i] / info->hxs;
 }
-void Limit2_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jL[i] / info->hxs;
@@ -162,7 +162,7 @@ void Limit2_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jL[i] / info->hxs;
 }
-void Limit2_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]) / info->hxs;
@@ -179,7 +179,7 @@ void Limit2_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, 
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]) / info->hxs;
 }
-void Limit2_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod2(jL[i], jR[i]) / info->hxs;
@@ -196,7 +196,7 @@ void Limit2_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR,
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod2(jL[i], jR[i]) / info->hxs;
 }
-void Limit2_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MaxMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i])) / info->hxs;
@@ -213,7 +213,7 @@ void Limit2_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *j
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i])) / info->hxs;
 }
-void Limit2_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 {
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]) / info->hxs;
@@ -230,7 +230,7 @@ void Limit2_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, con
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]) / info->hxs;
 }
-void Limit2_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sf, const PetscInt fs, PetscInt n, PetscScalar *lmt)
+void Limit2_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sf, PetscInt fs, PetscInt n, PetscScalar *lmt)
 { /* Eq 11 of Cada-Torrilhon 2009 */
   if (n < sf - 1)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], (jL[i] + 2 * jR[i]) / 3, 2 * jR[i]) / info->hxs;
@@ -249,11 +249,11 @@ void Limit2_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR,
 }
 
 /* ---- Three-way splitting ---- */
-void Limit3_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_Upwind(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0;
 }
-void Limit3_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm - 1 || n > ms) /* slow components */
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jR[i] / info->hxs;
@@ -266,7 +266,7 @@ void Limit3_LaxWendroff(LimitInfo info, const PetscScalar *jL, const PetscScalar
   else /* fast components */
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jR[i] / info->hxf;
 }
-void Limit3_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jL[i] / info->hxs;
@@ -279,7 +279,7 @@ void Limit3_BeamWarming(LimitInfo info, const PetscScalar *jL, const PetscScalar
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = jL[i] / info->hxf;
 }
-void Limit3_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm - 1 || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]) / info->hxs;
@@ -304,7 +304,7 @@ void Limit3_Fromm(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, 
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]) / info->hxf;
 }
-void Limit3_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm - 1 || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod2(jL[i], jR[i]) / info->hxs;
@@ -329,7 +329,7 @@ void Limit3_Minmod(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR,
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = 0.5 * (jL[i] + jR[i]) / info->hxf;
 }
-void Limit3_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm - 1 || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MaxMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i])) / info->hxs;
@@ -354,7 +354,7 @@ void Limit3_Superbee(LimitInfo info, const PetscScalar *jL, const PetscScalar *j
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MaxMod2(MinMod2(jL[i], 2 * jR[i]), MinMod2(2 * jL[i], jR[i])) / info->hxf;
 }
-void Limit3_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 {
   if (n < sm - 1 || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]) / info->hxs;
@@ -379,7 +379,7 @@ void Limit3_MC(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, con
   else
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], 0.5 * (jL[i] + jR[i]), 2 * jR[i]) / info->hxf;
 }
-void Limit3_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, const PetscInt sm, const PetscInt mf, const PetscInt fm, const PetscInt ms, PetscInt n, PetscScalar *lmt)
+void Limit3_Koren3(LimitInfo info, const PetscScalar *jL, const PetscScalar *jR, PetscInt sm, PetscInt mf, PetscInt fm, PetscInt ms, PetscInt n, PetscScalar *lmt)
 { /* Eq 11 of Cada-Torrilhon 2009 */
   if (n < sm - 1 || n > ms)
     for (PetscInt i = 0; i < info->m; i++) lmt[i] = MinMod3(2 * jL[i], (jL[i] + 2 * jR[i]) / 3, 2 * jR[i]) / info->hxs;

@@ -639,7 +639,7 @@ static PetscErrorCode MatMatMultSymbolic_MPIXAIJ_MPIDense(Mat A, Mat B, PetscRea
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat, Mat, Mat, const PetscBool);
+PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat, Mat, Mat, PetscBool);
 
 /*
     Performs an efficient scatter on the rows of B needed by this process; this is

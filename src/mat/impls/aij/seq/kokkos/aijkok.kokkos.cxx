@@ -314,14 +314,14 @@ PETSC_INTERN PetscErrorCode MatSeqAIJKokkosGenerateTranspose_Private(Mat A, Kokk
         const auto &perm = akok->transpose_perm;    // get the permutation array
         auto       &Ta   = T.values;
 
-        PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(const PetscInt i) { Ta(i) = Aa(perm(i)); }));
+        PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(PetscInt i) { Ta(i) = Aa(perm(i)); }));
       }
     } else { // Generate T of size n x m for the first time
       MatRowMapKokkosView perm;
 
       PetscCall(MatSeqAIJKokkosGenerateTransposeStructure(A, perm, T));
       akok->transpose_perm = perm; // cache the perm in this matrix for reuse
-      PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(const PetscInt i) { T.values(i) = Aa(perm(i)); }));
+      PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(PetscInt i) { T.values(i) = Aa(perm(i)); }));
     }
     akok->transpose_updated = PETSC_TRUE;
     *csrmatT                = akok->csrmatT;
@@ -351,14 +351,14 @@ static PetscErrorCode MatSeqAIJKokkosGenerateHermitian_Private(Mat A, KokkosCsrM
         const auto &perm = akok->transpose_perm;    // get the permutation array
         auto       &Ta   = T.values;
 
-        PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(const PetscInt i) { Ta(i) = PetscConj(Aa(perm(i))); }));
+        PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(PetscInt i) { Ta(i) = PetscConj(Aa(perm(i))); }));
       }
     } else { // Generate T of size n x m for the first time
       MatRowMapKokkosView perm;
 
       PetscCall(MatSeqAIJKokkosGenerateTransposeStructure(A, perm, T));
       akok->transpose_perm = perm; // cache the perm in this matrix for reuse
-      PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(const PetscInt i) { T.values(i) = PetscConj(Aa(perm(i))); }));
+      PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(PetscInt i) { T.values(i) = PetscConj(Aa(perm(i))); }));
     }
     akok->hermitian_updated = PETSC_TRUE;
     *csrmatH                = akok->csrmatH;
@@ -1210,7 +1210,7 @@ static PetscErrorCode MatShift_SeqAIJKokkos(Mat A, PetscScalar a)
     const auto  aijkok = static_cast<Mat_SeqAIJKokkos *>(A->spptr);
     const auto &Aa     = aijkok->a_dual.view_device();
     const auto &Adiag  = aijkok->diag_dual.view_device();
-    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(const PetscInt i) { Aa(Adiag(i)) += a; }));
+    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(PetscInt i) { Aa(Adiag(i)) += a; }));
     PetscCall(MatSeqAIJKokkosModifyDevice(A));
     PetscCall(PetscLogGpuFlops(n));
     PetscCall(PetscLogGpuTimeEnd());
@@ -1242,7 +1242,7 @@ static PetscErrorCode MatDiagonalSet_SeqAIJKokkos(Mat Y, Vec D, InsertMode is)
     const auto &Aa     = aijkok->a_dual.view_device();
     const auto &Adiag  = aijkok->diag_dual.view_device();
     PetscCallCXX(Kokkos::parallel_for(
-      Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(const PetscInt i) {
+      Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(PetscInt i) {
         if (is == INSERT_VALUES) Aa(Adiag(i)) = dv(i);
         else Aa(Adiag(i)) += dv(i);
       }));
@@ -1288,7 +1288,7 @@ static PetscErrorCode MatDiagonalScale_SeqAIJKokkos(Mat A, Vec ll, Vec rr)
     PetscCheck(n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
     PetscCall(VecGetKokkosView(rr, &rv));
     PetscCallCXX(Kokkos::parallel_for( // for each nonzero
-      Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(const PetscInt k) { Aa(k) *= rv(Aj(k)); }));
+      Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, nz), KOKKOS_LAMBDA(PetscInt k) { Aa(k) *= rv(Aj(k)); }));
     PetscCall(VecRestoreKokkosView(rr, &lv));
     PetscCall(PetscLogGpuFlops(nz));
   }
@@ -1332,7 +1332,7 @@ static PetscErrorCode MatGetDiagonal_SeqAIJKokkos(Mat A, Vec x)
 
   PetscCall(VecGetKokkosViewWrite(x, &xv));
   Kokkos::parallel_for(
-    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(const PetscInt i) {
+    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(PetscInt i) {
       if (Adiag(i) < Ai(i + 1)) xv(i) = Aa(Adiag(i));
       else xv(i) = 0;
     });
@@ -1348,7 +1348,7 @@ PetscErrorCode MatSeqAIJKokkosGetFrobeniusSquared_Private(Mat A, PetscReal *sum)
   PetscFunctionBegin;
   PetscCall(MatSeqAIJKokkosSyncDevice(A));
   Aa = static_cast<Mat_SeqAIJKokkos *>(A->spptr)->a_dual.view_device();
-  PetscCallCXX(Kokkos::parallel_reduce("MatNorm_Frobenius", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Aa.extent(0)), KOKKOS_LAMBDA(const PetscInt k, PetscReal &update) { update += PetscRealPart(PetscConj(Aa(k)) * Aa(k)); }, *sum));
+  PetscCallCXX(Kokkos::parallel_reduce("MatNorm_Frobenius", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Aa.extent(0)), KOKKOS_LAMBDA(PetscInt k, PetscReal &update) { update += PetscRealPart(PetscConj(Aa(k)) * Aa(k)); }, *sum));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1444,8 +1444,8 @@ PetscErrorCode MatSeqAIJKokkosGetColumnAbsSums_Private(Mat A, PetscScalarKokkosV
   Aj     = aijkok->j_dual.view_device();
   // accumulate in PetscReal so that the atomics do not operate on complex values
   PetscCallCXX(sums = Kokkos::View<PetscReal *, DefaultMemorySpace>("sums", n));
-  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, Aa.extent(0)), KOKKOS_LAMBDA(const PetscInt k) { Kokkos::atomic_add(&sums(Aj(k)), PetscAbsScalar(Aa(k))); }));
-  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, n), KOKKOS_LAMBDA(const PetscInt j) { colsums(j) = sums(j); }));
+  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, Aa.extent(0)), KOKKOS_LAMBDA(PetscInt k) { Kokkos::atomic_add(&sums(Aj(k)), PetscAbsScalar(Aa(k))); }));
+  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, n), KOKKOS_LAMBDA(PetscInt j) { colsums(j) = sums(j); }));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1466,7 +1466,7 @@ static PetscErrorCode MatNorm_SeqAIJKokkos(Mat A, NormType type, PetscReal *nrm)
     PetscCallCXX(colsums = PetscScalarKokkosView("colsums", n));
     PetscCall(MatSeqAIJKokkosGetColumnAbsSums_Private(A, colsums));
     *nrm = 0.0;
-    if (n) PetscCallCXX(Kokkos::parallel_reduce(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(const PetscInt j, PetscReal &update) { update = PetscMax(update, PetscRealPart(colsums(j))); }, Kokkos::Max<PetscReal>(*nrm)));
+    if (n) PetscCallCXX(Kokkos::parallel_reduce(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(PetscInt j, PetscReal &update) { update = PetscMax(update, PetscRealPart(colsums(j))); }, Kokkos::Max<PetscReal>(*nrm)));
     PetscCall(PetscLogGpuFlops(nz));
   } else {
     PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
@@ -1746,7 +1746,7 @@ static PetscErrorCode MatSetValuesCOO_SeqAIJKokkos(Mat A, const PetscScalar v[],
 
   PetscCall(PetscLogGpuTimeBegin());
   Kokkos::parallel_for(
-    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Annz), KOKKOS_LAMBDA(const PetscCount i) {
+    Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, Annz), KOKKOS_LAMBDA(PetscCount i) {
       PetscScalar sum = 0.0;
       for (PetscCount k = jmap(i); k < jmap(i + 1); k++) sum += kv(perm(k));
       Aa(i) = (imode == INSERT_VALUES ? 0.0 : Aa(i)) + sum;
@@ -2140,14 +2140,14 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_Cholesky(Mat A, Vec bb, Vec xx)
     Y = factors->workVector;
   } else {
     B = factors->workVector;
-    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { B(i) = b(rowperm(i)); }));
+    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { B(i) = b(rowperm(i)); }));
     Y = x;
   }
   PetscCallCXX(sptrsv_solve(exec, &factors->khUt, factors->iUt_d, factors->jUt_d, factors->aUt_d, B, Y));
 
   // Solve diag(D) Y' = Y.
   // Actually just do Y' = Y*D since D is already inverted in MatCholeskyFactorNumeric_SeqAIJ(). It is basically a vector element-wise multiplication.
-  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { Y(i) = Y(i) * D(i); }));
+  PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { Y(i) = Y(i) * D(i); }));
 
   // Solve UX = Y
   if (identity == PETSC_TRUE) X = x;
@@ -2155,7 +2155,7 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_Cholesky(Mat A, Vec bb, Vec xx)
   PetscCallCXX(sptrsv_solve(exec, &factors->khU, factors->iU_d, factors->jU_d, factors->aU_d, Y, X));
 
   // Reorder X with the inverse column (row) permutation
-  if (identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { x(rowperm(i)) = X(i); }));
+  if (identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { x(rowperm(i)) = X(i); }));
 
   PetscCall(VecRestoreKokkosView(bb, &b));
   PetscCall(VecRestoreKokkosViewWrite(xx, &x));
@@ -2189,7 +2189,7 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
     Y = factors->workVector;
   } else {
     B = factors->workVector;
-    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { B(i) = b(rowperm(i)); }));
+    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { B(i) = b(rowperm(i)); }));
     Y = x;
   }
   PetscCallCXX(sptrsv_solve(exec, &factors->khL, factors->iL_d, factors->jL_d, factors->aL_d, B, Y));
@@ -2200,7 +2200,7 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscCallCXX(sptrsv_solve(exec, &factors->khU, factors->iU_d, factors->jU_d, factors->aU_d, Y, X));
 
   // x = C X; Reorder X with the inverse col permutation
-  if (col_identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { x(colperm(i)) = X(i); }));
+  if (col_identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { x(colperm(i)) = X(i); }));
 
   PetscCall(VecRestoreKokkosView(bb, &b));
   PetscCall(VecRestoreKokkosViewWrite(xx, &x));
@@ -2235,7 +2235,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
     Y = factors->workVector;
   } else {
     B = factors->workVector;
-    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { B(i) = b(colperm(i)); }));
+    PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { B(i) = b(colperm(i)); }));
     Y = x;
   }
   PetscCallCXX(sptrsv_solve(exec, &factors->khUt, factors->iUt_d, factors->jUt_d, factors->aUt_d, B, Y));
@@ -2246,7 +2246,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscCallCXX(sptrsv_solve(exec, &factors->khLt, factors->iLt_d, factors->jLt_d, factors->aLt_d, Y, X));
 
   // x = R^- X = R^T X; Reorder X with the inverse row permutation
-  if (row_identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { x(rowperm(i)) = X(i); }));
+  if (row_identity == PETSC_FALSE) PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(PetscInt i) { x(rowperm(i)) = X(i); }));
 
   PetscCall(VecRestoreKokkosView(bb, &b));
   PetscCall(VecRestoreKokkosViewWrite(xx, &x));

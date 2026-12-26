@@ -140,7 +140,7 @@ static PetscErrorCode PetscPrintExeSpecs(PetscViewer viewer)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, const char *name, const char *desc, PetscLogDouble local_val, const PetscBool print_average, const PetscBool print_total)
+static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, const char *name, const char *desc, PetscLogDouble local_val, PetscBool print_average, PetscBool print_total)
 {
   PetscLogDouble min, tot, ratio, avg;
   MPI_Comm       comm;

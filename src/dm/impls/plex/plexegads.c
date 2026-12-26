@@ -18,10 +18,10 @@
   #include <petscdmplexegads.h>
 
 PETSC_INTERN PetscErrorCode DMSnapToGeomModel_EGADS_Internal(DM, PetscInt, ego, PetscInt, PetscInt, PetscInt, const PetscScalar[], PetscScalar[], PetscBool);
-PETSC_INTERN PetscErrorCode DMPlex_Geom_EDGE_XYZtoUV_Internal(const PetscScalar[], ego, const PetscScalar[], const PetscInt, const PetscInt, PetscScalar[], PetscBool);
-PETSC_INTERN PetscErrorCode DMPlex_Geom_FACE_XYZtoUV_Internal(const PetscScalar[], ego, const PetscScalar[], const PetscInt, const PetscInt, PetscScalar[], PetscBool);
+PETSC_INTERN PetscErrorCode DMPlex_Geom_EDGE_XYZtoUV_Internal(const PetscScalar[], ego, const PetscScalar[], PetscInt, PetscInt, PetscScalar[], PetscBool);
+PETSC_INTERN PetscErrorCode DMPlex_Geom_FACE_XYZtoUV_Internal(const PetscScalar[], ego, const PetscScalar[], PetscInt, PetscInt, PetscScalar[], PetscBool);
 
-PetscErrorCode DMPlex_EGADS_GeomDecode_Internal(const PetscInt geomClass, const PetscInt geomType, char **retClass, char **retType)
+PetscErrorCode DMPlex_EGADS_GeomDecode_Internal(PetscInt geomClass, PetscInt geomType, char **retClass, char **retType)
 {
   PetscFunctionBeginHot;
   /* EGADS Object Type */
@@ -86,7 +86,7 @@ PetscErrorCode DMPlex_EGADS_GeomDecode_Internal(const PetscInt geomClass, const 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMPlex_EGADS_EDGE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], const PetscInt v, const PetscInt dE, PetscScalar paramsV[])
+PetscErrorCode DMPlex_EGADS_EDGE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], PetscInt v, PetscInt dE, PetscScalar paramsV[])
 {
   //
   //
@@ -174,7 +174,7 @@ PetscErrorCode DMPlex_EGADS_EDGE_XYZtoUV_Internal(const PetscScalar coords[], eg
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMPlex_Geom_EDGE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], const PetscInt v, const PetscInt dE, PetscScalar paramsV[], PetscBool islite)
+PetscErrorCode DMPlex_Geom_EDGE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], PetscInt v, PetscInt dE, PetscScalar paramsV[], PetscBool islite)
 {
   PetscInt    loopCntr = 0;
   PetscScalar dx, dy, dz, lambda, tolr, obj_old, obj_tmp, target, delta, A, b;
@@ -259,7 +259,7 @@ PetscErrorCode DMPlex_Geom_EDGE_XYZtoUV_Internal(const PetscScalar coords[], ego
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMPlex_EGADS_FACE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], const PetscInt v, const PetscInt dE, PetscScalar paramsV[])
+PetscErrorCode DMPlex_EGADS_FACE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], PetscInt v, PetscInt dE, PetscScalar paramsV[])
 {
   //
   //
@@ -362,7 +362,7 @@ PetscErrorCode DMPlex_EGADS_FACE_XYZtoUV_Internal(const PetscScalar coords[], eg
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMPlex_Geom_FACE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], const PetscInt v, const PetscInt dE, PetscScalar paramsV[], PetscBool islite)
+PetscErrorCode DMPlex_Geom_FACE_XYZtoUV_Internal(const PetscScalar coords[], ego obj, const PetscScalar range[], PetscInt v, PetscInt dE, PetscScalar paramsV[], PetscBool islite)
 {
   PetscInt    loopCntr = 0;
   PetscScalar dx, dy, dz, lambda, tolr, denom, obj_old, obj_tmp, target;

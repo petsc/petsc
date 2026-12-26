@@ -360,13 +360,13 @@ struct MDotFunctor {
     yv[7] = yv7;
   }
 
-  KOKKOS_INLINE_FUNCTION void operator()(TransposeDotTag, const size_type i, value_type sum) const
+  KOKKOS_INLINE_FUNCTION void operator()(TransposeDotTag, size_type i, value_type sum) const
   {
     PetscScalar xval = xv(i);
     for (size_type j = 0; j < value_count; ++j) sum[j] += yv[j](i) * xval;
   }
 
-  KOKKOS_INLINE_FUNCTION void operator()(ConjugateDotTag, const size_type i, value_type sum) const
+  KOKKOS_INLINE_FUNCTION void operator()(ConjugateDotTag, size_type i, value_type sum) const
   {
     PetscScalar xval = xv(i);
     for (size_type j = 0; j < value_count; ++j) sum[j] += PetscConj(yv[j](i)) * xval;
@@ -830,7 +830,7 @@ struct MAXPYFunctor {
     xv[7] = xv7;
   }
 
-  KOKKOS_INLINE_FUNCTION void operator()(const size_type i) const
+  KOKKOS_INLINE_FUNCTION void operator()(size_type i) const
   {
     for (PetscInt j = 0; j < ValueCount; ++j) yv(i) += a[j] * xv[j](i);
   }
@@ -1196,7 +1196,7 @@ struct VecNormInfinityFunctor {
     if (src != src || src > dst) dst = src;
   }
 
-  KOKKOS_INLINE_FUNCTION void operator()(const PetscInt i, value_type &value) const { join(value, PetscAbsScalar(xv(i))); }
+  KOKKOS_INLINE_FUNCTION void operator()(PetscInt i, value_type &value) const { join(value, PetscAbsScalar(xv(i))); }
 };
 
 PetscErrorCode VecNorm_SeqKokkos(Vec xin, NormType type, PetscReal *z)
@@ -1341,7 +1341,7 @@ struct DotNorm2 {
 
   DotNorm2(ConstPetscScalarKokkosView &xv, ConstPetscScalarKokkosView &yv) : value_count(2), xv_(xv), yv_(yv) { }
 
-  KOKKOS_INLINE_FUNCTION void operator()(const size_type i, value_type result) const
+  KOKKOS_INLINE_FUNCTION void operator()(size_type i, value_type result) const
   {
     result[0] += PetscConj(yv_(i)) * xv_(i);
     result[1] += PetscConj(yv_(i)) * yv_(i);

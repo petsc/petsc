@@ -83,7 +83,7 @@ PetscErrorCode createSwarm(const DM dm, PetscInt dim, DM *sw)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode makeSwarm(DM sw, const PetscInt dim, const PetscInt Np, const PetscReal xx[], const PetscReal yy[], const PetscReal zz[])
+static PetscErrorCode makeSwarm(DM sw, PetscInt dim, PetscInt Np, const PetscReal xx[], const PetscReal yy[], const PetscReal zz[])
 {
   PetscReal    *coords;
   PetscDataType dtype;
@@ -133,7 +133,7 @@ static PetscErrorCode createMp(const DM dm, DM sw, Mat *Mp_out)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode particlesToGrid(const DM dm, DM sw, const PetscInt a_tid, const PetscInt dim, const PetscReal a_wp[], Vec rho, Mat M_p)
+static PetscErrorCode particlesToGrid(const DM dm, DM sw, PetscInt a_tid, PetscInt dim, const PetscReal a_wp[], Vec rho, Mat M_p)
 {
   PetscReal    *wq;
   PetscDataType dtype;
@@ -272,7 +272,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
 //
 // add grid to arg 'globSwarmArray[].w_q'
 //
-PetscErrorCode gridToParticles_private(DM grid_dm[], DM globSwarmArray[], const PetscInt dim, const PetscInt v_target, const PetscInt numthreads, const PetscInt num_vertices, const PetscInt global_vertex_id, Mat globMpArray[], Mat g_Mass[], Vec t_fhat[][EX30_MAX_NUM_THRDS], PetscReal moments[], Vec globXArray[], LandauCtx *ctx)
+PetscErrorCode gridToParticles_private(DM grid_dm[], DM globSwarmArray[], PetscInt dim, PetscInt v_target, PetscInt numthreads, PetscInt num_vertices, PetscInt global_vertex_id, Mat globMpArray[], Mat g_Mass[], Vec t_fhat[][EX30_MAX_NUM_THRDS], PetscReal moments[], Vec globXArray[], LandauCtx *ctx)
 {
   PetscErrorCode ierr = (PetscErrorCode)0; // used for inside thread loops
 
@@ -451,7 +451,7 @@ static PetscErrorCode PostStep(TS ts)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np, const PetscInt dim, const PetscInt v_target, const PetscInt g_target, PetscReal shift, PetscBool use_uniform_particle_grid)
+PetscErrorCode go(TS ts, Vec X, PetscInt num_vertices, PetscInt a_Np, PetscInt dim, PetscInt v_target, PetscInt g_target, PetscReal shift, PetscBool use_uniform_particle_grid)
 {
   DM             pack, *globSwarmArray, grid_dm[LANDAU_MAX_GRIDS];
   Mat           *globMpArray, g_Mass[LANDAU_MAX_GRIDS];

@@ -163,7 +163,7 @@ PETSC_EXTERN PetscClassId PETSC_DRAWLG_CLASSID;
 PETSC_EXTERN PetscErrorCode PetscDrawLGCreate(PetscDraw, PetscInt, PetscDrawLG *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGDestroy(PetscDrawLG *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGAddPoint(PetscDrawLG, const PetscReal *, const PetscReal *);
-PETSC_EXTERN PetscErrorCode PetscDrawLGAddCommonPoint(PetscDrawLG, const PetscReal, const PetscReal *);
+PETSC_EXTERN PetscErrorCode PetscDrawLGAddCommonPoint(PetscDrawLG, PetscReal, const PetscReal *);
 PETSC_EXTERN PetscErrorCode PetscDrawLGAddPoints(PetscDrawLG, PetscInt, PetscReal **, PetscReal **);
 PETSC_EXTERN PetscErrorCode PetscDrawLGDraw(PetscDrawLG);
 PETSC_EXTERN PetscErrorCode PetscDrawLGSave(PetscDrawLG);

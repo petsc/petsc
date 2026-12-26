@@ -82,7 +82,7 @@ PETSC_EXTERN PetscLogEvent DMSWARM_DataExchangerEnd;
 PETSC_EXTERN PetscLogEvent DMSWARM_DataExchangerSendCount;
 PETSC_EXTERN PetscLogEvent DMSWARM_DataExchangerPack;
 
-PetscErrorCode DMSwarmDataExCreate(MPI_Comm comm, const PetscInt count, DMSwarmDataEx *ex)
+PetscErrorCode DMSwarmDataExCreate(MPI_Comm comm, PetscInt count, DMSwarmDataEx *ex)
 {
   DMSwarmDataEx d;
 
@@ -193,7 +193,7 @@ PetscErrorCode DMSwarmDataExTopologyInitialize(DMSwarmDataEx d)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode DMSwarmDataExTopologyAddNeighbour(DMSwarmDataEx d, const PetscMPIInt proc_id)
+PetscErrorCode DMSwarmDataExTopologyAddNeighbour(DMSwarmDataEx d, PetscMPIInt proc_id)
 {
   PetscMPIInt found, size;
 
@@ -395,7 +395,7 @@ PetscErrorCode DMSwarmDataExInitializeSendCount(DMSwarmDataEx de)
 /*
 1) only allows counters to be set on neighboring cpus
 */
-PetscErrorCode DMSwarmDataExAddToSendCount(DMSwarmDataEx de, const PetscMPIInt proc_id, const PetscInt count)
+PetscErrorCode DMSwarmDataExAddToSendCount(DMSwarmDataEx de, PetscMPIInt proc_id, PetscInt count)
 {
   PetscMPIInt local_val;
 
