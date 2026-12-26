@@ -7206,8 +7206,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
   total_primal_vertices        = 0;
   pcbddc->local_primal_size_cc = 0;
   for (i = 0; i < total_counts_cc; i++) {
-    size_of_constraint = constraints_idxs_ptr[i + 1] - constraints_idxs_ptr[i];
-    if (size_of_constraint == 1 && pcbddc->mat_graph->custom_minimal_size) {
+    if (i < n_vertices) {
       pcbddc->primal_indices_local_idxs[total_primal_vertices++] = constraints_idxs[constraints_idxs_ptr[i]];
       pcbddc->local_primal_size_cc += 1;
     } else if (PetscBTLookup(change_basis, i)) {
