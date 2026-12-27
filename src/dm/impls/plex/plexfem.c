@@ -4462,7 +4462,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
   PetscFEGeom    *affineGeom = NULL, **geoms = NULL;
 
   PetscFunctionBegin;
-  PetscCall(PetscLogEventBegin(DMPLEX_ResidualFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventBegin(DMPLEX_ResidualFEM, cellIS, dm, 0, 0));
   /* FEM+FVM */
   /* 1: Get sizes from dm and dmAux */
   PetscCall(DMGetLabel(dm, "ghost", &ghostLabel));
@@ -4656,7 +4656,7 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
       PetscCall(PetscFree2(quads, geoms));
     }
   }
-  PetscCall(PetscLogEventEnd(DMPLEX_ResidualFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventEnd(DMPLEX_ResidualFEM, cellIS, dm, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4687,7 +4687,7 @@ PetscErrorCode DMPlexComputeJacobian_Patch_Internal(DM dm, PetscSection section,
   PetscFunctionBegin;
   PetscCall(ISGetLocalSize(cellIS, &numCells));
   PetscCall(ISGetPointRange(cellIS, &cStart, &cEnd, &cells));
-  PetscCall(PetscLogEventBegin(DMPLEX_JacobianFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventBegin(DMPLEX_JacobianFEM, cellIS, dm, 0, 0));
   PetscCall(DMGetDS(dm, &prob));
   PetscCall(DMGetAuxiliaryVec(dm, NULL, 0, 0, &A));
   if (A != NULL) {
@@ -4846,7 +4846,7 @@ PetscErrorCode DMPlexComputeJacobian_Patch_Internal(DM dm, PetscSection section,
   }
   PetscCall(MatAssemblyBegin(JacP, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(JacP, MAT_FINAL_ASSEMBLY));
-  PetscCall(PetscLogEventEnd(DMPLEX_JacobianFEM, dm, 0, 0, 0));
+  PetscCall(PetscLogEventEnd(DMPLEX_JacobianFEM, cellIS, dm, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
