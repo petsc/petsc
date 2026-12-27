@@ -1694,6 +1694,12 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   }
 
   PetscCall(DMDestroy(&dm));
+  PetscCall(PetscHSetIDestroy(&globalBcs));
+  PetscCall(PetscHSetIDestroy(&ownedpts));
+  PetscCall(PetscHSetIDestroy(&seenpts));
+  PetscCall(PetscHSetIDestroy(&owneddofs));
+  PetscCall(PetscHSetIDestroy(&seendofs));
+  PetscCall(PetscHSetIDestroy(&artificialbcs));
   PetscCheck(globalIndex == numDofs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Expected number of dofs (%" PetscInt_FMT ") doesn't match found number (%" PetscInt_FMT ")", numDofs, globalIndex);
   PetscCall(PetscSectionSetUp(gtolCounts));
   PetscCall(PetscSectionGetStorageSize(gtolCounts, &numGlobalDofs));
@@ -1804,13 +1810,6 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
         }
       }
     }
-
-    PetscCall(PetscHSetIDestroy(&globalBcs));
-    PetscCall(PetscHSetIDestroy(&ownedpts));
-    PetscCall(PetscHSetIDestroy(&seenpts));
-    PetscCall(PetscHSetIDestroy(&owneddofs));
-    PetscCall(PetscHSetIDestroy(&seendofs));
-    PetscCall(PetscHSetIDestroy(&artificialbcs));
 
     /* At this point, we have a hash table ht built that maps globalDof -> localDof.
    We need to create the dof table laid out cellwise first, then by subspace,
@@ -2784,7 +2783,7 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
 {
   PC_PATCH *patch = (PC_PATCH *)pc->data;
   PetscBool isNonlinear;
-  PetscInt  maxDof = -1, maxDofWithArtificial = -1;
+  PetscInt  maxDof = 0, maxDofWithArtificial = 0;
 
   PetscFunctionBegin;
   if (pc->setupcalled == PETSC_FALSE) {
@@ -3224,8 +3223,8 @@ static PetscErrorCode PCReset_PATCH(PC pc)
   PetscCall(PetscFree(patch->isets));
 
   PetscCall((*patch->resetsolver)(pc));
-
-  PetscCall(PetscHSetIDestroy(&patch->subspaces_to_exclude));
+  // The number of patches can change, for example if the mesh changes.
+  PetscCall((*patch->destroysolver)(pc));
 
   PetscCall(VecDestroy(&patch->localRHS));
   PetscCall(VecDestroy(&patch->localUpdate));
@@ -3247,7 +3246,6 @@ static PetscErrorCode PCReset_PATCH(PC pc)
     for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(ISDestroy(&patch->dofMappingWithoutToWithAll[i]));
     PetscCall(PetscFree(patch->dofMappingWithoutToWithAll));
   }
-  PetscCall(PetscFree(patch->sub_mat_type));
   if (patch->userIS != NULL) {
     for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(ISDestroy(&patch->userIS[i]));
     PetscCall(PetscFree(patch->userIS));
@@ -3284,7 +3282,8 @@ static PetscErrorCode PCDestroy_PATCH(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PCReset_PATCH(pc));
-  PetscCall((*patch->destroysolver)(pc));
+  PetscCall(PetscHSetIDestroy(&patch->subspaces_to_exclude));
+  PetscCall(PetscFree(patch->sub_mat_type));
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3433,9 +3432,9 @@ static PetscErrorCode PCView_PATCH(PC pc, PetscViewer viewer)
   else {
     if (patch->isNonlinear == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "SNES on patches (all same):\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "KSP on patches (all same):\n"));
-    if (patch->solver != NULL) {
+    if (pc->setupcalled == PETSC_TRUE) {
       PetscCall(PetscViewerGetSubViewer(viewer, PETSC_COMM_SELF, &sviewer));
-      if (rank == 0) {
+      if (rank == 0 && patch->solver != NULL) {
         PetscCall(PetscViewerASCIIPushTab(sviewer));
         PetscCall(PetscObjectView(patch->solver[0], sviewer));
         PetscCall(PetscViewerASCIIPopTab(sviewer));
