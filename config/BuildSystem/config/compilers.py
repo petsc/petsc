@@ -1120,7 +1120,7 @@ Otherwise you need a different combination of C, C++, and Fortran compilers")
           self.logPrint('Skipping arg '+arg, 4, 'compilers')
           continue
         # HPUX lists a bunch of library directories separated by :
-        if arg.find(':') >=0:
+        if ':' in arg and '://' not in arg:
           founddir = 0
           for l in arg.split(':'):
             if os.path.isdir(l):
