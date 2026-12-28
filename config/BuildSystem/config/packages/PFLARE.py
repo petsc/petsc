@@ -52,18 +52,19 @@ class Configure(config.package.Package):
         self.include = [os.path.join(self.installDir,'include')]
         self.lib     = [os.path.join(self.installDir,'lib','libpflare.a')]
         libdir = os.path.join(self.installDir, 'lib')
-        # Call make, make python (if petsc4py is enabled), then
-        # make install. After that create a symlink called libpetscpflare
-        # to ensure the PFLARE registration routine is called when PETSc loads
-        # the dynamic PFLARE library
-        post_cmds = [barg + ' ${OMAKE} ' + barg,]
-        if self.petsc4py.found:
-            if not self.cython.found:
-                raise RuntimeError('PFLARE with petsc4py requires cython! Suggest --download-cython!')
-            post_cmds.append(barg + ' ${OMAKE} ' + barg + ' python')
-        post_cmds.append(barg + ' ${OMAKE} ' + barg + ' install')
-        post_cmds.append('cd "{0}" && ln -sf libpflare.{1} libpetscpflare.{1}'.format(libdir, self.setCompilers.sharedLibraryExt))
+        # PetscInitialize() loads libpetscpflare, so the C library and this symlink must precede petsc4py stub generation.
+        # The Python bindings must follow petsc4py because their setup imports it.
+        post_cmds = [barg + ' ${OMAKE} ' + barg,
+                     barg + ' ${OMAKE} ' + barg + ' install',
+                     'cd "{0}" && ln -sf libpflare.{1} libpetscpflare.{1}'.format(libdir, self.setCompilers.sharedLibraryExt)]
+        if self.petsc4py.found and not self.cython.found:
+            raise RuntimeError('PFLARE with petsc4py requires cython! Suggest --download-cython!')
         self.addPost(self.packageDir, post_cmds)
+        if self.petsc4py.found:
+            self.petsc4py.makeRules['petsc4pybuild'][0] += ' pflarebuild'
+            self.addPost(self.packageDir, [barg + ' ${OMAKE} ' + barg + ' python',
+                                           barg + ' ${OMAKE} ' + barg + ' install'], 'pflarepython')
+            self.makeRules['pflarepythonbuild'][0] = 'petsc4pybuild'
         self.addMakeCheck(self.packageDir, '${OMAKE} ' + checkarg + ' check')
 
         return self.installDir
