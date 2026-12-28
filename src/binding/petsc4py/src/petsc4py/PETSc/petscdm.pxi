@@ -217,6 +217,7 @@ cdef extern from * nogil:
 
     PetscErrorCode DMSNESSetFunction(PetscDM, PetscSNESFunctionFunction, void*)
     PetscErrorCode DMSNESSetJacobian(PetscDM, PetscSNESJacobianFunction, void*)
+    PetscErrorCode DMSNESSetObjective(PetscDM, PetscSNESObjectiveFunction, void*)
 
     PetscErrorCode DMCoarsenHookAdd(PetscDM, PetscDMCoarsenHook, PetscDMRestrictHook, void*)
     PetscErrorCode DMRefineHookAdd(PetscDM, PetscDMRefineHook, PetscDMInterpolateHook, void*)

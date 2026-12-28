@@ -576,6 +576,30 @@ class TestSNESLineSearchAPI(unittest.TestCase):
         snes.destroy()
 
 
+class TestSNESDMObjective(unittest.TestCase):
+    def testDMObjective(self):
+        dm = PETSc.DMShell().create(comm=PETSc.COMM_WORLD)
+        vector = PETSc.Vec().createMPI((1, None), comm=dm.comm)
+        dm.setGlobalVector(vector)
+        vector.destroy()
+        snes = PETSc.SNES().create(comm=dm.comm)
+        snes.setDM(dm)
+
+        def objective(snes, x, scale):
+            return scale * x.dot(x).real
+
+        dm.setSNESObjective(objective, args=(2,))
+        x = dm.createGlobalVec()
+        x.set(3)
+        self.assertAlmostEqual(snes.computeObjective(x), 18 * x.getSize())
+        dm.setSNESObjective(objective, args=(3,))
+        self.assertAlmostEqual(snes.computeObjective(x), 27 * x.getSize())
+        dm.setSNESObjective(None)
+        snes.destroy()
+        x.destroy()
+        dm.destroy()
+
+
 # --------------------------------------------------------------------
 
 if __name__ == '__main__':

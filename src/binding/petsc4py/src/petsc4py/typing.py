@@ -397,7 +397,7 @@ PCHPDDMAssembleAuxiliaryMatFunction = Callable[[Mat, float, Vec, Vec, float, IS]
 SNESMonitorFunction = Callable[[SNES, int, float], None]
 """:class:`SNES <petsc4py.PETSc.SNES>` monitor callback."""
 
-SNESObjFunction = Callable[[SNES, Vec], None]
+SNESObjFunction = Callable[[SNES, Vec], float]
 """:class:`SNES <petsc4py.PETSc.SNES>` objective function callback."""
 
 SNESFunction = Callable[[SNES, Vec, Vec], None]
