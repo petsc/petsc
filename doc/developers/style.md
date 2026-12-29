@@ -30,11 +30,15 @@ important. We use several conventions
 04. Functions that are private to PETSc (not callable by the application
     code) are either implementations of a public operation or helpers.
 
-    - An implementation ends in an implementation suffix. For example,
-      `MatMult_SeqAIJ()` implements `MatMult()`. It keeps this name whether
-      or not other files call it.
-    - An undocumented helper used only in its own source file ends in
-      `_Private`.
+    - An implementation is a function that a public operation dispatches
+      to. It ends in an implementation suffix. For example,
+      `MatMult_SeqAIJ()` implements `MatMult()`. It keeps this name
+      whether or not other files call it.
+    - Any other private function is a helper. An undocumented helper used
+      only in its own source file ends in an underscore and a word that
+      describes it (`_*`), or in `_Private` if no such word fits. For
+      example, `PetscWeakFormView()` calls the helper
+      `PetscWeakFormView_Ascii()` for ASCII viewers.
 
     In addition, functions that are not intended for use outside of a
     particular file are declared `static`. Also, see the item
@@ -43,7 +47,10 @@ important. We use several conventions
     A new helper function, macro, enum, or struct that more than one source
     file uses needs a developer-level manual page (`Level: developer`, see
     {ref}`manual_page_format`), not a plain comment. Give each such helper a
-    descriptive name without `_Private`. Put
+    descriptive name with no underscore suffix, such as `KSPCheckPCMPI()`.
+    This naming rule does not apply to uppercase macro names, which follow
+    item 02. Implementation data structs, such as `Mat_SeqAIJ`, are not
+    helpers. Put
     `// PetscClangLinter pragma disable: -fdoc-internal-linkage` immediately
     before the manual-page block of a documented `PETSC_INTERN` or `static`
     function, as `KSPCheckPCMPI()` does.
@@ -583,8 +590,8 @@ Even with the use of `clang-format` there are still many decisions about code fo
 
     - `MatStashCreate_Private()` is marked `PETSC_INTERN` as it is used
       across compilation units, but only within the `Mat` package (new
-      shared helpers need a developer manual page and a name without
-      `_Private`, as item 04 of the Names section requires);
+      shared helpers need a developer manual page and a name with no
+      underscore suffix, as item 04 of the Names section requires);
     - all functions, such as `KSPCreate()`, included in the public
       headers (`include/petsc*.h`) should be marked `PETSC_EXTERN`;
     - `VecLoad_Default()` is marked
