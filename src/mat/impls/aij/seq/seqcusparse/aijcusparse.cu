@@ -2695,13 +2695,10 @@ static PetscErrorCode MatMultAddKernel_SeqAIJCUSPARSE(Mat A, Vec xx, Vec yy, Vec
           ny             = mat->num_rows;
         }
       } else {
-        /* z = A^T x + beta y
-           If A is compressed, then we need a work vector as the shorter version of x to compute A^T x.
-           Note A^Tx is of full length, so we set beta to 1.0 if y exists.
-         */
+        // Compressed rows require a shorter input. Only accumulate in place when y and z coincide.
         xptr = compressed == PETSC_TRUE ? cusparsestruct->workVector->data().get() : xarray;
         dptr = zarray;
-        beta = yy != nullptr ? matstruct->beta_one : matstruct->beta_zero;
+        beta = yy == zz ? matstruct->beta_one : matstruct->beta_zero;
         if (compressed == PETSC_TRUE) { /* Scatter x to work vector */
           thrust::device_ptr<PetscScalar> xarr = thrust::device_pointer_cast(xarray);
 
