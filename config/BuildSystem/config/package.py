@@ -1032,25 +1032,28 @@ To use currently downloaded (local) git snapshot - use: --download-'+self.packag
       if hasattr(package, 'include'): self.dinclude += package.include
     return
 
-  def addPost(self, dir, rules):
+  def addPost(self, dir, rules, package = None):
     '''Adds make rules that are run after PETSc is built
 
        Without a prefix the rules are run at the end of make all, otherwise they are run at the end of make install
+       package, by default self.package, gives the make target <package>build and the log <package>.build.log.
+       Only the default registers the package.
     '''
+    if package is None: package = self.package
     steps = ['@echo "=========================================="',\
              '@echo "Building/installing ' + self.name + '. This may take several minutes"',\
-             '@${RM} ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + self.package + '.build.log']
+             '@${RM} ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + package + '.build.log']
     if not isinstance(rules, list): rules = [rules]
     for rule in rules:
-      steps.append('$(shell [ "$(V)" != "1" ] && echo @)cd ' + dir + ' && ' + rule + ' >> ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + self.package + '.build.log 2>&1 ||\
-                    (echo "***** Error building/installing ' + self.name + '. Check ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + self.package + '.build.log" && exit 1)')
-    self.addMakeRule(self.package + 'build', '', steps)
+      steps.append('$(shell [ "$(V)" != "1" ] && echo @)cd ' + dir + ' && ' + rule + ' >> ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + package + '.build.log 2>&1 ||\
+                    (echo "***** Error building/installing ' + self.name + '. Check ${PETSC_DIR}/${PETSC_ARCH}/lib/petsc/conf/' + package + '.build.log" && exit 1)')
+    self.addMakeRule(package + 'build', '', steps)
     if self.argDB['prefix'] and not 'package-prefix-hash' in self.argDB:
-      self.framework.postinstalls.append(self.package + 'build')
+      self.framework.postinstalls.append(package + 'build')
     else:
-      self.framework.postbuilds.append(self.package + 'build')
+      self.framework.postbuilds.append(package + 'build')
     self.addDefine('HAVE_' + self.PACKAGE.replace('-','_'), 1)
-    if self.useddirectly:
+    if self.useddirectly and package == self.package:
       if not hasattr(self.framework, 'packages'):
         self.framework.packages = []
       self.framework.packages.append(self)
