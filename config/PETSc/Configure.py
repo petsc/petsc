@@ -468,6 +468,9 @@ prepend-path PATH "%s"
       self.addMakeMacro('PETSC_FC_INCLUDES_INSTALL',self.headers.toStringNoDupes(allincludes_install,modinc(allincludes_install)))
 
     LIB_DIR = os.path.join(self.installdir.dir,'lib')
+    # Native MinGW applications cannot resolve MSYS2 mount points
+    if os.environ.get('MSYSTEM') and self.setCompilers.isMINGW(self.setCompilers.CC, self.log):
+      LIB_DIR, _, _ = self.executeShellCommand(['cygpath', '-m', LIB_DIR], log=self.log)
     self.addDefine('LIB_DIR','"'+LIB_DIR+'"')
     # Use build dir here for 'make check' to work before 'make install'
     PREINSTALL_LIB_DIR = os.path.join(self.petscdir.dir,self.arch.arch,'lib')

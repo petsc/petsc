@@ -99,7 +99,7 @@ class Configure(config.base.Configure):
     return
 
   def configureDynamicLibraries(self):
-    '''Checks whether dynamic loading is available (with dlfcn.h and libdl)'''
+    '''Checks whether dynamic loading is available'''
     if self.setCompilers.dynamicLibraries:
       self.addDefine('HAVE_DYNAMIC_LIBRARIES', 1)
     return

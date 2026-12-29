@@ -2559,6 +2559,17 @@ class Configure(config.base.Configure):
   def checkDynamicLinker(self):
     '''Check that the linker can dynamically load shared libraries'''
     self.dynamicLibraries = 0
+    if self.sharedLibraryExt == 'dll' and Configure.isMINGW(self.CC, self.log):
+      # checkSharedLinker() has already verified that the linker can build DLLs
+      code = '''HMODULE handle = LoadLibrary(TEXT("kernel32.dll"));
+(void)GetProcAddress(handle, "GetLastError");
+FreeLibrary(handle);'''
+      if self.checkLink('#include <windows.h>', code) and self.getExecutable(self.sharedLinker, resultName='dynamicLinker'):
+        self.dynamicLibraryFlags = self.sharedLibraryFlags[:]
+        self.dynamicLibraryExt = self.sharedLibraryExt
+        self.dynamicLibraries = 1
+        self.logPrint('Using the Windows API for dynamic loading')
+        return
     if not self.headers.check('dlfcn.h'):
       self.logPrint('Dynamic loading disabled since dlfcn.h was missing')
       return
