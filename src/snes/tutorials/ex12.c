@@ -1808,5 +1808,15 @@ int main(int argc, char **argv)
       suffix: snespatch_parallel
       nsize: 3
       args: -dm_plex_box_faces 2,1 -petscpartitioner_type simple -dm_distribute_overlap 1
+  # The outer solver must stop when it converges
+  test:
+    suffix: snespatch_outer
+    requires: double !complex
+    output_file: output/empty.out
+    args: -run_type full -quiet -bc_type dirichlet -variable_coefficient nonlinear -nonzero_initial_guess -dm_plex_simplex 0 -dm_refine 1 -petscspace_degree 2 \
+      -snes_type patch -snes_rtol 1e-6 -snes_max_it 20 -snes_error_if_not_converged -snes_linesearch_type basic \
+      -snes_patch_construct_type star -snes_patch_construct_dim 0 -snes_patch_partition_of_unity 0 \
+      -snes_patch_local_type multiplicative -snes_patch_sub_mat_type seqaij \
+      -sub_snes_type newtonls -sub_ksp_type preonly -sub_pc_type lu
 
 TEST*/
