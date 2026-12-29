@@ -1332,7 +1332,7 @@ PetscErrorCode DMLabelGetValueIS(DMLabel label, IS *values)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscAssertPointer(values, 2);
-  PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->numStrata, label->stratumValues, PETSC_USE_POINTER, values));
+  PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->numStrata, label->stratumValues, PETSC_COPY_VALUES, values));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1408,8 +1408,7 @@ PetscErrorCode DMLabelGetNonEmptyStratumValuesIS(DMLabel label, IS *values)
     PetscCall(DMLabelGetStratumSize_Private(label, i, &n));
     if (n) valuesArr[j++] = label->stratumValues[i];
   }
-  if (j == label->numStrata) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->numStrata, label->stratumValues, PETSC_USE_POINTER, values));
-  else PetscCall(ISCreateGeneral(PETSC_COMM_SELF, j, valuesArr, PETSC_COPY_VALUES, values));
+  PetscCall(ISCreateGeneral(PETSC_COMM_SELF, j, valuesArr, PETSC_COPY_VALUES, values));
   PetscCall(PetscFree(valuesArr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
